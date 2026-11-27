@@ -58,3 +58,44 @@ defineScenario({
     );
   },
 });
+
+const PNG_ALPHA = 'https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png';
+
+async function readPng(url: string): Promise<ImageData> {
+  const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
+  const bmp = await createImageBitmap(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/png' }));
+  const c = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d', { willReadFrequently: true })!;
+  c.drawImage(bmp, 0, 0);
+  return c.getImageData(0, 0, bmp.width, bmp.height);
+}
+const transparentShare = (d: ImageData): number => {
+  let n = 0;
+  for (let i = 3; i < d.data.length; i += 4) if (d.data[i]! < 128) n++;
+  return n / (d.data.length / 4);
+};
+
+defineScenario({
+  id: 'S6-upscale-factor-alpha',
+  set: 'C',
+  title: 'an enlargement by 3 comes out exactly three times as large, and a transparent picture stays transparent',
+  covers: 'convert_image upscale with any factor (doublings then an exact resize) and the alpha channel kept (Real-ESRGAN enhance: alpha handled apart)',
+  async run() {
+    const a = normalizeImage({ url: PHOTO, format: 'png', crop: { left: 200, top: 100, width: 120, height: 90 }, upscale: 3 });
+    if (!a.ok) throw new Error(a.errors.join('; '));
+    const three = await readPng((await convertImageOnDevice(a.request)).url);
+    const src = await readPng(PNG_ALPHA);
+    const b = normalizeImage({ url: PNG_ALPHA, format: 'png', crop: { left: 0, top: 0, width: 100, height: 100 }, upscale: 2 });
+    if (!b.ok) throw new Error(b.errors.join('; '));
+    const up = await readPng((await convertImageOnDevice(b.request)).url);
+    const checks: Record<string, boolean> = {
+      threeSize: three.width === 360 && three.height === 270,
+      alphaKept: transparentShare(up) > 0.02,
+      alphaSize: up.width === 200 && up.height === 200,
+    };
+    return outcome(
+      'the factor 3 gives 360×270 and the transparent picture keeps a transparent share after the model',
+      JSON.stringify({ failed: Object.entries(checks).filter(([, v]) => !v).map(([k]) => k), three: [three.width, three.height], srcTransparent: Math.round(transparentShare(src) * 1000) / 1000, upTransparent: Math.round(transparentShare(up) * 1000) / 1000, up: [up.width, up.height] }),
+      Object.values(checks).every(Boolean),
+    );
+  },
+});

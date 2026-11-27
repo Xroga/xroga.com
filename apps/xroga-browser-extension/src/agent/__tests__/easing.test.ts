@@ -74,3 +74,25 @@ describe('stagger', () => {
     expect(r.spec.clips[0]!.layers.map(l => (l as { start: number }).start)).toEqual([0, 0, 0.5, 4, 1]);
   });
 });
+
+describe('manim shaped curves', () => {
+  it('start at 0 and the moves end at 1', async () => {
+    const { resolveEasing } = await import('../easing');
+    for (const n of ['smooth', 'smoother', 'smoothest', 'double-smooth', 'rush-into', 'rush-from', 'slow-into', 'running-start', 'lingering']) {
+      const f = resolveEasing(n)!;
+      expect(f, n).toBeDefined();
+      expect(f(0), n).toBeCloseTo(0, 5);
+      expect(f(1), n).toBeCloseTo(1, 2);
+    }
+  });
+  it('the returning ones come back and the pause one holds', async () => {
+    const { resolveEasing } = await import('../easing');
+    expect(resolveEasing('there-and-back')!(0.5)).toBeCloseTo(1, 5);
+    expect(resolveEasing('there-and-back')!(1)).toBeCloseTo(0, 5);
+    expect(resolveEasing('there-and-back-with-pause')!(0.5)).toBe(1);
+    expect(resolveEasing('wiggle')!(0)).toBeCloseTo(0, 5);
+    expect(resolveEasing('not-quite-there')!(1)).toBeCloseTo(0.7, 2);
+    expect(resolveEasing('running-start')!(0.2)).toBeLessThan(0);
+    expect(resolveEasing('smooth')!(0.5)).toBeCloseTo(0.5, 5);
+  });
+});

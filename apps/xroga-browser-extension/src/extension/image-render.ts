@@ -73,9 +73,14 @@ async function upscaleOnce(src: Surface, notes: string[]): Promise<Surface> {
   // the colour comes from the model; the transparency, if any, is stretched by the canvas
   out.ctx.imageSmoothingQuality = 'high';
   out.ctx.drawImage(src.canvas, 0, 0, W * 2, H * 2);
+  const pixelsIn = src.ctx.getImageData(0, 0, W, H).data;
+  let transparent = false;
+  for (let i = 3; i < pixelsIn.length; i += 4) if (pixelsIn[i]! < 255) { transparent = true; break; }
+  // the model sees colour only; the transparency is stretched on its own and put back at the end (as Real-ESRGAN does with the alpha channel)
+  const stretchedAlpha = transparent ? out.ctx.getImageData(0, 0, W * 2, H * 2).data : undefined;
   const tile = 128;
   const margin = 8;
-  const pixels = src.ctx.getImageData(0, 0, W, H).data;
+  const pixels = pixelsIn;
   let done = 0;
   const total = Math.ceil(W / tile) * Math.ceil(H / tile);
   for (let ty = 0; ty < H; ty += tile) {
@@ -109,11 +114,14 @@ async function upscaleOnce(src: Surface, notes: string[]): Promise<Surface> {
       const cy = (ty - y0) * 2;
       const cw = Math.min(tile, W - tx) * 2;
       const ch = Math.min(tile, H - ty) * 2;
-      const hasAlpha = false;
-      void hasAlpha;
       out.ctx.drawImage(piece.canvas, cx, cy, cw, ch, tx * 2, ty * 2, cw, ch);
       done++;
     }
+  }
+  if (stretchedAlpha) {
+    const fin = out.ctx.getImageData(0, 0, W * 2, H * 2);
+    for (let i = 3; i < fin.data.length; i += 4) fin.data[i] = stretchedAlpha[i]!;
+    out.ctx.putImageData(fin, 0, 0);
   }
   notes.push(`enlarged 2× by the ${UPSCALE_MODEL} model in ${total} tile${total === 1 ? '' : 's'}`);
   return out;
@@ -174,8 +182,20 @@ async function work(source: ImageBitmap, request: ImageRequest, width: number | 
     cur = next;
   }
   if (request.upscale) {
-    cur = await upscaleOnce(cur, notes);
-    if (request.upscale === 4) cur = await upscaleOnce(cur, notes);
+    // any factor: the model doubles the picture as many times as needed, then the result is resized to exactly the factor asked (Real-ESRGAN's outscale)
+    const startW = cur.canvas.width;
+    const startH = cur.canvas.height;
+    const passes = Math.max(1, Math.ceil(Math.log2(request.upscale) - 1e-9));
+    for (let i = 0; i < passes; i++) cur = await upscaleOnce(cur, notes);
+    const wantW = Math.round(startW * request.upscale);
+    const wantH = Math.round(startH * request.upscale);
+    if (wantW !== cur.canvas.width || wantH !== cur.canvas.height) {
+      const next = surface(wantW, wantH);
+      next.ctx.imageSmoothingQuality = 'high';
+      next.ctx.drawImage(cur.canvas, 0, 0, wantW, wantH);
+      cur = next;
+      notes.push(`resized to exactly ${request.upscale}× (${wantW}×${wantH})`);
+    }
   }
   if (width || height) {
     const plan = planResize(cur.canvas.width, cur.canvas.height, width, height, request.fit, request.position, request.noEnlarge);

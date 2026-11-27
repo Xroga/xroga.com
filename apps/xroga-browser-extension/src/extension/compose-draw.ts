@@ -6,6 +6,7 @@ import { hasRule, transitionColor, type Rgba } from '@src/agent/transitions';
 import { motionAt } from '@src/agent/compose-motion';
 import { buildPlayback, type Playback } from '@src/agent/compose-playback';
 import { activeWordAt, formatCounter, layoutWords } from '@src/agent/compose-extras';
+import { drawnParts, outlinePaths } from '@src/agent/shape-draw';
 import { wordsToCues } from '@src/agent/transcript-tools';
 
 export type Picture = CanvasImageSource & { width: number; height: number };
@@ -307,6 +308,27 @@ function drawText(ctx: Ctx, layer: Extract<Layer, { type: 'text' }>, progress: n
       lx = a.align === 'left' ? a.x : a.align === 'right' ? a.x - whole : a.x - whole / 2;
       ctx.textAlign = 'left';
     }
+    if (look?.write) {
+      // Write: the outline of the letters sweeps in from the left, then the fill fades in (DrawBorderThenFill)
+      const p = clamp01((progress - layer.delay) * layer.speed / look.write);
+      const whole = ctx.measureText(l).width;
+      const x0 = ctx.textAlign === 'left' ? lx : ctx.textAlign === 'right' ? lx - whole : lx - whole / 2;
+      const sweep = easeOutExpo(Math.min(1, p * 1.6));
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0 - size, originY + i * lineHeight - size, (whole + size * 2) * sweep, lineHeight + size * 2);
+      ctx.clip();
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(1.5, size * 0.04);
+      ctx.strokeStyle = layer.color;
+      ctx.strokeText(l, lx, originY + i * lineHeight);
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha *= clamp01((p - 0.6) / 0.4);
+      ctx.fillText(l, lx, originY + i * lineHeight);
+      ctx.restore();
+      return;
+    }
     if (look?.stroke) {
       ctx.lineJoin = 'round';
       ctx.lineWidth = size * look.stroke.width;
@@ -403,7 +425,27 @@ async function drawLayer(ctx: Ctx, layer: Layer, at: number, clipDuration: numbe
       ctx.fillStyle = layer.color;
       ctx.strokeStyle = layer.color;
       ctx.lineWidth = layer.stroke || 1;
-      if (layer.shape === 'rect') layer.stroke ? ctx.strokeRect(b.x, b.y, b.w, b.h) : ctx.fillRect(b.x, b.y, b.w, b.h);
+      if (layer.draw || layer.shape === 'arrow') {
+        // an outline that draws itself (Create), a fill that follows it (DrawBorderThenFill), or a bright stretch passing along it (ShowPassingFlash)
+        const f = layer.draw ? ease(layer.drawEasing ?? 'ease-in-out-sine', Math.min(1, Math.max(0, local / layer.draw))) : 1;
+        const width = layer.stroke || Math.max(3, Math.round(H * 0.006));
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const parts = drawnParts(outlinePaths(layer.shape, b.x, b.y, b.w, b.h), f, layer.passing === true);
+        if (!layer.stroke && layer.draw && layer.shape !== 'line' && layer.shape !== 'arrow' && !layer.passing && local > layer.draw) {
+          ctx.globalAlpha *= Math.min(1, (local - layer.draw) / 0.35);
+          if (layer.shape === 'rect') ctx.fillRect(b.x, b.y, b.w, b.h);
+          else { ctx.beginPath(); ctx.ellipse(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, b.h / 2, 0, 0, Math.PI * 2); ctx.fill(); }
+        } else {
+          for (const part of parts) {
+            ctx.beginPath();
+            ctx.moveTo(part[0]![0], part[0]![1]);
+            for (let i = 1; i < part.length; i++) ctx.lineTo(part[i]![0], part[i]![1]);
+            ctx.stroke();
+          }
+        }
+      } else if (layer.shape === 'rect') layer.stroke ? ctx.strokeRect(b.x, b.y, b.w, b.h) : ctx.fillRect(b.x, b.y, b.w, b.h);
       else if (layer.shape === 'ellipse') {
         ctx.beginPath();
         ctx.ellipse(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, b.h / 2, 0, 0, Math.PI * 2);

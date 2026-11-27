@@ -15,7 +15,7 @@ export const CONVERT_IMAGE_TOOL: AgentTool = {
   source: 'agent',
   group: 'files',
   description:
-    'Change a picture at a web address into another format or shape on this device and save it in Downloads (asks first in Ask mode, never overwrites). format: png, jpeg, webp, ico (a favicon file), svg (traces a picture into vector shapes: colors up to 32 or a fixed palette of "#rrggbb" colours; trace: bw for line art, a signature or a scan (black ink on transparent, adaptive threshold copes with uneven light), poster for flat colour, photo for a coarse poster of a photograph; precision: decimals in the paths). quality 1 to 100 for jpeg and webp. Order of work: crop { left, top, width, height } then trim (cut away a plain border) then rotate (degrees) and flip/flop then upscale 2 or 4 (a small super-resolution model, about 21 MB, downloaded on first use and run on this device: it adds detail to a small or soft picture, takes some seconds per megapixel) then width and/or height with fit cover|contain|fill|inside|outside and position (default center; contain fills the rest with background), noEnlarge, then grade (the same colour controls as compose_video: brightness, contrast, saturation, grayscale via saturation -1, preset, auto balance…), blur (px), sharpen (0 to 1), median (3 to 9: removes speckle noise), gamma (0.1 to 3), normalise (true, or { lower, upper } percentiles: stretches a hazy picture to full contrast), threshold (0 to 255: black and white by a level), tint ("#rrggbb": the picture in the tones of one colour), negate, unflatten (true or a tolerance: a plain background becomes transparent), channel (red, green, blue or alpha as a grey picture), round (0 to 0.5 of the short side, or "circle"), padding (px or { top, right, bottom, left }) with background, and watermark { url, position, scale (share of the width), opacity }. sizes: [widths] makes one file per width in a ZIP; favicons: true makes the usual set of favicon and app-icon sizes (16 to 512) and an .ico in a ZIP. Metadata such as location in the original is not kept. Only when the person asked for a changed picture.',
+    'Change a picture at a web address into another format or shape on this device and save it in Downloads (asks first in Ask mode, never overwrites). format: png, jpeg, webp, ico (a favicon file), svg (traces a picture into vector shapes: colors up to 32 or a fixed palette of "#rrggbb" colours; trace: bw for line art, a signature or a scan (black ink on transparent, adaptive threshold copes with uneven light), poster for flat colour, photo for a coarse poster of a photograph; precision: decimals in the paths). quality 1 to 100 for jpeg and webp. Order of work: crop { left, top, width, height } then trim (cut away a plain border) then rotate (degrees) and flip/flop then upscale 1.25 to 8, any factor (a small super-resolution model, run in doublings and then resized to exactly the factor; transparency is kept, about 21 MB, downloaded on first use and run on this device: it adds detail to a small or soft picture, takes some seconds per megapixel) then width and/or height with fit cover|contain|fill|inside|outside and position (default center; contain fills the rest with background), noEnlarge, then grade (the same colour controls as compose_video: brightness, contrast, saturation, grayscale via saturation -1, preset, auto balance…), blur (px), sharpen (0 to 1), median (3 to 9: removes speckle noise), gamma (0.1 to 3), normalise (true, or { lower, upper } percentiles: stretches a hazy picture to full contrast), threshold (0 to 255: black and white by a level), tint ("#rrggbb": the picture in the tones of one colour), negate, unflatten (true or a tolerance: a plain background becomes transparent), channel (red, green, blue or alpha as a grey picture), round (0 to 0.5 of the short side, or "circle"), padding (px or { top, right, bottom, left }) with background, and watermark { url, position, scale (share of the width), opacity }. sizes: [widths] makes one file per width in a ZIP; favicons: true makes the usual set of favicon and app-icon sizes (16 to 512) and an .ico in a ZIP. Metadata such as location in the original is not kept. Only when the person asked for a changed picture.',
   parameters: {
     type: 'object',
     properties: {
@@ -35,7 +35,7 @@ export const CONVERT_IMAGE_TOOL: AgentTool = {
       grade: { type: 'object' },
       blur: { type: 'number' },
       sharpen: { type: 'number' },
-      upscale: { type: 'number', enum: [2, 4] },
+      upscale: { type: 'number' },
       median: { type: 'number' },
       gamma: { type: 'number' },
       normalise: {},
@@ -74,7 +74,7 @@ export interface ImageRequest {
   crop?: { left: number; top: number; width: number; height: number };
   trim: boolean;
   rotate: number;
-  upscale: 0 | 2 | 4;
+  upscale: number;
   flip: boolean;
   flop: boolean;
   grade?: Grade;
@@ -171,7 +171,7 @@ export function normalizeImage(args: Record<string, unknown>): Checked {
     ...(cropOk ? { crop: { left: Math.max(0, Math.round(num(crop!.left, 0, 65535) ?? 0)), top: Math.max(0, Math.round(num(crop!.top, 0, 65535) ?? 0)), width: Math.round(num(crop!.width, 1, 65535)!), height: Math.round(num(crop!.height, 1, 65535)!) } } : {}),
     trim: args.trim === true,
     rotate: ((Math.round(num(args.rotate, -3600, 3600) ?? 0) % 360) + 360) % 360,
-    upscale: args.upscale === 2 || args.upscale === 4 ? args.upscale : 0,
+    upscale: typeof args.upscale === 'number' && args.upscale >= 1.25 ? Math.min(8, Math.round(args.upscale * 100) / 100) : 0,
     flip: args.flip === true,
     flop: args.flop === true,
     ...(normalizeGrade(args.grade) ? { grade: normalizeGrade(args.grade)! } : {}),

@@ -272,7 +272,7 @@ export const AuditPageArgsSchema = z.strictObject({
 
 export const DiagnosticsArgsSchema = z.strictObject({
   ...readCommon,
-  kind: z.enum(['both', 'console', 'network', 'endpoints', 'cookies', 'storage', 'issues', 'weight', 'request', 'fetch']).optional().describe('fetch: GET urlPattern with the signed-in session, secrets hidden; request: newest request whose address contains urlPattern, with headers and body; endpoints: API calls; cookies, storage: names and sizes; issues: browser problems; weight: biggest, slowest requests'),
+  kind: z.enum(['both', 'console', 'network', 'endpoints', 'cookies', 'storage', 'issues', 'weight', 'request', 'fetch', 'places']).optional().describe('places: every business in the Google Maps result batches this tab downloaded (name, category, address, phone, website, rating, hours, coordinates), clean, deduplicated; fetch: GET urlPattern with the signed-in session, secrets hidden; request: newest request whose address contains urlPattern, with headers and body; endpoints: API calls; cookies, storage: names and sizes; issues: browser problems; weight: biggest, slowest requests'),
   onlyProblems: z.boolean().optional().describe('Errors, and requests that failed or got 400+'),
   urlPattern: z.string().optional(),
   limit: z.number().int().min(1).max(100).optional(),

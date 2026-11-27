@@ -27,6 +27,8 @@ export interface TextLook {
   noShadow?: boolean;
   box?: { color: string; padding: number; radius: number };
   typewriter?: boolean;
+  /** manim's Write: the outline of the letters is drawn first, left to right, then the fill comes in. The share of the layer's run the writing takes (0.1 to 1). */
+  write?: number;
 }
 
 export function lookOf(L: Record<string, unknown>): TextLook | undefined {
@@ -40,6 +42,8 @@ export function lookOf(L: Record<string, unknown>): TextLook | undefined {
   const bx = L.box as { color?: unknown; padding?: unknown; radius?: unknown } | undefined;
   if (bx && typeof bx === 'object') look.box = { color: colorOf(bx.color, 'rgba(0,0,0,0.6)'), padding: Math.min(1, Math.max(0, typeof bx.padding === 'number' ? bx.padding : 0.3)), radius: Math.min(0.5, Math.max(0, typeof bx.radius === 'number' ? bx.radius : 0.25)) };
   if (L.typewriter === true) look.typewriter = true;
+  if (L.write === true) look.write = 0.5;
+  else if (typeof L.write === 'number' && Number.isFinite(L.write)) look.write = Math.min(1, Math.max(0.1, L.write));
   return Object.keys(look).length ? look : undefined;
 }
 
@@ -129,7 +133,7 @@ export type Layer =
   | ({ type: 'fill-color'; color: string } & Timed)
   | ({ type: 'gradient'; kind: 'linear' | 'radial'; colors: [string, string] } & Timed)
   | ({ type: 'shader'; fragment: string; speed: number } & Timed)
-  | ({ type: 'shape'; shape: 'rect' | 'ellipse' | 'line'; color: string; stroke: number; rect: Rect } & Timed)
+  | ({ type: 'shape'; shape: 'rect' | 'ellipse' | 'line' | 'arrow'; color: string; stroke: number; rect: Rect; draw?: number; passing?: boolean; drawEasing?: string } & Timed)
   | ({ type: 'text'; style: 'title' | 'subtitle' | 'title-background' | 'news-title' | 'slide-in-text'; font: FontName; text: string; color: string; background: string; backgroundShape?: Background; position: Position; fontSize: number; charSpacing: number; delay: number; speed: number; zoom: ZoomDirection; zoomAmount: number; look?: TextLook; counter?: CounterSpec } & Timed)
   | ({ type: 'image'; url: string; resizeMode: ResizeMode; zoom: ZoomDirection; zoomAmount: number; rect: Rect; frame?: PictureFrame; grade?: Grade } & Timed)
   | ({ type: 'image-overlay'; url: string; position: Position; width: number; height: number; zoom: ZoomDirection; zoomAmount: number; grade?: Grade } & Timed)
@@ -380,8 +384,10 @@ export function normalizeSpec(raw: unknown): Normalized {
         if (fragment.length > LIMITS.maxShader) errors.push(`${at}: the shader is longer than ${LIMITS.maxShader} characters.`);
         layers.push({ type: 'shader', fragment: fragment.slice(0, LIMITS.maxShader), speed: num(L.speed, 1, 0, 20), ...timing });
       } else if (type === 'shape') {
-        const shape = ['rect', 'ellipse', 'line'].includes(str(L.shape)) ? (str(L.shape) as 'rect') : 'rect';
-        layers.push({ type: 'shape', shape, color: colorOf(L.color, '#ffffff'), stroke: num(L.stroke, 0, 0, 200), rect: rectOf({ width: 0.3, height: 0.3, ...L }), ...timing });
+        const shape = ['rect', 'ellipse', 'line', 'arrow'].includes(str(L.shape)) ? (str(L.shape) as 'rect') : 'rect';
+        // draw: seconds to draw the outline on (Create); with no stroke the fill fades in after the outline (DrawBorderThenFill); passing: a bright stretch travels along the outline instead (ShowPassingFlash)
+        const draw = num(L.draw, 0, 0, 3600);
+        layers.push({ type: 'shape', shape, color: colorOf(L.color, '#ffffff'), stroke: num(L.stroke, 0, 0, 200), rect: rectOf({ width: 0.3, height: 0.3, ...L }), ...(draw > 0 ? { draw } : {}), ...(L.passing === true ? { passing: true } : {}), ...(typeof L.drawEasing === 'string' && isEasing(L.drawEasing) ? { drawEasing: L.drawEasing } : {}), ...timing });
       } else if (type === 'captions') {
         const words = Array.isArray(L.words) ? L.words.filter((w): w is { text: string; start: number; end: number } => !!w && typeof (w as { text?: unknown }).text === 'string' && typeof (w as { start?: unknown }).start === 'number' && typeof (w as { end?: unknown }).end === 'number').slice(0, 2000).map(w => ({ text: w.text.trim(), start: Math.max(0, w.start), end: Math.max(w.start, w.end) })).filter(w => w.text) : undefined;
         const src = (L.source && typeof L.source === 'object' ? L.source : undefined) as { url?: unknown; from?: unknown; to?: unknown } | undefined;

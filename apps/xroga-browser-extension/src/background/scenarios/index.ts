@@ -56,6 +56,8 @@ import './convert-image';
 import './upscale-image';
 import './plot-video';
 import './tables';
+import './maps-places';
+import './shape-draw';
 import './convert';
 import './record-screen';
 import './infinite-scroll';
