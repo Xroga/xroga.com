@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { goalContractSchema } from '../../../backend/src/ai/universal/goalContract';
-import { canWriteWhilePlanning, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan, type RunAnswer } from './writeWhilePlanning';
+import { canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan, type RunAnswer } from './writeWhilePlanning';
 
 const turn = { prompt: 'Why do leaves change colour?', hasAttachments: false, hasProject: false, isBuildWork: false };
 
@@ -88,4 +88,11 @@ test('a planner that is slow or down leads to a written answer, while refusals a
   const plan = writtenAnswerPlan(turn.prompt);
   assert.equal(plannedAsPlainAnswer(plan), true);
   assert.deepEqual(goalContractSchema.parse(plan.goalContract).requiredCapabilities, ['conversation.respond']);
+});
+
+test('an action that cannot run still gives the written help and says nothing happened', () => {
+  const shown = draftInsteadOfRefusal('Subject: Running late\n\nHi, I will be late today.', ["Missing the recipient's address."]);
+  assert.match(shown, /^Subject: Running late/);
+  assert.match(shown, /\*\*Note:\*\* Nothing was sent or changed\. To do this for you, Xroga still needs: Missing the recipient's address\.$/);
+  assert.match(draftInsteadOfRefusal('Draft.', []), /Nothing was sent or changed\. Xroga cannot carry out this action yet\./);
 });

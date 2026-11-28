@@ -18,7 +18,7 @@ import { terminalRunReducer } from '@/lib/terminal/terminalRunReducer';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { streamSwarmExecute, apiFetch, ApiError, type ChatAttachment, api, phase1ChatWithProgress } from '@/lib/api';
-import { canWriteWhilePlanning, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
+import { canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
 import {attachModelResult,markModelUnavailable,pendingModelConfirmation,type ModelHandoff} from '@/lib/modelHandoff';
@@ -3017,7 +3017,9 @@ let runSwarmBuild =
   semanticSoftwareExecution;
 
 const showEarlyAnswer = Boolean(earlyAnswer) && usePhase1Engine && plannedAsPlainAnswer(semanticPlan);
-if (!showEarlyAnswer) earlyAnswer?.discard();
+// An action Xroga cannot run yet still gets the written help, such as the draft of a message.
+const helpDespiteBlock = !explicitResume && semanticPlan.dispatch === 'blocked' ? earlyAnswer : null;
+if (!showEarlyAnswer && !helpDespiteBlock) earlyAnswer?.discard();
 
 semanticBuildPlanned =
   runSwarmBuild;
@@ -3079,9 +3081,12 @@ if (
   semanticPlan.dispatch ===
     'blocked'
 ) {
-          fullReply = semanticPlan.blockers.length
+          const refusal = semanticPlan.blockers.length
             ? `I can't complete that with the capabilities or authorization currently available: ${semanticPlan.blockers.join(' · ')}`
             : 'I could not match this request to an available, authorized capability.';
+          const help = await helpDespiteBlock?.adopt({ signal: controller.signal }).catch(() => null);
+          if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
+          fullReply = help?.response?.trim() ? draftInsteadOfRefusal(help.response, semanticPlan.blockers) : refusal;
           setMessages((current) => current.map((message) =>
             message.id === assistantId ? { ...message, content: fullReply, agent: 'Xroga AI' } : message
           ));

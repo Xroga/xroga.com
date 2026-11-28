@@ -7,7 +7,7 @@
   ],
   "state": "CODE_COMPLETE",
   "risk": "medium",
-  "scope": "Start an ordinary read-only answer while the plan is being made, and show it only when the finished plan is that same ordinary answer. When planning times out or is unavailable, an ordinary question is answered instead of refused; copy buttons keep working where the browser refuses the clipboard; labelled warnings and notes are styled.",
+  "scope": "Start an ordinary read-only answer while the plan is being made, and show it only when the finished plan is that same ordinary answer. When planning times out or is unavailable, an ordinary question is answered instead of refused; copy buttons keep working where the browser refuses the clipboard; labelled warnings and notes are styled. An action Xroga cannot run yet still shows the written help with a plain statement that nothing was sent or changed.",
   "changedFiles": [
     "docs/xroga/missions/workspace-write-while-planning-20261128.json",
     "docs/xroga/security/caller-reviews.json",

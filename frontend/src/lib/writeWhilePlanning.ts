@@ -125,3 +125,9 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
     settled,
   };
 }
+
+/** What the reader gets when Xroga cannot do the thing yet: the written help, and plainly what is still needed. */
+export function draftInsteadOfRefusal(draft: string, blockers: readonly string[]): string {
+  const needs = blockers.map(item => item.trim().replace(/[.\s]+$/, '')).filter(Boolean).join('; ');
+  return `${draft.trim()}\n\n**Note:** Nothing was sent or changed. ${needs ? `To do this for you, Xroga still needs: ${needs}.` : 'Xroga cannot carry out this action yet.'}`;
+}

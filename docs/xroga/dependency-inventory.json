@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "1690ad75a505496aba112580b578954432e7bd13",
+  "source_sha": "4c654728c095f21ed71eb68423265da2b42153c2",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -23590,7 +23590,7 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "sha256": "ab2d6f4bb32905823c9364c06b16f6510e456565d3c299b131e72f34492fe4e2"
+      "sha256": "670defe2a20a7dd9899de0656df68db83f0b30db8e9a6c18f9dd9bcb9097eefd"
     },
     {
       "path": "frontend/src/context/TerminalScrollContext.tsx",
@@ -24690,7 +24690,7 @@
     },
     {
       "path": "frontend/src/lib/writeWhilePlanning.ts",
-      "sha256": "8da409b94084aa4e1abf4bbb55c29d529e84b210271c2cc8200e2b8127bb5700"
+      "sha256": "024f8d5ee099d510c7b303e44d1305f74a71d0d58df0e8449822cb89dbf1e0a1"
     },
     {
       "path": "frontend/src/lib/xrogaA2uiAdapter.ts",
@@ -30806,7 +30806,7 @@
       "hostname": "github.com",
       "protocol": "https:",
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4202,
+      "line": 4207,
       "credentialsInUrl": false
     },
     {
