@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "e56f85749393fdbda5360c624ea6121a8a93a3ad",
+  "source_sha": "0eb88cbbd914a6e5e2050d95a67df63cc60ffd2d",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17230,7 +17230,7 @@
     },
     {
       "path": "backend/src/ai/nativeDocumentDownload.ts",
-      "sha256": "6409db7b4cff4d88eb57088c0133d47b3a60a33c351358d56abfa6940ed7af76"
+      "sha256": "c62c6050e140e1008e2a2e8a447d298b75dfc1ce61c6d418217c6e630e264acf"
     },
     {
       "path": "backend/src/ai/nativeMarkdown.ts",
@@ -33222,14 +33222,21 @@
     },
     {
       "path": "backend/src/ai/nativeDocumentDownload.ts",
-      "line": 136,
+      "line": 62,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/nativeDocumentDownload.ts",
-      "line": 140,
+      "line": 158,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/nativeDocumentDownload.ts",
+      "line": 162,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
