@@ -7,11 +7,13 @@
   ],
   "state": "CODE_COMPLETE",
   "risk": "medium",
-  "scope": "Everyday file requests such as make me an Excel file produce the file instead of a refusal.",
+  "scope": "Everyday file requests such as make me an Excel file produce the file instead of a refusal. A paragraph opening with a warning or note label is shown as one in text answers.",
   "changedFiles": [
     "backend/src/ai/nativeDocumentDownload.ts",
     "backend/src/ai/nativeDocumentPlainAsk.test.ts",
-    "docs/xroga/missions/workspace-answer-requests-20261129.json"
+    "docs/xroga/missions/workspace-answer-requests-20261129.json",
+    "docs/xroga/security/caller-reviews.json",
+    "frontend/src/lib/formatAiMarkdown.tsx"
   ],
   "decisions": {
     "keep": [
@@ -45,7 +47,7 @@
     },
     "approval": {
       "changed": false,
-      "description": "No approval changes."
+      "description": "No approval behaviour changes. On November 29 the owner told the assistant to do the remaining answer presentation work; one caller review of a presentation file was rebound with that wording."
     },
     "credentials": {
       "changed": false,
@@ -72,7 +74,7 @@
       "reference": "backend/src/ai/nativeDocumentPlainAsk.test.ts"
     }
   ],
-  "rollout": "API only.",
+  "rollout": "API and website.",
   "rollback": "Return API traffic to the previous revision.",
   "knownGaps": [
     "Not yet verified live.",

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "0eb88cbbd914a6e5e2050d95a67df63cc60ffd2d",
+  "source_sha": "1fc549cc6c2bee538520d22a0d7c484c7086b3cf",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -23886,7 +23886,7 @@
     },
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sha256": "3b711e2166da10bc9413a32e14922833027d7649688e82e4d74bf9ab23c1fc12"
+      "sha256": "7d32a94113e2c5879ed9a824ed79eefa4d611896906c84398949b289e6befcbd"
     },
     {
       "path": "frontend/src/lib/gameBuilderContent.ts",
