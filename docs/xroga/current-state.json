@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-files-20261129",
-    "sha": "8b5518d3cab9be6478d33c032adf5344d5b2041f",
-    "sourceTimestampUtc": "2026-11-28T21:29:33+05:00",
-    "auditStartedUtc": "2026-11-28T16:52:03.698Z",
+    "sha": "cfb6751707ee204b3477a8831b9bb4555064728b",
+    "sourceTimestampUtc": "2026-11-28T21:52:47+05:00",
+    "auditStartedUtc": "2026-11-28T18:29:30.050Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -15841,7 +15841,7 @@
       "id": "surface:82ff96c046038933cdb9",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/workspacePublicSearch.ts",
-      "sha256": "af3ec907ac14fe26707c6c4a8df1edb06710b753293030ac0150f05db15c120d",
+      "sha256": "55f27fc8b062bfec21458e75fe9d839cd37f06b9244e0b77360ff1c36f112887",
       "symbols": [
         "answerOnlySuffix",
         "asksForOfficial",
@@ -15850,6 +15850,7 @@
         "capacity",
         "characters",
         "checkedTopic",
+        "chosen",
         "citationFooter",
         "contextDependentTopic",
         "currencyPeriod",
@@ -15860,6 +15861,7 @@
         "explicitDomains",
         "explicitWebLookup",
         "explicitlyRequestsWorkspaceWebSearch",
+        "fitQuery",
         "focus",
         "followupIdentity",
         "freshnessFocus",
@@ -15878,6 +15880,7 @@
         "namedSource",
         "namedSourceClause",
         "names",
+        "next",
         "office",
         "officialDomains",
         "officialLinkRequest",
@@ -15892,6 +15895,7 @@
         "presentationAfterTopic",
         "presentationInstruction",
         "privateSourceReferences",
+        "projectedPublicSearchQuery",
         "publicInstitutionLeadership",
         "publicOffice",
         "publicOfficeLookup",
@@ -15914,6 +15918,7 @@
         "rawSearchOperator",
         "remaining",
         "request",
+        "requestedSearchFallback",
         "requestedSource",
         "requestsOfficialCitation",
         "requestsOfficialLinkCoverage",
@@ -15940,6 +15945,8 @@
         "url",
         "versionedWork",
         "versionedWorkDetail",
+        "webSearchChip",
+        "word",
         "workspacePublicSearchQuery",
         "workspaceSearchOptOut"
       ],
@@ -15966,7 +15973,8 @@
         "backend/src/ai/researchAnswer.ts:8",
         "backend/src/ai/researchPublicationEvidence.ts:3",
         "backend/src/ai/router.ts:11",
-        "backend/src/ai/universal/semanticRequestPlanner.ts:15"
+        "backend/src/ai/universal/semanticRequestPlanner.ts:15",
+        "backend/src/ai/workspacePublicSearchRequested.test.ts:3"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -15983,7 +15991,8 @@
         "backend/src/ai/workspacePublicSearch.ts#officialVerificationFooter"
       ],
       "testCoverage": [
-        "backend/src/ai/researchAnswer.test.ts"
+        "backend/src/ai/researchAnswer.test.ts",
+        "backend/src/ai/workspacePublicSearchRequested.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -157295,6 +157304,13 @@
       "id": "test-suite:1d64b1da370eb97534fd",
       "sourcePath": "backend/src/ai/verificationLifecycle.test.ts",
       "declaredTests": 27,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:2aba406cc8eb43b207b6",
+      "sourcePath": "backend/src/ai/workspacePublicSearchRequested.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },

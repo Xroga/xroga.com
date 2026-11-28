@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "8b5518d3cab9be6478d33c032adf5344d5b2041f",
+  "source_sha": "cfb6751707ee204b3477a8831b9bb4555064728b",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17690,7 +17690,7 @@
     },
     {
       "path": "backend/src/ai/workspacePublicSearch.ts",
-      "sha256": "af3ec907ac14fe26707c6c4a8df1edb06710b753293030ac0150f05db15c120d"
+      "sha256": "55f27fc8b062bfec21458e75fe9d839cd37f06b9244e0b77360ff1c36f112887"
     },
     {
       "path": "backend/src/ai/zurelayWire.ts",
@@ -34888,7 +34888,7 @@
     },
     {
       "path": "backend/src/ai/workspacePublicSearch.ts",
-      "line": 244,
+      "line": 282,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
