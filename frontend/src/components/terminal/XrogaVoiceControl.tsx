@@ -10,6 +10,7 @@ import { createVoiceSegmenter } from '@/lib/voiceSegmenter';
 import { createDictationPipeline, MAX_RECORDING_SECONDS, type DictationPipeline } from '@/lib/voiceDictation';
 import { describeVoiceFailure, describeVoiceStartFailure } from '@/lib/voiceMessages';
 import { createVoiceWarmup } from '@/lib/voiceWarmup';
+import { createScreenAwake } from '@/lib/voiceScreenAwake';
 import {
   DICTATION_ERROR_MESSAGES,
   DictationController,
@@ -63,6 +64,7 @@ export function XrogaVoiceControl({ onVoiceDraft, disabled = false }: {
   const [heard, setHeard] = useState('');
   const retryExpiry = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const levels = useRef<number[]>([]);
+  const [screen] = useState(() => createScreenAwake());
   const publish = useRef((text: string) => onVoiceDraft(text));
   publish.current = (text: string) => {
     onVoiceDraft(text);
@@ -159,6 +161,10 @@ export function XrogaVoiceControl({ onVoiceDraft, disabled = false }: {
     };
   }, [cancel]);
   useEffect(() => { if (disabled) cancel(); }, [disabled, cancel]);
+  useEffect(() => {
+    if (mode === 'listening') screen.hold();
+    return () => screen.release();
+  }, [mode, screen]);
   useEffect(() => {
     if (!cloudSupported()) return;
     const wake = createVoiceWarmup({ warm: warmVoiceBackend, token: getAccessToken, visible: () => !document.hidden });
