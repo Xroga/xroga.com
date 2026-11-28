@@ -542,7 +542,7 @@ export function buildVisionUserContent(
   detail: 'auto' | 'low' | 'high' = 'high',
 ): ContentPart[] {
   const parts: ContentPart[] = [{ type: 'text', text }];
-  for (const url of imageUrls.slice(0, 4)) {
+  for (const url of imageUrls.slice(0, 25)) {
     parts.push({ type: 'image_url', image_url: { url, detail } });
   }
   return parts;

@@ -452,10 +452,17 @@ function lastUserPromptNear(
 
 type MessageRole = 'user' | 'assistant' | 'system';
 
+function attachedFiles(attachments?: ChatAttachment[]) {
+  return attachments?.length
+    ? { attachedFiles: attachments.map(file => ({ name: file.name || 'Attachment', type: file.mimeType || '' })) } : {};
+}
+
 export interface ChatMessage {
   id: string;
   role: MessageRole;
   content: string;
+  /** Names and kinds of the files sent with this message, shown above it. File contents are not kept. */
+  attachedFiles?: Array<{ name: string; type: string }>;
   agent?: string;
   createdAt?: number;
   featureOutput?: unknown;
@@ -2349,9 +2356,8 @@ const stopRequestedRunIdRef =
         {
           id: userMessageId,
           role: 'user',
-          content: attachments?.length
-            ? `${displayPrompt}${displayPrompt ? '\n' : ''}📎 ${attachments.length} file(s) attached`
-            : displayPrompt,
+          content: displayPrompt,
+          ...attachedFiles(attachments),
           createdAt: now,
         },
         {
@@ -2692,9 +2698,8 @@ const stopRequestedRunIdRef =
         {
           id: userMessageId,
           role: 'user',
-          content: attachments?.length
-            ? `${displayPrompt}${displayPrompt ? '\n' : ''}📎 ${attachments.length} file(s) attached`
-            : displayPrompt,
+          content: displayPrompt,
+          ...attachedFiles(attachments),
           createdAt: Date.now(),
         },
       ]);

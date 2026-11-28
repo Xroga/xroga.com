@@ -3,7 +3,7 @@
   "reviews": [
     {
       "path": "backend/src/ai/attachments.ts",
-      "sourceSha256": "685bda8938bfe795058cdeb65b9a88f906a1705358b5790dcb02c84fe5a1535b",
+      "sourceSha256": "0c6993e9e12fd234827ebff1c615553239d275ac5899f306238ccec7549c9455",
       "callIds": [
         "097f3b056977288927ab",
         "a014c3fc158d8544965e",
@@ -51,6 +51,11 @@
           "a014c3fc158d8544965e",
           "6dad3dd6bb66b6180fa5"
         ]
+      },
+      "attachmentLimitRebinding": {
+        "previousSha256": "685bda8938bfe795058cdeb65b9a88f906a1705358b5790dcb02c84fe5a1535b",
+        "ownerApproval": "On 2026-11-29 the repository owner asked in chat, in Hindi, for 25 pictures to be attachable at once, for videos up to 512 MB to be read without being saved, and for attached files to be shown above the message, and to fix these end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The picture limit rose from 4 to 25 and the document limit from 4 to 25; documents longer than the reading budget now share it equally. Attachment URL checks, host restrictions, destinations and the total reading budget are unchanged."
       }
     },
     {
@@ -28422,9 +28427,9 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sourceSha256": "56771761395d13094fd28183ae415e0d5bddeae383e8f43d49490de6758c5b73",
+      "sourceSha256": "06a2bf26e2576bcd27940dd8dfd378f2cceb8e0718bd930d28a74a47c41f935d",
       "callIds": [
-        "227a815ae8e2c760bd61"
+        "e1fb845f0463a7f9442b"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
@@ -28443,7 +28448,15 @@
         ],
         "disposition": "NOT_PERSISTENCE"
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "attachmentLimitRebinding": {
+        "previousSha256": "56771761395d13094fd28183ae415e0d5bddeae383e8f43d49490de6758c5b73",
+        "ownerApproval": "On 2026-11-29 the repository owner asked in chat, in Hindi, for 25 pictures to be attachable at once, for videos up to 512 MB to be read without being saved, and for attached files to be shown above the message, and to fix these end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Up to 25 files are accepted; videos are read in the browser into still frames; files travel inside the message instead of first calling a retired upload address. Authentication gates, guest and incognito rules and confirmation boundaries are unchanged.",
+        "previousCallIds": [
+          "227a815ae8e2c760bd61"
+        ]
+      }
     },
     {
       "path": "frontend/src/components/terminal/XrogaUtilityBlockView.tsx",

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "1fc549cc6c2bee538520d22a0d7c484c7086b3cf",
+  "source_sha": "03ed48836bd0fb45f5025732b69cd9e199f09b87",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -16978,7 +16978,7 @@
     },
     {
       "path": "backend/src/ai/attachments.ts",
-      "sha256": "685bda8938bfe795058cdeb65b9a88f906a1705358b5790dcb02c84fe5a1535b"
+      "sha256": "0c6993e9e12fd234827ebff1c615553239d275ac5899f306238ccec7549c9455"
     },
     {
       "path": "backend/src/ai/benchmarkExecutor.ts",
@@ -17258,7 +17258,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "c4f0e3bf0e9ee59f018937cde0a681d12260e23259b16213ff12353f32e814c2"
+      "sha256": "d2cac0da7a164b210b7ba9fdd6b7ca3708839d9e1f916beba3736c3b3a0c8fde"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -17282,7 +17282,7 @@
     },
     {
       "path": "backend/src/ai/openaiCompat.ts",
-      "sha256": "27952d66e9864f2afb889000a8dfabb121d8ba4eea2a32c438c39ba83b88ccbf"
+      "sha256": "5b645efbe99dbd704446c9a68e1799980d9b4f30c33d27e87c168a618bf10c14"
     },
     {
       "path": "backend/src/ai/parallelApproval.ts",
@@ -22466,7 +22466,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/NativeWorkspaceAnswer.tsx",
-      "sha256": "4d93dbcf0d720f341858a7cabc17abf99fa678468a802b20fd44a16744801941"
+      "sha256": "b3371952f9be46e348be858a7c6bd246d9a4f80e50f650c1c4569d6afd7b0cec"
     },
     {
       "path": "frontend/src/components/native-openui/Resources.tsx",
@@ -23017,6 +23017,10 @@
       "sha256": "02bb61853744a50898d6cac335cdbcc09f466de14936180e74359154adedc0dc"
     },
     {
+      "path": "frontend/src/components/terminal/AttachedFiles.tsx",
+      "sha256": "491b63dde2be44bdad20842a5d7395998c56dfdc70c4fd1f6afc55b580a49800"
+    },
+    {
       "path": "frontend/src/components/terminal/AudioLinesIcon.tsx",
       "sha256": "1a07f31158d6ceaa7314a9f2f2464f5870d2455ad00f4e830e731795b6e968a5"
     },
@@ -23238,7 +23242,7 @@
     },
     {
       "path": "frontend/src/components/terminal/SwarmMessageLog.tsx",
-      "sha256": "ea7c23136f19ab1383a638d1a3668a45b1a8bfff6479b3bafb976934ede44cc6"
+      "sha256": "786ac7279168d210036e30802f58c168a83b415164d8594b57b8befe92bae4d8"
     },
     {
       "path": "frontend/src/components/terminal/TerminalBuildReport.tsx",
@@ -23246,7 +23250,7 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sha256": "56771761395d13094fd28183ae415e0d5bddeae383e8f43d49490de6758c5b73"
+      "sha256": "06a2bf26e2576bcd27940dd8dfd378f2cceb8e0718bd930d28a74a47c41f935d"
     },
     {
       "path": "frontend/src/components/terminal/TerminalDock.tsx",
@@ -23590,7 +23594,7 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "sha256": "1f560f2f383e667877a67f8c70ac6bc02b93b6e1f4bb44c933c429548e195f71"
+      "sha256": "dae8ea24a47964d7827ba23d06999d7bb7843b11fdf1e778bd6e9da98ef9bf1d"
     },
     {
       "path": "frontend/src/context/TerminalScrollContext.tsx",
@@ -23743,6 +23747,10 @@
     {
       "path": "frontend/src/lib/chatSuggestions.ts",
       "sha256": "2a37f6f0eee00d60712a48eee4b6bd3a4f702c74f972ba1a56efdbd8a9b29e2e"
+    },
+    {
+      "path": "frontend/src/lib/chatUploads.ts",
+      "sha256": "705dafdb78791655b1425d3d3b1103c07b89c3eed324de46dd429194872ee3bb"
     },
     {
       "path": "frontend/src/lib/checkoutAdmission.ts",
@@ -23959,6 +23967,10 @@
     {
       "path": "frontend/src/lib/incognito.ts",
       "sha256": "5006b5e6ba40f87933ef75c2ba044f49b56613ae15030bbb196e511be8bb7078"
+    },
+    {
+      "path": "frontend/src/lib/inlineCitations.ts",
+      "sha256": "6620ac5d5137e8918186f6d491843e272db7fabcdaefc78c6005286bbba06212"
     },
     {
       "path": "frontend/src/lib/integrationDiscoveryFilters.ts",
@@ -30814,7 +30826,7 @@
       "hostname": "github.com",
       "protocol": "https:",
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4211,
+      "line": 4216,
       "credentialsInUrl": false
     },
     {
@@ -40656,7 +40668,7 @@
     },
     {
       "path": "frontend/src/components/terminal/SwarmMessageLog.tsx",
-      "line": 223,
+      "line": 225,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -40733,21 +40745,21 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 683,
+      "line": 690,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2196,
+      "line": 2203,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2229,
+      "line": 2236,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

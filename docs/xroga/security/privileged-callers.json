@@ -1,23 +1,23 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "9a0485075fbf1272e87a5693d276936023705b67d64bf7e4e0ff1ee8fff947a3",
+  "reviewRegistrySha256": "a868c31034032c3f28576664d75c7ee7a1d2ed8e79ab26049e50da8c649d48dd",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 231,
-    "persistenceCandidates": 1032,
+    "persistenceCandidates": 1033,
     "ownerPredicateCandidates": 275,
-    "reviewRequired": 175,
+    "reviewRequired": 176,
     "reviewedCandidates": 857,
-    "unresolvedSafetyCandidates": 225,
+    "unresolvedSafetyCandidates": 226,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 23
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 175,
+    "REVIEW_REQUIRED": 176,
     "SCOPED_BOUNDARY": 547,
     "NARROW_EXCEPTION": 52,
     "NOT_PERSISTENCE": 208,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 78,
-    "unresolvedCandidateBoundaries": 954,
+    "unresolvedCandidateBoundaries": 955,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -6616,7 +6616,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "227a815ae8e2c760bd61"
+        "id": "e1fb845f0463a7f9442b"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6625,6 +6625,10 @@
       {
         "code": "MISSING_CALLER_REVIEW",
         "id": "8e9b157c7d4fd26ad135"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "6f8dbf8163c5ae3a2b50"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -7541,6 +7545,10 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "2aa4104e88385814af87"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "6f8dbf8163c5ae3a2b50"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10548,7 +10556,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "227a815ae8e2c760bd61"
+        "id": "e1fb845f0463a7f9442b"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -10581,10 +10589,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1032,
+    "currentCallers": 1033,
     "structuredVerified": 78,
-    "structuredUnproven": 954,
-    "manualUnresolved": 225,
+    "structuredUnproven": 955,
+    "manualUnresolved": 226,
     "manualUnsupported": 729,
     "agreedVerified": 78,
     "proofAwaitingManualReconciliation": 0
@@ -10599,7 +10607,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "685bda8938bfe795058cdeb65b9a88f906a1705358b5790dcb02c84fe5a1535b",
+      "sourceSha256": "0c6993e9e12fd234827ebff1c615553239d275ac5899f306238ccec7549c9455",
       "semanticReview": {
         "authority": "Re-traced all listed expressions to the native unshadowed Buffer.from implementation. Each performs local stream, body snapshot, data-URL or DOCX byte conversion. None is a database, storage bucket or service-role receiver.",
         "reason": "Current-source conversion-only review. The removed Buffer.from(ab) is preserved with the exact original review in PROVENANCE-REPAIR.json. Network effects, ownership, approval, data classification and complete Command010 acceptance remain separate open obligations.",
@@ -10620,7 +10628,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "685bda8938bfe795058cdeb65b9a88f906a1705358b5790dcb02c84fe5a1535b",
+      "sourceSha256": "0c6993e9e12fd234827ebff1c615553239d275ac5899f306238ccec7549c9455",
       "semanticReview": {
         "authority": "Re-traced all listed expressions to the native unshadowed Buffer.from implementation. Each performs local stream, body snapshot, data-URL or DOCX byte conversion. None is a database, storage bucket or service-role receiver.",
         "reason": "Current-source conversion-only review. The removed Buffer.from(ab) is preserved with the exact original review in PROVENANCE-REPAIR.json. Network effects, ownership, approval, data classification and complete Command010 acceptance remain separate open obligations.",
@@ -10641,7 +10649,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "685bda8938bfe795058cdeb65b9a88f906a1705358b5790dcb02c84fe5a1535b",
+      "sourceSha256": "0c6993e9e12fd234827ebff1c615553239d275ac5899f306238ccec7549c9455",
       "semanticReview": {
         "authority": "Re-traced all listed expressions to the native unshadowed Buffer.from implementation. Each performs local stream, body snapshot, data-URL or DOCX byte conversion. None is a database, storage bucket or service-role receiver.",
         "reason": "Current-source conversion-only review. The removed Buffer.from(ab) is preserved with the exact original review in PROVENANCE-REPAIR.json. Network effects, ownership, approval, data classification and complete Command010 acceptance remain separate open obligations.",
@@ -32479,15 +32487,15 @@
       }
     },
     {
-      "id": "227a815ae8e2c760bd61",
+      "id": "e1fb845f0463a7f9442b",
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 389,
+      "line": 381,
       "enclosing": "TerminalChatBar",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "56771761395d13094fd28183ae415e0d5bddeae383e8f43d49490de6758c5b73",
+      "sourceSha256": "06a2bf26e2576bcd27940dd8dfd378f2cceb8e0718bd930d28a74a47c41f935d",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior.",
@@ -32635,6 +32643,17 @@
           }
         ]
       }
+    },
+    {
+      "id": "6f8dbf8163c5ae3a2b50",
+      "path": "frontend/src/lib/chatUploads.ts",
+      "line": 25,
+      "enclosing": "frameTimes",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "705dafdb78791655b1425d3d3b1103c07b89c3eed324de46dd429194872ee3bb"
     },
     {
       "id": "fbaca63a90f679479d96",

@@ -264,6 +264,7 @@ test('written answers are sized to the question, and answers that build a visual
     assert.match(prompt, /Match the size of the answer to the question/);
     assert.match(prompt, /never cut something that was asked for/);
     assert.match(prompt, /Do not use long dashes/);
+    assert.match(prompt, /one code block marked text/);
     assert.doesNotMatch(prompt, /numbered headings with short paragraphs/);
   }
   for (const kind of ['calculator', 'chart', 'graph', 'metrics', 'cards', 'tabs']) {

@@ -8,6 +8,8 @@ import { useAppStore } from '@/store/useAppStore';
 import { MessageBubbleActions } from './MessageBubbleActions';
 import { MessageSuggestionChips } from './MessageSuggestionChips';
 import { ModernResponseText } from './ReasoningAndFollowUps';
+import { AttachedFiles } from './AttachedFiles';
+import { showsSourcesInline } from '@/lib/inlineCitations';
 import { FeatureOutputView } from './FeatureOutputView';
 import { readNativeWorkspaceAnswer, readNativeWorkspaceProse, NativeWorkspaceAnswer, buildNativeOpenUiShare } from '@/components/native-openui/NativeWorkspaceAnswer';
 import { appendCitationReferences } from '@/lib/xrogaCitations';
@@ -601,7 +603,7 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
                             streaming={msg.id === animatingId && loading}
                           />
                         )}
-                        {msg.webSources && msg.webSources.length > 0 ? (
+                        {msg.webSources && msg.webSources.length > 0 && !showsSourcesInline(msg.content) ? (
                           <ResponseSources sources={msg.webSources} />
                         ) : null}
                         </ResponseSourceScope>
@@ -667,7 +669,8 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
                 >
                   {msg.role === 'user' ? (
                     <>
-                      <UserPromptBubble content={msg.content} />
+                      <AttachedFiles files={msg.attachedFiles} />
+                      {msg.content ? <UserPromptBubble content={msg.content} /> : null}
                       <MessageBubbleActions
                         role="user"
                         content={msg.content}

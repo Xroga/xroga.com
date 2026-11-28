@@ -215,3 +215,19 @@
 @media(max-width:639px){ .xv-terminal-scroll .xv-formatted-response :is(p, li, blockquote), .xroga-native-openui .iui-markdown :is(p, li) { font-size: 1rem !important; } .xv-formatted-response > .xv-answer-title, .xroga-native-openui .iui-markdown .iui-md-h1 { font-size: 1.3rem !important; } .xv-formatted-response > .xv-answer-section, .xroga-native-openui .iui-markdown .iui-md-h2, .xroga-native-openui .native-answer-section > h2 { font-size: 1.175rem !important; } }
 
 .iui-codeblock-actions { display: inline-flex; align-items: center; gap: .25rem; }
+
+/* Code in the blue theme, and copy boxes of plain writing that wrap like a page. */
+.iui-codeblock :is(pre, pre code, .iui-code-token) { color: #174ea6 !important; }
+.iui-codeblock .iui-code-token:nth-child(2n) { color: #1e40af !important; }
+:where([data-theme="dark"], [data-theme="black"], [data-theme="gray"], .theme-dark, .theme-black) .iui-codeblock:not(:where(.native-evaluation[data-theme="light"] *, :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar) *)) :is(pre, pre code, .iui-code-token),
+:where(.terminal-skin-dark, .terminal-skin-amoled, .terminal-skin-gray, .terminal-skin-midnight, .terminal-skin-forest, .terminal-skin-matrix, .terminal-skin-amber) .iui-codeblock :is(pre, pre code, .iui-code-token) { color: #a9c8ff !important; }
+:where([data-theme="dark"], [data-theme="black"], [data-theme="gray"], .theme-dark, .theme-black) .iui-codeblock:not(:where(.native-evaluation[data-theme="light"] *, :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar) *)) .iui-code-token:nth-child(2n),
+:where(.terminal-skin-dark, .terminal-skin-amoled, .terminal-skin-gray, .terminal-skin-midnight, .terminal-skin-forest, .terminal-skin-matrix, .terminal-skin-amber) .iui-codeblock .iui-code-token:nth-child(2n) { color: #7db3ff !important; }
+.iui-codeblock:has(code:is(.language-text, .language-markdown, .language-md, .language-prompt)) pre, .iui-codeblock:has(code:is(.language-text, .language-markdown, .language-md, .language-prompt)) pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Files sit above the message they were sent with. */
+.xv-attached-files { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin: 0 0 .5rem; padding: 0; list-style: none; }
+.xv-attached-files li { display: flex; align-items: center; gap: .5rem; max-width: 16rem; padding: .5rem .75rem; border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--foreground) 5%, transparent); text-align: start; }
+.xv-attached-files li svg { flex: none; color: var(--answer-sky, #5c97ff); }
+.xv-attached-files span { display: grid; min-width: 0; line-height: 1.3; }
+.xv-attached-files strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; font-weight: 600; }
+.xv-attached-files small { color: var(--muted); font-size: .75rem; }

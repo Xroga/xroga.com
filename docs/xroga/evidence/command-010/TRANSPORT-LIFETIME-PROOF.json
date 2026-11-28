@@ -303,7 +303,7 @@
     },
     {
       "path": "backend/src/ai/openaiCompat.ts",
-      "sha256": "27952d66e9864f2afb889000a8dfabb121d8ba4eea2a32c438c39ba83b88ccbf",
+      "sha256": "5b645efbe99dbd704446c9a68e1799980d9b4f30c33d27e87c168a618bf10c14",
       "previousGenericSdkBinding": {
         "sha256": "0a418cef1bdbdadb77f14288c4298990900a111fbc0def0050756a9b146914ca",
         "scope": "PRESERVED_PREVIOUS_BINDING_NOT_CURRENT_EXECUTION_PROOF"
@@ -320,7 +320,12 @@
       "beforeBufferedDeadlineSha256": "c159e3bd321637cc26214829ed36bca439a102e91983e6fd93fcbee36ef61544",
       "beforeDeadlineAlignmentSha256": "0bd01dc8ca4992f8bc61de75a2f6ff655e56326d563155ccfe24a9f0f91f503f",
       "deadlineAlignmentScope": "Existing canonical generation timeout alignment and its regression tests. No new transport, destination, caller authorization or security acceptance.",
-      "beforeStreamedAnswerSha256": "c68442eb8d29d7aaa6d1ccbbfbff9c33e3d40701cd2254e689fee0d40fee2d4d"
+      "beforeStreamedAnswerSha256": "c68442eb8d29d7aaa6d1ccbbfbff9c33e3d40701cd2254e689fee0d40fee2d4d",
+      "attachmentLimitRebinding": {
+        "previousSha256": "27952d66e9864f2afb889000a8dfabb121d8ba4eea2a32c438c39ba83b88ccbf",
+        "ownerApproval": "On 2026-11-29 the repository owner asked in chat, in Hindi, for 25 pictures to be attachable at once, for videos up to 512 MB to be read without being saved, and for attached files to be shown above the message, and to fix these end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Only the number of pictures placed in one model message rose from 4 to 25. Credentials, destinations and request handling are unchanged."
+      }
     },
     {
       "path": "backend/src/ai/pipeline.ts",
@@ -1316,7 +1321,12 @@
       {
         "path": "backend/src/ai/openaiCompat.ts",
         "previousSha256": "c68442eb8d29d7aaa6d1ccbbfbff9c33e3d40701cd2254e689fee0d40fee2d4d",
-        "currentSha256": "27952d66e9864f2afb889000a8dfabb121d8ba4eea2a32c438c39ba83b88ccbf"
+        "currentSha256": "5b645efbe99dbd704446c9a68e1799980d9b4f30c33d27e87c168a618bf10c14",
+        "attachmentLimitRebinding": {
+          "previousSha256": "27952d66e9864f2afb889000a8dfabb121d8ba4eea2a32c438c39ba83b88ccbf",
+          "ownerApproval": "On 2026-11-29 the repository owner asked in chat, in Hindi, for 25 pictures to be attachable at once, for videos up to 512 MB to be read without being saved, and for attached files to be shown above the message, and to fix these end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+          "finding": "Only the number of pictures placed in one model message rose from 4 to 25. Credentials, destinations and request handling are unchanged."
+        }
       },
       {
         "path": "backend/src/ai/tenantModelDispatch.test.ts",
