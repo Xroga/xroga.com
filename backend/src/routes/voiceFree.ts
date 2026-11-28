@@ -7,6 +7,11 @@ import {beginVoiceRequest, FREE_VOICE_MODEL, voiceAwait} from '../ai/voiceBudget
 import {requireVoicePcm} from '../ai/voicePcm.js';
 
 const router = Router();
+/** People say things like "add a bearer token". The shared credential floor treats any word after
+ * "bearer" as a key, so in a transcript only, an ordinary word there (letters alone, under 24) is
+ * read as speech. Anything key-shaped after it, and every other credential pattern, is still refused. */
+const SPOKEN_BEARER = /\b(bearer)\s+(?=[\p{L}\p{M}]{1,23}(?:['’]\p{L}{1,3})?[.,!?;:۔،।]?(?:\s|$))/giu;
+const containsSpokenSecret = (text: string) => containsCredentialSecretText(text.replace(SPOKEN_BEARER, '$1: '));
 /** Product vocabulary only. Measured on 17 human clips (Urdu, Hindi, Arabic, English): no harm to word error
  * or script, and fewer technical-term errors. It names terms, never instructions, and no language. */
 export const VOICE_VOCABULARY = 'Xroga, Next.js, TypeScript, Supabase, Cloudflare, Google Cloud Run, GitHub, React, API, Claude, Codex.';
@@ -98,7 +103,7 @@ router.post('/transcribe-free', express.raw({type: ['audio/wav'], limit: 8 * 102
     const text = typeof body.result.text === 'string' ? body.result.text.trim() : '';
     // An empty result is a verified, settled receipt for audio with no speech. It is
     // returned as empty text so a quiet passage never invents words or fails a long recording.
-    if (text.length > 16000 || containsCredentialSecretText(text)) throw new AuthorityError('VOICE_TRANSCRIPT_NOT_ADMITTED');
+    if (text.length > 16000 || containsSpokenSecret(text)) throw new AuthorityError('VOICE_TRANSCRIPT_NOT_ADMITTED');
     const language = body.result.transcription_info?.language;
     const transcript = {text, provider: 'cloudflare-free', model: FREE_VOICE_MODEL,
       language: typeof language === 'string' && /^[A-Za-z -]{1,40}$/.test(language) && !containsCredentialSecretText(language) ? language : 'auto'};

@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "9a0485075fbf1272e87a5693d276936023705b67d64bf7e4e0ff1ee8fff947a3",
+  "reviewRegistrySha256": "7cefd765613242aeb82413ac9d36bc40631d09526879edcebd06cfc8db8af856",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -5020,7 +5020,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "6e5be796216cf7c15bac"
+        "id": "c8d9b9aa36467fbf42df"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -9164,7 +9164,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "6e5be796216cf7c15bac"
+        "id": "c8d9b9aa36467fbf42df"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -21281,18 +21281,18 @@
       }
     },
     {
-      "id": "6e5be796216cf7c15bac",
+      "id": "c8d9b9aa36467fbf42df",
       "path": "backend/src/routes/voiceFree.ts",
-      "line": 47,
+      "line": 52,
       "enclosing": "<module>",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "f90719a9e50b41258837cbcc615f4f772c71efdbde560012084a785a5c8b2afa",
+      "sourceSha256": "9faae0f5fc772a493c6db6c4040e0eb4929e43224d10e97f70fd0f777fbfb0e7",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver: a built-in Buffer copy of the request body, with no database or Storage client receiver. Provider admission and settlement happen in beginVoiceRequest, which is reviewed separately.",
-        "reason": "Only this built-in conversion is excluded. Free voice transport and accounting remain separately reviewed and tested. Rebound with founder approval on November 27 for the early-transcript change: publication follows admission and provider receipt checks, accounting finishes on the open response. Rebound with founder approval on November 28 for the optional speech language: a fixed list is checked before reservation and dispatch.",
+        "reason": "Only this built-in conversion is excluded. Free voice transport and accounting remain separately reviewed and tested. Rebound with founder approval on November 27 for the early-transcript change: publication follows admission and provider receipt checks, accounting finishes on the open response. Rebound with founder approval on November 28 for the optional speech language: a fixed list is checked before reservation and dispatch. Rebound with founder approval on November 28 for the speech credential filter: in a transcript only, an ordinary word after bearer is speech; key-shaped values stay refused.",
         "evidence": [
           {
             "path": "backend/src/routes/voiceFree.ts",

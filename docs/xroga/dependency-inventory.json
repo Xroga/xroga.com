@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "1fc549cc6c2bee538520d22a0d7c484c7086b3cf",
+  "source_sha": "a331d05eb53ed3c03b3fcbf9e3a285683e230702",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -18878,7 +18878,7 @@
     },
     {
       "path": "backend/src/routes/voiceFree.ts",
-      "sha256": "f90719a9e50b41258837cbcc615f4f772c71efdbde560012084a785a5c8b2afa"
+      "sha256": "9faae0f5fc772a493c6db6c4040e0eb4929e43224d10e97f70fd0f777fbfb0e7"
     },
     {
       "path": "backend/src/routes/wellbeing.ts",
@@ -23370,7 +23370,7 @@
     },
     {
       "path": "frontend/src/components/terminal/XrogaVoiceControl.tsx",
-      "sha256": "707c36b48e1f0bbddc9f56dc3674a2471e43cd40e33da669f358720028b18e68"
+      "sha256": "aa95403db626023e6340a009abd8df53a700c099afaaa5366ec8f59c64bd61d7"
     },
     {
       "path": "frontend/src/components/terminal/builder/BuilderDatabase.tsx",
@@ -24655,6 +24655,10 @@
     {
       "path": "frontend/src/lib/voiceRequestPolicy.ts",
       "sha256": "c060e2d0d0ff17b1c3ad4d3737f2d70f220ea58bdd415f02c47ff75a5bbefb6d"
+    },
+    {
+      "path": "frontend/src/lib/voiceScreenAwake.ts",
+      "sha256": "465938d55396bcae1e5a5ddbbfc47c337a898bf92f1e9a765c07ae979e10a74d"
     },
     {
       "path": "frontend/src/lib/voiceSegmenter.ts",
@@ -26873,7 +26877,7 @@
       "hostname": "api.cloudflare.com",
       "protocol": "https:",
       "path": "backend/src/routes/voiceFree.ts",
-      "line": 66,
+      "line": 71,
       "credentialsInUrl": false
     },
     {
@@ -37184,14 +37188,14 @@
     },
     {
       "path": "backend/src/routes/voiceFree.ts",
-      "line": 14,
+      "line": 19,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/voiceFree.ts",
-      "line": 18,
+      "line": 23,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

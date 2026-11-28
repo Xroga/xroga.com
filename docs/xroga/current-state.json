@@ -2,14 +2,14 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/answer-requests-20261129",
-    "sha": "1fc549cc6c2bee538520d22a0d7c484c7086b3cf",
-    "sourceTimestampUtc": "2026-11-29T00:09:22+05:00",
-    "auditStartedUtc": "2026-11-28T19:13:04.474Z",
+    "branch": "claude/mic-screen-awake-20261129",
+    "sha": "a331d05eb53ed3c03b3fcbf9e3a285683e230702",
+    "sourceTimestampUtc": "2026-11-29T01:41:28+05:00",
+    "auditStartedUtc": "2026-11-28T20:49:32.413Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
-    "node": "v22.21.1",
-    "npm": "10.9.4",
+    "node": "v24.18.0",
+    "npm": "11.16.0",
     "lockfiles": [
       "backend/package-lock.json",
       "deploy/browser-worker/package-lock.json",
@@ -34785,9 +34785,10 @@
       "id": "surface:9bd59dc251f0f14ea40b",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/voiceFree.ts",
-      "sha256": "f90719a9e50b41258837cbcc615f4f772c71efdbde560012084a785a5c8b2afa",
+      "sha256": "9faae0f5fc772a493c6db6c4040e0eb4929e43224d10e97f70fd0f777fbfb0e7",
       "symbols": [
         "MAX_CONCURRENT_PER_USER",
+        "SPOKEN_BEARER",
         "SPOKEN_LANGUAGES",
         "VOICE_VOCABULARY",
         "abort",
@@ -34798,6 +34799,7 @@
         "chosen",
         "chunks",
         "code",
+        "containsSpokenSecret",
         "context",
         "controller",
         "current",
@@ -80498,7 +80500,7 @@
         "frontend/src/app/software/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/XrogaVoiceControl.tsx:20"
+        "frontend/src/components/terminal/XrogaVoiceControl.tsx:21"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -103150,7 +103152,7 @@
         "frontend/src/app/software/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/XrogaVoiceControl.tsx:21"
+        "frontend/src/components/terminal/XrogaVoiceControl.tsx:22"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -104557,7 +104559,7 @@
       "id": "surface:41e3e1a7bd535ee1f059",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/XrogaVoiceControl.tsx",
-      "sha256": "707c36b48e1f0bbddc9f56dc3674a2471e43cd40e33da669f358720028b18e68",
+      "sha256": "aa95403db626023e6340a009abd8df53a700c099afaaa5366ec8f59c64bd61d7",
       "symbols": [
         "CaptureSession",
         "Mode",
@@ -104617,6 +104619,7 @@
         "@/lib/voiceCapture",
         "@/lib/voiceDictation",
         "@/lib/voiceMessages",
+        "@/lib/voiceScreenAwake",
         "@/lib/voiceSegmenter",
         "@/lib/voiceWarmup",
         "lucide-react",
@@ -104632,6 +104635,7 @@
         "frontend/src/lib/voiceCapture.ts",
         "frontend/src/lib/voiceDictation.ts",
         "frontend/src/lib/voiceMessages.ts",
+        "frontend/src/lib/voiceScreenAwake.ts",
         "frontend/src/lib/voiceSegmenter.ts",
         "frontend/src/lib/voiceWarmup.ts"
       ],
@@ -122099,7 +122103,7 @@
         "frontend/src/app/software/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/XrogaVoiceControl.tsx:13",
+        "frontend/src/components/terminal/XrogaVoiceControl.tsx:14",
         "frontend/src/lib/terminal/dictation.test.ts:5"
       ],
       "reachable": true,
@@ -124398,6 +124402,58 @@
       "testCoverage": [
         "frontend/src/lib/voiceAccount.test.ts",
         "frontend/src/lib/voiceApi.security.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:f8061d8eb6aa7240503d",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/voiceScreenAwake.ts",
+      "sha256": "465938d55396bcae1e5a5ddbbfc47c337a898bf92f1e9a765c07ae979e10a74d",
+      "symbols": [
+        "ScreenLock",
+        "asked",
+        "createScreenAwake",
+        "drop",
+        "generation",
+        "held",
+        "holding",
+        "lock",
+        "onVisibility",
+        "pending",
+        "request",
+        "stopWatching",
+        "take",
+        "visible"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(workspace)/layout.tsx",
+        "frontend/src/app/ai-app-builder/page.tsx",
+        "frontend/src/app/game-builder/page.tsx",
+        "frontend/src/app/software/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/terminal/XrogaVoiceControl.tsx:13",
+        "frontend/src/lib/voiceScreenAwake.test.ts:4"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/voiceScreenAwake.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -140818,9 +140874,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:63dacb7e21b90853f8c7",
+      "id": "registration:496305c6b612d6675b23",
       "sourcePath": "backend/src/routes/voiceFree.ts",
-      "line": 37,
+      "line": 42,
       "receiver": "router",
       "method": "post",
       "path": "/transcribe-free",
@@ -143193,10 +143249,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:cccd766287e278e35f2a",
-      "registrationId": "registration:63dacb7e21b90853f8c7",
+      "id": "route:b3f73a129e077228f486",
+      "registrationId": "registration:496305c6b612d6675b23",
       "sourcePath": "backend/src/routes/voiceFree.ts",
-      "line": 37,
+      "line": 42,
       "method": "POST",
       "path": "/api/voice/transcribe-free",
       "mountChain": [
@@ -163447,6 +163503,13 @@
       "id": "test-suite:999a7357fc00e21a91cc",
       "sourcePath": "frontend/src/lib/voicePcm.test.ts",
       "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:4ee669c8f35f4150188e",
+      "sourcePath": "frontend/src/lib/voiceScreenAwake.test.ts",
+      "declaredTests": 6,
       "skipLocations": [],
       "focusLocations": []
     },

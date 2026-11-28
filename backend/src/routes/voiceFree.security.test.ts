@@ -25,7 +25,7 @@ test('free speech route preserves original actor, credential, reservation and pu
   process.env.NODE_ENV = 'production'; process.env.SUPABASE_URL = 'http://127.0.0.1:55439'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'synthetic-only';
   let actor: unknown = context, userId = owner, mode = 'ok', dispatches = 0, usageWrites = 0;
   let response: express.Response | undefined;
-  let settleGate: Promise<void> | undefined, expectedLanguage: string | undefined;
+  let settleGate: Promise<void> | undefined, expectedLanguage: string | undefined, spokenText: string | undefined;
   const events: string[] = [], holds = new Map<string, Record<string, unknown>>(), releases: Record<string, unknown>[] = [];
   const app = express();
   app.use((req, res, next) => {response = res; Object.assign(req, {userId, tenantContext: actor}); next();}); app.use('/voice', voice);
@@ -84,11 +84,11 @@ test('free speech route preserves original actor, credential, reservation and pu
     if (mode === 'hungProvider') {response?.destroy(); return new Promise<Response>(() => {});}
     if (mode === 'malformed') return new Response('bad-json');
     if (mode === 'oversized') return new Response('x'.repeat(65537));
-    return Response.json({success: true, errors: [], result: {text: mode === 'empty' ? '' : mode === 'secret' ? token : 'یہ میرا کام ہے। Build a website.',
+    return Response.json({success: true, errors: [], result: {text: spokenText ?? (mode === 'empty' ? '' : mode === 'secret' ? token : 'یہ میرا کام ہے। Build a website.'),
       transcription_info: {duration: mode === 'wrongDuration' ? 100 : 1, language: 'ur'}}}, {headers: mode === 'missingRequestId' ? {} : {'cf-ray': '0123456789abcdef-LHR'}});
   });
   function reset(value = 'ok') {
-    mode = value; settleGate = undefined; expectedLanguage = undefined; dispatches = 0; usageWrites = 0; events.length = 0; releases.length = 0; actor = context; userId = owner;
+    mode = value; settleGate = undefined; expectedLanguage = undefined; spokenText = undefined; dispatches = 0; usageWrites = 0; events.length = 0; releases.length = 0; actor = context; userId = owner;
     process.env.CLOUDFLARE_VOICE_ACCOUNT_ID = account; process.env.CLOUDFLARE_VOICE_API_TOKEN = token; process.env.CLOUDFLARE_VOICE_FREE_PLAN_CONFIRMED = 'true';
   }
   const post = (audio = wav()) => originalFetch(base + '/voice/transcribe-free', {method: 'POST', headers: {'content-type': 'audio/wav'}, body: audio});
@@ -176,6 +176,22 @@ test('free speech route preserves original actor, credential, reservation and pu
     for (const query of ['?language=xx', '?language=HI', '?language=', '?language=hi&language=ur', '?language[a]=hi', '?language=hi%0Ax', '?language=__proto__']) {
       reset(); const result = await spoken(query); assert.equal(result.status, 422, query); assert.match(await result.text(), /VOICE_LANGUAGE_UNSUPPORTED/);
       assert.equal(dispatches, 0); assert.deepEqual(events, []);
+    }
+  });
+  await t.test('ordinary speech that mentions a bearer is published', async () => {
+    for (const sentence of ['Please add a bearer token to the request.', 'The flag bearer walked ahead of us.', 'Bearer authentication, then the Bearer scheme.', 'ایک bearer token شامل کریں', 'He is the bearer of good news']) {
+      reset(); spokenText = sentence; const result = await post(); assert.equal(result.status, 200, sentence);
+      assert.equal((await result.json() as {text: string}).text, sentence);
+    }
+  });
+  await t.test('anything shaped like a real credential is still refused, with or without the word bearer', async () => {
+    const jwt = ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiIxIn0', 'c2lnbmF0dXJl'].join('.');
+    for (const sentence of ['Authorization Bearer ' + jwt, 'bearer abc123def456', 'Bearer a1', 'Bearer abcdefghijklmnopqrstuvwxyzabcd', 'Bearer ' + token, 'use token, bearer ' + token, 'my key is sk-abcdefghijklmnopqrstuv', 'bearer token then Bearer ' + jwt, 'Bearer abc_def', 'Bearer token=abc']) {
+      for (const accept of ['application/json', 'application/x-ndjson']) {
+        reset(); spokenText = sentence;
+        const result = await originalFetch(base + '/voice/transcribe-free', {method: 'POST', headers: {'content-type': 'audio/wav', accept}, body: wav()});
+        assert.notEqual(result.status, 200, sentence); assert.doesNotMatch(await result.text(), /eyJ|synthetic-cloudflare|sk-abc/);
+      }
     }
   });
   await t.test('silent and malformed PCM do not invoke a model', async () => {
