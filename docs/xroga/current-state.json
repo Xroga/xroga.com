@@ -2,14 +2,14 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/write-while-planning-20261128",
-    "sha": "4c654728c095f21ed71eb68423265da2b42153c2",
-    "sourceTimestampUtc": "2026-11-28T19:50:22+05:00",
-    "auditStartedUtc": "2026-11-28T14:56:46.504Z",
+    "branch": "claude/mic-adaptive-20261128",
+    "sha": "6a8c08627487e10b238f4fdf2407f9e09a6379b6",
+    "sourceTimestampUtc": "2026-11-28T21:06:53+05:00",
+    "auditStartedUtc": "2026-11-28T16:20:37.649Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
-    "node": "v22.21.1",
-    "npm": "10.9.4",
+    "node": "v24.18.0",
+    "npm": "11.16.0",
     "lockfiles": [
       "backend/package-lock.json",
       "deploy/browser-worker/package-lock.json",
@@ -80476,7 +80476,7 @@
         "frontend/src/app/software/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/XrogaVoiceControl.tsx:21"
+        "frontend/src/components/terminal/XrogaVoiceControl.tsx:20"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -103117,7 +103117,7 @@
         "frontend/src/app/software/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/XrogaVoiceControl.tsx:22"
+        "frontend/src/components/terminal/XrogaVoiceControl.tsx:21"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -104524,7 +104524,7 @@
       "id": "surface:41e3e1a7bd535ee1f059",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/XrogaVoiceControl.tsx",
-      "sha256": "b15b2568dc62c8347fb2128e9af0c66af1b471fae3fd9bc2a3bf32784ca2df38",
+      "sha256": "707c36b48e1f0bbddc9f56dc3674a2471e43cd40e33da669f358720028b18e68",
       "symbols": [
         "CaptureSession",
         "Mode",
@@ -104538,7 +104538,6 @@
         "bar",
         "cancel",
         "capture",
-        "chooseLanguage",
         "cloudSupported",
         "composer",
         "controller",
@@ -104548,8 +104547,8 @@
         "failure",
         "feedback",
         "finish",
-        "hide",
         "kept",
+        "language",
         "levels",
         "listening",
         "meterRef",
@@ -104564,15 +104563,14 @@
         "retry",
         "retryExpiry",
         "root",
-        "saved",
         "session",
         "settle",
         "speech",
-        "spokenLanguage",
         "start",
         "startSpeechFallback",
         "stop",
         "stoppedAt",
+        "text",
         "token",
         "trigger",
         "wake"
@@ -104585,7 +104583,6 @@
         "@/lib/voiceApi",
         "@/lib/voiceCapture",
         "@/lib/voiceDictation",
-        "@/lib/voiceLanguage",
         "@/lib/voiceMessages",
         "@/lib/voiceSegmenter",
         "@/lib/voiceWarmup",
@@ -104601,7 +104598,6 @@
         "frontend/src/lib/voiceApi.ts",
         "frontend/src/lib/voiceCapture.ts",
         "frontend/src/lib/voiceDictation.ts",
-        "frontend/src/lib/voiceLanguage.ts",
         "frontend/src/lib/voiceMessages.ts",
         "frontend/src/lib/voiceSegmenter.ts",
         "frontend/src/lib/voiceWarmup.ts"
@@ -121982,7 +121978,7 @@
         "frontend/src/app/software/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/XrogaVoiceControl.tsx:14",
+        "frontend/src/components/terminal/XrogaVoiceControl.tsx:13",
         "frontend/src/lib/terminal/dictation.test.ts:5"
       ],
       "reachable": true,
@@ -123848,7 +123844,7 @@
       "id": "surface:0e1350a6a9f50317c14e",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/voiceApi.ts",
-      "sha256": "30468b51bd201328c353266ccbc06f6e6ae93dd0444dc6f6eda966f1ea0d492c",
+      "sha256": "05b8172d54be46f69270a8103b556f889bbeb3adb3926a25d6b95d5fd0d7dc0c",
       "symbols": [
         "AFTER_TRANSCRIPT_MS",
         "bytes",
@@ -123989,19 +123985,23 @@
       "id": "surface:37524c7f08dce1e8dbd8",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/voiceDictation.ts",
-      "sha256": "1f89427e48835f677791a33f9f6178a1817b9b53afd9ff5d4a85bba43d9fcacb",
+      "sha256": "bb87a4334d3943ea17817a397a282c089eba91f1e22a6b4ce89213a9985090d3",
       "symbols": [
         "DictationPipeline",
+        "HeardSpeech",
         "Item",
         "MAX_CONCURRENT_UPLOADS",
         "MAX_RECORDING_SECONDS",
         "MAX_RETAINED_SECONDS",
+        "MAX_SPARE_SECONDS",
         "MIN_SEGMENT_SECONDS",
+        "SHARED_SPEECH",
         "SILENCE_MEAN_SQUARE",
         "State",
         "TRANSIENT_RETRY_DELAYS_MS",
         "TranscribeSegment",
         "active",
+        "again",
         "attempt",
         "code",
         "createDictationPipeline",
@@ -124009,6 +124009,7 @@
         "energy",
         "error",
         "halted",
+        "heard",
         "idle",
         "isBlockingVoiceError",
         "isTransientVoiceError",
@@ -124016,21 +124017,33 @@
         "items",
         "now",
         "ordered",
+        "others",
         "pause",
         "pcm",
         "pump",
         "release",
+        "reply",
         "retained",
+        "script",
         "seconds",
+        "shared",
+        "spare",
         "startSegment",
         "started",
         "status",
+        "stopped",
+        "text",
         "transcribeWithRetry",
         "unfinished",
+        "unify",
+        "unifying",
+        "uploaded",
         "value",
         "wait",
         "waiting",
-        "wake"
+        "wake",
+        "wav",
+        "written"
       ],
       "imports": [
         "./voicePcm",
@@ -124049,7 +124062,8 @@
       "callers": [
         "frontend/src/components/terminal/XrogaVoiceControl.tsx:10",
         "frontend/src/lib/voiceDictation.recovery.test.ts:3",
-        "frontend/src/lib/voiceDictation.test.ts:3"
+        "frontend/src/lib/voiceDictation.test.ts:3",
+        "frontend/src/lib/voiceScript.test.ts:3"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -124061,7 +124075,8 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "frontend/src/lib/voiceDictation.recovery.test.ts",
-        "frontend/src/lib/voiceDictation.test.ts"
+        "frontend/src/lib/voiceDictation.test.ts",
+        "frontend/src/lib/voiceScript.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -124074,16 +124089,10 @@
       "id": "surface:f582eb972d03af135aeb",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/voiceLanguage.ts",
-      "sha256": "0892b8322eed6946c23db43afbecb896c0a136fea8b58145326a30d5819b2125",
+      "sha256": "0e6fd54523be7a06420745661955605133fa170b828427967a86a3b1b38ec88a",
       "symbols": [
-        "KEY",
-        "Memory",
-        "VOICE_LANGUAGES",
-        "isVoiceLanguage",
-        "readVoiceLanguage",
-        "saveVoiceLanguage",
-        "target",
-        "value"
+        "CODES",
+        "isVoiceLanguage"
       ],
       "imports": [],
       "runtimeImports": [],
@@ -124096,10 +124105,9 @@
         "frontend/src/app/software/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/XrogaVoiceControl.tsx:13",
         "frontend/src/lib/voiceApi.security.test.ts:7",
         "frontend/src/lib/voiceApi.ts:2",
-        "frontend/src/lib/voiceLanguage.test.ts:3"
+        "frontend/src/lib/voiceLanguage.test.ts:4"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -124345,6 +124353,7 @@
       "testCoverage": [
         "frontend/src/lib/voiceDictation.recovery.test.ts",
         "frontend/src/lib/voiceDictation.test.ts",
+        "frontend/src/lib/voiceScript.test.ts",
         "frontend/src/lib/voiceSegmenter.pause.test.ts",
         "frontend/src/lib/voiceSegmenter.test.ts"
       ],
@@ -155602,21 +155611,21 @@
       "reachable": false
     },
     {
-      "id": "frontend-call:d9a635297377cbbf727c",
+      "id": "frontend-call:8f7c11bba25d1db42205",
       "sourcePath": "frontend/src/lib/terminal/handsFreeVoiceUi.test.ts",
       "line": 36,
       "callee": "api.slice",
       "reachable": false
     },
     {
-      "id": "frontend-call:abad8355cb0582d780f6",
+      "id": "frontend-call:8c018f62fb067fd9d17e",
       "sourcePath": "frontend/src/lib/terminal/handsFreeVoiceUi.test.ts",
       "line": 36,
       "callee": "api.indexOf",
       "reachable": false
     },
     {
-      "id": "frontend-call:df8b24502a721be92085",
+      "id": "frontend-call:17fdb4887cd27eb1b5e1",
       "sourcePath": "frontend/src/lib/terminal/handsFreeVoiceUi.test.ts",
       "line": 36,
       "callee": "api.indexOf",
@@ -155637,129 +155646,136 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:8397774a582b051532e4",
+      "id": "frontend-call:d732bb03ef8537de8d63",
       "sourcePath": "frontend/src/lib/voiceApi.security.test.ts",
       "line": 48,
       "callee": "api.run",
       "reachable": false
     },
     {
-      "id": "frontend-call:2d8320cc395f2e740bfb",
+      "id": "frontend-call:e263dbd70a66b3cff400",
       "sourcePath": "frontend/src/lib/voiceApi.security.test.ts",
       "line": 49,
       "callee": "api.requests",
       "reachable": false
     },
     {
-      "id": "frontend-call:52f0b80f400f25495970",
+      "id": "frontend-call:fa5a0fc4f74ec5972d5d",
       "sourcePath": "frontend/src/lib/voiceApi.security.test.ts",
       "line": 53,
       "callee": "api.run",
       "reachable": false
     },
     {
-      "id": "frontend-call:66d8f536cbb38e18ea79",
+      "id": "frontend-call:c9a2faface5fb94033ae",
       "sourcePath": "frontend/src/lib/voiceApi.security.test.ts",
       "line": 53,
       "callee": "api.requests",
       "reachable": false
     },
     {
-      "id": "frontend-call:cb28e8a70c128c6852ef",
+      "id": "frontend-call:f3917eb713008b34fa3c",
       "sourcePath": "frontend/src/lib/voiceApi.security.test.ts",
       "line": 58,
       "callee": "api.run",
       "reachable": false
     },
     {
-      "id": "frontend-call:c33212f99d57588d2bdb",
+      "id": "frontend-call:2c060148281030721dcf",
       "sourcePath": "frontend/src/lib/voiceApi.security.test.ts",
       "line": 59,
       "callee": "api.requests",
       "reachable": false
     },
     {
-      "id": "frontend-call:b7a604c034363f542f8a",
+      "id": "frontend-call:1e4c1b3895931d2da78c",
       "sourcePath": "frontend/src/lib/voiceApi.security.test.ts",
       "line": 63,
       "callee": "api.run",
       "reachable": false
     },
     {
-      "id": "frontend-call:10b72bb4ece5d39eef7f",
+      "id": "frontend-call:038c87d2ba9b45516576",
       "sourcePath": "frontend/src/lib/voiceApi.security.test.ts",
       "line": 63,
       "callee": "api.requests",
       "reachable": false
     },
     {
-      "id": "frontend-call:a2e2b2a5a1b8e4501078",
+      "id": "frontend-call:ca69fb727da0d34530e9",
       "sourcePath": "frontend/src/lib/voiceApi.security.test.ts",
       "line": 79,
       "callee": "api.run",
       "reachable": false
     },
     {
-      "id": "frontend-call:2c787a27f59bfb1666d6",
+      "id": "frontend-call:f3b593b4ac007aa848e7",
       "sourcePath": "frontend/src/lib/voiceApi.security.test.ts",
       "line": 80,
       "callee": "api.requests",
       "reachable": false
     },
     {
-      "id": "frontend-call:69da5080226e53470e85",
+      "id": "frontend-call:5943228d77def30db795",
       "sourcePath": "frontend/src/lib/voiceApi.security.test.ts",
       "line": 108,
       "callee": "api.run",
       "reachable": false
     },
     {
-      "id": "frontend-call:b7a5ab4b6bbfb9a67006",
+      "id": "frontend-call:692b5354844ec305b813",
       "sourcePath": "frontend/src/lib/voiceApi.security.test.ts",
       "line": 110,
       "callee": "api.wire",
       "reachable": false
     },
     {
-      "id": "frontend-call:e7d588742e8a38ab64ef",
+      "id": "frontend-call:be3872e0077e91a79362",
       "sourcePath": "frontend/src/lib/voiceApi.security.test.ts",
       "line": 111,
       "callee": "api.accept",
       "reachable": false
     },
     {
-      "id": "frontend-call:184bcf6568c5113efd3e",
+      "id": "frontend-call:5f71c9650fbeae4259c4",
       "sourcePath": "frontend/src/lib/voiceApi.security.test.ts",
       "line": 116,
       "callee": "api.run",
       "reachable": false
     },
     {
-      "id": "frontend-call:845ac3cd2477eaf1a80f",
+      "id": "frontend-call:fcf6eadfc348770d43d0",
       "sourcePath": "frontend/src/lib/voiceApi.security.test.ts",
       "line": 118,
       "callee": "api.wire",
       "reachable": false
     },
     {
-      "id": "frontend-call:70aa86d12d1526e43505",
+      "id": "frontend-call:fb5ebe54cc349ce6bfc1",
       "sourcePath": "frontend/src/lib/voiceApi.security.test.ts",
       "line": 122,
       "callee": "api.run",
       "reachable": false
     },
     {
-      "id": "frontend-call:296239a9ca3b461953a6",
+      "id": "frontend-call:81e3b1bc8bbb4002a67b",
       "sourcePath": "frontend/src/lib/voiceApi.security.test.ts",
       "line": 125,
       "callee": "api.run",
       "reachable": false
     },
     {
-      "id": "frontend-call:9d18fc185ff31fe04eea",
+      "id": "frontend-call:eff0b8a01b043491c655",
       "sourcePath": "frontend/src/lib/voiceApi.security.test.ts",
       "line": 125,
       "callee": "api.accept",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:6d4e13891baf97a3ba77",
+      "sourcePath": "frontend/src/lib/voiceApi.security.test.ts",
+      "line": 141,
+      "callee": "api.run",
       "reachable": false
     },
     {
@@ -155777,7 +155793,7 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:e1054529137424d634ad",
+      "id": "frontend-call:3e1508a29645f44ad3a4",
       "sourcePath": "frontend/src/lib/voiceApi.ts",
       "line": 43,
       "callee": "fetchApiResponse",
@@ -163229,7 +163245,7 @@
     {
       "id": "test-suite:ae49f633e918fac5baa9",
       "sourcePath": "frontend/src/lib/voiceApi.security.test.ts",
-      "declaredTests": 6,
+      "declaredTests": 7,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -163257,7 +163273,7 @@
     {
       "id": "test-suite:eccdb974aaccd4126ff0",
       "sourcePath": "frontend/src/lib/voiceLanguage.test.ts",
-      "declaredTests": 4,
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -163272,6 +163288,13 @@
       "id": "test-suite:999a7357fc00e21a91cc",
       "sourcePath": "frontend/src/lib/voicePcm.test.ts",
       "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:e8f948718aabede0c4d3",
+      "sourcePath": "frontend/src/lib/voiceScript.test.ts",
+      "declaredTests": 6,
       "skipLocations": [],
       "focusLocations": []
     },
