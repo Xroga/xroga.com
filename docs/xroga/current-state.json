@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-chatlike-20261129",
-    "sha": "0eb12a07bf087b16151108a17caddf7fbfce1f91",
-    "sourceTimestampUtc": "2026-11-29T02:26:12+05:00",
-    "auditStartedUtc": "2026-11-28T21:29:28.207Z",
+    "sha": "4a8b3f76ff53139e3268b58de6ba4c080afdd5a7",
+    "sourceTimestampUtc": "2026-11-29T02:29:33+05:00",
+    "auditStartedUtc": "2026-11-28T23:09:20.016Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -6430,7 +6430,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "d2cac0da7a164b210b7ba9fdd6b7ca3708839d9e1f916beba3736c3b3a0c8fde",
+      "sha256": "c20234e88b57a5706d68c355fa8d689e19056493c4a86c8194e9efc4e54859ca",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -6635,7 +6635,7 @@
         "backend/src/lib/richShareSnapshot.ts:1",
         "frontend/src/app/share/[token]/page.tsx:1",
         "frontend/src/components/native-openui/NativeWorkspaceAnswer.tsx:20",
-        "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx:11",
+        "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx:13",
         "frontend/src/components/terminal/MessageBubbleActions.tsx:19"
       ],
       "reachable": true,
@@ -94370,7 +94370,7 @@
       "id": "surface:25cc0a5b860692abe56d",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx",
-      "sha256": "5d550328d73bb60bf9d0d3d42ffd3ed704686b48be064af083b4eec89b6672d4",
+      "sha256": "71b2e83a11ce3d55a93a68372f2db456aebadb156a6bcb7178e64ccfde76654f",
       "symbols": [
         "ConversationTurnV2",
         "TurnActions",
@@ -94385,9 +94385,11 @@
         "./conversation-v2.module.css",
         "./document",
         "./shareSnapshot",
+        "@/components/terminal/AttachedFiles",
         "@/components/terminal/MessageShareModal",
         "@/lib/assistantCopy",
         "@/lib/publicAnswerText",
+        "@/lib/video/cards",
         "lucide-react",
         "react"
       ],
@@ -94396,6 +94398,7 @@
         "frontend/src/components/response-experience-v2/conversation-v2.module.css",
         "frontend/src/components/response-experience-v2/conversation.ts",
         "frontend/src/components/response-experience-v2/shareSnapshot.ts",
+        "frontend/src/components/terminal/AttachedFiles.tsx",
         "frontend/src/components/terminal/MessageShareModal.tsx",
         "frontend/src/lib/assistantCopy.ts",
         "frontend/src/lib/publicAnswerText.ts"
@@ -95343,7 +95346,7 @@
         "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx:8",
+        "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx:10",
         "frontend/src/components/response-experience-v2/conversation.test.ts:3",
         "frontend/src/components/terminal/SwarmMessageLog.tsx:18",
         "frontend/src/lib/savedProcessingActivity.test.ts:3",
@@ -96009,7 +96012,7 @@
       ],
       "callers": [
         "frontend/src/app/share/[token]/page.tsx:15",
-        "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx:10",
+        "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx:12",
         "frontend/src/components/response-experience-v2/SharedResponseV2.tsx:4",
         "frontend/src/components/response-experience-v2/document.test.ts:11",
         "frontend/src/components/response-experience-v2/shareSnapshot.test.ts:4",
@@ -98837,6 +98840,7 @@
         "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
+        "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx:5",
         "frontend/src/components/terminal/SwarmMessageLog.tsx:11"
       ],
       "reachable": true,
@@ -102168,7 +102172,7 @@
       "id": "surface:9c57a6290c71522141f5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/SwarmMessageLog.tsx",
-      "sha256": "786ac7279168d210036e30802f58c168a83b415164d8594b57b8befe92bae4d8",
+      "sha256": "05687c43f882fc7943a8b9e880328297c5a7caa4ba9fa4869b0914aef64634c3",
       "symbols": [
         "AGENT_STYLES",
         "SwarmMessageLog",
@@ -109338,7 +109342,7 @@
         "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx:5",
+        "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx:7",
         "frontend/src/components/response-experience-v2/exportText.test.ts:5",
         "frontend/src/components/terminal/MessageBubbleActions.tsx:17",
         "frontend/src/lib/assistantCopy.test.ts:4",
@@ -117504,7 +117508,7 @@
         "frontend/src/components/native-openui/upstream/components/code-panel.tsx:7",
         "frontend/src/components/native-openui/upstream/components/markdown.test.ts:5",
         "frontend/src/components/native-openui/upstream/components/markdown.tsx:4",
-        "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx:6",
+        "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx:8",
         "frontend/src/components/terminal/MessageBubbleActions.tsx:18",
         "frontend/src/components/terminal/ReasoningAndFollowUps.tsx:17",
         "frontend/src/components/terminal/SwarmMessageLog.tsx:34",
@@ -149620,7 +149624,7 @@
   ],
   "findings": [
     {
-      "id": "finding:52ee6063c5f7fd113766",
+      "id": "finding:a6979758edabbca21621",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 95,
       "kind": "PLACEHOLDER",

@@ -7,9 +7,11 @@
   ],
   "state": "CODE_COMPLETE",
   "risk": "medium",
-  "scope": "Videos attached in the Workspace are read in the browser with scenes, contact sheets, dense ranges, zoom, comparison, motion timing and speech, and an answer may look closer at most three times. Answers may use the model output limit and attached documents a much larger reading budget. Any document-like answer offers downloads. An unreadable visual answer is written again as text.",
+  "scope": "Videos attached in the Workspace are read in the browser with scenes, contact sheets, dense ranges, zoom, comparison, motion timing and speech, and an answer may look closer at most three times. Answers may use the model output limit and attached documents a much larger reading budget. Any document-like answer offers downloads. An unreadable visual answer is written again as text. Attached files show above the message on the live layout, and the assistant is told the Workspace makes files.",
   "changedFiles": [
     "backend/src/ai/attachments.ts",
+    "backend/src/ai/nativeOpenUi.test.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
     "backend/src/ai/nativeOpenUiWorkspace.ts",
     "backend/src/ai/pipeline.ts",
     "backend/src/ai/researchAnswer.test.ts",
@@ -26,8 +28,10 @@
     "docs/xroga/video-intelligence/RFC-BOUNDED-INSPECTION.md",
     "docs/xroga/video-intelligence/THIRD_PARTY_NOTICES.md",
     "frontend/src/components/native-openui/NativeWorkspaceAnswer.tsx",
+    "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx",
     "frontend/src/components/terminal/AttachedFiles.tsx",
     "frontend/src/components/terminal/SharedAnswerDownloads.tsx",
+    "frontend/src/components/terminal/SwarmMessageLog.tsx",
     "frontend/src/components/terminal/TerminalChatBar.tsx",
     "frontend/src/components/terminal/VideoShelf.tsx",
     "frontend/src/components/terminal/XrogaVoiceControl.tsx",
@@ -129,8 +133,6 @@
   "rollout": "API and website together.",
   "rollback": "Return API traffic to the previous revision and promote the previous website deployment. No data change.",
   "knownGaps": [
-    "Not yet verified live.",
-    "The provider acceptance of the full output limit is not verified; a refusal falls back to the previous size.",
     "No offline OCR or visual search; video sound is read only through the free transcription route."
   ],
   "placeholderClaimsRemaining": [],

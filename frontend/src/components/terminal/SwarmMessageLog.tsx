@@ -640,6 +640,7 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
                 {conversationV2 && msg.role !== 'system' ? (
                   <ConversationTurnV2 role={msg.role} content={msg.content}
                     message={msg}
+                    attachedFiles={msg.attachedFiles}
                     richResponse={nativeShare}
                     copyContent={nativeCopy ?? responseTextV2(msg) ?? [publicAnswerText(msg.content), shareableDocumentText(msg.featureOutput)].filter(Boolean).join('\n\n')}
                     prompt={promptByAssistantId.get(msg.id)}

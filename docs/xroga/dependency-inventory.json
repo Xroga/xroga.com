@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "0eb12a07bf087b16151108a17caddf7fbfce1f91",
+  "source_sha": "4a8b3f76ff53139e3268b58de6ba4c080afdd5a7",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17258,7 +17258,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "d2cac0da7a164b210b7ba9fdd6b7ca3708839d9e1f916beba3736c3b3a0c8fde"
+      "sha256": "c20234e88b57a5706d68c355fa8d689e19056493c4a86c8194e9efc4e54859ca"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -22734,7 +22734,7 @@
     },
     {
       "path": "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx",
-      "sha256": "5d550328d73bb60bf9d0d3d42ffd3ed704686b48be064af083b4eec89b6672d4"
+      "sha256": "71b2e83a11ce3d55a93a68372f2db456aebadb156a6bcb7178e64ccfde76654f"
     },
     {
       "path": "frontend/src/components/response-experience-v2/DataV2.tsx",
@@ -23246,7 +23246,7 @@
     },
     {
       "path": "frontend/src/components/terminal/SwarmMessageLog.tsx",
-      "sha256": "786ac7279168d210036e30802f58c168a83b415164d8594b57b8befe92bae4d8"
+      "sha256": "05687c43f882fc7943a8b9e880328297c5a7caa4ba9fa4869b0914aef64634c3"
     },
     {
       "path": "frontend/src/components/terminal/TerminalBuildReport.tsx",

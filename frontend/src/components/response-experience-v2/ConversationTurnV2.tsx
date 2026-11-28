@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, Copy, Share2 } from 'lucide-react';
 import { MessageShareModal } from '@/components/terminal/MessageShareModal';
+import { AttachedFiles } from '@/components/terminal/AttachedFiles';
+import type { AttachmentCard } from '@/lib/video/cards';
 import { serializeAssistantCopy } from '@/lib/assistantCopy';
 import { publicAnswerExportText } from '@/lib/publicAnswerText';
 import styles from './conversation-v2.module.css';
@@ -42,14 +44,16 @@ function TurnActions({ role, content, prompt, message, richResponse }: { role: '
 
 /** Whole-turn presentation only. Submission, approvals and task mutations remain
  * owned by the canonical Workspace and arrive as unchanged control slots. */
-export function ConversationTurnV2({ role, content, copyContent = content, prompt, message, richResponse, streaming, activity, controls, children }: {
+export function ConversationTurnV2({ role, content, copyContent = content, prompt, message, richResponse, streaming, activity, controls, attachedFiles, children }: {
   role: 'user' | 'assistant'; content: string; copyContent?: string; prompt?: string;
   message?: ResponseInputV2; richResponse?: string;
   streaming: boolean; activity?: ReactNode; controls?: ReactNode; children?: ReactNode;
+  attachedFiles?: ReadonlyArray<AttachmentCard>;
 }) {
   return <div className={styles.turn} data-conversation-turn-v2={role}>
     {role === 'user' ? <>
-      <div className={styles.userMessage} dir="auto" data-script={readingScript(content)}>{content}</div>
+      <AttachedFiles files={attachedFiles} />
+      {content ? <div className={styles.userMessage} dir="auto" data-script={readingScript(content)}>{content}</div> : null}
       <TurnActions role={role} content={content} />
     </> : <>
       {activity && <div className={styles.activity}>{activity}</div>}
