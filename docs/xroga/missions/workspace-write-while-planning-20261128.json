@@ -7,12 +7,20 @@
   ],
   "state": "CODE_COMPLETE",
   "risk": "medium",
-  "scope": "Start an ordinary read-only answer while the plan is being made, and show it only when the finished plan is that same ordinary answer.",
+  "scope": "Start an ordinary read-only answer while the plan is being made, and show it only when the finished plan is that same ordinary answer. When planning times out or is unavailable, an ordinary question is answered instead of refused; copy buttons keep working where the browser refuses the clipboard; labelled warnings and notes are styled.",
   "changedFiles": [
     "docs/xroga/missions/workspace-write-while-planning-20261128.json",
+    "frontend/src/components/native-openui/upstream/components/markdown.tsx",
+    "frontend/src/components/providers/RootProviders.tsx",
     "frontend/src/context/TerminalChatContext.tsx",
+    "frontend/src/lib/answerCallout.test.ts",
+    "frontend/src/lib/answerCallout.ts",
+    "frontend/src/lib/clipboardFallback.test.ts",
+    "frontend/src/lib/clipboardFallback.ts",
+    "frontend/src/lib/formatAiMarkdown.tsx",
     "frontend/src/lib/writeWhilePlanning.test.ts",
-    "frontend/src/lib/writeWhilePlanning.ts"
+    "frontend/src/lib/writeWhilePlanning.ts",
+    "frontend/src/styles/answerExperience.css"
   ],
   "decisions": {
     "keep": [
@@ -71,10 +79,16 @@
       "scope": "Eligibility, a grant-free early contract, showing only an agreeing plan, cancellation and failure.",
       "negative": true,
       "reference": "frontend/src/lib/writeWhilePlanning.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/clipboardFallback.test.ts frontend/src/lib/answerCallout.test.ts",
+      "scope": "Copy fallback and failure reporting; warning and note recognition without restyling ordinary text.",
+      "negative": true,
+      "reference": "frontend/src/lib/clipboardFallback.test.ts"
     }
   ],
   "rollout": "Website only. Owner approval is required before release. Measure time to first text and the share of dropped early answers.",
-  "rollback": "Return the website to dpl_AHEnPvqL2D6jt2ex1AV6w66Eu5hp; no database or API change.",
+  "rollback": "Return the website to dpl_2FsEg5jKu1jk9UM6AwCZjdEDfZgt or dpl_AHEnPvqL2D6jt2ex1AV6w66Eu5hp; no database or API change.",
   "knownGaps": [
     "Not yet measured live.",
     "A dropped early answer is still generated and paid for.",

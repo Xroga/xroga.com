@@ -1,5 +1,6 @@
 'use client';
 
+import { calloutTone, nodeText } from '@/lib/answerCallout';
 import React, {
   useCallback,
   useEffect,
@@ -1548,9 +1549,10 @@ const components:
     ),
 
     blockquote: ({
+      node,
       children,
     }) => (
-      <blockquote className="xv-answer-quote px-4 py-2 text-[var(--foreground)]/85">
+      <blockquote data-callout={calloutTone(nodeText(node).trim())} className="xv-answer-quote px-4 py-2 text-[var(--foreground)]/85">
         {children}
       </blockquote>
     ),

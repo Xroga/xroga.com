@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { goalContractSchema } from '../../../backend/src/ai/universal/goalContract';
-import { canWriteWhilePlanning, plannedAsPlainAnswer, provisionalGoal, startEarlyAnswer, type RunAnswer } from './writeWhilePlanning';
+import { canWriteWhilePlanning, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan, type RunAnswer } from './writeWhilePlanning';
 
 const turn = { prompt: 'Why do leaves change colour?', hasAttachments: false, hasProject: false, isBuildWork: false };
 
@@ -78,4 +78,14 @@ test('a dropped or stopped early answer is cancelled and its failure is containe
   const failed = startEarlyAnswer({}, new AbortController().signal, async () => { throw new Error('provider unavailable'); });
   await failed.settled;
   await assert.rejects(failed.adopt({}), /provider unavailable/);
+});
+
+test('a planner that is slow or down leads to a written answer, while refusals about the account stay refusals', () => {
+  for (const status of [500, 502, 503, 504]) assert.equal(planningUnavailable({ status }), true, String(status));
+  for (const error of [{ status: 401 }, { status: 402 }, { status: 403 }, { status: 429 }, { status: 400 }, new Error('offline'), null]) {
+    assert.equal(planningUnavailable(error), false);
+  }
+  const plan = writtenAnswerPlan(turn.prompt);
+  assert.equal(plannedAsPlainAnswer(plan), true);
+  assert.deepEqual(goalContractSchema.parse(plan.goalContract).requiredCapabilities, ['conversation.respond']);
 });

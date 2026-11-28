@@ -18,7 +18,7 @@ import { terminalRunReducer } from '@/lib/terminal/terminalRunReducer';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { streamSwarmExecute, apiFetch, ApiError, type ChatAttachment, api, phase1ChatWithProgress } from '@/lib/api';
-import { canWriteWhilePlanning, plannedAsPlainAnswer, provisionalGoal, startEarlyAnswer } from '@/lib/writeWhilePlanning';
+import { canWriteWhilePlanning, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
 import {attachModelResult,markModelUnavailable,pendingModelConfirmation,type ModelHandoff} from '@/lib/modelHandoff';
@@ -2965,6 +2965,10 @@ const stopRequestedRunIdRef =
           controller.signal,
         );
         const semanticPlan = await requestPlan().catch(async (planError: unknown) => {
+          if (planningUnavailable(planError) && !controller.signal.aborted) {
+            // The answer already being written is shown instead of an error. Other turns are planned once more.
+            return earlyAnswer ? writtenAnswerPlan(displayPrompt) : requestPlan();
+          }
           const allowanceHeld = planError instanceof ApiError && (planError.status === 402 || planError.status === 429);
           if (!earlyAnswer || !allowanceHeld || controller.signal.aborted) {
             earlyAnswer?.discard();

@@ -39,11 +39,36 @@ export function provisionalGoal(prompt: string) {
     goal,
     desiredOutcome: 'A direct written answer.',
     semanticIntent: 'ANSWER' as const,
+    constraints: [] as string[],
+    acceptance: [] as string[],
+    historyContext: [] as string[],
+    projectContext: null,
+    deliverables: [] as never[],
     requiredCapabilities: ['conversation.respond'],
     requiredAuthorities: ['model:execute'],
+    freshnessRequirement: 'NONE' as const,
+    sourcePolicy: { mode: 'any' as const, scope: 'public_web' as const, officialDomains: [] as string[] },
+    previewRequirement: 'NONE' as const,
+    publicationRequirement: 'NONE' as const,
+    deploymentRequirement: 'NONE' as const,
+    risks: [] as string[],
     confidence: 0.9,
+    blockers: [] as string[],
     contextComplexity: 'medium' as const,
   };
+}
+
+/** The planner being slow or unavailable is not a reason to refuse an ordinary question. */
+export function planningUnavailable(error: unknown): boolean {
+  const status = (error as { status?: unknown } | null)?.status;
+  return typeof status === 'number' && status >= 500;
+}
+
+/** Stands in for a plan that never arrived: a written, read-only answer and nothing else. */
+export function writtenAnswerPlan(prompt: string): SemanticRequestPlan {
+  return {
+    goalContract: provisionalGoal(prompt), dispatch: 'chat', capabilityIds: ['conversation.respond'], rationale: '', blockers: [],
+  } as unknown as SemanticRequestPlan;
 }
 
 /** True only when the finished plan is the same ordinary answer that was already being written. */
