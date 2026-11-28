@@ -97,7 +97,7 @@
       "path": "docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json",
       "archive": "docs/xroga/evidence/command-010/historical/MODEL-DISPATCH-PROOF-87e33b94.json",
       "historicalSha256": "7b04f1a944b9258329978770b9e273804653d5c7464a4ccfb2ac6c2e6f6849e1",
-      "currentSha256": "d21ce7a5089e3babf488707baa7d3c8455701a3a6f1e94bf9da643d0eb007be7",
+      "currentSha256": "f27ba7330609275fe919837cae09fd76b8404cd515c0e73c43f9f256c10b0026",
       "beforeNativeOpenUiBenchmarkSha256": "e6f50ffc7aef52b6cc365dfe72ec89183242c2c74976f1dcc2f97ba815f68a22",
       "beforeNativePublicationSha256": "f2467eb712a137ff897be9157c16cf8e17311597f712a83aa0280ca8aed27eac",
       "nativePublicationContinuation": "docs/xroga/evidence/command-010/NATIVE-ARTIFACT-AUTHORITY-20261028.json",
@@ -132,6 +132,10 @@
         "previousSha256": "56f82d9d279807beeaaddcab92efe2e7679b14b6fc67d4b7c0cf2c437e2a841b",
         "ownerApproval": "On 2026-11-29 and 2026-11-30 the repository owner asked in chat, in English and Hindi, to wire open-source video inspection into the existing Workspace, to remove the Workspace limits on answer and input size so the model is used fully, to make files downloadable for any request, and to complete all remaining work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "A pinned record (docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json) was rebound for video inspection and answer limits; its reviewed content is otherwise unchanged."
+      },
+      "videoAndLimitProofRebinding": {
+        "previousSha256": "d21ce7a5089e3babf488707baa7d3c8455701a3a6f1e94bf9da643d0eb007be7",
+        "finding": "Only the current call positions in this proof moved; the archived historical file is unchanged."
       }
     }
   ],
