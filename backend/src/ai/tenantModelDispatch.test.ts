@@ -483,7 +483,7 @@ test('actual pipeline, completion and SoftwareAgent calls bind tenant, account r
   await runChatPipeline({ userId: owner, tenantContext: context, modelScope: scope,
     prompt: richPrompt, goalContract: richGoal });
   const plannedBudget = presentedAnswerMaxTokens(prepareAnswerCoverage(richPrompt, richGoal.presentation, richGoal.answerObligations).plan);
-  assert.equal(plannedBudget, 64_000);
+  assert.equal(plannedBudget, 393_216);
   assert.equal(lastReservedOutput, plannedBudget);
   assert.equal(lastProviderMaxTokens, lastReservedOutput);
   assert.equal(effects, beforeRich + 1);

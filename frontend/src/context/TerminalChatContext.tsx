@@ -18,6 +18,10 @@ import { terminalRunReducer } from '@/lib/terminal/terminalRunReducer';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { streamSwarmExecute, apiFetch, ApiError, type ChatAttachment, api, phase1ChatWithProgress } from '@/lib/api';
+import { cardsFor, type AttachmentCard } from '@/lib/video/cards';
+import { continueInspection } from '@/lib/video/continuation';
+import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
+import { readVideoRequests } from '@/lib/video/requests';
 import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
@@ -453,8 +457,8 @@ function lastUserPromptNear(
 type MessageRole = 'user' | 'assistant' | 'system';
 
 function attachedFiles(attachments?: ChatAttachment[]) {
-  return attachments?.length
-    ? { attachedFiles: attachments.map(file => ({ name: file.name || 'Attachment', type: file.mimeType || '' })) } : {};
+  const listed = (attachments ?? []).flatMap(file => cardsFor(file) ?? [{ name: file.name || 'Attachment', type: file.mimeType || '' }]);
+  return listed.length ? { attachedFiles: listed } : {};
 }
 
 export interface ChatMessage {
@@ -462,7 +466,7 @@ export interface ChatMessage {
   role: MessageRole;
   content: string;
   /** Names and kinds of the files sent with this message, shown above it. File contents are not kept. */
-  attachedFiles?: Array<{ name: string; type: string }>;
+  attachedFiles?: AttachmentCard[];
   agent?: string;
   createdAt?: number;
   featureOutput?: unknown;
@@ -3120,23 +3124,40 @@ if (
               kind: needsCurrentSources || semanticPlan.goalContract.requiredCapabilities.includes('research.public-web')
                 ? 'source-backed' : 'standard',
             });
+            const looksAtVideo = Boolean(attachments?.some(file => file.name === VIDEO_INDEX_NAME));
             const handlers = { signal: controller.signal, onProgress: (frame: Record<string, unknown>) => pushTerminalEvent('progress', frame),
               // The answer appears while it is written; the checked reply below replaces it.
               onPartial: (text: string) => {
                 if (runSwarmBuild || controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
-                setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, content: text } : message)));
+                const shown = looksAtVideo ? readVideoRequests(text).text : text;
+                setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, content: shown } : message)));
               } };
-            const sendAnswerRequest = () => phase1ChatWithProgress({ message: displayPrompt, history, ...(attachments?.length ? { attachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers);
+            let sentAttachments = attachments;
+            const sendAnswerRequest = () => phase1ChatWithProgress({ message: displayPrompt, history, ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers);
             const askForAnswer = () => sendAnswerRequest().catch((answerError: unknown) => {
               if (controller.signal.aborted || !worthAskingAgain(semanticPlan, answerError)) throw answerError;
               return sendAnswerRequest();
             });
-            const result = await (showEarlyAnswer && earlyAnswer
+            const firstResult = await (showEarlyAnswer && earlyAnswer
               ? earlyAnswer.adopt(handlers).catch((earlyError: unknown) => {
                   if (controller.signal.aborted) throw earlyError;
                   return askForAnswer();
                 })
               : askForAnswer())
+              .finally(() => { if (!looksAtVideo) setPendingReply((current) => current?.messageId === assistantId ? null : current); });
+            // An answer about a video may ask to look closer; the same request goes again with those pictures.
+            const result = !looksAtVideo ? firstResult : await import('@/lib/video/workspace').then(({ lookCloser, combinedEvidence }) =>
+              continueInspection(firstResult, {
+                signal: controller.signal,
+                look: requests => lookCloser(requests, controller.signal),
+                ask: ({ note, attachments: closer }) => {
+                  sentAttachments = combinedEvidence(note, closer, attachments ?? []);
+                  return askForAnswer();
+                },
+                onLooking: text => {
+                  if (!controller.signal.aborted && sessionIdRef.current === originatingSessionId) setPipelineMessage(text);
+                },
+              }))
               .finally(() => setPendingReply((current) => current?.messageId === assistantId ? null : current));
             if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
             finishThinking(result.webSources);

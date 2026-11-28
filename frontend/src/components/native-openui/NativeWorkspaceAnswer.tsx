@@ -12,6 +12,7 @@ import { SharedAnswerDownloads } from '@/components/terminal/SharedAnswerDownloa
 import { publicAnswerExportText } from '@/lib/publicAnswerText';
 import { withoutLongDashes } from '@/lib/longDashes';
 import { showsSourcesInline } from '@/lib/inlineCitations';
+import { offeredDownloads } from '@/lib/answerDownloads';
 import { withoutGeneratedVisualCopy } from './generatedCopy';
 import { loadPresentation } from '../response-experience-v2/loadPresentation';
 import { splitNativeOpenUiAnswer } from '../../../../backend/src/ai/nativeOpenUi';
@@ -65,6 +66,10 @@ export const NativeWorkspaceAnswer = memo(function NativeWorkspaceAnswer({ answe
     {answer.documentDownload ? <SharedAnswerDownloads
       response={publicAnswerExportText(answer.text)}
       requestedFormat={answer.documentDownload}
+      verifiedLinks={sources?.map(source => source.url) ?? []}
+    /> : offeredDownloads(answer.text).length ? <SharedAnswerDownloads
+      response={publicAnswerExportText(answer.text)}
+      offered={offeredDownloads(answer.text)}
       verifiedLinks={sources?.map(source => source.url) ?? []}
     /> : null}
     {sources?.length && !showsSourcesInline(`${answer.text} ${answer.program ?? ''}`) ? <ResponseSources sources={sources} referral={sourceReferral} /> : null}

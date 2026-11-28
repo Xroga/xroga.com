@@ -231,3 +231,25 @@
 .xv-attached-files span { display: grid; min-width: 0; line-height: 1.3; }
 .xv-attached-files strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; font-weight: 600; }
 .xv-attached-files small { color: var(--muted); font-size: .75rem; }
+
+.xv-attached-files img { width: 2.75rem; height: 2rem; flex: none; border-radius: 6px; object-fit: cover; }
+/* Videos waiting in the message box. */
+.xv-video-shelf { padding: .5rem .75rem 0; }
+.xv-video-shelf p { margin: 0 0 .35rem; color: var(--muted); font-size: .75rem; }
+.xv-video-shelf ul { display: flex; flex-wrap: wrap; gap: .5rem; max-height: 9.5rem; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.xv-video-shelf li { position: relative; display: flex; align-items: center; gap: .5rem; width: min(100%, 17rem); overflow: hidden; padding: .4rem .5rem; border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); border-radius: 12px; }
+.xv-video-shelf li[data-status="failed"] { border-color: color-mix(in srgb, #f87171 60%, transparent); }
+.xv-video-shelf li img { width: 3rem; height: 2.1rem; flex: none; border-radius: 6px; object-fit: cover; }
+.xv-video-shelf li > svg { flex: none; color: #5c97ff; }
+.xv-video-shelf span { display: grid; min-width: 0; flex: 1; line-height: 1.3; }
+.xv-video-shelf strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; font-weight: 600; }
+.xv-video-shelf small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: .72rem; }
+.xv-video-shelf button { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; flex: none; border-radius: 8px; color: var(--muted); }
+.xv-video-shelf button:hover { background: color-mix(in srgb, var(--foreground) 8%, transparent); color: var(--foreground); }
+.xv-video-shelf li > i { position: absolute; bottom: 0; inset-inline-start: 0; height: 2px; background: #5c97ff; transition: width .2s linear; }
+
+.xv-answer-download { margin-top: .75rem; }
+.xv-answer-download summary { display: inline-flex; align-items: center; gap: .4rem; min-height: 2rem; cursor: pointer; list-style: none; color: var(--muted); font-size: .8rem; font-weight: 500; }
+.xv-answer-download summary::-webkit-details-marker { display: none; }
+.xv-answer-download summary:hover { color: var(--foreground); }
+.xv-answer-download > div { margin-top: .25rem; }

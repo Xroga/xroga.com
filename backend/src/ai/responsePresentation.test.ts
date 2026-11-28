@@ -125,8 +125,8 @@ test('every answer may use the model\'s own output limit, except a call priced i
   const { presentedAnswerMaxTokens, nativePresentedAnswerMaxTokens } = await import('./responsePresentation.js');
   const section = (i: number) => ({ kind: 'graph' as const, heading: `H${i}`, instruction: 'x' });
   for (const plan of [undefined, [], [section(1)], Array.from({ length: 8 }, (_, i) => section(i))]) {
-    assert.equal(presentedAnswerMaxTokens(plan), 64_000);
-    assert.equal(nativePresentedAnswerMaxTokens(plan), 64_000);
+    assert.equal(presentedAnswerMaxTokens(plan), 393_216);
+    assert.equal(nativePresentedAnswerMaxTokens(plan), 393_216);
   }
 });
 

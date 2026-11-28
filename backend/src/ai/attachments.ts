@@ -169,7 +169,8 @@ export async function prepareAttachments(
 ): Promise<PreparedAttachments> {
   const maxImages = opts?.maxImages ?? 25;
   const maxDocs = opts?.maxDocs ?? 25;
-  const maxDocChars = opts?.maxDocChars ?? 80_000;
+  // The model reads about a million tokens; this leaves room for the question, history and answer.
+  const maxDocChars = opts?.maxDocChars ?? 3_000_000;
 
   const list = Array.isArray(raw) ? raw : [];
   const images: PreparedAttachments['images'] = [];

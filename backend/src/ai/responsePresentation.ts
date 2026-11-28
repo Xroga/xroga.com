@@ -330,8 +330,12 @@ export function createPresentationProjection(plan: PresentationPlan) {
   };
 }
 
-/** The model's own output limit. An answer is never cut short by a smaller number chosen here. */
-export const WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS = 64_000;
+/** The model's own published output limit (384K). The Workspace chooses no smaller number. */
+export const WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS = 393_216;
+
+/** Used only when the whole limit cannot be reserved or is refused, so that the answer is still written.
+ * A call with an approved price keeps to this size as well. */
+export const FALLBACK_ANSWER_OUTPUT_TOKENS = 64_000;
 
 export function presentedAnswerMaxTokens(_plan: PresentationPlan | undefined): number {
   return WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS;
