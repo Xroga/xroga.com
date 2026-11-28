@@ -10,7 +10,6 @@ import { createVoiceSegmenter } from '@/lib/voiceSegmenter';
 import { createDictationPipeline, MAX_RECORDING_SECONDS, type DictationPipeline } from '@/lib/voiceDictation';
 import { describeVoiceFailure, describeVoiceStartFailure } from '@/lib/voiceMessages';
 import { createVoiceWarmup } from '@/lib/voiceWarmup';
-import { readVoiceLanguage, saveVoiceLanguage, VOICE_LANGUAGES } from '@/lib/voiceLanguage';
 import {
   DICTATION_ERROR_MESSAGES,
   DictationController,
@@ -64,11 +63,6 @@ export function XrogaVoiceControl({ onVoiceDraft, disabled = false }: {
   const [heard, setHeard] = useState('');
   const retryExpiry = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const levels = useRef<number[]>([]);
-  // Read after mount so the server and the first browser render agree.
-  const [language, setLanguage] = useState('');
-  const spokenLanguage = useRef('');
-  useEffect(() => { const saved = readVoiceLanguage(); spokenLanguage.current = saved; setLanguage(saved); }, []);
-  const chooseLanguage = (value: string) => { spokenLanguage.current = value; setLanguage(value); saveVoiceLanguage(value); };
   const publish = useRef((text: string) => onVoiceDraft(text));
   publish.current = (text: string) => {
     onVoiceDraft(text);
@@ -156,19 +150,14 @@ export function XrogaVoiceControl({ onVoiceDraft, disabled = false }: {
   useEffect(() => {
     const composer = trigger.current?.closest('form') ?? trigger.current?.parentElement;
     setStage(composer?.querySelector<HTMLElement>('[data-xroga-voice-stage]') ?? null);
-    // A hidden page can lose its microphone. Keep what was said and transcribe it.
-    const hide = () => {
-      const current = session.current;
-      if (document.hidden && current && activeMode.current === 'listening') finish(current, 'Recording stopped because the page was hidden. Transcribing what was captured.');
-    };
-    document.addEventListener('visibilitychange', hide);
+    // Switching to another tab or window keeps recording. A microphone that the system really takes
+    // away is reported by the capture itself, which then transcribes what was said.
     window.addEventListener('pagehide', cancel);
     return () => {
-      document.removeEventListener('visibilitychange', hide);
       window.removeEventListener('pagehide', cancel);
       cancel();
     };
-  }, [cancel, finish]);
+  }, [cancel]);
   useEffect(() => { if (disabled) cancel(); }, [disabled, cancel]);
   useEffect(() => {
     if (!cloudSupported()) return;
@@ -237,7 +226,11 @@ export function XrogaVoiceControl({ onVoiceDraft, disabled = false }: {
       current.capture = capture;
       const pipeline = createDictationPipeline({
         signal: current.abort.signal,
-        transcribe: (wav, signal) => transcribeVoiceAudio(wav, signal, { freeOnly: true, preparedPcm: true, expectedToken: token, language: spokenLanguage.current }),
+        transcribe: async (wav, signal, script) => {
+          let language: string | undefined;
+          const text = await transcribeVoiceAudio(wav, signal, { freeOnly: true, preparedPcm: true, expectedToken: token, language: script, onLanguage: heard => { language = heard; } });
+          return { text, language };
+        },
       });
       current.pipeline = pipeline;
       current.segmenter = createVoiceSegmenter(capture.rate, segment => {
@@ -284,10 +277,6 @@ export function XrogaVoiceControl({ onVoiceDraft, disabled = false }: {
             : speech.current ? <span className="xv-voice-capture-label">{heard ? `Listening… ${heard}` : 'Listening…'}</span>
             : <VoiceWaveform levels={levels} active={listening} />}
         </div>
-        {speech.current ? <span /> : <select className="xv-voice-capture-language" aria-label="Speech language" title="Speech language. Auto detects it; choose one if your words come out in the wrong language."
-          value={language} disabled={mode === 'finalizing'} onChange={event => chooseLanguage(event.target.value)}>
-          {VOICE_LANGUAGES.map(option => <option key={option.code} value={option.code}>{option.label}</option>)}
-        </select>}
         <button type="button" className="xv-voice-capture-button xv-voice-capture-send" aria-label="Stop dictation" disabled={!listening} onClick={stop}><Square aria-hidden fill="currentColor" /></button>
       </div>
       {notice && mode !== 'finalizing' ? <p role="status" className="xv-voice-v8-hint">{notice}</p> : null}

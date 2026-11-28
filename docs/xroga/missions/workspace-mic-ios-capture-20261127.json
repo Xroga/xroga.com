@@ -7,7 +7,7 @@
   ],
   "state": "CODE_COMPLETE",
   "risk": "medium",
-  "scope": "Repair Workspace dictation: iOS Safari capture and upload failures, and losses from quiet pieces, brief upload failures, token refresh, Stop and multi-channel microphones. Record the mixed-language root cause without changing transcription. Wake the scale-to-zero voice server when a signed-in person opens or returns to the Workspace, to shorten the wait after Stop. Show the free transcript as soon as the provider receipt is admitted and finish its accounting while the same response stays open. Cut dictation after three seconds at a half-second pause so mixed-language speech loses fewer words. Limit unsent dictation audio by seconds so short pieces and a slow server start do not stop a recording. Let the speaker optionally name the dictation language, from a fixed list; automatic detection stays the default.",
+  "scope": "Repair Workspace dictation: iOS Safari capture and upload failures, and losses from quiet pieces, brief upload failures, token refresh, Stop and multi-channel microphones. Record the mixed-language root cause without changing transcription. Wake the scale-to-zero voice server when a signed-in person opens or returns to the Workspace, to shorten the wait after Stop. Show the free transcript as soon as the provider receipt is admitted and finish its accounting while the same response stays open. Cut dictation after three seconds at a half-second pause so mixed-language speech loses fewer words. Limit unsent dictation audio by seconds so short pieces and a slow server start do not stop a recording. Remove the language menu, keep recording while another tab is in front, and write pieces heard as Urdu or Hindi in the script of the rest of the recording.",
   "changedFiles": [
     "backend/src/routes/voiceFree.security.test.ts",
     "backend/src/routes/voiceFree.ts",
@@ -17,6 +17,7 @@
     "docs/xroga/security/egress-caller-reviews.json",
     "frontend/public/voice-capture-worklet.js",
     "frontend/src/components/terminal/XrogaVoiceControl.tsx",
+    "frontend/src/lib/terminal/handsFreeVoiceUi.test.ts",
     "frontend/src/lib/voiceAccount.test.ts",
     "frontend/src/lib/voiceApi.security.test.ts",
     "frontend/src/lib/voiceApi.ts",
@@ -30,6 +31,7 @@
     "frontend/src/lib/voiceMessages.test.ts",
     "frontend/src/lib/voiceMessages.ts",
     "frontend/src/lib/voiceRequestPolicy.ts",
+    "frontend/src/lib/voiceScript.test.ts",
     "frontend/src/lib/voiceSegmenter.pause.test.ts",
     "frontend/src/lib/voiceSegmenter.ts",
     "frontend/src/lib/voiceWarmup.test.ts",
@@ -89,7 +91,7 @@
     },
     "cost": {
       "changed": true,
-      "description": "A segment that fails for a passing reason may be sent up to two more times on the existing free route, each with its own accounting reservation. The existing wake-up request may now start the voice server when a signed-in person uses the page, before any recording; it sends no audio or credential and calls no model."
+      "description": "A segment that fails for a passing reason may be sent up to two more times on the existing free route, each with its own accounting reservation. The existing wake-up request may now start the voice server when a signed-in person uses the page, before any recording; it sends no audio or credential and calls no model. A piece heard as Urdu or Hindi may be sent one more time, on the same free route with its own accounting reservation, when a recording contains both."
     },
     "billing": {
       "changed": true,
@@ -144,6 +146,12 @@
       "scope": "Only listed language codes are stored, sent or accepted; automatic is the default.",
       "negative": true,
       "reference": "frontend/src/lib/voiceLanguage.test.ts"
+    },
+    {
+      "command": "tsx --tsconfig frontend/tsconfig.json --test frontend/src/lib/voiceScript.test.ts",
+      "scope": "Only mixed Urdu/Hindi pieces are sent a second time, once; failures keep the first transcript.",
+      "negative": true,
+      "reference": "frontend/src/lib/voiceScript.test.ts"
     }
   ],
   "rollout": "Frontend only. Verify on a physical iPhone from the candidate build before promotion.",

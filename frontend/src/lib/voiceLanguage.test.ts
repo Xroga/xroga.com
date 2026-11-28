@@ -1,32 +1,17 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {isVoiceLanguage, readVoiceLanguage, saveVoiceLanguage, VOICE_LANGUAGES} from './voiceLanguage';
+import {isVoiceLanguage} from './voiceLanguage';
 
-function store(initial: Record<string, string> = {}) {
-  const data = new Map(Object.entries(initial));
-  return {data, getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value); }, removeItem: (key: string) => { data.delete(key); }};
-}
-
-test('automatic is the default and is offered first', () => {
-  assert.equal(VOICE_LANGUAGES[0].code, ''); assert.equal(readVoiceLanguage(store()), '');
+test('only listed language codes are ever sent', () => {
+  for (const value of ['ur', 'hi', 'en', 'fr']) assert.equal(isVoiceLanguage(value), true, value);
+  for (const value of ['', 'xx', 'HI', 'hi&x=1', '../hi', ' hi', '__proto__', undefined, 7]) assert.equal(isVoiceLanguage(value), false, String(value));
 });
 
-test('a chosen language is remembered, and choosing automatic forgets it', () => {
-  const memory = store();
-  saveVoiceLanguage('hi', memory); assert.equal(readVoiceLanguage(memory), 'hi');
-  saveVoiceLanguage('', memory); assert.equal(readVoiceLanguage(memory), ''); assert.equal(memory.data.size, 0);
-});
-
-test('only listed languages are ever accepted', () => {
-  for (const value of ['xx', 'HI', 'hi&x=1', '../hi', ' hi']) {
-    assert.equal(isVoiceLanguage(value), false, value);
-    assert.equal(readVoiceLanguage(store({'xroga.voice.language': value})), '');
-    const memory = store(); saveVoiceLanguage(value, memory); assert.equal(memory.data.size, 0);
-  }
-  assert.equal(isVoiceLanguage(''), false);
-});
-
-test('blocked browser storage never breaks the microphone', () => {
-  const blocked = {getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); }, removeItem: () => { throw new Error('blocked'); }};
-  assert.equal(readVoiceLanguage(blocked), ''); assert.doesNotThrow(() => saveVoiceLanguage('hi', blocked));
+test('the microphone offers no language choice and keeps recording in a hidden tab', () => {
+  const component = readFileSync(new URL('../components/terminal/XrogaVoiceControl.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(component, /<select|Speech language|saveVoiceLanguage|readVoiceLanguage/);
+  assert.doesNotMatch(component, /page was hidden|const hide = /);
+  assert.match(component, /'pagehide', cancel/, 'leaving the page still releases the microphone');
+  assert.match(component, /Recording was interrupted/, 'a microphone that is really lost is still handled');
 });
