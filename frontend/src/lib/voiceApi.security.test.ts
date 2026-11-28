@@ -9,7 +9,7 @@ import {isVoiceLanguage} from './voiceLanguage';
 /** AbortSignal as shipped by Safari before iOS 17.4: no static any(). */
 const olderIosAbortSignal = {timeout: (ms: number) => AbortSignal.timeout(ms)};
 
-function actualVoiceApi(mode: string, freeOnly = false, abortSignal: unknown = AbortSignal, reply?: () => Response, language?: string) {
+function actualVoiceApi(mode: string, freeOnly = false, abortSignal: unknown = AbortSignal, reply?: () => Response, language?: string, onLanguage?: (language: string) => void) {
   let token: string | null = 'original-user-token', target = '', requests = 0, wire: AbortSignal | undefined, accept: string | null = null;
   class ApiError extends Error {constructor(message: string, public status: number, public data: unknown = {}) {super(message);}}
   const context: Record<string, unknown> = {exports: {}, encodeURIComponent, AbortSignal: abortSignal, AbortController, setTimeout, clearTimeout, Blob, Response, TextDecoder, Uint8Array, Error,
@@ -39,7 +39,7 @@ function actualVoiceApi(mode: string, freeOnly = false, abortSignal: unknown = A
   const source = readFileSync(new URL('./voiceApi.ts', import.meta.url), 'utf8');
   vm.runInNewContext(ts.transpileModule(source, {compilerOptions: {target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS}}).outputText, context, {timeout: 1000});
   return {target: () => target, requests: () => requests, wire: () => wire, accept: () => accept, run: (signal?: AbortSignal) => (context.exports as {transcribeVoiceAudio: (audio: Blob, signal?: AbortSignal, options?: {freeOnly: true; preparedPcm: true; expectedToken: string}) => Promise<string>}).transcribeVoiceAudio(new Blob([new Uint8Array(1024)]), signal,
-    freeOnly ? {freeOnly: true, preparedPcm: true, expectedToken: 'original-user-token', ...(language === undefined ? {} : {language})} : undefined)};
+    freeOnly ? {freeOnly: true, preparedPcm: true, expectedToken: 'original-user-token', ...(language === undefined ? {} : {language}), ...(onLanguage ? {onLanguage} : {})} : undefined)};
 }
 
 test('actual voice API pins the original session through local decoding and publication', async t => {
@@ -133,4 +133,10 @@ test('a chosen speech language travels only as a listed code on the free upload'
     const other = actualVoiceApi('ok', true, AbortSignal, undefined, value);
     await other.run(); assert.equal(other.target(), 'https://api.xroga.com/api/voice/transcribe-free', value);
   }
+});
+
+test('the detected language is reported with the transcript', async () => {
+  const heard: string[] = [];
+  const api = actualVoiceApi('ok', true, AbortSignal, () => Response.json({text: 'سلام', language: 'ur'}), undefined, language => heard.push(language));
+  assert.equal(await api.run(), 'سلام'); assert.deepEqual(heard, ['ur']);
 });

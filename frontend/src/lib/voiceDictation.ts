@@ -17,8 +17,15 @@ export const MAX_RECORDING_SECONDS = 30 * 60;
 export const TRANSIENT_RETRY_DELAYS_MS = [800, 2500] as const;
 
 type State = 'queued' | 'sending' | 'done' | 'failed' | 'silent';
-interface Item { state: State; wav?: Blob; text?: string; error?: unknown; seconds: number; ms?: number }
-export type TranscribeSegment = (wav: Blob, signal: AbortSignal) => Promise<string>;
+interface Item { state: State; wav?: Blob; text?: string; error?: unknown; seconds: number; ms?: number; language?: string; spare?: Blob }
+export interface HeardSpeech { text: string; language?: string }
+/** `script` names the language to write in; it is only passed when a piece is sent a second time. */
+export type TranscribeSegment = (wav: Blob, signal: AbortSignal, script?: string) => Promise<string | HeardSpeech>;
+/** Spoken Urdu and Hindi sound alike and are told apart piece by piece, so one recording can come out
+ * in two scripts. The pieces in the less used script are written again in the other one. */
+const SHARED_SPEECH: readonly string[] = ['ur', 'hi'];
+/** Most audio kept for such a second pass (about 13 MB). */
+export const MAX_SPARE_SECONDS = 300;
 
 const status = (error: unknown) => (error as { status?: unknown } | null)?.status;
 const code = (error: unknown) => (error as { data?: { code?: unknown } } | null)?.data?.code;
@@ -61,7 +68,7 @@ export function createDictationPipeline(options: {
     active++;
     const started = now();
     const wait = options.wait ?? pause;
-    const transcribeWithRetry = async (): Promise<string> => {
+    const transcribeWithRetry = async (): Promise<string | HeardSpeech> => {
       for (let attempt = 0; ; attempt++) {
         try { return await options.transcribe(item.wav!, options.signal); } catch (error) {
           // The server found no speech in this piece: it is quiet audio, not a failed recording.
@@ -72,8 +79,12 @@ export function createDictationPipeline(options: {
         }
       }
     };
-    transcribeWithRetry().then(text => {
-      item.text = text.trim();
+    transcribeWithRetry().then(reply => {
+      const heard = typeof reply === 'string' ? {text: reply} : reply;
+      item.text = heard.text.trim();
+      item.language = heard.language;
+      const spare = [...items.values()].reduce((seconds, other) => other.spare ? seconds + other.seconds : seconds, 0);
+      if (item.text && SHARED_SPEECH.includes(item.language ?? '') && spare + item.seconds <= MAX_SPARE_SECONDS) item.spare = item.wav;
       item.state = 'done';
       item.wav = undefined;
       item.error = undefined;
@@ -96,6 +107,31 @@ export function createDictationPipeline(options: {
       if (item.state === 'queued') startSegment(item);
     }
   };
+  /** Writes the recording in one script. A failed second pass keeps the first transcript. */
+  const unify = async () => {
+    const stopped = () => disposed || halted !== undefined || options.signal.aborted;
+    const shared = [...items.entries()].sort((a, b) => a[0] - b[0]).map(([, item]) => item)
+      .filter(item => item.state === 'done' && item.text && SHARED_SPEECH.includes(item.language ?? ''));
+    if (stopped() || new Set(shared.map(item => item.language)).size < 2) return;
+    const written = (language: string) => shared.reduce((length, item) => item.language === language ? length + item.text!.length : length, 0);
+    const [first, second] = [shared[0].language!, shared.find(item => item.language !== shared[0].language)!.language!];
+    const script = written(second) > written(first) ? second : first;
+    const others = shared.filter(item => item.language !== script && item.spare);
+    const again = async () => {
+      for (let item = others.shift(); item && !stopped(); item = others.shift()) {
+        const wav = item.spare!;
+        item.spare = undefined;
+        try {
+          const reply = await options.transcribe(wav, options.signal, script);
+          const text = (typeof reply === 'string' ? reply : reply.text).trim();
+          if (text && !stopped()) { item.text = text; item.language = script; }
+        } catch { /* The first transcript stays. */ }
+      }
+    };
+    await Promise.all(Array.from({length: MAX_CONCURRENT_UPLOADS}, again));
+  };
+  let unifying: Promise<void> | undefined;
+  const uploaded = (): Promise<void> => idle() ? Promise.resolve() : new Promise(resolve => { waiting.push(resolve); });
   return {
     add(segment: VoiceSegment) {
       if (disposed || options.signal.aborted) { segment.samples.fill(0); return; }
@@ -117,8 +153,11 @@ export function createDictationPipeline(options: {
     },
     /** True when audio is piling up faster than it can be transcribed. */
     get overloaded() { return retained() > MAX_RETAINED_SECONDS; },
-    settle(): Promise<void> {
-      return idle() ? Promise.resolve() : new Promise(resolve => { waiting.push(resolve); });
+    /** Resolves when every piece has been answered and the recording reads in one script. */
+    async settle(): Promise<void> {
+      await uploaded();
+      unifying ??= unify().finally(() => { unifying = undefined; });
+      await unifying;
     },
     retry(): Promise<void> {
       halted = undefined;
@@ -141,7 +180,7 @@ export function createDictationPipeline(options: {
     dispose() {
       disposed = true;
       halted = new Error('disposed');
-      for (const item of items.values()) item.wav = undefined;
+      for (const item of items.values()) item.wav = item.spare = undefined;
       items.clear();
       wake();
     },

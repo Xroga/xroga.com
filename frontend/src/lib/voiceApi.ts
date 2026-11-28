@@ -21,7 +21,7 @@ async function drainVoiceReply(reader: ReadableStreamDefaultReader<Uint8Array>):
 }
 
 export async function transcribeVoiceAudio(audio: Blob, cancellation?: AbortSignal,
-  options?: {freeOnly: true; preparedPcm: true; expectedToken: string; language?: string}): Promise<string> {
+  options?: {freeOnly: true; preparedPcm: true; expectedToken: string; language?: string; onLanguage?: (language: string) => void}): Promise<string> {
   const signal = voiceDeadline(60000, cancellation);
   signal.throwIfAborted();
   const token = await voiceClientAwait(getAccessToken(), signal);
@@ -71,7 +71,7 @@ export async function transcribeVoiceAudio(audio: Blob, cancellation?: AbortSign
   const bytes = new Uint8Array(size); let offset = 0;
   for (const chunk of chunks) {bytes.set(chunk, offset); offset += chunk.byteLength;}
   const payload = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes)) as
-    | { text?: unknown; error?: unknown; code?: unknown }
+    | { text?: unknown; error?: unknown; code?: unknown; language?: unknown }
     | null;
   await current();
 
@@ -89,5 +89,6 @@ export async function transcribeVoiceAudio(audio: Blob, cancellation?: AbortSign
 
   const text = typeof payload?.text === 'string' ? payload.text.trim() : '';
   if (text.length > 16000 || !text && !options?.freeOnly) throw new ApiError('No verified speech was received.', 422, {code: 'VOICE_TRANSCRIPTION_DENIED'});
+  if (typeof payload?.language === 'string') options?.onLanguage?.(payload.language);
   return text;
 }

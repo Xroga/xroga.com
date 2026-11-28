@@ -8,16 +8,16 @@
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 231,
-    "persistenceCandidates": 1031,
+    "persistenceCandidates": 1032,
     "ownerPredicateCandidates": 275,
-    "reviewRequired": 174,
+    "reviewRequired": 175,
     "reviewedCandidates": 857,
-    "unresolvedSafetyCandidates": 224,
+    "unresolvedSafetyCandidates": 225,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 23
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 174,
+    "REVIEW_REQUIRED": 175,
     "SCOPED_BOUNDARY": 547,
     "NARROW_EXCEPTION": 52,
     "NOT_PERSISTENCE": 208,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 78,
-    "unresolvedCandidateBoundaries": 953,
+    "unresolvedCandidateBoundaries": 954,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -6716,6 +6716,10 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
+        "id": "06f474d4aba841a5c57d"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
         "id": "19bac69e5470fee649fa"
       },
       {
@@ -7617,6 +7621,10 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "58a4e78e527a34053c20"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "06f474d4aba841a5c57d"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10573,10 +10581,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1031,
+    "currentCallers": 1032,
     "structuredVerified": 78,
-    "structuredUnproven": 953,
-    "manualUnresolved": 224,
+    "structuredUnproven": 954,
+    "manualUnresolved": 225,
     "manualUnsupported": 729,
     "agreedVerified": 78,
     "proofAwaitingManualReconciliation": 0
@@ -33167,6 +33175,17 @@
           }
         ]
       }
+    },
+    {
+      "id": "06f474d4aba841a5c57d",
+      "path": "frontend/src/lib/voiceDictation.ts",
+      "line": 131,
+      "enclosing": "createDictationPipeline",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "bb87a4334d3943ea17817a397a282c089eba91f1e22a6b4ce89213a9985090d3"
     },
     {
       "id": "19bac69e5470fee649fa",
