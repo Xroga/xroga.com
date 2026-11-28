@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "4c654728c095f21ed71eb68423265da2b42153c2",
+  "source_sha": "92e0162623dd0f120bf1a4b7fa48886317e1e6d0",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17258,7 +17258,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "1c90bb3499a8a18b08c907a143b1fed5309dcc4965c37c3ac9c2c485a5a966b7"
+      "sha256": "c4f0e3bf0e9ee59f018937cde0a681d12260e23259b16213ff12353f32e814c2"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -22466,7 +22466,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/NativeWorkspaceAnswer.tsx",
-      "sha256": "581b57115374f4027be5bc0a52ae6c55085f79042e0957f1a477893ea969cf44"
+      "sha256": "4d93dbcf0d720f341858a7cabc17abf99fa678468a802b20fd44a16744801941"
     },
     {
       "path": "frontend/src/components/native-openui/Resources.tsx",
@@ -23186,7 +23186,7 @@
     },
     {
       "path": "frontend/src/components/terminal/ReasoningAndFollowUps.tsx",
-      "sha256": "4b81b8a35ebcd0a82365f5abbd66721ed898f8c63bef93a0e31ca0ac1c52f8a6"
+      "sha256": "f02c402ba4205d514e11a15cce2e061ce511fc21db023241e3b05a13208e0739"
     },
     {
       "path": "frontend/src/components/terminal/RepoContextBar.tsx",
@@ -23590,7 +23590,7 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "sha256": "670defe2a20a7dd9899de0656df68db83f0b30db8e9a6c18f9dd9bcb9097eefd"
+      "sha256": "1f560f2f383e667877a67f8c70ac6bc02b93b6e1f4bb44c933c429548e195f71"
     },
     {
       "path": "frontend/src/context/TerminalScrollContext.tsx",
@@ -23646,7 +23646,7 @@
     },
     {
       "path": "frontend/src/lib/assistantCopy.ts",
-      "sha256": "e1beaeda94ec14730a42c50cac69fae7bf6ff9ed2f754b99f77c51eeda720f5b"
+      "sha256": "1468c010574ffd040f072f0b0dbc8f354588008cda9e39b2c669db46bceb4564"
     },
     {
       "path": "frontend/src/lib/authQuotes.ts",
@@ -24007,6 +24007,10 @@
     {
       "path": "frontend/src/lib/liveIntegrationDiscovery.ts",
       "sha256": "fde037723c32672aa6e2e556f78d85cbc96a4bfc410986764eaa0737de49d1e6"
+    },
+    {
+      "path": "frontend/src/lib/longDashes.ts",
+      "sha256": "3192147c958735c99fb2689e773e01f4fe425bd04bb9f5122530c57516317aba"
     },
     {
       "path": "frontend/src/lib/mathDetect.ts",
@@ -24690,7 +24694,7 @@
     },
     {
       "path": "frontend/src/lib/writeWhilePlanning.ts",
-      "sha256": "024f8d5ee099d510c7b303e44d1305f74a71d0d58df0e8449822cb89dbf1e0a1"
+      "sha256": "7cc6a0bb6873e12e7bd572b214be0bdc0272ed54adc02ed0034ededd1796e30c"
     },
     {
       "path": "frontend/src/lib/xrogaA2uiAdapter.ts",
@@ -30806,7 +30810,7 @@
       "hostname": "github.com",
       "protocol": "https:",
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4207,
+      "line": 4211,
       "credentialsInUrl": false
     },
     {
@@ -33662,21 +33666,21 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 121,
+      "line": 128,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 122,
+      "line": 129,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 125,
+      "line": 132,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -40788,7 +40792,7 @@
     },
     {
       "path": "frontend/src/lib/assistantCopy.ts",
-      "line": 69,
+      "line": 70,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

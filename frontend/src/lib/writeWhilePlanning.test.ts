@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { goalContractSchema } from '../../../backend/src/ai/universal/goalContract';
-import { canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan, type RunAnswer } from './writeWhilePlanning';
+import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan, type RunAnswer } from './writeWhilePlanning';
 
 const turn = { prompt: 'Why do leaves change colour?', hasAttachments: false, hasProject: false, isBuildWork: false };
 
@@ -95,4 +95,15 @@ test('an action that cannot run still gives the written help and says nothing ha
   assert.match(shown, /^Subject: Running late/);
   assert.match(shown, /\*\*Note:\*\* Nothing was sent or changed\. To do this for you, Xroga still needs: Missing the recipient's address\.$/);
   assert.match(draftInsteadOfRefusal('Draft.', []), /Nothing was sent or changed\. Xroga cannot carry out this action yet\./);
+});
+
+test('a failed reply is asked again only when nothing can happen twice', () => {
+  const plan = (requiredCapabilities: string[]) => ({ goalContract: { ...provisionalGoal(turn.prompt), requiredCapabilities } }) as never;
+  for (const error of [{ status: 502 }, { status: 503 }, new TypeError('Failed to fetch')]) {
+    assert.equal(worthAskingAgain(plan(['conversation.respond']), error), true);
+    assert.equal(worthAskingAgain(plan(['conversation.respond', 'research.public-web']), error), true);
+    assert.equal(worthAskingAgain(plan(['conversation.respond', 'business.action']), error), false);
+    assert.equal(worthAskingAgain(plan([]), error), false);
+  }
+  for (const error of [{ status: 402 }, { status: 401 }, new Error('stopped')]) assert.equal(worthAskingAgain(plan(['conversation.respond']), error), false);
 });

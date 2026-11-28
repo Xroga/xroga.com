@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, type ReactNode } from 'react';
+import { withoutLongDashes } from '@/lib/longDashes';
 import { cn } from '@/lib/utils';
 import { BlackHoleWordmark } from './BlackHoleMark';
 import {
@@ -34,7 +35,7 @@ export const ModernResponseText = memo(function ModernResponseText({
   sources?: CitationSource[];
   afterIntro?: ReactNode;
 }) {
-  const safeContent = typeof content === 'string' ? publicAnswerText(content, streaming) : '';
+  const safeContent = typeof content === 'string' ? withoutLongDashes(publicAnswerText(content, streaming)) : '';
 
   if (!safeContent && streaming) {
     return null;

@@ -18,7 +18,7 @@ import { terminalRunReducer } from '@/lib/terminal/terminalRunReducer';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { streamSwarmExecute, apiFetch, ApiError, type ChatAttachment, api, phase1ChatWithProgress } from '@/lib/api';
-import { canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
+import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
 import {attachModelResult,markModelUnavailable,pendingModelConfirmation,type ModelHandoff} from '@/lib/modelHandoff';
@@ -3121,7 +3121,11 @@ if (
                 if (runSwarmBuild || controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
                 setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, content: text } : message)));
               } };
-            const askForAnswer = () => phase1ChatWithProgress({ message: displayPrompt, history, ...(attachments?.length ? { attachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers);
+            const sendAnswerRequest = () => phase1ChatWithProgress({ message: displayPrompt, history, ...(attachments?.length ? { attachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers);
+            const askForAnswer = () => sendAnswerRequest().catch((answerError: unknown) => {
+              if (controller.signal.aborted || !worthAskingAgain(semanticPlan, answerError)) throw answerError;
+              return sendAnswerRequest();
+            });
             const result = await (showEarlyAnswer && earlyAnswer
               ? earlyAnswer.adopt(handlers).catch((earlyError: unknown) => {
                   if (controller.signal.aborted) throw earlyError;

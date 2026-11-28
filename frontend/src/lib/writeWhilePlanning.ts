@@ -131,3 +131,13 @@ export function draftInsteadOfRefusal(draft: string, blockers: readonly string[]
   const needs = blockers.map(item => item.trim().replace(/[.\s]+$/, '')).filter(Boolean).join('; ');
   return `${draft.trim()}\n\n**Note:** Nothing was sent or changed. ${needs ? `To do this for you, Xroga still needs: ${needs}.` : 'Xroga cannot carry out this action yet.'}`;
 }
+
+/**
+ * A reply that failed or stopped part way is asked for once more, but only when asking twice cannot do
+ * anything twice: the turn only writes an answer or reads public pages.
+ */
+export function worthAskingAgain(plan: Pick<SemanticRequestPlan, 'goalContract'>, error: unknown): boolean {
+  const capabilities = plan.goalContract?.requiredCapabilities ?? [];
+  const readOnly = capabilities.length > 0 && capabilities.every(id => id === 'conversation.respond' || id.startsWith('research.'));
+  return readOnly && (planningUnavailable(error) || error instanceof TypeError);
+}
