@@ -9,7 +9,7 @@
     {
       "path": "backend/src/ai/pipeline.ts",
       "historicalSha256": "cd1ad9e6411d48c6b209bbfebf1cc9af56651f96b55132801a7d500b2c1a3477",
-      "currentSha256": "9773fb022073d3ff19613688ad8a5fe450b67cac2dc83b0c45e8e2a421525bb7",
+      "currentSha256": "b5a998f58d4f4c882a8d7e6633c07436259ed7cb64981fffc1fc980063f21d3a",
       "genericSdkPreviousCurrentBinding": {
         "reference": "2dc69b2b3df123f30e7e6b493266b10b7e2acad8",
         "sha256": "2d10ab54d808d260e209ad391c4d9ae83f2e9f386acbac6111815152b463e1bc",
@@ -4361,6 +4361,11 @@
           "9fd30d5a9fe01e2fa702",
           "7b9661ffc196bf766028"
         ]
+      },
+      "videoAndLimitRebinding": {
+        "previousSha256": "9773fb022073d3ff19613688ad8a5fe450b67cac2dc83b0c45e8e2a421525bb7",
+        "ownerApproval": "On 2026-11-29 and 2026-11-30 the repository owner asked in chat, in English and Hindi, to wire open-source video inspection into the existing Workspace, to remove the Workspace limits on answer and input size so the model is used fully, to make files downloadable for any request, and to complete all remaining work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Video instructions are added only when a message carries the video index; an unreadable visual answer is asked once more as text; an answer may reserve the model output limit and is asked again at the previous size when that is refused before any charge; an approved price keeps the previous size. Tenant, approval, credential and destination checks are unchanged."
       }
     },
     {

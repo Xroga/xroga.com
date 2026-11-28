@@ -3,7 +3,7 @@
   "reviews": [
     {
       "path": "backend/src/ai/attachments.ts",
-      "sourceSha256": "0c6993e9e12fd234827ebff1c615553239d275ac5899f306238ccec7549c9455",
+      "sourceSha256": "61ac5af903be5f09db958938363b603c3d74409761f02471535c1d6a2660a3b8",
       "callIds": [
         "097f3b056977288927ab",
         "a014c3fc158d8544965e",
@@ -56,6 +56,11 @@
         "previousSha256": "685bda8938bfe795058cdeb65b9a88f906a1705358b5790dcb02c84fe5a1535b",
         "ownerApproval": "On 2026-11-29 the repository owner asked in chat, in Hindi, for 25 pictures to be attachable at once, for videos up to 512 MB to be read without being saved, and for attached files to be shown above the message, and to fix these end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "The picture limit rose from 4 to 25 and the document limit from 4 to 25; documents longer than the reading budget now share it equally. Attachment URL checks, host restrictions, destinations and the total reading budget are unchanged."
+      },
+      "videoAndLimitRebinding": {
+        "previousSha256": "0c6993e9e12fd234827ebff1c615553239d275ac5899f306238ccec7549c9455",
+        "ownerApproval": "On 2026-11-29 and 2026-11-30 the repository owner asked in chat, in English and Hindi, to wire open-source video inspection into the existing Workspace, to remove the Workspace limits on answer and input size so the model is used fully, to make files downloadable for any request, and to complete all remaining work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The attached document reading budget rose to 3,000,000 characters. URL checks, host restrictions and destinations are unchanged."
       }
     },
     {
@@ -1136,9 +1141,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "9773fb022073d3ff19613688ad8a5fe450b67cac2dc83b0c45e8e2a421525bb7",
+      "sourceSha256": "b5a998f58d4f4c882a8d7e6633c07436259ed7cb64981fffc1fc980063f21d3a",
       "callIds": [
-        "aa4a60503dfcd3585a62"
+        "a331412a4ba3fcd9ccfc"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -2738,13 +2743,21 @@
         "previousCallIds": [
           "9fd30d5a9fe01e2fa702"
         ]
+      },
+      "videoAndLimitRebinding": {
+        "previousSha256": "9773fb022073d3ff19613688ad8a5fe450b67cac2dc83b0c45e8e2a421525bb7",
+        "ownerApproval": "On 2026-11-29 and 2026-11-30 the repository owner asked in chat, in English and Hindi, to wire open-source video inspection into the existing Workspace, to remove the Workspace limits on answer and input size so the model is used fully, to make files downloadable for any request, and to complete all remaining work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Video instructions are added only when a message carries the video index; an unreadable visual answer is asked once more as text; an answer may reserve the model output limit and is asked again at the previous size when that is refused before any charge; an approved price keeps the previous size. Tenant, approval, credential and destination checks are unchanged.",
+        "previousCallIds": [
+          "aa4a60503dfcd3585a62"
+        ]
       }
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "9773fb022073d3ff19613688ad8a5fe450b67cac2dc83b0c45e8e2a421525bb7",
+      "sourceSha256": "b5a998f58d4f4c882a8d7e6633c07436259ed7cb64981fffc1fc980063f21d3a",
       "callIds": [
-        "25780e5476afe0332e4b"
+        "b46e20c1553a7ac1e144"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -4343,6 +4356,14 @@
         "finding": "Only the two history mappings differ: both now keep up to 200 earlier messages (previously 8 and 12) without cutting message text (previously 4,000 and 8,000 characters). The credential filter for public research history, destinations, reservation, receipt, settlement and output ceilings are unchanged. More history raises input tokens inside the existing per-user budget. Line numbers are unchanged; caller identities, derived from character offsets, move with the shorter lines.",
         "previousCallIds": [
           "7b9661ffc196bf766028"
+        ]
+      },
+      "videoAndLimitRebinding": {
+        "previousSha256": "9773fb022073d3ff19613688ad8a5fe450b67cac2dc83b0c45e8e2a421525bb7",
+        "ownerApproval": "On 2026-11-29 and 2026-11-30 the repository owner asked in chat, in English and Hindi, to wire open-source video inspection into the existing Workspace, to remove the Workspace limits on answer and input size so the model is used fully, to make files downloadable for any request, and to complete all remaining work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Video instructions are added only when a message carries the video index; an unreadable visual answer is asked once more as text; an answer may reserve the model output limit and is asked again at the previous size when that is refused before any charge; an approved price keeps the previous size. Tenant, approval, credential and destination checks are unchanged.",
+        "previousCallIds": [
+          "25780e5476afe0332e4b"
         ]
       }
     },
@@ -28427,9 +28448,9 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sourceSha256": "06a2bf26e2576bcd27940dd8dfd378f2cceb8e0718bd930d28a74a47c41f935d",
+      "sourceSha256": "c1e21b5f136786f409dbec30f762a40e5f381252435e89783ebf2eb313dc6651",
       "callIds": [
-        "e1fb845f0463a7f9442b"
+        "8e35e686f8e61e84f76b"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
@@ -28455,6 +28476,14 @@
         "finding": "Up to 25 files are accepted; videos are read in the browser into still frames; files travel inside the message instead of first calling a retired upload address. Authentication gates, guest and incognito rules and confirmation boundaries are unchanged.",
         "previousCallIds": [
           "227a815ae8e2c760bd61"
+        ]
+      },
+      "videoAndLimitRebinding": {
+        "previousSha256": "06a2bf26e2576bcd27940dd8dfd378f2cceb8e0718bd930d28a74a47c41f935d",
+        "ownerApproval": "On 2026-11-29 and 2026-11-30 the repository owner asked in chat, in English and Hindi, to wire open-source video inspection into the existing Workspace, to remove the Workspace limits on answer and input size so the model is used fully, to make files downloadable for any request, and to complete all remaining work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Videos are read in the browser and sent as labelled pictures with a text index. Authentication gates, guest and incognito rules and confirmation boundaries are unchanged.",
+        "previousCallIds": [
+          "e1fb845f0463a7f9442b"
         ]
       }
     },
