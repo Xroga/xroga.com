@@ -102,6 +102,7 @@ test('a failed reply is asked again only when nothing can happen twice', () => {
   for (const error of [{ status: 502 }, { status: 503 }, new TypeError('Failed to fetch')]) {
     assert.equal(worthAskingAgain(plan(['conversation.respond']), error), true);
     assert.equal(worthAskingAgain(plan(['conversation.respond', 'research.public-web']), error), true);
+    assert.equal(worthAskingAgain(plan(['attachment.analyze', 'conversation.respond']), error), true);
     assert.equal(worthAskingAgain(plan(['conversation.respond', 'business.action']), error), false);
     assert.equal(worthAskingAgain(plan([]), error), false);
   }

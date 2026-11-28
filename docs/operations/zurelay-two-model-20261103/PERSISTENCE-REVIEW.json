@@ -8449,7 +8449,7 @@
     {
       "path": "backend/src/ai/attachments.ts",
       "beforeSha256": "c50dc741653646df6b6dddc6ec1ba4337fa3b3a48a94b5d9a66afe52b81cbd46",
-      "currentSha256": "b1c7911aa41d59bfcc1e57f6925a4c705548787cdb81aba14100e78fe5432f45",
+      "currentSha256": "685bda8938bfe795058cdeb65b9a88f906a1705358b5790dcb02c84fe5a1535b",
       "matches": [
         {
           "beforeId": "097f3b056977288927ab",
@@ -8476,7 +8476,12 @@
           "callSha256": "55d926e34c49836429d139dff8c0e28e430aba6824046e704ee7c5d15a4ccf47"
         }
       ],
-      "added": []
+      "added": [],
+      "pdfReadingRebinding": {
+        "previousSha256": "b1c7911aa41d59bfcc1e57f6925a4c705548787cdb81aba14100e78fe5432f45",
+        "ownerApproval": "On 2026-11-29 the repository owner reported in chat, in Hindi, that attached PDF files could not be read and directed that attachments be made to work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "One line differs: the PDF reader receives a plain byte array instead of a Node Buffer, which it misread. Attachment URL checks, host restrictions, size limits, destinations and every other behaviour are unchanged."
+      }
     },
     {
       "path": "backend/src/ai/parallelApproval.ts",

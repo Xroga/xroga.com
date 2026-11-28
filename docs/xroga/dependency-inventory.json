@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "cfb6751707ee204b3477a8831b9bb4555064728b",
+  "source_sha": "e56f85749393fdbda5360c624ea6121a8a93a3ad",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -16978,7 +16978,7 @@
     },
     {
       "path": "backend/src/ai/attachments.ts",
-      "sha256": "b1c7911aa41d59bfcc1e57f6925a4c705548787cdb81aba14100e78fe5432f45"
+      "sha256": "685bda8938bfe795058cdeb65b9a88f906a1705358b5790dcb02c84fe5a1535b"
     },
     {
       "path": "backend/src/ai/benchmarkExecutor.ts",
@@ -24698,7 +24698,7 @@
     },
     {
       "path": "frontend/src/lib/writeWhilePlanning.ts",
-      "sha256": "7cc6a0bb6873e12e7bd572b214be0bdc0272ed54adc02ed0034ededd1796e30c"
+      "sha256": "708f3117c007e1efe9950308b0f612ade6072653e1ef2d2c14933ceff8a5c486"
     },
     {
       "path": "frontend/src/lib/xrogaA2uiAdapter.ts",

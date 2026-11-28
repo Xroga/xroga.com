@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-files-20261129",
-    "sha": "cfb6751707ee204b3477a8831b9bb4555064728b",
-    "sourceTimestampUtc": "2026-11-28T21:52:47+05:00",
-    "auditStartedUtc": "2026-11-28T18:29:30.050Z",
+    "sha": "e56f85749393fdbda5360c624ea6121a8a93a3ad",
+    "sourceTimestampUtc": "2026-11-28T23:30:21+05:00",
+    "auditStartedUtc": "2026-11-28T18:47:16.543Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -464,7 +464,7 @@
       "id": "surface:230ed9a8d98f95d4fb7c",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/attachments.ts",
-      "sha256": "b1c7911aa41d59bfcc1e57f6925a4c705548787cdb81aba14100e78fe5432f45",
+      "sha256": "685bda8938bfe795058cdeb65b9a88f906a1705358b5790dcb02c84fe5a1535b",
       "symbols": [
         "ALLOWED_ATTACHMENT_HOSTS",
         "ChatAttachment",
@@ -532,6 +532,7 @@
       "callers": [
         "backend/src/ai/attachments.docx.test.ts:6",
         "backend/src/ai/attachments.test.ts:7",
+        "backend/src/ai/attachmentsPdf.test.ts:3",
         "backend/src/ai/pipeline.ts:72"
       ],
       "reachable": true,
@@ -547,7 +548,8 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "backend/src/ai/attachments.docx.test.ts",
-        "backend/src/ai/attachments.test.ts"
+        "backend/src/ai/attachments.test.ts",
+        "backend/src/ai/attachmentsPdf.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -125019,7 +125021,7 @@
       "id": "surface:41c05d1b2499fd3e0f13",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/writeWhilePlanning.ts",
-      "sha256": "7cc6a0bb6873e12e7bd572b214be0bdc0272ed54adc02ed0034ededd1796e30c",
+      "sha256": "708f3117c007e1efe9950308b0f612ade6072653e1ef2d2c14933ceff8a5c486",
       "symbols": [
         "ASKS_FOR_THE_WEB",
         "AnswerHandlers",
@@ -155946,6 +155948,13 @@
       "id": "test-suite:85bdd159825b9aaca2fe",
       "sourcePath": "backend/src/ai/attachments.test.ts",
       "declaredTests": 12,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:0456a244cea575d34477",
+      "sourcePath": "backend/src/ai/attachmentsPdf.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },

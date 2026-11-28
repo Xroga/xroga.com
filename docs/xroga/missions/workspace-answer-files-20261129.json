@@ -7,14 +7,24 @@
   ],
   "state": "CODE_COMPLETE",
   "risk": "medium",
-  "scope": "Every code or data block can be downloaded as a file of its kind. A requested web search with a long request is searched with a shortened query instead of refused; every privacy check still applies.",
+  "scope": "Every code or data block can be downloaded as a file of its kind. A requested web search with a long request is searched with a shortened query instead of refused; every privacy check still applies. Attached PDFs are read, and a read-only attachment question is asked once more if the reply fails.",
   "changedFiles": [
+    "backend/src/ai/attachments.ts",
+    "backend/src/ai/attachmentsPdf.test.ts",
     "backend/src/ai/workspacePublicSearch.ts",
     "backend/src/ai/workspacePublicSearchRequested.test.ts",
+    "docs/operations/zurelay-two-model-20261103/CALLER-REVIEW.json",
+    "docs/operations/zurelay-two-model-20261103/PERSISTENCE-REVIEW.json",
     "docs/xroga/missions/workspace-answer-files-20261129.json",
+    "docs/xroga/security/caller-reviews.json",
+    "docs/xroga/security/egress-caller-reviews.json",
+    "docs/xroga/security/egress-callers.json",
+    "docs/xroga/security/privileged-callers.json",
     "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
     "frontend/src/lib/codeFile.test.ts",
     "frontend/src/lib/codeFile.ts",
+    "frontend/src/lib/writeWhilePlanning.test.ts",
+    "frontend/src/lib/writeWhilePlanning.ts",
     "frontend/src/styles/answerExperience.css"
   ],
   "decisions": {
@@ -49,7 +59,7 @@
     },
     "approval": {
       "changed": false,
-      "description": "No approval behaviour changes. The owner asked on November 29 for web search without refusals."
+      "description": "No approval behaviour changes. The owner asked on November 29 for web search without refusals. On the same day the owner reported attached PDFs could not be read; attachment review records were rebound with that wording."
     },
     "credentials": {
       "changed": false,
