@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/mic-screen-awake-20261129",
-    "sha": "cebfb7ac6a762e1d3a7bcd29086f18636e6a690d",
-    "sourceTimestampUtc": "2026-11-29T00:13:23+05:00",
-    "auditStartedUtc": "2026-11-28T20:40:12.247Z",
+    "sha": "a331d05eb53ed3c03b3fcbf9e3a285683e230702",
+    "sourceTimestampUtc": "2026-11-29T01:41:28+05:00",
+    "auditStartedUtc": "2026-11-28T20:49:32.413Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v24.18.0",
@@ -34785,9 +34785,10 @@
       "id": "surface:9bd59dc251f0f14ea40b",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/voiceFree.ts",
-      "sha256": "f90719a9e50b41258837cbcc615f4f772c71efdbde560012084a785a5c8b2afa",
+      "sha256": "9faae0f5fc772a493c6db6c4040e0eb4929e43224d10e97f70fd0f777fbfb0e7",
       "symbols": [
         "MAX_CONCURRENT_PER_USER",
+        "SPOKEN_BEARER",
         "SPOKEN_LANGUAGES",
         "VOICE_VOCABULARY",
         "abort",
@@ -34798,6 +34799,7 @@
         "chosen",
         "chunks",
         "code",
+        "containsSpokenSecret",
         "context",
         "controller",
         "current",
@@ -140872,9 +140874,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:63dacb7e21b90853f8c7",
+      "id": "registration:496305c6b612d6675b23",
       "sourcePath": "backend/src/routes/voiceFree.ts",
-      "line": 37,
+      "line": 42,
       "receiver": "router",
       "method": "post",
       "path": "/transcribe-free",
@@ -143247,10 +143249,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:cccd766287e278e35f2a",
-      "registrationId": "registration:63dacb7e21b90853f8c7",
+      "id": "route:b3f73a129e077228f486",
+      "registrationId": "registration:496305c6b612d6675b23",
       "sourcePath": "backend/src/routes/voiceFree.ts",
-      "line": 37,
+      "line": 42,
       "method": "POST",
       "path": "/api/voice/transcribe-free",
       "mountChain": [
