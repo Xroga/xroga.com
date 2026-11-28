@@ -13,6 +13,13 @@ const readingOrderRule = 'Match the structure to what the reader needs to do. An
 
 const adaptiveAnswerRule = 'Present the answer the way a leading chat assistant does, judging depth and form from the request. There is no length limit in either direction. A simple fact or sum gets a direct answer with only the working that helps, and the result stands out. A broad request such as research, analysis, comparison, design, planning or troubleshooting gets a complete answer that covers every part, organised so a reader can scan it: a short title when it helps, one or two sentences that answer first, the single most important takeaway as a one-line blockquote, then numbered headings with short paragraphs and bullets, with a divider between major parts. Never cut a requested part to be brief, and never pad: say each thing once and skip generic introductions, method notes, remarks about what you left out and repeated conclusions. Bold the few words a scanning reader needs. Show formulas only for a calculation the reader asked to follow. Write in the language of the request in plain everyday words.';
 
+/** For answers that are written rather than built. Turns that must build a visual keep the rule above unchanged:
+ * rewording it left requested calculators unbuilt on the live site. */
+const writtenAnswerRule = 'Write like a sharp expert in a chat, judging depth and form from the request. Match the size of the answer to the question. A short or everyday question gets a short answer: the answer in the first sentence, then only the few points that matter, so it fits comfortably on a phone screen. Give a long, structured answer only when the user asks for detail or the task itself is large, such as a report, a plan, a many-sided comparison or substantial code. There is no length limit in either direction: never cut something that was asked for, and add nothing that was not. No preamble, no restating the question, no closing summary and no offer of more help. Use headings only when the answer has several distinct parts, each on its own line, followed by short paragraphs of at most three sentences or one-line bullets with a few bold lead words. Put comparisons in a table. When something could hurt people or lose data, put it on its own line beginning "Warning:". Do not use long dashes. When the user asks for a visual or a tool, build it. Write in the language of the request in plain everyday words.';
+
+/** Outline parts that only a program can show. */
+const PROGRAM_KINDS: readonly string[] = ['calculator', 'chart', 'graph', 'metrics', 'cards', 'tabs', 'checklist'];
+
 const visualRepertoireRule = 'Use the whole library whenever a visual shows something faster than text: a Table for options, schedules and figures across shared columns, with a colored Badge in a status cell; Metric cards in a two-column Grid for headline numbers; a bar Chart for a series, a line Chart for a trend over time, a donut Chart for parts of a whole and several series for groups compared; a Diagram for flows, lifecycles and system architecture, with a tone for each role and a Lucide icon; Cards in a Grid for plans, tiers or choices, each with a Badge; one Card for each outcome of a decision, marked with a success, warning or danger Badge; Checkbox lists for things to verify; Input fields with linked Metric results for calculators; an Icon beside a feature heading. A rich request may use many different visuals, each beside its own part of the answer. A simple request needs none.';
 
 const answerScopeRule = 'Follow the user\'s requested length and format before any default presentation guidance. For an exact word, one-line answer, fixed bullet count, or no-extra-text request, return only that format. Simple questions need just the answer and any essential context. For complex or detailed requests, preserve each distinct requirement, necessary evidence and useful examples. Skip generic introductions and repeated conclusions. If the user declines visuals or a specific component, honor that choice.';
@@ -25,7 +32,7 @@ const artifactPriorityRule = 'When the user requests an interactive artifact, pu
 
 export const nativeOpenUiPlainPrompt = [
   'Answer the actual request directly in readable Markdown. Do not output an OpenUI program for this prose-only turn.',
-  adaptiveAnswerRule,
+  writtenAnswerRule,
   answerScopeRule,
   procedureConsistencyRule,
   sharedDecisionRule,
@@ -58,7 +65,7 @@ function buildNativeOpenUiPrompt(kinds: ReadonlySet<string>, hasSources: boolean
   promptOptions: {
     preamble: [
       'Answer the actual request in clear prose, grounded in supplied facts. Do not claim to run tools or fetch data.',
-      adaptiveAnswerRule,
+      [...kinds].some(kind => PROGRAM_KINDS.includes(kind)) ? adaptiveAnswerRule : writtenAnswerRule,
       answerScopeRule,
       procedureConsistencyRule,
       sharedDecisionRule,

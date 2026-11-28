@@ -259,6 +259,20 @@ test('format guidance puts the requested artifact first and keeps extra analysis
   assert.match(prompt, /Chart\(/, 'explicit analysis still has access to chart components');
 });
 
+test('written answers are sized to the question, and answers that build a visual keep their proven instructions', () => {
+  for (const prompt of [nativeOpenUiPlainPrompt, workspaceNativeOpenUiPrompt([], false), workspaceNativeOpenUiPrompt(['prose', 'table', 'steps'], false)]) {
+    assert.match(prompt, /Match the size of the answer to the question/);
+    assert.match(prompt, /never cut something that was asked for/);
+    assert.match(prompt, /Do not use long dashes/);
+    assert.doesNotMatch(prompt, /numbered headings with short paragraphs/);
+  }
+  for (const kind of ['calculator', 'chart', 'graph', 'metrics', 'cards', 'tabs']) {
+    const prompt = workspaceNativeOpenUiPrompt(['prose', kind], false);
+    assert.match(prompt, /numbered headings with short paragraphs/, kind);
+    assert.doesNotMatch(prompt, /Match the size of the answer to the question/, kind);
+  }
+});
+
 test('stray trailing presentation markers are removed before the program is validated or stored', () => {
   const program = 'root = Col([Text("The comparison is ready.")])';
   for (const close of ['</XROGA_OPENUI_V1>>>', '</<XROGA_OPENUI_V1>>>', NATIVE_UI_MARKER.trim()]) {

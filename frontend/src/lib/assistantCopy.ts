@@ -1,3 +1,4 @@
+import { withoutLongDashes } from './longDashes';
 import { publicAnswerExportText, withoutVisualRecoveryNote } from './publicAnswerText';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
@@ -61,7 +62,7 @@ function tableCells(line: string): string[] {
 
 /** Export answer structure while preserving literal fenced content. */
 export function serializeAssistantCopy(markdown: string, { collapseDuplicateTables = false } = {}): string {
-  const normalized = withoutVisualRecoveryNote(publicAnswerExportText(markdown)).replace(/\r\n/g, '\n');
+  const normalized = withoutLongDashes(withoutVisualRecoveryNote(publicAnswerExportText(markdown)).replace(/\r\n/g, '\n'));
   const output: string[] = [];
   const lines = normalized.split('\n');
   let fence: string | undefined;

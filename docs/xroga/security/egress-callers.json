@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "05ea4a0129b5a51938c09c10ed0826c64d14d2c38810da03e0cbcfa5047435c4",
+  "sourceTreeDigest": "f62f2638d8a67a43ec10a48c44a1781fefbfa37b7dc5e7e3ff58e26a9470e043",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -5146,7 +5146,7 @@
         {
           "path": "frontend/src/lib/terminal/handsFreeVoiceUi.test.ts",
           "marker": "voice backend wake-up request carries no credentials, body or user data and its response is ignored",
-          "sha256": "8c622236ec526679cf91f1fbdf0d1c6f4f2782bf15070957a9079ddc12e39f4d"
+          "sha256": "f9320906f15d777d4b49e9403b39ba126c64720c3b3a24377d5c0d9f6b503217"
         }
       ]
     },
