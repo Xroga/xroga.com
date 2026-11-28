@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "03ed48836bd0fb45f5025732b69cd9e199f09b87",
+  "source_sha": "814babbc99ffad4b8d9d4d9f092f6df5f42098cc",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17238,7 +17238,7 @@
     },
     {
       "path": "backend/src/ai/nativeOfficeContent.ts",
-      "sha256": "c5ed864029c1cf810c4e6358812f3d75790f93348f5d2f73812c2fc7d2170703"
+      "sha256": "972cbc8db864b641c248b2d8dd1faad23f59f6468edafa1f25fea4e616f84815"
     },
     {
       "path": "backend/src/ai/nativeOpenUi.ts",
@@ -33262,14 +33262,14 @@
     },
     {
       "path": "backend/src/ai/nativeOfficeContent.ts",
-      "line": 111,
+      "line": 116,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/nativeOfficeContent.ts",
-      "line": 112,
+      "line": 117,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

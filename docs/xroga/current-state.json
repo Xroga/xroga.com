@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-chatlike-20261129",
-    "sha": "03ed48836bd0fb45f5025732b69cd9e199f09b87",
-    "sourceTimestampUtc": "2026-11-29T01:15:07+05:00",
-    "auditStartedUtc": "2026-11-28T20:17:08.366Z",
+    "sha": "814babbc99ffad4b8d9d4d9f092f6df5f42098cc",
+    "sourceTimestampUtc": "2026-11-29T01:17:10+05:00",
+    "auditStartedUtc": "2026-11-28T20:34:25.477Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -5477,7 +5477,7 @@
       "id": "surface:5a4c7faa491e20eac75f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOfficeContent.ts",
-      "sha256": "c5ed864029c1cf810c4e6358812f3d75790f93348f5d2f73812c2fc7d2170703",
+      "sha256": "972cbc8db864b641c248b2d8dd1faad23f59f6468edafa1f25fea4e616f84815",
       "symbols": [
         "MAX_CONTENT_CHARS",
         "NativeWorkbookFormula",
@@ -5486,6 +5486,7 @@
         "addressAt",
         "aggregate",
         "arithmetic",
+        "at",
         "b",
         "calculate",
         "cell",
@@ -5494,6 +5495,7 @@
         "cells",
         "column",
         "computed",
+        "constant",
         "content",
         "coordinates",
         "decimal",
@@ -5523,6 +5525,7 @@
         "parseNativeWorkbook",
         "range",
         "raw",
+        "restated",
         "result",
         "row",
         "rows",
@@ -5557,6 +5560,7 @@
       ],
       "callers": [
         "backend/src/ai/nativeDocumentDownload.ts:3",
+        "backend/src/ai/nativeWorkbookRestated.test.ts:3",
         "frontend/src/lib/xrogaFileExports.ts:8"
       ],
       "reachable": true,
@@ -5567,7 +5571,9 @@
       "approvalBoundary": [],
       "costBoundary": [],
       "evidenceBoundary": [],
-      "testCoverage": [],
+      "testCoverage": [
+        "backend/src/ai/nativeWorkbookRestated.test.ts"
+      ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
@@ -156701,6 +156707,13 @@
       "id": "test-suite:8bb466573439ff7d7f8e",
       "sourcePath": "backend/src/ai/nativePublicationUi.test.ts",
       "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:9e94d0984442778e2549",
+      "sourcePath": "backend/src/ai/nativeWorkbookRestated.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },

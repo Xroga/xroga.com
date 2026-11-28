@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "03ed48836bd0fb45f5025732b69cd9e199f09b87",
+  "source_sha": "814babbc99ffad4b8d9d4d9f092f6df5f42098cc",
   "hash_policy": "Exact preserved attachment bytes; repository text uses Git-canonical LF bytes for portable hashes and byte counts",
   "sources": [
     {
@@ -6416,9 +6416,9 @@
       "source_id": "SRC-3d3190a1571aa705",
       "filename": "current-state.json",
       "path_or_url": "docs/xroga/current-state.json",
-      "sha256": "964238e6618fc08c6df6c458722e88a81212035ca302d2bd4d12275677352f2f",
-      "byte_size": 5977142,
-      "modified_timestamp": "2026-11-28T20:17:08.796Z",
+      "sha256": "b8ef951e0a1a41f3ea1d71634df6f0ec75b37ed33778671ff504bdc1e9a71da7",
+      "byte_size": 5977527,
+      "modified_timestamp": "2026-11-28T20:34:26.679Z",
       "parse_status": "PARSED_JSON",
       "category": "REPOSITORY_DOCUMENT",
       "authority": "ADVISORY",
@@ -7391,9 +7391,9 @@
       "source_id": "SRC-5a4c7faa491e20ea",
       "filename": "nativeOfficeContent.ts",
       "path_or_url": "backend/src/ai/nativeOfficeContent.ts",
-      "sha256": "c5ed864029c1cf810c4e6358812f3d75790f93348f5d2f73812c2fc7d2170703",
-      "byte_size": 7868,
-      "modified_timestamp": "2026-11-22T02:14:39.437Z",
+      "sha256": "972cbc8db864b641c248b2d8dd1faad23f59f6468edafa1f25fea4e616f84815",
+      "byte_size": 8284,
+      "modified_timestamp": "2026-11-28T20:20:53.963Z",
       "parse_status": "AST_METADATA",
       "category": "SOURCE_CODE",
       "authority": "CURRENT_CODE",

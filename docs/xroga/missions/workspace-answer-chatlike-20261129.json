@@ -7,11 +7,13 @@
   ],
   "state": "CODE_COMPLETE",
   "risk": "medium",
-  "scope": "Attached files are shown above the message. A second source list is not shown when the answer already cites its sources. Code uses the blue theme and copy text wraps. Up to 25 pictures or documents can be attached, and videos up to 512 MB are read in the browser as still frames and not stored.",
+  "scope": "Attached files are shown above the message. A second source list is not shown when the answer already cites its sources. Code uses the blue theme and copy text wraps. Up to 25 pictures or documents can be attached, and videos up to 512 MB are read in the browser as still frames and not stored. A spreadsheet whose formula list only repeats the numbers in its cells is now offered as a download.",
   "changedFiles": [
     "backend/src/ai/attachments.ts",
+    "backend/src/ai/nativeOfficeContent.ts",
     "backend/src/ai/nativeOpenUi.test.ts",
     "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/nativeWorkbookRestated.test.ts",
     "backend/src/ai/openaiCompat.ts",
     "docs/xroga/missions/workspace-answer-chatlike-20261129.json",
     "frontend/src/components/native-openui/NativeWorkspaceAnswer.tsx",
@@ -91,6 +93,12 @@
       "scope": "Answer rendering, code contrast and sources in Chromium.",
       "negative": true,
       "reference": "scripts/verify-native-openui-browser.mjs"
+    },
+    {
+      "command": "tsx --test backend/src/ai/nativeWorkbookRestated.test.ts",
+      "scope": "Restated constants are accepted; contradicting constants and unsafe formulas are refused.",
+      "negative": true,
+      "reference": "backend/src/ai/nativeWorkbookRestated.test.ts"
     }
   ],
   "rollout": "API and website.",
