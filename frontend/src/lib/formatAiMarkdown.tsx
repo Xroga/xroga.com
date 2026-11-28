@@ -1421,9 +1421,10 @@ const components:
     ),
 
     p: ({
+      node,
       children,
     }) => (
-      <p className="xv-answer-paragraph text-[var(--foreground)]/90">
+      <p data-callout={calloutTone(nodeText(node).trim())} className="xv-answer-paragraph text-[var(--foreground)]/90">
         {children}
       </p>
     ),

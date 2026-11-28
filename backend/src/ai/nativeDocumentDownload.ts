@@ -54,7 +54,29 @@ function conciseDeliverable(text: string): RegExpExecArray | null {
   return /:\s*\S|\s[+-]?\d+(?:[\s,.;]|$)/.test(details) ? format : null;
 }
 
+// Everyday ways of asking: "make me an excel file of...", "send it as a pdf", "I need a google sheet".
+const plainFileAsk = /(?:^|[.!?\n]\s*|\b(?:and|then|please)\s+)(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?(?:please\s+)?(?:(?:make|create|generate|build|prepare|give|send|get|export|download|provide)\s+(?:me|us)\s+|i\s+(?:need|want|would\s+like)\s+)(?:(?:a|an|the|this|it|my)\s+)?(?:(?:as|in)\s+(?:a|an)?\s*)?(?:[\p{L}\p{N}-]+\s+){0,3}?(xlsx|excel|google\s+sheets?|spreadsheet|pdf|docx|word|pptx|powerpoint)(?:\s+(?:file|sheet|spreadsheet|workbook|document|doc|presentation|deck|format|version))?\b(?!\s+(?:app|editor|generator|parser|reader|viewer|converter|library|api|button|feature|code|script|function|formula|template\s+engine))/iu;
+const otherFileAsk = /\b(?:or|and)\s+(?:(?:a|an)\s+)?(?:xlsx|excel|pdf|docx|pptx|powerpoint)\b/i;
+
+function plainlyRequestedFormat(text: string): NativeDocumentFormat | undefined {
+  const formats = new Set([...text.matchAll(/\b(xlsx|excel|google\s+sheets?|spreadsheet|pdf|docx|powerpoint|pptx|txt|plain[- ]text)\b/giu)].map(item => item[1]!.toLowerCase()));
+  if (formats.size > 1 || /\b(?:no|without)\s+(?:a\s+)?(?:file|download)/i.test(text)) return;
+  if (text.length > 2_000 || declinesDownload.test(text) || otherFileAsk.test(text)
+    || /\b(?:app|website|software|web\s+app|component)\b/i.test(text)) return;
+  const match = plainFileAsk.exec(text);
+  // "word" and "spreadsheet" alone are ordinary words; they need to name a file.
+  if (!match) return;
+  const named = match[1]!.toLowerCase();
+  if ((named === 'word' || named === 'spreadsheet') && !/\b(?:file|document|doc|workbook)\b/i.test(match[0])) return;
+  if (named === 'pdf' || named === 'docx' || named === 'pptx') return named;
+  return named === 'word' ? 'docx' : named === 'powerpoint' ? 'pptx' : 'xlsx';
+}
+
 export function requestedNativeDocumentFormat(prompt: string): NativeDocumentFormat | undefined {
+  return projectedDocumentFormat(prompt) ?? plainlyRequestedFormat(prompt.trim());
+}
+
+function projectedDocumentFormat(prompt: string): NativeDocumentFormat | undefined {
   const text = prompt.trim();
   if (text.length > 32_000) return;
   const direct = exportFormat.exec(text) ?? priorExport.exec(text);

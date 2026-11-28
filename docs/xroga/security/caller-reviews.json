@@ -28697,7 +28697,7 @@
     },
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sourceSha256": "3b711e2166da10bc9413a32e14922833027d7649688e82e4d74bf9ab23c1fc12",
+      "sourceSha256": "7d32a94113e2c5879ed9a824ed79eefa4d611896906c84398949b289e6befcbd",
       "callIds": [
         "ada37dd7a4c9304d3e28"
       ],
@@ -28805,6 +28805,14 @@
         "finding": "The change adds warning and note marking to quotes and keeps a line break after a bold title line. The reviewed from() conversion and every confirmation boundary in this file are unchanged.",
         "previousCallIds": [
           "6e06699e14d3b1a54053"
+        ]
+      },
+      "paragraphCalloutRebinding": {
+        "previousSha256": "3b711e2166da10bc9413a32e14922833027d7649688e82e4d74bf9ab23c1fc12",
+        "ownerDirection": "On 2026-11-29 the repository owner told the assistant in chat to do the remaining answer presentation work, which includes warnings shown clearly. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Only the paragraph renderer differs: a paragraph that opens with a warning or note label is marked for styling. The reviewed from() conversion and every confirmation boundary in this file are unchanged.",
+        "previousCallIds": [
+          "ada37dd7a4c9304d3e28"
         ]
       }
     },
