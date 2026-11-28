@@ -193,3 +193,12 @@
 .xv-formatted-response a, .xv-formatted-response :not(pre) > code { color: var(--answer-sky); }
 .xv-formatted-response :not(pre) > code { background: color-mix(in srgb, var(--answer-sky) 14%, transparent); }
 .iui-codeblock .iui-codeblock-head :is(.iui-codeblock-language, button) { color: var(--native-accent, var(--answer-sky, #5c97ff)); }
+
+/* A labelled warning reads red and a labelled note reads blue, each with its own mark. */
+[data-callout] { position: relative; display: block; margin-block: 1rem; padding: .625rem .875rem .625rem 2.5rem !important; border: 0 !important; border-radius: 10px !important; }
+[data-callout]::before { content: ""; position: absolute; inset-block-start: .8rem; inset-inline-start: .8rem; width: 1.125rem; height: 1.125rem; background: currentColor; -webkit-mask: var(--callout-icon) center / contain no-repeat; mask: var(--callout-icon) center / contain no-repeat; }
+[data-callout="danger"] { --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E"); color: #ff6b6b !important; background: color-mix(in srgb, #ef4444 14%, transparent) !important; }
+[data-callout="note"] { --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E"); color: var(--answer-sky, #5c97ff) !important; background: color-mix(in srgb, #3b82f6 12%, transparent) !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar) [data-callout="danger"] { color: #b42318 !important; }
+[data-callout] :is(p, li, strong, em) { color: inherit !important; margin: 0; }
+[dir="rtl"][data-callout], [dir="rtl"] [data-callout] { padding: .625rem 2.5rem .625rem .875rem !important; }

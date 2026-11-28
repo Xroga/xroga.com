@@ -18,6 +18,7 @@ import { terminalRunReducer } from '@/lib/terminal/terminalRunReducer';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { streamSwarmExecute, apiFetch, ApiError, type ChatAttachment, api, phase1ChatWithProgress } from '@/lib/api';
+import { canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
 import {attachModelResult,markModelUnavailable,pendingModelConfirmation,type ModelHandoff} from '@/lib/modelHandoff';
@@ -2940,7 +2941,16 @@ const stopRequestedRunIdRef =
           freshProductIntent,
         );
         startThinking();
-        const semanticPlan = await api.phase1.plan(
+        // An ordinary answer starts while the plan is still being made. The plan decides whether it is shown.
+        const earlyAnswer = canWriteWhilePlanning({
+          prompt: displayPrompt,
+          hasAttachments: Boolean(attachments?.length),
+          hasProject: Boolean(canonicalProjectContext),
+          isBuildWork: startingHeavyBuild || startingHeavyJob || isBuildUpdate || isBuildAnswer || Boolean(resumeRunId) || Boolean(priorSite),
+        })
+          ? startEarlyAnswer({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt) }, controller.signal, phase1ChatWithProgress)
+          : null;
+        const requestPlan = () => api.phase1.plan(
           displayPrompt,
           history,
           attachments,
@@ -2954,6 +2964,21 @@ const stopRequestedRunIdRef =
           { hasExistingPreview: Boolean(priorSite), isUpdate: isBuildUpdate },
           controller.signal,
         );
+        const semanticPlan = await requestPlan().catch(async (planError: unknown) => {
+          if (planningUnavailable(planError) && !controller.signal.aborted) {
+            // The answer already being written is shown instead of an error. Other turns are planned once more.
+            return earlyAnswer ? writtenAnswerPlan(displayPrompt) : requestPlan();
+          }
+          const allowanceHeld = planError instanceof ApiError && (planError.status === 402 || planError.status === 429);
+          if (!earlyAnswer || !allowanceHeld || controller.signal.aborted) {
+            earlyAnswer?.discard();
+            throw planError;
+          }
+          // The early answer can hold the remaining allowance until it settles.
+          earlyAnswer.discard();
+          await earlyAnswer.settled;
+          return requestPlan();
+        });
         /*
  * Clicking Retry on a stopped build is explicit execution intent.
  *
@@ -2990,6 +3015,11 @@ const usePhase1Engine =
 let runSwarmBuild =
   explicitResume ||
   semanticSoftwareExecution;
+
+const showEarlyAnswer = Boolean(earlyAnswer) && usePhase1Engine && plannedAsPlainAnswer(semanticPlan);
+// An action Xroga cannot run yet still gets the written help, such as the draft of a message.
+const helpDespiteBlock = !explicitResume && semanticPlan.dispatch === 'blocked' ? earlyAnswer : null;
+if (!showEarlyAnswer && !helpDespiteBlock) earlyAnswer?.discard();
 
 semanticBuildPlanned =
   runSwarmBuild;
@@ -3051,9 +3081,12 @@ if (
   semanticPlan.dispatch ===
     'blocked'
 ) {
-          fullReply = semanticPlan.blockers.length
+          const refusal = semanticPlan.blockers.length
             ? `I can't complete that with the capabilities or authorization currently available: ${semanticPlan.blockers.join(' · ')}`
             : 'I could not match this request to an available, authorized capability.';
+          const help = await helpDespiteBlock?.adopt({ signal: controller.signal }).catch(() => null);
+          if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
+          fullReply = help?.response?.trim() ? draftInsteadOfRefusal(help.response, semanticPlan.blockers) : refusal;
           setMessages((current) => current.map((message) =>
             message.id === assistantId ? { ...message, content: fullReply, agent: 'Xroga AI' } : message
           ));
@@ -3082,12 +3115,19 @@ if (
               kind: needsCurrentSources || semanticPlan.goalContract.requiredCapabilities.includes('research.public-web')
                 ? 'source-backed' : 'standard',
             });
-            const result = await phase1ChatWithProgress({ message: displayPrompt, history, ...(attachments?.length ? { attachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, { signal: controller.signal, onProgress: (frame) => pushTerminalEvent('progress', frame),
+            const handlers = { signal: controller.signal, onProgress: (frame: Record<string, unknown>) => pushTerminalEvent('progress', frame),
               // The answer appears while it is written; the checked reply below replaces it.
-              onPartial: (text) => {
+              onPartial: (text: string) => {
                 if (runSwarmBuild || controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
                 setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, content: text } : message)));
-              } })
+              } };
+            const askForAnswer = () => phase1ChatWithProgress({ message: displayPrompt, history, ...(attachments?.length ? { attachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers);
+            const result = await (showEarlyAnswer && earlyAnswer
+              ? earlyAnswer.adopt(handlers).catch((earlyError: unknown) => {
+                  if (controller.signal.aborted) throw earlyError;
+                  return askForAnswer();
+                })
+              : askForAnswer())
               .finally(() => setPendingReply((current) => current?.messageId === assistantId ? null : current));
             if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
             finishThinking(result.webSources);

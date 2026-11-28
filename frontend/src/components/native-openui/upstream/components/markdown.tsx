@@ -5,6 +5,7 @@ import { isPresentationLanguage, publicAnswerText } from "@/lib/publicAnswerText
 import { cx, isLongAnswerTable, webUrl } from "./style";
 import { staticChartTable } from "./chart";
 import { CodePanel } from "./code-panel";
+import { calloutTone } from "@/lib/answerCallout";
 import type { RenderEvidenceCitation } from "../../evidence";
 import { nativeReadableTextKey } from "../../../../../../backend/src/ai/nativeOpenUi";
 import { nativeTableDecimalKey, readNativeMarkdownTable } from "../../../../../../backend/src/ai/nativeMarkdown";
@@ -612,10 +613,10 @@ export function MarkdownBlocks({ text, renderCitation, deduplicateTables = false
             if (i === 0 && /^(?:\*\*[^*\n]+\*\*|__[^_\n]+__)$/.test(b.text)
               && nativeHeadingTitles?.has(headingKey(b.text))) return null;
             if (matches?.paragraphs.has(citationTextKey(b.text)) || nativeReadouts?.has(citationTextKey(b.text))) return null;
-            return <p key={k}>{inline(b.text, k, renderCitation)}</p>;
+            return <p key={k} data-callout={calloutTone(b.text)}>{inline(b.text, k, renderCitation)}</p>;
           case "quote":
             if (matches?.paragraphs.has(citationTextKey(b.text))) return null;
-            return <blockquote key={k} className="iui-markdown-quote">
+            return <blockquote key={k} className="iui-markdown-quote" data-callout={calloutTone(b.text.trim())}>
               {b.text.split(/\n\s*\n/).filter(paragraph => paragraph.trim()).map((paragraph, index) =>
                 <p key={index}>{inline(paragraph, `${k}-${index}`, renderCitation)}</p>)}
             </blockquote>;

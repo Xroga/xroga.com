@@ -1,5 +1,6 @@
 'use client';
 
+import { calloutTone, keepTitleLines, nodeText } from '@/lib/answerCallout';
 import React, {
   useCallback,
   useEffect,
@@ -1548,9 +1549,10 @@ const components:
     ),
 
     blockquote: ({
+      node,
       children,
     }) => (
-      <blockquote className="xv-answer-quote px-4 py-2 text-[var(--foreground)]/85">
+      <blockquote data-callout={calloutTone(nodeText(node).trim())} className="xv-answer-quote px-4 py-2 text-[var(--foreground)]/85">
         {children}
       </blockquote>
     ),
@@ -1657,7 +1659,7 @@ export function FormattedAiMarkdown({
   sources?: CitationSource[];
   afterIntro?: React.ReactNode;
 }) {
-  const prepared = content.replace(/\r\n/g, '\n');
+  const prepared = keepTitleLines(content.replace(/\r\n/g, '\n'));
   // Preserve the model's paragraph boundaries, including a requested single
   // paragraph. Only split blocks when placing an existing action after the intro.
   const normalized = streaming ? prepared : compactConnectedAppConfirmationMarkdown(prepared);
