@@ -9,7 +9,7 @@
     {
       "path": "backend/src/ai/pipeline.ts",
       "historicalSha256": "cd1ad9e6411d48c6b209bbfebf1cc9af56651f96b55132801a7d500b2c1a3477",
-      "currentSha256": "b5a998f58d4f4c882a8d7e6633c07436259ed7cb64981fffc1fc980063f21d3a",
+      "currentSha256": "f8306f692ba0db5e5ef1d1367161026876f7e3e50cad7a5ec9ba38311962ac4e",
       "genericSdkPreviousCurrentBinding": {
         "reference": "2dc69b2b3df123f30e7e6b493266b10b7e2acad8",
         "sha256": "2d10ab54d808d260e209ad391c4d9ae83f2e9f386acbac6111815152b463e1bc",
@@ -24,8 +24,8 @@
         "944a58bb15dca85b3ddd"
       ],
       "afterIds": [
-        "a331412a4ba3fcd9ccfc",
-        "b46e20c1553a7ac1e144"
+        "01e1a346e718f569c841",
+        "493badd47d474f2b7f3a"
       ],
       "unchangedNearestBlockSha256": [
         "121ecd46287fd271b61cc97e84d2b17dce2570e8b82f7a6bdf77a6e4b7133436",
@@ -4371,6 +4371,18 @@
         "previousAfterIds": [
           "aa4a60503dfcd3585a62",
           "25780e5476afe0332e4b"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "adaptiveAnswerRebinding": {
+        "previousSha256": "b5a998f58d4f4c882a8d7e6633c07436259ed7cb64981fffc1fc980063f21d3a",
+        "ownerApproval": "On 2026-11-30 the repository owner gave two hours of full authority in chat, in Hindi, to make answers adaptive for every prompt, remove the random red warnings, stop the claim that web search is unavailable, search automatically and keep sources, end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "backend/src/ai/pipeline.ts changed answer instructions, the public description of search, when a public search is chosen and follow-up sources; no authority, tenant, egress destination or approval path changed."
+      },
+      "adaptiveAnswerCallPositions": {
+        "previousAfterIds": [
+          "a331412a4ba3fcd9ccfc",
+          "b46e20c1553a7ac1e144"
         ],
         "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
       }

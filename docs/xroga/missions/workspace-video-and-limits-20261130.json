@@ -7,7 +7,7 @@
   ],
   "state": "CODE_COMPLETE",
   "risk": "medium",
-  "scope": "Videos attached in the Workspace are read in the browser with scenes, contact sheets, dense ranges, zoom, comparison, motion timing and speech, and an answer may look closer at most three times. Answers may use the model output limit and attached documents a much larger reading budget. Any document-like answer offers downloads. An unreadable visual answer is written again as text. Attached files show above the message on the live layout, and the assistant is told the Workspace makes files.",
+  "scope": "Videos attached in the Workspace are read in the browser with scenes, contact sheets, dense ranges, zoom, comparison, motion timing and speech, and an answer may look closer at most three times. Answers may use the model output limit and attached documents a much larger reading budget. Any document-like answer offers downloads. An unreadable visual answer is written again as text. Attached files show above the message on the live layout, and the assistant is told the Workspace makes files. Answers choose their own shape without a closing warning box, public search is described as available and chosen whenever current facts help, and follow-ups keep numbered sources.",
   "changedFiles": [
     "backend/src/ai/attachments.ts",
     "backend/src/ai/nativeOpenUi.test.ts",
@@ -18,6 +18,8 @@
     "backend/src/ai/responsePresentation.test.ts",
     "backend/src/ai/responsePresentation.ts",
     "backend/src/ai/tenantModelDispatch.test.ts",
+    "backend/src/ai/universal/productTruth.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
     "backend/src/ai/videoInspectionSkill.test.ts",
     "backend/src/ai/videoInspectionSkill.ts",
     "docs/xroga/batch-1/phases/PHASE-2-CLOSURE-LEDGER.json",

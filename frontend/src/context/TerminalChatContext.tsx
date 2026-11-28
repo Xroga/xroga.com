@@ -456,6 +456,13 @@ function lastUserPromptNear(
 
 type MessageRole = 'user' | 'assistant' | 'system';
 
+/** The sources of the latest earlier answer, for a new answer that cites by number without searching again. */
+function earlierSources(messages: ReadonlyArray<ChatMessage>, id: string, content: string) {
+  if (!/\[\d{1,2}\]/.test(content)) return undefined;
+  const end = messages.findIndex(message => message.id === id);
+  return messages.slice(0, Math.max(0, end)).reverse().find(message => message.webSources?.length)?.webSources;
+}
+
 function attachedFiles(attachments?: ChatAttachment[]) {
   const listed = (attachments ?? []).flatMap(file => cardsFor(file) ?? [{ name: file.name || 'Attachment', type: file.mimeType || '' }]);
   return listed.length ? { attachedFiles: listed } : {};
@@ -3180,7 +3187,8 @@ if (
                       content: enhanced.content,
                       featureOutput: enhanced.output,
                       agent: 'Xroga AI Brain',
-                      webSources: result.webSources,
+                      // A follow-up that rewrites or translates keeps the numbered sources of the answer it repeats.
+                      webSources: result.webSources?.length ? result.webSources : earlierSources(current, assistantId, enhanced.content),
                       publicWebRetrieved: result.publicWebRetrieved,
                       hackathonBrief: result.hackathonBrief,
                     }

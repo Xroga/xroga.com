@@ -1210,9 +1210,9 @@ export async function runChatPipeline(opts: {
         ? `${promptWithProjectEvidence}\n\n${researchBlock}`
         : promptWithProjectEvidence;
 
-  const truthAuthorities = new Set<string>(['model:execute', 'sandbox:execute']);
+  // Public search is the Workspace's own ability: it needs no account, so it is never described as locked.
+  const truthAuthorities = new Set<string>(['model:execute', 'sandbox:execute', 'network:public-read']);
   if (opts.projectEvidence) truthAuthorities.add('repository:read');
-  if (research?.sources.length) truthAuthorities.add('network:public-read');
   const sources = research?.sources ?? [];
   const evidenceIds = new Set(sources.map((_, index) => 'source-' + (index + 1)));
   const sourceManifest = sources.length

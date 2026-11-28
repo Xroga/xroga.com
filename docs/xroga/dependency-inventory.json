@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "4a8b3f76ff53139e3268b58de6ba4c080afdd5a7",
+  "source_sha": "91b807b53411fb42d89f558a7ccc58329b29130e",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17258,7 +17258,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "c20234e88b57a5706d68c355fa8d689e19056493c4a86c8194e9efc4e54859ca"
+      "sha256": "d4635a1d9ca70757906567f8a50e504039536a1fad754e2a1548cb2c351d08e9"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -17310,7 +17310,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "b5a998f58d4f4c882a8d7e6633c07436259ed7cb64981fffc1fc980063f21d3a"
+      "sha256": "f8306f692ba0db5e5ef1d1367161026876f7e3e50cad7a5ec9ba38311962ac4e"
     },
     {
       "path": "backend/src/ai/postCompletionAccounting.ts",
@@ -17634,7 +17634,7 @@
     },
     {
       "path": "backend/src/ai/universal/productTruth.ts",
-      "sha256": "5ea08407d97d02bf78224418c217184e90a7057f7938f01de977391117b58883"
+      "sha256": "42b72d7a9816db6d0dd5854d8a792c68cf3d9042fa0017cd077fa394f08d5f8b"
     },
     {
       "path": "backend/src/ai/universal/projectContext.ts",
@@ -17658,7 +17658,7 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "8aa8c7bb899ad861382a8b3e1bdc55c8679bf3f4d5e4e7a9e1143496d516f3af"
+      "sha256": "29e04ae3072e7070f73ab7dad8d3f79ae0a29493ec92e6df76bbfc27cfa1815e"
     },
     {
       "path": "backend/src/ai/usageAccounting.ts",
@@ -23602,7 +23602,7 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "sha256": "fa8351f42da881ea9e2cd93e2e90760526e435e3f8103c8a92b3ce22cc49c5a7"
+      "sha256": "84cf77d91e204b7d4f719a695202c3de1b836d0df92a93d933ac6b0312d15859"
     },
     {
       "path": "frontend/src/context/TerminalScrollContext.tsx",
@@ -30886,7 +30886,7 @@
       "hostname": "github.com",
       "protocol": "https:",
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4237,
+      "line": 4245,
       "credentialsInUrl": false
     },
     {
@@ -34036,7 +34036,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1213,
+      "line": 1214,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -40819,21 +40819,21 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 694,
+      "line": 701,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2207,
+      "line": 2214,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2240,
+      "line": 2247,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
