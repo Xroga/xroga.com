@@ -10,6 +10,7 @@
   "scope": "Start an ordinary read-only answer while the plan is being made, and show it only when the finished plan is that same ordinary answer. When planning times out or is unavailable, an ordinary question is answered instead of refused; copy buttons keep working where the browser refuses the clipboard; labelled warnings and notes are styled.",
   "changedFiles": [
     "docs/xroga/missions/workspace-write-while-planning-20261128.json",
+    "docs/xroga/security/caller-reviews.json",
     "frontend/src/components/native-openui/upstream/components/markdown.tsx",
     "frontend/src/components/providers/RootProviders.tsx",
     "frontend/src/context/TerminalChatContext.tsx",
@@ -54,7 +55,7 @@
     },
     "approval": {
       "changed": false,
-      "description": "No approval behaviour changes. On November 28 the owner was told this would start writing while planning, cost one unused call on other turns and need approval before release, and replied \"Yes, build it\"."
+      "description": "No approval behaviour changes. On November 28 the owner replied Yes, build it, then gave two hours of full authority to complete answer presentation. One caller review of a presentation file was rebound with that wording."
     },
     "credentials": {
       "changed": false,

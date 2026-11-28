@@ -1,6 +1,6 @@
 'use client';
 
-import { calloutTone, nodeText } from '@/lib/answerCallout';
+import { calloutTone, keepTitleLines, nodeText } from '@/lib/answerCallout';
 import React, {
   useCallback,
   useEffect,
@@ -1659,7 +1659,7 @@ export function FormattedAiMarkdown({
   sources?: CitationSource[];
   afterIntro?: React.ReactNode;
 }) {
-  const prepared = content.replace(/\r\n/g, '\n');
+  const prepared = keepTitleLines(content.replace(/\r\n/g, '\n'));
   // Preserve the model's paragraph boundaries, including a requested single
   // paragraph. Only split blocks when placing an existing action after the intro.
   const normalized = streaming ? prepared : compactConnectedAppConfirmationMarkdown(prepared);

@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/write-while-planning-20261128",
-    "sha": "ac5d247b83f94b988197db1b301a9ef9a77a4538",
-    "sourceTimestampUtc": "2026-11-28T19:15:23+05:00",
-    "auditStartedUtc": "2026-11-28T14:45:03.940Z",
+    "sha": "1690ad75a505496aba112580b578954432e7bd13",
+    "sourceTimestampUtc": "2026-11-28T19:45:05+05:00",
+    "auditStartedUtc": "2026-11-28T14:50:16.963Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -108603,15 +108603,17 @@
       "id": "surface:eff9083792d70c3ead76",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/answerCallout.ts",
-      "sha256": "94d29724f9256e366b36809cddd7421f555c64fc53efdbc1b78ef753d6fcd02f",
+      "sha256": "a49bc171501f54e116970be0cd4644ab40703a84d36cfaa35d87644f6e6ecb1e",
       "symbols": [
         "CalloutTone",
         "DANGER",
         "LABEL",
         "NOTE",
+        "TITLE_LINE",
         "TextNode",
         "calloutTone",
         "item",
+        "keepTitleLines",
         "label",
         "nodeText"
       ],
@@ -112249,7 +112251,7 @@
       "id": "surface:015cc267f70323e72e46",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sha256": "8f350494a44917758dfa1ba661d244c698a30b491b7900b90f2d4d33c1276ed9",
+      "sha256": "3b711e2166da10bc9413a32e14922833027d7649688e82e4d74bf9ab23c1fc12",
       "symbols": [
         "AppMark",
         "BusinessActionConfirmationInline",
@@ -151551,7 +151553,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:c6007854636d2d726e5e",
+      "id": "finding:caa0673cd692f4fcebfc",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
       "line": 1318,
       "kind": "PLACEHOLDER",
@@ -151561,7 +151563,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:2d5bdafcdb4ff9a30bdf",
+      "id": "finding:212d7202ff9a3a5575a6",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
       "line": 1319,
       "kind": "PLACEHOLDER",
@@ -155364,14 +155366,14 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:83162be1f08dad022b49",
+      "id": "frontend-call:44565881c7678fd682d9",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
       "line": 988,
       "callee": "api.phase1.plan",
       "reachable": true
     },
     {
-      "id": "frontend-call:c9703c62f13ff5a111f9",
+      "id": "frontend-call:710216db717f031b3fb9",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
       "line": 1024,
       "callee": "api.phase1.chat",
@@ -161878,7 +161880,7 @@
     {
       "id": "test-suite:50b81cfd95753753105d",
       "sourcePath": "frontend/src/lib/answerCallout.test.ts",
-      "declaredTests": 2,
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },

@@ -22,3 +22,15 @@ export function nodeText(node: unknown): string {
   if (typeof item?.value === 'string') return item.value;
   return Array.isArray(item?.children) ? item.children.map(nodeText).join('') : '';
 }
+
+const TITLE_LINE = /^([ \t]*(?:(?:\d{1,3}\.|[-*+])[ \t]+)?\*\*[^\n*]+\*\*)[ \t]*\n(?=[ \t]*(?![-*+>#|]|\d{1,3}\.[ \t])[\p{L}\p{N}"'“(])/gmu;
+
+/**
+ * A bold line followed directly by its explanation is a title and its text. Markdown would run them
+ * together into one sentence, so the line break the writer made is kept. Code is left untouched.
+ */
+export function keepTitleLines(markdown: string): string {
+  return markdown.split(/(^[ \t]*(?:```|~~~)[^\n]*\n[\s\S]*?(?:^[ \t]*(?:```|~~~)[ \t]*$|(?![\s\S])))/m)
+    .map((part, index) => (index % 2 ? part : part.replace(TITLE_LINE, '$1  \n')))
+    .join('');
+}

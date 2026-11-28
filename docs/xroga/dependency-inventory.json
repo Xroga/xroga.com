@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "ac5d247b83f94b988197db1b301a9ef9a77a4538",
+  "source_sha": "1690ad75a505496aba112580b578954432e7bd13",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -23638,7 +23638,7 @@
     },
     {
       "path": "frontend/src/lib/answerCallout.ts",
-      "sha256": "94d29724f9256e366b36809cddd7421f555c64fc53efdbc1b78ef753d6fcd02f"
+      "sha256": "a49bc171501f54e116970be0cd4644ab40703a84d36cfaa35d87644f6e6ecb1e"
     },
     {
       "path": "frontend/src/lib/api.ts",
@@ -23882,7 +23882,7 @@
     },
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sha256": "8f350494a44917758dfa1ba661d244c698a30b491b7900b90f2d4d33c1276ed9"
+      "sha256": "3b711e2166da10bc9413a32e14922833027d7649688e82e4d74bf9ab23c1fc12"
     },
     {
       "path": "frontend/src/lib/gameBuilderContent.ts",

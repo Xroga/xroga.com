@@ -28687,9 +28687,9 @@
     },
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sourceSha256": "3290f207aefd6b8282b9d43beb60fbf2932fec799b943651d3ff1c9b0a20b351",
+      "sourceSha256": "3b711e2166da10bc9413a32e14922833027d7649688e82e4d74bf9ab23c1fc12",
       "callIds": [
-        "6e06699e14d3b1a54053"
+        "ada37dd7a4c9304d3e28"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in decodeBase64UrlUtf8, with no database or Storage client receiver.",
@@ -28787,6 +28787,14 @@
         "scope": "Require an explicit reviewed data disclosure before the existing authenticated action call. The reviewed calls and destinations are unchanged.",
         "previousCallIds": [
           "5ad78803a9689423de64"
+        ]
+      },
+      "presentationRebinding": {
+        "previousSha256": "3290f207aefd6b8282b9d43beb60fbf2932fec799b943651d3ff1c9b0a20b351",
+        "ownerDirection": "On 2026-11-28 the repository owner gave two hours of full authority in chat, in Hindi, to complete the Workspace answer presentation end to end, including spacing, colours, warnings and working copy buttons. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The change adds warning and note marking to quotes and keeps a line break after a bold title line. The reviewed from() conversion and every confirmation boundary in this file are unchanged.",
+        "previousCallIds": [
+          "6e06699e14d3b1a54053"
         ]
       }
     },
