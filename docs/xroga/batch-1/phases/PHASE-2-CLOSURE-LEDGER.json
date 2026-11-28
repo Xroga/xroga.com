@@ -6894,12 +6894,7 @@
           "marker": "loadSessionHistory(opts.userId",
           "sourceSha256": "b5a998f58d4f4c882a8d7e6633c07436259ed7cb64981fffc1fc980063f21d3a",
           "polarity": "NOT_INFERRED_FROM_MARKER",
-          "conclusion": "NOT_CERTIFIED",
-          "videoAndLimitRebinding": {
-            "previousSha256": "9773fb022073d3ff19613688ad8a5fe450b67cac2dc83b0c45e8e2a421525bb7",
-            "ownerApproval": "On 2026-11-29 and 2026-11-30 the repository owner asked in chat, in English and Hindi, to wire open-source video inspection into the existing Workspace, to remove the Workspace limits on answer and input size so the model is used fully, to make files downloadable for any request, and to complete all remaining work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "Video instructions are added only when a message carries the video index; an unreadable visual answer is asked once more as text; an answer may reserve the model output limit and is asked again at the previous size when that is refused before any charge; an approved price keeps the previous size. Tenant, approval, credential and destination checks are unchanged."
-          }
+          "conclusion": "NOT_CERTIFIED"
         },
         {
           "path": "backend/src/ai/sessionMemory.ts",
@@ -7026,12 +7021,7 @@
           "marker": "const saved = await setProjectMemoryDurable({",
           "sourceSha256": "b5a998f58d4f4c882a8d7e6633c07436259ed7cb64981fffc1fc980063f21d3a",
           "polarity": "NOT_INFERRED_FROM_MARKER",
-          "conclusion": "NOT_CERTIFIED",
-          "videoAndLimitRebinding": {
-            "previousSha256": "9773fb022073d3ff19613688ad8a5fe450b67cac2dc83b0c45e8e2a421525bb7",
-            "ownerApproval": "On 2026-11-29 and 2026-11-30 the repository owner asked in chat, in English and Hindi, to wire open-source video inspection into the existing Workspace, to remove the Workspace limits on answer and input size so the model is used fully, to make files downloadable for any request, and to complete all remaining work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "Video instructions are added only when a message carries the video index; an unreadable visual answer is asked once more as text; an answer may reserve the model output limit and is asked again at the previous size when that is refused before any charge; an approved price keeps the previous size. Tenant, approval, credential and destination checks are unchanged."
-          }
+          "conclusion": "NOT_CERTIFIED"
         },
         {
           "path": "backend/src/security/recoveryMemoryRead.local.integration.ts",

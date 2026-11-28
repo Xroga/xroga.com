@@ -24,8 +24,8 @@
         "944a58bb15dca85b3ddd"
       ],
       "afterIds": [
-        "aa4a60503dfcd3585a62",
-        "25780e5476afe0332e4b"
+        "a331412a4ba3fcd9ccfc",
+        "b46e20c1553a7ac1e144"
       ],
       "unchangedNearestBlockSha256": [
         "121ecd46287fd271b61cc97e84d2b17dce2570e8b82f7a6bdf77a6e4b7133436",
@@ -4366,6 +4366,13 @@
         "previousSha256": "9773fb022073d3ff19613688ad8a5fe450b67cac2dc83b0c45e8e2a421525bb7",
         "ownerApproval": "On 2026-11-29 and 2026-11-30 the repository owner asked in chat, in English and Hindi, to wire open-source video inspection into the existing Workspace, to remove the Workspace limits on answer and input size so the model is used fully, to make files downloadable for any request, and to complete all remaining work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "Video instructions are added only when a message carries the video index; an unreadable visual answer is asked once more as text; an answer may reserve the model output limit and is asked again at the previous size when that is refused before any charge; an approved price keeps the previous size. Tenant, approval, credential and destination checks are unchanged."
+      },
+      "videoAndLimitCallPositions": {
+        "previousAfterIds": [
+          "aa4a60503dfcd3585a62",
+          "25780e5476afe0332e4b"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
       }
     },
     {

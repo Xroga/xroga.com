@@ -18,6 +18,7 @@
     "backend/src/ai/tenantModelDispatch.test.ts",
     "backend/src/ai/videoInspectionSkill.test.ts",
     "backend/src/ai/videoInspectionSkill.ts",
+    "docs/xroga/batch-1/phases/PHASE-2-CLOSURE-LEDGER.json",
     "docs/xroga/missions/workspace-mic-ios-capture-20261127.json",
     "docs/xroga/missions/workspace-video-and-limits-20261130.json",
     "docs/xroga/video-intelligence/ARCHITECTURE.md",
