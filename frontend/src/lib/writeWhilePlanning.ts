@@ -138,6 +138,7 @@ export function draftInsteadOfRefusal(draft: string, blockers: readonly string[]
  */
 export function worthAskingAgain(plan: Pick<SemanticRequestPlan, 'goalContract'>, error: unknown): boolean {
   const capabilities = plan.goalContract?.requiredCapabilities ?? [];
-  const readOnly = capabilities.length > 0 && capabilities.every(id => id === 'conversation.respond' || id.startsWith('research.'));
+  const readOnly = capabilities.length > 0
+    && capabilities.every(id => id === 'conversation.respond' || id === 'attachment.analyze' || id.startsWith('research.'));
   return readOnly && (planningUnavailable(error) || error instanceof TypeError);
 }

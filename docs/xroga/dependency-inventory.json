@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "8d1392546c7bdaa1e23bf4ebdcfb0087cd9f6fd6",
+  "source_sha": "e56f85749393fdbda5360c624ea6121a8a93a3ad",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -16978,7 +16978,7 @@
     },
     {
       "path": "backend/src/ai/attachments.ts",
-      "sha256": "b1c7911aa41d59bfcc1e57f6925a4c705548787cdb81aba14100e78fe5432f45"
+      "sha256": "685bda8938bfe795058cdeb65b9a88f906a1705358b5790dcb02c84fe5a1535b"
     },
     {
       "path": "backend/src/ai/benchmarkExecutor.ts",
@@ -17690,7 +17690,7 @@
     },
     {
       "path": "backend/src/ai/workspacePublicSearch.ts",
-      "sha256": "af3ec907ac14fe26707c6c4a8df1edb06710b753293030ac0150f05db15c120d"
+      "sha256": "55f27fc8b062bfec21458e75fe9d839cd37f06b9244e0b77360ff1c36f112887"
     },
     {
       "path": "backend/src/ai/zurelayWire.ts",
@@ -22502,7 +22502,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
-      "sha256": "8da391c425beb98c19b7688514cf06dbc70b727fe9e3017616538b16effb4c5f"
+      "sha256": "6d321751dd82907422a1756afffe630e2dbc98aed95d17dc5c6341185b410ad7"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/controls.tsx",
@@ -23761,6 +23761,10 @@
       "sha256": "629af1e095ff99da25ba3996f590d99ed1dd7dba12a2dcaa9ffa478875f357bb"
     },
     {
+      "path": "frontend/src/lib/codeFile.ts",
+      "sha256": "cb9bc0295afbb67c0da8543e8313e504c8e4b8d92529fabc1154e9b4d10e72dc"
+    },
+    {
       "path": "frontend/src/lib/codeHighlight.ts",
       "sha256": "6415a81bafc7ca52286e5d6c6a6703544db454ed4c2675016c71e08b68e3de6d"
     },
@@ -24694,7 +24698,7 @@
     },
     {
       "path": "frontend/src/lib/writeWhilePlanning.ts",
-      "sha256": "7cc6a0bb6873e12e7bd572b214be0bdc0272ed54adc02ed0034ededd1796e30c"
+      "sha256": "708f3117c007e1efe9950308b0f612ade6072653e1ef2d2c14933ceff8a5c486"
     },
     {
       "path": "frontend/src/lib/xrogaA2uiAdapter.ts",
@@ -34884,7 +34888,7 @@
     },
     {
       "path": "backend/src/ai/workspacePublicSearch.ts",
-      "line": 244,
+      "line": 282,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

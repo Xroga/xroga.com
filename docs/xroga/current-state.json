@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/answer-quality-20261129",
-    "sha": "8d1392546c7bdaa1e23bf4ebdcfb0087cd9f6fd6",
-    "sourceTimestampUtc": "2026-11-28T21:22:20+05:00",
-    "auditStartedUtc": "2026-11-28T16:29:30.847Z",
+    "branch": "claude/answer-files-20261129",
+    "sha": "e56f85749393fdbda5360c624ea6121a8a93a3ad",
+    "sourceTimestampUtc": "2026-11-28T23:30:21+05:00",
+    "auditStartedUtc": "2026-11-28T18:47:16.543Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -464,7 +464,7 @@
       "id": "surface:230ed9a8d98f95d4fb7c",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/attachments.ts",
-      "sha256": "b1c7911aa41d59bfcc1e57f6925a4c705548787cdb81aba14100e78fe5432f45",
+      "sha256": "685bda8938bfe795058cdeb65b9a88f906a1705358b5790dcb02c84fe5a1535b",
       "symbols": [
         "ALLOWED_ATTACHMENT_HOSTS",
         "ChatAttachment",
@@ -532,6 +532,7 @@
       "callers": [
         "backend/src/ai/attachments.docx.test.ts:6",
         "backend/src/ai/attachments.test.ts:7",
+        "backend/src/ai/attachmentsPdf.test.ts:3",
         "backend/src/ai/pipeline.ts:72"
       ],
       "reachable": true,
@@ -547,7 +548,8 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "backend/src/ai/attachments.docx.test.ts",
-        "backend/src/ai/attachments.test.ts"
+        "backend/src/ai/attachments.test.ts",
+        "backend/src/ai/attachmentsPdf.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -15841,7 +15843,7 @@
       "id": "surface:82ff96c046038933cdb9",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/workspacePublicSearch.ts",
-      "sha256": "af3ec907ac14fe26707c6c4a8df1edb06710b753293030ac0150f05db15c120d",
+      "sha256": "55f27fc8b062bfec21458e75fe9d839cd37f06b9244e0b77360ff1c36f112887",
       "symbols": [
         "answerOnlySuffix",
         "asksForOfficial",
@@ -15850,6 +15852,7 @@
         "capacity",
         "characters",
         "checkedTopic",
+        "chosen",
         "citationFooter",
         "contextDependentTopic",
         "currencyPeriod",
@@ -15860,6 +15863,7 @@
         "explicitDomains",
         "explicitWebLookup",
         "explicitlyRequestsWorkspaceWebSearch",
+        "fitQuery",
         "focus",
         "followupIdentity",
         "freshnessFocus",
@@ -15878,6 +15882,7 @@
         "namedSource",
         "namedSourceClause",
         "names",
+        "next",
         "office",
         "officialDomains",
         "officialLinkRequest",
@@ -15892,6 +15897,7 @@
         "presentationAfterTopic",
         "presentationInstruction",
         "privateSourceReferences",
+        "projectedPublicSearchQuery",
         "publicInstitutionLeadership",
         "publicOffice",
         "publicOfficeLookup",
@@ -15914,6 +15920,7 @@
         "rawSearchOperator",
         "remaining",
         "request",
+        "requestedSearchFallback",
         "requestedSource",
         "requestsOfficialCitation",
         "requestsOfficialLinkCoverage",
@@ -15940,6 +15947,8 @@
         "url",
         "versionedWork",
         "versionedWorkDetail",
+        "webSearchChip",
+        "word",
         "workspacePublicSearchQuery",
         "workspaceSearchOptOut"
       ],
@@ -15966,7 +15975,8 @@
         "backend/src/ai/researchAnswer.ts:8",
         "backend/src/ai/researchPublicationEvidence.ts:3",
         "backend/src/ai/router.ts:11",
-        "backend/src/ai/universal/semanticRequestPlanner.ts:15"
+        "backend/src/ai/universal/semanticRequestPlanner.ts:15",
+        "backend/src/ai/workspacePublicSearchRequested.test.ts:3"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -15983,7 +15993,8 @@
         "backend/src/ai/workspacePublicSearch.ts#officialVerificationFooter"
       ],
       "testCoverage": [
-        "backend/src/ai/researchAnswer.test.ts"
+        "backend/src/ai/researchAnswer.test.ts",
+        "backend/src/ai/workspacePublicSearchRequested.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -90549,25 +90560,31 @@
       "id": "surface:bcecd3dfe5eeca969aaf",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
-      "sha256": "8da391c425beb98c19b7688514cf06dbc70b727fe9e3017616538b16effb4c5f",
+      "sha256": "6d321751dd82907422a1756afffe630e2dbc98aed95d17dc5c6341185b410ad7",
       "symbols": [
         "CodePanel",
         "colored",
         "copy",
         "copyLabel",
         "current",
+        "download",
+        "file",
         "internal",
         "key",
         "label",
-        "languageLabels"
+        "languageLabels",
+        "link",
+        "url"
       ],
       "imports": [
+        "@/lib/codeFile",
         "@/lib/codeHighlight",
         "@/lib/publicAnswerText",
         "lucide-react",
         "react"
       ],
       "runtimeImports": [
+        "frontend/src/lib/codeFile.ts",
         "frontend/src/lib/codeHighlight.ts",
         "frontend/src/lib/publicAnswerText.ts"
       ],
@@ -110556,6 +110573,48 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:c85af26cbd93435b0441",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/codeFile.ts",
+      "sha256": "cb9bc0295afbb67c0da8543e8313e504c8e4b8d92529fabc1154e9b4d10e72dc",
+      "symbols": [
+        "EXTENSIONS",
+        "codeFile",
+        "extension",
+        "key",
+        "mark"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/native-openui/upstream/components/code-panel.tsx:4",
+        "frontend/src/lib/codeFile.test.ts:3"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/codeFile.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:320c458b2ea564fce2b6",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/codeHighlight.ts",
@@ -110595,7 +110654,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/code-panel.tsx:29",
+        "frontend/src/components/native-openui/upstream/components/code-panel.tsx:30",
         "frontend/src/components/response-experience-v2/ProseV2.tsx:9",
         "frontend/src/lib/codeHighlight.test.ts:3"
       ],
@@ -117094,7 +117153,7 @@
       "callers": [
         "frontend/src/app/share/[token]/page.tsx:4",
         "frontend/src/components/native-openui/NativeWorkspaceAnswer.tsx:12",
-        "frontend/src/components/native-openui/upstream/components/code-panel.tsx:6",
+        "frontend/src/components/native-openui/upstream/components/code-panel.tsx:7",
         "frontend/src/components/native-openui/upstream/components/markdown.test.ts:5",
         "frontend/src/components/native-openui/upstream/components/markdown.tsx:4",
         "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx:6",
@@ -124962,7 +125021,7 @@
       "id": "surface:41c05d1b2499fd3e0f13",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/writeWhilePlanning.ts",
-      "sha256": "7cc6a0bb6873e12e7bd572b214be0bdc0272ed54adc02ed0034ededd1796e30c",
+      "sha256": "708f3117c007e1efe9950308b0f612ade6072653e1ef2d2c14933ceff8a5c486",
       "symbols": [
         "ASKS_FOR_THE_WEB",
         "AnswerHandlers",
@@ -155893,6 +155952,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:0456a244cea575d34477",
+      "sourcePath": "backend/src/ai/attachmentsPdf.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:72c469c4a0c54f76cc6f",
       "sourcePath": "backend/src/ai/benchmarkEvidence.validation.test.ts",
       "declaredTests": 3,
@@ -157247,6 +157313,13 @@
       "id": "test-suite:1d64b1da370eb97534fd",
       "sourcePath": "backend/src/ai/verificationLifecycle.test.ts",
       "declaredTests": 27,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:2aba406cc8eb43b207b6",
+      "sourcePath": "backend/src/ai/workspacePublicSearchRequested.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -162118,6 +162191,13 @@
     {
       "id": "test-suite:e27c529cbdfcc5179b2c",
       "sourcePath": "frontend/src/lib/cloudTerminalSessions.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:b1c86ddd61b5406e8c25",
+      "sourcePath": "frontend/src/lib/codeFile.test.ts",
       "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []

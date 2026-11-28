@@ -3,11 +3,11 @@
   "reviews": [
     {
       "path": "backend/src/ai/attachments.ts",
-      "sourceSha256": "b1c7911aa41d59bfcc1e57f6925a4c705548787cdb81aba14100e78fe5432f45",
+      "sourceSha256": "685bda8938bfe795058cdeb65b9a88f906a1705358b5790dcb02c84fe5a1535b",
       "callIds": [
         "097f3b056977288927ab",
         "a014c3fc158d8544965e",
-        "6dad3dd6bb66b6180fa5"
+        "e767820eb6abe9e899cc"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Re-traced all listed expressions to the native unshadowed Buffer.from implementation. Each performs local stream, body snapshot, data-URL or DOCX byte conversion. None is a database, storage bucket or service-role receiver.",
@@ -41,6 +41,16 @@
           "6dad3dd6bb66b6180fa5"
         ],
         "verification": "Each reviewed call chain and its whole enclosing function are byte-identical to the reviewed main version; only code outside the reviewed calls changed."
+      },
+      "pdfReadingRebinding": {
+        "previousSha256": "b1c7911aa41d59bfcc1e57f6925a4c705548787cdb81aba14100e78fe5432f45",
+        "ownerApproval": "On 2026-11-29 the repository owner reported in chat, in Hindi, that attached PDF files could not be read and directed that attachments be made to work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "One line differs: the PDF reader receives a plain byte array instead of a Node Buffer, which it misread. Attachment URL checks, host restrictions, size limits, destinations and every other behaviour are unchanged.",
+        "previousCallIds": [
+          "097f3b056977288927ab",
+          "a014c3fc158d8544965e",
+          "6dad3dd6bb66b6180fa5"
+        ]
       }
     },
     {

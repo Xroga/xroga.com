@@ -110,7 +110,8 @@ async function fetchAsBuffer(url: string): Promise<Buffer> {
 
 async function extractPdfText(buf: Buffer): Promise<string> {
   try {
-    const parsed = await pdfParse(buf);
+    // The bundled reader misreads a Node Buffer and reports a broken file. A plain byte array reads correctly.
+    const parsed = await pdfParse(new Uint8Array(buf) as unknown as Buffer);
     return (parsed.text || '').trim();
   } catch (err) {
     console.warn('[attachments] pdf-parse failed:', (err as Error).message);

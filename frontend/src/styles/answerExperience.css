@@ -213,3 +213,5 @@
 .xv-formatted-response > .xv-answer-subsection, .xroga-native-openui .iui-markdown :is(.iui-md-h3, .iui-md-h4) { font-size: 1.125rem !important; font-weight: 650; }
 .xv-formatted-response > :is(.xv-answer-title, .xv-answer-section, .xv-answer-subsection):not(:first-child) { margin-block: 1.75rem .625rem !important; }
 @media(max-width:639px){ .xv-terminal-scroll .xv-formatted-response :is(p, li, blockquote), .xroga-native-openui .iui-markdown :is(p, li) { font-size: 1rem !important; } .xv-formatted-response > .xv-answer-title, .xroga-native-openui .iui-markdown .iui-md-h1 { font-size: 1.3rem !important; } .xv-formatted-response > .xv-answer-section, .xroga-native-openui .iui-markdown .iui-md-h2, .xroga-native-openui .native-answer-section > h2 { font-size: 1.175rem !important; } }
+
+.iui-codeblock-actions { display: inline-flex; align-items: center; gap: .25rem; }

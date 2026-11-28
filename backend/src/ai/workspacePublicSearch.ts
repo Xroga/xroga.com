@@ -142,9 +142,39 @@ function publicOfficeTopic(prompt: string): string | undefined {
   if (publicOfficeLookup.test(topic) || publicInstitutionLeadership.test(topic)) return topic;
 }
 
+function fitQuery(words: readonly string[]): string {
+  let query = '';
+  for (const word of words) {
+    const next = query ? `${query} ${word}` : word;
+    if ([...next].length > DEEPSEEK_QUERY_MAX) return query || [...word].slice(0, DEEPSEEK_QUERY_MAX).join('');
+    query = next;
+  }
+  return query;
+}
+
+const webSearchChip = /@web\s*search\b/giu;
+
+/**
+ * Someone who asks for a web search should get one. A request too long to project as one phrase is
+ * shortened to its opening words. Every privacy check still applies to the whole request first.
+ */
+function requestedSearchFallback(prompt: string) {
+  const chosen = webSearchChip.test(prompt);
+  webSearchChip.lastIndex = 0;
+  if (!chosen && !explicitlyRequestsWorkspaceWebSearch(prompt)) return;
+  const request = prompt.replace(webSearchChip, ' ').replace(/\s+/gu, ' ').trim();
+  if ([...request].length <= DEEPSEEK_QUERY_MAX || workspaceSearchOptOut(prompt)
+    || specificIdentityOrUrl.test(request) || hasNonPublicSearchTerms(request)) return;
+  const query = fitQuery(request.split(' '));
+  return /[\p{L}\p{N}]{2}/u.test(query) ? { query, officialDomains: [] as string[] } : undefined;
+}
+
 function plannedPublicQuery(query: string) {
-  const topic = query.trim();
-  if (!topic || [...topic].length > DEEPSEEK_QUERY_MAX || containsCredentialSecretText(topic)) return;
+  let topic = query.trim();
+  if (!topic || containsCredentialSecretText(topic)) return;
+  // A long phrase is shortened to the provider's size rather than refused.
+  if ([...topic].length > DEEPSEEK_QUERY_MAX) topic = fitQuery(topic.split(/\s+/u));
+  if (!topic) return;
   for (const [value] of topic.matchAll(/https?:\/\/[^\s"'<>]+/giu)) {
     if (containsCredentialSecretText(value)) return;
     try {
@@ -171,6 +201,14 @@ export function hasNonPublicSearchTerms(prompt: string): boolean {
 export function workspacePublicSearchQuery(prompt: string, officialOnly = false, plannerQuery?: string | null): {
   query: string; officialDomains: string[]; originalSourceQuestion?: string;
 } | undefined {
+  // An official-sources-only request keeps its stricter projection.
+  return projectedPublicSearchQuery(prompt, officialOnly, plannerQuery)
+    ?? (officialOnly || plannerQuery === null ? undefined : requestedSearchFallback(prompt));
+}
+
+function projectedPublicSearchQuery(prompt: string, officialOnly: boolean, plannerQuery?: string | null): {
+  query: string; officialDomains: string[]; originalSourceQuestion?: string;
+} | undefined {
   if (plannerQuery !== undefined) {
     if (plannerQuery === null || workspaceSearchOptOut(prompt)) return;
     const query = plannedPublicQuery(plannerQuery);
@@ -183,7 +221,7 @@ export function workspacePublicSearchQuery(prompt: string, officialOnly = false,
     if (!officialDomains.length) return { query, officialDomains };
 
     // Retain the existing recovery for a known, explicitly requested publication.
-    const publication = workspacePublicSearchQuery(prompt, officialOnly);
+    const publication = projectedPublicSearchQuery(prompt, officialOnly);
     if (publication?.originalSourceQuestion) return publication;
     const scopedQuery = scopeOfficialSearchQuery(query, officialDomains);
     if (scopedQuery) return { query: scopedQuery, officialDomains };
