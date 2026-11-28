@@ -4813,7 +4813,7 @@
     {
       "id": "eb39e5759b146603faf0",
       "callSha256": "b7de7d8baaceeb3d667da23d6269cd0b28044250d9ce7e272275698162245500",
-      "sourceFileSha256": "30468b51bd201328c353266ccbc06f6e6ae93dd0444dc6f6eda966f1ea0d492c",
+      "sourceFileSha256": "05b8172d54be46f69270a8103b556f889bbeb3adb3926a25d6b95d5fd0d7dc0c",
       "disposition": "VERIFIED_GUARD",
       "trust": "FIRST_PARTY_API_ORIGIN_WAKE_UP_NO_CREDENTIAL_NO_BODY_RESPONSE_IGNORED",
       "tenantAuthority": "NONE_REQUIRED_NO_USER_DATA_OR_AUTHORITY_SENT_BEST_EFFORT_ONLY",
@@ -4821,7 +4821,7 @@
         {
           "path": "frontend/src/lib/terminal/handsFreeVoiceUi.test.ts",
           "marker": "voice backend wake-up request carries no credentials, body or user data and its response is ignored",
-          "sha256": "8c622236ec526679cf91f1fbdf0d1c6f4f2782bf15070957a9079ddc12e39f4d"
+          "sha256": "f9320906f15d777d4b49e9403b39ba126c64720c3b3a24377d5c0d9f6b503217"
         }
       ],
       "reviewedOnBranch": "Re-inspected 2026-11-27 and recorded with owner approval: the reviewed wake-up call text and its evidence are unchanged. The same file now accepts a refreshed access token only when subject, session identifier and issuer all match the one captured at the start; any other change still stops the upload, each request sends the token it checked, and the server verifies every token. No destination, credential, billing or schema change."
