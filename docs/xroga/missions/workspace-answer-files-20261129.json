@@ -1,0 +1,98 @@
+{
+  "version": "1.0",
+  "missionId": "WORKSPACE-ANSWER-FILES-20261129",
+  "baseSha": "8b5518d3cab9be6478d33c032adf5344d5b2041f",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "medium",
+  "scope": "Every code or data block can be downloaded as a file of its kind.",
+  "changedFiles": [
+    "docs/xroga/missions/workspace-answer-files-20261129.json",
+    "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
+    "frontend/src/lib/codeFile.test.ts",
+    "frontend/src/lib/codeFile.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "Code panel, copy button and existing document downloads"
+    ],
+    "extend": [
+      "Code panel with a local download"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "A local browser download of text already on screen.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant changes."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials changes."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No egress changes."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No cost changes."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test frontend/src/lib/codeFile.test.ts",
+      "scope": "File names come from a fixed list, unknown or hostile languages become text, content is exact.",
+      "negative": true,
+      "reference": "frontend/src/lib/codeFile.test.ts"
+    }
+  ],
+  "rollout": "Website only.",
+  "rollback": "Return the website to the previous deployment.",
+  "knownGaps": [
+    "Not yet verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/missions/workspace-answer-files-20261129.json"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Owner release approval and live timing."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

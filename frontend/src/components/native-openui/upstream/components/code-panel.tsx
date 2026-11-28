@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Code2, Copy } from "lucide-react";
+import { Check, Code2, Copy, Download } from "lucide-react";
+import { codeFile } from "@/lib/codeFile";
 import React, { useEffect, useState, type CSSProperties } from "react";
 import type { HighlightedToken } from "@/lib/codeHighlight";
 import { isPresentationLanguage } from "@/lib/publicAnswerText";
@@ -38,14 +39,31 @@ export function CodePanel({ code, language }: { code: string; language?: string 
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     }).catch(() => {});
+  const download = () => {
+    const file = codeFile(code, language);
+    const url = URL.createObjectURL(new Blob([file.content], { type: file.type }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = file.name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
   return (
     <div className="iui-codeblock">
       <div className="iui-codeblock-head">
         <span className="iui-codeblock-language"><Code2 size={15} aria-hidden="true" />{label}</span>
-        <button type="button" onClick={copy} aria-label={copyLabel}>
-          {copied ? <Check size={14} /> : <Copy size={14} />}
-          {copied ? "Copied" : copyLabel}
-        </button>
+        <span className="iui-codeblock-actions">
+          <button type="button" onClick={download} aria-label="Download file">
+            <Download size={14} />
+            Download
+          </button>
+          <button type="button" onClick={copy} aria-label={copyLabel}>
+            {copied ? <Check size={14} /> : <Copy size={14} />}
+            {copied ? "Copied" : copyLabel}
+          </button>
+        </span>
       </div>
       <pre tabIndex={0} role="group" aria-label="Code block">
         <code className={language && /^[\w+#.-]+$/.test(language) ? "language-" + language : undefined}>{colored ? colored.map((line, i) => (

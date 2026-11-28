@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/answer-quality-20261129",
-    "sha": "8d1392546c7bdaa1e23bf4ebdcfb0087cd9f6fd6",
-    "sourceTimestampUtc": "2026-11-28T21:22:20+05:00",
-    "auditStartedUtc": "2026-11-28T16:29:30.847Z",
+    "branch": "claude/answer-files-20261129",
+    "sha": "8b5518d3cab9be6478d33c032adf5344d5b2041f",
+    "sourceTimestampUtc": "2026-11-28T21:29:33+05:00",
+    "auditStartedUtc": "2026-11-28T16:52:03.698Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -90549,25 +90549,31 @@
       "id": "surface:bcecd3dfe5eeca969aaf",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
-      "sha256": "8da391c425beb98c19b7688514cf06dbc70b727fe9e3017616538b16effb4c5f",
+      "sha256": "6d321751dd82907422a1756afffe630e2dbc98aed95d17dc5c6341185b410ad7",
       "symbols": [
         "CodePanel",
         "colored",
         "copy",
         "copyLabel",
         "current",
+        "download",
+        "file",
         "internal",
         "key",
         "label",
-        "languageLabels"
+        "languageLabels",
+        "link",
+        "url"
       ],
       "imports": [
+        "@/lib/codeFile",
         "@/lib/codeHighlight",
         "@/lib/publicAnswerText",
         "lucide-react",
         "react"
       ],
       "runtimeImports": [
+        "frontend/src/lib/codeFile.ts",
         "frontend/src/lib/codeHighlight.ts",
         "frontend/src/lib/publicAnswerText.ts"
       ],
@@ -110556,6 +110562,48 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:c85af26cbd93435b0441",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/codeFile.ts",
+      "sha256": "cb9bc0295afbb67c0da8543e8313e504c8e4b8d92529fabc1154e9b4d10e72dc",
+      "symbols": [
+        "EXTENSIONS",
+        "codeFile",
+        "extension",
+        "key",
+        "mark"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/native-openui/upstream/components/code-panel.tsx:4",
+        "frontend/src/lib/codeFile.test.ts:3"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/codeFile.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:320c458b2ea564fce2b6",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/codeHighlight.ts",
@@ -110595,7 +110643,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/code-panel.tsx:29",
+        "frontend/src/components/native-openui/upstream/components/code-panel.tsx:30",
         "frontend/src/components/response-experience-v2/ProseV2.tsx:9",
         "frontend/src/lib/codeHighlight.test.ts:3"
       ],
@@ -117094,7 +117142,7 @@
       "callers": [
         "frontend/src/app/share/[token]/page.tsx:4",
         "frontend/src/components/native-openui/NativeWorkspaceAnswer.tsx:12",
-        "frontend/src/components/native-openui/upstream/components/code-panel.tsx:6",
+        "frontend/src/components/native-openui/upstream/components/code-panel.tsx:7",
         "frontend/src/components/native-openui/upstream/components/markdown.test.ts:5",
         "frontend/src/components/native-openui/upstream/components/markdown.tsx:4",
         "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx:6",
@@ -162118,6 +162166,13 @@
     {
       "id": "test-suite:e27c529cbdfcc5179b2c",
       "sourcePath": "frontend/src/lib/cloudTerminalSessions.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:b1c86ddd61b5406e8c25",
+      "sourcePath": "frontend/src/lib/codeFile.test.ts",
       "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
