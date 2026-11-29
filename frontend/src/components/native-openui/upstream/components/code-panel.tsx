@@ -58,10 +58,12 @@ export function CodePanel({ code, language }: { code: string; language?: string 
   const steps = key === "flow" ? flowSteps(code) : [];
   const block = answerBlock(key, code);
   const drawn = steps.length > 1 ? <FlowRows steps={steps} /> : block ? <AnswerBlockView block={block} /> : undefined;
+  // Pictures not yet resolved by the server show nothing rather than their placeholder lines.
+  if (key === "pictures" && !block) return null;
   if (drawn) return (
     <figure className={block ? "xv-block" : "xv-flow"} aria-label={block ? block.kind : "Flow"}>
       {drawn}
-      <button type="button" onClick={copy} aria-label={block ? "Copy block" : "Copy flow"}>{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? "Copied" : "Copy"}</button>
+      {key === "pictures" ? null : <button type="button" onClick={copy} aria-label={block ? "Copy block" : "Copy flow"}>{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? "Copied" : "Copy"}</button>}
     </figure>
   );
   return (

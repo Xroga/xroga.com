@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { publicAiPayload } from '../lib/publicAiIdentity.js';
 import { withPartialSink, withProgressSink } from '../ai/progressChannel.js';
 import { splitNativeOpenUiAnswer } from '../ai/nativeOpenUi.js';
+import { resolvePictureBlocks } from '../ai/answerPictures.js';
 import { publicAiText } from '../lib/publicAiIdentity.js';
 import { redactSecrets } from '../lib/truthfulExecution.js';
 import type { AuthRequest } from '../middleware/auth.js';
@@ -128,7 +129,8 @@ router.post('/chat', (req: AuthRequest, res, next) => {
   // finished reply. The checked result that follows replaces it.
   let shown = '';
   const partial = (raw: string) => {
-    const text = publicAiText(redactSecrets(splitNativeOpenUiAnswer(raw, true).text)).trim();
+    // Pictures appear only in the checked reply, so a half-written draft can never load an address.
+    const text = publicAiText(redactSecrets(resolvePictureBlocks(splitNativeOpenUiAnswer(raw, true).text, []))).trim();
     if (!text || text === shown || text.startsWith('{')) return;
     shown = text;
     write('partial', { text });

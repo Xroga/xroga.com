@@ -9,7 +9,7 @@
     {
       "path": "backend/src/ai/pipeline.ts",
       "historicalSha256": "cd1ad9e6411d48c6b209bbfebf1cc9af56651f96b55132801a7d500b2c1a3477",
-      "currentSha256": "6a69d57aa749d4a73515f35fb79f142a25adbb7727123ed67187e9dd60182c6d",
+      "currentSha256": "4578dd31686032f1158da55473b33d081245b32a46e4b896a3e16829ab3464c4",
       "genericSdkPreviousCurrentBinding": {
         "reference": "2dc69b2b3df123f30e7e6b493266b10b7e2acad8",
         "sha256": "2d10ab54d808d260e209ad391c4d9ae83f2e9f386acbac6111815152b463e1bc",
@@ -24,8 +24,8 @@
         "944a58bb15dca85b3ddd"
       ],
       "afterIds": [
-        "8e4cc4e6c8f98b5dbbad",
-        "6282f72312eeef34ea6b"
+        "a5bb58d4dbcb50db8e93",
+        "7064529471c355a70725"
       ],
       "unchangedNearestBlockSha256": [
         "121ecd46287fd271b61cc97e84d2b17dce2570e8b82f7a6bdf77a6e4b7133436",
@@ -4395,6 +4395,18 @@
         "previousAfterIds": [
           "01e1a346e718f569c841",
           "493badd47d474f2b7f3a"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "answerPicturesRebinding": {
+        "previousSha256": "6a69d57aa749d4a73515f35fb79f142a25adbb7727123ed67187e9dd60182c6d",
+        "ownerApproval": "On 2026-11-29, after being told the search service returns no pictures and that pictures and maps need a new source and approval, the repository owner asked in Hindi for pictures taken from searched web pages and maps that match the prompt, to be completed end to end, and wrote \"i gave you full approvals and authority\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "For searched native answers the pipeline reads up to four of the search result pages through the canonical credential-free public fetcher, offers their pictures to the existing model by id, and replaces picture blocks in the finished answer with only those offered. Attached-file answers can never add a picture address. No authority, tenant, approval or usage change."
+      },
+      "answerPicturesCallPositions": {
+        "previousAfterIds": [
+          "8e4cc4e6c8f98b5dbbad",
+          "6282f72312eeef34ea6b"
         ],
         "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
       }

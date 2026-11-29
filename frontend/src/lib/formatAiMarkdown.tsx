@@ -9,6 +9,8 @@ import React, {
 import { Search } from 'lucide-react';
 import { CodePanel } from '@/components/native-openui/upstream/components/code-panel';
 import { withBrandMarks } from '@/lib/brandMarks';
+import { takeMark } from '@/lib/answerMarks';
+import { AnswerIcon } from '@/components/native-openui/upstream/components/answer-icon';
 import { SourceCitation } from '@/components/terminal/SourceCitation';
 import { PluginBrandLogo } from '@/components/integrations/PluginBrandLogo';
 import { PluginPermissionControl } from '@/components/integrations/PluginPermissionControl';
@@ -1387,13 +1389,21 @@ function XrogaConnectionCard({
   );
 }
 
+/** A heading may open with its icon mark; the icon replaces the mark. */
+function headingContent(children: React.ReactNode): React.ReactNode {
+  const parts = Array.isArray(children) ? children : [children];
+  if (typeof parts[0] !== 'string') return children;
+  const { text, icon, tone } = takeMark(parts[0] + (parts.length > 1 ? '\u2060' : ''));
+  return icon ? <><AnswerIcon icon={icon} tone={tone} />{text.replace('\u2060', '')}{parts.slice(1)}</> : children;
+}
+
 const components:
   Components = {
     h1: ({
       children,
     }) => (
       <h2 className="xv-answer-title text-[var(--foreground)]">
-        {children}
+        {headingContent(children)}
       </h2>
     ),
 
@@ -1401,7 +1411,7 @@ const components:
       children,
     }) => (
       <h3 className="xv-answer-section text-[var(--foreground)]">
-        {children}
+        {headingContent(children)}
       </h3>
     ),
 
@@ -1409,7 +1419,7 @@ const components:
       children,
     }) => (
       <h4 className="xv-answer-subsection text-[var(--foreground)]">
-        {children}
+        {headingContent(children)}
       </h4>
     ),
 

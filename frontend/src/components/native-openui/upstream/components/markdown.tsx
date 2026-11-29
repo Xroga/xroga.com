@@ -6,6 +6,8 @@ import { isPresentationLanguage, publicAnswerText } from "@/lib/publicAnswerText
 import { cx, isLongAnswerTable, webUrl } from "./style";
 import { staticChartTable } from "./chart";
 import { CodePanel } from "./code-panel";
+import { AnswerIcon } from "./answer-icon";
+import { takeMark, type AnswerMark } from "@/lib/answerMarks";
 import { calloutTone } from "@/lib/answerCallout";
 import type { RenderEvidenceCitation } from "../../evidence";
 import { nativeReadableTextKey } from "../../../../../../backend/src/ai/nativeOpenUi";
@@ -88,7 +90,7 @@ export function inline(text: string, key = "i", renderCitation?: RenderEvidenceC
 
 type Block =
   | { kind: "p" | "quote"; text: string }
-  | { kind: "h"; level: number; text: string }
+  | { kind: "h"; level: number; text: string; icon?: string; tone?: AnswerMark["tone"] }
   | { kind: "list"; ordered: boolean; start: number; items: string[] }
   | { kind: "code"; text: string; language?: string }
   | { kind: "math"; text: string }
@@ -446,7 +448,7 @@ function blocks(source: string): Block[] {
     }
     const heading = /^(#{1,4})\s+(.*)$/.exec(line);
     if (heading) {
-      out.push({ kind: "h", level: heading[1].length, text: heading[2] });
+      out.push({ kind: "h", level: heading[1].length, ...takeMark(heading[2]) });
       i++;
       continue;
     }
@@ -637,7 +639,7 @@ export function MarkdownBlocks({ text, renderCitation, deduplicateTables = false
             if (replacesTableSection(b, items[i + 1], items[i + 2], nativeTables, nativeSectionTables, contextualTables)) return null;
             return (
               <div key={k} role="heading" aria-level={b.level + 1} className={`iui-md-h iui-md-h${b.level}`}>
-                {inline(b.text, k, renderCitation)}
+                <AnswerIcon icon={b.icon} tone={b.tone} />{inline(b.text, k, renderCitation)}
               </div>
             );
           }

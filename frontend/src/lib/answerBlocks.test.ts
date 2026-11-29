@@ -53,6 +53,19 @@ test('a timeline keeps clock times in the badge and splits the detail', () => {
   });
 });
 
+test('pictures are drawn only from resolved secure lines', () => {
+  assert.deepEqual(answerBlock('pictures', 'https://cdn.example.com/a.png | Device Manager | https://www.example.com/help\npic-2: unresolved\nhttp://example.com/b.png | no | https://example.com\njavascript:alert(1) | no | https://example.com'), {
+    kind: 'pictures', items: [{ url: 'https://cdn.example.com/a.png', caption: 'Device Manager', page: 'https://www.example.com/help', site: 'example.com' }],
+  });
+  assert.equal(answerBlock('pictures', 'pic-1: not resolved yet'), undefined);
+});
+
+test('places get a map link built from the name only', () => {
+  assert.deepEqual(answerBlock('places', '- Baltit Fort, Karimabad | fort and museum\nhttps://evil.example.com | no'), {
+    kind: 'places', items: [{ name: 'Baltit Fort, Karimabad', note: 'fort and museum', map: 'https://www.google.com/maps/search/?api=1&query=Baltit%20Fort%2C%20Karimabad' }],
+  });
+});
+
 test('other scripts work and unfinished or unknown blocks stay as text', () => {
   assert.equal(answerBlock('stats', 'قیمت: 500 روپے\nوقت: 2 دن')?.kind, 'stats');
   assert.equal(answerBlock('stats', 'just one sentence'), undefined);

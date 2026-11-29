@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "0b56944407a76aef277912f2f47a88820b2cc3265c6d64088794cff8e6cb7e51",
+  "reviewRegistrySha256": "3a7ff6cc4b1a7c19ae2d91b6b9e91e945c8bb2f056fcd71cff020f16da664f4a",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -3936,11 +3936,11 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "8e4cc4e6c8f98b5dbbad"
+        "id": "a5bb58d4dbcb50db8e93"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "6282f72312eeef34ea6b"
+        "id": "7064529471c355a70725"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6640,7 +6640,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "46549e1cbdae7b5b125f"
+        "id": "6db800f2f6f0ec951791"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -7840,11 +7840,11 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "8e4cc4e6c8f98b5dbbad"
+        "id": "a5bb58d4dbcb50db8e93"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "6282f72312eeef34ea6b"
+        "id": "7064529471c355a70725"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -10620,7 +10620,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "46549e1cbdae7b5b125f"
+        "id": "6db800f2f6f0ec951791"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -11589,15 +11589,15 @@
       }
     },
     {
-      "id": "8e4cc4e6c8f98b5dbbad",
+      "id": "a5bb58d4dbcb50db8e93",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4021,
+      "line": 4030,
       "enclosing": "runBuildPipeline",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "6a69d57aa749d4a73515f35fb79f142a25adbb7727123ed67187e9dd60182c6d",
+      "sourceSha256": "4578dd31686032f1158da55473b33d081245b32a46e4b896a3e16829ab3464c4",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Native reasoning alignment changes only answer options and their canonical output reservation. These two in-memory conversion expressions remain byte-identical. No new persistence call, authority or security certification is inferred. The tenant dispatch test verifies reservation and wire maxima match.",
@@ -11610,15 +11610,15 @@
       }
     },
     {
-      "id": "6282f72312eeef34ea6b",
+      "id": "7064529471c355a70725",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4205,
+      "line": 4214,
       "enclosing": "runBuildPipeline",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "6a69d57aa749d4a73515f35fb79f142a25adbb7727123ed67187e9dd60182c6d",
+      "sourceSha256": "4578dd31686032f1158da55473b33d081245b32a46e4b896a3e16829ab3464c4",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Native reasoning alignment changes only answer options and their canonical output reservation. These two in-memory conversion expressions remain byte-identical. No new persistence call, authority or security certification is inferred. The tenant dispatch test verifies reservation and wire maxima match.",
@@ -32761,15 +32761,15 @@
       }
     },
     {
-      "id": "46549e1cbdae7b5b125f",
+      "id": "6db800f2f6f0ec951791",
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "line": 617,
+      "line": 619,
       "enclosing": "decodeBase64UrlUtf8",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "dadc2eafc991c6394b806c7b5413539686a59a53cbfe71cec410ae6d11f074b2",
+      "sourceSha256": "a53e1319e67a1db2df6f660b46946aca8786b66ae82e8f31517386085e068eab",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in decodeBase64UrlUtf8, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh. Re-bound 2026-11-04: Diff from the reviewed source d80e1ce5489b is only `export` added to BusinessActionConfirmationInline so the V2 turn can render the existing confirmation review. The reviewed call (decodeBase64UrlUtf8 Array/Uint8Array conversion) is unchanged; no new call, receiver, persistence or egress was added. Re-bound 2026-11-15: reviewed diff adds keyboard focus, group semantics and focus outline only to the pre renderer. The Uint8Array.from call in decodeBase64UrlUtf8 and its source position are unchanged. No persistence, authentication or network behavior changed. This refresh does not certify production tenancy. Re-bound 2026-11-17: the research approval card presents the exact query and question as text and retains the full payload for inspection. The approval handler, network requests and the reviewed Uint8Array.from conversion are unchanged. The candidate ID moved because presentation lines precede that conversion. Re-bound 2026-11-18: removed the later automatic prose paragraph splitter. The entire reviewed in-memory Uint8Array conversion function and its call identity are unchanged, with no new persistence, authority or network operation. Re-bound 2026-11-18: removed the later synthesized introduction callout. The entire reviewed in-memory Uint8Array conversion function and its call identity are unchanged, with no new persistence, authority or network operation. Re-bound 2026-11-22: Marked retrieved citation evidence and made rendered table overflow keyboard-accessible. The complete decodeBase64UrlUtf8 function and its native Uint8Array.from candidate are byte-identical.",

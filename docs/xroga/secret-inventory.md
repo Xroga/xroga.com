@@ -1,6 +1,6 @@
 # Secret and environment name inventory
 
-Values are forbidden. Source SHA: `765185eeaa447155f65e21c27193bdfacb4f127b`. Names and source discovery do not prove that a capability is configured or accepted.
+Values are forbidden. Source SHA: `2bc473ed46f8b8641094c01fc64d92cc9c268a64`. Names and source discovery do not prove that a capability is configured or accepted.
 
 | Name | Classification | Requirement | Dependency |
 | --- | --- | --- | --- |
@@ -223,6 +223,7 @@ Values are forbidden. Source SHA: `765185eeaa447155f65e21c27193bdfacb4f127b`. Na
 | XB01_LOCAL_DATABASE_URL | SERVER_CREDENTIAL | CONDITIONAL_ON_CAPABILITY | endpoint-127-0-0-1, endpoint-api-whop-com, endpoint-backend-composio-dev, endpoint-example-invalid, endpoint-fcm-googleapis-com, endpoint-fixture-invalid, endpoint-public-example-invalid |
 | XB01_TEST_SOURCE_SHA | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | endpoint-127-0-0-1 |
 | XROGA_ALLOWED_MODELS | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | runtime-controls-and-conditional-aliases |
+| XROGA_ANSWER_PICTURES | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | endpoint-github-com |
 | XROGA_AUTOMATION_SCHEDULER_AUDIENCE | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | runtime-controls-and-conditional-aliases |
 | XROGA_AUTOMATION_SCHEDULER_MODE | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | endpoint-localhost, endpoint-xroga-api-fly-dev, endpoint-xrogaaicom-vercel-app |
 | XROGA_AUTOMATION_SCHEDULER_SERVICE_ACCOUNT | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | runtime-controls-and-conditional-aliases |
