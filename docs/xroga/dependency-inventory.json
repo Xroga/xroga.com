@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "1c6cb793e4b7331f7fa20a01efc5a0b26fdcbdd8",
+  "source_sha": "aef6473f2beb69f16692d9a0e5fa99305fb5061f",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17093,7 +17093,7 @@
     },
     {
       "path": "backend/src/ai/black-hole/webIntelligence.ts",
-      "sha256": "0d26410da54803a4bb527d53f934892ee85741a68a31ef5865a7ca660b00bc7b"
+      "sha256": "8359e9906c3328619cf5583cd9574c878f8e23c1ab9fe391e3eae5c5a6907647"
     },
     {
       "path": "backend/src/ai/buildImprovementMemory.ts",
@@ -17285,7 +17285,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "874f1764a298781df4ee7fbc5265be1f57fd19539bce963d9c66698a23dd285a"
+      "sha256": "ad4ac0ab8fe01b20a2a703b146cb3bf33de950d17e2f1337232de5018e6e770e"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -17313,7 +17313,7 @@
     },
     {
       "path": "backend/src/ai/parallelApproval.ts",
-      "sha256": "f095255885a8740c93c4117030e99f54467850fe3ae5f8684b3277c32af6c1b0"
+      "sha256": "7426ede6532338a0d1870588335e7048cf4d7ac7eb2c5ae135f9f8e2d1bf225d"
     },
     {
       "path": "backend/src/ai/parallelDispatch.ts",
@@ -17429,7 +17429,7 @@
     },
     {
       "path": "backend/src/ai/researchSearchProvider.ts",
-      "sha256": "7aa63ff92842caa912632444f3023ab65a6e5a8c009faebd6ab1afe34ff4b848"
+      "sha256": "6e78999c783db7e2a71e13c76d1f6f04bac5104072d6dc35d14488b4bb822b60"
     },
     {
       "path": "backend/src/ai/researchWebsiteEvidence.ts",
@@ -17649,7 +17649,7 @@
     },
     {
       "path": "backend/src/ai/universal/goalContract.ts",
-      "sha256": "14c67d696b14d8131f227cef263bd5bf032b2dc47dc8db19716df28ebc7e775b"
+      "sha256": "b15741cc46400b6cde1944d301802ea31269b914aa20c30e6efb0306e7b7c806"
     },
     {
       "path": "backend/src/ai/universal/modelRequirements.ts",
@@ -17689,7 +17689,7 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "7a4a4743f05daaea82a423fd705c880a65103ea9a7b79c93f74b2de2bd64fee4"
+      "sha256": "5a58f61e40bf9964566570eb58c12f16b7e6416f85934b882a0f42fa63b77c16"
     },
     {
       "path": "backend/src/ai/usageAccounting.ts",
@@ -22809,7 +22809,7 @@
     },
     {
       "path": "frontend/src/components/response-experience-v2/ResponseExperienceGate.tsx",
-      "sha256": "5b03b775c5210208ec2028fd3dce337fbf6e92f02f6f02baecfc80bf686a42e5"
+      "sha256": "04e5d50ccf7a1277df6b40bbee7ba4a703984efe0bc3fd5cbc50fe5bc3dadb30"
     },
     {
       "path": "frontend/src/components/response-experience-v2/SharedResponseV2.tsx",
@@ -26168,7 +26168,7 @@
       "hostname": "cdn.deepseek.com",
       "protocol": "https:",
       "path": "backend/src/ai/researchSearchProvider.ts",
-      "line": 107,
+      "line": 109,
       "credentialsInUrl": false
     },
     {
@@ -33958,6 +33958,20 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "backend/src/ai/parallelApproval.ts",
+      "line": 113,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/parallelApproval.ts",
+      "line": 157,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "backend/src/ai/parallelWeb.ts",
       "line": 279,
       "scope": "FUNCTION_LOCAL",
@@ -34442,21 +34456,21 @@
     },
     {
       "path": "backend/src/ai/researchSearchProvider.ts",
-      "line": 28,
+      "line": 30,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/researchSearchProvider.ts",
-      "line": 80,
+      "line": 82,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/researchSearchProvider.ts",
-      "line": 90,
+      "line": 92,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -34918,8 +34932,15 @@
     },
     {
       "path": "backend/src/ai/universal/goalContract.ts",
-      "line": 302,
+      "line": 304,
       "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/universal/goalContract.ts",
+      "line": 581,
+      "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
@@ -35023,7 +35044,7 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "line": 1671,
+      "line": 1672,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

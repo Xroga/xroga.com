@@ -574,15 +574,17 @@ async function gatherWebIntelligence(
   let automaticOfficialDomains: string[] | undefined;
   let preferDistinctHosts = false;
   let evidenceExcerptLimit: number | undefined;
+  let sourceLimit = 12;
 
   if (input.workspaceSearch) {
     const { prompt, signal } = input.workspaceSearch;
     const query = input.dispatchScope?.researchAnswer?.goalContract?.publicWebQuery;
+    const moreQueries = input.dispatchScope?.researchAnswer?.goalContract?.publicWebQueries ?? [];
     const automatic = prompt && decision.action !== 'x_research' && query !== null
       ? await executeWorkspacePublicSearch({
           context: requireTenantContext(input.dispatchScope?.context),
           userId: input.userId, connectedAccountId: 'platform',
-        }, prompt, decision.sourcePolicy === 'official_only', signal, query)
+        }, prompt, decision.sourcePolicy === 'official_only', signal, query, moreQueries)
       : undefined;
     if (!automatic) {
       return { action: decision.action, evidence: '', bundle: null, sourceCount: 0,
@@ -592,6 +594,8 @@ async function gatherWebIntelligence(
     automaticOfficialDomains = automatic.officialDomains.length ? automatic.officialDomains : undefined;
     preferDistinctHosts = automatic.officialLinkCoverage && !automaticOfficialDomains;
     if (automatic.primaryPageContentRequested) evidenceExcerptLimit = DEEPSEEK_PRIMARY_PAGE_EXCERPT;
+    // A question that needed several searches keeps evidence from each of them.
+    sourceLimit += Math.min(12, (automatic.searches - 1) * 3);
     publicSources = presentResearchResult({
       ok: true, operation: 'search', result: automatic.result,
     }, automaticOfficialDomains, { excludeSearchNavigation: automatic.primaryPageContentRequested }).sources;
@@ -669,7 +673,7 @@ async function gatherWebIntelligence(
         query: input.prompt,
         officialDomains: publicSources ? automaticOfficialDomains
           : decision.officialDomains.length ? decision.officialDomains : input.officialDomains,
-        maxSources: 12,
+        maxSources: sourceLimit,
         preferDistinctHosts,
         evidenceExcerptLimit,
       },

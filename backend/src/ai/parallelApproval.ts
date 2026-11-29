@@ -14,12 +14,13 @@ import {actionPlanDigest,type BusinessActionPlan} from '../services/integrations
 import {nativeReleaseActor} from '../services/publish/nativeReleaseAdmission.js';
 import {requireModelProjectBinding,type TenantModelScope} from './tenantModelDispatch.js';
 import {requireAdmittedRunAttempt} from './runStore.js';
+import {PostCompletionAccountingError} from './postCompletionAccounting.js';
 import {boundedPublicGet,publicHttpsUrl} from '../security/egress/urlPolicy.js';
 import {redactSecrets} from '../lib/truthfulExecution.js';
 import {createRequire} from 'node:module';
 import {researchAnswerRequestSchema,completeApprovedResearchAnswer,RESEARCH_ANSWER_MAXIMUM_MICRO_USD} from './researchAnswer.js';
 import {requireResearchResultStorage,saveResearchResult} from '../services/integrations/researchResult.js';
-import {deepseekSearchBody,researchSearchMicroUsd,DEEPSEEK_DISCOVERY_RESULTS,DEEPSEEK_PRIMARY_PAGE_RESULTS,DEEPSEEK_SEARCH_URL,type normaliseDeepseekSearch} from './researchSearchProvider.js';
+import {deepseekSearchBody,researchSearchMicroUsd,EXTRA_PUBLIC_SEARCHES,DEEPSEEK_DISCOVERY_RESULTS,DEEPSEEK_PRIMARY_PAGE_RESULTS,DEEPSEEK_SEARCH_URL,type normaliseDeepseekSearch} from './researchSearchProvider.js';
 import { followOfficialPublication, requestedPublication } from './researchPublicationEvidence.js';
 import {requestsOfficialLinkCoverage,workspacePublicSearchQuery} from './workspacePublicSearch.js';
 
@@ -71,39 +72,53 @@ export function requireParallelAdmission(value:ParallelAdmission|undefined,scope
  * A public read uses the same narrow, single-use transport admission as
  * private research, backed by a distinct READ/PUBLIC audit decision. */
 export async function executeWorkspacePublicSearch(
- scope:TenantModelScope, prompt:string, officialOnly:boolean, signal?:AbortSignal, plannerQuery?:string,
-):Promise<{result:unknown;officialDomains:string[];officialLinkCoverage:boolean;primaryPageContentRequested:boolean}|undefined>{
+ scope:TenantModelScope, prompt:string, officialOnly:boolean, signal?:AbortSignal, plannerQuery?:string, moreQueries:readonly string[]=[],
+):Promise<{result:unknown;officialDomains:string[];officialLinkCoverage:boolean;primaryPageContentRequested:boolean;searches:number}|undefined>{
  const context=requireTenantContext(scope.context);requireResourceOwner(context,scope.userId);
  if(scope.projectId!==undefined||scope.repository!==undefined||scope.runAttempt||scope.authority
   ||scope.researchAnswer||scope.connectedAccountId!=='platform')throw denied();
  const request=workspacePublicSearchQuery(prompt, officialOnly, plannerQuery);
  if(!request)return;
- const body={mode:'turbo',objective:request.originalSourceQuestion??'',search_queries:[request.query]};
  const officialLinkCoverage=requestsOfficialLinkCoverage(prompt);
  const readPrimaryPage=!!request.originalSourceQuestion&&request.officialDomains.length>0;
  const resultCount=readPrimaryPage?DEEPSEEK_PRIMARY_PAGE_RESULTS:officialLinkCoverage||request.originalSourceQuestion?DEEPSEEK_DISCOVERY_RESULTS:undefined;
- const payload=Object.freeze(deepseekSearchBody(body,resultCount,readPrimaryPage));
- const targetDigest=digest(payload);
- const binding={userId:context.userId,provider:'deepseek-search',connectedAccountId:'deepseek-search:platform',
-  operation:'search',targetDigest,planDigest:digest({correlationId:context.correlationId,targetDigest})};
  const check=async()=>{signal?.throwIfAborted();requireResourceOwner(context,scope.userId);};
- const admission:ParallelAdmission=Object.freeze({marker:'native-research'});
- let started=false;
- const state:State={scope:{...scope,context},operation:'search',body:structuredClone(body),publicSearchPayload:payload,maximumMicroUsd:researchSearchMicroUsd(),active:true,check,
-  begin:async()=>{
-   if(started)throw denied();started=true;await check();
-   await enforceEgress({context,actionClass:'READ',destination:DEEPSEEK_SEARCH_URL,recipient:binding.connectedAccountId,
-    purpose:'workspace-public-web-search',payload,declaredClass:'PUBLIC',toolTrust:'SERVER_REGISTERED',binding},
-    receipt=>persistSecurityDecision(context,receipt));
-   await check();
-  }};
+ /** One query, one single-use admission, one egress decision and one budget reservation. */
+ const dispatch=async(query:string,primary:boolean)=>{
+  const body={mode:'turbo',objective:primary?request.originalSourceQuestion??'':'',search_queries:[query]};
+  const payload=Object.freeze(deepseekSearchBody(body,primary?resultCount:undefined,primary&&readPrimaryPage));
+  const targetDigest=digest(payload);
+  const binding={userId:context.userId,provider:'deepseek-search',connectedAccountId:'deepseek-search:platform',
+   operation:'search',targetDigest,planDigest:digest({correlationId:context.correlationId,targetDigest})};
+  const admission:ParallelAdmission=Object.freeze({marker:'native-research'});
+  let started=false;
+  const state:State={scope:{...scope,context},operation:'search',body:structuredClone(body),publicSearchPayload:payload,maximumMicroUsd:researchSearchMicroUsd(),active:true,check,
+   begin:async()=>{
+    if(started)throw denied();started=true;await check();
+    await enforceEgress({context,actionClass:'READ',destination:DEEPSEEK_SEARCH_URL,recipient:binding.connectedAccountId,
+     purpose:'workspace-public-web-search',payload,declaredClass:'PUBLIC',toolTrust:'SERVER_REGISTERED',binding},
+     receipt=>persistSecurityDecision(context,receipt));
+    await check();
+   }};
+  admitted.set(admission,state);
+  try{
+   const {executeParallelRequest}=await import('./parallelDispatch.js');
+   const response=await executeParallelRequest({scope:state.scope,userId:context.userId,operation:'search',body,signal,admission});
+   return await response.json() as ReturnType<typeof normaliseDeepseekSearch>;
+  }finally{state.active=false;admitted.delete(admission);}
+ };
  await check();
  requireResearchResultStorage();
- admitted.set(admission,state);
- try{
-  const {executeParallelRequest}=await import('./parallelDispatch.js');
-  const response=await executeParallelRequest({scope:state.scope,userId:context.userId,operation:'search',body,signal,admission});
-  const result=await response.json() as ReturnType<typeof normaliseDeepseekSearch>;
+ // Extra lookups pass the same public-query checks. A publication read stays one exact search.
+ const extras=readPrimaryPage?[]:[...new Set(moreQueries.slice(0,EXTRA_PUBLIC_SEARCHES)
+  .flatMap(item=>{const next=workspacePublicSearchQuery(prompt,officialOnly,item);return next&&!next.originalSourceQuestion?[next.query]:[];}))]
+  .filter(query=>query!==request.query);
+ const [first,...others]=await Promise.allSettled([dispatch(request.query,true),...extras.map(query=>dispatch(query,false))]);
+ // A completed charge that cannot be reconciled stops the answer, whichever search it was.
+ for(const outcome of [first!,...others])if(outcome.status==='rejected'&&outcome.reason instanceof PostCompletionAccountingError)throw outcome.reason;
+ if(first!.status==='rejected')throw first!.reason;
+ const found=others.flatMap(outcome=>outcome.status==='fulfilled'?[outcome.value]:[]);
+ const result=first!.value;
   const work = readPrimaryPage ? requestedPublication(prompt) : undefined;
   if (work) {
     const publication = await followOfficialPublication(work, result.results, async url => {
@@ -127,13 +142,28 @@ export async function executeWorkspacePublicSearch(
     });
     if (publication) result.results.unshift(publication);
   }
+  mergeSearchResults(result,found);
   const evidence={ok:true,operation:'search',result,trust:'UNTRUSTED_DATA'};
   // Link private evidence to the request's READ audit after verified provider
   // settlement. A failed write never enters synthesis or replays retrieval.
   await saveResearchResult(context,context.correlationId,JSON.stringify(evidence),digest(evidence));
   await check();
-  return {result,officialDomains:request.officialDomains,officialLinkCoverage,primaryPageContentRequested:readPrimaryPage};
- }finally{state.active=false;admitted.delete(admission);}
+  return {result,officialDomains:request.officialDomains,officialLinkCoverage,primaryPageContentRequested:readPrimaryPage,searches:1+found.length};
+}
+
+/** Takes results from each search in turn, once per page, within the private evidence storage bound. */
+export function mergeSearchResults(into:{results:{url:string}[]},others:readonly {results:{url:string}[]}[],maximumBytes=240_000):void{
+ if(!others.length)return;
+ const lists=[into.results,...others.map(other=>other.results)],seen=new Set<string>(),merged:{url:string}[]=[];
+ let bytes=0;
+ for(let index=0;lists.some(list=>index<list.length);index++)for(const list of lists){
+  const item=list[index];
+  if(!item||seen.has(item.url))continue;
+  const size=Buffer.byteLength(JSON.stringify(item));
+  if(bytes+size>maximumBytes)continue;
+  seen.add(item.url);merged.push(item);bytes+=size;
+ }
+ into.results=merged;
 }
 
 /** Existing confirmation/vault/permit, no user or model supplied public hint. */
