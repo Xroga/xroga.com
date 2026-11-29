@@ -1,6 +1,6 @@
 # Deployment topology, source and dated evidence
 
-Source SHA: `819a6c0c5503c1706aeb746a6772cfb9fb0a922e`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
+Source SHA: `abf6ead05a02bf5f2ee560e9623e5b820812b75b`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
 
 | Dependency | Provider | State | Host/resource | Verification |
 | --- | --- | --- | --- | --- |
@@ -98,6 +98,7 @@ Source SHA: `819a6c0c5503c1706aeb746a6772cfb9fb0a922e`; exact current source/con
 | endpoint-docs-windsurf-com | Source-defined endpoint docs.windsurf.com | CONFIGURED_BUT_UNVERIFIED | docs.windsurf.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-dorahacks-io | Source-defined endpoint dorahacks.io | CONFIGURED_BUT_UNVERIFIED | dorahacks.io | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-duckduckgo-com | Source-defined endpoint duckduckgo.com | CONFIGURED_BUT_UNVERIFIED | duckduckgo.com | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-en-wikipedia-org | Source-defined endpoint en.wikipedia.org | CONFIGURED_BUT_UNVERIFIED | en.wikipedia.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-ethereum-org | Source-defined endpoint ethereum.org | CONFIGURED_BUT_UNVERIFIED | ethereum.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-ethglobal-com | Source-defined endpoint ethglobal.com | CONFIGURED_BUT_UNVERIFIED | ethglobal.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-example-com | Source-defined endpoint example.com | CONFIGURED_BUT_UNVERIFIED | example.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -248,4 +249,4 @@ Historical findings below remain as review obligations, not fresh observations. 
 - P1 RELEASE_CONTROLS_UNENFORCED: Observed main and Production/Preview lack platform protection/restrictions; mandatory user release gates still apply. Owner command: 010; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 - P2 HOST_TOOLCHAIN_DRIFT: Vercel project configured Node 24.x; canonical CI/API image is 22.21.1; Fly host test workflow has no explicit setup-node. Owner command: 006; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 
-1297 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.
+1300 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.

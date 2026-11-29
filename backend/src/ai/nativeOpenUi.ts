@@ -296,7 +296,7 @@ export function withoutRepeatedBlocks(text: string): string {
     const kind = rawKind.toLowerCase();
     if (!BLOCKS.has(kind)) return whole;
     if (kind === 'pictures') {
-      const kept = body.split('\n').filter(line => { const id = line.split(':')[0]!.trim(); if (!id || usedPictures.has(id)) return false; usedPictures.add(id); return true; });
+      const kept = body.split('\n').filter(line => { const head = line.split(':')[0]!.trim(); const id = /^[-*]?\s*find$/i.test(head) ? line.trim().toLowerCase() : head; if (!id || usedPictures.has(id)) return false; usedPictures.add(id); return true; });
       return kept.length ? lead + '```pictures\n' + kept.join('\n') + '\n```' : lead;
     }
     const key = blockKey(kind, body);

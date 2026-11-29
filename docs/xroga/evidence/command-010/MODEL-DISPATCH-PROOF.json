@@ -9,7 +9,7 @@
     {
       "path": "backend/src/ai/pipeline.ts",
       "historicalSha256": "cd1ad9e6411d48c6b209bbfebf1cc9af56651f96b55132801a7d500b2c1a3477",
-      "currentSha256": "fc1e3f3a61aa96887c470e42386134bb9ec4733c38374e35370674fe8514a6a2",
+      "currentSha256": "f93b5663ac3e221d1ae1661c72b0186710ade9ccaa7a4c372a7e8dee01d68b92",
       "genericSdkPreviousCurrentBinding": {
         "reference": "2dc69b2b3df123f30e7e6b493266b10b7e2acad8",
         "sha256": "2d10ab54d808d260e209ad391c4d9ae83f2e9f386acbac6111815152b463e1bc",
@@ -24,8 +24,8 @@
         "944a58bb15dca85b3ddd"
       ],
       "afterIds": [
-        "7ad1b9e2fe6c817fa873",
-        "18c8b9537873a9dc7b60"
+        "cbeab32fbfb5c04c8ba1",
+        "539d9a399db44bcb307c"
       ],
       "unchangedNearestBlockSha256": [
         "121ecd46287fd271b61cc97e84d2b17dce2570e8b82f7a6bdf77a6e4b7133436",
@@ -4431,6 +4431,18 @@
         "previousAfterIds": [
           "13f0469bb8ed3c9ce2a4",
           "f62c17e814de75c9ef34"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "namedPhotosRebinding": {
+        "previousSha256": "fc1e3f3a61aa96887c470e42386134bb9ec4733c38374e35370674fe8514a6a2",
+        "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Searched answers pass their finished text through the named photo step before picture ids are resolved. Tenant, reservation, settlement and approval handling are unchanged."
+      },
+      "namedPhotosCallPositions": {
+        "previousAfterIds": [
+          "7ad1b9e2fe6c817fa873",
+          "18c8b9537873a9dc7b60"
         ],
         "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
       }

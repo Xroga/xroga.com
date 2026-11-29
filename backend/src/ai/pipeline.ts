@@ -32,7 +32,7 @@ import { presentPublicResearchAnswer } from './researchAnswer.js';
 import { explicitlyRequestsWorkspaceWebSearch } from './workspacePublicSearch.js';
 import { nativeOpenUiPlainPrompt, nativeWrittenPrompt } from './nativeOpenUiPrompt.js';
 import { readerInstruction } from './readerContext.js';
-import { collectPictures, pictureInstruction, resolvePictureBlocks } from './answerPictures.js';
+import { addSubjectPictures, collectPictures, pictureInstruction, resolvePictureBlocks } from './answerPictures.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, type PresentationResponseFormat } from './responsePresentation.js';
 import { prepareAnswerCoverage, requiredNativeFormats } from './answerCoverage.js';
 import {prepareSonnetConversation,requestedSonnetReason} from './sonnetApproval.js';
@@ -1243,6 +1243,9 @@ export async function runChatPipeline(opts: {
     && process.env.XROGA_ANSWER_PICTURES !== '0' && process.env.NODE_ENV !== 'test'
     ? await collectPictures(sources.map(source => source.url), undefined, opts.workspaceSearch?.signal) : [];
   const pictureText = pictureInstruction(pictures);
+  // Photos by name only for answers made from public search, so no private words leave in a picture lookup.
+  const withSubjectPictures = async (text: string) => publicWebRetrieved && process.env.XROGA_ANSWER_PICTURES !== '0' && process.env.NODE_ENV !== 'test'
+    ? addSubjectPictures(text, pictures, undefined, opts.workspaceSearch?.signal) : { answer: text, pictures };
   const system = currentPublicProductTruth(truthAuthorities) + '\n\n' + instructions
     + (native ? downloadInstruction : '') + readerHint + (pictureText && '\n\n' + pictureText);
   const nativeAnswerBudget = plainNative || directPublicLookup
@@ -1319,7 +1322,8 @@ export async function runChatPipeline(opts: {
     const researchPresentation = publicWebRetrieved
       ? presentPublicResearchAnswer(answer.response, answer.completion, sources, opts.prompt) : undefined;
     const { completion } = researchPresentation ?? answer;
-    const response = resolvePictureBlocks((researchPresentation ?? answer).response, pictures);
+    const shown = await withSubjectPictures((researchPresentation ?? answer).response);
+    const response = resolvePictureBlocks(shown.answer, shown.pictures);
     opts.onDelta?.(response);
     const delivery = nativeDocumentDelivery(requestedDownload, missingDownloadSource, opts.prompt, response, completion);
     // Keep corrected prose canonical even when a verified download is available.
@@ -1331,7 +1335,7 @@ export async function runChatPipeline(opts: {
       responseSource: delivery.downloadFormat ? { ...responseSource, downloadFormat: delivery.downloadFormat } : responseSource,
       intent: route.kind, usage: usageToTokenUsage(usage), webSources: research?.sources,
       ...(publicWebRetrieved ? { publicWebRetrieved } : {}),
-      ...(pictures.length ? { pictureUrls: pictures.filter(picture => response.includes(picture.url)).map(picture => picture.url) } : {}),
+      ...(shown.pictures.length ? { pictureUrls: shown.pictures.filter(picture => response.includes(picture.url)).map(picture => picture.url) } : {}),
       modelId: result.modelId, route,
     };
   }

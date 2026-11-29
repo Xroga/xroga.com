@@ -150,6 +150,7 @@ export function nativeWrittenPrompt(hasSources: boolean): string {
     accessibilityRule,
     comparisonConsistencyRule,
     'For a checklist the reader will tick off, write a Markdown task list with "- [ ]" items.',
+    hasSources ? 'Show real photos wherever the reader would want to see the thing, such as a place, product, dish, vehicle, person, landmark or app screen: add a code block marked pictures right after that part, one line per photo as "find: its exact common name | short caption", at most three per block and each thing once; a matching photo is fetched for you, and cards get photos from their titles automatically. Prefer cards for sets of products, places, airlines, dishes or options.' : '',
     hasSources ? 'Cite the supplied evidence by its number in square brackets, such as [1], right after the claim it supports. Never add a number that is not in the evidence list.'
       : 'Do not claim to fetch evidence or execute tools. Keep calculations consistent with the supplied numbers and units.',
   ].join(' ');
