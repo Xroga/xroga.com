@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "9e2bbebc2c173b17a7e2820d82e0b01b6323b9f4",
+  "source_sha": "0d08776069a4057f2a88e0ca63783f0f27aaf127",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -18882,7 +18882,7 @@
     },
     {
       "path": "backend/src/routes/voiceFree.ts",
-      "sha256": "f90719a9e50b41258837cbcc615f4f772c71efdbde560012084a785a5c8b2afa"
+      "sha256": "9faae0f5fc772a493c6db6c4040e0eb4929e43224d10e97f70fd0f777fbfb0e7"
     },
     {
       "path": "backend/src/routes/wellbeing.ts",
@@ -26953,7 +26953,7 @@
       "hostname": "api.cloudflare.com",
       "protocol": "https:",
       "path": "backend/src/routes/voiceFree.ts",
-      "line": 66,
+      "line": 71,
       "credentialsInUrl": false
     },
     {
@@ -37264,14 +37264,14 @@
     },
     {
       "path": "backend/src/routes/voiceFree.ts",
-      "line": 14,
+      "line": 19,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/voiceFree.ts",
-      "line": 18,
+      "line": 23,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

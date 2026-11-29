@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "9e2bbebc2c173b17a7e2820d82e0b01b6323b9f4",
+  "source_sha": "0d08776069a4057f2a88e0ca63783f0f27aaf127",
   "hash_policy": "Exact preserved attachment bytes; repository text uses Git-canonical LF bytes for portable hashes and byte counts",
   "sources": [
     {
@@ -6416,9 +6416,9 @@
       "source_id": "SRC-3d3190a1571aa705",
       "filename": "current-state.json",
       "path_or_url": "docs/xroga/current-state.json",
-      "sha256": "4fbf98bb83468880865719b59c81abcc9c88535eb4ce5167451996e0e3322d7a",
-      "byte_size": 6022018,
-      "modified_timestamp": "2026-11-29T07:28:55.768Z",
+      "sha256": "1e81c46b17e77ed1a250576bba10b5aa8cb66017dd22381f99c74e9194665b65",
+      "byte_size": 6022079,
+      "modified_timestamp": "2026-11-29T07:50:23.136Z",
       "parse_status": "PARSED_JSON",
       "category": "REPOSITORY_DOCUMENT",
       "authority": "ADVISORY",
@@ -12370,9 +12370,9 @@
       "source_id": "SRC-9bd59dc251f0f14e",
       "filename": "voiceFree.ts",
       "path_or_url": "backend/src/routes/voiceFree.ts",
-      "sha256": "f90719a9e50b41258837cbcc615f4f772c71efdbde560012084a785a5c8b2afa",
-      "byte_size": 9287,
-      "modified_timestamp": "2026-11-28T13:02:58.402Z",
+      "sha256": "9faae0f5fc772a493c6db6c4040e0eb4929e43224d10e97f70fd0f777fbfb0e7",
+      "byte_size": 9806,
+      "modified_timestamp": "2026-11-29T00:57:11.375Z",
       "parse_status": "AST_METADATA",
       "category": "SOURCE_CODE",
       "authority": "CURRENT_CODE",
