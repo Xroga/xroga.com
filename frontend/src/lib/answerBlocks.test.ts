@@ -97,8 +97,6 @@ test('other scripts work and unfinished or unknown blocks stay as text', () => {
 });
 
 test('a four-digit chart amount beside grouped ones is grouped too', () => {
-  const block = answerBlock('chart', 'donut | Spend
-Rent: 60000
-Other: 8000');
+  const block = answerBlock('chart', 'donut | Spend\nRent: 60000\nOther: 8000');
   assert.deepEqual(block?.kind === 'chart' && block.points.map(point => point.value), ['60,000', '8,000']);
 });
