@@ -85,6 +85,8 @@ router.post('/execute', (req: AuthRequest, res) => withRunAttempt(async () => {
     catch(error){
       if(error instanceof TenantAccessError)return res.status(error.status).json({error:error.message,code:error.code});
       if((error as {code?:string})?.code==='OUT_OF_TOKENS')return res.status(402).json({error:publicAiText((error as Error).message),code:'OUT_OF_ACTIONS',paymentLink:'/pricing'});
+      const code=(error as {code?:unknown})?.code;
+      console.error('[run-admission] unavailable',{runId,code:typeof code==='string'&&/^[A-Z0-9_]{3,80}$/.test(code)?code:'UNKNOWN'});
       return res.status(503).json({runId,error:'Durable execution admission is unavailable.',code:'RUN_ADMISSION_UNAVAILABLE'});
     }
   }

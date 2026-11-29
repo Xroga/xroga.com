@@ -238,8 +238,13 @@
     },
     {
       "path": "backend/src/ai/architect.ts",
-      "sha256": "d21e423935df24e2eacebf50a7e88f08ffcf5531beea3a50d48ca12328015d00",
-      "previousSha256": "102e1d18e249c6591ec7b098ce095d6af1f5af1a3cb5023d20868788c8c55062"
+      "sha256": "f96b3b5593e02a68ef34958bca83677bb8d949d16ba77f51fe2f9453410b207d",
+      "previousSha256": "102e1d18e249c6591ec7b098ce095d6af1f5af1a3cb5023d20868788c8c55062",
+      "buildAdmissionRebinding": {
+        "previousSha256": "d21e423935df24e2eacebf50a7e88f08ffcf5531beea3a50d48ca12328015d00",
+        "ownerApproval": "On 2026-11-30 the repository owner asked for the task \"Fix app builds failing with 503 on live Xroga\" to be done. The owner has not separately reviewed these pinned records; production release of this change still needs the owner's approval.",
+        "finding": "The output limit of the planning call was raised to the reasoning reserve, in both the request and the reservation. Authority is unchanged."
+      }
     },
     {
       "path": "backend/src/ai/benchmarkExecutor.ts",
@@ -290,8 +295,13 @@
     },
     {
       "path": "backend/src/ai/converter.ts",
-      "sha256": "25f90e87fb1e8c0744bf5b18da8cc1f0c25f3f0e166a897867e8bd697e87bb06",
-      "previousSha256": "64dc8d414ffcaf4735d4ecbdd169f2d15c66bfde9282e024e0767e19168ae85c"
+      "sha256": "29696ef2716679b22f18610a7eea8e4c8f9c58f6e0a70c09a0e36f624ea3f014",
+      "previousSha256": "64dc8d414ffcaf4735d4ecbdd169f2d15c66bfde9282e024e0767e19168ae85c",
+      "buildAdmissionRebinding": {
+        "previousSha256": "25f90e87fb1e8c0744bf5b18da8cc1f0c25f3f0e166a897867e8bd697e87bb06",
+        "ownerApproval": "On 2026-11-30 the repository owner asked for the task \"Fix app builds failing with 503 on live Xroga\" to be done. The owner has not separately reviewed these pinned records; production release of this change still needs the owner's approval.",
+        "finding": "The output limit of the request rewriting call was raised to the reasoning reserve, in both the request and the reservation. Authority is unchanged."
+      }
     },
     {
       "path": "backend/src/ai/openaiCompat.egress.test.ts",
@@ -334,7 +344,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "f93b5663ac3e221d1ae1661c72b0186710ade9ccaa7a4c372a7e8dee01d68b92",
+      "sha256": "6d4b1fb3702b25d244e4a6a3cdd6a3e1045f65bc2256a7f5ac38c0386c2317bb",
       "previousGenericSdkBinding": {
         "sha256": "e5b3b4a3dc538e708fa8c005a8da6584db01b3dd425833373d59decbd2bfcb93",
         "scope": "PRESERVED_PREVIOUS_BINDING_NOT_CURRENT_EXECUTION_PROOF"
@@ -709,6 +719,11 @@
         "previousSha256": "fc1e3f3a61aa96887c470e42386134bb9ec4733c38374e35370674fe8514a6a2",
         "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "Searched answers pass their finished text through the named photo step before picture ids are resolved. Tenant, reservation, settlement and approval handling are unchanged."
+      },
+      "buildAdmissionRebinding": {
+        "previousSha256": "f93b5663ac3e221d1ae1661c72b0186710ade9ccaa7a4c372a7e8dee01d68b92",
+        "ownerApproval": "On 2026-11-30 the repository owner asked for the task \"Fix app builds failing with 503 on live Xroga\" to be done. The owner has not separately reviewed these pinned records; production release of this change still needs the owner's approval.",
+        "finding": "Build code-writing, retry, repair and image-reading calls now ask for the model's output room instead of small fixed limits, and the shorter static-page time budget is gone. Calls, reservation, settlement and authority are unchanged."
       }
     },
     {

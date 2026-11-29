@@ -1,0 +1,110 @@
+{
+  "version": "1.0",
+  "missionId": "BUILD-ADMISSION-503-20261130",
+  "baseSha": "1a9417700c313d7c0850a3e4cd89189eea860416",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "App builds on the live site are refused with 503 because the build worker Job, the worker image setting and the database release fence stayed on an older release. Give the build steps the output room their reasoning needs, log why an admission is refused, and document the release order that keeps worker, fence and API together.",
+  "changedFiles": [
+    "backend/src/ai/architect.ts",
+    "backend/src/ai/buildOutputRoom.test.ts",
+    "backend/src/ai/converter.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/routes/swarm.ts",
+    "backend/src/workers/googleDeliveryStore.test.ts",
+    "backend/src/workers/googleDeliveryStore.ts",
+    "docs/operations/builder-worker-release.md",
+    "docs/xroga/missions/build-admission-503-20261130.json"
+  ],
+  "decisions": {
+    "keep": [
+      "One build path, durable admission, release fence, tenant identity, usage reservation and settlement"
+    ],
+    "extend": [
+      "Build output limits, admission logging"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "Limits and a log line in the existing build path.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No schema change. The release moves one existing fence row, with approval.",
+    "rollback": "Set the fence row back to the previous release."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant changes."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials changes."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No new destinations. Logs carry a reason code, run id and release id only."
+    },
+    "cost": {
+      "changed": true,
+      "description": "Build steps may use up to the model output limit; each call is still reserved and settled against the same user budget, with the existing smaller retry when the balance cannot hold it."
+    },
+    "billing": {
+      "changed": false,
+      "description": "Same reservation and settlement."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/buildOutputRoom.test.ts",
+      "scope": "No build step caps output below the reasoning room.",
+      "negative": true,
+      "reference": "backend/src/ai/buildOutputRoom.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/workers/googleDeliveryStore.test.ts",
+      "scope": "A refusal reason never contains the request or free message text.",
+      "negative": true,
+      "reference": "backend/src/workers/googleDeliveryStore.test.ts"
+    }
+  ],
+  "rollout": "Image, worker Job, release fence and API traffic together, following docs/operations/builder-worker-release.md, only with the owner approval.",
+  "rollback": "Reapply the saved Job description, set the fence back and return API traffic to the saved revision.",
+  "knownGaps": [
+    "No live build has run on this change. Earlier worker runs also failed from empty model output; only a live build shows whether this fixes it.",
+    "Releases still advance the worker and fence by hand."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/buildOutputRoom.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Owner approval to move the production worker Job and release fence.",
+      "Live build verification."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

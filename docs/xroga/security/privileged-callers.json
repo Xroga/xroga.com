@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "9de085276e5c19f7c03f9b3328e3e90c2c86d6c466eb54d51c77fbceca6edf9b",
+  "reviewRegistrySha256": "051dfeefb146fbafdc7bd702e089877f8201252b2c4e0991e60d789ed43960a7",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -3936,11 +3936,11 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "cbeab32fbfb5c04c8ba1"
+        "id": "26c38bd9532b8b2247b4"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "539d9a399db44bcb307c"
+        "id": "d1707434fe8a4e75173a"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6444,43 +6444,43 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "c84f550c21a09a396e02"
+        "id": "8bb5e4f39d0a10fc84c1"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "45037fa1d24589aeeb39"
+        "id": "e51fdf325926dc2dc301"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "156b4d8b2ce5ffc006db"
+        "id": "fe75e6e2c6b3906e2a55"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "1f41ca362ed1700818e8"
+        "id": "c4b8795d3b79084eb0c2"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "cd81dd1fff3392ca6ca2"
+        "id": "46834c9ca1b499dcf980"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "087b401d08bb93005607"
+        "id": "8048db2985b877d56800"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "750de88ccf0e17876ecf"
+        "id": "b3c58393a6a0462e2c0e"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "20343553e35c1798fa56"
+        "id": "16d5dcd2b81d03c75c03"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "f4e3828e3069574c428c"
+        "id": "b1755089eb36a5820816"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "5ada1393afc2e1b2d74b"
+        "id": "3a96bb4ce39b7609438f"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -7428,43 +7428,43 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "c84f550c21a09a396e02"
+        "id": "8bb5e4f39d0a10fc84c1"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "45037fa1d24589aeeb39"
+        "id": "e51fdf325926dc2dc301"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "156b4d8b2ce5ffc006db"
+        "id": "fe75e6e2c6b3906e2a55"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "1f41ca362ed1700818e8"
+        "id": "c4b8795d3b79084eb0c2"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "cd81dd1fff3392ca6ca2"
+        "id": "46834c9ca1b499dcf980"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "087b401d08bb93005607"
+        "id": "8048db2985b877d56800"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "750de88ccf0e17876ecf"
+        "id": "b3c58393a6a0462e2c0e"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "20343553e35c1798fa56"
+        "id": "16d5dcd2b81d03c75c03"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "f4e3828e3069574c428c"
+        "id": "b1755089eb36a5820816"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "5ada1393afc2e1b2d74b"
+        "id": "3a96bb4ce39b7609438f"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -7848,11 +7848,11 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "cbeab32fbfb5c04c8ba1"
+        "id": "26c38bd9532b8b2247b4"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "539d9a399db44bcb307c"
+        "id": "d1707434fe8a4e75173a"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -11597,15 +11597,15 @@
       }
     },
     {
-      "id": "cbeab32fbfb5c04c8ba1",
+      "id": "26c38bd9532b8b2247b4",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4034,
+      "line": 4028,
       "enclosing": "runBuildPipeline",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "f93b5663ac3e221d1ae1661c72b0186710ade9ccaa7a4c372a7e8dee01d68b92",
+      "sourceSha256": "6d4b1fb3702b25d244e4a6a3cdd6a3e1045f65bc2256a7f5ac38c0386c2317bb",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Native reasoning alignment changes only answer options and their canonical output reservation. These two in-memory conversion expressions remain byte-identical. No new persistence call, authority or security certification is inferred. The tenant dispatch test verifies reservation and wire maxima match.",
@@ -11618,15 +11618,15 @@
       }
     },
     {
-      "id": "539d9a399db44bcb307c",
+      "id": "d1707434fe8a4e75173a",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4218,
+      "line": 4212,
       "enclosing": "runBuildPipeline",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "f93b5663ac3e221d1ae1661c72b0186710ade9ccaa7a4c372a7e8dee01d68b92",
+      "sourceSha256": "6d4b1fb3702b25d244e4a6a3cdd6a3e1045f65bc2256a7f5ac38c0386c2317bb",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Native reasoning alignment changes only answer options and their canonical output reservation. These two in-memory conversion expressions remain byte-identical. No new persistence call, authority or security certification is inferred. The tenant dispatch test verifies reservation and wire maxima match.",
@@ -31124,114 +31124,114 @@
       "sourceSha256": "29e977db658433c30d19e3fe3f9268056997be1bbcc1cd9b4a7bf5a3d813d02c"
     },
     {
-      "id": "c84f550c21a09a396e02",
+      "id": "8bb5e4f39d0a10fc84c1",
       "path": "backend/src/workers/googleDeliveryStore.ts",
-      "line": 41,
+      "line": 47,
       "enclosing": "<module>",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getGlobalSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "e423b96b1e223d6f645cb715040b002a8caa725db879a2d52b101dae8b31b3cd"
+      "sourceSha256": "881323d44e4cca497e1cabf53d14512d25f028c41e3dcdb2a575a0eee7849f77"
     },
     {
-      "id": "45037fa1d24589aeeb39",
+      "id": "e51fdf325926dc2dc301",
       "path": "backend/src/workers/googleDeliveryStore.ts",
-      "line": 46,
+      "line": 52,
       "enclosing": "enqueue",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getTenantSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "e423b96b1e223d6f645cb715040b002a8caa725db879a2d52b101dae8b31b3cd"
+      "sourceSha256": "881323d44e4cca497e1cabf53d14512d25f028c41e3dcdb2a575a0eee7849f77"
     },
     {
-      "id": "156b4d8b2ce5ffc006db",
+      "id": "fe75e6e2c6b3906e2a55",
       "path": "backend/src/workers/googleDeliveryStore.ts",
-      "line": 53,
+      "line": 59,
       "enclosing": "enqueue",
       "kind": "RPC_CANDIDATE",
       "target": "enqueue_google_canonical_run",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "e423b96b1e223d6f645cb715040b002a8caa725db879a2d52b101dae8b31b3cd"
+      "sourceSha256": "881323d44e4cca497e1cabf53d14512d25f028c41e3dcdb2a575a0eee7849f77"
     },
     {
-      "id": "1f41ca362ed1700818e8",
+      "id": "c4b8795d3b79084eb0c2",
       "path": "backend/src/workers/googleDeliveryStore.ts",
-      "line": 60,
+      "line": 69,
       "enclosing": "reserve",
       "kind": "RPC_CANDIDATE",
       "target": "reserve_google_canonical_launch",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "e423b96b1e223d6f645cb715040b002a8caa725db879a2d52b101dae8b31b3cd"
+      "sourceSha256": "881323d44e4cca497e1cabf53d14512d25f028c41e3dcdb2a575a0eee7849f77"
     },
     {
-      "id": "cd81dd1fff3392ca6ca2",
+      "id": "46834c9ca1b499dcf980",
       "path": "backend/src/workers/googleDeliveryStore.ts",
-      "line": 68,
+      "line": 77,
       "enclosing": "recordLaunch",
       "kind": "RPC_CANDIDATE",
       "target": "record_google_canonical_launch",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "e423b96b1e223d6f645cb715040b002a8caa725db879a2d52b101dae8b31b3cd"
+      "sourceSha256": "881323d44e4cca497e1cabf53d14512d25f028c41e3dcdb2a575a0eee7849f77"
     },
     {
-      "id": "087b401d08bb93005607",
+      "id": "8048db2985b877d56800",
       "path": "backend/src/workers/googleDeliveryStore.ts",
-      "line": 73,
+      "line": 82,
       "enclosing": "pendingDeliveryIds",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "google_canonical_deliveries",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "e423b96b1e223d6f645cb715040b002a8caa725db879a2d52b101dae8b31b3cd"
+      "sourceSha256": "881323d44e4cca497e1cabf53d14512d25f028c41e3dcdb2a575a0eee7849f77"
     },
     {
-      "id": "750de88ccf0e17876ecf",
+      "id": "b3c58393a6a0462e2c0e",
       "path": "backend/src/workers/googleDeliveryStore.ts",
-      "line": 89,
+      "line": 98,
       "enclosing": "claim",
       "kind": "RPC_CANDIDATE",
       "target": "claim_google_canonical_run",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "e423b96b1e223d6f645cb715040b002a8caa725db879a2d52b101dae8b31b3cd"
+      "sourceSha256": "881323d44e4cca497e1cabf53d14512d25f028c41e3dcdb2a575a0eee7849f77"
     },
     {
-      "id": "20343553e35c1798fa56",
+      "id": "16d5dcd2b81d03c75c03",
       "path": "backend/src/workers/googleDeliveryStore.ts",
-      "line": 105,
+      "line": 114,
       "enclosing": "recordResult",
       "kind": "RPC_CANDIDATE",
       "target": "record_google_canonical_result",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "e423b96b1e223d6f645cb715040b002a8caa725db879a2d52b101dae8b31b3cd"
+      "sourceSha256": "881323d44e4cca497e1cabf53d14512d25f028c41e3dcdb2a575a0eee7849f77"
     },
     {
-      "id": "f4e3828e3069574c428c",
+      "id": "b1755089eb36a5820816",
       "path": "backend/src/workers/googleDeliveryStore.ts",
-      "line": 111,
+      "line": 120,
       "enclosing": "loadResult",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "google_canonical_deliveries",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "e423b96b1e223d6f645cb715040b002a8caa725db879a2d52b101dae8b31b3cd"
+      "sourceSha256": "881323d44e4cca497e1cabf53d14512d25f028c41e3dcdb2a575a0eee7849f77"
     },
     {
-      "id": "5ada1393afc2e1b2d74b",
+      "id": "3a96bb4ce39b7609438f",
       "path": "backend/src/workers/googleDeliveryStore.ts",
-      "line": 111,
+      "line": 120,
       "enclosing": "loadResult",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getTenantSupabaseAdmin",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "e423b96b1e223d6f645cb715040b002a8caa725db879a2d52b101dae8b31b3cd"
+      "sourceSha256": "881323d44e4cca497e1cabf53d14512d25f028c41e3dcdb2a575a0eee7849f77"
     },
     {
       "id": "886265e1adfa87aa93e7",
