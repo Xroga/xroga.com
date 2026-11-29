@@ -1641,7 +1641,7 @@ const components:
       children, style,
     }) => (
       <th style={style} className={(style?.textAlign === 'right' ? 'text-right ' : 'text-left ') + 'px-3 py-2 font-semibold text-[var(--foreground)]'}>
-        {children}
+        {headingContent(children)}
       </th>
     ),
 

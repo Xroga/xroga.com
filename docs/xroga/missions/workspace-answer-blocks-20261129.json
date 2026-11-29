@@ -15,6 +15,7 @@
     "backend/src/ai/answerPictures.ts",
     "backend/src/ai/black-hole/webIntelligence.ts",
     "backend/src/ai/nativeOpenUi.test.ts",
+    "backend/src/ai/nativeOpenUi.ts",
     "backend/src/ai/nativeOpenUiPrompt.ts",
     "backend/src/ai/nativeOpenUiWorkspace.ts",
     "backend/src/ai/parallelApproval.ts",

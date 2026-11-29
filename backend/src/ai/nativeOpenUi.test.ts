@@ -1801,3 +1801,16 @@ test('a block that repeats an earlier one is dropped, and different blocks stay'
   assert.match(answer.response, /Savings/);
   assert.doesNotMatch(answer.response, /Monthly spending/);
 });
+
+test('an unnamed chart or calculator block is named and drawn, and real code is left alone', () => {
+  const prompt = 'sales Jan 120, Feb 135, Mar 128. chart it';
+  const raw = '## Sales\n\n```\nbar | Monthly sales\nJan: 120\nFeb: 135\nMar: 128\n```';
+  const answer = completeNativeWorkspaceAnswer(raw, 'stop', new Set(), prompt, undefined, requiredNativeFormats(prompt));
+  assert.equal(answer.response.match(/```chart/g)?.length, 1);
+  assert.doesNotMatch(answer.response, /Your figures/);
+  const code = '```python\nbar = 1\n```';
+  assert.equal(completeNativeWorkspaceAnswer(code, 'stop').response, code);
+  const supplied = completeNativeWorkspaceAnswer('Here is the trend.', 'stop', new Set(), prompt, undefined, requiredNativeFormats(prompt));
+  assert.match(supplied.response, /Jan: 120/);
+  assert.doesNotMatch(supplied.response, /Sales Jan/);
+});

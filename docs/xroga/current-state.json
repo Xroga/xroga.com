@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/answer-glow-20261129",
-    "sha": "f8361cb4e0148cfb9f80e7490a0b9247d6302cca",
-    "sourceTimestampUtc": "2026-11-29T23:51:35+05:00",
-    "auditStartedUtc": "2026-11-29T18:54:18.365Z",
+    "branch": "claude/answer-gaps-20261130",
+    "sha": "819a6c0c5503c1706aeb746a6772cfb9fb0a922e",
+    "sourceTimestampUtc": "2026-11-29T23:55:42+05:00",
+    "auditStartedUtc": "2026-11-29T19:55:26.069Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -397,7 +397,7 @@
       "id": "surface:f6c9f3305db44bf8f87c",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/answerPictures.ts",
-      "sha256": "d3cc4731a20622aaa2a528180774f55c42a959d997f774b529e045db814ae3f5",
+      "sha256": "e535c35bf6366ef5d7dffc48cf655ca50dd3ff45f4952d0e5a0d2269db04f485",
       "symbols": [
         "AnswerPicture",
         "PAGES",
@@ -5670,7 +5670,7 @@
       "id": "surface:456e62cb099b42e5c2a2",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUi.ts",
-      "sha256": "55f11df71be5a53a0300e90f50d3110b811a62934e46477c8056acb65814194e",
+      "sha256": "725e51a9a077d8bdcdfe3acb8eecb84e2baf121ebb7ff18fe047c729a73cb065",
       "symbols": [
         "BLOCKS",
         "EditorialContext",
@@ -5712,6 +5712,7 @@
         "branches",
         "budget",
         "c",
+        "calculator",
         "candidate",
         "categories",
         "cell",
@@ -5825,6 +5826,7 @@
         "missingNativeFormats",
         "multiples",
         "name",
+        "nameDrawnBlocks",
         "names",
         "narrative",
         "nativeAssignmentStart",
@@ -5977,6 +5979,7 @@
         "withSuppliedChart",
         "withoutProgramCharts",
         "withoutRepeatedBlocks",
+        "words",
         "workLimit",
         "wrapper",
         "writingStart",
@@ -6544,7 +6547,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "b65197546029504dc8587a0431cf1b505666d29580344a46366ba1a7c56f65d4",
+      "sha256": "fe3a4daeb35cc6e8b6ea595b8352abe05f056b8a7b473c5b536b5f72acba6d20",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -6936,7 +6939,7 @@
       "id": "surface:93911e9946fd4b21d50d",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiWorkspace.ts",
-      "sha256": "c6995989140c3e8567d7e00d4fc9653dde09463d7bd32956f37a1aebb8f32417",
+      "sha256": "c65df5dd6ee457e002c23f114ffce2a1c3fd4d0327b6059aff1833808f4c9f31",
       "symbols": [
         "UNREADABLE_NATIVE_ANSWER",
         "authorityIssue",
@@ -6985,6 +6988,7 @@
         "projection",
         "promisesControls",
         "promisesInlineControls",
+        "prose",
         "proseMultipleConflict",
         "proseReadoutConflict",
         "proseReview",
@@ -7003,6 +7007,7 @@
         "reviewedProcedure",
         "reviewedProse",
         "safeProse",
+        "split",
         "supplied",
         "tableControlRequests",
         "tableRequestClauses",
@@ -7019,7 +7024,8 @@
         "verifiedBeforeLimit",
         "verifiedText",
         "visualReadoutConflict",
-        "withoutControlClaims"
+        "withoutControlClaims",
+        "written"
       ],
       "imports": [
         "./completionDiagnostics.js",
@@ -15415,7 +15421,7 @@
       "id": "surface:2caccad5e3c57290edad",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "5a58f61e40bf9964566570eb58c12f16b7e6416f85934b882a0f42fa63b77c16",
+      "sha256": "9b2e3b67b6add67522ee2a707e331e6b978902a8047b27e9376f23797aef0696",
       "symbols": [
         "GREETINGS",
         "PLANNER_SPEED_RULES",
@@ -113430,7 +113436,7 @@
       "id": "surface:015cc267f70323e72e46",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sha256": "e60485d91224ef6baa5712dff57701797891e81ffed3e8eef3f4cf7473efacf1",
+      "sha256": "67d47eb709581ff2af06cf684c2a992ff4e301a9a38fa0d738ffa57089d851e9",
       "symbols": [
         "AppMark",
         "BusinessActionConfirmationInline",
@@ -150500,9 +150506,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:ed5a357f264812893c71",
+      "id": "finding:3ecb9ac306a331f86f3b",
       "sourcePath": "backend/src/ai/nativeOpenUi.ts",
-      "line": 264,
+      "line": 266,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -150510,7 +150516,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:aeb3fb8cf5a01923ff53",
+      "id": "finding:102314985985072ce011",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 96,
       "kind": "PLACEHOLDER",
@@ -158745,7 +158751,7 @@
     {
       "id": "test-suite:2e491f4d2fcbc11f974c",
       "sourcePath": "backend/src/ai/nativeOpenUi.test.ts",
-      "declaredTests": 103,
+      "declaredTests": 104,
       "skipLocations": [],
       "focusLocations": []
     },

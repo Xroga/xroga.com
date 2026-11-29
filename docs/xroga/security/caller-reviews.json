@@ -28861,7 +28861,7 @@
     },
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sourceSha256": "e60485d91224ef6baa5712dff57701797891e81ffed3e8eef3f4cf7473efacf1",
+      "sourceSha256": "67d47eb709581ff2af06cf684c2a992ff4e301a9a38fa0d738ffa57089d851e9",
       "callIds": [
         "c0b0abf37b392547e586"
       ],
@@ -29024,6 +29024,11 @@
           "a76927fe558cc565f244"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "comparisonGapsRebinding": {
+        "previousSha256": "e60485d91224ef6baa5712dff57701797891e81ffed3e8eef3f4cf7473efacf1",
+        "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Table header cells draw icon marks like other cells. No data, link or authority handling changed."
       }
     },
     {

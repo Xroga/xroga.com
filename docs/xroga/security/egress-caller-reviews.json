@@ -5127,7 +5127,7 @@
     {
       "id": "b63cd2fbebbd56d79acd",
       "callSha256": "cd4d067728392f10dc207c192a70d2ab29b7b547c86d2a799d1bb5c8f54eaa73",
-      "sourceFileSha256": "d3cc4731a20622aaa2a528180774f55c42a959d997f774b529e045db814ae3f5",
+      "sourceFileSha256": "e535c35bf6366ef5d7dffc48cf655ca50dd3ff45f4952d0e5a0d2269db04f485",
       "disposition": "VERIFIED_GUARD",
       "trust": "CANONICAL_CREDENTIAL_FREE_PUBLIC_GET_OF_SEARCH_RESULT_PAGES_BOUNDED_BYTES_TIME_AND_REDIRECTS",
       "tenantAuthority": "NO_USER_CREDENTIAL_OR_PRIVATE_DATA_SENT._PAGES_COME_FROM_THE_SAME_REQUEST_PUBLIC_SEARCH.",
@@ -5173,6 +5173,11 @@
         "previousSha256": "b4ce77c2372121eb103851c4722b282ab62f779097be52c6161d78ac71475a40",
         "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "Each searched page now also offers its own cover picture (og:image or twitter:image, the first one only) after its article pictures, within the same per-page limit, through the same credential-free fetch and server-side id resolution. No new destination, credential or authority."
+      },
+      "comparisonGapsRebinding": {
+        "previousSha256": "d3cc4731a20622aaa2a528180774f55c42a959d997f774b529e045db814ae3f5",
+        "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The picture instruction now asks for matching offered pictures, including a page's own cover picture, for products, places and dishes. Fetching, limits and server-side id resolution are unchanged."
       }
     }
   ]

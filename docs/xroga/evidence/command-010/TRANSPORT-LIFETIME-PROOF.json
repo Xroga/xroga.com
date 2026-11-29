@@ -833,7 +833,7 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "5a58f61e40bf9964566570eb58c12f16b7e6416f85934b882a0f42fa63b77c16",
+      "sha256": "9b2e3b67b6add67522ee2a707e331e6b978902a8047b27e9376f23797aef0696",
       "beforeTxtDownloadRoutingSha256": "450d77c6f89e9334ef2345d316895580732bda5b614ad3d87d42f4d4643f75fa",
       "beforeInlineCalculatorRoutingSha256": "58e3fa0ea9ec46ed2aa0be0c7aa6ca0777c213059c12f3cd6ecf04a6a2ab6e29",
       "beforePlannerCompletionDiagnosticsSha256": "6ca81b0c9234195e6159d1e03735a21ce50d50cf1e8f71b53cb62199bf95cb26",
@@ -899,6 +899,11 @@
         "previousSha256": "7a4a4743f05daaea82a423fd705c880a65103ea9a7b79c93f74b2de2bd64fee4",
         "ownerApproval": "On 2026-11-29, after being told that web-search answers search only once and that searching more when a question needs it had still to be built, the repository owner asked for it to be completed end to end, having earlier written \"i gave you full authority and permissions\". The owner is told the cost (each search reserves and settles 750 micro-USD, at most eight per answer) in the report of this change; they were not asked about that figure beforehand. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "Asks the planner for further queries only when one search cannot cover the question, and replaces the example list in the search rule with a general principle."
+      },
+      "comparisonGapsRebinding": {
+        "previousSha256": "5a58f61e40bf9964566570eb58c12f16b7e6416f85934b882a0f42fa63b77c16",
+        "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The search rule also covers answers that real photos or screenshots would show better, such as on-screen instructions. The search provider, price and approval path are unchanged."
       }
     },
     {
