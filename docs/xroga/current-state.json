@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-chatlike-20261129",
-    "sha": "91b807b53411fb42d89f558a7ccc58329b29130e",
-    "sourceTimestampUtc": "2026-11-29T04:09:21+05:00",
-    "auditStartedUtc": "2026-11-28T23:24:50.153Z",
+    "sha": "ad3ee512a5767e828aff228d3459e5b19f245fe9",
+    "sourceTimestampUtc": "2026-11-29T05:12:14+05:00",
+    "auditStartedUtc": "2026-11-29T00:18:02.661Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -6430,7 +6430,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "d4635a1d9ca70757906567f8a50e504039536a1fad754e2a1548cb2c351d08e9",
+      "sha256": "c9cea69eae01256261caf1ab6e70ba63dbd115fa114ebe165ea133fdca50b5e1",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -90631,7 +90631,7 @@
       "id": "surface:bcecd3dfe5eeca969aaf",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
-      "sha256": "6d321751dd82907422a1756afffe630e2dbc98aed95d17dc5c6341185b410ad7",
+      "sha256": "e7e05b79705f0cc705c23ffe9240b2af2dc2be25f255ad3675c103a1d14378ea",
       "symbols": [
         "CodePanel",
         "colored",
@@ -90645,11 +90645,13 @@
         "label",
         "languageLabels",
         "link",
+        "steps",
         "url"
       ],
       "imports": [
         "@/lib/codeFile",
         "@/lib/codeHighlight",
+        "@/lib/flowSteps",
         "@/lib/publicAnswerText",
         "lucide-react",
         "react"
@@ -90657,6 +90659,7 @@
       "runtimeImports": [
         "frontend/src/lib/codeFile.ts",
         "frontend/src/lib/codeHighlight.ts",
+        "frontend/src/lib/flowSteps.ts",
         "frontend/src/lib/publicAnswerText.ts"
       ],
       "entryPoints": [
@@ -110971,7 +110974,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/code-panel.tsx:30",
+        "frontend/src/components/native-openui/upstream/components/code-panel.tsx:31",
         "frontend/src/components/response-experience-v2/ProseV2.tsx:9",
         "frontend/src/lib/codeHighlight.test.ts:3"
       ],
@@ -112581,6 +112584,47 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:42eb9c689e6105ecdab1",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/flowSteps.ts",
+      "sha256": "f9a6715a370a5dbe24ab3b94390701e0af72be831148bfd8e3c519763f49bb8f",
+      "symbols": [
+        "FlowStep",
+        "flowSteps",
+        "split",
+        "title"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/native-openui/upstream/components/code-panel.tsx:5",
+        "frontend/src/lib/flowSteps.test.ts:3"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/flowSteps.test.ts"
+      ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
@@ -117507,7 +117551,7 @@
       "callers": [
         "frontend/src/app/share/[token]/page.tsx:4",
         "frontend/src/components/native-openui/NativeWorkspaceAnswer.tsx:12",
-        "frontend/src/components/native-openui/upstream/components/code-panel.tsx:7",
+        "frontend/src/components/native-openui/upstream/components/code-panel.tsx:8",
         "frontend/src/components/native-openui/upstream/components/markdown.test.ts:5",
         "frontend/src/components/native-openui/upstream/components/markdown.tsx:4",
         "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx:8",
@@ -149626,7 +149670,7 @@
   ],
   "findings": [
     {
-      "id": "finding:36a6728e0495f75d32d5",
+      "id": "finding:d5df9052d90ec91f6596",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 95,
       "kind": "PLACEHOLDER",
@@ -163718,6 +163762,13 @@
       "id": "test-suite:0e3460e2b1994bb55b61",
       "sourcePath": "frontend/src/lib/feedbackAdminAccess.test.ts",
       "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:0cb5422ac0a96a2d4e98",
+      "sourcePath": "frontend/src/lib/flowSteps.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },

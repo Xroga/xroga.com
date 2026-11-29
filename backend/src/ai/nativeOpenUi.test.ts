@@ -265,6 +265,7 @@ test('written answers are sized to the question, and answers that build a visual
     assert.match(prompt, /never cut something that was asked for/);
     assert.match(prompt, /Do not use long dashes/);
     assert.match(prompt, /one code block marked text/);
+    assert.match(prompt, /code block marked flow/);
     assert.match(prompt, /never tell them to save, paste or convert it themselves/);
     assert.doesNotMatch(prompt, /numbered headings with short paragraphs/);
   }

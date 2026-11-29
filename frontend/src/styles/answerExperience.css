@@ -252,3 +252,16 @@
 .xv-answer-download summary::-webkit-details-marker { display: none; }
 .xv-answer-download summary:hover { color: var(--foreground); }
 .xv-answer-download > div { margin-top: .25rem; }
+
+/* A process shown as connected steps. */
+.xv-flow { margin: 1rem 0; }
+.xv-flow ol { margin: 0; padding: 0; list-style: none; }
+.xv-flow li { position: relative; display: flex; gap: .75rem; padding-bottom: .875rem; }
+.xv-flow li:not(:last-child)::after { content: ""; position: absolute; inset-inline-start: .875rem; top: 1.9rem; bottom: .1rem; width: 2px; background: color-mix(in srgb, #3b82f6 45%, transparent); }
+.xv-flow-number { display: grid; place-items: center; width: 1.875rem; height: 1.875rem; flex: none; border-radius: 999px; background: color-mix(in srgb, #3b82f6 18%, transparent); color: var(--answer-sky, #5c97ff); font-size: .8rem; font-weight: 700; }
+.xv-flow li > div { min-width: 0; flex: 1; padding: .55rem .8rem; border: 1px solid color-mix(in srgb, #3b82f6 28%, transparent); border-radius: 12px; background: color-mix(in srgb, #3b82f6 6%, transparent); }
+.xv-flow li p { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0; line-height: 1.4; }
+.xv-flow li p i { margin-inline-end: .4rem; color: var(--answer-sky, #5c97ff); font-style: normal; }
+.xv-flow li small { display: block; margin-top: .15rem; font-size: .875rem; line-height: 1.5; opacity: .82; }
+.xv-flow button { display: inline-flex; align-items: center; gap: .35rem; min-height: 2rem; color: var(--muted); font-size: .8rem; }
+.xv-flow button:hover { color: var(--foreground); }

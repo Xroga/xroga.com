@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "91b807b53411fb42d89f558a7ccc58329b29130e",
+  "source_sha": "ad3ee512a5767e828aff228d3459e5b19f245fe9",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17258,7 +17258,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "d4635a1d9ca70757906567f8a50e504039536a1fad754e2a1548cb2c351d08e9"
+      "sha256": "c9cea69eae01256261caf1ab6e70ba63dbd115fa114ebe165ea133fdca50b5e1"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -22506,7 +22506,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
-      "sha256": "6d321751dd82907422a1756afffe630e2dbc98aed95d17dc5c6341185b410ad7"
+      "sha256": "e7e05b79705f0cc705c23ffe9240b2af2dc2be25f255ad3675c103a1d14378ea"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/controls.tsx",
@@ -23899,6 +23899,10 @@
     {
       "path": "frontend/src/lib/feedbackStorage.ts",
       "sha256": "c9451abb660e977c92a451c65b5984345c49674790013808f0943b4af1b09e86"
+    },
+    {
+      "path": "frontend/src/lib/flowSteps.ts",
+      "sha256": "f9a6715a370a5dbe24ab3b94390701e0af72be831148bfd8e3c519763f49bb8f"
     },
     {
       "path": "frontend/src/lib/fonts.ts",

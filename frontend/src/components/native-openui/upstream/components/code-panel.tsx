@@ -2,6 +2,7 @@
 
 import { Check, Code2, Copy, Download } from "lucide-react";
 import { codeFile } from "@/lib/codeFile";
+import { flowSteps } from "@/lib/flowSteps";
 import React, { useEffect, useState, type CSSProperties } from "react";
 import type { HighlightedToken } from "@/lib/codeHighlight";
 import { isPresentationLanguage } from "@/lib/publicAnswerText";
@@ -50,6 +51,21 @@ export function CodePanel({ code, language }: { code: string; language?: string 
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
+  const steps = key === "flow" ? flowSteps(code) : [];
+  if (steps.length > 1) return (
+    <figure className="xv-flow" aria-label="Flow">
+      <ol>
+        {steps.map((step, i) => <li key={i}>
+          <span className="xv-flow-number" aria-hidden="true">{i + 1}</span>
+          <div dir="auto">
+            <p>{step.parts.map((part, j) => <span key={j}>{j ? <i aria-label="then">→</i> : null}<strong>{part}</strong></span>)}</p>
+            {step.detail ? <small>{step.detail}</small> : null}
+          </div>
+        </li>)}
+      </ol>
+      <button type="button" onClick={copy} aria-label="Copy flow">{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? "Copied" : "Copy"}</button>
+    </figure>
+  );
   return (
     <div className="iui-codeblock">
       <div className="iui-codeblock-head">
