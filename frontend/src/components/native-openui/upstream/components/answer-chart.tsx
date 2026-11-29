@@ -1,7 +1,7 @@
 "use client";
 
 import type { ChartPoint, ChartType } from "@/lib/answerBlocks";
-import React from "react";
+import React, { useState } from "react";
 
 const colours = ["#5b8def", "#5fb38a", "#d19a62", "#a493d6", "#62aab0", "#c98ba6", "#bfa65c", "#8a93a6"];
 
@@ -12,21 +12,33 @@ export function AnswerChart({ type, title, points }: { type: ChartType; title: s
   const x = (i: number) => (points.length > 1 ? (i / (points.length - 1)) * 580 : 290) + 10;
   const y = (amount: number) => 170 - (amount / largest) * 150;
   let turned = 0;
+  // The point under the pointer, or the one chosen by a click, tap or key press.
+  const [chosen, setChosen] = useState<number>();
+  const [pointed, setPointed] = useState<number>();
+  const on = pointed ?? chosen;
+  const choose = (i: number) => ({
+    onClick: () => setChosen(current => (current === i ? undefined : i)),
+    onPointerEnter: () => setPointed(i),
+    onPointerLeave: () => setPointed(undefined),
+  });
   return (
-    <div className="xv-chart" data-type={type}>
+    <div className="xv-chart" data-type={type} data-picked={on === undefined ? undefined : true}>
       {title ? <strong dir="auto">{title}</strong> : null}
       {type === "line" ? (
         <svg viewBox="0 0 600 190" role="img" aria-label={title || "Line chart"} preserveAspectRatio="none">
           {[20, 70, 120, 170].map(at => <line key={at} x1="0" x2="600" y1={at} y2={at} className="xv-grid" />)}
           <polygon points={`${x(0)},170 ${points.map((point, i) => `${x(i)},${y(point.amount)}`).join(" ")} ${x(points.length - 1)},170`} className="xv-area" />
           <polyline points={points.map((point, i) => `${x(i)},${y(point.amount)}`).join(" ")} className="xv-line" />
-          {points.map((point, i) => <circle key={i} cx={x(i)} cy={y(point.amount)} r="4" className="xv-dot"><title>{point.label + ": " + point.value}</title></circle>)}
+          {points.map((point, i) => <g key={i} {...choose(i)}>
+            <rect x={x(i) - 290 / points.length} y="0" width={580 / points.length} height="190" className="xv-hit" />
+            <circle cx={x(i)} cy={y(point.amount)} r="4" className="xv-dot" data-on={on === i ? true : undefined}><title>{point.label + ": " + point.value}</title></circle>
+          </g>)}
         </svg>
       ) : type === "donut" ? (
         <svg viewBox="0 0 42 42" role="img" aria-label={title || "Share chart"} className="xv-donut">
           {points.map((point, i) => {
             const share = (point.amount / total) * 100;
-            const part = <circle key={i} cx="21" cy="21" r="15.915" fill="none" strokeWidth="6" stroke={colours[i % colours.length]}
+            const part = <circle key={i} {...choose(i)} data-on={on === i ? true : undefined} cx="21" cy="21" r="15.915" fill="none" strokeWidth="6" stroke={colours[i % colours.length]}
               strokeDasharray={`${share} ${100 - share}`} strokeDashoffset={25 - turned}><title>{point.label + ": " + point.value}</title></circle>;
             turned += share;
             return part;
@@ -35,11 +47,16 @@ export function AnswerChart({ type, title, points }: { type: ChartType; title: s
       ) : null}
       <ul data-legend={type}>
         {points.map((point, i) => <li key={i} dir="auto">
-          {type === "donut" ? <i style={{ background: colours[i % colours.length] }} aria-hidden="true" /> : null}
-          {type === "bar" ? <span className="xv-column" aria-hidden="true"><span style={{ height: Math.max(2, (point.amount / largest) * 100).toFixed(1) + "%" }} /></span> : null}
-          <span>{point.label}</span><b>{point.value}</b>
+          <button type="button" aria-pressed={chosen === i} {...choose(i)} onFocus={() => setPointed(i)} onBlur={() => setPointed(undefined)}>
+            {type === "donut" ? <i style={{ background: colours[i % colours.length] }} aria-hidden="true" /> : null}
+            {type === "bar" ? <span className="xv-column" aria-hidden="true"><span data-on={on === i ? true : undefined} style={{ height: Math.max(2, (point.amount / largest) * 100).toFixed(1) + "%" }} /></span> : null}
+            <span>{point.label}</span><b>{point.value}</b>
+          </button>
         </li>)}
       </ul>
+      <output className="xv-readout" aria-live="polite" dir="auto">
+        {on === undefined ? "" : points[on]!.label + ": " + points[on]!.value + (type === "donut" ? " (" + ((points[on]!.amount / total) * 100).toFixed(1) + "% of the total shown)" : "")}
+      </output>
     </div>
   );
 }

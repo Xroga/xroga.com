@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-clean-20261129",
-    "sha": "d61ea846892466a9d923eb061de1367061d398df",
-    "sourceTimestampUtc": "2026-11-29T17:12:08+05:00",
-    "auditStartedUtc": "2026-11-29T12:48:03.326Z",
+    "sha": "637e4913088f5049b57eec83f0fc22ab96c64c77",
+    "sourceTimestampUtc": "2026-11-29T17:49:11+05:00",
+    "auditStartedUtc": "2026-11-29T12:55:18.906Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -6512,7 +6512,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "8fa4ca5561218ee4e00027e3acc71418ec16ecfa897e3b343ff9f927e7a3f675",
+      "sha256": "874f1764a298781df4ee7fbc5265be1f57fd19539bce963d9c66698a23dd285a",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -8988,7 +8988,7 @@
       "id": "surface:087b17b9e17fc86ddade",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/prompts.ts",
-      "sha256": "958340b61d5c8a8ac58a08a0bb32e1f49e73d540d2629c55cd307487712dd9b7",
+      "sha256": "83b4d6125b5ccf1a31cbe323b7fc1b7b366866498c28b0415ed250a90cd9626b",
       "symbols": [
         "BRIEF_RESEARCH_RESPONSE_RE",
         "BUILDER_SYSTEM",
@@ -90669,11 +90669,13 @@
       "id": "surface:f458a5c3097e1e71e787",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/answer-chart.tsx",
-      "sha256": "575061d3f0ae7b0eb85b92ef2d118f6907760350d8134eed9962b6382bfc0528",
+      "sha256": "a03042a3b369685a678910e85988596597572e137ff241d337f6fd9448d0948c",
       "symbols": [
         "AnswerChart",
+        "choose",
         "colours",
         "largest",
+        "on",
         "part",
         "share",
         "total",
@@ -150264,7 +150266,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:1d5fb6c2ab7b59b74e73",
+      "id": "finding:763aba8bea45cc656302",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 95,
       "kind": "PLACEHOLDER",
