@@ -20,8 +20,22 @@ test('only described, large, public https pictures are taken from a page', () =>
   assert.deepEqual(pagePictures(html, page).map(picture => [picture.url, picture.about]), [
     ['https://support.example.com/img/device-manager.png', 'Device Manager with Network adapters expanded'],
     ['https://cdn.example.com/step2.webp?w=900&v=2', 'Right-click the adapter & choose Update driver'],
-    ['https://support.example.com/img/hero.jpg', 'Fix a network adapter'],
   ]);
+});
+
+test('only the article\'s own pictures are taken, described by their heading when needed', () => {
+  const article = `<html><head><title>Guide</title><meta property="og:image" content="/cover.jpg"></head><body>
+  <header><img src="/top.jpg" alt="A header banner picture"></header>
+  <article><h2>Open Device <b>Manager</b></h2><p>${'Steps. '.repeat(80)}</p><img data-lazy-src="/step1.png" src="data:image/gif;base64,AA" alt="">
+  <a href="/other-story"><img src="/teaser.jpg" alt="Another story you may like"></a>
+  <a href="/big.png"><img src="/zoom.png" alt="Network adapters list opened"></a>
+  <img src="/rel.jpg" class="related-post" alt="Related article picture here"><img src="/icon.png" role="presentation"></article>
+  <aside><img src="/side.jpg" alt="A sidebar story picture"></aside></body></html>`;
+  assert.deepEqual(pagePictures(article, page).map(picture => [new URL(picture.url).pathname, picture.about]), [
+    ['/step1.png', 'Open Device Manager'], ['/zoom.png', 'Network adapters list opened'],
+  ]);
+  assert.deepEqual(pagePictures('<title>Fix a network adapter</title><meta property="og:image" content="/img/hero.jpg">', page).map(picture => picture.about),
+    ['Cover picture: Fix a network adapter']);
 });
 
 test('a failing page is skipped and pictures get stable ids', async () => {
@@ -29,7 +43,7 @@ test('a failing page is skipped and pictures get stable ids', async () => {
     if (url.includes('down')) throw new Error('unavailable');
     return { bytes: Buffer.from(html), contentType: 'text/html; charset=utf-8', finalUrl: url, statusCode: 200 };
   });
-  assert.deepEqual(pictures.map(picture => picture.id), ['pic-1', 'pic-2', 'pic-3']);
+  assert.deepEqual(pictures.map(picture => picture.id), ['pic-1', 'pic-2']);
   assert.match(pictureInstruction(pictures), /pic-1: Device Manager/);
   assert.equal(pictureInstruction([]), '');
 });
