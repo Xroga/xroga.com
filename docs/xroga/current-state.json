@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-rows-20261129",
-    "sha": "b3eafcf9e9a519395a58f5cde38c61b07068482e",
-    "sourceTimestampUtc": "2026-11-29T22:56:26+05:00",
-    "auditStartedUtc": "2026-11-29T18:07:54.781Z",
+    "sha": "81630b95dd288032d4c5d1e002d44799964b87cb",
+    "sourceTimestampUtc": "2026-11-29T23:09:24+05:00",
+    "auditStartedUtc": "2026-11-29T18:17:21.442Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -90671,7 +90671,7 @@
       "id": "surface:b8341a7509d16a1adbb5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "8035f171601b0fe9e3377afa89264040d321ff4f8b65a8479ed7d602ed9eeb1f",
+      "sha256": "f280ce9377e91e0b8ffe11d3e8633700009f07dba46317fcb58d166cc61a72c3",
       "symbols": [
         "AnswerBlockView",
         "Calculator",

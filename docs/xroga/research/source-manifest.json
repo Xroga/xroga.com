@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "b3eafcf9e9a519395a58f5cde38c61b07068482e",
+  "source_sha": "81630b95dd288032d4c5d1e002d44799964b87cb",
   "hash_policy": "Exact preserved attachment bytes; repository text uses Git-canonical LF bytes for portable hashes and byte counts",
   "sources": [
     {
@@ -6416,9 +6416,9 @@
       "source_id": "SRC-3d3190a1571aa705",
       "filename": "current-state.json",
       "path_or_url": "docs/xroga/current-state.json",
-      "sha256": "d74845334f26c910bce1c9845087ae63f30ce7ff9c3f690c580995b826fff90b",
+      "sha256": "888d634752b3f5af0445c552eca76208506aa636cff40913e82b33ef7272830b",
       "byte_size": 6048516,
-      "modified_timestamp": "2026-11-29T18:07:55.105Z",
+      "modified_timestamp": "2026-11-29T18:17:22.139Z",
       "parse_status": "PARSED_JSON",
       "category": "REPOSITORY_DOCUMENT",
       "authority": "ADVISORY",
@@ -23407,9 +23407,9 @@
       "source_id": "SRC-b8341a7509d16a1a",
       "filename": "answer-blocks.tsx",
       "path_or_url": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "8035f171601b0fe9e3377afa89264040d321ff4f8b65a8479ed7d602ed9eeb1f",
-      "byte_size": 9199,
-      "modified_timestamp": "2026-11-29T18:05:17.254Z",
+      "sha256": "f280ce9377e91e0b8ffe11d3e8633700009f07dba46317fcb58d166cc61a72c3",
+      "byte_size": 9477,
+      "modified_timestamp": "2026-11-29T18:13:51.185Z",
       "parse_status": "AST_METADATA",
       "category": "SOURCE_CODE",
       "authority": "CURRENT_CODE",

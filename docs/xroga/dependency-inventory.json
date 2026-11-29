@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "b3eafcf9e9a519395a58f5cde38c61b07068482e",
+  "source_sha": "81630b95dd288032d4c5d1e002d44799964b87cb",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -22567,7 +22567,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "8035f171601b0fe9e3377afa89264040d321ff4f8b65a8479ed7d602ed9eeb1f"
+      "sha256": "f280ce9377e91e0b8ffe11d3e8633700009f07dba46317fcb58d166cc61a72c3"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-chart.tsx",
@@ -30420,7 +30420,7 @@
       "hostname": "maps.google.com",
       "protocol": "https:",
       "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "line": 106,
+      "line": 108,
       "credentialsInUrl": false
     },
     {

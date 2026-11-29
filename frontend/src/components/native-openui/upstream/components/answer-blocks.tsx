@@ -50,9 +50,10 @@ export function AnswerBlockView({ block }: { block: AnswerBlock }) {
       {block.cards.map((card, i) => <section key={i} dir="auto" data-tone={card.tone} className="xv-row">
         {card.picture ? <img className="xv-row-media" src={card.picture} alt={card.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; }} />
           : card.website ? <SourceLogo domain={new URL(card.website).hostname} size={32} className="xv-row-logo" />
-          : <AnswerIcon icon={card.icon} tone={card.tone} size={20} />}
+          // One mark per item: a known brand's own mark beside its name replaces the generic icon.
+          : withBrandMarks(card.title) ? null : <AnswerIcon icon={card.icon} tone={card.tone} size={20} />}
         <div className="xv-row-body">
-          <div className="xv-row-head"><strong className="xv-card-title">{named(card.title)}</strong>{card.tag ? <span className="xv-tag">{card.tag}</span> : null}</div>
+          <div className="xv-row-head"><strong className="xv-card-title">{card.website || card.picture ? card.title : named(card.title)}</strong>{card.tag ? <span className="xv-tag">{card.tag}</span> : null}</div>
           {card.figure ? <span className="xv-card-figure">{card.figure}</span> : null}
           {card.text.map((line, j) => <p key={j}>{line}</p>)}
           {card.points.length ? <ul>{card.points.map((point, j) => <li key={j}>{point}</li>)}</ul> : null}
@@ -103,8 +104,10 @@ function PlacesMap({ items }: { items: PlaceRow[] }) {
   const query = place.address ? place.name + ", " + place.address : place.name;
   return (
     <div className="xv-places-map">
-      <iframe key={query} title={"Map of " + place.name} src={"https://maps.google.com/maps?q=" + encodeURIComponent(query) + "&z=15&output=embed"}
-        loading="lazy" referrerPolicy="no-referrer" allowFullScreen={false} />
+      <div className="xv-map-frame" data-label={"Loading map of " + place.name}>
+        <iframe key={query} title={"Map of " + place.name} src={"https://maps.google.com/maps?q=" + encodeURIComponent(query) + "&z=15&output=embed"}
+          loading="lazy" referrerPolicy="no-referrer" allowFullScreen={false} />
+      </div>
       <ul className="xv-places">
         {items.map((item, i) => <li key={item.name + i} dir="auto" data-chosen={i === chosen ? true : undefined}>
           <button type="button" className="xv-place-pick" aria-pressed={i === chosen} onClick={() => setChosen(i)}>
