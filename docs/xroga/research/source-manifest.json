@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "7597c4bf10bc1192d3e9569f220f8d4d5e52df84",
+  "source_sha": "1a82cca76987c70307aed9bfaeb3c0181b82bf98",
   "hash_policy": "Exact preserved attachment bytes; repository text uses Git-canonical LF bytes for portable hashes and byte counts",
   "sources": [
     {
@@ -6416,9 +6416,9 @@
       "source_id": "SRC-3d3190a1571aa705",
       "filename": "current-state.json",
       "path_or_url": "docs/xroga/current-state.json",
-      "sha256": "dbb5e308659e42d58cb83cc262327b1cc4ca79b37695aee65e2f00e75019ed7d",
-      "byte_size": 6051598,
-      "modified_timestamp": "2026-11-29T20:59:26.461Z",
+      "sha256": "9e2614967765caaed8e8e49ed811d8e5fcecfab2ee27eaa01004f0aef98eba55",
+      "byte_size": 6051599,
+      "modified_timestamp": "2026-11-29T21:23:41.119Z",
       "parse_status": "PARSED_JSON",
       "category": "REPOSITORY_DOCUMENT",
       "authority": "ADVISORY",
@@ -7469,9 +7469,9 @@
       "source_id": "SRC-a67f0b1fa2dd0f11",
       "filename": "nativeOpenUiPrompt.ts",
       "path_or_url": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "8a6f029dce2ec7ca72df75ae03dbaea5e09595a0851187a56b25419f48e34efa",
-      "byte_size": 37926,
-      "modified_timestamp": "2026-11-29T20:07:16.696Z",
+      "sha256": "81a47569ee9d5789989ed5a9430b3a7e3ea285341c6cbb3bb7556794ff39c036",
+      "byte_size": 38065,
+      "modified_timestamp": "2026-11-29T21:05:32.955Z",
       "parse_status": "AST_METADATA",
       "category": "SOURCE_CODE",
       "authority": "CURRENT_CODE",
