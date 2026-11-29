@@ -906,11 +906,11 @@
     },
     {
       "path": "backend/src/ai/parallelApproval.ts",
-      "sourceSha256": "f095255885a8740c93c4117030e99f54467850fe3ae5f8684b3277c32af6c1b0",
+      "sourceSha256": "7426ede6532338a0d1870588335e7048cf4d7ac7eb2c5ae135f9f8e2d1bf225d",
       "callIds": [
-        "e4a9a8b78f7e7f9d8315",
-        "fa1775440dfc8cc815c7",
-        "c9d6856f1d74389902e9"
+        "3241ab0841054f2c1bb5",
+        "c1b537d46d94ce55b9fc",
+        "b23a1d1040fb00d55def"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "The original context comes only from the canonical native permit. Exact user_id predicates scope the executing grant and current run/worker generation. Grant, owner, immutable digest, expiry and effect receipt are rechecked before and after provider waits and immediately after DNS before any public connection.",
@@ -976,6 +976,19 @@
           "c919b1c33f5cd3bf1590"
         ],
         "scope": "Exact private-action database expressions and function remain unchanged. The new public document check adds no direct database expression."
+      },
+      "multiSearchRebinding": {
+        "previousSha256": "f095255885a8740c93c4117030e99f54467850fe3ae5f8684b3277c32af6c1b0",
+        "ownerApproval": "On 2026-11-29, after being told that web-search answers search only once and that searching more when a question needs it had still to be built, the repository owner asked for it to be completed end to end, having earlier written \"i gave you full authority and permissions\". The owner is told the cost (each search reserves and settles 750 micro-USD, at most eight per answer) in the report of this change; they were not asked about that figure beforehand. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The Workspace public search now runs the planner query and up to seven further planner queries side by side. Each passes the same public-query checks and has its own single-use admission, egress decision, budget reservation and settlement; an unreconciled completed charge still stops the answer. Results are merged once per page within the existing private evidence bound and saved once. The approval path is unchanged."
+      },
+      "multiSearchCallRebinding": {
+        "previousCallIds": [
+          "e4a9a8b78f7e7f9d8315",
+          "fa1775440dfc8cc815c7",
+          "c9d6856f1d74389902e9"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
       }
     },
     {
@@ -29618,9 +29631,9 @@
     },
     {
       "path": "backend/src/ai/parallelApproval.ts",
-      "sourceSha256": "f095255885a8740c93c4117030e99f54467850fe3ae5f8684b3277c32af6c1b0",
+      "sourceSha256": "7426ede6532338a0d1870588335e7048cf4d7ac7eb2c5ae135f9f8e2d1bf225d",
       "callIds": [
-        "c4abf84689946c25e169"
+        "d50a862338d3e7a1dc4e"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in executeParallelNativeAction. This specific call uses the built-in Uint8Array.from conversion of already fetched public document bytes for the PDF parser, not the adjacent database, object storage or provider transport.",
@@ -29658,6 +29671,17 @@
           "0e0ffe79748dc7345605"
         ],
         "scope": "Exact private-action database expressions and function remain unchanged. The new public document check adds no direct database expression."
+      },
+      "multiSearchRebinding": {
+        "previousSha256": "f095255885a8740c93c4117030e99f54467850fe3ae5f8684b3277c32af6c1b0",
+        "ownerApproval": "On 2026-11-29, after being told that web-search answers search only once and that searching more when a question needs it had still to be built, the repository owner asked for it to be completed end to end, having earlier written \"i gave you full authority and permissions\". The owner is told the cost (each search reserves and settles 750 micro-USD, at most eight per answer) in the report of this change; they were not asked about that figure beforehand. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The Workspace public search now runs the planner query and up to seven further planner queries side by side. Each passes the same public-query checks and has its own single-use admission, egress decision, budget reservation and settlement; an unreconciled completed charge still stops the answer. Results are merged once per page within the existing private evidence bound and saved once. The approval path is unchanged."
+      },
+      "multiSearchCallRebinding": {
+        "previousCallIds": [
+          "c4abf84689946c25e169"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
       }
     },
     {

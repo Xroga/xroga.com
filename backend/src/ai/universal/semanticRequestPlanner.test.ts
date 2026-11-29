@@ -644,3 +644,16 @@ describe('explicit universal build command', () => {
     );
   });
 });
+
+it('keeps further searches only when they pass the same rules as the first', () => {
+  const input = { message: 'Compare rail and bus fares in Norway.', history: [],
+    projectContext: { repo: 'synthetic-org/internal-project', branch: 'main', projectRoot: '/' }, attachments: [] };
+  const decision = { semanticIntent: 'INVESTIGATE', requiredCapabilities: ['research.public-web'], freshnessRequirement: 'CURRENT_REQUIRED' };
+  const parse = (extra: Record<string, unknown>) => goalContractSchema.parse(normalizePlannerDecisionCandidate({ ...decision, ...extra }, input));
+  const many = Array.from({ length: 12 }, (_, index) => 'Norway fares topic ' + index);
+  assert.deepEqual(parse({ publicWebQuery: 'Norway rail fares', publicWebQueries: ['Norway bus fares', 'Norway rail fares', 'Norway bus fares', 7, '',
+    'x'.repeat(129), 'fares synthetic-org/internal-project'] }).publicWebQueries, ['Norway bus fares']);
+  assert.equal(parse({ publicWebQuery: 'Norway rail fares', publicWebQueries: many }).publicWebQueries?.length, 7);
+  assert.equal(parse({ publicWebQuery: null, publicWebQueries: many }).publicWebQueries, undefined);
+  assert.equal(parse({ publicWebQuery: 'Norway rail fares' }).publicWebQueries, undefined);
+});

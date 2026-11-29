@@ -251,7 +251,7 @@
     },
     {
       "path": "backend/src/ai/black-hole/webIntelligence.ts",
-      "sha256": "0d26410da54803a4bb527d53f934892ee85741a68a31ef5865a7ca660b00bc7b",
+      "sha256": "8359e9906c3328619cf5583cd9574c878f8e23c1ab9fe391e3eae5c5a6907647",
       "beforeCurrentMetadataReconciliation": {
         "path": "backend/src/ai/black-hole/webIntelligence.ts",
         "sha256": "f7ee10618d7993cc8e827b7f77d23eec06e663232d26a44c598a48825fbb6b7d"
@@ -281,6 +281,11 @@
         "baseline": "81327005552435f2f38886320fb4f8d039887241",
         "previousSha256": "d65c2cadfb01a3463fe0b74e5c172c99f726584eebc2ed6992bee959c1611f96",
         "scope": "Select publisher diversity from the same settled and saved public evidence. Exact-source live acceptance pending."
+      },
+      "multiSearchRebinding": {
+        "previousSha256": "0d26410da54803a4bb527d53f934892ee85741a68a31ef5865a7ca660b00bc7b",
+        "ownerApproval": "On 2026-11-29, after being told that web-search answers search only once and that searching more when a question needs it had still to be built, the repository owner asked for it to be completed end to end, having earlier written \"i gave you full authority and permissions\". The owner is told the cost (each search reserves and settles 750 micro-USD, at most eight per answer) in the report of this change; they were not asked about that figure beforehand. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Passes the further queries to the Workspace public search and keeps up to twelve more sources when several searches ran."
       }
     },
     {
@@ -818,7 +823,7 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "7a4a4743f05daaea82a423fd705c880a65103ea9a7b79c93f74b2de2bd64fee4",
+      "sha256": "5a58f61e40bf9964566570eb58c12f16b7e6416f85934b882a0f42fa63b77c16",
       "beforeTxtDownloadRoutingSha256": "450d77c6f89e9334ef2345d316895580732bda5b614ad3d87d42f4d4643f75fa",
       "beforeInlineCalculatorRoutingSha256": "58e3fa0ea9ec46ed2aa0be0c7aa6ca0777c213059c12f3cd6ecf04a6a2ab6e29",
       "beforePlannerCompletionDiagnosticsSha256": "6ca81b0c9234195e6159d1e03735a21ce50d50cf1e8f71b53cb62199bf95cb26",
@@ -879,6 +884,11 @@
         "previousSha256": "29e04ae3072e7070f73ab7dad8d3f79ae0a29493ec92e6df76bbfc27cfa1815e",
         "ownerApproval": "On 2026-11-29, after being told the search service returns no pictures and that pictures and maps need a new source and approval, the repository owner asked in Hindi for pictures taken from searched web pages and maps that match the prompt, to be completed end to end, and wrote \"i gave you full approvals and authority\". Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "The search rule also covers device, app and website fixes where screenshots help and places, products or dishes the person would want to see. The search provider, price and approval path are unchanged."
+      },
+      "multiSearchRebinding": {
+        "previousSha256": "7a4a4743f05daaea82a423fd705c880a65103ea9a7b79c93f74b2de2bd64fee4",
+        "ownerApproval": "On 2026-11-29, after being told that web-search answers search only once and that searching more when a question needs it had still to be built, the repository owner asked for it to be completed end to end, having earlier written \"i gave you full authority and permissions\". The owner is told the cost (each search reserves and settles 750 micro-USD, at most eight per answer) in the report of this change; they were not asked about that figure beforehand. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Asks the planner for further queries only when one search cannot cover the question, and replaces the example list in the search rule with a general principle."
       }
     },
     {
@@ -1333,7 +1343,12 @@
       {
         "path": "backend/src/ai/black-hole/webIntelligence.ts",
         "previousSha256": "b3dc5f4a46dc5c86bcd6964dd0740c103b9a322ad161bd67b5188f340da899e7",
-        "currentSha256": "0d26410da54803a4bb527d53f934892ee85741a68a31ef5865a7ca660b00bc7b"
+        "currentSha256": "8359e9906c3328619cf5583cd9574c878f8e23c1ab9fe391e3eae5c5a6907647",
+        "multiSearchRebinding": {
+          "previousSha256": "0d26410da54803a4bb527d53f934892ee85741a68a31ef5865a7ca660b00bc7b",
+          "ownerApproval": "On 2026-11-29, after being told that web-search answers search only once and that searching more when a question needs it had still to be built, the repository owner asked for it to be completed end to end, having earlier written \"i gave you full authority and permissions\". The owner is told the cost (each search reserves and settles 750 micro-USD, at most eight per answer) in the report of this change; they were not asked about that figure beforehand. Recorded by the assistant that made the change; no separate human code review is claimed.",
+          "finding": "Passes the further queries to the Workspace public search and keeps up to twelve more sources when several searches ran."
+        }
       },
       {
         "path": "backend/src/services/integrations/businessAction.ts",

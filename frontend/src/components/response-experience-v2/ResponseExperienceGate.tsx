@@ -24,7 +24,8 @@ export function ResponseExperienceGate({ message, streaming, children }: { messa
   const authorizedUserId = useContext(PresentationAccessContext);
   const profileId = useAppStore(s => s.profile?.id);
   const enabled = Boolean(authorizedUserId && authorizedUserId === profileId);
-  const result = useMemo(() => enabled ? adaptResponseV2(message, streaming) : null, [enabled, message, streaming]);
+  // An answer still being written keeps the same view as the finished one, so nothing changes shape when it ends.
+  const result = useMemo(() => enabled && !streaming ? adaptResponseV2(message) : null, [enabled, message, streaming]);
   if (!result?.supported || !result.document.nodes.length) return <>{children}</>;
   return <PresentationBoundary key={message.id} fallback={children}><InteractionScopeV2.Provider value={JSON.stringify([authorizedUserId, message.id])}><Suspense fallback={children}><Canvas document={result.document} /></Suspense></InteractionScopeV2.Provider></PresentationBoundary>;
 }

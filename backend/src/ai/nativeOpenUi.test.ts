@@ -260,7 +260,8 @@ test('format guidance puts the requested artifact first and keeps extra analysis
 });
 
 test('written answers are sized to the question, and answers that build a visual keep their proven instructions', () => {
-  for (const prompt of [nativeOpenUiPlainPrompt, workspaceNativeOpenUiPrompt([], false), workspaceNativeOpenUiPrompt(['prose', 'table', 'steps'], false)]) {
+  for (const prompt of [nativeOpenUiPlainPrompt, workspaceNativeOpenUiPrompt([], false), workspaceNativeOpenUiPrompt(['prose', 'table', 'steps'], false),
+    workspaceNativeOpenUiPrompt(['prose', 'chart', 'metrics', 'cards'], false)]) {
     assert.match(prompt, /Match the size of the answer to the question/);
     assert.match(prompt, /never cut something that was asked for/);
     assert.match(prompt, /Do not use long dashes/);
@@ -269,7 +270,7 @@ test('written answers are sized to the question, and answers that build a visual
     assert.match(prompt, /never tell them to save, paste or convert it themselves/);
     assert.doesNotMatch(prompt, /numbered headings with short paragraphs/);
   }
-  for (const kind of ['calculator', 'chart', 'graph', 'metrics', 'cards', 'tabs']) {
+  for (const kind of ['calculator', 'graph', 'tabs']) {
     const prompt = workspaceNativeOpenUiPrompt(['prose', kind], false);
     assert.match(prompt, /numbered headings with short paragraphs/, kind);
     assert.doesNotMatch(prompt, /Match the size of the answer to the question/, kind);
@@ -1737,4 +1738,12 @@ test('native sharing round trips only a bounded presentation and explicit safe c
   assert.equal(buildNativeOpenUiShare('Answer', program), undefined);
   assert.equal(buildNativeOpenUiShare('Answer', program, [{ title: 'Unsafe', url: 'javascript:alert(1)' }]), undefined);
   assert.equal(buildNativeOpenUiShare('Answer', 'root = Col([Button("Run", @ToAssistant("send"))])'), undefined);
+});
+
+test('a requested chart written as a block in the answer is kept and counts as the chart', () => {
+  const prompt = 'Show my spending as a chart: rent 60000, food 30000, transport 12000.';
+  const written = 'Rent is the largest cost.\n\n```chart\nbar | Monthly spending\nRent: 60000\nFood: 30000\nTransport: 12000\n```';
+  const answer = completeNativeWorkspaceAnswer(written, 'stop', new Set(), prompt, undefined, requiredNativeFormats(prompt));
+  assert.match(answer.response, /```chart\nbar \| Monthly spending/);
+  assert.equal(answer.completion.status, 'complete');
 });

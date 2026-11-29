@@ -13,6 +13,8 @@ import {getSecret} from '../config/envSecrets.js';
  */
 export const DEEPSEEK_SEARCH_URL = 'https://api.deepseek.com/v1/tools/search';
 export const DEEPSEEK_SEARCH_MICRO_USD = 750;
+/** Lookups one question may add to its first search. They run side by side; each is admitted and charged on its own. */
+export const EXTRA_PUBLIC_SEARCHES = 7;
 /** DeepSeek accepts 1-128 characters for `query` and `ori_question`. */
 export const DEEPSEEK_QUERY_MAX = 128;
 export const DEEPSEEK_SEARCH_RESULTS = 25;

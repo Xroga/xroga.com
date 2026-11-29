@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "eaa2afc8dd7ce48a86d01ff88596d19ea5a3ae2276303dae17610d57acb1f03e",
+  "reviewRegistrySha256": "c4918b86aa6f6f4875c4f9f69cacf1dc00a85337d8ed6eaa94f8653a3fc5fa8d",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -3896,19 +3896,19 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "e4a9a8b78f7e7f9d8315"
+        "id": "3241ab0841054f2c1bb5"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "fa1775440dfc8cc815c7"
+        "id": "c1b537d46d94ce55b9fc"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "c9d6856f1d74389902e9"
+        "id": "b23a1d1040fb00d55def"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "c4abf84689946c25e169"
+        "id": "d50a862338d3e7a1dc4e"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -7824,19 +7824,19 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "e4a9a8b78f7e7f9d8315"
+        "id": "3241ab0841054f2c1bb5"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "fa1775440dfc8cc815c7"
+        "id": "c1b537d46d94ce55b9fc"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "c9d6856f1d74389902e9"
+        "id": "b23a1d1040fb00d55def"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "c4abf84689946c25e169"
+        "id": "d50a862338d3e7a1dc4e"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -11298,15 +11298,15 @@
       }
     },
     {
-      "id": "e4a9a8b78f7e7f9d8315",
+      "id": "3241ab0841054f2c1bb5",
       "path": "backend/src/ai/parallelApproval.ts",
-      "line": 156,
+      "line": 186,
       "enclosing": "executeParallelNativeAction",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getTenantSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "f095255885a8740c93c4117030e99f54467850fe3ae5f8684b3277c32af6c1b0",
+      "sourceSha256": "7426ede6532338a0d1870588335e7048cf4d7ac7eb2c5ae135f9f8e2d1bf225d",
       "semanticReview": {
         "authority": "The original context comes only from the canonical native permit. Exact user_id predicates scope the executing grant and current run/worker generation. Grant, owner, immutable digest, expiry and effect receipt are rechecked before and after provider waits and immediately after DNS before any public connection.",
         "reason": "Actual canonical confirmation/vault positive and negative synthetic protocol tests pass. This factory and its two scoped reads do not certify new Phase2 or whole-source live database acceptance. No new user-context issuer or accounting ledger is introduced.",
@@ -11323,15 +11323,15 @@
       }
     },
     {
-      "id": "fa1775440dfc8cc815c7",
+      "id": "c1b537d46d94ce55b9fc",
       "path": "backend/src/ai/parallelApproval.ts",
-      "line": 156,
+      "line": 186,
       "enclosing": "executeParallelNativeAction",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "business_action_confirmations",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "f095255885a8740c93c4117030e99f54467850fe3ae5f8684b3277c32af6c1b0",
+      "sourceSha256": "7426ede6532338a0d1870588335e7048cf4d7ac7eb2c5ae135f9f8e2d1bf225d",
       "semanticReview": {
         "authority": "The original context comes only from the canonical native permit. Exact user_id predicates scope the executing grant and current run/worker generation. Grant, owner, immutable digest, expiry and effect receipt are rechecked before and after provider waits and immediately after DNS before any public connection.",
         "reason": "Actual canonical confirmation/vault positive and negative synthetic protocol tests pass. This factory and its two scoped reads do not certify new Phase2 or whole-source live database acceptance. No new user-context issuer or accounting ledger is introduced.",
@@ -11348,15 +11348,15 @@
       }
     },
     {
-      "id": "c9d6856f1d74389902e9",
+      "id": "b23a1d1040fb00d55def",
       "path": "backend/src/ai/parallelApproval.ts",
-      "line": 159,
+      "line": 189,
       "enclosing": "executeParallelNativeAction",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "swarm_runs",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "f095255885a8740c93c4117030e99f54467850fe3ae5f8684b3277c32af6c1b0",
+      "sourceSha256": "7426ede6532338a0d1870588335e7048cf4d7ac7eb2c5ae135f9f8e2d1bf225d",
       "semanticReview": {
         "authority": "The original context comes only from the canonical native permit. Exact user_id predicates scope the executing grant and current run/worker generation. Grant, owner, immutable digest, expiry and effect receipt are rechecked before and after provider waits and immediately after DNS before any public connection.",
         "reason": "Actual canonical confirmation/vault positive and negative synthetic protocol tests pass. This factory and its two scoped reads do not certify new Phase2 or whole-source live database acceptance. No new user-context issuer or accounting ledger is introduced.",
@@ -11373,15 +11373,15 @@
       }
     },
     {
-      "id": "c4abf84689946c25e169",
+      "id": "d50a862338d3e7a1dc4e",
       "path": "backend/src/ai/parallelApproval.ts",
-      "line": 183,
+      "line": 213,
       "enclosing": "executeParallelNativeAction",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "f095255885a8740c93c4117030e99f54467850fe3ae5f8684b3277c32af6c1b0",
+      "sourceSha256": "7426ede6532338a0d1870588335e7048cf4d7ac7eb2c5ae135f9f8e2d1bf225d",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in executeParallelNativeAction. This specific call uses the built-in Uint8Array.from conversion of already fetched public document bytes for the PDF parser, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Public egress, document size and parsing limits, resource authority and downstream actions retain their separate security obligations.",

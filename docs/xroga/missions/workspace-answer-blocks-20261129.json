@@ -6,20 +6,28 @@
     "XR-ORIGINAL-F076"
   ],
   "state": "CODE_COMPLETE",
-  "risk": "medium",
+  "risk": "high",
   "scope": "One shared set of drawn answer blocks (figures, bars, cards, timelines, branching flows, pictures and places) for written and visual answers, the model instructions that use them, the browser language and time zone as a bounded hint, and pictures taken from the pages a search returned. Answers use a clean reading face, coloured Lucide icons chosen by meaning, connected flow nodes, roomy tables and shorter writing without repetition. Charts and picture cards are drawn from written figures and offered pictures. No topic, keyword or number pattern forces a layout; answers adapt to the reader. Answers read as one calm page without summary boxes or divider lines, with compact tables, cards and small icons. Sent messages can be edited and sent again.",
   "changedFiles": [
     "backend/src/ai/answerCoverage.test.ts",
     "backend/src/ai/answerCoverage.ts",
     "backend/src/ai/answerPictures.test.ts",
     "backend/src/ai/answerPictures.ts",
+    "backend/src/ai/black-hole/webIntelligence.ts",
+    "backend/src/ai/nativeOpenUi.test.ts",
     "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/nativeOpenUiWorkspace.ts",
+    "backend/src/ai/parallelApproval.ts",
+    "backend/src/ai/parallelSearchMerge.test.ts",
     "backend/src/ai/pipeline.ts",
     "backend/src/ai/presentationRelevance.test.ts",
     "backend/src/ai/prompts.ts",
     "backend/src/ai/readerContext.test.ts",
     "backend/src/ai/readerContext.ts",
     "backend/src/ai/researchAnswer.ts",
+    "backend/src/ai/researchSearchProvider.ts",
+    "backend/src/ai/universal/goalContract.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.test.ts",
     "backend/src/ai/universal/semanticRequestPlanner.ts",
     "backend/src/routes/phase1.ts",
     "backend/src/routes/phase1ChatProgress.ts",
@@ -52,6 +60,7 @@
     "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
     "frontend/src/components/native-openui/upstream/components/markdown.tsx",
     "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx",
+    "frontend/src/components/response-experience-v2/ResponseExperienceGate.tsx",
     "frontend/src/components/terminal/SharedAnswerDownloads.tsx",
     "frontend/src/components/terminal/SwarmMessageLog.tsx",
     "frontend/src/components/terminal/WorkspacePeopleControls.tsx",
@@ -109,15 +118,15 @@
     },
     "egress": {
       "changed": true,
-      "description": "The server reads up to eight search result pages through the credential-free public fetcher. The reader's browser loads chosen pictures from their own sites without a referrer, which shows those sites the reader's network address. Place map links open Google Maps only when pressed. The language tag and time zone go to the existing model provider. The browser loads only picture addresses the server listed outside the answer text."
+      "description": "The server reads up to eight search result pages through the credential-free public fetcher. The reader's browser loads chosen pictures from their own sites without a referrer, which shows those sites the reader's network address. Place map links open Google Maps only when pressed. The language tag and time zone go to the existing model provider. The browser loads only picture addresses the server listed outside the answer text. A Workspace search may now send up to seven further planner queries to the same search provider, each under the same public-query checks and its own persisted egress decision."
     },
     "cost": {
       "changed": true,
-      "description": "Search may be chosen for more requests (device fixes, places, products), at the existing price per search, and picture lists add instruction text under the same reservation and settlement."
+      "description": "Search may be chosen for more requests (device fixes, places, products), at the existing price per search, and picture lists add instruction text under the same reservation and settlement. Each further search reserves and settles 750 micro-USD of the same user budget; at most eight searches per answer."
     },
     "billing": {
-      "changed": false,
-      "description": "No billing changes."
+      "changed": true,
+      "description": "Each further search is a separate canonical reservation and settlement."
     }
   },
   "tests": [
@@ -158,7 +167,8 @@
     "Model use of the new blocks and pictures is not verified on the live site.",
     "Pictures are chosen from their page descriptions, not looked at; Xroga does not draw its own markings on them.",
     "Places have map links, not embedded maps.",
-    "Pictures are not shown on shared pages or on another device, where the offered list is absent."
+    "Pictures are not shown on shared pages or on another device, where the offered list is absent.",
+    "Multiple searches are tested for merging and query rules; the live parallel dispatch is checked only after release."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [
