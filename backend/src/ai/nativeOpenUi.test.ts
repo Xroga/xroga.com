@@ -1747,3 +1747,19 @@ test('a requested chart written as a block in the answer is kept and counts as t
   assert.match(answer.response, /```chart\nbar \| Monthly spending/);
   assert.equal(answer.completion.status, 'complete');
 });
+
+test('a chart built inside the program is drawn as a chart block under its heading', () => {
+  const prose = '**You spend Rs 90,000.**\n\n## Your spending at a glance\n\nThe chart splits the total.\n\n## What to cut\n\nFood first.';
+  const program = 'root = Col([Markdown(_xroga_answer), Section("Your spending at a glance", [chart])])\nrows = [{"Item": "Rent", "Rs": 60000}, {"Item": "Food", "Rs": 30000}]\nchart = Chart("donut", rows, "Item", ["Rs"], "fancy")';
+  const answer = completeNativeWorkspaceAnswer(prose + NATIVE_UI_MARKER + program, 'stop');
+  assert.match(answer.response, /The chart splits the total\.\n\n```chart\ndonut \| Your spending at a glance\nRent: 60000\nFood: 30000\n```\n\n## What to cut/);
+  const drawn = '## A\n\n```chart\nbar | Own\nX: 1\nY: 2\n```';
+  assert.equal(completeNativeWorkspaceAnswer(drawn + NATIVE_UI_MARKER + program, 'stop').response.match(/```chart/g)?.length, 1);
+});
+
+test('a requested chart of the person\'s own figures is drawn when the model only described it', () => {
+  const prompt = 'my monthly spending: rent 60000, food 30000, transport 12000, other 8000. show it as a chart, give a short summary';
+  const prose = '**You spend Rs 110,000.**\n\n## {chart-pie} At a glance\n\nThe chart splits the total.\n\n## What to cut\n\nFood first.';
+  const answer = completeNativeWorkspaceAnswer(prose, 'stop', new Set(), prompt, undefined, requiredNativeFormats(prompt));
+  assert.match(answer.response, /The chart splits the total\.\n\n```chart\nbar \| Your figures\nRent: 60000\nFood: 30000\nTransport: 12000\nOther: 8000\n```\n\n## What to cut/);
+});

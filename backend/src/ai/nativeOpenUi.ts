@@ -146,6 +146,81 @@ function scanNativeOpenUiAnswer(raw: string, streaming: boolean, allowJsonEnvelo
   return envelope(prose.join('\n'), fencedProgram ?? '');
 }
 
+/** A chart drawn inside a generated program, as the chart block the written answer draws itself. */
+function programChartBlocks(program: string): { section?: string; block: string }[] {
+  if (!program || program.length > MAX_PROGRAM_CHARS) return [];
+  let root: unknown;
+  try { root = parseProgram.parse(program).root; } catch { return []; }
+  const found: { section?: string; block: string }[] = [];
+  const visit = (value: unknown, section: string | undefined, depth: number): void => {
+    if (!value || typeof value !== 'object' || depth > 40 || found.length >= 4) return;
+    if (Array.isArray(value)) { for (const item of value) visit(item, section, depth + 1); return; }
+    const element = value as { type?: string; typeName?: string; props?: Record<string, unknown> };
+    if (element.type === 'element' && element.typeName === 'Chart' && element.props) {
+      const { type, data, x, series, presentation } = element.props as { type?: unknown; data?: unknown; x?: unknown; series?: unknown; presentation?: { title?: unknown } };
+      const kind = type === 'bar' ? 'bar' : type === 'line' || type === 'area' ? 'line' : type === 'pie' || type === 'donut' ? 'donut' : undefined;
+      if (kind && Array.isArray(data) && data.length >= 2) {
+        const rows = data.filter((row): row is Record<string, unknown> => !!row && typeof row === 'object').slice(0, 30);
+        const label = typeof x === 'string' ? x : Object.keys(rows[0] ?? {}).find(key => typeof rows[0]![key] === 'string');
+        const value = Array.isArray(series) && typeof series[0] === 'string' ? series[0]
+          : Object.keys(rows[0] ?? {}).find(key => key !== label && typeof rows[0]![key] === 'number');
+        const points = label && value ? rows.flatMap(row => typeof row[value] === 'number' && Number.isFinite(row[value]) && (typeof row[label] === 'string' || typeof row[label] === 'number')
+          ? [`${String(row[label]).replace(/[:\n|]/g, ' ').trim()}: ${row[value]}`] : []) : [];
+        const title = [presentation?.title, section, value].find((item): item is string => typeof item === 'string' && !!item.trim())!.replace(/[\n|]/g, ' ').trim();
+        if (points.length >= 2) found.push({ section, block: '```chart\n' + `${kind} | ${title}\n` + points.join('\n') + '\n```' });
+      }
+      return;
+    }
+    const title = element.typeName === 'Section' && typeof element.props?.title === 'string' ? element.props.title : section;
+    for (const item of Object.values(element.props ?? {})) visit(item, title, depth + 1);
+  };
+  visit(root, undefined, 0);
+  return found;
+}
+
+/** Inserts a drawn block after the paragraph under the best heading: the section named, else the one whose text mentions a chart, else the first. */
+function insertBlock(prose: string, block: string, section?: string): string {
+  const lines = prose.split('\n');
+  const key = (text: string) => text.replace(/^#{1,6}\s+/, '').replace(/\{[^}]*\}/g, '').replace(/[*_`]/g, '').trim().toLowerCase();
+  const headings = lines.flatMap((line, index) => /^#{1,6}\s/.test(line) ? [index] : []);
+  const paragraph = (at: number) => { let end = at + 1; while (end < lines.length && !/^#{1,6}\s/.test(lines[end]!)) end++; return lines.slice(at + 1, end).join(' '); };
+  let at = section ? headings.find(index => key(lines[index]!) === key(section)) : undefined;
+  at ??= headings.find(index => /\b(?:chart|graph)\b/i.test(paragraph(index))) ?? headings[0];
+  let end: number;
+  if (at === undefined) end = Math.max(0, lines.findIndex(line => !line.trim()));
+  else {
+    end = at + 1;
+    while (end < lines.length && !lines[end]!.trim()) end++;
+    while (end < lines.length && lines[end]!.trim() && !/^#{1,6}\s/.test(lines[end]!)) end++;
+  }
+  if (end <= 0) end = lines.length;
+  lines.splice(end, 0, '', block);
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n');
+}
+
+const drawnChart = /^ {0,3}```(?:chart|bars)[ \t]*$/m;
+
+/** Puts each program chart under its heading in the written answer, so a chart never depends on the program. */
+export function withProgramCharts(prose: string, program: string): string {
+  if (drawnChart.test(prose)) return prose;
+  let text = prose;
+  for (const chart of programChartBlocks(program).reverse()) text = insertBlock(text, chart.block, chart.section);
+  return text;
+}
+
+/** When a person asked for a chart of figures they gave ("rent 60000, food 30000, ..."), and no chart was drawn, draw those figures. */
+export function withSuppliedChart(prose: string, prompt: string): string {
+  if (drawnChart.test(prose) || prompt.length > 4000) return prose;
+  const pairs = [...prompt.matchAll(/(\p{L}[\p{L}\p{M} '&/-]{0,40}?)\s*(?:[:=]|\bis\b|\bof\b)?\s*(?:Rs\.?|PKR|USD|INR|AED|EUR|GBP|[$€£₹])?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?![\d%])/gu)]
+    .map(match => ({ label: match[1]!.trim().replace(/^(?:and|or|plus|with|my|our|the)\s+/i, ''), value: Number((match[2]! + (match[3] ? '.' + match[3] : '')).replace(/,/g, '')) }))
+    .filter(pair => pair.label && Number.isFinite(pair.value));
+  const labels = new Set(pairs.map(pair => pair.label.toLowerCase()));
+  if (pairs.length < 2 || pairs.length > 30 || labels.size !== pairs.length) return prose;
+  const label = (text: string) => text.charAt(0).toUpperCase() + text.slice(1).replace(/[:|\n]/g, ' ');
+  const block = '```chart\nbar | Your figures\n' + pairs.map(pair => `${label(pair.label)}: ${pair.value}`).join('\n') + '\n```';
+  return insertBlock(prose, block);
+}
+
 export type RequiredNativeFormat = 'table' | 'chart' | 'graph' | 'calculator' | 'checklist';
 
 function hasReactiveCalculator(program: string) {
