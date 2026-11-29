@@ -261,7 +261,7 @@ test('format guidance puts the requested artifact first and keeps extra analysis
 
 test('written answers are sized to the question, and answers that build a visual keep their proven instructions', () => {
   for (const prompt of [nativeOpenUiPlainPrompt, workspaceNativeOpenUiPrompt([], false), workspaceNativeOpenUiPrompt(['prose', 'table', 'steps'], false),
-    workspaceNativeOpenUiPrompt(['prose', 'chart', 'metrics', 'cards'], false)]) {
+    workspaceNativeOpenUiPrompt(['prose', 'chart', 'metrics', 'cards'], false), workspaceNativeOpenUiPrompt(['prose', 'calculator'], false)]) {
     assert.match(prompt, /Match the size of the answer to the question/);
     assert.match(prompt, /never cut something that was asked for/);
     assert.match(prompt, /Do not use long dashes/);
@@ -270,7 +270,7 @@ test('written answers are sized to the question, and answers that build a visual
     assert.match(prompt, /never tell them to save, paste or convert it themselves/);
     assert.doesNotMatch(prompt, /numbered headings with short paragraphs/);
   }
-  for (const kind of ['calculator', 'graph', 'tabs']) {
+  for (const kind of ['graph', 'tabs']) {
     const prompt = workspaceNativeOpenUiPrompt(['prose', kind], false);
     assert.match(prompt, /numbered headings with short paragraphs/, kind);
     assert.doesNotMatch(prompt, /Match the size of the answer to the question/, kind);
@@ -1770,4 +1770,23 @@ test('a chart drawn in the text is not drawn again by the program', () => {
   const answer = completeNativeWorkspaceAnswer(prose + NATIVE_UI_MARKER + program, 'stop');
   assert.match(answer.response, /```chart\ndonut \| Spending/);
   assert.doesNotMatch(answer.responseSource?.text ?? '', /Chart\("donut"/);
+});
+
+test('a calculator written as a block in the answer counts as the requested calculator', () => {
+  const prompt = 'make a loan calculator: 2,000,000 rupees, 18% yearly interest, 5 years. I want to change the numbers myself';
+  const written = 'You pay about **Rs 50,788** a month.\n\n```calculator\namount | Loan amount | 2000000 | Rs\nrate | Yearly interest | 18 | %\nyears | Years | 5\n= monthly | Monthly payment | amount * (rate/1200) / (1 - (1 + rate/1200) ^ (-years*12)) | Rs\n```\n\nChange any figure to see the new payment.';
+  const answer = completeNativeWorkspaceAnswer(written, 'stop', new Set(), prompt, undefined, requiredNativeFormats(prompt));
+  assert.equal(answer.completion.status, 'complete');
+  assert.match(answer.response, /```calculator\namount \| Loan amount/);
+  assert.match(answer.response, /Change any figure/);
+});
+
+test('an email written as plain text is put in a writing card, and other answers are left alone', () => {
+  const prompt = 'write an email to my manager asking for 2 days leave next week for a family wedding';
+  const written = 'Subject: Leave request\nDear [Manager],\n\nI would like two days of leave.\n\nBest regards,\n[Your name]\n\nSend it a week ahead.';
+  const answer = completeNativeWorkspaceAnswer(written, 'stop', new Set(), prompt);
+  assert.equal(answer.response, '```text\nSubject: Leave request\nDear [Manager],\n\nI would like two days of leave.\n\nBest regards,\n[Your name]\n```\n\nSend it a week ahead.');
+  assert.equal(completeNativeWorkspaceAnswer(written, 'stop', new Set(), 'what is an email?').response, written);
+  const fenced = '```text\nHi Sam,\nThanks.\n```';
+  assert.equal(completeNativeWorkspaceAnswer(fenced, 'stop', new Set(), prompt).response, fenced);
 });

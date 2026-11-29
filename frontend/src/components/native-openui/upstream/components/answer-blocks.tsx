@@ -1,12 +1,12 @@
 "use client";
 
-import type { AnswerBlock } from "@/lib/answerBlocks";
+import { calculatorValues, type AnswerBlock, type CalculatorInput, type CalculatorResult } from "@/lib/answerBlocks";
 import type { FlowBox, FlowStep } from "@/lib/flowSteps";
 import { withBrandMarks } from "@/lib/brandMarks";
 import React, { useState } from "react";
 import { AnswerIcon } from "./answer-icon";
 import { AnswerChart } from "./answer-chart";
-import { Globe, MapPin } from "lucide-react";
+import { Globe, MapPin, RotateCcw } from "lucide-react";
 
 const named = (text: string) => withBrandMarks(text) ?? text;
 
@@ -23,6 +23,7 @@ export function AnswerBlockView({ block }: { block: AnswerBlock }) {
     </div>
   );
   if (block.kind === "places") return <PlacesMap items={block.items} />;
+  if (block.kind === "calculator") return <Calculator inputs={block.inputs} results={block.results} />;
   if (block.kind === "chart") return <AnswerChart type={block.type} title={block.title} points={block.points} />;
   if (block.kind === "stats") return (
     <dl className="xv-stats">
@@ -117,6 +118,40 @@ function PlacesMap({ items }: { items: PlaceRow[] }) {
           </span>
         </li>)}
       </ul>
+    </div>
+  );
+}
+
+const prefixUnit = /^(?:rs\.?|pkr|inr|usd|aed|sar|eur|gbp|\$|€|£|₹)$/i;
+function shown(value: number, unit: string) {
+  const text = new Intl.NumberFormat(undefined, { maximumFractionDigits: Math.abs(value) >= 100 ? 0 : 2 }).format(value);
+  if (!unit) return text;
+  return prefixUnit.test(unit) ? unit + " " + text : text + (unit === "%" ? "%" : " " + unit);
+}
+
+/** A working calculator: the reader changes any input and every result updates at once. */
+function Calculator({ inputs, results }: { inputs: CalculatorInput[]; results: CalculatorResult[] }) {
+  const start = () => Object.fromEntries(inputs.map(input => [input.name, String(input.value)]));
+  const [entered, setEntered] = useState<Record<string, string>>(start);
+  const numbers = Object.fromEntries(inputs.map(input => [input.name, Number(entered[input.name])]));
+  const ready = inputs.every(input => entered[input.name]?.trim() !== "" && Number.isFinite(numbers[input.name]));
+  const values = ready ? calculatorValues(inputs, results, numbers) : undefined;
+  return (
+    <div className="xv-calculator">
+      <div className="xv-calc-inputs">
+        {inputs.map(input => <label key={input.name} dir="auto">
+          <span>{input.label}{input.unit ? <small>{input.unit}</small> : null}</span>
+          <input type="number" inputMode="decimal" step="any" value={entered[input.name] ?? ""}
+            onChange={event => setEntered(current => ({ ...current, [input.name]: event.target.value }))} />
+        </label>)}
+      </div>
+      <dl className="xv-calc-results" aria-live="polite">
+        {results.map((result, i) => <div key={result.name} data-main={i === 0 ? true : undefined}>
+          <dt>{result.label}</dt>
+          <dd>{values ? shown(values[result.name]!, result.unit) : "Check the inputs"}</dd>
+        </div>)}
+      </dl>
+      <button type="button" className="xv-calc-reset" onClick={() => setEntered(start())}><RotateCcw size={13} aria-hidden="true" />Reset</button>
     </div>
   );
 }

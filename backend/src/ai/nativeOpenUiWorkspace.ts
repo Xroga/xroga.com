@@ -1,5 +1,5 @@
 import { publicCompletionState } from './completionDiagnostics.js';
-import { NATIVE_UI_FORMAT, PARTIAL_NATIVE_PRESENTATION_NOTE, missingNativeFormats, recoverNativeWorkspaceProgram, recoverNativeMonthlyChart, recoverTruncatedNativeWorkspaceProgram, splitNativeOpenUiAnswer, supplementNativeProse, withProgramCharts, withSuppliedChart, withoutProgramCharts, validateNativeWorkspaceProgram, type NativeUiDiagnostic, type NativeUiValidation, type RequiredNativeFormat } from './nativeOpenUi.js';
+import { NATIVE_UI_FORMAT, PARTIAL_NATIVE_PRESENTATION_NOTE, missingNativeFormats, recoverNativeWorkspaceProgram, recoverNativeMonthlyChart, recoverTruncatedNativeWorkspaceProgram, splitNativeOpenUiAnswer, supplementNativeProse, withProgramCharts, withSuppliedChart, withoutProgramCharts, withRequestedWriting, validateNativeWorkspaceProgram, type NativeUiDiagnostic, type NativeUiValidation, type RequiredNativeFormat } from './nativeOpenUi.js';
 import { nativeAnswerReviewReason, nativeFactualGuidance, nativeTechnicalCorrections, repairNativePlainAnswer, retainReviewedTechnicalProse, suppliedMonthlyComparison } from './nativeOpenUiAccuracy.js';
 import { checklistFromProse, requestsEditableChecklist, suppliedPeriodicSeries } from './nativeOpenUiRecovery.js';
 import { conflictingNativeReadouts, correctExplicitCurrencyReadouts, initialNativeReadouts, nativePrincipalMultipleReview, recoverNativeReadoutProse } from './nativeOpenUiValues.js';
@@ -69,6 +69,9 @@ export function usesNativeWorkspacePresentation(modelId: string, env = process.e
 }
 
 export const UNREADABLE_NATIVE_ANSWER = "Xroga couldn't recover a readable answer. Send your question again to retry.";
+
+/** A calculator block written in the answer itself is a working calculator. */
+const drawsCalculator = (prose: string) => /^ {0,3}```calculator[ \t]*\r?\n[\s\S]*?^ {0,3}= /m.test(prose);
 
 /** A chart or bar block written in the answer itself is the requested chart. */
 const drawsChart = (prose: string) => /^ {0,3}```(?:chart|bars)[ \t]*\r?\n[^`]*\d[^`]*\n {0,3}```/m.test(prose);
@@ -162,11 +165,11 @@ export function completeNativeWorkspaceAnswer(
   const program = deduplicated !== candidate && validateNativeWorkspaceProgram(deduplicated, evidenceIds, prose,
     undefined, { request: prompt }).ok ? deduplicated : candidate;
   const missing = missingNativeFormats(validation?.ok ? program : '', requiredFormats).filter(format =>
-    (format !== 'chart' || !drawsChart(prose))
+    (format !== 'chart' || !drawsChart(prose)) && (format !== 'calculator' || !drawsCalculator(prose))
     && (format !== 'table' || requestsNativeTableControls(prompt ?? '') || !nativeMarkdownTables(prose).length));
   // The model can promise controls even when its program was rejected and
   // the original wording did not match an explicit calculator obligation.
-  const promisesInlineControls = promisesControls(prose);
+  const promisesInlineControls = promisesControls(prose) && !drawsCalculator(prose);
   const calculatorUnavailable = missing.includes('calculator')
     || (validation?.ok === false && promisesInlineControls);
   if (missing.length) diagnose?.({ stage: 'assembly', reason: 'missing_formats', formats: missing });
@@ -186,7 +189,7 @@ export function completeNativeWorkspaceAnswer(
   const recharted = lostChart ? withProgramCharts(prose, generatedProgram) : prose;
   // A chart the person asked for of their own figures, which neither the text nor the program drew.
   const charted = prompt && missing.includes('chart') && recharted === prose ? withSuppliedChart(recharted, prompt) : recharted;
-  const text = charted || (validation?.ok ? supplementNativeProse('', program) : '');
+  const text = (prompt ? withRequestedWriting(charted, prompt) : charted) || (validation?.ok ? supplementNativeProse('', program) : '');
   const hasDataConflict = validation?.ok === false && validation.reason === 'data_review';
   if (!text && !hasDataConflict) {
     diagnose?.({ stage: 'assembly', reason: 'missing_prose', programLength: program.length });

@@ -1,4 +1,5 @@
 import { takeMark, type AnswerMark } from './answerMarks';
+import { compileFormula } from './answerFormula';
 
 /**
  * The shared answer blocks. The model writes plain lines inside a fenced block and the Workspace draws them.
@@ -12,7 +13,10 @@ export interface ChartPoint { label: string; value: string; amount: number }
 export interface TimelineItem extends AnswerMark { when: string; title: string; detail: string }
 export interface PictureItem { url: string; caption: string; page: string; site: string }
 export interface PlaceItem extends AnswerMark { name: string; note: string; map: string; address?: string; website?: string }
+export interface CalculatorInput { name: string; label: string; value: number; unit: string }
+export interface CalculatorResult { name: string; label: string; formula: string; unit: string }
 export type AnswerBlock =
+  | { kind: 'calculator'; inputs: CalculatorInput[]; results: CalculatorResult[] }
   | { kind: 'chart'; type: ChartType; title: string; points: ChartPoint[] }
   | { kind: 'pictures'; items: PictureItem[] }
   | { kind: 'places'; items: PlaceItem[] }
@@ -135,6 +139,43 @@ function places(code: string): PlaceItem[] | undefined {
   return items.length ? items : undefined;
 }
 
+/** "name | Label | starting number | unit" inputs, then "= name | Label | formula | unit" results. Every formula must
+ * evaluate to a finite number with the starting values, or nothing is drawn and the written text stays. */
+export function calculator(code: string): { inputs: CalculatorInput[]; results: CalculatorResult[] } | undefined {
+  const inputs: CalculatorInput[] = [], results: CalculatorResult[] = [];
+  const names = new Set<string>();
+  for (const raw of lines(code)) {
+    const result = raw.startsWith('=');
+    const [name = '', label = '', third = '', unit = ''] = (result ? raw.slice(1) : raw).split('|').map(part => part.trim());
+    const key = name.toLowerCase();
+    if (!/^[a-z_][a-z0-9_]{0,30}$/.test(key) || names.has(key) || !label || label.length > 80 || unit.length > 12) return;
+    names.add(key);
+    if (result) results.push({ name: key, label: plain(label), formula: third, unit });
+    else {
+      const value = Number(third.replace(/,/g, ''));
+      if (!Number.isFinite(value)) return;
+      inputs.push({ name: key, label: plain(label), value, unit });
+    }
+  }
+  if (!inputs.length || !results.length || inputs.length > 12 || results.length > 8) return;
+  return calculatorValues(inputs, results, Object.fromEntries(inputs.map(input => [input.name, input.value]))) ? { inputs, results } : undefined;
+}
+
+/** Every result in order, each able to use the inputs and the results before it. Undefined when any is not a finite number. */
+export function calculatorValues(inputs: readonly CalculatorInput[], results: readonly CalculatorResult[], entered: Record<string, number>): Record<string, number> | undefined {
+  const values: Record<string, number> = {};
+  for (const input of inputs) values[input.name] = entered[input.name] ?? input.value;
+  for (const result of results) {
+    const formula = compileFormula(result.formula);
+    if (!formula) return;
+    let value: number;
+    try { value = formula(values); } catch { return; }
+    if (!Number.isFinite(value)) return;
+    values[result.name] = value;
+  }
+  return values;
+}
+
 /** "line | Title" (or bar, donut), then "Label: value" rows in one unit. */
 function chart(code: string): { type: ChartType; title: string; points: ChartPoint[] } | undefined {
   const [head = '', ...rows] = code.split(/\r?\n/).filter(line => line.trim());
@@ -152,6 +193,7 @@ function chart(code: string): { type: ChartType; title: string; points: ChartPoi
 
 export function answerBlock(language: string | undefined, code: string): AnswerBlock | undefined {
   const kind = language?.toLowerCase();
+  if (kind === 'calculator') { const found = calculator(code); return found && { kind, ...found }; }
   if (kind === 'pictures') { const items = pictures(code); return items && { kind, items }; }
   if (kind === 'places') { const items = places(code); return items && { kind, items }; }
   if (kind === 'chart') { const found = chart(code); return found && { kind, ...found }; }

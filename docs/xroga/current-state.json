@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-rows-20261129",
-    "sha": "71ffd903782da9387014bc87e98e1e44155ef81a",
-    "sourceTimestampUtc": "2026-11-29T21:25:13+05:00",
-    "auditStartedUtc": "2026-11-29T16:43:30.021Z",
+    "sha": "360905df460392a24afe39a1c7814c7ebc074289",
+    "sourceTimestampUtc": "2026-11-29T21:44:40+05:00",
+    "auditStartedUtc": "2026-11-29T17:14:05.780Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -5670,7 +5670,7 @@
       "id": "surface:456e62cb099b42e5c2a2",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUi.ts",
-      "sha256": "0853b07c1e3220c6ddbf2c5077a959f30ec6065be68ab669c68b132e33c3df46",
+      "sha256": "9e4fc4fba5f1be500e4e552069f01f89b2b76722d830e7c846bc82d2170a0509",
       "symbols": [
         "EditorialContext",
         "MAX_EXPANDED_EXPRESSION_DEPTH",
@@ -5692,6 +5692,7 @@
         "append",
         "args",
         "array",
+        "asksForWriting",
         "at",
         "authoredHeadings",
         "authoredInScope",
@@ -5924,6 +5925,7 @@
         "sentences",
         "series",
         "showsProse",
+        "signOff",
         "sourceFor",
         "splitNativeOpenUiAnswer",
         "stage",
@@ -5966,10 +5968,12 @@
         "visit",
         "visited",
         "withProgramCharts",
+        "withRequestedWriting",
         "withSuppliedChart",
         "withoutProgramCharts",
         "workLimit",
         "wrapper",
+        "writingStart",
         "x",
         "xLabel",
         "yLabel"
@@ -6053,7 +6057,7 @@
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "knownRisk": "Production source contains annotated mock/TODO/placeholder/simulation markers; individual findings classified separately.",
       "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
@@ -6534,7 +6538,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "3f025b856097b61e5936287f5e23d57ff9ddf9257322a97ba758b8158806726d",
+      "sha256": "ec0755f442a019dd242afd3244b207c328e7c3dbff4630b0a665e2c525f9db66",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -6925,7 +6929,7 @@
       "id": "surface:93911e9946fd4b21d50d",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiWorkspace.ts",
-      "sha256": "9ad0cf34764982a6722cbf713bd3335501c1a1dcc8372a67155acfab2f0e9b9c",
+      "sha256": "b09e619029e3c93c2342d170fd1133ccc164fc9deedbfc378abebba58c6b9ea3",
       "symbols": [
         "UNREADABLE_NATIVE_ANSWER",
         "authorityIssue",
@@ -6943,6 +6947,7 @@
         "corrections",
         "deduplicated",
         "deliveredProse",
+        "drawsCalculator",
         "drawsChart",
         "editorialFallback",
         "editorialIssue",
@@ -90666,16 +90671,24 @@
       "id": "surface:b8341a7509d16a1adbb5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "fa64be020c87326634508063d27d1ee2c6f24239797e3a16cddc283b9f380d36",
+      "sha256": "a6e977d027df47ba9fc53acaa1aa89446c4cc0392a35067df74a2914e2e51a0d",
       "symbols": [
         "AnswerBlockView",
+        "Calculator",
         "FlowBoxView",
         "FlowRows",
         "PlaceRow",
         "PlacesMap",
         "named",
+        "numbers",
         "place",
-        "query"
+        "prefixUnit",
+        "query",
+        "ready",
+        "shown",
+        "start",
+        "text",
+        "values"
       ],
       "imports": [
         "./answer-chart",
@@ -90689,6 +90702,7 @@
       "runtimeImports": [
         "frontend/src/components/native-openui/upstream/components/answer-chart.tsx",
         "frontend/src/components/native-openui/upstream/components/answer-icon.tsx",
+        "frontend/src/lib/answerBlocks.ts",
         "frontend/src/lib/brandMarks.tsx"
       ],
       "entryPoints": [
@@ -109204,10 +109218,12 @@
       "id": "surface:eadab31203ff63a7425f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "beb9dadcd2c682e26b110d3b7577113cb675312e225cd5e73de0e19d109f2a79",
+      "sha256": "fab64ef419ec2362a963bca336acba21cfca89358c817d54b889c7ab2b436ede",
       "symbols": [
         "AnswerBlock",
         "BarItem",
+        "CalculatorInput",
+        "CalculatorResult",
         "CardItem",
         "ChartPoint",
         "ChartType",
@@ -109223,12 +109239,18 @@
         "bars",
         "blockAmount",
         "bullet",
+        "calculator",
+        "calculatorValues",
         "card",
         "cards",
         "chart",
+        "formula",
         "found",
         "grouped",
+        "input",
+        "inputs",
         "items",
+        "key",
         "kind",
         "labelled",
         "largest",
@@ -109236,6 +109258,7 @@
         "lines",
         "link",
         "match",
+        "names",
         "note",
         "numbers",
         "page",
@@ -109246,19 +109269,25 @@
         "plain",
         "query",
         "raw",
+        "result",
+        "results",
         "scale",
         "secure",
         "stats",
         "timeline",
         "type",
         "url",
+        "value",
+        "values",
         "website",
         "words"
       ],
       "imports": [
+        "./answerFormula",
         "./answerMarks"
       ],
       "runtimeImports": [
+        "frontend/src/lib/answerFormula.ts",
         "frontend/src/lib/answerMarks.ts"
       ],
       "entryPoints": [
@@ -109268,8 +109297,10 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
+        "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:3",
         "frontend/src/components/native-openui/upstream/components/code-panel.tsx:6",
         "frontend/src/lib/answerBlocks.test.ts:3",
+        "frontend/src/lib/answerFormula.test.ts:4",
         "frontend/src/lib/offeredPictures.test.ts:3"
       ],
       "reachable": true,
@@ -109284,6 +109315,7 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "frontend/src/lib/answerBlocks.test.ts",
+        "frontend/src/lib/answerFormula.test.ts",
         "frontend/src/lib/offeredPictures.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -109385,10 +109417,76 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:8bb1b0035d66257fe37d",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/answerFormula.ts",
+      "sha256": "54d84c581e6b44a187ff05f48cae5642c661d64a97b96cdf68e5b3ff4855a22f",
+      "symbols": [
+        "FUNCTIONS",
+        "Node",
+        "Token",
+        "args",
+        "at",
+        "base",
+        "ch",
+        "compileFormula",
+        "exponent",
+        "expression",
+        "fn",
+        "i",
+        "inner",
+        "l",
+        "left",
+        "name",
+        "node",
+        "number",
+        "peek",
+        "power",
+        "primary",
+        "r",
+        "take",
+        "term",
+        "token",
+        "tokenize",
+        "tokens",
+        "unary",
+        "value"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/lib/answerBlocks.ts:2",
+        "frontend/src/lib/answerFormula.test.ts:3"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/answerFormula.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:58cb81cc601f57b527bf",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/answerMarks.ts",
-      "sha256": "1ee2db93ad2378c74d5d558067d037ebbca38480b61f4314efb3d1bcf80babb9",
+      "sha256": "e4822045caf4b1a3b51314afbc803da700f0c453cc8af65fe3cda19507c4c11e",
       "symbols": [
         "ANSWER_TONES",
         "AnswerMark",
@@ -150332,7 +150430,17 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:16148f944388f6b72125",
+      "id": "finding:ed5a357f264812893c71",
+      "sourcePath": "backend/src/ai/nativeOpenUi.ts",
+      "line": 264,
+      "kind": "PLACEHOLDER",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:b5e24e6a79fffd41d081",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 96,
       "kind": "PLACEHOLDER",
@@ -158567,7 +158675,7 @@
     {
       "id": "test-suite:2e491f4d2fcbc11f974c",
       "sourcePath": "backend/src/ai/nativeOpenUi.test.ts",
-      "declaredTests": 100,
+      "declaredTests": 102,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -164147,6 +164255,13 @@
       "id": "test-suite:ca60ee906fdcea5865f8",
       "sourcePath": "frontend/src/lib/answerDownloads.test.ts",
       "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:05f1f0ff2b6c8c1bd3da",
+      "sourcePath": "frontend/src/lib/answerFormula.test.ts",
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },

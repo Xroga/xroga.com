@@ -68,6 +68,8 @@
     "frontend/src/context/TerminalChatContext.tsx",
     "frontend/src/lib/answerBlocks.test.ts",
     "frontend/src/lib/answerBlocks.ts",
+    "frontend/src/lib/answerFormula.test.ts",
+    "frontend/src/lib/answerFormula.ts",
     "frontend/src/lib/answerMarks.test.ts",
     "frontend/src/lib/answerMarks.ts",
     "frontend/src/lib/api.ts",

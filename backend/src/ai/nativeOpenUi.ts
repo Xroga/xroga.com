@@ -247,6 +247,32 @@ export function withoutProgramCharts(program: string): string {
   return out;
 }
 
+const asksForWriting = /\b(?:write|draft|compose|prepare|create|make|give\s+me|reply|respond|rewrite)\b[\s\S]{0,80}?\b(?:e-?mails?|mail|messages?|letters?|replies|reply|posts?|captions?|cover\s+letters?|whatsapp|sms|texts?|notes?|speech|bio|applications?|invitations?|prompts?|announcements?|scripts?)\b|\b(?:e-?mail|message|letter|application)\b[\s\S]{0,40}\blikh/i;
+const writingStart = /^(?:subject\s*:|dear\b|hi\b|hello\b|hey\b|good\s+(?:morning|afternoon|evening)\b|assalam|asalam|salam\b|respected\b|to\s+whom\b|greetings\b)/i;
+const signOff = /^(?:(?:kind|warm|best|warmest)\s+regards|regards|best(?:\s+wishes)?|sincerely|yours(?:\s+(?:sincerely|faithfully|truly))?|thanks|thank\s+you|many\s+thanks|cheers|jazakallah|with\s+gratitude)\b/i;
+
+/** Text the person asked to send or copy, written as plain prose, is put in a writing card so it can be copied whole. */
+export function withRequestedWriting(text: string, prompt: string): string {
+  if (!asksForWriting.test(prompt.slice(0, 2000)) || /^ {0,3}(?:```|~~~)/m.test(text)) return text;
+  const lines = text.split('\n');
+  const start = lines.findIndex(line => writingStart.test(line.trim().replace(/^\*\*|\*\*$/g, '')));
+  if (start < 0) return text;
+  let end = lines.length - 1;
+  const close = lines.findIndex((line, index) => index > start && signOff.test(line.trim().replace(/^\*\*|\*\*$/g, '')));
+  if (close >= 0) {
+    end = close;
+    // The name or placeholder lines under the sign-off belong to the message.
+    while (end + 1 < lines.length && lines[end + 1]!.trim() && !/^#{1,6}\s/.test(lines[end + 1]!)) end++;
+  } else {
+    const heading = lines.findIndex((line, index) => index > start && /^#{1,6}\s/.test(line));
+    if (heading > 0) end = heading - 1;
+  }
+  while (end > start && !lines[end]!.trim()) end--;
+  if (end - start < 1) return text;
+  const body = lines.slice(start, end + 1).join('\n').replace(/\*\*([^*\n]+)\*\*/g, '$1');
+  return [...lines.slice(0, start), '```text', body, '```', ...lines.slice(end + 1)].join('\n').replace(/\n{3,}/g, '\n\n');
+}
+
 export type RequiredNativeFormat = 'table' | 'chart' | 'graph' | 'calculator' | 'checklist';
 
 function hasReactiveCalculator(program: string) {
