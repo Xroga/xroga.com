@@ -1154,9 +1154,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "1695d60364915b892e2d7da09fb75f1973912295e075557cb9ab846384b66288",
+      "sourceSha256": "fc1e3f3a61aa96887c470e42386134bb9ec4733c38374e35370674fe8514a6a2",
       "callIds": [
-        "13f0469bb8ed3c9ce2a4"
+        "7ad1b9e2fe6c817fa873"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -2805,13 +2805,24 @@
           "a5bb58d4dbcb50db8e93"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "writtenPathRebinding": {
+        "previousSha256": "1695d60364915b892e2d7da09fb75f1973912295e075557cb9ab846384b66288",
+        "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Workspace answers (chat, research and attachments) now use one written-answer instruction whose visuals are drawn blocks inside the answer; the separate OpenUI program and its source manifest are no longer requested. Tenant, reservation, settlement, approval and egress handling are unchanged."
+      },
+      "writtenPathCallRebinding": {
+        "previousCallIds": [
+          "13f0469bb8ed3c9ce2a4"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
       }
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "1695d60364915b892e2d7da09fb75f1973912295e075557cb9ab846384b66288",
+      "sourceSha256": "fc1e3f3a61aa96887c470e42386134bb9ec4733c38374e35370674fe8514a6a2",
       "callIds": [
-        "f62c17e814de75c9ef34"
+        "18c8b9537873a9dc7b60"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -4458,6 +4469,17 @@
       "pictureAllowlistCallRebinding": {
         "previousCallIds": [
           "7064529471c355a70725"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "writtenPathRebinding": {
+        "previousSha256": "1695d60364915b892e2d7da09fb75f1973912295e075557cb9ab846384b66288",
+        "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Workspace answers (chat, research and attachments) now use one written-answer instruction whose visuals are drawn blocks inside the answer; the separate OpenUI program and its source manifest are no longer requested. Tenant, reservation, settlement, approval and egress handling are unchanged."
+      },
+      "writtenPathCallRebinding": {
+        "previousCallIds": [
+          "f62c17e814de75c9ef34"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       }

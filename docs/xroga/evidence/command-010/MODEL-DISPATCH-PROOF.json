@@ -9,7 +9,7 @@
     {
       "path": "backend/src/ai/pipeline.ts",
       "historicalSha256": "cd1ad9e6411d48c6b209bbfebf1cc9af56651f96b55132801a7d500b2c1a3477",
-      "currentSha256": "1695d60364915b892e2d7da09fb75f1973912295e075557cb9ab846384b66288",
+      "currentSha256": "fc1e3f3a61aa96887c470e42386134bb9ec4733c38374e35370674fe8514a6a2",
       "genericSdkPreviousCurrentBinding": {
         "reference": "2dc69b2b3df123f30e7e6b493266b10b7e2acad8",
         "sha256": "2d10ab54d808d260e209ad391c4d9ae83f2e9f386acbac6111815152b463e1bc",
@@ -24,8 +24,8 @@
         "944a58bb15dca85b3ddd"
       ],
       "afterIds": [
-        "13f0469bb8ed3c9ce2a4",
-        "f62c17e814de75c9ef34"
+        "7ad1b9e2fe6c817fa873",
+        "18c8b9537873a9dc7b60"
       ],
       "unchangedNearestBlockSha256": [
         "121ecd46287fd271b61cc97e84d2b17dce2570e8b82f7a6bdf77a6e4b7133436",
@@ -4419,6 +4419,18 @@
         "previousAfterIds": [
           "a5bb58d4dbcb50db8e93",
           "7064529471c355a70725"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "writtenPathRebinding": {
+        "previousSha256": "1695d60364915b892e2d7da09fb75f1973912295e075557cb9ab846384b66288",
+        "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Workspace answers (chat, research and attachments) now use one written-answer instruction whose visuals are drawn blocks inside the answer; the separate OpenUI program and its source manifest are no longer requested. Tenant, reservation, settlement, approval and egress handling are unchanged."
+      },
+      "writtenPathCallPositions": {
+        "previousAfterIds": [
+          "13f0469bb8ed3c9ce2a4",
+          "f62c17e814de75c9ef34"
         ],
         "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
       }

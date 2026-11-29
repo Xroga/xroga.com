@@ -381,10 +381,12 @@ test('one exact research approval completes its original rich answer, saves evid
     }else if(mode==='automatic-ranking-expanded-evidence'){
      assert.ok(body.max_tokens>20_480,'Keep the planned output budget for a detailed sourced answer');
      assert.match(JSON.stringify(body.messages),/Independent public report 9/);
-     assert.match(body.messages[0].content,/<<<XROGA_OPENUI_V1>>>/);
+     assert.match(body.messages[0].content,/Draw every visual, control or tool/);
+     assert.doesNotMatch(body.messages[0].content,/<<<XROGA_OPENUI_V1>>>/);
     }else if(mode!=='automatic-parity'){
      assert.equal(body.max_tokens,393_216);
-     assert.match(body.messages[0].content,/<<<XROGA_OPENUI_V1>>>/);
+     assert.match(body.messages[0].content,/Draw every visual, control or tool/);
+     assert.doesNotMatch(body.messages[0].content,/<<<XROGA_OPENUI_V1>>>/);
      assert.doesNotMatch(body.messages[2].content,/one or two short paragraphs/);
     }
    }else{

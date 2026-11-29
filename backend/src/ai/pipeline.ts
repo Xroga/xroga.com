@@ -30,7 +30,7 @@ import { nativeDocumentDelivery, nativeDocumentPrompt, nativeDocumentRequiresAtt
 import { UNREADABLE_NATIVE_ANSWER, completeNativeWorkspaceAnswer, usesNativeWorkspacePresentation } from './nativeOpenUiWorkspace.js';
 import { presentPublicResearchAnswer } from './researchAnswer.js';
 import { explicitlyRequestsWorkspaceWebSearch } from './workspacePublicSearch.js';
-import { nativeOpenUiPlainPrompt, workspaceNativeOpenUiPrompt } from './nativeOpenUiPrompt.js';
+import { nativeOpenUiPlainPrompt, nativeWrittenPrompt } from './nativeOpenUiPrompt.js';
 import { readerInstruction } from './readerContext.js';
 import { collectPictures, pictureInstruction, resolvePictureBlocks } from './answerPictures.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, type PresentationResponseFormat } from './responsePresentation.js';
@@ -1032,7 +1032,7 @@ export async function runChatPipeline(opts: {
     const attachmentPlan = native ? prepareAnswerCoverage(opts.prompt, opts.goalContract?.presentation, opts.goalContract?.answerObligations).plan : [];
     const formats = native ? requiredNativeFormats(opts.prompt) : [];
     const videoInstruction = hasVideoIndex(opts.attachments) ? videoInspectionSkill : '';
-    const system = (native ? attachmentSystem + '\n\n' + workspaceNativeOpenUiPrompt([...attachmentPlan.map(section => section.kind), ...formats], false)
+    const system = (native ? attachmentSystem + '\n\n' + nativeWrittenPrompt(false)
       + downloadInstruction : attachmentSystem) + videoInstruction + readerHint;
 
     let userText = prompt;
@@ -1224,10 +1224,7 @@ export async function runChatPipeline(opts: {
   if (opts.projectEvidence) truthAuthorities.add('repository:read');
   const sources = research?.sources ?? [];
   const evidenceIds = new Set(sources.map((_, index) => 'source-' + (index + 1)));
-  const sourceManifest = sources.length
-    ? '\n\nVerified research references available for Source(id):\n' + JSON.stringify(
-      sources.map((source, index) => ({ id: 'source-' + (index + 1), title: source.title })),
-    ) : '';
+
   const presentation = native ? undefined : answerContract.plan;
   const projection = presentation?.length ? createPresentationProjection(presentation) : undefined;
   const format = presentation?.length ? presentationResponseFormat(presentation) : undefined;
@@ -1239,7 +1236,7 @@ export async function runChatPipeline(opts: {
     && opts.goalContract.confidence >= 0.8 && !opts.goalContract.presentationIssue && answerContract.coverage.complete
     && answerContract.plan.length === 0 && answerContract.requirements.length === 0;
   const instructions = directPublicLookup ? DIRECT_RESEARCH_SYSTEM : native
-    ? plainNative ? nativeOpenUiPlainPrompt : workspaceNativeOpenUiPrompt([...answerContract.plan.map(section => section.kind), ...formats], Boolean(evidenceIds.size)) + sourceManifest
+    ? plainNative ? nativeOpenUiPlainPrompt : nativeWrittenPrompt(Boolean(evidenceIds.size))
     : chatPresentationSystem(opts.prompt) + (presentation?.length ? '\n\n' + presentationRequestInstructions(presentation) : '');
   // Pictures come only from pages this search returned. XROGA_ANSWER_PICTURES=0 switches them off.
   const pictures = native && publicWebRetrieved && !directPublicLookup && !opts.approvedResearch

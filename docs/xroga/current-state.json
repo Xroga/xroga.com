@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-rows-20261129",
-    "sha": "360905df460392a24afe39a1c7814c7ebc074289",
-    "sourceTimestampUtc": "2026-11-29T21:44:40+05:00",
-    "auditStartedUtc": "2026-11-29T17:14:05.780Z",
+    "sha": "83581c25d5ae31efa8348fbcd9d89126b0dad18a",
+    "sourceTimestampUtc": "2026-11-29T22:16:34+05:00",
+    "auditStartedUtc": "2026-11-29T17:51:14.506Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -6538,7 +6538,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "ec0755f442a019dd242afd3244b207c328e7c3dbff4630b0a665e2c525f9db66",
+      "sha256": "bfd29c019735995cd24a39ae7a2946bd51704a9b645c99bf1330ed63c79eef3f",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -6554,6 +6554,7 @@
         "library",
         "nativeOpenUiPlainPrompt",
         "nativeOpenUiPrompt",
+        "nativeWrittenPrompt",
         "numericPrecisionRule",
         "procedureConsistencyRule",
         "readingOrderRule",
@@ -6929,7 +6930,7 @@
       "id": "surface:93911e9946fd4b21d50d",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiWorkspace.ts",
-      "sha256": "b09e619029e3c93c2342d170fd1133ccc164fc9deedbfc378abebba58c6b9ea3",
+      "sha256": "066d4454dbe6222c979a3655d5c5f17d42d5e11da3140b016d035dca3a862bfd",
       "symbols": [
         "UNREADABLE_NATIVE_ANSWER",
         "authorityIssue",
@@ -7975,7 +7976,7 @@
       "id": "surface:90932fa247bf4ae28450",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pipeline.ts",
-      "sha256": "1695d60364915b892e2d7da09fb75f1973912295e075557cb9ab846384b66288",
+      "sha256": "fc1e3f3a61aa96887c470e42386134bb9ec4733c38374e35370674fe8514a6a2",
       "symbols": [
         "ARCHITECT_MS",
         "BUILDER_FALLBACKS",
@@ -8323,7 +8324,6 @@
         "skipConverter",
         "slug",
         "softwareProject",
-        "sourceManifest",
         "sources",
         "staticPre",
         "status",
@@ -43909,8 +43909,8 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
+        "backend/src/ai/pipeline.ts:4039",
         "backend/src/ai/pipeline.ts:4042",
-        "backend/src/ai/pipeline.ts:4045",
         "backend/src/ai/projectMemory.ts:7",
         "backend/src/ai/sessionMemory.ts:7",
         "backend/src/builder/providerTransports.ts:10",
@@ -44183,7 +44183,7 @@
       ],
       "callers": [
         "backend/src/ai/pipeline.ts:138",
-        "backend/src/ai/pipeline.ts:4041",
+        "backend/src/ai/pipeline.ts:4038",
         "backend/src/ai/tenantModelDispatch.ts:6",
         "backend/src/config/supabaseTransport.security.test.ts:6",
         "backend/src/routes/integrations.ts:19",

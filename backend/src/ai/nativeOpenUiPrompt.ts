@@ -129,6 +129,32 @@ function buildNativeOpenUiPrompt(kinds: ReadonlySet<string>, hasSources: boolean
 export const nativeOpenUiPrompt = buildNativeOpenUiPrompt(new Set(), true);
 const withoutSources = buildNativeOpenUiPrompt(new Set(), false);
 
+/**
+ * The one presentation path for Workspace answers: a single written answer whose visuals are drawn blocks inside it
+ * (chart, calculator, flow, cards, stats, bars, timeline, places, pictures, tables, copy-ready text). Nothing is
+ * produced as a separate program, so no visual can be dropped by a program check or shown twice.
+ */
+export function nativeWrittenPrompt(hasSources: boolean): string {
+  return [
+    'Answer the actual request in one readable Markdown answer. Draw every visual, control or tool the answer needs with the code blocks described here, inside the answer, and never write an OpenUI program, a separator line or HTML.',
+    writtenAnswerRule,
+    answerScopeRule,
+    procedureConsistencyRule,
+    sharedDecisionRule,
+    'Use only facts you can support. Qualify uncertain claims and distinguish supplied facts from examples.',
+    readingOrderRule,
+    numericPrecisionRule,
+    dataConsistencyRule,
+    readoutMeaningRule,
+    technicalPrecisionRule,
+    accessibilityRule,
+    comparisonConsistencyRule,
+    'For a checklist the reader will tick off, write a Markdown task list with "- [ ]" items.',
+    hasSources ? 'Cite the supplied evidence by its number in square brackets, such as [1], right after the claim it supports. Never add a number that is not in the evidence list.'
+      : 'Do not claim to fetch evidence or execute tools. Keep calculations consistent with the supplied numbers and units.',
+  ].join(' ');
+}
+
 export function workspaceNativeOpenUiPrompt(kinds: readonly string[], hasSources: boolean): string {
   return kinds.length ? buildNativeOpenUiPrompt(new Set(kinds), hasSources) : hasSources ? nativeOpenUiPrompt : withoutSources;
 }

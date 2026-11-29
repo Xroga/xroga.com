@@ -166,6 +166,7 @@ export function completeNativeWorkspaceAnswer(
     undefined, { request: prompt }).ok ? deduplicated : candidate;
   const missing = missingNativeFormats(validation?.ok ? program : '', requiredFormats).filter(format =>
     (format !== 'chart' || !drawsChart(prose)) && (format !== 'calculator' || !drawsCalculator(prose))
+    && (format !== 'graph' || !/^ {0,3}```flow[ \t]*$/m.test(prose)) && (format !== 'checklist' || !/^ {0,3}[-*][ \t]+\[[ xX]\][ \t]+\S/m.test(prose))
     && (format !== 'table' || requestsNativeTableControls(prompt ?? '') || !nativeMarkdownTables(prose).length));
   // The model can promise controls even when its program was rejected and
   // the original wording did not match an explicit calculator obligation.
