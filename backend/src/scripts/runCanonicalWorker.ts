@@ -6,7 +6,7 @@ import {GoogleDeliveryStore,requireCanonicalDeliveryClaim} from '../workers/goog
 import {googleDispatchConfiguration} from '../workers/googleDispatch.js';
 import {initializeCredentialVaultForServer} from '../services/integrations/credentialVaultStartup.js';
 import {runBuildPipeline} from '../ai/pipeline.js';
-import {withRunAttempt,currentRunWorkerId,appendRunEvent,isRunCancellationRequested,
+import {withRunAttempt,currentRunWorkerId,appendRunEvent,isRunCancellationRequested,getRun,
   failRun,persistTerminalRunAuthority,hasAdmittedRunAttempt,completeRun} from '../ai/runStore.js';
 import {failInFlightRuns} from '../ai/runReconciler.js';
 import {notifyBuildComplete,notifyBuildFailed} from '../services/notificationService.js';
@@ -33,9 +33,12 @@ try{
     if(!claim)return; // Duplicate, cancelled or already-claimed delivery.
     runId=claim.runId;ownerId=claim.userId;
     const {input,context}=requireCanonicalDeliveryClaim(claim);
+    // Once this worker has finished the run itself, the saved run is no longer "running" and there is nothing left to
+    // cancel. Reading that as a cancellation replaced the real result with "The build worker stopped".
+    const finished=()=>{const status=getRun(claim.runId)?.status;return status==='complete'||status==='error';};
     cancellationCheck=setInterval(()=>{
-      if(checking||controller.signal.aborted||!hasAdmittedRunAttempt(claim.runId))return;checking=true;
-      void isRunCancellationRequested(claim.runId,claim.userId,{requireRunning:true}).then(cancelled=>{if(cancelled)controller.abort();},()=>controller.abort())
+      if(checking||controller.signal.aborted||!hasAdmittedRunAttempt(claim.runId)||finished())return;checking=true;
+      void isRunCancellationRequested(claim.runId,claim.userId,{requireRunning:true}).then(cancelled=>{if(cancelled&&!finished())controller.abort();},()=>{if(!finished())controller.abort();})
         .finally(()=>{checking=false;});
     },1500);cancellationCheck.unref();
     // AI Product Builder: a chat build into a durable project saves its revision through the run binding. The id in the queued input is

@@ -35,7 +35,9 @@ export function citationMetadata(source: Pick<CitationSource, 'title' | 'siteNam
       : domain === 'postgresql.org' || domain === 'git.postgresql.org' ? 'PostgreSQL' : domain;
   const linkedinPost = (domain === 'linkedin.com' || domain.endsWith('.linkedin.com')) &&
     /^\/(?:posts\/|feed\/update\/|pulse\/)/i.test(destination.pathname);
-  const site = linkedinPost ? 'LinkedIn' : providedName && !generic.test(providedName) ? providedName : knownName;
+  // A page title sent as the site's name would fill the line, so such a chip shows the address instead.
+  const named = providedName && !generic.test(providedName) && providedName.length <= 40 && !providedName.includes('|');
+  const site = linkedinPost ? 'LinkedIn' : named ? providedName : knownName;
   const providedTitle = source.title.trim().replace(/^[-–—|:]+\s*/, '');
   const path = destination.pathname === '/' ? '' : destination.pathname;
   const title = providedTitle && !generic.test(providedTitle) ? providedTitle : site === domain ? domain + path : site;

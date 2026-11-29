@@ -6,7 +6,7 @@
 import type { AnswerBlock } from './answerBlocks';
 
 const KEY = 'xroga_offered_pictures';
-const KEPT = 600;
+const KEPT = 1200;
 let offered: Set<string> | undefined;
 
 function list(): Set<string> {
@@ -24,7 +24,7 @@ function list(): Set<string> {
 export function rememberPictures(urls: unknown): void {
   if (!Array.isArray(urls)) return;
   const known = list();
-  for (const url of urls.slice(0, 40)) if (typeof url === 'string' && url.startsWith('https://')) { known.delete(url); known.add(url); }
+  for (const url of urls.slice(0, 120)) if (typeof url === 'string' && url.startsWith('https://')) { known.delete(url); known.add(url); }
   offered = new Set([...known].slice(-KEPT));
   try { globalThis.localStorage?.setItem(KEY, JSON.stringify([...offered])); } catch { /* Storage may be full or blocked. */ }
 }
@@ -35,5 +35,6 @@ export function offeredOnly(block: AnswerBlock | undefined): AnswerBlock | undef
     return items.length ? { ...block, items } : undefined;
   }
   if (block?.kind === 'cards') return { ...block, cards: block.cards.map(card => card.picture && !list().has(card.picture) ? { ...card, picture: undefined } : card) };
+  if (block?.kind === 'places') return { ...block, items: block.items.map(item => item.picture && !list().has(item.picture) ? { ...item, picture: undefined } : item) };
   return block;
 }

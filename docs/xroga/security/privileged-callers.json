@@ -8,16 +8,16 @@
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 231,
-    "persistenceCandidates": 1040,
+    "persistenceCandidates": 1041,
     "ownerPredicateCandidates": 275,
-    "reviewRequired": 183,
+    "reviewRequired": 184,
     "reviewedCandidates": 857,
-    "unresolvedSafetyCandidates": 233,
+    "unresolvedSafetyCandidates": 234,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 23
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 183,
+    "REVIEW_REQUIRED": 184,
     "SCOPED_BOUNDARY": 547,
     "NARROW_EXCEPTION": 52,
     "NOT_PERSISTENCE": 208,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 78,
-    "unresolvedCandidateBoundaries": 962,
+    "unresolvedCandidateBoundaries": 963,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -3836,6 +3836,10 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
+        "id": "c16f04b8f429e418e265"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
         "id": "097f3b056977288927ab"
       },
       {
@@ -6793,6 +6797,10 @@
       {
         "code": "MISSING_CALLER_REVIEW",
         "id": "8df86e806ff4832e56ab"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "c16f04b8f429e418e265"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10645,15 +10653,26 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1040,
+    "currentCallers": 1041,
     "structuredVerified": 78,
-    "structuredUnproven": 962,
-    "manualUnresolved": 233,
+    "structuredUnproven": 963,
+    "manualUnresolved": 234,
     "manualUnsupported": 729,
     "agreedVerified": 78,
     "proofAwaitingManualReconciliation": 0
   },
   "callers": [
+    {
+      "id": "c16f04b8f429e418e265",
+      "path": "backend/src/ai/answerPictures.ts",
+      "line": 182,
+      "enclosing": "addSubjectPictures",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "c4267f231608af09a8a433156422b72520269a04c9d03d3abbd6715751d125cf"
+    },
     {
       "id": "097f3b056977288927ab",
       "path": "backend/src/ai/attachments.ts",

@@ -1,3 +1,4 @@
+import { citationMetadata } from './xrogaCitations';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { answerBlock, blockAmount } from './answerBlocks';
@@ -77,7 +78,7 @@ test('places keep an address and a secure website, and the map uses both name an
 
 test('places get a map link built from the name only', () => {
   assert.deepEqual(answerBlock('places', '- Baltit Fort, Karimabad | fort and museum\nhttps://evil.example.com | no'), {
-    kind: 'places', items: [{ name: 'Baltit Fort, Karimabad', note: 'fort and museum', map: 'https://www.google.com/maps/search/?api=1&query=Baltit%20Fort%2C%20Karimabad' }],
+    kind: 'places', items: [{ name: 'Baltit Fort, Karimabad', note: 'fort and museum', map: 'https://www.google.com/maps/search/?api=1&query=Baltit%20Fort%2C%20Karimabad', directions: 'https://www.google.com/maps/dir/?api=1&destination=Baltit%20Fort%2C%20Karimabad' }],
   });
 });
 
@@ -114,4 +115,18 @@ test('other scripts work and unfinished or unknown blocks stay as text', () => {
 test('a four-digit chart amount beside grouped ones is grouped too', () => {
   const block = answerBlock('chart', 'donut | Spend\nRent: 60000\nOther: 8000');
   assert.deepEqual(block?.kind === 'chart' && block.points.map(point => point.value), ['60,000', '8,000']);
+});
+
+test('a place keeps only a secure server picture, never shows it as text, and offers directions', () => {
+  const block = answerBlock('places', 'Hagia Sophia | Sultanahmet, Istanbul | Go early | @ https://upload.wikimedia.org/a.jpg\nBalat | Fatih | Colour | @ http://evil.example.com/b.png');
+  assert.ok(block?.kind === 'places');
+  assert.deepEqual(block.items.map(item => [item.name, item.address, item.note, item.picture]), [
+    ['Hagia Sophia', 'Sultanahmet, Istanbul', 'Go early', 'https://upload.wikimedia.org/a.jpg'], ['Balat', 'Fatih', 'Colour', undefined],
+  ]);
+  assert.match(block.items[0]!.directions, /maps\/dir\/\?api=1&destination=Hagia%20Sophia%2C%20Sultanahmet/);
+});
+
+test('a page title sent as a site name is not used as the chip label', () => {
+  assert.equal(citationMetadata({ title: 'T', siteName: 'Helsinki in Summer: White Nights, Archipelago Secrets | RoamGuru' }, 'https://www.roamguru.com/x').site, 'roamguru.com');
+  assert.equal(citationMetadata({ title: 'T', siteName: 'London Evening Standard' }, 'https://standard.co.uk/x').site, 'London Evening Standard');
 });

@@ -1,3 +1,4 @@
+import { nameDrawnBlocks } from './nativeOpenUi.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NATIVE_UI_MARKER, PARTIAL_NATIVE_PRESENTATION_NOTE, missingNativeFormats, splitNativeOpenUiAnswer, validateNativeOpenUi, validateNativeWorkspaceProgram, type NativeUiDiagnostic } from './nativeOpenUi.js';
@@ -1814,3 +1815,10 @@ test('an unnamed chart or calculator block is named and drawn, and real code is 
   assert.match(supplied.response, /Jan: 120/);
   assert.doesNotMatch(supplied.response, /Sales Jan/);
 });
+
+test('a day-by-day plan boxed as copy text is drawn as a timeline, and real copy text is left alone', () => {
+  assert.match(nameDrawnBlocks('```text\nDay 1: Old City | Hagia Sophia\nDay 2: Bazaars | Grand Bazaar\n```'), /^```timeline\nDay 1/);
+  const message = '```text\nHi Sam,\nDay 1: we meet at nine.\nThanks\n```';
+  assert.equal(nameDrawnBlocks(message), message);
+});
+

@@ -1,0 +1,116 @@
+{
+  "version": "1.0",
+  "missionId": "PHOTO-ANSWERS-20261130",
+  "baseSha": "77c45052c5484cf9fa53da99f5c09207c6cc3b53",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "Answers show real things as photo rows and a map list with a photo, details and directions per place, written by one principle rather than by topic. Day plans boxed as copy text are drawn as timelines. Searches are limited to what the question needs, and long page titles are not used as source labels. A build the worker finished is no longer reported as a stopped worker.",
+  "changedFiles": [
+    "backend/src/ai/answerPictures.test.ts",
+    "backend/src/ai/answerPictures.ts",
+    "backend/src/ai/nativeOpenUi.test.ts",
+    "backend/src/ai/nativeOpenUi.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "backend/src/scripts/runCanonicalWorker.ts",
+    "backend/src/workers/builderDurableWiring.test.ts",
+    "docs/xroga/missions/photo-answers-20261130.json",
+    "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
+    "frontend/src/lib/answerBlocks.test.ts",
+    "frontend/src/lib/answerBlocks.ts",
+    "frontend/src/lib/offeredPictures.ts",
+    "frontend/src/lib/xrogaCitations.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant changes."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials changes."
+    },
+    "egress": {
+      "changed": true,
+      "description": "Answers made from public search may look up to sixty shown names on en.wikipedia.org (previously ten). Directions and review links open Google Maps only when pressed. The browser still loads only server-listed pictures."
+    },
+    "cost": {
+      "changed": true,
+      "description": "Fewer searches per answer are requested. Wikipedia lookups are free."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/answerPictures.test.ts",
+      "scope": "Place and card photos, near spellings, refused logos and model-written addresses.",
+      "negative": true,
+      "reference": "backend/src/ai/answerPictures.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/answerBlocks.test.ts",
+      "scope": "Only secure server pictures are drawn for places.",
+      "negative": true,
+      "reference": "frontend/src/lib/answerBlocks.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "Model use of photo rows is verified only after release.",
+    "A name Wikipedia has no photo for shows no photo.",
+    "Ratings and opening hours open in Google Maps; they are not shown inside the answer."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/answerPictures.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

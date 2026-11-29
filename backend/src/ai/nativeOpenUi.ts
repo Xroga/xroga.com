@@ -313,7 +313,9 @@ export function nameDrawnBlocks(text: string): string {
       const lines = body.split('\n').map(line => line.trim()).filter(Boolean);
       const chart = /^(?:bar|line|donut)\s*\|/i.test(lines[0] ?? '') && lines.length >= 3 && lines.slice(1).every(line => /^[^:]{1,80}:\s*[^:]*\d/.test(line));
       const calculator = lines.length >= 2 && /^[a-z_]\w*\s*\|[^|]+\|\s*-?[\d,.]+/i.test(lines[0] ?? '') && lines.some(line => /^=\s*[a-z_]\w*\s*\|/i.test(line));
-      const name = chart ? 'chart' : calculator ? 'calculator' : '';
+      // A day-by-day or stage-by-stage plan boxed as copy text is a timeline, not words to send somewhere.
+      const timeline = lines.length >= 2 && lines.every(line => /^(?:[-*]\s*)?(?:day|week|month|phase|stage)\s*\d{1,3}\s*:\s*\S/i.test(line));
+      const name = chart ? 'chart' : calculator ? 'calculator' : timeline ? 'timeline' : '';
       return name ? lead + indent + '```' + name + '\n' + body + '\n' + close + '```' : whole;
     });
 }

@@ -100,76 +100,127 @@ export async function collectPictures(pageUrls: readonly string[], read: PageFet
     .slice(0, TOTAL).map((picture, i) => ({ ...picture, id: 'pic-' + (i + 1) }));
 }
 
-const SUBJECTS = 10;
-const SUBJECT_TIME_MS = 3_000;
-const significant = (text: string) => text.toLowerCase().normalize('NFKD').split(/[^\p{L}\p{N}]+/u).filter(word => word.length > 1 && !/^(?:the|a|an|of|in|on|and|for|to|at)$/.test(word));
+/** Every thing an answer shows can get its photo; this only bounds a runaway answer. */
+const SUBJECTS = 60;
+const SUBJECT_TIME_MS = 6_000;
+const significant = (text: string) => text.toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/ı/g, 'i').split(/[^\p{L}\p{N}]+/u).filter(word => word.length > 1 && !/^(?:the|a|an|of|in|on|and|for|to|at)$/.test(word));
+
+/** The same word, allowing a last-letter spelling difference as in kebab and kebap. */
+const sameWord = (one: string, other: string) => one === other || one.length >= 5 && one.length === other.length && one.slice(0, -1) === other.slice(0, -1);
 
 /** A photo of a named public thing, from Wikipedia's own page for it. Undefined when no page clearly matches the name. */
 async function subjectPicture(name: string, read: PageFetch, signal?: AbortSignal): Promise<Omit<AnswerPicture, 'id'> | undefined> {
   const subject = name.replace(/\{[^}]*\}|\*\*/g, '').replace(/\([^)]*\)/g, ' ').trim().slice(0, 80);
   if (subject.length < 3 || containsCredentialSecretText(subject) || /@|https?:/i.test(subject)) return;
-  const url = 'https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrlimit=1&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=640&pilicense=any&gsrsearch=' + encodeURIComponent(subject);
+  const url = 'https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrlimit=3&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=640&pilicense=any&gsrsearch=' + encodeURIComponent(subject);
   try {
     const result = await read(url, signal);
-    const page = (JSON.parse(result.bytes.toString('utf8')) as { query?: { pages?: { title?: string; fullurl?: string; thumbnail?: { source?: string } }[] } }).query?.pages?.[0];
-    if (!page?.title || !page.thumbnail?.source) return;
-    // The page must be about the named thing: most words of its title appear in the name, so a loose search hit is refused.
-    const asked = new Set(significant(subject)), title = significant(page.title.replace(/\([^)]*\)/g, ' '));
-    if (!title.length || title.filter(word => asked.has(word)).length / title.length < 0.6) return;
-    const picture = new URL(page.thumbnail.source), source = new URL(page.fullurl ?? 'https://en.wikipedia.org/');
-    if (picture.protocol !== 'https:' || !/(?:^|\.)wikimedia\.org$/.test(picture.hostname) || source.hostname !== 'en.wikipedia.org') return;
-    picture.search = '';
-    return { url: picture.href, about: page.title, page: source.href };
+    const pages = (JSON.parse(result.bytes.toString('utf8')) as { query?: { pages?: { title?: string; index?: number; fullurl?: string; thumbnail?: { source?: string } }[] } }).query?.pages ?? [];
+    const asked = new Set(significant(subject));
+    // In search order: the first page that is about the named thing and has a photo. A loose search hit is refused.
+    for (const page of [...pages].sort((a, b) => (a.index ?? 0) - (b.index ?? 0))) {
+      if (!page.title || !page.thumbnail?.source) continue;
+      // "Balat, Fatih" is about Balat: the part before a comma or bracket is the thing's own name.
+      const title = significant(page.title.replace(/\([^)]*\)/g, ' ').split(',')[0]!);
+      // A name written as one word or as two ("Hünkar beğendi") is the same name.
+      const joined = title.join('').length >= 8 && [...asked].join('').includes(title.join(''));
+      if (!title.length || !joined && title.filter(word => [...asked].some(other => sameWord(word, other))).length / title.length < 0.6) continue;
+      const picture = new URL(page.thumbnail.source), source = new URL(page.fullurl ?? 'https://en.wikipedia.org/');
+      // A drawn map, flag or logo is not a photo of the thing.
+      if (picture.protocol !== 'https:' || !/(?:^|\.)wikimedia\.org$/.test(picture.hostname) || source.hostname !== 'en.wikipedia.org' || /\.svg|logo|locator|_map\b|flag_of/i.test(picture.pathname)) continue;
+      picture.search = '';
+      return { url: picture.href, about: page.title, page: source.href };
+    }
+    return;
   } catch { return; }
 }
 
+const BLOCKS = /(^|\n)([ \t]{0,8})```(cards|pictures|places)[^\n]*\n([\s\S]*?)\n[ \t]{0,8}```/g;
+const bare = (text: string) => text.replace(/^#+\s*|^\s*(?:[-*]|\d{1,3}[.)])\s+/, '').split('|')[0]!.replace(/\{[^}]*\}|\*\*/g, '').trim();
+const searchWords = /^@\s*find\s*:\s*(.+)$/i;
+
+/** The names to look up for one card or place, best first. */
+const cardNames = (lines: readonly string[], at: number): { names: string[]; end: number } => {
+  let end = at + 1, hint = '', has = false;
+  for (; end < lines.length && !lines[end]!.trim().startsWith('#'); end++) {
+    const line = lines[end]!.trim();
+    const asked = searchWords.exec(line);
+    if (asked) hint = asked[1]!.trim(); else if (/^@\s*pic-\d+/i.test(line)) has = true;
+  }
+  return { names: has ? [] : [hint, bare(lines[at]!.trim())].filter(Boolean), end };
+};
+const placeNames = (line: string): string[] => {
+  if (!line.includes('|') || /\|\s*@\s*pic-\d+/i.test(line)) return [];
+  const hint = /\|\s*@\s*find\s*:\s*([^|]+)/i.exec(line)?.[1]?.trim() ?? '';
+  return [hint, bare(line.trim())].filter(Boolean);
+};
+
 /**
  * Adds photos by name to a finished public answer: every "find: name | caption" line in a pictures block, and every
- * card without a picture, gets the matching photo of that thing when one clearly exists. Names that match nothing are
- * left out; nothing is invented.
+ * card or place without a picture, gets the matching photo of that thing when one clearly exists. A card or place may
+ * give better search words as "@ find: words". Names that match nothing are left out; nothing is invented.
  */
 export async function addSubjectPictures(answer: string, pictures: readonly AnswerPicture[], read: PageFetch = fetchPage, signal?: AbortSignal): Promise<{ answer: string; pictures: AnswerPicture[] }> {
   answer = fenceLoosePictures(answer);
   const wanted: string[] = [];
   const want = (name: string) => { const key = name.trim(); if (key && !wanted.includes(key) && wanted.length < SUBJECTS) wanted.push(key); };
-  const blocks = /(^|\n)([ \t]{0,8})```(cards|pictures)[^\n]*\n([\s\S]*?)\n[ \t]{0,8}```/g;
-  for (const match of answer.matchAll(blocks)) {
-    const lines = match[4]!.split('\n').map(line => line.trim());
-    if (match[3] === 'pictures') for (const line of lines) { const found = /^[-*]?\s*find\s*:\s*([^|]+)/i.exec(line); if (found) want(found[1]!); }
-    else for (let i = 0; i < lines.length; i++) {
-      if (!lines[i]!.startsWith('#')) continue;
-      let j = i + 1, has = false;
-      for (; j < lines.length && !lines[j]!.startsWith('#'); j++) if (lines[j]!.startsWith('@')) has = true;
-      if (!has) want(lines[i]!.replace(/^#+\s*/, '').split('|')[0]!.replace(/\{[^}]*\}/g, ''));
-    }
+  for (const match of answer.matchAll(BLOCKS)) {
+    const lines = match[4]!.split('\n');
+    lines.forEach((line, i) => {
+      const text = line.trim();
+      if (match[3] === 'pictures') { const found = /^[-*]?\s*find\s*:\s*([^|]+)/i.exec(text); if (found) want(found[1]!); }
+      else if (match[3] === 'places') placeNames(text).forEach(want);
+      else if (text.startsWith('#')) cardNames(lines, i).names.forEach(want);
+    });
   }
   if (!wanted.length) return { answer, pictures: [...pictures] };
   const timer = AbortSignal.timeout(SUBJECT_TIME_MS);
-  const found = await Promise.all(wanted.map(name => subjectPicture(name, read, signal ? AbortSignal.any([signal, timer]) : timer)));
+  const limit = signal ? AbortSignal.any([signal, timer]) : timer;
+  // A few lookups at a time, so a long list is not refused by the photo source for asking all at once.
+  const found = new Map<string, Omit<AnswerPicture, 'id'>>();
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(8, wanted.length) }, async () => {
+    while (next < wanted.length) {
+      const name = wanted[next++]!;
+      const picture = await subjectPicture(name, read, limit);
+      if (picture) found.set(name, picture);
+    }
+  }));
   const all = [...pictures];
-  const ids = new Map<string, string>();
   const used = new Set(all.map(picture => picture.url));
-  found.forEach((picture, i) => {
-    if (!picture || used.has(picture.url)) return;
-    used.add(picture.url);
-    const id = 'pic-' + (all.length + 1);
-    all.push({ ...picture, id });
-    ids.set(wanted[i]!, id);
-  });
-  const rewritten = answer.replace(blocks, (_whole, lead: string, indent: string, kind: string, body: string) => {
-    const lines = body.split('\n').flatMap(line => {
+  /** The id of the first of these names whose photo is not shown yet. */
+  const claim = (names: readonly string[]): string | undefined => {
+    for (const name of names) {
+      const picture = found.get(name.trim());
+      if (!picture || used.has(picture.url)) continue;
+      used.add(picture.url);
+      const id = 'pic-' + (all.length + 1);
+      all.push({ ...picture, id });
+      return id;
+    }
+    return;
+  };
+  const rewritten = answer.replace(BLOCKS, (_whole, lead: string, indent: string, kind: string, body: string) => {
+    const lines = body.split('\n');
+    const out = lines.flatMap((line, i) => {
       const text = line.trim();
       if (kind === 'pictures') {
         const asked = /^[-*]?\s*find\s*:\s*([^|]+)(?:\|\s*(.*))?$/i.exec(text);
         if (!asked) return [line];
-        const id = ids.get(asked[1]!.trim());
+        const id = claim([asked[1]!]);
         return id ? [`${indent}${id}: ${(asked[2] ?? asked[1]!).trim()}`] : [];
       }
+      if (kind === 'places') {
+        const clean = line.replace(/\s*\|\s*@\s*find\s*:\s*[^|]*/i, '');
+        const id = claim(placeNames(text));
+        return [id ? `${clean} | @ ${id}` : clean];
+      }
+      if (searchWords.test(text)) return [];
       if (!text.startsWith('#')) return [line];
-      const id = ids.get(text.replace(/^#+\s*/, '').split('|')[0]!.replace(/\{[^}]*\}/g, '').trim());
+      const id = claim(cardNames(lines, i).names);
       return id ? [line, `${indent}@ ${id}`] : [line];
     });
-    return `${lead}${indent}\`\`\`${kind}\n${lines.join('\n')}\n${indent}\`\`\``;
+    return `${lead}${indent}\`\`\`${kind}\n${out.join('\n')}\n${indent}\`\`\``;
   });
   return { answer: rewritten, pictures: all };
 }
@@ -186,6 +237,15 @@ function resolveCardPictures(answer: string, offered: ReadonlyMap<string, Answer
     block => block.replace(/^([ \t]*)@(.*)(\n|$)/gm, (_line, indent: string, rest: string, end: string) => {
       const picture = offered.get(rest.trim().toLowerCase());
       return picture ? `${indent}@ ${picture.url}${end}` : '';
+    }));
+}
+
+/** A place may carry one picture as "| @ pic-3". Any other "@" part of a place line is removed. */
+function resolvePlacePictures(answer: string, offered: ReadonlyMap<string, AnswerPicture>): string {
+  return answer.replace(/^([ \t]{0,8})(`{3,}|~{3,})[ \t]*places\b[^\n]*(?:\n|$)[\s\S]*?(?:^[ \t]{0,8}\2[`~]*[ \t]*(?:\n|$)|(?![\s\S]))/gim,
+    block => block.replace(/[ \t]*\|[ \t]*@([^|\n]*)/g, (_part, rest: string) => {
+      const picture = offered.get(rest.trim().toLowerCase());
+      return picture ? ` | @ ${picture.url}` : '';
     }));
 }
 
@@ -208,7 +268,7 @@ export function fenceLoosePictures(answer: string): string {
 export function resolvePictureBlocks(answer: string, pictures: readonly AnswerPicture[]): string {
   const offered = new Map(pictures.map(picture => [picture.id, picture]));
   const used = new Set<string>();
-  return resolveCardPictures(fenceLoosePictures(answer), offered).replace(/^([ \t]{0,8})(`{3,}|~{3,})[ \t]*pictures\b[^\n]*(?:\n|$)([\s\S]*?)(?:^[ \t]{0,8}\2[`~]*[ \t]*(?:\n|$)|(?![\s\S]))/gim,
+  return resolvePlacePictures(resolveCardPictures(fenceLoosePictures(answer), offered), offered).replace(/^([ \t]{0,8})(`{3,}|~{3,})[ \t]*pictures\b[^\n]*(?:\n|$)([\s\S]*?)(?:^[ \t]{0,8}\2[`~]*[ \t]*(?:\n|$)|(?![\s\S]))/gim,
     (_block, indent: string, _fence, content: string) => {
       const lines = content.split(/\r?\n/).flatMap(line => {
         const match = /^\W*(pic-\d{1,3})\b\s*[:|\-]?\s*(.*)$/i.exec(line.trim());

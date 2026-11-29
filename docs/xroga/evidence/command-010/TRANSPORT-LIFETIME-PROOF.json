@@ -853,7 +853,7 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "c606ff1e40add69fccfc89cdab0f1aeb44cbd71f0b78f142251f61d2ecf2663c",
+      "sha256": "187c22c542166397883ebacdce48c0ffd8547010c4b72a184e5d4d746c1d7209",
       "beforeTxtDownloadRoutingSha256": "450d77c6f89e9334ef2345d316895580732bda5b614ad3d87d42f4d4643f75fa",
       "beforeInlineCalculatorRoutingSha256": "58e3fa0ea9ec46ed2aa0be0c7aa6ca0777c213059c12f3cd6ecf04a6a2ab6e29",
       "beforePlannerCompletionDiagnosticsSha256": "6ca81b0c9234195e6159d1e03735a21ce50d50cf1e8f71b53cb62199bf95cb26",
@@ -929,6 +929,11 @@
         "previousSha256": "9b2e3b67b6add67522ee2a707e331e6b978902a8047b27e9376f23797aef0696",
         "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to complete all remaining weak and missing things end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "Code the person wants in the answer, including code recreating an attached picture or video, is answered in chat; the build capability is chosen only for projects, file changes or built apps. This narrows build selection and grants no new authority."
+      },
+      "photoAnswerRebinding": {
+        "previousSha256": "c606ff1e40add69fccfc89cdab0f1aeb44cbd71f0b78f142251f61d2ecf2663c",
+        "ownerApproval": "On 2026-11-30 the repository owner gave two hours of full authority (in Hindi) to complete Workspace answer presentation, photos, maps and speed end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "The planner is told to use as few public searches as the question needs. Query rules, the seven-query ceiling, reservations and authority are unchanged."
       }
     },
     {
