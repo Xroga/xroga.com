@@ -6,7 +6,7 @@
       "path": "docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json",
       "archive": "docs/xroga/evidence/command-010/historical/TRANSPORT-LIFETIME-PROOF-87e33b94.json",
       "historicalSha256": "9950d43b6acdd1c5ad4e4bf784ef5115d47af775141905e918525f4ac3cfb4a0",
-      "currentSha256": "dcaeee94e162a2c050f92da2d3c86ae10be20fe3a4e0fc7de7929c9db965f0d7",
+      "currentSha256": "f4f226ddf72c40c3bb32a04e475b603dc1d55320ef92c80c93b96e13788a30fd",
       "beforeStreamedAnswerSha256": "4d397820ded57d188d10be7b161f60cc52ae68c62e3f3c8c3e3e1ac30adc90dd",
       "beforeTxtDownloadRoutingSha256": "2f143e3f6a8962acdde67ce8f5672d676de383232d67dd4691b144dbb5c1ec8e",
       "beforeNamedDocumentPromptFixtureSha256": "80b4ea2aadb2c6b492bad62182fb59e111ccdc5044b001a9db4c0c102563b6c7",
@@ -89,6 +89,11 @@
         "previousSha256": "8f55abf0fc2b9ab0bc3ec31e4b014064728ccf5ec60a675d6a7f336da4c74164",
         "ownerApproval": "On 2026-11-30 the repository owner gave two hours of full authority in chat, in Hindi, to make answers adaptive for every prompt, remove the random red warnings, stop the claim that web search is unavailable, search automatically and keep sources, end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the PDF reading repair; its reviewed content is otherwise unchanged."
+      },
+      "answerBlocksRebinding": {
+        "previousSha256": "dcaeee94e162a2c050f92da2d3c86ae10be20fe3a4e0fc7de7929c9db965f0d7",
+        "ownerApproval": "On 2026-11-29 the repository owner was told in chat that pipeline.ts, phase1.ts and api.ts changed, that their pinned review records would be updated, and that no separate person reviewed the code, and replied \"Yes, update them\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the drawn answer blocks change; its reviewed content is otherwise unchanged."
       }
     },
     {
@@ -102,7 +107,7 @@
       "path": "docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json",
       "archive": "docs/xroga/evidence/command-010/historical/MODEL-DISPATCH-PROOF-87e33b94.json",
       "historicalSha256": "7b04f1a944b9258329978770b9e273804653d5c7464a4ccfb2ac6c2e6f6849e1",
-      "currentSha256": "482a28e37c36e814546415935a86f21b90d876dfbe302bdef4f2b2eca40acf6f",
+      "currentSha256": "be1543a5e87c3568a5078130a3e774656eecaba131921e1063614ec07b0e0aad",
       "beforeNativeOpenUiBenchmarkSha256": "e6f50ffc7aef52b6cc365dfe72ec89183242c2c74976f1dcc2f97ba815f68a22",
       "beforeNativePublicationSha256": "f2467eb712a137ff897be9157c16cf8e17311597f712a83aa0280ca8aed27eac",
       "nativePublicationContinuation": "docs/xroga/evidence/command-010/NATIVE-ARTIFACT-AUTHORITY-20261028.json",
@@ -150,6 +155,15 @@
       "adaptiveAnswerProofRebinding": {
         "previousSha256": "4cd45232b9a8cac6be75a9dcc95e0a1a3e6226d6b26217e45bec4cc128c2a534",
         "finding": "Only the current source fingerprints or call positions in this proof moved; the archived historical file is unchanged."
+      },
+      "answerBlocksRebinding": {
+        "previousSha256": "d55eef246751c382a3fde1125638b2f58d63d30105c98fa6f0c71fdaa88ad4fe",
+        "ownerApproval": "On 2026-11-29 the repository owner was told in chat that pipeline.ts, phase1.ts and api.ts changed, that their pinned review records would be updated, and that no separate person reviewed the code, and replied \"Yes, update them\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json) was rebound for the drawn answer blocks change; its reviewed content is otherwise unchanged."
+      },
+      "answerBlocksCallPositions": {
+        "previousSha256": "497b5b2369fe2a30491109926711a8d634141881346b8f958644c974962216fc",
+        "finding": "The proof file changed only because reviewed call positions moved after the approved drawn answer blocks change."
       }
     }
   ],

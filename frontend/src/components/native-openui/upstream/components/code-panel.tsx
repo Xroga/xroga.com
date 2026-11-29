@@ -3,6 +3,8 @@
 import { Check, Code2, Copy, Download, PenLine } from "lucide-react";
 import { codeFile } from "@/lib/codeFile";
 import { flowSteps } from "@/lib/flowSteps";
+import { answerBlock } from "@/lib/answerBlocks";
+import { AnswerBlockView, FlowRows } from "./answer-blocks";
 import React, { useEffect, useState, type CSSProperties } from "react";
 import type { HighlightedToken } from "@/lib/codeHighlight";
 import { isPresentationLanguage } from "@/lib/publicAnswerText";
@@ -54,18 +56,12 @@ export function CodePanel({ code, language }: { code: string; language?: string 
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const steps = key === "flow" ? flowSteps(code) : [];
-  if (steps.length > 1) return (
-    <figure className="xv-flow" aria-label="Flow">
-      <ol>
-        {steps.map((step, i) => <li key={i}>
-          <span className="xv-flow-number" aria-hidden="true">{i + 1}</span>
-          <div dir="auto">
-            <p>{step.parts.map((part, j) => <span key={j}>{j ? <i aria-label="then">→</i> : null}<strong>{part}</strong></span>)}</p>
-            {step.detail ? <small>{step.detail}</small> : null}
-          </div>
-        </li>)}
-      </ol>
-      <button type="button" onClick={copy} aria-label="Copy flow">{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? "Copied" : "Copy"}</button>
+  const block = answerBlock(key, code);
+  const drawn = steps.length > 1 ? <FlowRows steps={steps} /> : block ? <AnswerBlockView block={block} /> : undefined;
+  if (drawn) return (
+    <figure className={block ? "xv-block" : "xv-flow"} aria-label={block ? block.kind : "Flow"}>
+      {drawn}
+      <button type="button" onClick={copy} aria-label={block ? "Copy block" : "Copy flow"}>{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? "Copied" : "Copy"}</button>
     </figure>
   );
   return (

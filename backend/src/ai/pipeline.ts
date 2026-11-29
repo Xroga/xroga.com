@@ -31,6 +31,7 @@ import { UNREADABLE_NATIVE_ANSWER, completeNativeWorkspaceAnswer, usesNativeWork
 import { presentPublicResearchAnswer } from './researchAnswer.js';
 import { explicitlyRequestsWorkspaceWebSearch } from './workspacePublicSearch.js';
 import { nativeOpenUiPlainPrompt, workspaceNativeOpenUiPrompt } from './nativeOpenUiPrompt.js';
+import { readerInstruction } from './readerContext.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, type PresentationResponseFormat } from './responsePresentation.js';
 import { prepareAnswerCoverage, requiredNativeFormats } from './answerCoverage.js';
 import {prepareSonnetConversation,requestedSonnetReason} from './sonnetApproval.js';
@@ -988,6 +989,8 @@ export async function runChatPipeline(opts: {
   goalContract?: GoalContract;
   projectEvidence?: string;
   workspaceSearch?: WorkspacePublicSearch;
+  /** Unverified browser language and time zone, used only as a hint for local currency and examples. */
+  reader?: unknown;
   /** Private server continuation, populated only by the exact native research adapter. */
   approvedResearch?:{bundle:ResearchBundle;evidence:string};
 }): Promise<ChatPipelineResult> {
@@ -1000,6 +1003,8 @@ export async function runChatPipeline(opts: {
 
   const prepared = await prepareAttachments(opts.attachments);
   const hasAttachments = prepared.hasImages || prepared.hasDocuments;
+  const readerText = readerInstruction(opts.reader);
+  const readerHint = readerText && '\n\n' + readerText;
   const answerGoal = opts.goalContract?.semanticIntent;
   const plannedDownload = answerGoal === 'ANSWER' || answerGoal === 'INVESTIGATE'
     ? plannedNativeDocument(opts.prompt, opts.goalContract?.answerObligations) : undefined;
@@ -1025,7 +1030,7 @@ export async function runChatPipeline(opts: {
     const formats = native ? requiredNativeFormats(opts.prompt) : [];
     const videoInstruction = hasVideoIndex(opts.attachments) ? videoInspectionSkill : '';
     const system = (native ? attachmentSystem + '\n\n' + workspaceNativeOpenUiPrompt([...attachmentPlan.map(section => section.kind), ...formats], false)
-      + downloadInstruction : attachmentSystem) + videoInstruction;
+      + downloadInstruction : attachmentSystem) + videoInstruction + readerHint;
 
     let userText = prompt;
     if (prepared.documentBlock) {
@@ -1233,7 +1238,7 @@ export async function runChatPipeline(opts: {
     ? plainNative ? nativeOpenUiPlainPrompt : workspaceNativeOpenUiPrompt([...answerContract.plan.map(section => section.kind), ...formats], Boolean(evidenceIds.size)) + sourceManifest
     : chatPresentationSystem(opts.prompt) + (presentation?.length ? '\n\n' + presentationRequestInstructions(presentation) : '');
   const system = currentPublicProductTruth(truthAuthorities) + '\n\n' + instructions
-    + (native ? downloadInstruction : '');
+    + (native ? downloadInstruction : '') + readerHint;
   const nativeAnswerBudget = plainNative || directPublicLookup
     ? Math.max(NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentedAnswerMaxTokens(answerContract.plan))
     : nativePresentedAnswerMaxTokens(answerContract.plan);

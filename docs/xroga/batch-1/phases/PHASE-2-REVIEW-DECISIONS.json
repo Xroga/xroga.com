@@ -2762,7 +2762,7 @@
       "relatedSourceBindings": [
         {
           "path": "backend/src/ai/pipeline.ts",
-          "sha256": "f8306f692ba0db5e5ef1d1367161026876f7e3e50cad7a5ec9ba38311962ac4e",
+          "sha256": "6a69d57aa749d4a73515f35fb79f142a25adbb7727123ed67187e9dd60182c6d",
           "plainReasoningSourceBinding": {
             "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
             "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
@@ -2879,6 +2879,11 @@
             "previousSha256": "b5a998f58d4f4c882a8d7e6633c07436259ed7cb64981fffc1fc980063f21d3a",
             "ownerApproval": "On 2026-11-30 the repository owner gave two hours of full authority in chat, in Hindi, to make answers adaptive for every prompt, remove the random red warnings, stop the claim that web search is unavailable, search automatically and keep sources, end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
             "finding": "backend/src/ai/pipeline.ts changed answer instructions, the public description of search, when a public search is chosen and follow-up sources; no authority, tenant, egress destination or approval path changed."
+          },
+          "answerBlocksRebinding": {
+            "previousSha256": "f8306f692ba0db5e5ef1d1367161026876f7e3e50cad7a5ec9ba38311962ac4e",
+            "ownerApproval": "On 2026-11-29 the repository owner was told in chat that pipeline.ts, phase1.ts and api.ts changed, that their pinned review records would be updated, and that no separate person reviewed the code, and replied \"Yes, update them\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+            "finding": "The chat pipeline accepts an optional reader value and appends the validated browser language and time zone to the answer instructions sent to the existing model provider. The value is a hint only, is not stored, and no authority, tenant, approval, usage or destination changed."
           }
         },
         {

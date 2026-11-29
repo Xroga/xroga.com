@@ -11,3 +11,10 @@ test('each line is a step with an optional detail and branches', () => {
   assert.deepEqual(flowSteps('\n  \n'), []);
   assert.deepEqual(flowSteps('पहला कदम: संदेश आता है'), [{ parts: ['पहला कदम'], detail: 'संदेश आता है' }]);
 });
+
+test('steps that happen side by side share one row', () => {
+  assert.deepEqual(flowSteps('Payment: bank approves || Stock: reserve items\nConfirm'), [
+    { parts: ['Payment'], detail: 'bank approves', also: [{ parts: ['Stock'], detail: 'reserve items' }] },
+    { parts: ['Confirm'], detail: '' },
+  ]);
+});
