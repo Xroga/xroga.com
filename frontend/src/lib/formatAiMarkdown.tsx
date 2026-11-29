@@ -1625,7 +1625,7 @@ const components:
         aria-label="Answer table"
         className="overflow-x-auto rounded-xl border border-[var(--card-border)]/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
       >
-        <SortableAnswerTable>{children}</SortableAnswerTable>
+        <SortableAnswerTable header={headingContent}>{children}</SortableAnswerTable>
       </div>
     ),
 

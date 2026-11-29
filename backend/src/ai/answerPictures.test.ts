@@ -87,3 +87,11 @@ test('named photos are added to cards and find lines only when the page clearly 
   assert.match(shown, /Santa%20Monica%20Pier\.jpg \| The pier \| https:\/\/en\.wikipedia/);
   assert.ok(!asked.some(query => query.includes('@')));
 });
+
+test('picture lines written as plain text become a pictures block, and ordinary writing is left alone', () => {
+  const pictures = [1, 2].map(i => ({ id: 'pic-' + i, url: 'https://upload.wikimedia.org/' + i + '.jpg', about: 'View ' + i, page: 'https://en.wikipedia.org/wiki/X' }));
+  const shown = resolvePictureBlocks('Intro.\n\n{pictures} pic-1: The skyline pic-2: The old city pic-9: missing\n\nFind: the map in settings.', pictures);
+  assert.match(shown, /```pictures\n.*1\.jpg \| The skyline \|.*\n.*2\.jpg \| The old city/);
+  assert.doesNotMatch(shown, /\{pictures\}|pic-9/);
+  assert.match(shown, /Find: the map in settings\./);
+});

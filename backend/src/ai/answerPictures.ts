@@ -129,6 +129,7 @@ async function subjectPicture(name: string, read: PageFetch, signal?: AbortSigna
  * left out; nothing is invented.
  */
 export async function addSubjectPictures(answer: string, pictures: readonly AnswerPicture[], read: PageFetch = fetchPage, signal?: AbortSignal): Promise<{ answer: string; pictures: AnswerPicture[] }> {
+  answer = fenceLoosePictures(answer);
   const wanted: string[] = [];
   const want = (name: string) => { const key = name.trim(); if (key && !wanted.includes(key) && wanted.length < SUBJECTS) wanted.push(key); };
   const blocks = /(^|\n)([ \t]{0,8})```(cards|pictures)[^\n]*\n([\s\S]*?)\n[ \t]{0,8}```/g;
@@ -188,11 +189,26 @@ function resolveCardPictures(answer: string, offered: ReadonlyMap<string, Answer
     }));
 }
 
+/** Picture lines written as ordinary text ("{pictures} pic-1: caption pic-2: caption") become the pictures block they meant. */
+export function fenceLoosePictures(answer: string): string {
+  let fence = '';
+  return answer.split('\n').map(line => {
+    const edge = /^[ \t]*(`{3,}|~{3,})/.exec(line);
+    if (edge) { if (!fence) fence = edge[1]!; else if (edge[1]!.startsWith(fence)) fence = ''; return line; }
+    if (fence) return line;
+    const found = /^([ \t]*)(?:[-*]\s+)?(?:\*\*)?(?:\{pictures\}|pictures\s*:)?(?:\*\*)?\s*((?:pic-\d{1,3}|find)\s*[:|].*)$/i.exec(line);
+    // A bare "find:" line counts only when it was marked as pictures, so ordinary writing is left alone.
+    if (!found || /^find/i.test(found[2]!) && !/\{pictures\}|pictures\s*:/i.test(line)) return line;
+    const entries = found[2]!.split(/(?=\b(?:pic-\d{1,3}|find)\s*:)/i).map(entry => entry.trim().replace(/[;,]$/, '')).filter(Boolean);
+    return [found[1] + '```pictures', ...entries.map(entry => found[1] + entry), found[1] + '```'].join('\n');
+  }).join('\n').replace(/\{pictures\}[ \t]*/gi, '');
+}
+
 /** Replaces every pictures block with the offered pictures it names. Everything else in such a block is dropped. */
 export function resolvePictureBlocks(answer: string, pictures: readonly AnswerPicture[]): string {
   const offered = new Map(pictures.map(picture => [picture.id, picture]));
   const used = new Set<string>();
-  return resolveCardPictures(answer, offered).replace(/^([ \t]{0,8})(`{3,}|~{3,})[ \t]*pictures\b[^\n]*(?:\n|$)([\s\S]*?)(?:^[ \t]{0,8}\2[`~]*[ \t]*(?:\n|$)|(?![\s\S]))/gim,
+  return resolveCardPictures(fenceLoosePictures(answer), offered).replace(/^([ \t]{0,8})(`{3,}|~{3,})[ \t]*pictures\b[^\n]*(?:\n|$)([\s\S]*?)(?:^[ \t]{0,8}\2[`~]*[ \t]*(?:\n|$)|(?![\s\S]))/gim,
     (_block, indent: string, _fence, content: string) => {
       const lines = content.split(/\r?\n/).flatMap(line => {
         const match = /^\W*(pic-\d{1,3})\b\s*[:|\-]?\s*(.*)$/i.exec(line.trim());

@@ -31,7 +31,7 @@ export function compareCells(a: string, b: string): number {
 const elements = (node: ReactNode) => React.Children.toArray(node).filter(React.isValidElement) as ReactElement<WithChildren>[];
 
 /** An answer table whose header cells sort its rows; the written order returns on the third press. */
-export function SortableAnswerTable({ children }: { children: ReactNode }) {
+export function SortableAnswerTable({ children, header }: { children: ReactNode; header?: (cell: ReactNode) => ReactNode }) {
   const [sort, setSort] = useState<{ column: number; direction: 1 | -1 }>();
   const [head, body, ...rest] = elements(children);
   const rows = body ? elements(body.props.children) : [];
@@ -44,8 +44,8 @@ export function SortableAnswerTable({ children }: { children: ReactNode }) {
     cellText(elements(a.props.children)[sort.column]), cellText(elements(b.props.children)[sort.column]))) : rows;
   const newHead = headerRow ? React.cloneElement(head, {}, React.cloneElement(headerRow, {}, headers.map((cell, column) =>
     React.cloneElement(cell, { key: column }, <button type="button" className="xv-sort" onClick={() => press(column)}
-      aria-label={'Sort by ' + cellText(cell.props.children)}>
-      {cell.props.children}
+      aria-label={'Sort by ' + cellText(cell.props.children).replace(/^\{[^}]*\}\s*/, '')}>
+      {header ? header(cell.props.children) : cell.props.children}
       {sort?.column === column ? sort.direction === 1 ? <ArrowUp size={12} aria-hidden="true" /> : <ArrowDown size={12} aria-hidden="true" /> : null}
     </button>)))) : head;
   return <table className="w-full text-[13px] sm:text-[14px]">{newHead}{React.cloneElement(body, {}, sortedRows)}{rest}</table>;
