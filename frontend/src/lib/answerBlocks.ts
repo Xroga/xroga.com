@@ -1,4 +1,5 @@
 import { takeMark, type AnswerMark } from './answerMarks';
+import { compileFormula } from './answerFormula';
 
 /**
  * The shared answer blocks. The model writes plain lines inside a fenced block and the Workspace draws them.
@@ -6,13 +7,16 @@ import { takeMark, type AnswerMark } from './answerMarks';
  */
 export interface StatItem extends AnswerMark { label: string; value: string; note: string }
 export interface BarItem extends StatItem { share: number }
-export interface CardItem extends AnswerMark { title: string; tag: string; figure: string; text: string[]; points: string[]; picture?: string }
+export interface CardItem extends AnswerMark { title: string; tag: string; figure: string; text: string[]; points: string[]; picture?: string; website?: string }
 export type ChartType = 'bar' | 'line' | 'donut';
 export interface ChartPoint { label: string; value: string; amount: number }
 export interface TimelineItem extends AnswerMark { when: string; title: string; detail: string }
 export interface PictureItem { url: string; caption: string; page: string; site: string }
-export interface PlaceItem extends AnswerMark { name: string; note: string; map: string }
+export interface PlaceItem extends AnswerMark { name: string; note: string; map: string; address?: string; website?: string }
+export interface CalculatorInput { name: string; label: string; value: number; unit: string }
+export interface CalculatorResult { name: string; label: string; formula: string; unit: string }
 export type AnswerBlock =
+  | { kind: 'calculator'; inputs: CalculatorInput[]; results: CalculatorResult[] }
   | { kind: 'chart'; type: ChartType; title: string; points: ChartPoint[] }
   | { kind: 'pictures'; items: PictureItem[] }
   | { kind: 'places'; items: PlaceItem[] }
@@ -83,6 +87,8 @@ function cards(code: string): CardItem[] | undefined {
     if (!card) return;
     // A picture line is written by the server only; anything but a secure address is dropped.
     if (line.startsWith('@')) { const url = secure(line.slice(1).trim()); if (url) card.picture = url.href; }
+    // Its own website: drawn as the real logo and an Official website link.
+    else if (/^https:\/\/\S+$/i.test(line)) { const url = secure(line); if (url) card.website = url.href; }
     else if (line.startsWith('=')) card.figure = plain(line.slice(1));
     else if (bullet.test(line)) card.points.push(plain(line.replace(bullet, '')));
     else card.text.push(plain(line));
@@ -116,14 +122,60 @@ function pictures(code: string): PictureItem[] | undefined {
   return items.length ? items : undefined;
 }
 
-/** "Name, area | note". The map link is built here from the written name, never taken from the answer. */
+/** "Name | address | note | https://website" (address and website optional). The map link is built here from the
+ * written name and address, never taken from the answer; a website is kept only as a plain secure link. */
 function places(code: string): PlaceItem[] | undefined {
   const items = lines(code).map(line => {
     const { text, ...mark } = takeMark(line);
-    const [name, note] = piped(text);
-    return { ...mark, name, note, map: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(name) };
-  }).filter(item => item.name && item.name.length <= 160 && !/https?:/i.test(item.name));
+    const parts = text.split('|').map(part => part.trim()).filter(Boolean);
+    const link = parts.find(part => /^https:\/\//i.test(part));
+    const website = link ? secure(link)?.href : undefined;
+    const words = parts.filter(part => !/^https?:\/\//i.test(part)).map(plain);
+    // A line must start with the place's name; one that starts with an address is not a place.
+    const [name = '', second = '', third = ''] = /^https?:/i.test(parts[0] ?? '') ? [] : words;
+    const address = third ? second : undefined, note = third || second;
+    const query = address ? name + ', ' + address : name;
+    return { ...mark, name, note, map: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query),
+      ...(address ? { address } : {}), ...(website ? { website } : {}) };
+  }).filter(item => item.name && item.name.length <= 160 && !/https?:/i.test(item.name + (item.address ?? '')));
   return items.length ? items : undefined;
+}
+
+/** "name | Label | starting number | unit" inputs, then "= name | Label | formula | unit" results. Every formula must
+ * evaluate to a finite number with the starting values, or nothing is drawn and the written text stays. */
+export function calculator(code: string): { inputs: CalculatorInput[]; results: CalculatorResult[] } | undefined {
+  const inputs: CalculatorInput[] = [], results: CalculatorResult[] = [];
+  const names = new Set<string>();
+  for (const raw of lines(code)) {
+    const result = raw.startsWith('=');
+    const [name = '', label = '', third = '', unit = ''] = (result ? raw.slice(1) : raw).split('|').map(part => part.trim());
+    const key = name.toLowerCase();
+    if (!/^[a-z_][a-z0-9_]{0,30}$/.test(key) || names.has(key) || !label || label.length > 80 || unit.length > 12) return;
+    names.add(key);
+    if (result) results.push({ name: key, label: plain(label), formula: third, unit });
+    else {
+      const value = Number(third.replace(/,/g, ''));
+      if (!Number.isFinite(value)) return;
+      inputs.push({ name: key, label: plain(label), value, unit });
+    }
+  }
+  if (!inputs.length || !results.length || inputs.length > 12 || results.length > 8) return;
+  return calculatorValues(inputs, results, Object.fromEntries(inputs.map(input => [input.name, input.value]))) ? { inputs, results } : undefined;
+}
+
+/** Every result in order, each able to use the inputs and the results before it. Undefined when any is not a finite number. */
+export function calculatorValues(inputs: readonly CalculatorInput[], results: readonly CalculatorResult[], entered: Record<string, number>): Record<string, number> | undefined {
+  const values: Record<string, number> = {};
+  for (const input of inputs) values[input.name] = entered[input.name] ?? input.value;
+  for (const result of results) {
+    const formula = compileFormula(result.formula);
+    if (!formula) return;
+    let value: number;
+    try { value = formula(values); } catch { return; }
+    if (!Number.isFinite(value)) return;
+    values[result.name] = value;
+  }
+  return values;
 }
 
 /** "line | Title" (or bar, donut), then "Label: value" rows in one unit. */
@@ -135,11 +187,15 @@ function chart(code: string): { type: ChartType; title: string; points: ChartPoi
   if (!type || !items || items.length < 2 || new Set(items.map(item => scale(item.value))).size > 1) return;
   const amounts = items.map(item => blockAmount(item.value));
   if (amounts.some(amount => amount === undefined) || !amounts.some(amount => amount! > 0)) return;
-  return { type, title, points: items.map((item, i) => ({ label: item.label, value: item.value, amount: amounts[i]! })) };
+  return { type, title, points: items.map((item, i) => ({ label: item.label,
+    // A four-digit amount beside grouped ones is grouped too, so the column reads evenly.
+    value: /^\d{4}(?:\.\d+)?$/.test(item.value) && items.some(other => /^\d{1,3}(?:,\d{3})+/.test(other.value)) ? item.value.replace(/^(\d)(\d{3})/, '$1,$2') : item.value,
+    amount: amounts[i]! })) };
 }
 
 export function answerBlock(language: string | undefined, code: string): AnswerBlock | undefined {
   const kind = language?.toLowerCase();
+  if (kind === 'calculator') { const found = calculator(code); return found && { kind, ...found }; }
   if (kind === 'pictures') { const items = pictures(code); return items && { kind, items }; }
   if (kind === 'places') { const items = places(code); return items && { kind, items }; }
   if (kind === 'chart') { const found = chart(code); return found && { kind, ...found }; }

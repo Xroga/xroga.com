@@ -146,6 +146,164 @@ function scanNativeOpenUiAnswer(raw: string, streaming: boolean, allowJsonEnvelo
   return envelope(prose.join('\n'), fencedProgram ?? '');
 }
 
+/** A chart drawn inside a generated program, as the chart block the written answer draws itself. */
+function programChartBlocks(program: string): { section?: string; block: string }[] {
+  if (!program || program.length > MAX_PROGRAM_CHARS) return [];
+  let root: unknown;
+  try { root = parseProgram.parse(program).root; } catch { return []; }
+  const found: { section?: string; block: string }[] = [];
+  const visit = (value: unknown, section: string | undefined, depth: number): void => {
+    if (!value || typeof value !== 'object' || depth > 40 || found.length >= 4) return;
+    if (Array.isArray(value)) { for (const item of value) visit(item, section, depth + 1); return; }
+    const element = value as { type?: string; typeName?: string; props?: Record<string, unknown> };
+    if (element.type === 'element' && element.typeName === 'Chart' && element.props) {
+      const { type, data, x, series, presentation } = element.props as { type?: unknown; data?: unknown; x?: unknown; series?: unknown; presentation?: { title?: unknown } };
+      const kind = type === 'bar' ? 'bar' : type === 'line' || type === 'area' ? 'line' : type === 'pie' || type === 'donut' ? 'donut' : undefined;
+      if (kind && Array.isArray(data) && data.length >= 2) {
+        const rows = data.filter((row): row is Record<string, unknown> => !!row && typeof row === 'object').slice(0, 30);
+        const label = typeof x === 'string' ? x : Object.keys(rows[0] ?? {}).find(key => typeof rows[0]![key] === 'string');
+        const value = Array.isArray(series) && typeof series[0] === 'string' ? series[0]
+          : Object.keys(rows[0] ?? {}).find(key => key !== label && typeof rows[0]![key] === 'number');
+        const points = label && value ? rows.flatMap(row => typeof row[value] === 'number' && Number.isFinite(row[value]) && (typeof row[label] === 'string' || typeof row[label] === 'number')
+          ? [`${String(row[label]).replace(/[:\n|]/g, ' ').trim()}: ${row[value]}`] : []) : [];
+        const title = [presentation?.title, section, value].find((item): item is string => typeof item === 'string' && !!item.trim())!.replace(/[\n|]/g, ' ').trim();
+        if (points.length >= 2) found.push({ section, block: '```chart\n' + `${kind} | ${title}\n` + points.join('\n') + '\n```' });
+      }
+      return;
+    }
+    const title = element.typeName === 'Section' && typeof element.props?.title === 'string' ? element.props.title : section;
+    for (const item of Object.values(element.props ?? {})) visit(item, title, depth + 1);
+  };
+  visit(root, undefined, 0);
+  return found;
+}
+
+/** Inserts a drawn block after the paragraph under the best heading: the section named, else the one whose text mentions a chart, else the first. */
+function insertBlock(prose: string, block: string, section?: string): string {
+  const lines = prose.split('\n');
+  const key = (text: string) => text.replace(/^#{1,6}\s+/, '').replace(/\{[^}]*\}/g, '').replace(/[*_`]/g, '').trim().toLowerCase();
+  const headings = lines.flatMap((line, index) => /^#{1,6}\s/.test(line) ? [index] : []);
+  const paragraph = (at: number) => { let end = at + 1; while (end < lines.length && !/^#{1,6}\s/.test(lines[end]!)) end++; return lines.slice(at + 1, end).join(' '); };
+  let at = section ? headings.find(index => key(lines[index]!) === key(section)) : undefined;
+  at ??= headings.find(index => /\b(?:chart|graph)\b/i.test(paragraph(index))) ?? headings[0];
+  let end: number;
+  if (at === undefined) end = Math.max(0, lines.findIndex(line => !line.trim()));
+  else {
+    end = at + 1;
+    while (end < lines.length && !lines[end]!.trim()) end++;
+    while (end < lines.length && lines[end]!.trim() && !/^#{1,6}\s/.test(lines[end]!)) end++;
+  }
+  if (end <= 0) end = lines.length;
+  lines.splice(end, 0, '', block);
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n');
+}
+
+const drawnChart = /^ {0,3}```(?:chart|bars)[ \t]*$/m;
+
+/** Puts each program chart under its heading in the written answer, so a chart never depends on the program. */
+export function withProgramCharts(prose: string, program: string): string {
+  if (drawnChart.test(prose)) return prose;
+  let text = prose;
+  for (const chart of programChartBlocks(program).reverse()) text = insertBlock(text, chart.block, chart.section);
+  return text;
+}
+
+/** When a person asked for a chart of figures they gave ("rent 60000, food 30000, ..."), and no chart was drawn, draw those figures. */
+export function withSuppliedChart(prose: string, prompt: string): string {
+  if (drawnChart.test(prose) || prompt.length > 4000) return prose;
+  const pairs = [...prompt.matchAll(/(\p{L}[\p{L}\p{M} '&/-]{0,40}?)\s*(?:[:=]|\bis\b|\bof\b)?\s*(?:Rs\.?|PKR|USD|INR|AED|EUR|GBP|[$€£₹])?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?![\d%])/gu)]
+    .map(match => ({ label: match[1]!.trim().replace(/^(?:and|or|plus|with|my|our|the)\s+/i, ''), value: Number((match[2]! + (match[3] ? '.' + match[3] : '')).replace(/,/g, '')) }))
+    .filter(pair => pair.label && Number.isFinite(pair.value));
+  const labels = new Set(pairs.map(pair => pair.label.toLowerCase()));
+  if (pairs.length < 2 || pairs.length > 30 || labels.size !== pairs.length) return prose;
+  const label = (text: string) => text.charAt(0).toUpperCase() + text.slice(1).replace(/[:|\n]/g, ' ');
+  const block = '```chart\nbar | Your figures\n' + pairs.map(pair => `${label(pair.label)}: ${pair.value}`).join('\n') + '\n```';
+  return insertBlock(prose, block);
+}
+
+/** The program with every Chart call replaced by empty text, for an answer whose text already draws its charts. */
+export function withoutProgramCharts(program: string): string {
+  let out = '', i = 0;
+  while (i < program.length) {
+    const ch = program[i]!;
+    if (ch === '"') {
+      let j = i + 1;
+      while (j < program.length && program[j] !== '"') j += program[j] === '\\' ? 2 : 1;
+      out += program.slice(i, j + 1); i = j + 1; continue;
+    }
+    if (program.startsWith('Chart(', i) && !/[\w$]/.test(program[i - 1] ?? '')) {
+      let depth = 0, j = i + 5;
+      for (; j < program.length; j++) {
+        const c = program[j]!;
+        if (c === '"') { j++; while (j < program.length && program[j] !== '"') j += program[j] === '\\' ? 2 : 1; continue; }
+        if (c === '(' || c === '[' || c === '{') depth++;
+        else if ((c === ')' || c === ']' || c === '}') && --depth === 0) break;
+      }
+      if (j >= program.length) return program;
+      out += 'Markdown("")'; i = j + 1; continue;
+    }
+    out += ch; i++;
+  }
+  return out;
+}
+
+const asksForWriting = /\b(?:write|draft|compose|prepare|create|make|give\s+me|reply|respond|rewrite)\b[\s\S]{0,80}?\b(?:e-?mails?|mail|messages?|letters?|replies|reply|posts?|captions?|cover\s+letters?|whatsapp|sms|texts?|notes?|speech|bio|applications?|invitations?|prompts?|announcements?|scripts?)\b|\b(?:e-?mail|message|letter|application)\b[\s\S]{0,40}\blikh/i;
+const writingStart = /^(?:subject\s*:|dear\b|hi\b|hello\b|hey\b|good\s+(?:morning|afternoon|evening)\b|assalam|asalam|salam\b|respected\b|to\s+whom\b|greetings\b)/i;
+const signOff = /^(?:(?:kind|warm|best|warmest)\s+regards|regards|best(?:\s+wishes)?|sincerely|yours(?:\s+(?:sincerely|faithfully|truly))?|thanks|thank\s+you|many\s+thanks|cheers|jazakallah|with\s+gratitude)\b/i;
+
+/** Text the person asked to send or copy, written as plain prose, is put in a writing card so it can be copied whole. */
+export function withRequestedWriting(text: string, prompt: string): string {
+  if (!asksForWriting.test(prompt.slice(0, 2000)) || /^ {0,3}(?:```|~~~)/m.test(text)) return text;
+  const lines = text.split('\n');
+  const start = lines.findIndex(line => writingStart.test(line.trim().replace(/^\*\*|\*\*$/g, '')));
+  if (start < 0) return text;
+  let end = lines.length - 1;
+  const close = lines.findIndex((line, index) => index > start && signOff.test(line.trim().replace(/^\*\*|\*\*$/g, '')));
+  if (close >= 0) {
+    end = close;
+    // The name or placeholder lines under the sign-off belong to the message.
+    while (end + 1 < lines.length && lines[end + 1]!.trim() && !/^#{1,6}\s/.test(lines[end + 1]!)) end++;
+  } else {
+    const heading = lines.findIndex((line, index) => index > start && /^#{1,6}\s/.test(line));
+    if (heading > 0) end = heading - 1;
+  }
+  while (end > start && !lines[end]!.trim()) end--;
+  if (end - start < 1) return text;
+  const body = lines.slice(start, end + 1).join('\n').replace(/\*\*([^*\n]+)\*\*/g, '$1');
+  return [...lines.slice(0, start), '```text', body, '```', ...lines.slice(end + 1)].join('\n').replace(/\n{3,}/g, '\n\n');
+}
+
+const BLOCKS = new Set(['chart', 'bars', 'stats', 'cards', 'timeline', 'places', 'pictures', 'calculator', 'flow']);
+
+/** What a drawn block is about, so two blocks that show the same thing are recognised whatever their wording. */
+function blockKey(kind: string, body: string): string {
+  const lines = body.split('\n').map(line => line.trim()).filter(Boolean);
+  const first = (line: string) => line.replace(/^[-*#=]\s*/, '').replace(/\{[^}]*\}\s*/g, '').split(/[|:]/)[0]!.trim().toLowerCase();
+  if (kind === 'chart') return kind + ':' + lines.slice(1).map(line => line.toLowerCase().replace(/\s+/g, '')).sort().join('|');
+  if (kind === 'calculator') return kind + ':' + lines.filter(line => !line.startsWith('=')).map(first).sort().join('|');
+  if (kind === 'cards') return kind + ':' + lines.filter(line => line.startsWith('#')).map(first).sort().join('|');
+  if (kind === 'pictures') return kind + ':' + lines.map(line => line.split(':')[0]!.trim()).sort().join('|');
+  return kind + ':' + lines.map(first).sort().join('|');
+}
+
+/** Drops a drawn block that shows what an earlier block already showed, and any second block of the same pictures. */
+export function withoutRepeatedBlocks(text: string): string {
+  const seen = new Set<string>();
+  const usedPictures = new Set<string>();
+  return text.replace(/(^|\n) {0,3}```([a-z]+)[ \t]*\n([\s\S]*?)\n {0,3}```[ \t]*(?=\n|$)/g, (whole, lead: string, rawKind: string, body: string) => {
+    const kind = rawKind.toLowerCase();
+    if (!BLOCKS.has(kind)) return whole;
+    if (kind === 'pictures') {
+      const kept = body.split('\n').filter(line => { const id = line.split(':')[0]!.trim(); if (!id || usedPictures.has(id)) return false; usedPictures.add(id); return true; });
+      return kept.length ? lead + '```pictures\n' + kept.join('\n') + '\n```' : lead;
+    }
+    const key = blockKey(kind, body);
+    if (seen.has(key)) return lead;
+    seen.add(key);
+    return whole;
+  }).replace(/\n{3,}/g, '\n\n');
+}
+
 export type RequiredNativeFormat = 'table' | 'chart' | 'graph' | 'calculator' | 'checklist';
 
 function hasReactiveCalculator(program: string) {

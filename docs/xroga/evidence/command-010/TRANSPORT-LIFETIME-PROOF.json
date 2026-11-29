@@ -334,7 +334,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "1695d60364915b892e2d7da09fb75f1973912295e075557cb9ab846384b66288",
+      "sha256": "fc1e3f3a61aa96887c470e42386134bb9ec4733c38374e35370674fe8514a6a2",
       "previousGenericSdkBinding": {
         "sha256": "e5b3b4a3dc538e708fa8c005a8da6584db01b3dd425833373d59decbd2bfcb93",
         "scope": "PRESERVED_PREVIOUS_BINDING_NOT_CURRENT_EXECUTION_PROOF"
@@ -699,6 +699,11 @@
         "previousSha256": "4578dd31686032f1158da55473b33d081245b32a46e4b896a3e16829ab3464c4",
         "ownerApproval": "On 2026-11-29 the repository owner asked in chat to build the visuals and complete the answer presentation end to end from all angles (\"take actions build things\"), having earlier granted full approvals and authority for pictures from searched pages. The picture address fix closes a gap an automated security review reported. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "The searched answer now returns, outside its text, the list of picture addresses the server placed in it, so the browser can refuse any other address. No authority, tenant, approval, usage or destination change."
+      },
+      "writtenPathRebinding": {
+        "previousSha256": "1695d60364915b892e2d7da09fb75f1973912295e075557cb9ab846384b66288",
+        "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Workspace answers (chat, research and attachments) now use one written-answer instruction whose visuals are drawn blocks inside the answer; the separate OpenUI program and its source manifest are no longer requested. Tenant, reservation, settlement, approval and egress handling are unchanged."
       }
     },
     {
@@ -740,7 +745,7 @@
     },
     {
       "path": "backend/src/ai/tenantModelDispatch.test.ts",
-      "sha256": "701b5ec022375badc70b7e66a45e35824b0969d56e170e2efc89d2dae5c0b0c9",
+      "sha256": "0110ecd5026efd71f926df4ec50380fdcd62fedba007384c73e6ada4409861f8",
       "beforeNamedDocumentPromptFixtureSha256": "6468973bd3fb562124f9f9e16d83fd1ce23c67cf276060c04aab4fb6a5158483",
       "previousGenericSdkBinding": {
         "sha256": "acb7d3ee286d862c38e386380a20a7632415cd454510076abedca054016f2959",
@@ -810,6 +815,11 @@
         "previousSha256": "9eec14db0d981f1f39108bfddb2400e1bbceb6cf2148e3e85aa4bce9c5c79a0d",
         "ownerApproval": "On 2026-11-29 and 2026-11-30 the repository owner asked in chat, in English and Hindi, to wire open-source video inspection into the existing Workspace, to remove the Workspace limits on answer and input size so the model is used fully, to make files downloadable for any request, and to complete all remaining work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "backend/src/ai/tenantModelDispatch.test.ts changed for video inspection, downloads or answer size; its earlier reviewed boundaries are unchanged."
+      },
+      "writtenPathRebinding": {
+        "previousSha256": "701b5ec022375badc70b7e66a45e35824b0969d56e170e2efc89d2dae5c0b0c9",
+        "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The native request assertion now checks the single written-answer instruction and that no separate program is requested; every tenant, account, payload and reservation assertion is unchanged."
       }
     },
     {

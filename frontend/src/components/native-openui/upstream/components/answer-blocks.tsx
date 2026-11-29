@@ -1,12 +1,13 @@
 "use client";
 
-import type { AnswerBlock } from "@/lib/answerBlocks";
+import { calculatorValues, type AnswerBlock, type CalculatorInput, type CalculatorResult } from "@/lib/answerBlocks";
 import type { FlowBox, FlowStep } from "@/lib/flowSteps";
 import { withBrandMarks } from "@/lib/brandMarks";
-import React from "react";
+import React, { useState } from "react";
 import { AnswerIcon } from "./answer-icon";
 import { AnswerChart } from "./answer-chart";
-import { MapPin } from "lucide-react";
+import { SourceLogo } from "@/components/terminal/SourceLogo";
+import { Globe, MapPin, RotateCcw } from "lucide-react";
 
 const named = (text: string) => withBrandMarks(text) ?? text;
 
@@ -22,15 +23,8 @@ export function AnswerBlockView({ block }: { block: AnswerBlock }) {
       </a>)}
     </div>
   );
-  if (block.kind === "places") return (
-    <ul className="xv-places">
-      {block.items.map(item => <li key={item.name} dir="auto">
-        <AnswerIcon icon={item.icon} tone={item.tone} fallback={<span className="xv-icon" data-tone={item.tone} aria-hidden="true"><MapPin size={18} /></span>} />
-        <div><strong>{item.name}</strong>{item.note ? <small>{item.note}</small> : null}</div>
-        <a href={item.map} target="_blank" rel="noopener noreferrer">Map</a>
-      </li>)}
-    </ul>
-  );
+  if (block.kind === "places") return <PlacesMap items={block.items} />;
+  if (block.kind === "calculator") return <Calculator inputs={block.inputs} results={block.results} />;
   if (block.kind === "chart") return <AnswerChart type={block.type} title={block.title} points={block.points} />;
   if (block.kind === "stats") return (
     <dl className="xv-stats">
@@ -53,14 +47,18 @@ export function AnswerBlockView({ block }: { block: AnswerBlock }) {
   );
   if (block.kind === "cards") return (
     <div className="xv-cards" data-count={block.cards.length}>
-      {block.cards.map((card, i) => <section key={i} dir="auto" data-tone={card.tone}>
-        {card.picture ? <img src={card.picture} alt={card.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; }} /> : null}
-        <AnswerIcon icon={card.icon} tone={card.tone} size={20} />
-        {card.tag ? <span className="xv-tag">{card.tag}</span> : null}
-        <strong className="xv-card-title">{named(card.title)}</strong>
-        {card.figure ? <span className="xv-card-figure">{card.figure}</span> : null}
-        {card.text.map((line, j) => <p key={j}>{line}</p>)}
-        {card.points.length ? <ul>{card.points.map((point, j) => <li key={j}>{point}</li>)}</ul> : null}
+      {block.cards.map((card, i) => <section key={i} dir="auto" data-tone={card.tone} className="xv-row">
+        {card.picture ? <img className="xv-row-media" src={card.picture} alt={card.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; }} />
+          : card.website ? <SourceLogo domain={new URL(card.website).hostname} size={32} className="xv-row-logo" />
+          // One mark per item: a known brand's own mark beside its name replaces the generic icon.
+          : withBrandMarks(card.title) ? null : <AnswerIcon icon={card.icon} tone={card.tone} size={20} />}
+        <div className="xv-row-body">
+          <div className="xv-row-head"><strong className="xv-card-title">{card.website || card.picture ? card.title : named(card.title)}</strong>{card.tag ? <span className="xv-tag">{card.tag}</span> : null}</div>
+          {card.figure ? <span className="xv-card-figure">{card.figure}</span> : null}
+          {card.text.map((line, j) => <p key={j}>{line}</p>)}
+          {card.points.length ? <ul>{card.points.map((point, j) => <li key={j}>{point}</li>)}</ul> : null}
+          {card.website ? <a className="xv-row-site" href={card.website} target="_blank" rel="noopener noreferrer"><Globe size={13} aria-hidden="true" />Official website</a> : null}
+        </div>
       </section>)}
     </div>
   );
@@ -94,5 +92,73 @@ export function FlowRows({ steps }: { steps: FlowStep[] }) {
           : <FlowBoxView step={step} />}
       </li>)}
     </ol>
+  );
+}
+
+type PlaceRow = Extract<AnswerBlock, { kind: "places" }>["items"][number];
+
+/** A map of the chosen place above the list; choosing another place moves the map. The map loads only when it scrolls into view. */
+function PlacesMap({ items }: { items: PlaceRow[] }) {
+  const [chosen, setChosen] = useState(0);
+  const place = items[Math.min(chosen, items.length - 1)]!;
+  const query = place.address ? place.name + ", " + place.address : place.name;
+  return (
+    <div className="xv-places-map">
+      <div className="xv-map-frame" data-label={"Loading map of " + place.name}>
+        <iframe key={query} title={"Map of " + place.name} src={"https://maps.google.com/maps?q=" + encodeURIComponent(query) + "&z=15&output=embed"}
+          loading="lazy" referrerPolicy="no-referrer" allowFullScreen={false} />
+      </div>
+      <ul className="xv-places">
+        {items.map((item, i) => <li key={item.name + i} dir="auto" data-chosen={i === chosen ? true : undefined}>
+          <button type="button" className="xv-place-pick" aria-pressed={i === chosen} onClick={() => setChosen(i)}>
+            {item.website ? <SourceLogo domain={new URL(item.website).hostname} size={28} className="xv-row-logo" />
+              : <AnswerIcon icon={item.icon} tone={item.tone} fallback={<span className="xv-icon" data-tone={item.tone} aria-hidden="true"><MapPin size={18} /></span>} />}
+            <span>
+              <strong>{item.name}</strong>
+              {item.address ? <small className="xv-place-address"><MapPin size={13} aria-hidden="true" />{item.address}</small> : null}
+              {item.note ? <small>{item.note}</small> : null}
+            </span>
+          </button>
+          <span className="xv-place-links">
+            {item.website ? <a href={item.website} target="_blank" rel="noopener noreferrer"><Globe size={14} aria-hidden="true" />Website</a> : null}
+            <a href={item.map} target="_blank" rel="noopener noreferrer"><MapPin size={14} aria-hidden="true" />Map</a>
+          </span>
+        </li>)}
+      </ul>
+    </div>
+  );
+}
+
+const prefixUnit = /^(?:rs\.?|pkr|inr|usd|aed|sar|eur|gbp|\$|€|£|₹)$/i;
+function shown(value: number, unit: string) {
+  const text = new Intl.NumberFormat(undefined, { maximumFractionDigits: Math.abs(value) >= 100 ? 0 : 2 }).format(value);
+  if (!unit) return text;
+  return prefixUnit.test(unit) ? unit + (/^[$€£₹]$/.test(unit) ? "" : " ") + text : text + (unit === "%" ? "%" : " " + unit);
+}
+
+/** A working calculator: the reader changes any input and every result updates at once. */
+function Calculator({ inputs, results }: { inputs: CalculatorInput[]; results: CalculatorResult[] }) {
+  const start = () => Object.fromEntries(inputs.map(input => [input.name, String(input.value)]));
+  const [entered, setEntered] = useState<Record<string, string>>(start);
+  const numbers = Object.fromEntries(inputs.map(input => [input.name, Number(entered[input.name])]));
+  const ready = inputs.every(input => entered[input.name]?.trim() !== "" && Number.isFinite(numbers[input.name]));
+  const values = ready ? calculatorValues(inputs, results, numbers) : undefined;
+  return (
+    <div className="xv-calculator">
+      <div className="xv-calc-inputs">
+        {inputs.map(input => <label key={input.name} dir="auto">
+          <span>{input.label}{input.unit ? <small>{input.unit}</small> : null}</span>
+          <input type="number" inputMode="decimal" step="any" value={entered[input.name] ?? ""}
+            onChange={event => setEntered(current => ({ ...current, [input.name]: event.target.value }))} />
+        </label>)}
+      </div>
+      <dl className="xv-calc-results" aria-live="polite">
+        {results.map((result, i) => <div key={result.name} data-main={i === 0 ? true : undefined}>
+          <dt>{result.label}</dt>
+          <dd>{values ? shown(values[result.name]!, result.unit) : "Check the inputs"}</dd>
+        </div>)}
+      </dl>
+      <button type="button" className="xv-calc-reset" onClick={() => setEntered(start())}><RotateCcw size={13} aria-hidden="true" />Reset</button>
+    </div>
   );
 }

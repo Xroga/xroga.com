@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import { Search } from 'lucide-react';
 import { CodePanel } from '@/components/native-openui/upstream/components/code-panel';
+import { SortableAnswerTable } from '@/components/terminal/SortableAnswerTable';
 import { withBrandMarks } from '@/lib/brandMarks';
 import { takeMark } from '@/lib/answerMarks';
 import { AnswerIcon, hasIcon } from '@/components/native-openui/upstream/components/answer-icon';
@@ -1624,9 +1625,7 @@ const components:
         aria-label="Answer table"
         className="overflow-x-auto rounded-xl border border-[var(--card-border)]/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
       >
-        <table className="w-full text-[13px] sm:text-[14px]">
-          {children}
-        </table>
+        <SortableAnswerTable>{children}</SortableAnswerTable>
       </div>
     ),
 
@@ -1639,17 +1638,17 @@ const components:
     ),
 
     th: ({
-      children,
+      children, style,
     }) => (
-      <th className="px-3 py-2 text-left font-semibold text-[var(--foreground)]">
+      <th style={style} className={(style?.textAlign === 'right' ? 'text-right ' : 'text-left ') + 'px-3 py-2 font-semibold text-[var(--foreground)]'}>
         {children}
       </th>
     ),
 
     td: ({
-      children,
+      children, style,
     }) => (
-      <td className="border-t border-[var(--card-border)]/30 px-3 py-2 text-[var(--foreground)]/90">
+      <td style={style} className="border-t border-[var(--card-border)]/30 px-3 py-2 text-[var(--foreground)]/90">
         {typeof children === 'string' ? withBrandMarks(children) ?? headingContent(children) : headingContent(children)}
       </td>
     ),

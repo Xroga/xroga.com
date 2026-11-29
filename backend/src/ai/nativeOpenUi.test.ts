@@ -261,7 +261,7 @@ test('format guidance puts the requested artifact first and keeps extra analysis
 
 test('written answers are sized to the question, and answers that build a visual keep their proven instructions', () => {
   for (const prompt of [nativeOpenUiPlainPrompt, workspaceNativeOpenUiPrompt([], false), workspaceNativeOpenUiPrompt(['prose', 'table', 'steps'], false),
-    workspaceNativeOpenUiPrompt(['prose', 'chart', 'metrics', 'cards'], false)]) {
+    workspaceNativeOpenUiPrompt(['prose', 'chart', 'metrics', 'cards'], false), workspaceNativeOpenUiPrompt(['prose', 'calculator'], false)]) {
     assert.match(prompt, /Match the size of the answer to the question/);
     assert.match(prompt, /never cut something that was asked for/);
     assert.match(prompt, /Do not use long dashes/);
@@ -270,7 +270,7 @@ test('written answers are sized to the question, and answers that build a visual
     assert.match(prompt, /never tell them to save, paste or convert it themselves/);
     assert.doesNotMatch(prompt, /numbered headings with short paragraphs/);
   }
-  for (const kind of ['calculator', 'graph', 'tabs']) {
+  for (const kind of ['graph', 'tabs']) {
     const prompt = workspaceNativeOpenUiPrompt(['prose', kind], false);
     assert.match(prompt, /numbered headings with short paragraphs/, kind);
     assert.doesNotMatch(prompt, /Match the size of the answer to the question/, kind);
@@ -1746,4 +1746,58 @@ test('a requested chart written as a block in the answer is kept and counts as t
   const answer = completeNativeWorkspaceAnswer(written, 'stop', new Set(), prompt, undefined, requiredNativeFormats(prompt));
   assert.match(answer.response, /```chart\nbar \| Monthly spending/);
   assert.equal(answer.completion.status, 'complete');
+});
+
+test('a chart built inside the program is drawn as a chart block under its heading', () => {
+  const prose = '**You spend Rs 90,000.**\n\n## Your spending at a glance\n\nThe chart splits the total.\n\n## What to cut\n\nFood first.';
+  const program = 'root = Col([Markdown(_xroga_answer), Section("Your spending at a glance", [chart])])\nrows = [{"Item": "Rent", "Rs": 60000}, {"Item": "Food", "Rs": 30000}]\nchart = Chart("donut", rows, "Item", ["Rs"], "fancy")';
+  const answer = completeNativeWorkspaceAnswer(prose + NATIVE_UI_MARKER + program, 'stop');
+  assert.match(answer.response, /The chart splits the total\.\n\n```chart\ndonut \| Your spending at a glance\nRent: 60000\nFood: 30000\n```\n\n## What to cut/);
+  const drawn = '## A\n\n```chart\nbar | Own\nX: 1\nY: 2\n```';
+  assert.equal(completeNativeWorkspaceAnswer(drawn + NATIVE_UI_MARKER + program, 'stop').response.match(/```chart/g)?.length, 1);
+});
+
+test('a requested chart of the person\'s own figures is drawn when the model only described it', () => {
+  const prompt = 'my monthly spending: rent 60000, food 30000, transport 12000, other 8000. show it as a chart, give a short summary';
+  const prose = '**You spend Rs 110,000.**\n\n## {chart-pie} At a glance\n\nThe chart splits the total.\n\n## What to cut\n\nFood first.';
+  const answer = completeNativeWorkspaceAnswer(prose, 'stop', new Set(), prompt, undefined, requiredNativeFormats(prompt));
+  assert.match(answer.response, /The chart splits the total\.\n\n```chart\nbar \| Your figures\nRent: 60000\nFood: 30000\nTransport: 12000\nOther: 8000\n```\n\n## What to cut/);
+});
+
+test('a chart drawn in the text is not drawn again by the program', () => {
+  const prose = '## Spending\n\n```chart\ndonut | Spending\nRent: 60000\nFood: 30000\n```\n\n## Next\n\nCut food.';
+  const program = 'root = Col([Markdown(_xroga_answer), Section("Spending", [Chart("donut", [{"k": "Rent (a)", "v": 60000}, {"k": "Food", "v": 30000}], "k", ["v"])]), Callout("info", "Tip", "Keep \\"Chart(\\" text")])';
+  const answer = completeNativeWorkspaceAnswer(prose + NATIVE_UI_MARKER + program, 'stop');
+  assert.match(answer.response, /```chart\ndonut \| Spending/);
+  assert.doesNotMatch(answer.responseSource?.text ?? '', /Chart\("donut"/);
+});
+
+test('a calculator written as a block in the answer counts as the requested calculator', () => {
+  const prompt = 'make a loan calculator: 2,000,000 rupees, 18% yearly interest, 5 years. I want to change the numbers myself';
+  const written = 'You pay about **Rs 50,788** a month.\n\n```calculator\namount | Loan amount | 2000000 | Rs\nrate | Yearly interest | 18 | %\nyears | Years | 5\n= monthly | Monthly payment | amount * (rate/1200) / (1 - (1 + rate/1200) ^ (-years*12)) | Rs\n```\n\nChange any figure to see the new payment.';
+  const answer = completeNativeWorkspaceAnswer(written, 'stop', new Set(), prompt, undefined, requiredNativeFormats(prompt));
+  assert.equal(answer.completion.status, 'complete');
+  assert.match(answer.response, /```calculator\namount \| Loan amount/);
+  assert.match(answer.response, /Change any figure/);
+});
+
+test('an email written as plain text is put in a writing card, and other answers are left alone', () => {
+  const prompt = 'write an email to my manager asking for 2 days leave next week for a family wedding';
+  const written = 'Subject: Leave request\nDear [Manager],\n\nI would like two days of leave.\n\nBest regards,\n[Your name]\n\nSend it a week ahead.';
+  const answer = completeNativeWorkspaceAnswer(written, 'stop', new Set(), prompt);
+  assert.equal(answer.response, '```text\nSubject: Leave request\nDear [Manager],\n\nI would like two days of leave.\n\nBest regards,\n[Your name]\n```\n\nSend it a week ahead.');
+  assert.equal(completeNativeWorkspaceAnswer(written, 'stop', new Set(), 'what is an email?').response, written);
+  const fenced = '```text\nHi Sam,\nThanks.\n```';
+  assert.equal(completeNativeWorkspaceAnswer(fenced, 'stop', new Set(), prompt).response, fenced);
+});
+
+test('a block that repeats an earlier one is dropped, and different blocks stay', () => {
+  const chart = '```chart\ndonut | Spend\nRent: 60000\nFood: 30000\n```';
+  const again = '```chart\nbar | Monthly spending\nFood: 30000\nRent: 60000\n```';
+  const other = '```chart\nbar | Savings\nJan: 5\nFeb: 7\n```';
+  const text = '## A\n\n' + chart + '\n\n## B\n\n' + again + '\n\n' + other;
+  const answer = completeNativeWorkspaceAnswer(text, 'stop');
+  assert.equal(answer.response.match(/```chart/g)?.length, 2);
+  assert.match(answer.response, /Savings/);
+  assert.doesNotMatch(answer.response, /Monthly spending/);
 });

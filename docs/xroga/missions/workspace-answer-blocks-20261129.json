@@ -61,12 +61,17 @@
     "frontend/src/components/native-openui/upstream/components/markdown.tsx",
     "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx",
     "frontend/src/components/response-experience-v2/ResponseExperienceGate.tsx",
+    "frontend/src/components/terminal/ReasoningAndFollowUps.tsx",
     "frontend/src/components/terminal/SharedAnswerDownloads.tsx",
+    "frontend/src/components/terminal/SortableAnswerTable.test.ts",
+    "frontend/src/components/terminal/SortableAnswerTable.tsx",
     "frontend/src/components/terminal/SwarmMessageLog.tsx",
     "frontend/src/components/terminal/WorkspacePeopleControls.tsx",
     "frontend/src/context/TerminalChatContext.tsx",
     "frontend/src/lib/answerBlocks.test.ts",
     "frontend/src/lib/answerBlocks.ts",
+    "frontend/src/lib/answerFormula.test.ts",
+    "frontend/src/lib/answerFormula.ts",
     "frontend/src/lib/answerMarks.test.ts",
     "frontend/src/lib/answerMarks.ts",
     "frontend/src/lib/api.ts",
@@ -74,6 +79,8 @@
     "frontend/src/lib/flowSteps.test.ts",
     "frontend/src/lib/flowSteps.ts",
     "frontend/src/lib/formatAiMarkdown.tsx",
+    "frontend/src/lib/longDashes.test.ts",
+    "frontend/src/lib/longDashes.ts",
     "frontend/src/lib/offeredPictures.test.ts",
     "frontend/src/lib/offeredPictures.ts",
     "frontend/src/styles/answerExperience.css"
@@ -118,7 +125,7 @@
     },
     "egress": {
       "changed": true,
-      "description": "The server reads up to eight search result pages through the credential-free public fetcher. The reader's browser loads chosen pictures from their own sites without a referrer, which shows those sites the reader's network address. Place map links open Google Maps only when pressed. The language tag and time zone go to the existing model provider. The browser loads only picture addresses the server listed outside the answer text. A Workspace search may now send up to seven further planner queries to the same search provider, each under the same public-query checks and its own persisted egress decision."
+      "description": "The server reads up to eight search result pages through the credential-free public fetcher. The reader's browser loads chosen pictures from their own sites without a referrer, which shows those sites the reader's network address. Place map links open Google Maps only when pressed. The language tag and time zone go to the existing model provider. The browser loads only picture addresses the server listed outside the answer text. A Workspace search may now send up to seven further planner queries to the same search provider, each under the same public-query checks and its own persisted egress decision. A places block shows an embedded Google Maps view of the chosen place (keyless embed, loaded lazily when it scrolls into view), which sends that place name and the reader's network address to Google."
     },
     "cost": {
       "changed": true,
@@ -166,7 +173,6 @@
   "knownGaps": [
     "Model use of the new blocks and pictures is not verified on the live site.",
     "Pictures are chosen from their page descriptions, not looked at; Xroga does not draw its own markings on them.",
-    "Places have map links, not embedded maps.",
     "Pictures are not shown on shared pages or on another device, where the offered list is absent.",
     "Multiple searches are tested for merging and query rules; the live parallel dispatch is checked only after release."
   ],

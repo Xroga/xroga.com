@@ -60,6 +60,21 @@ test('pictures are drawn only from resolved secure lines', () => {
   assert.equal(answerBlock('pictures', 'pic-1: not resolved yet'), undefined);
 });
 
+test('a card keeps its own secure website for its logo and link', () => {
+  const block = answerBlock('cards', '# Notion | Docs\n= Free plan\nhttps://www.notion.so\nAll-in-one notes.\n# Other\nhttp://insecure.example.com');
+  assert.deepEqual(block?.kind === 'cards' && block.cards.map(card => [card.title, card.website, card.text]), [
+    ['Notion', 'https://www.notion.so/', ['All-in-one notes.']], ['Other', undefined, ['http://insecure.example.com']],
+  ]);
+});
+
+test('places keep an address and a secure website, and the map uses both name and address', () => {
+  const block = answerBlock('places', '{store} Hafeez Centre | Main Boulevard, Gulberg, Lahore | computer market | https://hafeezcentre.pk\nShop | x | http://insecure.example.com');
+  assert.deepEqual(block?.kind === 'places' && block.items.map(item => [item.name, item.address, item.note, item.website, item.map]), [
+    ['Hafeez Centre', 'Main Boulevard, Gulberg, Lahore', 'computer market', 'https://hafeezcentre.pk/', 'https://www.google.com/maps/search/?api=1&query=Hafeez%20Centre%2C%20Main%20Boulevard%2C%20Gulberg%2C%20Lahore'],
+    ['Shop', undefined, 'x', undefined, 'https://www.google.com/maps/search/?api=1&query=Shop'],
+  ]);
+});
+
 test('places get a map link built from the name only', () => {
   assert.deepEqual(answerBlock('places', '- Baltit Fort, Karimabad | fort and museum\nhttps://evil.example.com | no'), {
     kind: 'places', items: [{ name: 'Baltit Fort, Karimabad', note: 'fort and museum', map: 'https://www.google.com/maps/search/?api=1&query=Baltit%20Fort%2C%20Karimabad' }],
@@ -94,4 +109,9 @@ test('other scripts work and unfinished or unknown blocks stay as text', () => {
   assert.equal(answerBlock('stats', 'Label: value\nand a loose sentence'), undefined);
   assert.equal(answerBlock('python', 'a: 1\nb: 2'), undefined);
   assert.equal(answerBlock(undefined, 'a: 1'), undefined);
+});
+
+test('a four-digit chart amount beside grouped ones is grouped too', () => {
+  const block = answerBlock('chart', 'donut | Spend\nRent: 60000\nOther: 8000');
+  assert.deepEqual(block?.kind === 'chart' && block.points.map(point => point.value), ['60,000', '8,000']);
 });

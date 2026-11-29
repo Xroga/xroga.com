@@ -5127,7 +5127,7 @@
     {
       "id": "b63cd2fbebbd56d79acd",
       "callSha256": "cd4d067728392f10dc207c192a70d2ab29b7b547c86d2a799d1bb5c8f54eaa73",
-      "sourceFileSha256": "b4ce77c2372121eb103851c4722b282ab62f779097be52c6161d78ac71475a40",
+      "sourceFileSha256": "d3cc4731a20622aaa2a528180774f55c42a959d997f774b529e045db814ae3f5",
       "disposition": "VERIFIED_GUARD",
       "trust": "CANONICAL_CREDENTIAL_FREE_PUBLIC_GET_OF_SEARCH_RESULT_PAGES_BOUNDED_BYTES_TIME_AND_REDIRECTS",
       "tenantAuthority": "NO_USER_CREDENTIAL_OR_PRIVATE_DATA_SENT._PAGES_COME_FROM_THE_SAME_REQUEST_PUBLIC_SEARCH.",
@@ -5135,12 +5135,22 @@
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "private and insecure page addresses are refused before any connection",
-          "sha256": "ae56bb035be5a6c6fd36027e5c9ee4c174abe857680f8c83633d19695eeb3ded"
+          "sha256": "78723ebca799bec8325e54c025741a8787803302cd2c545a8ad0ec5eb61f59b7",
+          "pagePhotoRebinding": {
+            "previousSha256": "ae56bb035be5a6c6fd36027e5c9ee4c174abe857680f8c83633d19695eeb3ded",
+            "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+            "finding": "The picture tests now expect each page's own cover picture after its article pictures; the refusal tests named in this review are unchanged."
+          }
         },
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "only offered ids become pictures; typed addresses never survive",
-          "sha256": "ae56bb035be5a6c6fd36027e5c9ee4c174abe857680f8c83633d19695eeb3ded"
+          "sha256": "78723ebca799bec8325e54c025741a8787803302cd2c545a8ad0ec5eb61f59b7",
+          "pagePhotoRebinding": {
+            "previousSha256": "ae56bb035be5a6c6fd36027e5c9ee4c174abe857680f8c83633d19695eeb3ded",
+            "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+            "finding": "The picture tests now expect each page's own cover picture after its article pictures; the refusal tests named in this review are unchanged."
+          }
         }
       ],
       "ownerApproval": "On 2026-11-29, after being told the search service returns no pictures and that pictures and maps need a new source and approval, the repository owner asked in Hindi for pictures taken from searched web pages and maps that match the prompt, to be completed end to end, and wrote \"i gave you full approvals and authority\". Recorded by the assistant that made the change; no separate human code review is claimed.",
@@ -5158,6 +5168,11 @@
         "previousSourceSha256": "0b5410e33493ca351162d2c2749e64c0826b09a833b63b57b06457cf66a0873a",
         "finding": "Pictures are taken only from the article body, skipping teasers, links to other pages and decorative icons; the guarded call is unchanged.",
         "ownerApproval": "On 2026-11-29 the repository owner asked in Hindi for a workspace that is universally adaptive for every kind of user and prompt, built once, with no keyword or topic-driven output, having earlier granted full approvals and authority and asked for pictures from searched pages. Recorded by the assistant that made the change; no separate human code review is claimed."
+      },
+      "pagePhotoRebinding": {
+        "previousSha256": "b4ce77c2372121eb103851c4722b282ab62f779097be52c6161d78ac71475a40",
+        "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Each searched page now also offers its own cover picture (og:image or twitter:image, the first one only) after its article pictures, within the same per-page limit, through the same credential-free fetch and server-side id resolution. No new destination, credential or authority."
       }
     }
   ]
