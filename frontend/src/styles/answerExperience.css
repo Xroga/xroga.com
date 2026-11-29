@@ -268,3 +268,8 @@
 /* A recognised product carries its mark beside its name. */
 .xv-brand { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; vertical-align: baseline; }
 .xv-brand svg { width: .95em; height: .95em; flex: none; align-self: center; }
+
+/* A message or other writing to copy reads like a page. */
+.iui-codeblock.xv-writing { border-radius: 16px; background: color-mix(in srgb, #3b82f6 6%, transparent); }
+.iui-codeblock.xv-writing pre { padding: 1rem 1.1rem; white-space: pre-wrap; }
+.iui-codeblock.xv-writing :is(pre, pre code, .iui-code-token) { color: var(--foreground) !important; font-family: inherit !important; font-size: .96rem !important; line-height: 1.65 !important; overflow-wrap: anywhere; }

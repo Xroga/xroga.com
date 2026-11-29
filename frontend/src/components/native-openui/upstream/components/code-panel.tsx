@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Code2, Copy, Download } from "lucide-react";
+import { Check, Code2, Copy, Download, PenLine } from "lucide-react";
 import { codeFile } from "@/lib/codeFile";
 import { flowSteps } from "@/lib/flowSteps";
 import React, { useEffect, useState, type CSSProperties } from "react";
@@ -21,8 +21,10 @@ const languageLabels: Record<string, string> = {
 export function CodePanel({ code, language }: { code: string; language?: string }) {
   const [copied, setCopied] = useState(false);
   const key = language?.toLowerCase() ?? "";
-  const label = Object.hasOwn(languageLabels, key) ? languageLabels[key] : language || "Code";
-  const copyLabel = label === "Plain text" ? "Copy text" : "Copy code";
+  // Several lines of plain writing, such as a message to send, read as writing rather than code.
+  const writing = ["text", "plaintext", "txt", "message", "email"].includes(key) && code.trim().includes("\n");
+  const label = writing ? "Writing" : Object.hasOwn(languageLabels, key) ? languageLabels[key] : language || "Code";
+  const copyLabel = label === "Plain text" || writing ? "Copy text" : "Copy code";
   const internal = isPresentationLanguage(language);
   const [highlight, setHighlight] = useState<{ code: string; language?: string; lines: HighlightedToken[][] }>();
   useEffect(() => {
@@ -67,9 +69,9 @@ export function CodePanel({ code, language }: { code: string; language?: string 
     </figure>
   );
   return (
-    <div className="iui-codeblock">
+    <div className={writing ? "iui-codeblock xv-writing" : "iui-codeblock"}>
       <div className="iui-codeblock-head">
-        <span className="iui-codeblock-language"><Code2 size={15} aria-hidden="true" />{label}</span>
+        <span className="iui-codeblock-language">{writing ? <PenLine size={15} aria-hidden="true" /> : <Code2 size={15} aria-hidden="true" />}{label}</span>
         <span className="iui-codeblock-actions">
           <button type="button" onClick={download} aria-label="Download file">
             <Download size={14} />
