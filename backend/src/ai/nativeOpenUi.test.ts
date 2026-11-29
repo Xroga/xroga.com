@@ -1790,3 +1790,14 @@ test('an email written as plain text is put in a writing card, and other answers
   const fenced = '```text\nHi Sam,\nThanks.\n```';
   assert.equal(completeNativeWorkspaceAnswer(fenced, 'stop', new Set(), prompt).response, fenced);
 });
+
+test('a block that repeats an earlier one is dropped, and different blocks stay', () => {
+  const chart = '```chart\ndonut | Spend\nRent: 60000\nFood: 30000\n```';
+  const again = '```chart\nbar | Monthly spending\nFood: 30000\nRent: 60000\n```';
+  const other = '```chart\nbar | Savings\nJan: 5\nFeb: 7\n```';
+  const text = '## A\n\n' + chart + '\n\n## B\n\n' + again + '\n\n' + other;
+  const answer = completeNativeWorkspaceAnswer(text, 'stop');
+  assert.equal(answer.response.match(/```chart/g)?.length, 2);
+  assert.match(answer.response, /Savings/);
+  assert.doesNotMatch(answer.response, /Monthly spending/);
+});

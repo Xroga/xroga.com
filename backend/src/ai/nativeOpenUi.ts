@@ -273,6 +273,37 @@ export function withRequestedWriting(text: string, prompt: string): string {
   return [...lines.slice(0, start), '```text', body, '```', ...lines.slice(end + 1)].join('\n').replace(/\n{3,}/g, '\n\n');
 }
 
+const BLOCKS = new Set(['chart', 'bars', 'stats', 'cards', 'timeline', 'places', 'pictures', 'calculator', 'flow']);
+
+/** What a drawn block is about, so two blocks that show the same thing are recognised whatever their wording. */
+function blockKey(kind: string, body: string): string {
+  const lines = body.split('\n').map(line => line.trim()).filter(Boolean);
+  const first = (line: string) => line.replace(/^[-*#=]\s*/, '').replace(/\{[^}]*\}\s*/g, '').split(/[|:]/)[0]!.trim().toLowerCase();
+  if (kind === 'chart') return kind + ':' + lines.slice(1).map(line => line.toLowerCase().replace(/\s+/g, '')).sort().join('|');
+  if (kind === 'calculator') return kind + ':' + lines.filter(line => !line.startsWith('=')).map(first).sort().join('|');
+  if (kind === 'cards') return kind + ':' + lines.filter(line => line.startsWith('#')).map(first).sort().join('|');
+  if (kind === 'pictures') return kind + ':' + lines.map(line => line.split(':')[0]!.trim()).sort().join('|');
+  return kind + ':' + lines.map(first).sort().join('|');
+}
+
+/** Drops a drawn block that shows what an earlier block already showed, and any second block of the same pictures. */
+export function withoutRepeatedBlocks(text: string): string {
+  const seen = new Set<string>();
+  const usedPictures = new Set<string>();
+  return text.replace(/(^|\n) {0,3}```([a-z]+)[ \t]*\n([\s\S]*?)\n {0,3}```[ \t]*(?=\n|$)/g, (whole, lead: string, rawKind: string, body: string) => {
+    const kind = rawKind.toLowerCase();
+    if (!BLOCKS.has(kind)) return whole;
+    if (kind === 'pictures') {
+      const kept = body.split('\n').filter(line => { const id = line.split(':')[0]!.trim(); if (!id || usedPictures.has(id)) return false; usedPictures.add(id); return true; });
+      return kept.length ? lead + '```pictures\n' + kept.join('\n') + '\n```' : lead;
+    }
+    const key = blockKey(kind, body);
+    if (seen.has(key)) return lead;
+    seen.add(key);
+    return whole;
+  }).replace(/\n{3,}/g, '\n\n');
+}
+
 export type RequiredNativeFormat = 'table' | 'chart' | 'graph' | 'calculator' | 'checklist';
 
 function hasReactiveCalculator(program: string) {

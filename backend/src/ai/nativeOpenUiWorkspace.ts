@@ -1,5 +1,5 @@
 import { publicCompletionState } from './completionDiagnostics.js';
-import { NATIVE_UI_FORMAT, PARTIAL_NATIVE_PRESENTATION_NOTE, missingNativeFormats, recoverNativeWorkspaceProgram, recoverNativeMonthlyChart, recoverTruncatedNativeWorkspaceProgram, splitNativeOpenUiAnswer, supplementNativeProse, withProgramCharts, withSuppliedChart, withoutProgramCharts, withRequestedWriting, validateNativeWorkspaceProgram, type NativeUiDiagnostic, type NativeUiValidation, type RequiredNativeFormat } from './nativeOpenUi.js';
+import { NATIVE_UI_FORMAT, PARTIAL_NATIVE_PRESENTATION_NOTE, missingNativeFormats, recoverNativeWorkspaceProgram, recoverNativeMonthlyChart, recoverTruncatedNativeWorkspaceProgram, splitNativeOpenUiAnswer, supplementNativeProse, withProgramCharts, withSuppliedChart, withoutProgramCharts, withRequestedWriting, withoutRepeatedBlocks, validateNativeWorkspaceProgram, type NativeUiDiagnostic, type NativeUiValidation, type RequiredNativeFormat } from './nativeOpenUi.js';
 import { nativeAnswerReviewReason, nativeFactualGuidance, nativeTechnicalCorrections, repairNativePlainAnswer, retainReviewedTechnicalProse, suppliedMonthlyComparison } from './nativeOpenUiAccuracy.js';
 import { checklistFromProse, requestsEditableChecklist, suppliedPeriodicSeries } from './nativeOpenUiRecovery.js';
 import { conflictingNativeReadouts, correctExplicitCurrencyReadouts, initialNativeReadouts, nativePrincipalMultipleReview, recoverNativeReadoutProse } from './nativeOpenUiValues.js';
@@ -190,7 +190,7 @@ export function completeNativeWorkspaceAnswer(
   const recharted = lostChart ? withProgramCharts(prose, generatedProgram) : prose;
   // A chart the person asked for of their own figures, which neither the text nor the program drew.
   const charted = prompt && missing.includes('chart') && recharted === prose ? withSuppliedChart(recharted, prompt) : recharted;
-  const text = (prompt ? withRequestedWriting(charted, prompt) : charted) || (validation?.ok ? supplementNativeProse('', program) : '');
+  const text = withoutRepeatedBlocks(prompt ? withRequestedWriting(charted, prompt) : charted) || (validation?.ok ? supplementNativeProse('', program) : '');
   const hasDataConflict = validation?.ok === false && validation.reason === 'data_review';
   if (!text && !hasDataConflict) {
     diagnose?.({ stage: 'assembly', reason: 'missing_prose', programLength: program.length });
