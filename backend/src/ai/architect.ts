@@ -5,6 +5,7 @@
 import { chatCompletion, estimateMessageTokens, type ChatMessage } from './openaiCompat.js';
 import {withTenantModelReservation,type TenantModelScope,type BoundModelDispatch} from './tenantModelDispatch.js';
 import {requireTenantContext,requireResourceOwner} from '../security/tenantContext.js';
+import { NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS } from './responsePresentation.js';
 
 export interface ArchitectPlan {
   stack: string;
@@ -83,9 +84,9 @@ export async function runArchitectPlan(opts: {
       },
     ];
   const execute=(dispatch:BoundModelDispatch)=>chatCompletion('deepseek_v4_1_flash_1017',
-    dispatch.payload.messages as ChatMessage[],{maxTokens:1200,temperature:0.2,json:true,credentialOverride:dispatch.credentialOverride,beforeDispatch:dispatch.beforeDispatch});
+    dispatch.payload.messages as ChatMessage[],{maxTokens:NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS,temperature:0.2,json:true,credentialOverride:dispatch.credentialOverride,beforeDispatch:dispatch.beforeDispatch});
   const result = await withTenantModelReservation({scope,modelId:'deepseek_v4_1_flash_1017',payload:{messages},
-    estimatedInputTokens:estimateMessageTokens(messages),maximumOutputTokens:1200,purpose:'complexity',execute});
+    estimatedInputTokens:estimateMessageTokens(messages),maximumOutputTokens:NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS,purpose:'complexity',execute});
   const parsed = parsePlan(result.text);
   return {
     ...parsed,

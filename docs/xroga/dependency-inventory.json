@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "b7ba69aca8cd12917383edb6ffe6ca8520ef1254",
+  "source_sha": "1a9417700c313d7c0850a3e4cd89189eea860416",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17069,7 +17069,7 @@
     },
     {
       "path": "backend/src/ai/architect.ts",
-      "sha256": "d21e423935df24e2eacebf50a7e88f08ffcf5531beea3a50d48ca12328015d00"
+      "sha256": "f96b3b5593e02a68ef34958bca83677bb8d949d16ba77f51fe2f9453410b207d"
     },
     {
       "path": "backend/src/ai/attachments.ts",
@@ -17229,7 +17229,7 @@
     },
     {
       "path": "backend/src/ai/converter.ts",
-      "sha256": "25f90e87fb1e8c0744bf5b18da8cc1f0c25f3f0e166a897867e8bd697e87bb06"
+      "sha256": "29696ef2716679b22f18610a7eea8e4c8f9c58f6e0a70c09a0e36f624ea3f014"
     },
     {
       "path": "backend/src/ai/engineeringArtifact.ts",
@@ -17405,7 +17405,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "f93b5663ac3e221d1ae1661c72b0186710ade9ccaa7a4c372a7e8dee01d68b92"
+      "sha256": "6d4b1fb3702b25d244e4a6a3cdd6a3e1045f65bc2256a7f5ac38c0386c2317bb"
     },
     {
       "path": "backend/src/ai/postCompletionAccounting.ts",
@@ -18949,7 +18949,7 @@
     },
     {
       "path": "backend/src/routes/swarm.ts",
-      "sha256": "bfd7f8aa7bf0be0806fd4665282147ce886abedc2b662c7909a0472c6ee276ec"
+      "sha256": "88fc53a36c6e19af61f028579be00dcd5e43d7e61105ff588601821a35a6d695"
     },
     {
       "path": "backend/src/routes/tasks.ts",
@@ -20345,7 +20345,7 @@
     },
     {
       "path": "backend/src/workers/googleDeliveryStore.ts",
-      "sha256": "e423b96b1e223d6f645cb715040b002a8caa725db879a2d52b101dae8b31b3cd"
+      "sha256": "881323d44e4cca497e1cabf53d14512d25f028c41e3dcdb2a575a0eee7849f77"
     },
     {
       "path": "backend/src/workers/googleDispatch.ts",
@@ -26244,7 +26244,7 @@
       "hostname": "github.com",
       "protocol": "https:",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4266,
+      "line": 4260,
       "credentialsInUrl": false
     },
     {
@@ -34322,21 +34322,21 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4032,
+      "line": 4026,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4216,
+      "line": 4210,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4995,
+      "line": 4989,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

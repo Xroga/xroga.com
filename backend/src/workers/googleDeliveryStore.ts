@@ -27,6 +27,12 @@ export interface CanonicalDeliveryClaim {readonly deliveryId:string;readonly run
 const issuedClaims=new WeakMap<object,{input:CanonicalQueuedInput;context:TenantContext}>();
 const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const denied=():never=>{throw new GoogleDispatchError('DISPATCH_RESULT_UNVERIFIED');};
+/** A loggable name for a refused admission: our own database code word or the SQL state, never message text or the request. */
+export function admissionRefusal(error:{code?:string;message?:string}|null|undefined):string{
+  if(!error)return'UNVERIFIED_RECEIPT';
+  if(/^[A-Z][A-Z_]{4,79}$/.test(error.message??''))return error.message!;
+  return /^[A-Z0-9]{5,10}$/.test(error.code??'')?error.code!:'UNKNOWN';
+}
 export function requireCanonicalDeliveryClaim(claim:CanonicalDeliveryClaim){
   const privateState=claim&&issuedClaims.get(claim);if(!privateState)return denied();
   return{...privateState,input:structuredClone(privateState.input),claim};
@@ -52,7 +58,10 @@ export class GoogleDeliveryStore {
     if(Buffer.byteLength(JSON.stringify(payload))>500000)return denied();
     const {data,error}=await client.rpc('enqueue_google_canonical_run',{p_delivery:randomUUID(),p_run:runId,p_owner:actor.userId,
       p_project:projectId&&uuid.test(projectId)?projectId:null,p_input:payload,p_source:this.c.sourceSha});
-    if(error||!data||!uuid.test(data.deliveryId)||data.runId!==runId||data.userId!==actor.userId||data.sourceSha!==this.c.sourceSha)return denied();
+    if(error||!data||!uuid.test(data.deliveryId)||data.runId!==runId||data.userId!==actor.userId||data.sourceSha!==this.c.sourceSha){
+      console.error('[run-admission] durable enqueue refused',{reason:admissionRefusal(error),runId,source:this.c.sourceSha});
+      return denied();
+    }
     return data.deliveryId;
   }
   async reserve(deliveryId:string):Promise<{state:'busy'|'acknowledged'|'absent'}|{state:'reserved';token:string}>{

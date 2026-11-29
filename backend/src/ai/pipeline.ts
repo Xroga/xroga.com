@@ -33,7 +33,7 @@ import { explicitlyRequestsWorkspaceWebSearch } from './workspacePublicSearch.js
 import { nativeOpenUiPlainPrompt, nativeWrittenPrompt } from './nativeOpenUiPrompt.js';
 import { readerInstruction } from './readerContext.js';
 import { addSubjectPictures, collectPictures, pictureInstruction, resolvePictureBlocks } from './answerPictures.js';
-import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, type PresentationResponseFormat } from './responsePresentation.js';
+import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS, type PresentationResponseFormat } from './responsePresentation.js';
 import { prepareAnswerCoverage, requiredNativeFormats } from './answerCoverage.js';
 import {prepareSonnetConversation,requestedSonnetReason} from './sonnetApproval.js';
 import {
@@ -2915,7 +2915,7 @@ publicationReason:
             ),
           },
         ],
-        { userId: opts.userId, tenantContext, databaseProjectId:admittedDatabaseProjectId, modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository, maxTokens: 2048, temperature: 0.3, signal: opts.signal, onModelFallback: emitModelSwitch },
+        { userId: opts.userId, tenantContext, databaseProjectId:admittedDatabaseProjectId, modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository, maxTokens: NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, temperature: 0.3, signal: opts.signal, onModelFallback: emitModelSwitch },
       );
       usage = await getUsage(opts.userId);
       designReference = `\n\nDESIGN / SCREENSHOT REFERENCE:\n${vision.text.slice(0, 6000)}`;
@@ -3221,7 +3221,8 @@ publicationReason:
       ],
       {
         userId: opts.userId,
-        maxTokens: resilientStaticPath ? 8192 : 16384,
+        // Private reasoning and the code share this limit, so the builder gets the model's whole room.
+        maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,
         tenantContext,databaseProjectId:admittedDatabaseProjectId,modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository,
         temperature: isUpdate ? 0.3 : 0.45,
         onDelta: opts.onDelta,
@@ -3233,13 +3234,6 @@ publicationReason:
           emitModelSwitch(from, to);
         },
         credentialOverrides,
-        // A simple static product has a complete local generator. One bounded AI
-        // attempt preserves the richer path without multiplying a silent provider's
-        // 60-second deadline across the entire fleet.
-        maxAttempts: resilientStaticPath ? 1 : undefined,
-        budget: resilientStaticPath
-          ? { firstTokenMs: 25_000, generationMs: 120_000, maxOutputChars: 600_000 }
-          : undefined,
         onWaiting: ({ elapsedMs, model }) =>
           emit({
             agent: 'builder',
@@ -3378,7 +3372,7 @@ publicationReason:
           ],
           {
             userId: opts.userId,
-            maxTokens: 8192,
+            maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,
             tenantContext,databaseProjectId:admittedDatabaseProjectId,modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository,
             temperature: 0.2,
             onDelta: opts.onDelta,
@@ -3821,7 +3815,7 @@ publicationReason:
         ],
         {
           userId: opts.userId,
-          maxTokens: 12288,
+          maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,
           tenantContext,databaseProjectId:admittedDatabaseProjectId,modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository,
           temperature: 0.25,
           onDelta: opts.onDelta,

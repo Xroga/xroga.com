@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/answer-varied-20261130",
-    "sha": "b7ba69aca8cd12917383edb6ffe6ca8520ef1254",
-    "sourceTimestampUtc": "2026-11-30T02:40:30+05:00",
-    "auditStartedUtc": "2026-11-29T21:57:54.965Z",
+    "branch": "claude/builds-503-20261130",
+    "sha": "1a9417700c313d7c0850a3e4cd89189eea860416",
+    "sourceTimestampUtc": "2026-11-30T02:59:55+05:00",
+    "auditStartedUtc": "2026-11-29T22:28:50.114Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -509,7 +509,7 @@
       "id": "surface:c39fb9c6a55c0f97c1ff",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/architect.ts",
-      "sha256": "d21e423935df24e2eacebf50a7e88f08ffcf5531beea3a50d48ca12328015d00",
+      "sha256": "f96b3b5593e02a68ef34958bca83677bb8d949d16ba77f51fe2f9453410b207d",
       "symbols": [
         "ARCHITECT_SYSTEM",
         "ArchitectPlan",
@@ -533,10 +533,12 @@
       "imports": [
         "../security/tenantContext.js",
         "./openaiCompat.js",
+        "./responsePresentation.js",
         "./tenantModelDispatch.js"
       ],
       "runtimeImports": [
         "backend/src/ai/openaiCompat.ts",
+        "backend/src/ai/responsePresentation.ts",
         "backend/src/ai/tenantModelDispatch.ts",
         "backend/src/security/tenantContext.ts"
       ],
@@ -3554,7 +3556,7 @@
       "id": "surface:2ec855e48cd84bf7e357",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/converter.ts",
-      "sha256": "25f90e87fb1e8c0744bf5b18da8cc1f0c25f3f0e166a897867e8bd697e87bb06",
+      "sha256": "29696ef2716679b22f18610a7eea8e4c8f9c58f6e0a70c09a0e36f624ea3f014",
       "symbols": [
         "context",
         "convertUserRequest",
@@ -3568,11 +3570,13 @@
         "../security/tenantContext.js",
         "./openaiCompat.js",
         "./prompts.js",
+        "./responsePresentation.js",
         "./tenantModelDispatch.js"
       ],
       "runtimeImports": [
         "backend/src/ai/openaiCompat.ts",
         "backend/src/ai/prompts.ts",
+        "backend/src/ai/responsePresentation.ts",
         "backend/src/ai/tenantModelDispatch.ts",
         "backend/src/security/tenantContext.ts"
       ],
@@ -8016,7 +8020,7 @@
       "id": "surface:90932fa247bf4ae28450",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pipeline.ts",
-      "sha256": "f93b5663ac3e221d1ae1661c72b0186710ade9ccaa7a4c372a7e8dee01d68b92",
+      "sha256": "6d4b1fb3702b25d244e4a6a3cdd6a3e1045f65bc2256a7f5ac38c0386c2317bb",
       "symbols": [
         "ARCHITECT_MS",
         "BUILDER_FALLBACKS",
@@ -11269,6 +11273,8 @@
       "callers": [
         "backend/src/ai/answerCoverage.test.ts:4",
         "backend/src/ai/answerCoverage.ts:2",
+        "backend/src/ai/architect.ts:8",
+        "backend/src/ai/converter.ts:5",
         "backend/src/ai/nativeDocumentDownload.test.ts:32",
         "backend/src/ai/openaiCompat.egress.test.ts:11",
         "backend/src/ai/pipeline.ts:36",
@@ -34462,7 +34468,7 @@
       "id": "surface:10d425da4453da6d649f",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/swarm.ts",
-      "sha256": "bfd7f8aa7bf0be0806fd4665282147ce886abedc2b662c7909a0472c6ee276ec",
+      "sha256": "88fc53a36c6e19af61f028579be00dcd5e43d7e61105ff588601821a35a6d695",
       "symbols": [
         "ac",
         "activeBuildControllers",
@@ -43953,8 +43959,8 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:4043",
-        "backend/src/ai/pipeline.ts:4046",
+        "backend/src/ai/pipeline.ts:4037",
+        "backend/src/ai/pipeline.ts:4040",
         "backend/src/ai/projectMemory.ts:7",
         "backend/src/ai/sessionMemory.ts:7",
         "backend/src/builder/providerTransports.ts:10",
@@ -44227,7 +44233,7 @@
       ],
       "callers": [
         "backend/src/ai/pipeline.ts:138",
-        "backend/src/ai/pipeline.ts:4042",
+        "backend/src/ai/pipeline.ts:4036",
         "backend/src/ai/tenantModelDispatch.ts:6",
         "backend/src/config/supabaseTransport.security.test.ts:6",
         "backend/src/routes/integrations.ts:19",
@@ -59393,7 +59399,7 @@
       "id": "surface:97528249b6af89789095",
       "subsystem": "backend_infrastructure",
       "sourcePath": "backend/src/workers/googleDeliveryStore.ts",
-      "sha256": "e423b96b1e223d6f645cb715040b002a8caa725db879a2d52b101dae8b31b3cd",
+      "sha256": "881323d44e4cca497e1cabf53d14512d25f028c41e3dcdb2a575a0eee7849f77",
       "symbols": [
         "CanonicalDeliveryClaim",
         "CanonicalQueuedInput",
@@ -59401,6 +59407,7 @@
         "DISPATCH_BATCH",
         "GoogleDeliveryStore",
         "actor",
+        "admissionRefusal",
         "claim",
         "client",
         "context",
@@ -59463,7 +59470,7 @@
         "backend/src/workers/googleDeliveryStore.ts#verifyAttachedGoogleIdentity"
       ],
       "tenantBoundary": [
-        "backend/src/workers/googleDeliveryStore.ts:111 (user_id)"
+        "backend/src/workers/googleDeliveryStore.ts:120 (user_id)"
       ],
       "approvalBoundary": [],
       "costBoundary": [],
@@ -142608,7 +142615,7 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:b989bbacce18dc04c051",
+      "id": "registration:7fa83114175b4a5dc541",
       "sourcePath": "backend/src/routes/swarm.ts",
       "line": 49,
       "receiver": "router",
@@ -142620,9 +142627,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:27dde9ea60b634ab490b",
+      "id": "registration:4a77b6d6910bb5ae0f33",
       "sourcePath": "backend/src/routes/swarm.ts",
-      "line": 390,
+      "line": 392,
       "receiver": "router",
       "method": "get",
       "path": "/history",
@@ -142632,9 +142639,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:bbee844cccb852314424",
+      "id": "registration:024a1e8fc627d0b6ff63",
       "sourcePath": "backend/src/routes/swarm.ts",
-      "line": 406,
+      "line": 408,
       "receiver": "router",
       "method": "get",
       "path": "/runs/:runId",
@@ -142644,9 +142651,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:97655779b7e4d4a27c32",
+      "id": "registration:162c657dd74a1ef8dee1",
       "sourcePath": "backend/src/routes/swarm.ts",
-      "line": 448,
+      "line": 450,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/cancel",
@@ -142656,9 +142663,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:64a72e213395a207970d",
+      "id": "registration:4f23d64890a246639cf4",
       "sourcePath": "backend/src/routes/swarm.ts",
-      "line": 505,
+      "line": 507,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/conversation",
@@ -142670,9 +142677,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:ca3070e73f1997afec07",
+      "id": "registration:8a6bb5443b28390b0976",
       "sourcePath": "backend/src/routes/swarm.ts",
-      "line": 506,
+      "line": 508,
       "receiver": "router",
       "method": "patch",
       "path": "/runs/:runId/conversation",
@@ -143446,8 +143453,8 @@
       "reason": "Router factory invoked by an imported default export; terminal middleware traced, behavior must still be tested."
     },
     {
-      "id": "route:0b63257e2790a034a6c0",
-      "registrationId": "registration:b989bbacce18dc04c051",
+      "id": "route:2baf2b4cbdbdc042360c",
+      "registrationId": "registration:7fa83114175b4a5dc541",
       "sourcePath": "backend/src/routes/swarm.ts",
       "line": 49,
       "method": "POST",
@@ -143463,10 +143470,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:e5b631791e6e9559974b",
-      "registrationId": "registration:27dde9ea60b634ab490b",
+      "id": "route:c2a8bc012a0f1b4c1f39",
+      "registrationId": "registration:4a77b6d6910bb5ae0f33",
       "sourcePath": "backend/src/routes/swarm.ts",
-      "line": 390,
+      "line": 392,
       "method": "GET",
       "path": "/api/swarm/history",
       "mountChain": [
@@ -143480,10 +143487,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:ba5d64ba815247e3556b",
-      "registrationId": "registration:bbee844cccb852314424",
+      "id": "route:a250fa5578c4dd85d1d5",
+      "registrationId": "registration:024a1e8fc627d0b6ff63",
       "sourcePath": "backend/src/routes/swarm.ts",
-      "line": 406,
+      "line": 408,
       "method": "GET",
       "path": "/api/swarm/runs/:runId",
       "mountChain": [
@@ -143497,10 +143504,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:ecd428fe5d15c5f1f9fe",
-      "registrationId": "registration:97655779b7e4d4a27c32",
+      "id": "route:bce9cf690a8ac3a1673c",
+      "registrationId": "registration:162c657dd74a1ef8dee1",
       "sourcePath": "backend/src/routes/swarm.ts",
-      "line": 448,
+      "line": 450,
       "method": "POST",
       "path": "/api/swarm/runs/:runId/cancel",
       "mountChain": [
@@ -143514,10 +143521,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:8933522b14a155921469",
-      "registrationId": "registration:64a72e213395a207970d",
+      "id": "route:f0b58b580d831dcd8d10",
+      "registrationId": "registration:4f23d64890a246639cf4",
       "sourcePath": "backend/src/routes/swarm.ts",
-      "line": 505,
+      "line": 507,
       "method": "POST",
       "path": "/api/swarm/runs/:runId/conversation",
       "mountChain": [
@@ -143531,10 +143538,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:800f2283aebc2f20b9a6",
-      "registrationId": "registration:ca3070e73f1997afec07",
+      "id": "route:1c9b9092c6afdc45a24a",
+      "registrationId": "registration:8a6bb5443b28390b0976",
       "sourcePath": "backend/src/routes/swarm.ts",
-      "line": 506,
+      "line": 508,
       "method": "PATCH",
       "path": "/api/swarm/runs/:runId/conversation",
       "mountChain": [
@@ -148895,18 +148902,18 @@
       "state": "IMPLEMENTED_BUT_UNVERIFIED"
     },
     {
-      "id": "schedule:3461ba50b71942db4811",
+      "id": "schedule:08b8265ff161f015fd13",
       "sourcePath": "backend/src/routes/swarm.ts",
-      "line": 154,
+      "line": 156,
       "kind": "setInterval",
       "symbol": "<module>",
       "reachable": true,
       "state": "IMPLEMENTED_BUT_UNVERIFIED"
     },
     {
-      "id": "schedule:a25fa2e8e83589fe5f84",
+      "id": "schedule:db1ab4d4c632714f8ed5",
       "sourcePath": "backend/src/routes/swarm.ts",
-      "line": 164,
+      "line": 166,
       "kind": "setInterval",
       "symbol": "<module>",
       "reachable": true,
@@ -150890,9 +150897,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:cca7659d222163404af6",
+      "id": "finding:fc5254a0b511922da082",
       "sourcePath": "backend/src/routes/swarm.ts",
-      "line": 496,
+      "line": 498,
       "kind": "STUB",
       "reachable": true,
       "state": "PARTIAL",
@@ -158489,6 +158496,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:fae25de964819b020a7c",
+      "sourcePath": "backend/src/ai/buildOutputRoom.test.ts",
+      "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:a5714b4c9564e6a9afae",
       "sourcePath": "backend/src/ai/buildOutputValidation.test.ts",
       "declaredTests": 4,
@@ -163669,7 +163683,7 @@
     {
       "id": "test-suite:2132596885b429e3fb45",
       "sourcePath": "backend/src/workers/googleDeliveryStore.test.ts",
-      "declaredTests": 9,
+      "declaredTests": 10,
       "skipLocations": [],
       "focusLocations": []
     },
