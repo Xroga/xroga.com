@@ -53,14 +53,15 @@ export function AnswerBlockView({ block }: { block: AnswerBlock }) {
   );
   if (block.kind === "cards") return (
     <div className="xv-cards" data-count={block.cards.length}>
-      {block.cards.map((card, i) => <section key={i} dir="auto" data-tone={card.tone}>
-        {card.picture ? <img src={card.picture} alt={card.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; }} /> : null}
-        <AnswerIcon icon={card.icon} tone={card.tone} size={20} />
-        {card.tag ? <span className="xv-tag">{card.tag}</span> : null}
-        <strong className="xv-card-title">{named(card.title)}</strong>
-        {card.figure ? <span className="xv-card-figure">{card.figure}</span> : null}
-        {card.text.map((line, j) => <p key={j}>{line}</p>)}
-        {card.points.length ? <ul>{card.points.map((point, j) => <li key={j}>{point}</li>)}</ul> : null}
+      {block.cards.map((card, i) => <section key={i} dir="auto" data-tone={card.tone} className="xv-row">
+        {card.picture ? <img className="xv-row-media" src={card.picture} alt={card.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; }} />
+          : <AnswerIcon icon={card.icon} tone={card.tone} size={20} />}
+        <div className="xv-row-body">
+          <div className="xv-row-head"><strong className="xv-card-title">{named(card.title)}</strong>{card.tag ? <span className="xv-tag">{card.tag}</span> : null}</div>
+          {card.figure ? <span className="xv-card-figure">{card.figure}</span> : null}
+          {card.text.map((line, j) => <p key={j}>{line}</p>)}
+          {card.points.length ? <ul>{card.points.map((point, j) => <li key={j}>{point}</li>)}</ul> : null}
+        </div>
       </section>)}
     </div>
   );

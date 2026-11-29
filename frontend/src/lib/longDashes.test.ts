@@ -13,8 +13,17 @@ test('long dashes leave sentences, tables and ranges readable', () => {
     ['\u2014 Author', 'Author'],
     ['It works \u2014.', 'It works.'],
     ['A dash \u2014\nthen a line', 'A dash\nthen a line'],
-    ['A 15\u201320% tip', 'A 15\u201320% tip'],
+    ['A 15\u201320% tip', 'A 15-20% tip'],
+    ['Rs 100 \u2013 500', 'Rs 100-500'],
+    ['Fast \u2013 and cheap', 'Fast, and cheap'],
+    ['Lahore\u2013Islamabad road', 'Lahore-Islamabad road'],
   ]) assert.equal(withoutLongDashes(input), expected, JSON.stringify(input));
+});
+
+test('drawn blocks and copy-ready text lose dashes too, real code keeps them', () => {
+  assert.equal(withoutLongDashes('```stats\nPrice: Rs 100\u2013500\n```'), '```stats\nPrice: Rs 100-500\n```');
+  assert.equal(withoutLongDashes('```text\nHi \u2013 thanks\n```'), '```text\nHi, thanks\n```');
+  assert.equal(withoutLongDashes('```js\nx = "\u2013"\n```'), '```js\nx = "\u2013"\n```');
 });
 
 test('code keeps every character, and shown and copied answers are both cleaned', () => {

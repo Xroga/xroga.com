@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/answer-polish-20261129",
-    "sha": "2a93b2fe51fd552d99596fb9b487c331eb2eeeda",
-    "sourceTimestampUtc": "2026-11-29T18:34:35+05:00",
-    "auditStartedUtc": "2026-11-29T13:44:18.369Z",
+    "branch": "claude/answer-rows-20261129",
+    "sha": "567971d47276e579d31689c57ebe8b87d042fe88",
+    "sourceTimestampUtc": "2026-11-29T18:45:30+05:00",
+    "auditStartedUtc": "2026-11-29T14:07:55.717Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -6514,7 +6514,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "6a888c75124498fdf10094cdaa779decab72286943801a8b1614dcabaa28c671",
+      "sha256": "db700f7900f633ddf68afb9cf621cade1e027473d5f8b2b8fe85974e11b45613",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -90642,7 +90642,7 @@
       "id": "surface:b8341a7509d16a1adbb5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "0b6f88d15aba4c4204ee9f9be626ea41ce3bbf82387d27f1ba8d7924dc1404d5",
+      "sha256": "4cf96ac6c8bd00afafe089c413dbce1042a38d76e9910483cdc495d4ceffadbe",
       "symbols": [
         "AnswerBlockView",
         "FlowBoxView",
@@ -102219,7 +102219,7 @@
       "id": "surface:25011d252e1cd2cb8181",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/SharedAnswerDownloads.tsx",
-      "sha256": "6bc2031cfa5a4206c79bf73a73c2d161ca6c608e7b632f55e31fdc2e1e1b4a30",
+      "sha256": "0f22a88c473b2665c3fa8fbd117968e8e50f03ac9aac7a9b0cd721c86b65da80",
       "symbols": [
         "AnswerDownloadProps",
         "SharedAnswerDownloads",
@@ -102231,12 +102231,14 @@
       "imports": [
         "../../../../backend/src/ai/nativeDocumentDownload",
         "@/lib/answerMarks",
+        "@/lib/longDashes",
         "@/lib/xrogaFileExports",
         "lucide-react",
         "react"
       ],
       "runtimeImports": [
         "frontend/src/lib/answerMarks.ts",
+        "frontend/src/lib/longDashes.ts",
         "frontend/src/lib/xrogaFileExports.ts"
       ],
       "entryPoints": [
@@ -115016,10 +115018,11 @@
       "id": "surface:41d22381093fbe84aec3",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/longDashes.ts",
-      "sha256": "3192147c958735c99fb2689e773e01f4fe425bd04bb9f5122530c57516317aba",
+      "sha256": "55ea313d382f48cb0f95e7c026d1420a12dd97885b99d81ce03c425a4163cc3f",
       "symbols": [
         "CODE",
         "DASH",
+        "WRITTEN",
         "prose",
         "withoutLongDashes"
       ],
@@ -115032,6 +115035,7 @@
       "callers": [
         "frontend/src/components/native-openui/NativeWorkspaceAnswer.tsx:13",
         "frontend/src/components/terminal/ReasoningAndFollowUps.tsx:4",
+        "frontend/src/components/terminal/SharedAnswerDownloads.tsx:6",
         "frontend/src/lib/assistantCopy.ts:1",
         "frontend/src/lib/longDashes.test.ts:3"
       ],
@@ -127929,7 +127933,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/SharedAnswerDownloads.tsx:6",
+        "frontend/src/components/terminal/SharedAnswerDownloads.tsx:7",
         "frontend/src/components/terminal/XrogaRichBlockView.tsx:14",
         "frontend/src/lib/xrogaFileExports.test.ts:7"
       ],
@@ -150292,7 +150296,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:fbf46f5af725dbacaf67",
+      "id": "finding:616bd4f2ac992b649a29",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 96,
       "kind": "PLACEHOLDER",
@@ -164638,7 +164642,7 @@
     {
       "id": "test-suite:52c99868caaf9718b237",
       "sourcePath": "frontend/src/lib/longDashes.test.ts",
-      "declaredTests": 2,
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },

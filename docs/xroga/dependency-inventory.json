@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "2a93b2fe51fd552d99596fb9b487c331eb2eeeda",
+  "source_sha": "567971d47276e579d31689c57ebe8b87d042fe88",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17285,7 +17285,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "6a888c75124498fdf10094cdaa779decab72286943801a8b1614dcabaa28c671"
+      "sha256": "db700f7900f633ddf68afb9cf621cade1e027473d5f8b2b8fe85974e11b45613"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -22533,7 +22533,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "0b6f88d15aba4c4204ee9f9be626ea41ce3bbf82387d27f1ba8d7924dc1404d5"
+      "sha256": "4cf96ac6c8bd00afafe089c413dbce1042a38d76e9910483cdc495d4ceffadbe"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-chart.tsx",
@@ -23269,7 +23269,7 @@
     },
     {
       "path": "frontend/src/components/terminal/SharedAnswerDownloads.tsx",
-      "sha256": "6bc2031cfa5a4206c79bf73a73c2d161ca6c608e7b632f55e31fdc2e1e1b4a30"
+      "sha256": "0f22a88c473b2665c3fa8fbd117968e8e50f03ac9aac7a9b0cd721c86b65da80"
     },
     {
       "path": "frontend/src/components/terminal/SocialShareModal.tsx",
@@ -24097,7 +24097,7 @@
     },
     {
       "path": "frontend/src/lib/longDashes.ts",
-      "sha256": "3192147c958735c99fb2689e773e01f4fe425bd04bb9f5122530c57516317aba"
+      "sha256": "55ea313d382f48cb0f95e7c026d1420a12dd97885b99d81ce03c425a4163cc3f"
     },
     {
       "path": "frontend/src/lib/mathDetect.ts",
@@ -40840,7 +40840,7 @@
     },
     {
       "path": "frontend/src/components/terminal/SharedAnswerDownloads.tsx",
-      "line": 33,
+      "line": 34,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

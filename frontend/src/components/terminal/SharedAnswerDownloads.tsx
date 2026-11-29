@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { withoutAnswerMarks } from '@/lib/answerMarks';
+import { withoutLongDashes } from '@/lib/longDashes';
 import {
   downloadExportedFile,
   exportAnswerFile,
@@ -30,7 +31,7 @@ export function SharedAnswerDownloads({ response, requestedFormat, verifiedLinks
     setBusy(format);
     setError('');
     try {
-      downloadExportedFile(await exportAnswerFile(withoutAnswerMarks(response), format, new Set(verifiedLinks), !requestedFormat && !offered));
+      downloadExportedFile(await exportAnswerFile(withoutLongDashes(withoutAnswerMarks(response)), format, new Set(verifiedLinks), !requestedFormat && !offered));
     } catch (cause) {
       if (cause instanceof PdfUnsupportedCharactersError) setNeedsDocx(true);
       setError(cause instanceof Error ? cause.message : 'The download could not be created.');

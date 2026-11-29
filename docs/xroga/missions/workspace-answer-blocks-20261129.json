@@ -74,6 +74,8 @@
     "frontend/src/lib/flowSteps.test.ts",
     "frontend/src/lib/flowSteps.ts",
     "frontend/src/lib/formatAiMarkdown.tsx",
+    "frontend/src/lib/longDashes.test.ts",
+    "frontend/src/lib/longDashes.ts",
     "frontend/src/lib/offeredPictures.test.ts",
     "frontend/src/lib/offeredPictures.ts",
     "frontend/src/styles/answerExperience.css"
