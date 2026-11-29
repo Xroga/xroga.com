@@ -28863,7 +28863,7 @@
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
       "sourceSha256": "e60485d91224ef6baa5712dff57701797891e81ffed3e8eef3f4cf7473efacf1",
       "callIds": [
-        "a76927fe558cc565f244"
+        "c0b0abf37b392547e586"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in decodeBase64UrlUtf8, with no database or Storage client receiver.",
@@ -29018,6 +29018,12 @@
         "previousSha256": "3a6caead53fbc094dce6bfe6102312cad61771132f6bb7a0ed71455e7bb46f55",
         "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "Answer tables render through a sortable table that reorders the already rendered rows when a header is pressed. No data, link, citation or authority handling changed."
+      },
+      "sortableTableCallRebinding": {
+        "previousCallIds": [
+          "a76927fe558cc565f244"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
       }
     },
     {
