@@ -11,7 +11,7 @@ export type ChartType = 'bar' | 'line' | 'donut';
 export interface ChartPoint { label: string; value: string; amount: number }
 export interface TimelineItem extends AnswerMark { when: string; title: string; detail: string }
 export interface PictureItem { url: string; caption: string; page: string; site: string }
-export interface PlaceItem extends AnswerMark { name: string; note: string; map: string }
+export interface PlaceItem extends AnswerMark { name: string; note: string; map: string; address?: string; website?: string }
 export type AnswerBlock =
   | { kind: 'chart'; type: ChartType; title: string; points: ChartPoint[] }
   | { kind: 'pictures'; items: PictureItem[] }
@@ -116,13 +116,22 @@ function pictures(code: string): PictureItem[] | undefined {
   return items.length ? items : undefined;
 }
 
-/** "Name, area | note". The map link is built here from the written name, never taken from the answer. */
+/** "Name | address | note | https://website" (address and website optional). The map link is built here from the
+ * written name and address, never taken from the answer; a website is kept only as a plain secure link. */
 function places(code: string): PlaceItem[] | undefined {
   const items = lines(code).map(line => {
     const { text, ...mark } = takeMark(line);
-    const [name, note] = piped(text);
-    return { ...mark, name, note, map: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(name) };
-  }).filter(item => item.name && item.name.length <= 160 && !/https?:/i.test(item.name));
+    const parts = text.split('|').map(part => part.trim()).filter(Boolean);
+    const link = parts.find(part => /^https:\/\//i.test(part));
+    const website = link ? secure(link)?.href : undefined;
+    const words = parts.filter(part => !/^https?:\/\//i.test(part)).map(plain);
+    // A line must start with the place's name; one that starts with an address is not a place.
+    const [name = '', second = '', third = ''] = /^https?:/i.test(parts[0] ?? '') ? [] : words;
+    const address = third ? second : undefined, note = third || second;
+    const query = address ? name + ', ' + address : name;
+    return { ...mark, name, note, map: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query),
+      ...(address ? { address } : {}), ...(website ? { website } : {}) };
+  }).filter(item => item.name && item.name.length <= 160 && !/https?:/i.test(item.name + (item.address ?? '')));
   return items.length ? items : undefined;
 }
 

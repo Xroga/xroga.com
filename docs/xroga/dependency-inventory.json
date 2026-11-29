@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "5b7d9aa099488e1535c044532a237defe4e77782",
+  "source_sha": "71ffd903782da9387014bc87e98e1e44155ef81a",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17319,7 +17319,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "d781561d6833a9f8ede7f1f6821ee6ae8cf8232dd7d1e528b2a899c5500f3ba9"
+      "sha256": "3f025b856097b61e5936287f5e23d57ff9ddf9257322a97ba758b8158806726d"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -22567,7 +22567,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "426ca9df0ff4251ccf1882a5e3cdf172928b52335b0fed9655da4391a2c11615"
+      "sha256": "fa64be020c87326634508063d27d1ee2c6f24239797e3a16cddc283b9f380d36"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-chart.tsx",
@@ -23271,7 +23271,7 @@
     },
     {
       "path": "frontend/src/components/terminal/ReasoningAndFollowUps.tsx",
-      "sha256": "f02c402ba4205d514e11a15cce2e061ce511fc21db023241e3b05a13208e0739"
+      "sha256": "7d6dceac68a248b8dedaf6aaa0e452d33f4c8298cae91d90ceb5e6629284d423"
     },
     {
       "path": "frontend/src/components/terminal/RepoContextBar.tsx",
@@ -23727,7 +23727,7 @@
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "ad46cd4ade676d462cfd0d6ee8c87edb03f78e5d02d46b2c4ac5b6a4347a5c3b"
+      "sha256": "beb9dadcd2c682e26b110d3b7577113cb675312e225cd5e73de0e19d109f2a79"
     },
     {
       "path": "frontend/src/lib/answerCallout.ts",
@@ -30416,7 +30416,7 @@
       "hostname": "maps.google.com",
       "protocol": "https:",
       "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "line": 101,
+      "line": 102,
       "credentialsInUrl": false
     },
     {
@@ -31011,7 +31011,7 @@
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 124,
+      "line": 132,
       "credentialsInUrl": false
     },
     {
@@ -41049,7 +41049,7 @@
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 135,
+      "line": 144,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

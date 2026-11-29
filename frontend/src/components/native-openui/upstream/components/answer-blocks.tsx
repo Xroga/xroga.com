@@ -6,7 +6,7 @@ import { withBrandMarks } from "@/lib/brandMarks";
 import React, { useState } from "react";
 import { AnswerIcon } from "./answer-icon";
 import { AnswerChart } from "./answer-chart";
-import { MapPin } from "lucide-react";
+import { Globe, MapPin } from "lucide-react";
 
 const named = (text: string) => withBrandMarks(text) ?? text;
 
@@ -96,17 +96,25 @@ type PlaceRow = Extract<AnswerBlock, { kind: "places" }>["items"][number];
 function PlacesMap({ items }: { items: PlaceRow[] }) {
   const [chosen, setChosen] = useState(0);
   const place = items[Math.min(chosen, items.length - 1)]!;
+  const query = place.address ? place.name + ", " + place.address : place.name;
   return (
     <div className="xv-places-map">
-      <iframe key={place.name} title={"Map of " + place.name} src={"https://maps.google.com/maps?q=" + encodeURIComponent(place.name) + "&z=14&output=embed"}
+      <iframe key={query} title={"Map of " + place.name} src={"https://maps.google.com/maps?q=" + encodeURIComponent(query) + "&z=15&output=embed"}
         loading="lazy" referrerPolicy="no-referrer" allowFullScreen={false} />
       <ul className="xv-places">
-        {items.map((item, i) => <li key={item.name} dir="auto" data-chosen={i === chosen ? true : undefined}>
+        {items.map((item, i) => <li key={item.name + i} dir="auto" data-chosen={i === chosen ? true : undefined}>
           <button type="button" className="xv-place-pick" aria-pressed={i === chosen} onClick={() => setChosen(i)}>
             <AnswerIcon icon={item.icon} tone={item.tone} fallback={<span className="xv-icon" data-tone={item.tone} aria-hidden="true"><MapPin size={18} /></span>} />
-            <span><strong>{item.name}</strong>{item.note ? <small>{item.note}</small> : null}</span>
+            <span>
+              <strong>{item.name}</strong>
+              {item.address ? <small className="xv-place-address"><MapPin size={13} aria-hidden="true" />{item.address}</small> : null}
+              {item.note ? <small>{item.note}</small> : null}
+            </span>
           </button>
-          <a href={item.map} target="_blank" rel="noopener noreferrer">Map</a>
+          <span className="xv-place-links">
+            {item.website ? <a href={item.website} target="_blank" rel="noopener noreferrer"><Globe size={14} aria-hidden="true" />Website</a> : null}
+            <a href={item.map} target="_blank" rel="noopener noreferrer"><MapPin size={14} aria-hidden="true" />Map</a>
+          </span>
         </li>)}
       </ul>
     </div>

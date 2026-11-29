@@ -61,6 +61,7 @@
     "frontend/src/components/native-openui/upstream/components/markdown.tsx",
     "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx",
     "frontend/src/components/response-experience-v2/ResponseExperienceGate.tsx",
+    "frontend/src/components/terminal/ReasoningAndFollowUps.tsx",
     "frontend/src/components/terminal/SharedAnswerDownloads.tsx",
     "frontend/src/components/terminal/SwarmMessageLog.tsx",
     "frontend/src/components/terminal/WorkspacePeopleControls.tsx",

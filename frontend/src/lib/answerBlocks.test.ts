@@ -60,6 +60,14 @@ test('pictures are drawn only from resolved secure lines', () => {
   assert.equal(answerBlock('pictures', 'pic-1: not resolved yet'), undefined);
 });
 
+test('places keep an address and a secure website, and the map uses both name and address', () => {
+  const block = answerBlock('places', '{store} Hafeez Centre | Main Boulevard, Gulberg, Lahore | computer market | https://hafeezcentre.pk\nShop | x | http://insecure.example.com');
+  assert.deepEqual(block?.kind === 'places' && block.items.map(item => [item.name, item.address, item.note, item.website, item.map]), [
+    ['Hafeez Centre', 'Main Boulevard, Gulberg, Lahore', 'computer market', 'https://hafeezcentre.pk/', 'https://www.google.com/maps/search/?api=1&query=Hafeez%20Centre%2C%20Main%20Boulevard%2C%20Gulberg%2C%20Lahore'],
+    ['Shop', undefined, 'x', undefined, 'https://www.google.com/maps/search/?api=1&query=Shop'],
+  ]);
+});
+
 test('places get a map link built from the name only', () => {
   assert.deepEqual(answerBlock('places', '- Baltit Fort, Karimabad | fort and museum\nhttps://evil.example.com | no'), {
     kind: 'places', items: [{ name: 'Baltit Fort, Karimabad', note: 'fort and museum', map: 'https://www.google.com/maps/search/?api=1&query=Baltit%20Fort%2C%20Karimabad' }],
