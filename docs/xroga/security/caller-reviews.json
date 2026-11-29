@@ -28826,9 +28826,9 @@
     },
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sourceSha256": "a53e1319e67a1db2df6f660b46946aca8786b66ae82e8f31517386085e068eab",
+      "sourceSha256": "463af0ebf48e55e01dbdccbf8dec526e1cbe2568cf17663e40727048bb8b45bb",
       "callIds": [
-        "6db800f2f6f0ec951791"
+        "a76927fe558cc565f244"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in decodeBase64UrlUtf8, with no database or Storage client receiver.",
@@ -28960,6 +28960,17 @@
       "premiumAnswerCallRebinding": {
         "previousCallIds": [
           "46549e1cbdae7b5b125f"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "calmAnswerRebinding": {
+        "previousSha256": "a53e1319e67a1db2df6f660b46946aca8786b66ae82e8f31517386085e068eab",
+        "ownerApproval": "On 2026-11-29 the repository owner asked in Hindi, with screenshots, for calm premium answers without large summary boxes, divider lines, oversized tables or repeated cards, with small Lucide icons, balanced for every prompt, and wrote \"i gave you full authority and permissions\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "List items, paragraphs, table cells and bold words that open with a known icon mark show that bundled Lucide icon. Rendering only; no data access, authority, tenant or egress change."
+      },
+      "calmAnswerCallRebinding": {
+        "previousCallIds": [
+          "6db800f2f6f0ec951791"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       }

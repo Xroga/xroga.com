@@ -641,6 +641,10 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
                   <ConversationTurnV2 role={msg.role} content={msg.content}
                     message={msg}
                     attachedFiles={msg.attachedFiles}
+                    onEdit={msg.role === 'user' ? () => {
+                      setPrompt(msg.content);
+                      requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message Xroga"]')?.focus());
+                    } : undefined}
                     richResponse={nativeShare}
                     copyContent={nativeCopy ?? responseTextV2(msg) ?? [publicAnswerText(msg.content), shareableDocumentText(msg.featureOutput)].filter(Boolean).join('\n\n')}
                     prompt={promptByAssistantId.get(msg.id)}

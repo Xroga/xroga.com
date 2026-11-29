@@ -6,7 +6,7 @@ import { isPresentationLanguage, publicAnswerText } from "@/lib/publicAnswerText
 import { cx, isLongAnswerTable, webUrl } from "./style";
 import { staticChartTable } from "./chart";
 import { CodePanel } from "./code-panel";
-import { AnswerIcon } from "./answer-icon";
+import { AnswerIcon, hasIcon } from "./answer-icon";
 import { takeMark, type AnswerMark } from "@/lib/answerMarks";
 import { calloutTone } from "@/lib/answerCallout";
 import type { RenderEvidenceCitation } from "../../evidence";
@@ -34,6 +34,8 @@ export function MathExpression({ tex, inline = false }: { tex: string; inline?: 
 }
 
 export function inline(text: string, key = "i", renderCitation?: RenderEvidenceCitation, cluster = new Set<string>()): ReactNode {
+  const marked = takeMark(text);
+  if (hasIcon(marked.icon)) return <><AnswerIcon icon={marked.icon} tone={marked.tone} />{inline(marked.text, key, renderCitation, cluster)}</>;
   const out: ReactNode[] = [];
   let rest = text;
   let n = 0;
