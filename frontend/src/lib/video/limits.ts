@@ -5,7 +5,9 @@ export const videoLimits = {
   seconds: 3 * 60 * 60,
   /** Videos read at the same time; more would compete for one decoder. */
   concurrency: 2,
-  scanSamples: 180,
+  scanSamples: 140,
+  /** Copies of one video read side by side during the first pass. */
+  readersPerVideo: 4,
   /** Used when more than five videos are attached together. */
   batchScanSamples: 60,
   keyframes: 36,

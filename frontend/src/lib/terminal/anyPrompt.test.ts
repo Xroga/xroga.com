@@ -48,7 +48,7 @@ const render = (frames: Frame[]) => {
   Object.defineProperty(globalThis, 'React', { configurable: true, value: React });
   try {
     return renderToStaticMarkup(createElement(ActivityTimeline, {
-      model: buildActivityTimeline(rows, { runActive: true, outcome: null }), now: 9000, runStartedAt: 1000, stream: buildProcessingStream(rows, true),
+      model: buildActivityTimeline(rows, { runActive: true, outcome: null }), now: 9000, runStartedAt: 1000, stream: buildProcessingStream(rows, true), startOpen: true,
     }));
   } finally {
     if (previous) Object.defineProperty(globalThis, 'React', previous);

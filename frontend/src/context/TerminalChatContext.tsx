@@ -22,7 +22,6 @@ import { cardsFor, type AttachmentCard } from '@/lib/video/cards';
 import { rememberPictures } from '@/lib/offeredPictures';
 import { continueInspection } from '@/lib/video/continuation';
 import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
-import { readVideoRequests } from '@/lib/video/requests';
 import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
@@ -3136,8 +3135,11 @@ if (
             const handlers = { signal: controller.signal, onProgress: (frame: Record<string, unknown>) => pushTerminalEvent('progress', frame),
               // The answer appears while it is written; the checked reply below replaces it.
               onPartial: (text: string) => {
-                if (runSwarmBuild || controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
-                const shown = looksAtVideo ? readVideoRequests(text).text : text;
+                // A video answer may first ask to look closer, so its drafts are notes, not the answer: only the
+                // finished reply is shown, and the thinking line reports the looking. Raw data is never shown.
+                if (runSwarmBuild || looksAtVideo || controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
+                const shown = text;
+                if (shown.trimStart().startsWith('{')) return;
                 setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, content: shown } : message)));
               } };
             let sentAttachments = attachments;

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "4c3489a99aed0c66c50f8ffa1e705380c17e437c39cd61cc00f0f6f78ce7cead",
+  "sourceTreeDigest": "ab97a4e4c3c8c766c4c513a28d1a2d2c21eb875eb3e041a4a02b2548401834be",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",

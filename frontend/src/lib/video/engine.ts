@@ -19,20 +19,28 @@ export interface VideoIndex {
 
 export async function indexVideo(file: File, options: { signal?: AbortSignal; batch?: boolean; onProgress?: (part: number) => void } = {}): Promise<VideoIndex> {
   const reader = await openVideo(file, options.signal);
+  const readers = [reader];
   try {
     const times = spreadTimes(0, reader.duration, scanBudget(reader.duration, options.batch ? videoLimits.batchScanSamples : videoLimits.scanSamples));
-    const samples: FrameSample[] = [];
-    for (const [i, time] of times.entries()) {
-      samples.push({ time, rgb: await reader.signature(time) });
-      options.onProgress?.(0.8 * (i + 1) / times.length);
+    // Seeking is the slow part, so a few readers of the same file each take their own stretch of it at once.
+    if (!options.batch && times.length >= 24) {
+      const extra = await Promise.all(Array.from({ length: videoLimits.readersPerVideo - 1 }, () => openVideo(file, options.signal).catch(() => undefined)));
+      for (const item of extra) if (item) readers.push(item);
     }
+    let sampled = 0;
+    const samples: FrameSample[] = (await inStretches(readers, times, async (using, time) => {
+      const sample = { time, rgb: await using.signature(time) };
+      options.onProgress?.(0.8 * (++sampled) / times.length);
+      return sample;
+    }));
     const shots = sceneStarts(samples);
     const keyframes = selectKeyframes(samples, shots, options.batch ? 12 : videoLimits.keyframes).map(sample => sample.time);
-    const stills: VideoIndex['stills'] = [];
-    for (const [i, time] of keyframes.entries()) {
-      stills.push({ time, canvas: await reader.frame(time, { longest: 480 }) });
-      options.onProgress?.(0.8 + 0.2 * (i + 1) / keyframes.length);
-    }
+    let drawn = 0;
+    const stills: VideoIndex['stills'] = await inStretches(readers, keyframes, async (using, time) => {
+      const still = { time, canvas: await using.frame(time, { longest: 480 }) };
+      options.onProgress?.(0.8 + 0.2 * (++drawn) / keyframes.length);
+      return still;
+    });
     const small = canvasOf(160, Math.max(1, Math.round(160 * reader.height / reader.width)));
     const middle = stills[Math.floor(stills.length / 3)] ?? stills[0];
     if (middle) drawing(small).drawImage(middle.canvas, 0, 0, small.width, small.height);
@@ -42,8 +50,19 @@ export async function indexVideo(file: File, options: { signal?: AbortSignal; ba
       thumbnail: small.toDataURL('image/jpeg', 0.6),
     };
   } finally {
-    reader.close();
+    for (const item of readers) item.close();
   }
+}
+
+/** Splits the moments into one run per reader, reads the runs side by side and returns results in time order. */
+async function inStretches<T>(readers: readonly VideoReader[], times: readonly number[], read: (reader: VideoReader, time: number) => Promise<T>): Promise<T[]> {
+  const size = Math.max(1, Math.ceil(times.length / readers.length));
+  const runs = await Promise.all(readers.map(async (reader, run) => {
+    const results: T[] = [];
+    for (const time of times.slice(run * size, (run + 1) * size)) results.push(await read(reader, time));
+    return results;
+  }));
+  return runs.flat();
 }
 
 /** Contact sheets of the overview, in time order. */
