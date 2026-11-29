@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import { Search } from 'lucide-react';
 import { CodePanel } from '@/components/native-openui/upstream/components/code-panel';
+import { withBrandMarks } from '@/lib/brandMarks';
 import { SourceCitation } from '@/components/terminal/SourceCitation';
 import { PluginBrandLogo } from '@/components/integrations/PluginBrandLogo';
 import { PluginPermissionControl } from '@/components/integrations/PluginPermissionControl';
@@ -1433,7 +1434,7 @@ const components:
       children,
     }) => (
       <strong className="font-semibold text-[var(--foreground)]">
-        {children}
+        {typeof children === 'string' ? withBrandMarks(children) ?? children : children}
       </strong>
     ),
 
@@ -1639,7 +1640,7 @@ const components:
       children,
     }) => (
       <td className="border-t border-[var(--card-border)]/30 px-3 py-2 text-[var(--foreground)]/90">
-        {children}
+        {typeof children === 'string' ? withBrandMarks(children) ?? children : children}
       </td>
     ),
   };

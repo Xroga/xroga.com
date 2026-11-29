@@ -273,3 +273,22 @@
 .iui-codeblock.xv-writing { border-radius: 16px; background: color-mix(in srgb, #3b82f6 6%, transparent); }
 .iui-codeblock.xv-writing pre { padding: 1rem 1.1rem; white-space: pre-wrap; }
 .iui-codeblock.xv-writing :is(pre, pre code, .iui-code-token) { color: var(--foreground) !important; font-family: inherit !important; font-size: .96rem !important; line-height: 1.65 !important; overflow-wrap: anywhere; }
+
+.xv-formulas { color: var(--muted); font-size: .85rem; }
+.xv-formulas summary { cursor: pointer; padding-block: .35rem; }
+
+/* The same editorial layout for written answers: a clear opening, marked sections, carded tables, numbered steps. */
+.xv-formatted-response.xv-formatted-response > :is(h2, h3, h4):first-child { margin-block: 0 .75rem; font-size: 1.375rem !important; line-height: 1.3 !important; letter-spacing: -.025em; }
+.xv-formatted-response.xv-formatted-response > :is(h2, h3, h4):first-child + p:nth-last-child(n+3),
+.xv-formatted-response.xv-formatted-response > p:first-child:nth-last-child(n+4) { padding: .75rem .9rem; border-radius: 14px; background: color-mix(in srgb, var(--answer-sky) 11%, transparent); box-shadow: inset 3px 0 0 var(--answer-sky); }
+.xv-formatted-response.xv-formatted-response > :is(h2, h3):not(:first-child) { display: flex; align-items: center; gap: .55rem; margin-block: 1.6rem .7rem; padding-block-start: 1.15rem; border-block-start: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent); }
+.xv-formatted-response.xv-formatted-response > :is(h2, h3):not(:first-child)::before { content: ""; width: .28rem; height: 1.1em; flex: none; border-radius: 4px; background: var(--answer-sky); }
+.xv-formatted-response.xv-formatted-response table { overflow: hidden; border: 1px solid color-mix(in srgb, var(--foreground) 13%, transparent); border-radius: 14px; }
+.xv-formatted-response.xv-formatted-response table th { background: color-mix(in srgb, var(--answer-sky) 15%, transparent); font-size: .82rem; letter-spacing: .02em; text-align: start; }
+.xv-formatted-response.xv-formatted-response table :is(th, td) { padding: .65rem .75rem; vertical-align: top; }
+.xv-formatted-response.xv-formatted-response table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--foreground) 4%, transparent); }
+.xv-formatted-response.xv-formatted-response table tbody td:first-child { font-weight: 600; }
+.xv-formatted-response.xv-formatted-response > ol:not([start]), .xv-formatted-response.xv-formatted-response > ol[start="1"] { counter-reset: xv-step; padding-inline-start: 0; list-style: none; }
+.xv-formatted-response.xv-formatted-response > ol:not([start]) > li, .xv-formatted-response.xv-formatted-response > ol[start="1"] > li { position: relative; display: block; margin-block: .45rem; padding-inline-start: 2.4rem; counter-increment: xv-step; list-style: none; }
+.xv-formatted-response.xv-formatted-response > ol:not([start]) > li::before, .xv-formatted-response.xv-formatted-response > ol[start="1"] > li::before { content: counter(xv-step); position: absolute; inset-inline-start: 0; top: .15rem; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 8px; background: color-mix(in srgb, var(--answer-sky) 18%, transparent); color: var(--answer-sky); font-size: .78rem; font-weight: 700; line-height: 1; }
+.xv-formatted-response.xv-formatted-response blockquote:not([data-callout]) { margin-inline: 0; padding: .8rem .95rem; border: 1px solid color-mix(in srgb, var(--answer-sky) 35%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--answer-sky) 12%, transparent); font-weight: 600; }
