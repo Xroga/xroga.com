@@ -32,6 +32,7 @@ import { presentPublicResearchAnswer } from './researchAnswer.js';
 import { explicitlyRequestsWorkspaceWebSearch } from './workspacePublicSearch.js';
 import { nativeOpenUiPlainPrompt, workspaceNativeOpenUiPrompt } from './nativeOpenUiPrompt.js';
 import { readerInstruction } from './readerContext.js';
+import { collectPictures, pictureInstruction, resolvePictureBlocks } from './answerPictures.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, type PresentationResponseFormat } from './responsePresentation.js';
 import { prepareAnswerCoverage, requiredNativeFormats } from './answerCoverage.js';
 import {prepareSonnetConversation,requestedSonnetReason} from './sonnetApproval.js';
@@ -1072,7 +1073,8 @@ export async function runChatPipeline(opts: {
 
     const answer = native ? completeNativeWorkspaceAnswer(result.text, result.finishReason, undefined, opts.prompt, diagnostic =>
       console.warn('[native-openui-validation]', diagnostic), formats) : undefined;
-    const response = answer?.response ?? result.text;
+    // An attached file cannot make the reader's browser load a picture address.
+    const response = resolvePictureBlocks(answer?.response ?? result.text, []);
     const delivery = answer && nativeDocumentDelivery(requestedDownload, missingDownloadSource, opts.prompt, response, answer.completion);
     if (native) opts.onDelta?.(response);
     return {
@@ -1237,8 +1239,13 @@ export async function runChatPipeline(opts: {
   const instructions = directPublicLookup ? DIRECT_RESEARCH_SYSTEM : native
     ? plainNative ? nativeOpenUiPlainPrompt : workspaceNativeOpenUiPrompt([...answerContract.plan.map(section => section.kind), ...formats], Boolean(evidenceIds.size)) + sourceManifest
     : chatPresentationSystem(opts.prompt) + (presentation?.length ? '\n\n' + presentationRequestInstructions(presentation) : '');
+  // Pictures come only from pages this search returned. XROGA_ANSWER_PICTURES=0 switches them off.
+  const pictures = native && publicWebRetrieved && !directPublicLookup && !opts.approvedResearch
+    && process.env.XROGA_ANSWER_PICTURES !== '0' && process.env.NODE_ENV !== 'test'
+    ? await collectPictures(sources.map(source => source.url), undefined, opts.workspaceSearch?.signal) : [];
+  const pictureText = pictureInstruction(pictures);
   const system = currentPublicProductTruth(truthAuthorities) + '\n\n' + instructions
-    + (native ? downloadInstruction : '') + readerHint;
+    + (native ? downloadInstruction : '') + readerHint + (pictureText && '\n\n' + pictureText);
   const nativeAnswerBudget = plainNative || directPublicLookup
     ? Math.max(NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentedAnswerMaxTokens(answerContract.plan))
     : nativePresentedAnswerMaxTokens(answerContract.plan);
@@ -1312,7 +1319,8 @@ export async function runChatPipeline(opts: {
     }
     const researchPresentation = publicWebRetrieved
       ? presentPublicResearchAnswer(answer.response, answer.completion, sources, opts.prompt) : undefined;
-    const { response, completion } = researchPresentation ?? answer;
+    const { completion } = researchPresentation ?? answer;
+    const response = resolvePictureBlocks((researchPresentation ?? answer).response, pictures);
     opts.onDelta?.(response);
     const delivery = nativeDocumentDelivery(requestedDownload, missingDownloadSource, opts.prompt, response, completion);
     // Keep corrected prose canonical even when a verified download is available.
@@ -1333,7 +1341,8 @@ export async function runChatPipeline(opts: {
   const reportedCompletion = publicCompletionState(result.finishReason, document?.reviewText ?? prose);
   const researchPresentation = publicWebRetrieved
     ? presentPublicResearchAnswer(prose, reportedCompletion, sources, opts.prompt) : undefined;
-  const { response, completion } = researchPresentation ?? { response: prose, completion: reportedCompletion };
+  const { completion } = researchPresentation ?? { completion: reportedCompletion };
+  const response = resolvePictureBlocks(researchPresentation?.response ?? prose, pictures);
   if (publicWebRetrieved) opts.onDelta?.(response);
   // A valid semantic decision with invalid display metadata, or an incomplete
   // document, is preserved as partial. Never repair it with another model call.

@@ -2762,7 +2762,7 @@
       "relatedSourceBindings": [
         {
           "path": "backend/src/ai/pipeline.ts",
-          "sha256": "6a69d57aa749d4a73515f35fb79f142a25adbb7727123ed67187e9dd60182c6d",
+          "sha256": "4578dd31686032f1158da55473b33d081245b32a46e4b896a3e16829ab3464c4",
           "plainReasoningSourceBinding": {
             "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
             "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
@@ -2884,6 +2884,11 @@
             "previousSha256": "f8306f692ba0db5e5ef1d1367161026876f7e3e50cad7a5ec9ba38311962ac4e",
             "ownerApproval": "On 2026-11-29 the repository owner was told in chat that pipeline.ts, phase1.ts and api.ts changed, that their pinned review records would be updated, and that no separate person reviewed the code, and replied \"Yes, update them\". Recorded by the assistant that made the change; no separate human code review is claimed.",
             "finding": "The chat pipeline accepts an optional reader value and appends the validated browser language and time zone to the answer instructions sent to the existing model provider. The value is a hint only, is not stored, and no authority, tenant, approval, usage or destination changed."
+          },
+          "answerPicturesRebinding": {
+            "previousSha256": "6a69d57aa749d4a73515f35fb79f142a25adbb7727123ed67187e9dd60182c6d",
+            "ownerApproval": "On 2026-11-29, after being told the search service returns no pictures and that pictures and maps need a new source and approval, the repository owner asked in Hindi for pictures taken from searched web pages and maps that match the prompt, to be completed end to end, and wrote \"i gave you full approvals and authority\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+            "finding": "For searched native answers the pipeline reads up to four of the search result pages through the canonical credential-free public fetcher, offers their pictures to the existing model by id, and replaces picture blocks in the finished answer with only those offered. Attached-file answers can never add a picture address. No authority, tenant, approval or usage change."
           }
         },
         {

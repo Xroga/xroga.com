@@ -1141,9 +1141,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "6a69d57aa749d4a73515f35fb79f142a25adbb7727123ed67187e9dd60182c6d",
+      "sourceSha256": "4578dd31686032f1158da55473b33d081245b32a46e4b896a3e16829ab3464c4",
       "callIds": [
-        "8e4cc4e6c8f98b5dbbad"
+        "a5bb58d4dbcb50db8e93"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -2770,13 +2770,24 @@
           "01e1a346e718f569c841"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "answerPicturesRebinding": {
+        "previousSha256": "6a69d57aa749d4a73515f35fb79f142a25adbb7727123ed67187e9dd60182c6d",
+        "ownerApproval": "On 2026-11-29, after being told the search service returns no pictures and that pictures and maps need a new source and approval, the repository owner asked in Hindi for pictures taken from searched web pages and maps that match the prompt, to be completed end to end, and wrote \"i gave you full approvals and authority\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "For searched native answers the pipeline reads up to four of the search result pages through the canonical credential-free public fetcher, offers their pictures to the existing model by id, and replaces picture blocks in the finished answer with only those offered. Attached-file answers can never add a picture address. No authority, tenant, approval or usage change."
+      },
+      "answerPicturesCallRebinding": {
+        "previousCallIds": [
+          "8e4cc4e6c8f98b5dbbad"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
       }
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "6a69d57aa749d4a73515f35fb79f142a25adbb7727123ed67187e9dd60182c6d",
+      "sourceSha256": "4578dd31686032f1158da55473b33d081245b32a46e4b896a3e16829ab3464c4",
       "callIds": [
-        "6282f72312eeef34ea6b"
+        "7064529471c355a70725"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -4401,6 +4412,17 @@
       "answerBlocksCallRebinding": {
         "previousCallIds": [
           "493badd47d474f2b7f3a"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "answerPicturesRebinding": {
+        "previousSha256": "6a69d57aa749d4a73515f35fb79f142a25adbb7727123ed67187e9dd60182c6d",
+        "ownerApproval": "On 2026-11-29, after being told the search service returns no pictures and that pictures and maps need a new source and approval, the repository owner asked in Hindi for pictures taken from searched web pages and maps that match the prompt, to be completed end to end, and wrote \"i gave you full approvals and authority\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "For searched native answers the pipeline reads up to four of the search result pages through the canonical credential-free public fetcher, offers their pictures to the existing model by id, and replaces picture blocks in the finished answer with only those offered. Attached-file answers can never add a picture address. No authority, tenant, approval or usage change."
+      },
+      "answerPicturesCallRebinding": {
+        "previousCallIds": [
+          "6282f72312eeef34ea6b"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       }

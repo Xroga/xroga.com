@@ -6,7 +6,11 @@ export interface StatItem { label: string; value: string; note: string }
 export interface BarItem extends StatItem { share: number }
 export interface CardItem { title: string; tag: string; figure: string; text: string[]; points: string[] }
 export interface TimelineItem { when: string; title: string; detail: string }
+export interface PictureItem { url: string; caption: string; page: string; site: string }
+export interface PlaceItem { name: string; note: string; map: string }
 export type AnswerBlock =
+  | { kind: 'pictures'; items: PictureItem[] }
+  | { kind: 'places'; items: PlaceItem[] }
   | { kind: 'stats'; items: StatItem[] }
   | { kind: 'bars'; items: BarItem[] }
   | { kind: 'cards'; cards: CardItem[] }
@@ -85,8 +89,33 @@ function timeline(code: string): TimelineItem[] | undefined {
   return items.length ? items : undefined;
 }
 
+const secure = (raw: string): URL | undefined => {
+  try { const url = new URL(raw); return url.protocol === 'https:' && !url.username && !url.password ? url : undefined; } catch { return; }
+};
+
+/** Lines the server resolved from searched pages: "picture | caption | page". Anything else is not drawn. */
+function pictures(code: string): PictureItem[] | undefined {
+  const items = code.split(/\r?\n/).flatMap(line => {
+    const [src, caption, from] = line.split('|').map(part => part.trim());
+    const url = secure(src ?? ''), page = secure(from ?? '');
+    return url && page && caption ? [{ url: url.href, caption: plain(caption), page: page.href, site: page.hostname.replace(/^www\./, '') }] : [];
+  });
+  return items.length ? items : undefined;
+}
+
+/** "Name, area | note". The map link is built here from the written name, never taken from the answer. */
+function places(code: string): PlaceItem[] | undefined {
+  const items = lines(code).map(line => {
+    const [name, note] = piped(line);
+    return { name, note, map: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(name) };
+  }).filter(item => item.name && item.name.length <= 160 && !/https?:/i.test(item.name));
+  return items.length ? items : undefined;
+}
+
 export function answerBlock(language: string | undefined, code: string): AnswerBlock | undefined {
   const kind = language?.toLowerCase();
+  if (kind === 'pictures') { const items = pictures(code); return items && { kind, items }; }
+  if (kind === 'places') { const items = places(code); return items && { kind, items }; }
   if (kind === 'stats') { const items = stats(code); return items && { kind, items }; }
   if (kind === 'bars') { const items = bars(code); return items && { kind, items }; }
   if (kind === 'cards') { const found = cards(code); return found && { kind, cards: found }; }

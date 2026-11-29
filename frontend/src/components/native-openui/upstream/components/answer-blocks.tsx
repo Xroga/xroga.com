@@ -4,11 +4,31 @@ import type { AnswerBlock } from "@/lib/answerBlocks";
 import type { FlowBox, FlowStep } from "@/lib/flowSteps";
 import { withBrandMarks } from "@/lib/brandMarks";
 import React from "react";
+import { MapPin } from "lucide-react";
 
 const named = (text: string) => withBrandMarks(text) ?? text;
 
 /** The one place every drawn answer block is laid out, for written and visual answers alike. */
 export function AnswerBlockView({ block }: { block: AnswerBlock }) {
+  if (block.kind === "pictures") return (
+    <div className="xv-pictures" data-count={Math.min(block.items.length, 3)}>
+      {block.items.map(item => <a key={item.url} href={item.page} target="_blank" rel="noopener noreferrer">
+        {/* The reader's browser loads the picture from its own site, without saying where the reader is. A picture that fails to load is removed. */}
+        <img src={item.url} alt={item.caption} loading="lazy" decoding="async" referrerPolicy="no-referrer"
+          onError={event => { event.currentTarget.parentElement?.setAttribute("hidden", ""); }} />
+        <span dir="auto">{item.caption}<small>{item.site}</small></span>
+      </a>)}
+    </div>
+  );
+  if (block.kind === "places") return (
+    <ul className="xv-places">
+      {block.items.map(item => <li key={item.name} dir="auto">
+        <MapPin size={18} aria-hidden="true" />
+        <div><strong>{item.name}</strong>{item.note ? <small>{item.note}</small> : null}</div>
+        <a href={item.map} target="_blank" rel="noopener noreferrer">Map</a>
+      </li>)}
+    </ul>
+  );
   if (block.kind === "stats") return (
     <dl className="xv-stats">
       {block.items.map((item, i) => <div key={i} dir="auto">

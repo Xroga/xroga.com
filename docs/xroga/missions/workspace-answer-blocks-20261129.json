@@ -7,15 +7,40 @@
   ],
   "state": "CODE_COMPLETE",
   "risk": "medium",
-  "scope": "One shared set of drawn answer blocks (headline figures, amount bars, cards, timelines and side-by-side flow steps) for written and visual answers, the model instructions that use them, and the browser language and time zone as a bounded hint for local currency and examples. Pictures and maps are not included.",
+  "scope": "One shared set of drawn answer blocks (figures, bars, cards, timelines, branching flows, pictures and places) for written and visual answers, the model instructions that use them, the browser language and time zone as a bounded hint, and pictures taken from the pages a search returned.",
   "changedFiles": [
+    "backend/src/ai/answerPictures.test.ts",
+    "backend/src/ai/answerPictures.ts",
     "backend/src/ai/nativeOpenUiPrompt.ts",
     "backend/src/ai/pipeline.ts",
     "backend/src/ai/prompts.ts",
     "backend/src/ai/readerContext.test.ts",
     "backend/src/ai/readerContext.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
     "backend/src/routes/phase1.ts",
+    "backend/src/routes/phase1ChatProgress.ts",
+    "docs/xroga/batch-1/phases/PHASE-2-CLOSURE-LEDGER.json",
+    "docs/xroga/batch-1/phases/PHASE-2-REVIEW-DECISIONS.json",
+    "docs/xroga/blockers.md",
+    "docs/xroga/current-state.json",
+    "docs/xroga/current-state.md",
+    "docs/xroga/dependency-inventory.json",
+    "docs/xroga/deployment-topology.md",
+    "docs/xroga/evidence/command-010/CURRENT-PROOF-METADATA-CONTINUATION-20261028.json",
+    "docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json",
+    "docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json",
     "docs/xroga/missions/workspace-answer-blocks-20261129.json",
+    "docs/xroga/requirements-ledger.json",
+    "docs/xroga/requirements-ledger.md",
+    "docs/xroga/research/source-manifest.json",
+    "docs/xroga/research/source-reconciliation.md",
+    "docs/xroga/runtime-contract.md",
+    "docs/xroga/secret-inventory.md",
+    "docs/xroga/security/caller-reviews.json",
+    "docs/xroga/security/credential-usage-audit.json",
+    "docs/xroga/security/egress-caller-reviews.json",
+    "docs/xroga/security/egress-callers.json",
+    "docs/xroga/security/privileged-callers.json",
     "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
     "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
     "frontend/src/lib/answerBlocks.test.ts",
@@ -65,11 +90,11 @@
     },
     "egress": {
       "changed": true,
-      "description": "No new destination. The browser language tag and time zone, validated on the server and not stored, are added to the answer instructions sent to the existing model provider."
+      "description": "The server reads up to four search result pages through the credential-free public fetcher. The reader's browser loads chosen pictures from their own sites without a referrer, which shows those sites the reader's network address. Place map links open Google Maps only when pressed. The language tag and time zone go to the existing model provider."
     },
     "cost": {
-      "changed": false,
-      "description": "A few hundred more instruction characters per answer under the same reservation and settlement."
+      "changed": true,
+      "description": "Search may be chosen for more requests (device fixes, places, products), at the existing price per search, and picture lists add instruction text under the same reservation and settlement."
     },
     "billing": {
       "changed": false,
@@ -88,13 +113,20 @@
       "scope": "Only a well-formed language tag and a real time zone reach the instructions.",
       "negative": true,
       "reference": "backend/src/ai/readerContext.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/answerPictures.test.ts",
+      "scope": "Only described public https pictures are offered; typed or invented addresses and private targets are refused.",
+      "negative": true,
+      "reference": "backend/src/ai/answerPictures.test.ts"
     }
   ],
   "rollout": "API and website together.",
   "rollback": "Return API traffic to the previous revision and promote the previous website deployment. No data change.",
   "knownGaps": [
-    "Model use of the new blocks is not verified on the live site.",
-    "Answers contain no pictures or maps; the search service returns no images."
+    "Model use of the new blocks and pictures is not verified on the live site.",
+    "Pictures are chosen from their page descriptions, not looked at; Xroga does not draw its own markings on them.",
+    "Places have map links, not embedded maps."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [
@@ -105,7 +137,7 @@
   "release": {
     "state": "BLOCKED",
     "blockers": [
-      "Owner release approval, pinned record review and a live calculator check after the instruction change."
+      "Live verification after release."
     ],
     "authenticatedE2e": "BLOCKED",
     "stagedSecurity": "NOT_APPLICABLE",

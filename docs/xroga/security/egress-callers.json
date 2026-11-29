@@ -1,13 +1,40 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "477d533effae22ad73e4f1f92f0c226b3e1b01d873b1221859e533814fc76fdf",
+  "sourceTreeDigest": "505a1bbabd90fd86fd18dd4f2ff5f2366673ff91481a63a51e5a0e47af1e398c",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
     "A fixed hostname is not proof of tenant, data or action safety"
   ],
   "callers": [
+    {
+      "id": "b63cd2fbebbd56d79acd",
+      "file": "backend/src/ai/answerPictures.ts",
+      "line": 60,
+      "entryPoint": "fetchPage",
+      "transport": "boundedPublicGet",
+      "callee": "boundedPublicGet",
+      "callSha256": "cd4d067728392f10dc207c192a70d2ab29b7b547c86d2a799d1bb5c8f54eaa73",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CANONICAL_CREDENTIAL_FREE_PUBLIC_GET_OF_SEARCH_RESULT_PAGES_BOUNDED_BYTES_TIME_AND_REDIRECTS",
+      "tenantAuthority": "NO_USER_CREDENTIAL_OR_PRIVATE_DATA_SENT._PAGES_COME_FROM_THE_SAME_REQUEST_PUBLIC_SEARCH.",
+      "currentProtection": "CENTRAL_PUBLIC_GET_CANDIDATE_NOT_SEMANTIC_CERTIFICATION",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/ai/answerPictures.test.ts",
+          "marker": "private and insecure page addresses are refused before any connection",
+          "sha256": "41f73779e247661fa308912a78c5d0165504ac7960ae687518955381e1d64556"
+        },
+        {
+          "path": "backend/src/ai/answerPictures.test.ts",
+          "marker": "only offered ids become pictures; typed addresses never survive",
+          "sha256": "41f73779e247661fa308912a78c5d0165504ac7960ae687518955381e1d64556"
+        }
+      ]
+    },
     {
       "id": "0e0e3527ad05d7405c68",
       "file": "backend/src/ai/attachments.ts",
@@ -5190,6 +5217,7 @@
       "consequenceCandidate": "HTTP_TRANSPORT",
       "scope": "GROUPING_NOT_SEMANTIC_CERTIFICATION",
       "callerIds": [
+        "b63cd2fbebbd56d79acd",
         "0e0e3527ad05d7405c68",
         "5ed2120bbd7466d4c21f",
         "90c62dd04b83e45e1c68",
@@ -5435,8 +5463,8 @@
     }
   ],
   "counts": {
-    "total": 161,
-    "reviewed": 161,
+    "total": 162,
+    "reviewed": 162,
     "pending": 0,
     "unresolvedHighRiskBypasses": 0
   }
