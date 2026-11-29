@@ -135,7 +135,10 @@ function chart(code: string): { type: ChartType; title: string; points: ChartPoi
   if (!type || !items || items.length < 2 || new Set(items.map(item => scale(item.value))).size > 1) return;
   const amounts = items.map(item => blockAmount(item.value));
   if (amounts.some(amount => amount === undefined) || !amounts.some(amount => amount! > 0)) return;
-  return { type, title, points: items.map((item, i) => ({ label: item.label, value: item.value, amount: amounts[i]! })) };
+  return { type, title, points: items.map((item, i) => ({ label: item.label,
+    // A four-digit amount beside grouped ones is grouped too, so the column reads evenly.
+    value: /^\d{4}(?:\.\d+)?$/.test(item.value) && items.some(other => /^\d{1,3}(?:,\d{3})+/.test(other.value)) ? item.value.replace(/^(\d)(\d{3})/, '$1,$2') : item.value,
+    amount: amounts[i]! })) };
 }
 
 export function answerBlock(language: string | undefined, code: string): AnswerBlock | undefined {

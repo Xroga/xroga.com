@@ -1763,3 +1763,11 @@ test('a requested chart of the person\'s own figures is drawn when the model onl
   const answer = completeNativeWorkspaceAnswer(prose, 'stop', new Set(), prompt, undefined, requiredNativeFormats(prompt));
   assert.match(answer.response, /The chart splits the total\.\n\n```chart\nbar \| Your figures\nRent: 60000\nFood: 30000\nTransport: 12000\nOther: 8000\n```\n\n## What to cut/);
 });
+
+test('a chart drawn in the text is not drawn again by the program', () => {
+  const prose = '## Spending\n\n```chart\ndonut | Spending\nRent: 60000\nFood: 30000\n```\n\n## Next\n\nCut food.';
+  const program = 'root = Col([Markdown(_xroga_answer), Section("Spending", [Chart("donut", [{"k": "Rent (a)", "v": 60000}, {"k": "Food", "v": 30000}], "k", ["v"])]), Callout("info", "Tip", "Keep \\"Chart(\\" text")])';
+  const answer = completeNativeWorkspaceAnswer(prose + NATIVE_UI_MARKER + program, 'stop');
+  assert.match(answer.response, /```chart\ndonut \| Spending/);
+  assert.doesNotMatch(answer.responseSource?.text ?? '', /Chart\("donut"/);
+});

@@ -221,6 +221,32 @@ export function withSuppliedChart(prose: string, prompt: string): string {
   return insertBlock(prose, block);
 }
 
+/** The program with every Chart call replaced by empty text, for an answer whose text already draws its charts. */
+export function withoutProgramCharts(program: string): string {
+  let out = '', i = 0;
+  while (i < program.length) {
+    const ch = program[i]!;
+    if (ch === '"') {
+      let j = i + 1;
+      while (j < program.length && program[j] !== '"') j += program[j] === '\\' ? 2 : 1;
+      out += program.slice(i, j + 1); i = j + 1; continue;
+    }
+    if (program.startsWith('Chart(', i) && !/[\w$]/.test(program[i - 1] ?? '')) {
+      let depth = 0, j = i + 5;
+      for (; j < program.length; j++) {
+        const c = program[j]!;
+        if (c === '"') { j++; while (j < program.length && program[j] !== '"') j += program[j] === '\\' ? 2 : 1; continue; }
+        if (c === '(' || c === '[' || c === '{') depth++;
+        else if ((c === ')' || c === ']' || c === '}') && --depth === 0) break;
+      }
+      if (j >= program.length) return program;
+      out += 'Markdown("")'; i = j + 1; continue;
+    }
+    out += ch; i++;
+  }
+  return out;
+}
+
 export type RequiredNativeFormat = 'table' | 'chart' | 'graph' | 'calculator' | 'checklist';
 
 function hasReactiveCalculator(program: string) {
