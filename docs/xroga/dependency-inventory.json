@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "637e4913088f5049b57eec83f0fc22ab96c64c77",
+  "source_sha": "1c6cb793e4b7331f7fa20a01efc5a0b26fdcbdd8",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -22777,7 +22777,7 @@
     },
     {
       "path": "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx",
-      "sha256": "71b2e83a11ce3d55a93a68372f2db456aebadb156a6bcb7178e64ccfde76654f"
+      "sha256": "cededc29ce5b74299420025fd3cdf705bdc4f03eaee37bbe8dc2ef17caecc336"
     },
     {
       "path": "frontend/src/components/response-experience-v2/DataV2.tsx",
@@ -23289,7 +23289,7 @@
     },
     {
       "path": "frontend/src/components/terminal/SwarmMessageLog.tsx",
-      "sha256": "05687c43f882fc7943a8b9e880328297c5a7caa4ba9fa4869b0914aef64634c3"
+      "sha256": "468708d9e6416172ba794e2f3336f92fa8febe2a56093f5bfbb145d1f922d55d"
     },
     {
       "path": "frontend/src/components/terminal/TerminalBuildReport.tsx",
