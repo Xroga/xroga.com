@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "81630b95dd288032d4c5d1e002d44799964b87cb",
+  "source_sha": "eee87c3caa1ddb96185adf0a36e01b0f4de28f0e",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -23310,6 +23310,10 @@
       "sha256": "c3acc3b0846b77b2c62e93ac6f5852c3d09e1d3c21ab9fd96152f7e607456714"
     },
     {
+      "path": "frontend/src/components/terminal/SortableAnswerTable.tsx",
+      "sha256": "ce263486a84dc267122bf977e6171882cdff56cd90e7fb457ec63419c9b6e02f"
+    },
+    {
       "path": "frontend/src/components/terminal/SourceCitation.tsx",
       "sha256": "e03de92cd64e7c91b55f1bb4525c76d563ba91b81bc554423104fb261f257c70"
     },
@@ -24003,7 +24007,7 @@
     },
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sha256": "3a6caead53fbc094dce6bfe6102312cad61771132f6bb7a0ed71455e7bb46f55"
+      "sha256": "e60485d91224ef6baa5712dff57701797891e81ffed3e8eef3f4cf7473efacf1"
     },
     {
       "path": "frontend/src/lib/gameBuilderContent.ts",

@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-rows-20261129",
-    "sha": "81630b95dd288032d4c5d1e002d44799964b87cb",
-    "sourceTimestampUtc": "2026-11-29T23:09:24+05:00",
-    "auditStartedUtc": "2026-11-29T18:17:21.442Z",
+    "sha": "eee87c3caa1ddb96185adf0a36e01b0f4de28f0e",
+    "sourceTimestampUtc": "2026-11-29T23:19:27+05:00",
+    "auditStartedUtc": "2026-11-29T18:36:40.209Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -85273,7 +85273,7 @@
         "frontend/src/components/integrations/PluginDetail.tsx:21",
         "frontend/src/components/integrations/PluginMarketplace.tsx:30",
         "frontend/src/components/terminal/IntegrationsModal.tsx:7",
-        "frontend/src/lib/formatAiMarkdown.tsx:15"
+        "frontend/src/lib/formatAiMarkdown.tsx:16"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -85677,7 +85677,7 @@
       ],
       "callers": [
         "frontend/src/components/integrations/PluginDetail.tsx:22",
-        "frontend/src/lib/formatAiMarkdown.tsx:16"
+        "frontend/src/lib/formatAiMarkdown.tsx:17"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -90814,7 +90814,7 @@
       "callers": [
         "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:7",
         "frontend/src/components/native-openui/upstream/components/markdown.tsx:9",
-        "frontend/src/lib/formatAiMarkdown.tsx:13"
+        "frontend/src/lib/formatAiMarkdown.tsx:14"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -102371,6 +102371,65 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:f8c8dc95840c7a38b2c1",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/components/terminal/SortableAnswerTable.tsx",
+      "sha256": "ce263486a84dc267122bf977e6171882cdff56cd90e7fb457ec63419c9b6e02f",
+      "symbols": [
+        "SortableAnswerTable",
+        "WithChildren",
+        "cellNumber",
+        "cellText",
+        "compareCells",
+        "elements",
+        "headerRow",
+        "headers",
+        "match",
+        "newHead",
+        "press",
+        "rest",
+        "rows",
+        "sortedRows",
+        "value",
+        "x",
+        "y"
+      ],
+      "imports": [
+        "lucide-react",
+        "react"
+      ],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/terminal/SortableAnswerTable.test.ts:3",
+        "frontend/src/lib/formatAiMarkdown.tsx:11"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "lucide-react",
+        "react"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/components/terminal/SortableAnswerTable.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:9364a65f93f37c69b67d",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/SourceCitation.tsx",
@@ -102436,7 +102495,7 @@
         "frontend/src/components/native-openui/evidence.tsx:4",
         "frontend/src/components/response-experience-v2/SourceV2.tsx:9",
         "frontend/src/components/terminal/ResponseSources.tsx:5",
-        "frontend/src/lib/formatAiMarkdown.tsx:14"
+        "frontend/src/lib/formatAiMarkdown.tsx:15"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -109521,7 +109580,7 @@
         "frontend/src/lib/answerMarks.test.ts:3",
         "frontend/src/lib/assistantCopy.ts:3",
         "frontend/src/lib/flowSteps.ts:1",
-        "frontend/src/lib/formatAiMarkdown.tsx:12"
+        "frontend/src/lib/formatAiMarkdown.tsx:13"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -109851,7 +109910,7 @@
         "frontend/src/lib/community.ts:1",
         "frontend/src/lib/driveApi.ts:3",
         "frontend/src/lib/existingSourceApi.ts:3",
-        "frontend/src/lib/formatAiMarkdown.tsx:26",
+        "frontend/src/lib/formatAiMarkdown.tsx:27",
         "frontend/src/lib/githubConnect.ts:31",
         "frontend/src/lib/hydrateLandingOutput.ts:2",
         "frontend/src/lib/projectDeliveryApi.ts:3",
@@ -110194,7 +110253,7 @@
         "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:5",
         "frontend/src/components/native-openui/upstream/components/markdown.tsx:2",
         "frontend/src/lib/brandMarks.test.ts:3",
-        "frontend/src/lib/formatAiMarkdown.tsx:11"
+        "frontend/src/lib/formatAiMarkdown.tsx:12"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -112057,7 +112116,7 @@
       ],
       "callers": [
         "frontend/src/lib/connectedAppResult.test.ts:3",
-        "frontend/src/lib/formatAiMarkdown.tsx:38",
+        "frontend/src/lib/formatAiMarkdown.tsx:39",
         "frontend/src/lib/publicAnswerText.ts:5"
       ],
       "reachable": true,
@@ -113365,7 +113424,7 @@
       "id": "surface:015cc267f70323e72e46",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sha256": "3a6caead53fbc094dce6bfe6102312cad61771132f6bb7a0ed71455e7bb46f55",
+      "sha256": "e60485d91224ef6baa5712dff57701797891e81ffed3e8eef3f4cf7473efacf1",
       "symbols": [
         "AppMark",
         "BusinessActionConfirmationInline",
@@ -113453,6 +113512,7 @@
         "@/components/integrations/PluginPermissionControl",
         "@/components/native-openui/upstream/components/answer-icon",
         "@/components/native-openui/upstream/components/code-panel",
+        "@/components/terminal/SortableAnswerTable",
         "@/components/terminal/SourceCitation",
         "@/lib/answerCallout",
         "@/lib/answerMarks",
@@ -113467,6 +113527,7 @@
         "frontend/src/components/integrations/PluginPermissionControl.tsx",
         "frontend/src/components/native-openui/upstream/components/answer-icon.tsx",
         "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
+        "frontend/src/components/terminal/SortableAnswerTable.tsx",
         "frontend/src/components/terminal/SourceCitation.tsx",
         "frontend/src/lib/answerCallout.ts",
         "frontend/src/lib/answerMarks.ts",
@@ -115964,7 +116025,7 @@
         "frontend/src/components/integrations/SupabaseConnectPanel.tsx:6",
         "frontend/src/components/integrations/XrogaConnectPanel.tsx:26",
         "frontend/src/components/onboarding/OnboardingFlow.tsx:10",
-        "frontend/src/lib/formatAiMarkdown.tsx:32",
+        "frontend/src/lib/formatAiMarkdown.tsx:33",
         "frontend/src/lib/githubConnect.ts:1",
         "frontend/src/lib/supabaseConnect.ts:4",
         "frontend/src/lib/vercelConnect.ts:3"
@@ -119263,7 +119324,7 @@
       "callers": [
         "frontend/src/components/terminal/SwarmMessageLog.tsx:31",
         "frontend/src/context/TerminalChatContext.tsx:28",
-        "frontend/src/lib/formatAiMarkdown.tsx:39",
+        "frontend/src/lib/formatAiMarkdown.tsx:40",
         "frontend/src/lib/researchHandoff.test.ts:3",
         "frontend/src/lib/sanitizeChatMessages.ts:7"
       ],
@@ -127595,7 +127656,7 @@
         "frontend/src/components/terminal/SwarmMessageLog.tsx:15",
         "frontend/src/components/terminal/WebSourcesPanel.tsx:6",
         "frontend/src/lib/assistantCopy.test.ts:6",
-        "frontend/src/lib/formatAiMarkdown.tsx:24",
+        "frontend/src/lib/formatAiMarkdown.tsx:25",
         "frontend/src/lib/researchHandoff.ts:3",
         "frontend/src/lib/sanitizeChatMessages.ts:6",
         "frontend/src/lib/xrogaCitations.test.ts:6"
@@ -127679,7 +127740,7 @@
         "frontend/src/components/terminal/IntegrationsModal.tsx:11",
         "frontend/src/components/terminal/ModelAppPermissions.tsx:4",
         "frontend/src/lib/connectReview.security.test.ts:3",
-        "frontend/src/lib/formatAiMarkdown.tsx:37"
+        "frontend/src/lib/formatAiMarkdown.tsx:38"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -153853,9 +153914,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:41b2bef4dd3f0e968147",
+      "id": "finding:cd73c310fa2b0ff26105",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
-      "line": 1321,
+      "line": 1322,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -153863,9 +153924,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:0b5dadf0eea4c4f24f56",
+      "id": "finding:8644367874bc37d0354b",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
-      "line": 1322,
+      "line": 1323,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -157666,16 +157727,16 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:e2c7b8bf06728c7e0aa2",
+      "id": "frontend-call:d4968dbdb3660295e80b",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
-      "line": 991,
+      "line": 992,
       "callee": "api.phase1.plan",
       "reachable": true
     },
     {
-      "id": "frontend-call:c8ec56db09e90fd3924d",
+      "id": "frontend-call:6df945fca1085c67d771",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
-      "line": 1027,
+      "line": 1028,
       "callee": "api.phase1.chat",
       "reachable": true
     },
@@ -164181,6 +164242,13 @@
       "id": "test-suite:055095cf6dfaedf4aa67",
       "sourcePath": "frontend/src/components/terminal/RuntimePreviewControls.staleNotice.test.ts",
       "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:7f6fdad4f78aa256b05d",
+      "sourcePath": "frontend/src/components/terminal/SortableAnswerTable.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },
