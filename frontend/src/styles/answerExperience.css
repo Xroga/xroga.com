@@ -292,3 +292,33 @@
 .xv-formatted-response.xv-formatted-response > ol:not([start]) > li, .xv-formatted-response.xv-formatted-response > ol[start="1"] > li { position: relative; display: block; margin-block: .45rem; padding-inline-start: 2.4rem; counter-increment: xv-step; list-style: none; }
 .xv-formatted-response.xv-formatted-response > ol:not([start]) > li::before, .xv-formatted-response.xv-formatted-response > ol[start="1"] > li::before { content: counter(xv-step); position: absolute; inset-inline-start: 0; top: .15rem; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 8px; background: color-mix(in srgb, var(--answer-sky) 18%, transparent); color: var(--answer-sky); font-size: .78rem; font-weight: 700; line-height: 1; }
 .xv-formatted-response.xv-formatted-response blockquote:not([data-callout]) { margin-inline: 0; padding: .8rem .95rem; border: 1px solid color-mix(in srgb, var(--answer-sky) 35%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--answer-sky) 12%, transparent); font-weight: 600; }
+
+/* The answer takes the shape of its content and of the screen it is read on. */
+/* Marks sit level with their names. */
+.xv-brand.xv-brand { display: inline; white-space: nowrap; }
+.xv-brand.xv-brand svg { display: inline-block; width: .95em; height: .95em; margin-inline-end: .32em; vertical-align: -.12em; }
+/* A process is copied from a quiet control that does not push the next section away. */
+.xv-flow.xv-flow { position: relative; margin-block: .75rem .25rem; }
+.xv-flow.xv-flow ol > li:last-child { padding-bottom: .25rem; }
+.xv-flow.xv-flow > button { display: flex; margin-inline-start: auto; min-height: 1.5rem; opacity: .75; }
+/* Points that each begin with a name become cards, side by side when there is room. */
+:is(.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui .iui-markdown) > ul:has(> li:nth-child(2)):not(:has(> li:nth-child(9))):has(> li:first-child > strong:first-child):has(> li:nth-child(2) > strong:first-child):not(:has(> li > :first-child:not(strong))):not(:has(ul, ol)) { display: grid; max-width: none !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .6rem; margin-block: .75rem; padding-inline-start: 0; list-style: none; }
+:is(.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui .iui-markdown) > ul:has(> li:nth-child(2)):not(:has(> li:nth-child(9))):has(> li:first-child > strong:first-child):has(> li:nth-child(2) > strong:first-child):not(:has(> li > :first-child:not(strong))):not(:has(ul, ol)) > li { display: block; margin: 0; padding: .7rem .85rem; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 14px; background: color-mix(in srgb, #3b82f6 6%, transparent); list-style: none; }
+:is(.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui .iui-markdown) > ul:has(> li:nth-child(2)):not(:has(> li:nth-child(9))):has(> li:first-child > strong:first-child):has(> li:nth-child(2) > strong:first-child):not(:has(> li > :first-child:not(strong))):not(:has(ul, ol)) > li > strong:first-child { display: block; margin-bottom: .15rem; }
+/* The download choice reads as a button. */
+.xv-answer-download.xv-answer-download > summary { padding: .3rem .75rem; border: 1px solid color-mix(in srgb, var(--foreground) 28%, transparent) !important; border-radius: 999px; }
+.xv-answer-download summary:hover { border-color: #3b82f6; color: var(--foreground); }
+/* On a wide screen a short process runs across the page. */
+@media (min-width: 900px) {
+  .xv-flow.xv-flow ol:has(> li:nth-child(3)):not(:has(> li:nth-child(6))) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .75rem; }
+  .xv-flow.xv-flow ol:has(> li:nth-child(3)):not(:has(> li:nth-child(6))) > li { flex-direction: column; gap: .5rem; padding: 0; }
+  .xv-flow.xv-flow ol:has(> li:nth-child(3)):not(:has(> li:nth-child(6))) > li > div { width: 100%; }
+  .xv-flow.xv-flow ol:has(> li:nth-child(3)):not(:has(> li:nth-child(6))) > li:not(:last-child)::after { inset-inline-start: 2.2rem; inset-inline-end: -.5rem; top: calc(.3rem + .875rem - 1px); bottom: auto; width: auto; height: 2px; }
+}
+/* On a narrow screen wide tables scroll rather than squeeze their words. */
+@media (max-width: 639px) {
+  :is(.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui .iui-markdown) table:has(> thead > tr > :nth-child(4)) :is(th, td) { min-width: 7.5rem; }
+}
+/* The opening and the takeaway use the same width as the tables and flows around them. */
+.xv-formatted-response.xv-formatted-response > :is(p, blockquote):first-of-type, .xv-formatted-response.xv-formatted-response > blockquote { max-width: none; }
+.xv-answer-download summary { border-color: color-mix(in srgb, var(--foreground) 26%, transparent); }
