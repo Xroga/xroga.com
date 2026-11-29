@@ -98,7 +98,7 @@
     },
     "egress": {
       "changed": true,
-      "description": "The server reads up to four search result pages through the credential-free public fetcher. The reader's browser loads chosen pictures from their own sites without a referrer, which shows those sites the reader's network address. Place map links open Google Maps only when pressed. The language tag and time zone go to the existing model provider."
+      "description": "The server reads up to eight search result pages through the credential-free public fetcher. The reader's browser loads chosen pictures from their own sites without a referrer, which shows those sites the reader's network address. Place map links open Google Maps only when pressed. The language tag and time zone go to the existing model provider."
     },
     "cost": {
       "changed": true,

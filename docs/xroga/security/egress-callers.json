@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "18b5760388a60cab2486aad130c62ba958e626e874b783c59885cb21724a6aac",
+  "sourceTreeDigest": "094190b767fea5af12eba95a1895653bcd3e278146e36fd1364816905f9a54b0",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -11,7 +11,7 @@
     {
       "id": "b63cd2fbebbd56d79acd",
       "file": "backend/src/ai/answerPictures.ts",
-      "line": 60,
+      "line": 61,
       "entryPoint": "fetchPage",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
@@ -26,12 +26,12 @@
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "private and insecure page addresses are refused before any connection",
-          "sha256": "41f73779e247661fa308912a78c5d0165504ac7960ae687518955381e1d64556"
+          "sha256": "e7409b03edb3b7cbfff5649e78a51173e604a2f1bb4435eecfb277688923825d"
         },
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "only offered ids become pictures; typed addresses never survive",
-          "sha256": "41f73779e247661fa308912a78c5d0165504ac7960ae687518955381e1d64556"
+          "sha256": "e7409b03edb3b7cbfff5649e78a51173e604a2f1bb4435eecfb277688923825d"
         }
       ]
     },
