@@ -28755,9 +28755,9 @@
     },
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sourceSha256": "7d32a94113e2c5879ed9a824ed79eefa4d611896906c84398949b289e6befcbd",
+      "sourceSha256": "dadc2eafc991c6394b806c7b5413539686a59a53cbfe71cec410ae6d11f074b2",
       "callIds": [
-        "ada37dd7a4c9304d3e28"
+        "46549e1cbdae7b5b125f"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in decodeBase64UrlUtf8, with no database or Storage client receiver.",
@@ -28869,6 +28869,14 @@
         "previousSha256": "3b711e2166da10bc9413a32e14922833027d7649688e82e4d74bf9ab23c1fc12",
         "ownerDirection": "On 2026-11-29 the repository owner told the assistant in chat to do the remaining answer presentation work, which includes warnings shown clearly. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "Only the paragraph renderer differs: a paragraph that opens with a warning or note label is marked for styling. The reviewed from() conversion and every confirmation boundary in this file are unchanged.",
+        "previousCallIds": [
+          "ada37dd7a4c9304d3e28"
+        ]
+      },
+      "writtenDesignRebinding": {
+        "previousSha256": "7d32a94113e2c5879ed9a824ed79eefa4d611896906c84398949b289e6befcbd",
+        "ownerApproval": "On 2026-11-30 the repository owner gave two hours of full authority in chat, in Hindi, to compare many prompts with a competitor and make answers adaptive and complete for every type of prompt, end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "frontend/src/lib/formatAiMarkdown.tsx changed so written answers use the same layout and product marks, architecture is drawn as a diagram and spreadsheet formulas fold away; no authority, tenant, egress or approval path changed.",
         "previousCallIds": [
           "ada37dd7a4c9304d3e28"
         ]

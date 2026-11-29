@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-chatlike-20261129",
-    "sha": "2041bfad0e993638fe0bff670667d2de827abbc6",
-    "sourceTimestampUtc": "2026-11-29T06:17:57+05:00",
-    "auditStartedUtc": "2026-11-29T01:52:47.658Z",
+    "sha": "8fab5b8fddfa9f66f05a96d08796e32d28b091e8",
+    "sourceTimestampUtc": "2026-11-29T06:52:52+05:00",
+    "auditStartedUtc": "2026-11-29T02:27:54.469Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -6430,7 +6430,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "8b3a7e40e94e9293b4b97f3360fa3624d0d1f12f2d2c085ee02a842bdc761567",
+      "sha256": "e825bfd6f644eab5a9fed86773a959bc89727313f4245555c5874bdf6925b95d",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -8898,7 +8898,7 @@
       "id": "surface:087b17b9e17fc86ddade",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/prompts.ts",
-      "sha256": "16aaab8ce9bce7a13d0b15e0edd54aa0b599b015689f887a7b27cc84419e37f8",
+      "sha256": "4797cece407a90af1487871f4c1ac39580532b2a7bfaa1fbbd41c0db9e9cad6b",
       "symbols": [
         "BRIEF_RESEARCH_RESPONSE_RE",
         "BUILDER_SYSTEM",
@@ -85083,7 +85083,7 @@
         "frontend/src/components/integrations/PluginDetail.tsx:21",
         "frontend/src/components/integrations/PluginMarketplace.tsx:30",
         "frontend/src/components/terminal/IntegrationsModal.tsx:7",
-        "frontend/src/lib/formatAiMarkdown.tsx:12"
+        "frontend/src/lib/formatAiMarkdown.tsx:13"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -85487,7 +85487,7 @@
       ],
       "callers": [
         "frontend/src/components/integrations/PluginDetail.tsx:22",
-        "frontend/src/lib/formatAiMarkdown.tsx:13"
+        "frontend/src/lib/formatAiMarkdown.tsx:14"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -91005,7 +91005,7 @@
       "id": "surface:0fef6875af5860e2f4b4",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "sha256": "98a571c09b9cf6febb0b3c5a36e1c3f484f4313bc4956543e72a026c0aa46292",
+      "sha256": "94e1575d4e04ba90bfaf441e9e1fa00b70ceb8008df294a7ce20e9a5e4c3325c",
       "symbols": [
         "Block",
         "ChecklistItem",
@@ -91050,6 +91050,7 @@
         "end",
         "entries",
         "exact",
+        "following",
         "from",
         "groups",
         "heading",
@@ -91106,6 +91107,7 @@
         "positions",
         "preservedMarkdownTableKeys",
         "previous",
+        "previousFormulaHeading",
         "prose",
         "proseOutsideNativeDocuments",
         "rawDestination",
@@ -102059,7 +102061,7 @@
         "frontend/src/components/native-openui/evidence.tsx:4",
         "frontend/src/components/response-experience-v2/SourceV2.tsx:9",
         "frontend/src/components/terminal/ResponseSources.tsx:5",
-        "frontend/src/lib/formatAiMarkdown.tsx:11"
+        "frontend/src/lib/formatAiMarkdown.tsx:12"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -109235,7 +109237,7 @@
         "frontend/src/lib/community.ts:1",
         "frontend/src/lib/driveApi.ts:3",
         "frontend/src/lib/existingSourceApi.ts:3",
-        "frontend/src/lib/formatAiMarkdown.tsx:23",
+        "frontend/src/lib/formatAiMarkdown.tsx:24",
         "frontend/src/lib/githubConnect.ts:31",
         "frontend/src/lib/hydrateLandingOutput.ts:2",
         "frontend/src/lib/projectDeliveryApi.ts:3",
@@ -109569,11 +109571,13 @@
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
         "frontend/src/components/native-openui/upstream/components/markdown.tsx:2",
-        "frontend/src/lib/brandMarks.test.ts:3"
+        "frontend/src/lib/brandMarks.test.ts:3",
+        "frontend/src/lib/formatAiMarkdown.tsx:11"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -111436,7 +111440,7 @@
       ],
       "callers": [
         "frontend/src/lib/connectedAppResult.test.ts:3",
-        "frontend/src/lib/formatAiMarkdown.tsx:35",
+        "frontend/src/lib/formatAiMarkdown.tsx:36",
         "frontend/src/lib/publicAnswerText.ts:5"
       ],
       "reachable": true,
@@ -112738,7 +112742,7 @@
       "id": "surface:015cc267f70323e72e46",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sha256": "7d32a94113e2c5879ed9a824ed79eefa4d611896906c84398949b289e6befcbd",
+      "sha256": "dadc2eafc991c6394b806c7b5413539686a59a53cbfe71cec410ae6d11f074b2",
       "symbols": [
         "AppMark",
         "BusinessActionConfirmationInline",
@@ -112825,6 +112829,7 @@
         "@/components/native-openui/upstream/components/code-panel",
         "@/components/terminal/SourceCitation",
         "@/lib/answerCallout",
+        "@/lib/brandMarks",
         "lucide-react",
         "react",
         "react-markdown",
@@ -112837,6 +112842,7 @@
         "frontend/src/components/terminal/SourceCitation.tsx",
         "frontend/src/lib/answerCallout.ts",
         "frontend/src/lib/api.ts",
+        "frontend/src/lib/brandMarks.tsx",
         "frontend/src/lib/connectedAppResult.ts",
         "frontend/src/lib/oauthPopupResult.ts",
         "frontend/src/lib/researchHandoff.ts",
@@ -115327,7 +115333,7 @@
         "frontend/src/components/integrations/SupabaseConnectPanel.tsx:6",
         "frontend/src/components/integrations/XrogaConnectPanel.tsx:26",
         "frontend/src/components/onboarding/OnboardingFlow.tsx:10",
-        "frontend/src/lib/formatAiMarkdown.tsx:29",
+        "frontend/src/lib/formatAiMarkdown.tsx:30",
         "frontend/src/lib/githubConnect.ts:1",
         "frontend/src/lib/supabaseConnect.ts:4",
         "frontend/src/lib/vercelConnect.ts:3"
@@ -118572,7 +118578,7 @@
       "callers": [
         "frontend/src/components/terminal/SwarmMessageLog.tsx:31",
         "frontend/src/context/TerminalChatContext.tsx:27",
-        "frontend/src/lib/formatAiMarkdown.tsx:36",
+        "frontend/src/lib/formatAiMarkdown.tsx:37",
         "frontend/src/lib/researchHandoff.test.ts:3",
         "frontend/src/lib/sanitizeChatMessages.ts:7"
       ],
@@ -126904,7 +126910,7 @@
         "frontend/src/components/terminal/SwarmMessageLog.tsx:15",
         "frontend/src/components/terminal/WebSourcesPanel.tsx:6",
         "frontend/src/lib/assistantCopy.test.ts:6",
-        "frontend/src/lib/formatAiMarkdown.tsx:21",
+        "frontend/src/lib/formatAiMarkdown.tsx:22",
         "frontend/src/lib/researchHandoff.ts:3",
         "frontend/src/lib/sanitizeChatMessages.ts:6",
         "frontend/src/lib/xrogaCitations.test.ts:6"
@@ -126988,7 +126994,7 @@
         "frontend/src/components/terminal/IntegrationsModal.tsx:11",
         "frontend/src/components/terminal/ModelAppPermissions.tsx:4",
         "frontend/src/lib/connectReview.security.test.ts:3",
-        "frontend/src/lib/formatAiMarkdown.tsx:34"
+        "frontend/src/lib/formatAiMarkdown.tsx:35"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -149732,7 +149738,7 @@
   ],
   "findings": [
     {
-      "id": "finding:f67a745414ae364b77e6",
+      "id": "finding:68277f5c643d193cda29",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 95,
       "kind": "PLACEHOLDER",
@@ -153132,9 +153138,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:caa0673cd692f4fcebfc",
+      "id": "finding:87603da754165c6a285b",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
-      "line": 1318,
+      "line": 1319,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -153142,9 +153148,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:212d7202ff9a3a5575a6",
+      "id": "finding:c39de6ef4f8108838369",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
-      "line": 1319,
+      "line": 1320,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -156945,16 +156951,16 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:44565881c7678fd682d9",
+      "id": "frontend-call:fbab8239c432cc39120e",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
-      "line": 988,
+      "line": 989,
       "callee": "api.phase1.plan",
       "reachable": true
     },
     {
-      "id": "frontend-call:710216db717f031b3fb9",
+      "id": "frontend-call:54ad28911f227376a6a1",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
-      "line": 1024,
+      "line": 1025,
       "callee": "api.phase1.chat",
       "reachable": true
     },

@@ -602,6 +602,11 @@ export function placeNativeSections(children: readonly unknown[], readInitial?: 
   if (placements.size) return { markdownIndex, placements, replacedBlocks };
 }
 
+function previousFormulaHeading(items: ReturnType<typeof blocks>, index: number): boolean {
+  const heading = items[index - 1];
+  return heading?.kind === "h" && /^formulas$/i.test(heading.text.trim());
+}
+
 export function MarkdownBlocks({ text, renderCitation, deduplicateTables = false, matches, nativeTables, nativeSectionTables, nativeHeadingTitles, nativeChecklists, nativeReadouts, inlineSections }: { text: string; renderCitation?: RenderEvidenceCitation; deduplicateTables?: boolean; matches?: MarkdownMatches; nativeTables?: ReadonlySet<string>; nativeSectionTables?: ReadonlyMap<string, ReadonlySet<string>>; nativeHeadingTitles?: ReadonlySet<string>; nativeChecklists?: ReadonlySet<string>; nativeReadouts?: ReadonlySet<string>; inlineSections?: InlineSectionContent }) {
   const seenTables = new Set<string>();
   const items = blocks(text);
@@ -623,6 +628,8 @@ export function MarkdownBlocks({ text, renderCitation, deduplicateTables = false
             </blockquote>;
           case "h": {
             const title = textKey(b.text);
+            const following = items[i + 1];
+            if (/^formulas$/i.test(b.text.trim()) && following?.kind === "list") return null;
             if (i === 0 && nativeHeadingTitles?.has(headingKey(b.text))) return null;
             if (matches?.titles.has(title)) return null;
             // When a matching native Section owns the equivalent table, its
@@ -657,6 +664,10 @@ export function MarkdownBlocks({ text, renderCitation, deduplicateTables = false
               && !matches?.paragraphs.has(citationTextKey(item)) && !nativeReadouts?.has(citationTextKey(item)));
             if (!entries.length) return null;
             const elements = entries.map((item, j) => <li key={j}>{inline(item, `${k}-${j}`, renderCitation)}</li>);
+            // The spreadsheet's formulas travel with the download; on screen they stay folded away.
+            if (previousFormulaHeading(items, i) && entries.every(item => /^[A-Z]{1,2}\d{1,3}\s*:/.test(item))) {
+              return <details key={k} className="xv-formulas"><summary>{entries.length} spreadsheet formulas</summary><ul>{elements}</ul></details>;
+            }
             return b.ordered ? (
               <ol key={k} start={b.start}>
                 {elements}
