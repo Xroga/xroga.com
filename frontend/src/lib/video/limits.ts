@@ -1,0 +1,24 @@
+/** Every bound of video inspection in one place. */
+export const videoLimits = {
+  videos: 25,
+  bytes: 512 * 1024 * 1024,
+  seconds: 3 * 60 * 60,
+  /** Videos read at the same time; more would compete for one decoder. */
+  concurrency: 2,
+  scanSamples: 180,
+  /** Used when more than five videos are attached together. */
+  batchScanSamples: 60,
+  keyframes: 36,
+  framesPerRequest: 6,
+  requestsPerRound: 6,
+  /** Times one answer may go back to the video before it must answer. */
+  rounds: 3,
+  windowSeconds: 20,
+  windowFps: 30,
+  windowSamples: 120,
+  windowTiles: 16,
+  speechBytes: 200 * 1024 * 1024,
+  speechSeconds: 30 * 60,
+  speechChunkSeconds: 60,
+  frameWaitMs: 20_000,
+};

@@ -7,7 +7,7 @@
   ],
   "state": "CODE_COMPLETE",
   "risk": "medium",
-  "scope": "Repair Workspace dictation: iOS Safari capture and upload failures, and losses from quiet pieces, brief upload failures, token refresh, Stop and multi-channel microphones. Record the mixed-language root cause without changing transcription. Wake the scale-to-zero voice server when a signed-in person opens or returns to the Workspace, to shorten the wait after Stop. Show the free transcript as soon as the provider receipt is admitted and finish its accounting while the same response stays open. Cut dictation after three seconds at a half-second pause so mixed-language speech loses fewer words. Limit unsent dictation audio by seconds so short pieces and a slow server start do not stop a recording. Remove the language menu, keep recording while another tab is in front, and write pieces heard as Urdu or Hindi in the script of the rest of the recording.",
+  "scope": "Repair Workspace dictation: iOS Safari capture and upload failures, and losses from quiet pieces, brief upload failures, token refresh, Stop and multi-channel microphones. Record the mixed-language root cause without changing transcription. Wake the scale-to-zero voice server when a signed-in person opens or returns to the Workspace, to shorten the wait after Stop. Show the free transcript as soon as the provider receipt is admitted and finish its accounting while the same response stays open. Cut dictation after three seconds at a half-second pause so mixed-language speech loses fewer words. Limit unsent dictation audio by seconds so short pieces and a slow server start do not stop a recording. Remove the language menu, keep recording while another tab is in front, and write pieces heard as Urdu or Hindi in the script of the rest of the recording. Keep the screen on while recording, where the browser allows it.",
   "changedFiles": [
     "backend/src/routes/voiceFree.security.test.ts",
     "backend/src/routes/voiceFree.ts",
@@ -31,6 +31,8 @@
     "frontend/src/lib/voiceMessages.test.ts",
     "frontend/src/lib/voiceMessages.ts",
     "frontend/src/lib/voiceRequestPolicy.ts",
+    "frontend/src/lib/voiceScreenAwake.test.ts",
+    "frontend/src/lib/voiceScreenAwake.ts",
     "frontend/src/lib/voiceScript.test.ts",
     "frontend/src/lib/voiceSegmenter.pause.test.ts",
     "frontend/src/lib/voiceSegmenter.ts",
@@ -152,6 +154,12 @@
       "scope": "Only mixed Urdu/Hindi pieces are sent a second time, once; failures keep the first transcript.",
       "negative": true,
       "reference": "frontend/src/lib/voiceScript.test.ts"
+    },
+    {
+      "command": "tsx --tsconfig frontend/tsconfig.json --test frontend/src/lib/voiceScreenAwake.test.ts",
+      "scope": "The screen is held only for the life of a recording; unsupported or refused requests change nothing.",
+      "negative": true,
+      "reference": "frontend/src/lib/voiceScreenAwake.test.ts"
     }
   ],
   "rollout": "Frontend only. Verify on a physical iPhone from the candidate build before promotion.",

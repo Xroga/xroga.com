@@ -1,4 +1,5 @@
 import React, { createContext, Fragment, type ReactNode } from "react";
+import { withBrandMarks } from "@/lib/brandMarks";
 import { isElementNode, type ElementNode } from "@openuidev/lang-core";
 import katex from "katex";
 import { isPresentationLanguage, publicAnswerText } from "@/lib/publicAnswerText";
@@ -50,7 +51,7 @@ export function inline(text: string, key = "i", renderCitation?: RenderEvidenceC
     const k = `${key}-${n++}`;
     if (!m[5] && !m[6]) cluster.clear();
     if (m[1]) out.push(<code key={k} className="iui-code">{token.slice(1, -1)}</code>);
-    else if (m[2]) out.push(<strong key={k}>{inline(token.slice(2, -2), k, renderCitation)}</strong>);
+    else if (m[2]) out.push(<strong key={k}>{withBrandMarks(token.slice(2, -2)) ?? inline(token.slice(2, -2), k, renderCitation)}</strong>);
     else if (m[3]) out.push(<s key={k}>{inline(token.slice(2, -2), k, renderCitation)}</s>);
     else if (m[4]) out.push(<em key={k}>{inline(token.slice(1, -1), k, renderCitation)}</em>);
     else if (m[6]) {
@@ -601,6 +602,11 @@ export function placeNativeSections(children: readonly unknown[], readInitial?: 
   if (placements.size) return { markdownIndex, placements, replacedBlocks };
 }
 
+function previousFormulaHeading(items: ReturnType<typeof blocks>, index: number): boolean {
+  const heading = items[index - 1];
+  return heading?.kind === "h" && /^formulas$/i.test(heading.text.trim());
+}
+
 export function MarkdownBlocks({ text, renderCitation, deduplicateTables = false, matches, nativeTables, nativeSectionTables, nativeHeadingTitles, nativeChecklists, nativeReadouts, inlineSections }: { text: string; renderCitation?: RenderEvidenceCitation; deduplicateTables?: boolean; matches?: MarkdownMatches; nativeTables?: ReadonlySet<string>; nativeSectionTables?: ReadonlyMap<string, ReadonlySet<string>>; nativeHeadingTitles?: ReadonlySet<string>; nativeChecklists?: ReadonlySet<string>; nativeReadouts?: ReadonlySet<string>; inlineSections?: InlineSectionContent }) {
   const seenTables = new Set<string>();
   const items = blocks(text);
@@ -622,6 +628,8 @@ export function MarkdownBlocks({ text, renderCitation, deduplicateTables = false
             </blockquote>;
           case "h": {
             const title = textKey(b.text);
+            const following = items[i + 1];
+            if (/^formulas$/i.test(b.text.trim()) && following?.kind === "list") return null;
             if (i === 0 && nativeHeadingTitles?.has(headingKey(b.text))) return null;
             if (matches?.titles.has(title)) return null;
             // When a matching native Section owns the equivalent table, its
@@ -656,6 +664,10 @@ export function MarkdownBlocks({ text, renderCitation, deduplicateTables = false
               && !matches?.paragraphs.has(citationTextKey(item)) && !nativeReadouts?.has(citationTextKey(item)));
             if (!entries.length) return null;
             const elements = entries.map((item, j) => <li key={j}>{inline(item, `${k}-${j}`, renderCitation)}</li>);
+            // The spreadsheet's formulas travel with the download; on screen they stay folded away.
+            if (previousFormulaHeading(items, i) && entries.every(item => /^[A-Z]{1,2}\d{1,3}\s*:/.test(item))) {
+              return <details key={k} className="xv-formulas"><summary>{entries.length} spreadsheet formulas</summary><ul>{elements}</ul></details>;
+            }
             return b.ordered ? (
               <ol key={k} start={b.start}>
                 {elements}
@@ -679,7 +691,7 @@ export function MarkdownBlocks({ text, renderCitation, deduplicateTables = false
                   </thead>
                   <tbody>
                     {b.rows.map((r, j) => (
-                      <tr key={j}>{r.map((c, m) => <td key={m}>{inline(c, `${k}-${j}-${m}`, renderCitation)}</td>)}</tr>
+                      <tr key={j}>{r.map((c, m) => <td key={m}>{(/[[\]`<]/.test(c) ? undefined : withBrandMarks(c.replace(/^\*\*|\*\*$/g, ""))) ?? inline(c, `${k}-${j}-${m}`, renderCitation)}</td>)}</tr>
                     ))}
                   </tbody>
                 </table>

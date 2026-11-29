@@ -92,6 +92,8 @@ export function parseNativeWorkbook(text: string, requiresFormulas = false) {
     + String.fromCharCode(65 + column % 26) + (row + 2);
   const expressions = new Map<string, string>();
   const formulaStart = lines.findIndex((line, index) => index > dividerIndex && /^##\s+Formulas\s*$/i.test(line));
+  // A "formula" that only repeats the number already in its cell adds nothing and is left as that number.
+  let restated = 0;
   if (formulaStart >= 0) {
     for (const line of lines.slice(formulaStart + 1)) {
       if (/^#{1,2}\s/.test(line)) break;
@@ -102,11 +104,14 @@ export function parseNativeWorkbook(text: string, requiresFormulas = false) {
       if (!raw || /[A-Z0-9][ \t]+[A-Z0-9]/i.test(raw)) return;
       const expression = raw.replace(/[ \t]/g, '').toUpperCase();
       if (!address || !expression || expression.length > 120 || !coordinates(address) || expressions.has(address)) return;
+      const at = coordinates(address)!;
+      const constant = cellNumber(expression) ?? (/^-?\d+(?:\.\d+)?$/u.test(expression) ? Number(expression) : undefined);
+      if (constant !== undefined && Number(rows[at.row]?.[at.column]) === constant) { restated += 1; continue; }
       expressions.set(address, expression);
       if (expressions.size > nativeOfficeLimits.formulas) return;
     }
   }
-  if ((requiresFormulas || formulaStart >= 0) && !expressions.size) return;
+  if (!expressions.size && (requiresFormulas || formulaStart >= 0 && !restated)) return;
 
   const computed = new Map<string, number>();
   const visiting = new Set<string>();

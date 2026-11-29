@@ -75,6 +75,7 @@ test('unqualified research comparisons follow the scope of the question', () => 
   const prompt = researchSynthesisPrompt('Compare two approaches using their official documentation.', 'Evidence excerpts.');
   assert.match(prompt, /More retrieved material does not make the question broader/);
   assert.match(prompt, /Never write like a speech or report/);
+  assert.match(prompt, /code block marked flow/);
   assert.match(prompt, /excerpt actually supports it/);
   assert.match(prompt, /Rank only comparable values/);
   assert.match(prompt, /add no separate source list unless asked/);

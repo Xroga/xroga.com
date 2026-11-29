@@ -24,6 +24,10 @@ export type TranscribeSegment = (wav: Blob, signal: AbortSignal, script?: string
 /** Spoken Urdu and Hindi sound alike and are told apart piece by piece, so one recording can come out
  * in two scripts. The pieces in the less used script are written again in the other one. */
 const SHARED_SPEECH: readonly string[] = ['ur', 'hi'];
+/** A short piece can be mistaken for a language nobody in the recording speaks. It is written again in
+ * the recording's script only when it is the sole piece in that language, brief, and far outweighed by
+ * Urdu or Hindi; a language heard twice, a long passage and English are always left as heard. */
+export const STRAY_MAX_SECONDS = 8;
 /** Most audio kept for such a second pass (about 13 MB). */
 export const MAX_SPARE_SECONDS = 300;
 
@@ -84,7 +88,8 @@ export function createDictationPipeline(options: {
       item.text = heard.text.trim();
       item.language = heard.language;
       const spare = [...items.values()].reduce((seconds, other) => other.spare ? seconds + other.seconds : seconds, 0);
-      if (item.text && SHARED_SPEECH.includes(item.language ?? '') && spare + item.seconds <= MAX_SPARE_SECONDS) item.spare = item.wav;
+      const mayRepeat = SHARED_SPEECH.includes(item.language ?? '') || !!item.language && item.language !== 'en' && item.seconds <= STRAY_MAX_SECONDS;
+      if (item.text && mayRepeat && spare + item.seconds <= MAX_SPARE_SECONDS) item.spare = item.wav;
       item.state = 'done';
       item.wav = undefined;
       item.error = undefined;
@@ -110,13 +115,16 @@ export function createDictationPipeline(options: {
   /** Writes the recording in one script. A failed second pass keeps the first transcript. */
   const unify = async () => {
     const stopped = () => disposed || halted !== undefined || options.signal.aborted;
-    const shared = [...items.entries()].sort((a, b) => a[0] - b[0]).map(([, item]) => item)
-      .filter(item => item.state === 'done' && item.text && SHARED_SPEECH.includes(item.language ?? ''));
-    if (stopped() || new Set(shared.map(item => item.language)).size < 2) return;
+    const heard = [...items.entries()].sort((a, b) => a[0] - b[0]).map(([, item]) => item).filter(item => item.state === 'done' && item.text);
+    const shared = heard.filter(item => SHARED_SPEECH.includes(item.language ?? ''));
+    if (stopped() || !shared.length) return;
     const written = (language: string) => shared.reduce((length, item) => item.language === language ? length + item.text!.length : length, 0);
-    const [first, second] = [shared[0].language!, shared.find(item => item.language !== shared[0].language)!.language!];
-    const script = written(second) > written(first) ? second : first;
-    const others = shared.filter(item => item.language !== script && item.spare);
+    const first = shared[0].language!, second = shared.find(item => item.language !== first)?.language;
+    const script = second && written(second) > written(first) ? second : first;
+    const sharedLength = shared.reduce((length, item) => length + item.text!.length, 0);
+    const stray = (item: Item) => /^[a-z]{2,3}$/.test(item.language ?? '') && item.language !== 'en' && !SHARED_SPEECH.includes(item.language!)
+      && item.seconds <= STRAY_MAX_SECONDS && heard.filter(other => other.language === item.language).length === 1 && sharedLength > 2 * item.text!.length;
+    const others = heard.filter(item => item.spare && (SHARED_SPEECH.includes(item.language ?? '') ? item.language !== script : stray(item)));
     const again = async () => {
       for (let item = others.shift(); item && !stopped(); item = others.shift()) {
         const wav = item.spare!;

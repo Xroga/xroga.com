@@ -167,9 +167,10 @@ export async function prepareAttachments(
   raw: unknown,
   opts?: { maxImages?: number; maxDocs?: number; maxDocChars?: number },
 ): Promise<PreparedAttachments> {
-  const maxImages = opts?.maxImages ?? 4;
-  const maxDocs = opts?.maxDocs ?? 4;
-  const maxDocChars = opts?.maxDocChars ?? 80_000;
+  const maxImages = opts?.maxImages ?? 25;
+  const maxDocs = opts?.maxDocs ?? 25;
+  // The model reads about a million tokens; this leaves room for the question, history and answer.
+  const maxDocChars = opts?.maxDocChars ?? 3_000_000;
 
   const list = Array.isArray(raw) ? raw : [];
   const images: PreparedAttachments['images'] = [];
@@ -235,10 +236,13 @@ export async function prepareAttachments(
     }
   }
 
+  // When the documents are longer than the answer can read, every one keeps an equal share.
+  const allFit = documents.reduce((sum, d) => sum + d.text.length, 0) <= maxDocChars;
+  const share = allFit ? maxDocChars : Math.max(1, Math.floor(maxDocChars / documents.length) - 200);
   const documentBlock = documents
     .map(
       (d) =>
-        `--- FILE: ${d.name} (${d.mimeType}, ${d.chars} chars) ---\n${d.text || '(empty / scanned PDF with no extractable text)'}`,
+        `--- FILE: ${d.name} (${d.mimeType}, ${d.chars} chars) ---\n${d.text.slice(0, share) || '(empty / scanned PDF with no extractable text)'}`,
     )
     .join('\n\n')
     .slice(0, maxDocChars);

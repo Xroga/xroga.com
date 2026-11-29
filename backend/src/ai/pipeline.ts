@@ -25,12 +25,13 @@ import { assessBlackHoleComplexity } from './black-hole/complexity.js';
 import { MODELS, type ModelId } from './models.js';
 import { publicCompletionState } from './completionDiagnostics.js';
 import { NATIVE_UI_FORMAT } from './nativeOpenUi.js';
+import { hasVideoIndex, videoInspectionSkill } from './videoInspectionSkill.js';
 import { nativeDocumentDelivery, nativeDocumentPrompt, nativeDocumentRequiresAttachment, nativeDocumentRequiresPriorAnswer, plannedNativeDocument, requestedNativeDocumentFormat, type NativeDocumentFormat } from './nativeDocumentDownload.js';
-import { completeNativeWorkspaceAnswer, usesNativeWorkspacePresentation } from './nativeOpenUiWorkspace.js';
+import { UNREADABLE_NATIVE_ANSWER, completeNativeWorkspaceAnswer, usesNativeWorkspacePresentation } from './nativeOpenUiWorkspace.js';
 import { presentPublicResearchAnswer } from './researchAnswer.js';
 import { explicitlyRequestsWorkspaceWebSearch } from './workspacePublicSearch.js';
 import { nativeOpenUiPlainPrompt, workspaceNativeOpenUiPrompt } from './nativeOpenUiPrompt.js';
-import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, type PresentationResponseFormat } from './responsePresentation.js';
+import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, type PresentationResponseFormat } from './responsePresentation.js';
 import { prepareAnswerCoverage, requiredNativeFormats } from './answerCoverage.js';
 import {prepareSonnetConversation,requestedSonnetReason} from './sonnetApproval.js';
 import {
@@ -760,6 +761,9 @@ export async function callBuilderStream(
   messages=structuredClone(messages);
   opts={...opts,credentialOverrides:opts.credentialOverrides?{...opts.credentialOverrides}:undefined,
     ...(opts.responseFormat ? { responseFormat: structuredClone(opts.responseFormat) } : {})};
+  // An approved price was agreed for the ordinary size, so it is never widened here.
+  let outputLimit = opts.modelMaximumCostMicroUsd !== undefined && opts.maxTokens
+    ? Math.min(opts.maxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS) : opts.maxTokens;
   const healthAwareOrder = fallbackOrderForModel(preferred);
   const candidates = healthAwareOrder.length
     ? healthAwareOrder
@@ -790,7 +794,7 @@ export async function callBuilderStream(
         const attempt = await runBuilderAttempt(
           async ({ signal, onActivity }) => {
             const completion = await chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
-              maxTokens: opts.maxTokens,
+              maxTokens: outputLimit,
               temperature: opts.temperature,
               reasoningMode: opts.reasoningMode,
               responseFormat: opts.responseFormat,
@@ -809,13 +813,21 @@ export async function callBuilderStream(
         );
         return attempt.value;
       };
-      const runAttempt = () =>
+      const reserveAndRun = () =>
         withTenantModelReservation({scope:{context,userId:context.userId,projectId:opts.databaseProjectId,runAttempt:opts.modelRunAttempt,repository:opts.modelRepository,
               connectedAccountId:opts.modelConnectedAccountId??(opts.credentialOverrides?(opts.credentialOverrides[modelId]?`apikey_${provider}`:'platform'):undefined),maximumCostMicroUsd:opts.modelMaximumCostMicroUsd,revalidateBeforeDispatch:opts.modelRevalidateBeforeDispatch},
               modelId,payload:{messages,...(opts.responseFormat?{responseFormat:process.env.ZURELAY_JSON_SCHEMA_VERIFIED==='1'?opts.responseFormat:{type:'json_object'}}:{})},estimatedInputTokens:opts.conservativeInputReservation||opts.modelMaximumCostMicroUsd!==undefined
                 ?Buffer.byteLength(JSON.stringify({messages,responseFormat:opts.responseFormat}),'utf8'):estimateMessageTokens(messages)
                 + (opts.responseFormat ? estimateMessageTokens([{ role: 'system', content: JSON.stringify(opts.responseFormat) }]) : 0),
-              maximumOutputTokens:opts.maxTokens??8192,execute,validateResponse:opts.validateResponse});
+              maximumOutputTokens:outputLimit??8192,execute,validateResponse:opts.validateResponse});
+      // A balance too small to hold the model's whole limit, or a provider that refuses it, still gets
+      // an answer: nothing was generated or charged, so it is asked again at the ordinary size.
+      const runAttempt = () => reserveAndRun().catch(error => {
+        const refused = (error as { code?: string })?.code === 'PAID_PROVIDER_CAPACITY_UNAVAILABLE' || (error as { status?: number })?.status === 400;
+        if (!refused || (outputLimit ?? 0) <= FALLBACK_ANSWER_OUTPUT_TOKENS || opts.signal?.aborted) throw error;
+        outputLimit = FALLBACK_ANSWER_OUTPUT_TOKENS;
+        return reserveAndRun();
+      });
       return opts.onWaiting
         ? await withProgressHeartbeat(
             {
@@ -1011,8 +1023,9 @@ export async function runChatPipeline(opts: {
     const attachmentSystem = prepared.hasImages ? VISION_SYSTEM : DOC_SYSTEM;
     const attachmentPlan = native ? prepareAnswerCoverage(opts.prompt, opts.goalContract?.presentation, opts.goalContract?.answerObligations).plan : [];
     const formats = native ? requiredNativeFormats(opts.prompt) : [];
-    const system = native ? attachmentSystem + '\n\n' + workspaceNativeOpenUiPrompt([...attachmentPlan.map(section => section.kind), ...formats], false)
-      + downloadInstruction : attachmentSystem;
+    const videoInstruction = hasVideoIndex(opts.attachments) ? videoInspectionSkill : '';
+    const system = (native ? attachmentSystem + '\n\n' + workspaceNativeOpenUiPrompt([...attachmentPlan.map(section => section.kind), ...formats], false)
+      + downloadInstruction : attachmentSystem) + videoInstruction;
 
     let userText = prompt;
     if (prepared.documentBlock) {
@@ -1039,7 +1052,7 @@ export async function runChatPipeline(opts: {
       [{ role: 'system', content: system }, ...historyMsgs, userMessage],
       {
         userId: opts.userId,
-        maxTokens: native ? nativePresentedAnswerMaxTokens(attachmentPlan) : 6144,
+        maxTokens: native ? nativePresentedAnswerMaxTokens(attachmentPlan) : presentedAnswerMaxTokens(attachmentPlan),
         tenantContext:opts.tenantContext,
         databaseProjectId:opts.modelScope?.projectId,modelRunAttempt:opts.modelScope?.runAttempt,modelRepository:opts.modelScope?.repository,
         temperature: 0.35,
@@ -1197,9 +1210,9 @@ export async function runChatPipeline(opts: {
         ? `${promptWithProjectEvidence}\n\n${researchBlock}`
         : promptWithProjectEvidence;
 
-  const truthAuthorities = new Set<string>(['model:execute', 'sandbox:execute']);
+  // Public search is the Workspace's own ability: it needs no account, so it is never described as locked.
+  const truthAuthorities = new Set<string>(['model:execute', 'sandbox:execute', 'network:public-read']);
   if (opts.projectEvidence) truthAuthorities.add('repository:read');
-  if (research?.sources.length) truthAuthorities.add('network:public-read');
   const sources = research?.sources ?? [];
   const evidenceIds = new Set(sources.map((_, index) => 'source-' + (index + 1)));
   const sourceManifest = sources.length
@@ -1276,9 +1289,22 @@ export async function runChatPipeline(opts: {
   }
 
   if (native) {
-    const answer = completeNativeWorkspaceAnswer(result.text, result.finishReason, evidenceIds,
+    let answer = completeNativeWorkspaceAnswer(result.text, result.finishReason, evidenceIds,
       route.kind !== 'research' && !researchBlock && !opts.projectEvidence ? opts.prompt : undefined,
       diagnostic => console.warn('[native-openui-validation]', diagnostic), formats);
+    // The visual reply could not be read at all: ask once more for the same answer as ordinary text.
+    if (answer.response === UNREADABLE_NATIVE_ANSWER && !publicWebRetrieved) {
+      const plain = await callBuilderStream(route.builder,
+        [{ role: 'system', content: currentPublicProductTruth(truthAuthorities) + '\n\n' + chatPresentationSystem(opts.prompt) + downloadInstruction },
+          ...historyMsgs, { role: 'user', content: userContent }],
+        { userId: opts.userId, maxTokens: nativeAnswerBudget, reasoningMode: answerReasoningMode(native, opts.goalContract), tenantContext: opts.tenantContext,
+          databaseProjectId: opts.modelScope?.projectId, modelRunAttempt: opts.modelScope?.runAttempt, modelRepository: opts.modelScope?.repository,
+          modelConnectedAccountId: opts.modelScope?.connectedAccountId, modelMaximumCostMicroUsd: opts.modelScope?.maximumCostMicroUsd,
+          modelRevalidateBeforeDispatch: opts.modelScope?.revalidateBeforeDispatch, temperature: 0.5 },
+      ).catch(error => { if (isTerminalModelFailure(error)) throw error; return null; });
+      if (plain?.text.trim()) answer = { response: plain.text, completion: publicCompletionState(plain.finishReason, plain.text),
+        responseSource: { format: NATIVE_UI_FORMAT, text: '' } };
+    }
     const researchPresentation = publicWebRetrieved
       ? presentPublicResearchAnswer(answer.response, answer.completion, sources, opts.prompt) : undefined;
     const { response, completion } = researchPresentation ?? answer;

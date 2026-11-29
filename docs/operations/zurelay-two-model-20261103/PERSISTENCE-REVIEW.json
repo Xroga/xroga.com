@@ -8449,7 +8449,7 @@
     {
       "path": "backend/src/ai/attachments.ts",
       "beforeSha256": "c50dc741653646df6b6dddc6ec1ba4337fa3b3a48a94b5d9a66afe52b81cbd46",
-      "currentSha256": "685bda8938bfe795058cdeb65b9a88f906a1705358b5790dcb02c84fe5a1535b",
+      "currentSha256": "61ac5af903be5f09db958938363b603c3d74409761f02471535c1d6a2660a3b8",
       "matches": [
         {
           "beforeId": "097f3b056977288927ab",
@@ -8481,6 +8481,16 @@
         "previousSha256": "b1c7911aa41d59bfcc1e57f6925a4c705548787cdb81aba14100e78fe5432f45",
         "ownerApproval": "On 2026-11-29 the repository owner reported in chat, in Hindi, that attached PDF files could not be read and directed that attachments be made to work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "One line differs: the PDF reader receives a plain byte array instead of a Node Buffer, which it misread. Attachment URL checks, host restrictions, size limits, destinations and every other behaviour are unchanged."
+      },
+      "attachmentLimitRebinding": {
+        "previousSha256": "685bda8938bfe795058cdeb65b9a88f906a1705358b5790dcb02c84fe5a1535b",
+        "ownerApproval": "On 2026-11-29 the repository owner asked in chat, in Hindi, for 25 pictures to be attachable at once, for videos up to 512 MB to be read without being saved, and for attached files to be shown above the message, and to fix these end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The picture limit rose from 4 to 25 and the document limit from 4 to 25; documents longer than the reading budget now share it equally. Attachment URL checks, host restrictions, destinations and the total reading budget are unchanged."
+      },
+      "videoAndLimitRebinding": {
+        "previousSha256": "0c6993e9e12fd234827ebff1c615553239d275ac5899f306238ccec7549c9455",
+        "ownerApproval": "On 2026-11-29 and 2026-11-30 the repository owner asked in chat, in English and Hindi, to wire open-source video inspection into the existing Workspace, to remove the Workspace limits on answer and input size so the model is used fully, to make files downloadable for any request, and to complete all remaining work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The attached document reading budget rose to 3,000,000 characters. URL checks, host restrictions and destinations are unchanged."
       }
     },
     {

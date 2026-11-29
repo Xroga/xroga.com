@@ -1,0 +1,169 @@
+{
+  "version": "1.0",
+  "missionId": "WORKSPACE-VIDEO-AND-LIMITS-20261130",
+  "baseSha": "059d0416b8a08d0619b9166dc41f87f4e61ce7c0",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "medium",
+  "scope": "Videos attached in the Workspace are read in the browser with scenes, contact sheets, dense ranges, zoom, comparison, motion timing and speech, and an answer may look closer at most three times. Answers may use the model output limit and attached documents a much larger reading budget. Any document-like answer offers downloads. An unreadable visual answer is written again as text. Attached files show above the message on the live layout, and the assistant is told the Workspace makes files. Answers choose their own shape without a closing warning box, public search is described as available and chosen whenever current facts help, and follow-ups keep numbered sources. A process is shown as connected steps. Answers have a clear opening, marked sections, carded tables, numbered steps and product marks. Answers have a clear opening, marked sections, carded tables, numbered steps and product marks. Complex requests get complete structured answers, searched answers are structured, writing to copy shows as a writing card, and the voice session dictation fix is included. Written answers share the layout, architecture is drawn as a diagram and spreadsheet formulas fold away. Answers adapt their layout to content and screen size.",
+  "changedFiles": [
+    "backend/src/ai/attachments.ts",
+    "backend/src/ai/nativeOpenUi.test.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/nativeOpenUiWorkspace.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/prompts.test.ts",
+    "backend/src/ai/prompts.ts",
+    "backend/src/ai/researchAnswer.test.ts",
+    "backend/src/ai/responsePresentation.test.ts",
+    "backend/src/ai/responsePresentation.ts",
+    "backend/src/ai/tenantModelDispatch.test.ts",
+    "backend/src/ai/universal/productTruth.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "backend/src/ai/videoInspectionSkill.test.ts",
+    "backend/src/ai/videoInspectionSkill.ts",
+    "docs/xroga/WORKSPACE_ANSWER_COMPARISON_20261130.md",
+    "docs/xroga/batch-1/phases/PHASE-2-CLOSURE-LEDGER.json",
+    "docs/xroga/missions/workspace-mic-ios-capture-20261127.json",
+    "docs/xroga/missions/workspace-video-and-limits-20261130.json",
+    "docs/xroga/video-intelligence/ARCHITECTURE.md",
+    "docs/xroga/video-intelligence/REPOSITORY_EVALUATION.md",
+    "docs/xroga/video-intelligence/RFC-BOUNDED-INSPECTION.md",
+    "docs/xroga/video-intelligence/THIRD_PARTY_NOTICES.md",
+    "frontend/src/components/native-openui/NativeWorkspaceAnswer.tsx",
+    "frontend/src/components/native-openui/surface.css",
+    "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
+    "frontend/src/components/native-openui/upstream/components/markdown.tsx",
+    "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx",
+    "frontend/src/components/terminal/AttachedFiles.tsx",
+    "frontend/src/components/terminal/SharedAnswerDownloads.tsx",
+    "frontend/src/components/terminal/SwarmMessageLog.tsx",
+    "frontend/src/components/terminal/TerminalChatBar.tsx",
+    "frontend/src/components/terminal/VideoShelf.tsx",
+    "frontend/src/components/terminal/XrogaVoiceControl.tsx",
+    "frontend/src/context/TerminalChatContext.tsx",
+    "frontend/src/lib/answerDownloads.test.ts",
+    "frontend/src/lib/answerDownloads.ts",
+    "frontend/src/lib/brandMarks.test.ts",
+    "frontend/src/lib/brandMarks.tsx",
+    "frontend/src/lib/chatUploads.test.ts",
+    "frontend/src/lib/chatUploads.ts",
+    "frontend/src/lib/flowSteps.test.ts",
+    "frontend/src/lib/flowSteps.ts",
+    "frontend/src/lib/formatAiMarkdown.tsx",
+    "frontend/src/lib/video/analysis.ts",
+    "frontend/src/lib/video/cards.ts",
+    "frontend/src/lib/video/continuation.ts",
+    "frontend/src/lib/video/decoder.ts",
+    "frontend/src/lib/video/engine.ts",
+    "frontend/src/lib/video/evidence.ts",
+    "frontend/src/lib/video/limits.ts",
+    "frontend/src/lib/video/requests.ts",
+    "frontend/src/lib/video/session.ts",
+    "frontend/src/lib/video/speech.ts",
+    "frontend/src/lib/video/video.test.ts",
+    "frontend/src/lib/video/workspace.ts",
+    "frontend/src/lib/voiceDictation.ts",
+    "frontend/src/lib/voiceScreenAwake.test.ts",
+    "frontend/src/lib/voiceScreenAwake.ts",
+    "frontend/src/lib/voiceScript.test.ts",
+    "frontend/src/styles/answerExperience.css",
+    "scripts/verify-video-intelligence.mjs"
+  ],
+  "decisions": {
+    "keep": [
+      "One chat request path, tenant identity, usage reservation and settlement, approval boundaries"
+    ],
+    "extend": [
+      "Attachments, answer limits, downloads"
+    ],
+    "replace": [],
+    "deprecate": [
+      "Fixed twelve-frame video sampling"
+    ]
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "Same attachment, chat and rendering paths; the bounded repeat is described in the RFC.",
+    "rfc": "docs/xroga/video-intelligence/RFC-BOUNDED-INSPECTION.md"
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant changes."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes. The owner asked on November 29 and 30 for this work; pinned review records of changed files were rebound with that wording."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials changes."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No new destination. Video speech uses the existing authenticated transcription route; frames travel in the existing chat request."
+    },
+    "cost": {
+      "changed": true,
+      "description": "An answer may reserve and use up to the model output limit and read longer documents; a video answer can use up to four model calls and one transcription call per spoken minute. Canonical reservation and settlement apply."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test frontend/src/lib/video/video.test.ts frontend/src/lib/answerDownloads.test.ts backend/src/ai/videoInspectionSkill.test.ts",
+      "scope": "Frame selection, motion, request validation, bounded repeats, batch queue, speech, downloads.",
+      "negative": true,
+      "reference": "frontend/src/lib/video/video.test.ts"
+    },
+    {
+      "command": "node scripts/verify-video-intelligence.mjs <output>",
+      "scope": "Chromium reads generated videos, including a 25-file batch, a damaged file, stop and no network use.",
+      "negative": true,
+      "reference": "scripts/verify-video-intelligence.mjs"
+    },
+    {
+      "command": "tsx --test backend/src/ai/researchAnswer.test.ts backend/src/ai/tenantModelDispatch.test.ts",
+      "scope": "The larger output limit is what is reserved and sent; capped calls keep their price.",
+      "negative": true,
+      "reference": "backend/src/ai/tenantModelDispatch.test.ts"
+    }
+  ],
+  "rollout": "API and website together.",
+  "rollback": "Return API traffic to the previous revision and promote the previous website deployment. No data change.",
+  "knownGaps": [
+    "No offline OCR or visual search; video sound is read only through the free transcription route."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/video-intelligence/ARCHITECTURE.md"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Owner release approval and live timing."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

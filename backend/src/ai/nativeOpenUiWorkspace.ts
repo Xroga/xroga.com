@@ -68,6 +68,8 @@ export function usesNativeWorkspacePresentation(modelId: string, env = process.e
     && modelId === 'deepseek_v4_1_flash_1017';
 }
 
+export const UNREADABLE_NATIVE_ANSWER = "Xroga couldn't recover a readable answer. Send your question again to retry.";
+
 export function completeNativeWorkspaceAnswer(
   raw: string,
   finishReason: string | null | undefined,
@@ -181,7 +183,7 @@ export function completeNativeWorkspaceAnswer(
     return {
       response: finishReason === 'length'
         ? 'The provider reached its output limit before a readable answer was available.'
-        : "Xroga couldn't recover a readable answer. Send your question again to retry.",
+        : UNREADABLE_NATIVE_ANSWER,
       completion: completion.status === 'partial' ? completion : { status: 'partial' as const, reason: 'presentation_contract' as const },
       responseSource: { format: NATIVE_UI_FORMAT, text: '' },
     };

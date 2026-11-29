@@ -197,9 +197,8 @@
 /* A labelled warning reads red and a labelled note reads blue, each with its own mark. */
 [data-callout] { position: relative; display: block; margin-block: 1rem; padding: .625rem .875rem .625rem 2.5rem !important; border: 0 !important; border-radius: 10px !important; }
 [data-callout]::before { content: ""; position: absolute; inset-block-start: .8rem; inset-inline-start: .8rem; width: 1.125rem; height: 1.125rem; background: currentColor; -webkit-mask: var(--callout-icon) center / contain no-repeat; mask: var(--callout-icon) center / contain no-repeat; }
-[data-callout="danger"] { --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E"); color: #ff6b6b !important; background: color-mix(in srgb, #ef4444 14%, transparent) !important; }
+[data-callout="danger"] { --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E"); color: var(--answer-sky, #5c97ff) !important; background: color-mix(in srgb, #3b82f6 12%, transparent) !important; }
 [data-callout="note"] { --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E"); color: var(--answer-sky, #5c97ff) !important; background: color-mix(in srgb, #3b82f6 12%, transparent) !important; }
-:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar) [data-callout="danger"] { color: #b42318 !important; }
 [data-callout] :is(p, li, strong, em) { color: inherit !important; margin: 0; }
 [dir="rtl"][data-callout], [dir="rtl"] [data-callout] { padding: .625rem 2.5rem .625rem .875rem !important; }
 
@@ -215,3 +214,111 @@
 @media(max-width:639px){ .xv-terminal-scroll .xv-formatted-response :is(p, li, blockquote), .xroga-native-openui .iui-markdown :is(p, li) { font-size: 1rem !important; } .xv-formatted-response > .xv-answer-title, .xroga-native-openui .iui-markdown .iui-md-h1 { font-size: 1.3rem !important; } .xv-formatted-response > .xv-answer-section, .xroga-native-openui .iui-markdown .iui-md-h2, .xroga-native-openui .native-answer-section > h2 { font-size: 1.175rem !important; } }
 
 .iui-codeblock-actions { display: inline-flex; align-items: center; gap: .25rem; }
+
+/* Code in the blue theme, and copy boxes of plain writing that wrap like a page. */
+.iui-codeblock :is(pre, pre code, .iui-code-token) { color: #174ea6 !important; }
+.iui-codeblock .iui-code-token:nth-child(2n) { color: #1e40af !important; }
+:where([data-theme="dark"], [data-theme="black"], [data-theme="gray"], .theme-dark, .theme-black) .iui-codeblock:not(:where(.native-evaluation[data-theme="light"] *, :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar) *)) :is(pre, pre code, .iui-code-token),
+:where(.terminal-skin-dark, .terminal-skin-amoled, .terminal-skin-gray, .terminal-skin-midnight, .terminal-skin-forest, .terminal-skin-matrix, .terminal-skin-amber) .iui-codeblock :is(pre, pre code, .iui-code-token) { color: #a9c8ff !important; }
+:where([data-theme="dark"], [data-theme="black"], [data-theme="gray"], .theme-dark, .theme-black) .iui-codeblock:not(:where(.native-evaluation[data-theme="light"] *, :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar) *)) .iui-code-token:nth-child(2n),
+:where(.terminal-skin-dark, .terminal-skin-amoled, .terminal-skin-gray, .terminal-skin-midnight, .terminal-skin-forest, .terminal-skin-matrix, .terminal-skin-amber) .iui-codeblock .iui-code-token:nth-child(2n) { color: #7db3ff !important; }
+.iui-codeblock:has(code:is(.language-text, .language-markdown, .language-md, .language-prompt)) pre, .iui-codeblock:has(code:is(.language-text, .language-markdown, .language-md, .language-prompt)) pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Files sit above the message they were sent with. */
+.xv-attached-files { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin: 0 0 .5rem; padding: 0; list-style: none; }
+.xv-attached-files li { display: flex; align-items: center; gap: .5rem; max-width: 16rem; padding: .5rem .75rem; border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--foreground) 5%, transparent); text-align: start; }
+.xv-attached-files li svg { flex: none; color: var(--answer-sky, #5c97ff); }
+.xv-attached-files span { display: grid; min-width: 0; line-height: 1.3; }
+.xv-attached-files strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; font-weight: 600; }
+.xv-attached-files small { color: var(--muted); font-size: .75rem; }
+
+.xv-attached-files img { width: 2.75rem; height: 2rem; flex: none; border-radius: 6px; object-fit: cover; }
+/* Videos waiting in the message box. */
+.xv-video-shelf { padding: .5rem .75rem 0; }
+.xv-video-shelf p { margin: 0 0 .35rem; color: var(--muted); font-size: .75rem; }
+.xv-video-shelf ul { display: flex; flex-wrap: wrap; gap: .5rem; max-height: 9.5rem; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.xv-video-shelf li { position: relative; display: flex; align-items: center; gap: .5rem; width: min(100%, 17rem); overflow: hidden; padding: .4rem .5rem; border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); border-radius: 12px; }
+.xv-video-shelf li[data-status="failed"] { border-color: color-mix(in srgb, #f87171 60%, transparent); }
+.xv-video-shelf li img { width: 3rem; height: 2.1rem; flex: none; border-radius: 6px; object-fit: cover; }
+.xv-video-shelf li > svg { flex: none; color: #5c97ff; }
+.xv-video-shelf span { display: grid; min-width: 0; flex: 1; line-height: 1.3; }
+.xv-video-shelf strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; font-weight: 600; }
+.xv-video-shelf small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: .72rem; }
+.xv-video-shelf button { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; flex: none; border-radius: 8px; color: var(--muted); }
+.xv-video-shelf button:hover { background: color-mix(in srgb, var(--foreground) 8%, transparent); color: var(--foreground); }
+.xv-video-shelf li > i { position: absolute; bottom: 0; inset-inline-start: 0; height: 2px; background: #5c97ff; transition: width .2s linear; }
+
+.xv-answer-download { margin-top: .75rem; }
+.xv-answer-download summary { display: inline-flex; align-items: center; gap: .4rem; min-height: 2rem; cursor: pointer; list-style: none; color: var(--muted); font-size: .8rem; font-weight: 500; }
+.xv-answer-download summary::-webkit-details-marker { display: none; }
+.xv-answer-download summary:hover { color: var(--foreground); }
+.xv-answer-download > div { margin-top: .25rem; }
+
+/* A process shown as connected steps. The selectors outrank the answer's own list styles. */
+.xv-flow.xv-flow { margin: 1rem 0; }
+.xv-flow.xv-flow ol { display: block; margin: 0; padding: 0; list-style: none; }
+.xv-flow.xv-flow ol > li { position: relative; display: flex; align-items: flex-start; gap: .75rem; margin: 0; padding: 0 0 .625rem; list-style: none; }
+.xv-flow.xv-flow ol > li:not(:last-child)::after { content: ""; position: absolute; inset-inline-start: calc(.875rem - 1px); top: 2.1rem; bottom: .1rem; width: 2px; border-radius: 2px; background: color-mix(in srgb, #3b82f6 55%, transparent); }
+.xv-flow .xv-flow-number { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin-top: .3rem; flex: none; border-radius: 999px; background: #2563eb; color: #fff; font-size: .78rem; font-weight: 700; line-height: 1; }
+.xv-flow.xv-flow li > div { min-width: 0; flex: 1; padding: .55rem .75rem; border: 1px solid color-mix(in srgb, currentColor 11%, transparent); border-radius: 12px; background: color-mix(in srgb, #3b82f6 7%, transparent); }
+.xv-flow.xv-flow li p { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: 0; font-size: .95rem; line-height: 1.4; }
+.xv-flow.xv-flow li p i { margin-inline-end: .35rem; color: var(--native-accent, var(--answer-sky, #5c97ff)); font-style: normal; font-weight: 700; }
+.xv-flow.xv-flow li small { display: block; margin-top: .1rem; font-size: .85rem; line-height: 1.45; opacity: .78; }
+.xv-flow.xv-flow > button { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.75rem; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: .78rem; cursor: pointer; }
+.xv-flow.xv-flow > button:hover { color: var(--foreground); }
+/* A recognised product carries its mark beside its name. */
+.xv-brand { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; vertical-align: baseline; }
+.xv-brand svg { width: .95em; height: .95em; flex: none; align-self: center; }
+
+/* A message or other writing to copy reads like a page. */
+.iui-codeblock.xv-writing { border-radius: 16px; background: color-mix(in srgb, #3b82f6 6%, transparent); }
+.iui-codeblock.xv-writing pre { padding: 1rem 1.1rem; white-space: pre-wrap; }
+.iui-codeblock.xv-writing :is(pre, pre code, .iui-code-token) { color: var(--foreground) !important; font-family: inherit !important; font-size: .96rem !important; line-height: 1.65 !important; overflow-wrap: anywhere; }
+
+.xv-formulas { color: var(--muted); font-size: .85rem; }
+.xv-formulas summary { cursor: pointer; padding-block: .35rem; }
+
+/* The same editorial layout for written answers: a clear opening, marked sections, carded tables, numbered steps. */
+.xv-formatted-response.xv-formatted-response > :is(h2, h3, h4):first-child { margin-block: 0 .75rem; font-size: 1.375rem !important; line-height: 1.3 !important; letter-spacing: -.025em; }
+.xv-formatted-response.xv-formatted-response > :is(h2, h3, h4):first-child + p:nth-last-child(n+3),
+.xv-formatted-response.xv-formatted-response > p:first-child:nth-last-child(n+4) { padding: .75rem .9rem; border-radius: 14px; background: color-mix(in srgb, var(--answer-sky) 11%, transparent); box-shadow: inset 3px 0 0 var(--answer-sky); }
+.xv-formatted-response.xv-formatted-response > :is(h2, h3):not(:first-child) { display: flex; align-items: center; gap: .55rem; margin-block: 1.6rem .7rem; padding-block-start: 1.15rem; border-block-start: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent); }
+.xv-formatted-response.xv-formatted-response > :is(h2, h3):not(:first-child)::before { content: ""; width: .28rem; height: 1.1em; flex: none; border-radius: 4px; background: var(--answer-sky); }
+.xv-formatted-response.xv-formatted-response table { overflow: hidden; border: 1px solid color-mix(in srgb, var(--foreground) 13%, transparent); border-radius: 14px; }
+.xv-formatted-response.xv-formatted-response table th { background: color-mix(in srgb, var(--answer-sky) 15%, transparent); font-size: .82rem; letter-spacing: .02em; text-align: start; }
+.xv-formatted-response.xv-formatted-response table :is(th, td) { padding: .65rem .75rem; vertical-align: top; }
+.xv-formatted-response.xv-formatted-response table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--foreground) 4%, transparent); }
+.xv-formatted-response.xv-formatted-response table tbody td:first-child { font-weight: 600; }
+.xv-formatted-response.xv-formatted-response > ol:not([start]), .xv-formatted-response.xv-formatted-response > ol[start="1"] { counter-reset: xv-step; padding-inline-start: 0; list-style: none; }
+.xv-formatted-response.xv-formatted-response > ol:not([start]) > li, .xv-formatted-response.xv-formatted-response > ol[start="1"] > li { position: relative; display: block; margin-block: .45rem; padding-inline-start: 2.4rem; counter-increment: xv-step; list-style: none; }
+.xv-formatted-response.xv-formatted-response > ol:not([start]) > li::before, .xv-formatted-response.xv-formatted-response > ol[start="1"] > li::before { content: counter(xv-step); position: absolute; inset-inline-start: 0; top: .15rem; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 8px; background: color-mix(in srgb, var(--answer-sky) 18%, transparent); color: var(--answer-sky); font-size: .78rem; font-weight: 700; line-height: 1; }
+.xv-formatted-response.xv-formatted-response blockquote:not([data-callout]) { margin-inline: 0; padding: .8rem .95rem; border: 1px solid color-mix(in srgb, var(--answer-sky) 35%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--answer-sky) 12%, transparent); font-weight: 600; }
+
+/* The answer takes the shape of its content and of the screen it is read on. */
+/* Marks sit level with their names. */
+.xv-brand.xv-brand { display: inline; white-space: nowrap; }
+.xv-brand.xv-brand svg { display: inline-block; width: .95em; height: .95em; margin-inline-end: .32em; vertical-align: -.12em; }
+/* A process is copied from a quiet control that does not push the next section away. */
+.xv-flow.xv-flow { position: relative; margin-block: .75rem .25rem; }
+.xv-flow.xv-flow ol > li:last-child { padding-bottom: .25rem; }
+.xv-flow.xv-flow > button { display: flex; margin-inline-start: auto; min-height: 1.5rem; opacity: .75; }
+/* Points that each begin with a name become cards, side by side when there is room. */
+:is(.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui .iui-markdown) > ul:has(> li:nth-child(2)):not(:has(> li:nth-child(9))):has(> li:first-child > strong:first-child):has(> li:nth-child(2) > strong:first-child):not(:has(> li > :first-child:not(strong))):not(:has(ul, ol)) { display: grid; max-width: none !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .6rem; margin-block: .75rem; padding-inline-start: 0; list-style: none; }
+:is(.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui .iui-markdown) > ul:has(> li:nth-child(2)):not(:has(> li:nth-child(9))):has(> li:first-child > strong:first-child):has(> li:nth-child(2) > strong:first-child):not(:has(> li > :first-child:not(strong))):not(:has(ul, ol)) > li { display: block; margin: 0; padding: .7rem .85rem; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 14px; background: color-mix(in srgb, #3b82f6 6%, transparent); list-style: none; }
+:is(.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui .iui-markdown) > ul:has(> li:nth-child(2)):not(:has(> li:nth-child(9))):has(> li:first-child > strong:first-child):has(> li:nth-child(2) > strong:first-child):not(:has(> li > :first-child:not(strong))):not(:has(ul, ol)) > li > strong:first-child { display: block; margin-bottom: .15rem; }
+/* The download choice reads as a button. */
+.xv-answer-download.xv-answer-download > summary { padding: .3rem .75rem; border: 1px solid color-mix(in srgb, var(--foreground) 28%, transparent) !important; border-radius: 999px; }
+.xv-answer-download summary:hover { border-color: #3b82f6; color: var(--foreground); }
+/* On a wide screen a short process runs across the page. */
+@media (min-width: 900px) {
+  .xv-flow.xv-flow ol:has(> li:nth-child(3)):not(:has(> li:nth-child(6))) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .75rem; }
+  .xv-flow.xv-flow ol:has(> li:nth-child(3)):not(:has(> li:nth-child(6))) > li { flex-direction: column; gap: .5rem; padding: 0; }
+  .xv-flow.xv-flow ol:has(> li:nth-child(3)):not(:has(> li:nth-child(6))) > li > div { width: 100%; }
+  .xv-flow.xv-flow ol:has(> li:nth-child(3)):not(:has(> li:nth-child(6))) > li:not(:last-child)::after { inset-inline-start: 2.2rem; inset-inline-end: -.5rem; top: calc(.3rem + .875rem - 1px); bottom: auto; width: auto; height: 2px; }
+}
+/* On a narrow screen wide tables scroll rather than squeeze their words. */
+@media (max-width: 639px) {
+  :is(.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui .iui-markdown) table:has(> thead > tr > :nth-child(4)) :is(th, td) { min-width: 7.5rem; }
+}
+/* The opening and the takeaway use the same width as the tables and flows around them. */
+.xv-formatted-response.xv-formatted-response > :is(p, blockquote):first-of-type, .xv-formatted-response.xv-formatted-response > blockquote { max-width: none; }
+.xv-answer-download summary { border-color: color-mix(in srgb, var(--foreground) 26%, transparent); }

@@ -1,5 +1,8 @@
 'use client';
 
+import { isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, readyToSend } from '@/lib/chatUploads';
+import { followUpVideoAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
+import { VideoShelf } from './VideoShelf';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useTerminalChat } from '@/context/TerminalChatContext';
 import { ChatBarActionsMenu } from './ChatBarActionsMenu';
@@ -81,6 +84,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     submit,
     stop,
     startNewChat,
+    messages,
   } = useTerminalChat();
   const hydrated = useHydrated();
   const activeArtifactId = useXrogaArtifactContext((state) => state.activeArtifactId);
@@ -166,6 +170,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
   const [githubConnected, setGithubConnected] = useState(false);
   const [vercelConnected, setVercelConnected] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
+  const [videoIds, setVideoIds] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [sendState, setSendState] = useState<SendButtonState>('idle');
@@ -260,7 +265,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     if (composingRef.current) return;
     const raw = (textareaRef.current?.value ?? draft).trim();
     const text = autocorrectText(raw);
-    if (!text && files.length === 0) return;
+    if (!text && files.length === 0 && videoIds.length === 0) return;
     setVoiceEpoch(value => value + 1);
     setDraft(text);
     draftRef.current = text;
@@ -289,28 +294,26 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     setSendState('sending');
 
     let attachments: ChatAttachment[] | undefined;
-    const uploadable = files.filter(
-      (f) =>
-        f.type.startsWith('image/') ||
-        f.type === 'application/pdf' ||
-        f.type.startsWith('text/') ||
-        /json|markdown|csv|msword|officedocument/i.test(f.type) ||
-        /\.(png|jpe?g|webp|gif|pdf|txt|md|csv|json|docx)$/i.test(f.name),
-    );
-    if (uploadable.length > 0) {
+    const uploadable = files.filter(isChatAttachment);
+    // Videos added now, or the earlier videos this follow-up is about.
+    const earlierVideos = [...new Set(messages.flatMap(message => message.attachedFiles?.flatMap(file => file.videoId ? [file.videoId] : []) ?? []))];
+    const newVideos = videoIds.flatMap(id => videoSession.find(id) ?? []);
+    if (uploadable.length > 0 || newVideos.length > 0 || earlierVideos.length > 0) {
       setUploading(true);
       try {
-        const { uploadChatFile } = await import('@/lib/api');
-        attachments = await Promise.all(
-          uploadable.slice(0, 4).map(async (f) => ({
-            url: await uploadChatFile(f),
-            mimeType: f.type || undefined,
-            name: f.name,
-          }))
-        );
+        const own = uploadable.length ? await readyToSend(uploadable) : [];
+        const video = newVideos.length
+          ? await videoAttachments(newVideos, own.length, text)
+          : await followUpVideoAttachments(earlierVideos, text);
+        const all = [...video, ...own].slice(0, MAX_CHAT_ATTACHMENTS);
+        if (all.reduce((size, attachment) => size + attachment.url.length, 0) > 9_400_000) {
+          throw new Error('These files are too large to send together. Send fewer or smaller files.');
+        }
+        attachments = all.length ? all : undefined;
         setFiles([]);
-      } catch {
-        toast.error('Upload failed — try a smaller file');
+        setVideoIds([]);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'These files could not be read. Try a smaller file.');
         setUploading(false);
         setSendState('idle');
         return;
@@ -322,7 +325,8 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     const promptText =
       text ||
       (hasAttach
-        ? (await import('@/lib/parseImageContent')).defaultAttachmentPrompt('', uploadable)
+        ? newVideos.length ? 'Study the attached video and describe what happens, with times.'
+          : (await import('@/lib/parseImageContent')).defaultAttachmentPrompt('', uploadable)
         : undefined);
 
     setDraft('');
@@ -386,21 +390,22 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
       requestAuthGate('upload');
       return;
     }
-    const incoming = Array.from(list).filter(
-      (f) =>
-        f.type.startsWith('image/') ||
-        f.type === 'application/pdf' ||
-        f.type.startsWith('text/') ||
-        /json|markdown|csv|msword|officedocument/i.test(f.type) ||
-        /\.(png|jpe?g|webp|gif|pdf|txt|md|csv|json|docx)$/i.test(f.name),
-    );
-    if (!incoming.length) {
-      toast.error('Supported: images, PDF, TXT, MD, CSV, JSON, DOCX');
+    const incoming = Array.from(list).filter(isChatAttachment);
+    const videos = [...list].filter(isVideoFile);
+    if (!incoming.length && !videos.length) {
+      toast.error('Supported: images, videos, PDF, TXT, MD, CSV, JSON, DOCX');
       return;
     }
     triggerComposerSignal(1800);
-    setFiles((prev) => [...prev, ...incoming].slice(0, 4));
-  }, [isGuest, requestAuthGate, triggerComposerSignal]);
+    if (incoming.length) setFiles((prev) => [...prev, ...incoming].slice(0, MAX_CHAT_ATTACHMENTS));
+    if (videos.length) {
+      const free = MAX_CHAT_ATTACHMENTS - videoIds.length;
+      if (videos.length > free) toast.error(`Up to ${MAX_CHAT_ATTACHMENTS} videos fit in one message.`);
+      void videoSession.add(videos.slice(0, Math.max(0, free)))
+        .then(added => setVideoIds(previous => [...new Set([...previous, ...added.map(entry => entry.id)])].slice(0, MAX_CHAT_ATTACHMENTS)))
+        .catch(() => toast.error('These videos could not be opened.'));
+    }
+  }, [videoIds.length, isGuest, requestAuthGate, triggerComposerSignal]);
 
   const requestFilePicker = useCallback(() => {
     if (isGuest) {
@@ -555,7 +560,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
             'relative',
             incognito && 'xv-chatbar-incognito',
             composerSignal && !incognito && 'xv-chatbar--inner-active',
-            (dragOver || uploading || files.length > 0) && !incognito && 'xv-chatbar--upload-active'
+            (dragOver || uploading || files.length > 0 || videoIds.length > 0) && !incognito && 'xv-chatbar--upload-active'
           )}
           onDragOver={(e: React.DragEvent) => {
             if (incognito) return;
@@ -620,6 +625,8 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
               crowded. Attach and connectors moved into the `+` menu where a composer
               normally puts them, and the remaining controls sit on the single bottom
               row, so the resting bar is the input plus one line of controls. */}
+
+          {!incognito && <VideoShelf ids={videoIds} onRemove={id => setVideoIds(previous => previous.filter(item => item !== id))} />}
 
           {!incognito && (
           <ChatBarFileGrid
@@ -775,7 +782,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
             <input
               ref={fileRef}
               type="file"
-              accept="image/*,.pdf,.txt,.md,.csv,.json,.docx,application/pdf,text/plain,text/markdown,text/csv,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              accept="image/*,video/*,.mp4,.mov,.webm,.pdf,.txt,.md,.csv,.json,.docx,application/pdf,text/plain,text/markdown,text/csv,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               multiple
               className="hidden"
               onChange={(e) => addFiles(e.target.files)}

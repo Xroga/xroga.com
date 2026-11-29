@@ -11,6 +11,8 @@ import { ChatErrorBoundary } from '@/components/terminal/ChatErrorBoundary';
 import { SharedAnswerDownloads } from '@/components/terminal/SharedAnswerDownloads';
 import { publicAnswerExportText } from '@/lib/publicAnswerText';
 import { withoutLongDashes } from '@/lib/longDashes';
+import { showsSourcesInline } from '@/lib/inlineCitations';
+import { offeredDownloads } from '@/lib/answerDownloads';
 import { withoutGeneratedVisualCopy } from './generatedCopy';
 import { loadPresentation } from '../response-experience-v2/loadPresentation';
 import { splitNativeOpenUiAnswer } from '../../../../backend/src/ai/nativeOpenUi';
@@ -65,8 +67,12 @@ export const NativeWorkspaceAnswer = memo(function NativeWorkspaceAnswer({ answe
       response={publicAnswerExportText(answer.text)}
       requestedFormat={answer.documentDownload}
       verifiedLinks={sources?.map(source => source.url) ?? []}
+    /> : offeredDownloads(answer.text).length ? <SharedAnswerDownloads
+      response={publicAnswerExportText(answer.text)}
+      offered={offeredDownloads(answer.text)}
+      verifiedLinks={sources?.map(source => source.url) ?? []}
     /> : null}
-    {sources?.length ? <ResponseSources sources={sources} referral={sourceReferral} /> : null}
+    {sources?.length && !showsSourcesInline(`${answer.text} ${answer.program ?? ''}`) ? <ResponseSources sources={sources} referral={sourceReferral} /> : null}
   </ResponseSourceScope>;
 }, (previous, next) => {
   // History can recreate an answer object while the composer updates another turn.
