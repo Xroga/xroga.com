@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "24581c3116a5ec298471134fba081a880748d4c7",
+  "source_sha": "b7ba69aca8cd12917383edb6ffe6ca8520ef1254",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17757,7 +17757,7 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "9b2e3b67b6add67522ee2a707e331e6b978902a8047b27e9376f23797aef0696"
+      "sha256": "c606ff1e40add69fccfc89cdab0f1aeb44cbd71f0b78f142251f61d2ecf2663c"
     },
     {
       "path": "backend/src/ai/usageAccounting.ts",

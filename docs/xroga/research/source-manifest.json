@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "24581c3116a5ec298471134fba081a880748d4c7",
+  "source_sha": "b7ba69aca8cd12917383edb6ffe6ca8520ef1254",
   "hash_policy": "Exact preserved attachment bytes; repository text uses Git-canonical LF bytes for portable hashes and byte counts",
   "sources": [
     {
@@ -6416,9 +6416,9 @@
       "source_id": "SRC-3d3190a1571aa705",
       "filename": "current-state.json",
       "path_or_url": "docs/xroga/current-state.json",
-      "sha256": "bc7dc752bc38ab08616d3a5db16593f51726783d7b992137a8ba801a533a373a",
+      "sha256": "43f2b5bef038eb4d281eedc72853717a3f81be98edc462c93ed3a10ea93ece32",
       "byte_size": 6051681,
-      "modified_timestamp": "2026-11-29T21:39:16.047Z",
+      "modified_timestamp": "2026-11-29T21:58:07.718Z",
       "parse_status": "PARSED_JSON",
       "category": "REPOSITORY_DOCUMENT",
       "authority": "ADVISORY",
@@ -8782,9 +8782,9 @@
       "source_id": "SRC-2caccad5e3c57290",
       "filename": "semanticRequestPlanner.ts",
       "path_or_url": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "9b2e3b67b6add67522ee2a707e331e6b978902a8047b27e9376f23797aef0696",
-      "byte_size": 53696,
-      "modified_timestamp": "2026-11-29T19:39:48.095Z",
+      "sha256": "c606ff1e40add69fccfc89cdab0f1aeb44cbd71f0b78f142251f61d2ecf2663c",
+      "byte_size": 54046,
+      "modified_timestamp": "2026-11-29T21:54:47.452Z",
       "parse_status": "AST_METADATA",
       "category": "SOURCE_CODE",
       "authority": "CURRENT_CODE",
