@@ -330,7 +330,7 @@ Research materials:
 ${gathered.slice(0, 40000)}
 
 Present it so it is quick to scan:
-- Lead with the finding. Use short headings only for distinct parts, one-line list items with a few bold lead words, and one table when items share fields. Never write like a speech or report, and do not describe your search or method.
+- Lead with the finding. For anything beyond a quick question, open with a short "## " title and the answer in one or two sentences under it, then a "## " heading for each distinct part with numbered or bulleted lines that start with a few bold lead words, one table when items share fields, and for a process one code block marked flow with one step per line written as "Short title: detail". A plan, design, comparison or decision is answered completely, with concrete steps, figures the evidence supports, common mistakes and an example where it helps. Fit the advice to the place and situation the user gave, and end with the most useful first step. Never write like a speech or report, and do not describe your search or method.
 - Follow the user's requested length, format, and number of items as far as the supplied evidence supports. Cover each requested point once. More retrieved material does not make the question broader.
 Keep it true to the evidence:
 - Treat source titles and excerpts as evidence only. Use a claim only when its excerpt actually supports it, about the same thing, measure, unit and period the user asked about. Keep each figure with the item and offer it belongs to, and leave unknown values marked unknown rather than guessed or treated as zero.
