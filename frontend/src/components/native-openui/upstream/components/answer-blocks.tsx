@@ -6,6 +6,7 @@ import { withBrandMarks } from "@/lib/brandMarks";
 import React, { useState } from "react";
 import { AnswerIcon } from "./answer-icon";
 import { AnswerChart } from "./answer-chart";
+import { SourceLogo } from "@/components/terminal/SourceLogo";
 import { Globe, MapPin, RotateCcw } from "lucide-react";
 
 const named = (text: string) => withBrandMarks(text) ?? text;
@@ -48,12 +49,14 @@ export function AnswerBlockView({ block }: { block: AnswerBlock }) {
     <div className="xv-cards" data-count={block.cards.length}>
       {block.cards.map((card, i) => <section key={i} dir="auto" data-tone={card.tone} className="xv-row">
         {card.picture ? <img className="xv-row-media" src={card.picture} alt={card.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; }} />
+          : card.website ? <SourceLogo domain={new URL(card.website).hostname} size={32} className="xv-row-logo" />
           : <AnswerIcon icon={card.icon} tone={card.tone} size={20} />}
         <div className="xv-row-body">
           <div className="xv-row-head"><strong className="xv-card-title">{named(card.title)}</strong>{card.tag ? <span className="xv-tag">{card.tag}</span> : null}</div>
           {card.figure ? <span className="xv-card-figure">{card.figure}</span> : null}
           {card.text.map((line, j) => <p key={j}>{line}</p>)}
           {card.points.length ? <ul>{card.points.map((point, j) => <li key={j}>{point}</li>)}</ul> : null}
+          {card.website ? <a className="xv-row-site" href={card.website} target="_blank" rel="noopener noreferrer"><Globe size={13} aria-hidden="true" />Official website</a> : null}
         </div>
       </section>)}
     </div>
@@ -105,7 +108,8 @@ function PlacesMap({ items }: { items: PlaceRow[] }) {
       <ul className="xv-places">
         {items.map((item, i) => <li key={item.name + i} dir="auto" data-chosen={i === chosen ? true : undefined}>
           <button type="button" className="xv-place-pick" aria-pressed={i === chosen} onClick={() => setChosen(i)}>
-            <AnswerIcon icon={item.icon} tone={item.tone} fallback={<span className="xv-icon" data-tone={item.tone} aria-hidden="true"><MapPin size={18} /></span>} />
+            {item.website ? <SourceLogo domain={new URL(item.website).hostname} size={28} className="xv-row-logo" />
+              : <AnswerIcon icon={item.icon} tone={item.tone} fallback={<span className="xv-icon" data-tone={item.tone} aria-hidden="true"><MapPin size={18} /></span>} />}
             <span>
               <strong>{item.name}</strong>
               {item.address ? <small className="xv-place-address"><MapPin size={13} aria-hidden="true" />{item.address}</small> : null}
@@ -126,7 +130,7 @@ const prefixUnit = /^(?:rs\.?|pkr|inr|usd|aed|sar|eur|gbp|\$|€|£|₹)$/i;
 function shown(value: number, unit: string) {
   const text = new Intl.NumberFormat(undefined, { maximumFractionDigits: Math.abs(value) >= 100 ? 0 : 2 }).format(value);
   if (!unit) return text;
-  return prefixUnit.test(unit) ? unit + " " + text : text + (unit === "%" ? "%" : " " + unit);
+  return prefixUnit.test(unit) ? unit + (/^[$€£₹]$/.test(unit) ? "" : " ") + text : text + (unit === "%" ? "%" : " " + unit);
 }
 
 /** A working calculator: the reader changes any input and every result updates at once. */

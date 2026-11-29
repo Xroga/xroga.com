@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-rows-20261129",
-    "sha": "83581c25d5ae31efa8348fbcd9d89126b0dad18a",
-    "sourceTimestampUtc": "2026-11-29T22:16:34+05:00",
-    "auditStartedUtc": "2026-11-29T17:51:14.506Z",
+    "sha": "b3eafcf9e9a519395a58f5cde38c61b07068482e",
+    "sourceTimestampUtc": "2026-11-29T22:56:26+05:00",
+    "auditStartedUtc": "2026-11-29T18:07:54.781Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -6538,7 +6538,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "bfd29c019735995cd24a39ae7a2946bd51704a9b645c99bf1330ed63c79eef3f",
+      "sha256": "21ebf849231e38b8cc2d3a893def8280a4e9e3689fbd52bbb3195c2e383a2a43",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -90671,7 +90671,7 @@
       "id": "surface:b8341a7509d16a1adbb5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "a6e977d027df47ba9fc53acaa1aa89446c4cc0392a35067df74a2914e2e51a0d",
+      "sha256": "8035f171601b0fe9e3377afa89264040d321ff4f8b65a8479ed7d602ed9eeb1f",
       "symbols": [
         "AnswerBlockView",
         "Calculator",
@@ -90693,6 +90693,7 @@
       "imports": [
         "./answer-chart",
         "./answer-icon",
+        "@/components/terminal/SourceLogo",
         "@/lib/answerBlocks",
         "@/lib/brandMarks",
         "@/lib/flowSteps",
@@ -90702,6 +90703,7 @@
       "runtimeImports": [
         "frontend/src/components/native-openui/upstream/components/answer-chart.tsx",
         "frontend/src/components/native-openui/upstream/components/answer-icon.tsx",
+        "frontend/src/components/terminal/SourceLogo.tsx",
         "frontend/src/lib/answerBlocks.ts",
         "frontend/src/lib/brandMarks.tsx"
       ],
@@ -102480,6 +102482,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
+        "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:9",
         "frontend/src/components/terminal/SourceCitation.tsx:9",
         "frontend/src/components/terminal/WebSourcesPanel.tsx:7",
         "frontend/src/components/terminal/XrogaRichResultsView.tsx:9",
@@ -109218,7 +109221,7 @@
       "id": "surface:eadab31203ff63a7425f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "fab64ef419ec2362a963bca336acba21cfca89358c817d54b889c7ab2b436ede",
+      "sha256": "a1b0782d7d748dd97dac4c40b12a6cfb727e06d68a7726e874169afe3dce9e85",
       "symbols": [
         "AnswerBlock",
         "BarItem",
@@ -150440,7 +150443,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:b5e24e6a79fffd41d081",
+      "id": "finding:d1f020fb99d6e3a506a3",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 96,
       "kind": "PLACEHOLDER",
@@ -164240,7 +164243,7 @@
     {
       "id": "test-suite:dc8f404adba2c6066163",
       "sourcePath": "frontend/src/lib/answerBlocks.test.ts",
-      "declaredTests": 13,
+      "declaredTests": 14,
       "skipLocations": [],
       "focusLocations": []
     },

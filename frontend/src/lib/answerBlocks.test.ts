@@ -60,6 +60,13 @@ test('pictures are drawn only from resolved secure lines', () => {
   assert.equal(answerBlock('pictures', 'pic-1: not resolved yet'), undefined);
 });
 
+test('a card keeps its own secure website for its logo and link', () => {
+  const block = answerBlock('cards', '# Notion | Docs\n= Free plan\nhttps://www.notion.so\nAll-in-one notes.\n# Other\nhttp://insecure.example.com');
+  assert.deepEqual(block?.kind === 'cards' && block.cards.map(card => [card.title, card.website, card.text]), [
+    ['Notion', 'https://www.notion.so/', ['All-in-one notes.']], ['Other', undefined, ['http://insecure.example.com']],
+  ]);
+});
+
 test('places keep an address and a secure website, and the map uses both name and address', () => {
   const block = answerBlock('places', '{store} Hafeez Centre | Main Boulevard, Gulberg, Lahore | computer market | https://hafeezcentre.pk\nShop | x | http://insecure.example.com');
   assert.deepEqual(block?.kind === 'places' && block.items.map(item => [item.name, item.address, item.note, item.website, item.map]), [

@@ -7,7 +7,7 @@ import { compileFormula } from './answerFormula';
  */
 export interface StatItem extends AnswerMark { label: string; value: string; note: string }
 export interface BarItem extends StatItem { share: number }
-export interface CardItem extends AnswerMark { title: string; tag: string; figure: string; text: string[]; points: string[]; picture?: string }
+export interface CardItem extends AnswerMark { title: string; tag: string; figure: string; text: string[]; points: string[]; picture?: string; website?: string }
 export type ChartType = 'bar' | 'line' | 'donut';
 export interface ChartPoint { label: string; value: string; amount: number }
 export interface TimelineItem extends AnswerMark { when: string; title: string; detail: string }
@@ -87,6 +87,8 @@ function cards(code: string): CardItem[] | undefined {
     if (!card) return;
     // A picture line is written by the server only; anything but a secure address is dropped.
     if (line.startsWith('@')) { const url = secure(line.slice(1).trim()); if (url) card.picture = url.href; }
+    // Its own website: drawn as the real logo and an Official website link.
+    else if (/^https:\/\/\S+$/i.test(line)) { const url = secure(line); if (url) card.website = url.href; }
     else if (line.startsWith('=')) card.figure = plain(line.slice(1));
     else if (bullet.test(line)) card.points.push(plain(line.replace(bullet, '')));
     else card.text.push(plain(line));

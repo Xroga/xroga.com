@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "83581c25d5ae31efa8348fbcd9d89126b0dad18a",
+  "source_sha": "b3eafcf9e9a519395a58f5cde38c61b07068482e",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17319,7 +17319,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "bfd29c019735995cd24a39ae7a2946bd51704a9b645c99bf1330ed63c79eef3f"
+      "sha256": "21ebf849231e38b8cc2d3a893def8280a4e9e3689fbd52bbb3195c2e383a2a43"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -22567,7 +22567,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "a6e977d027df47ba9fc53acaa1aa89446c4cc0392a35067df74a2914e2e51a0d"
+      "sha256": "8035f171601b0fe9e3377afa89264040d321ff4f8b65a8479ed7d602ed9eeb1f"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-chart.tsx",
@@ -23727,7 +23727,7 @@
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "fab64ef419ec2362a963bca336acba21cfca89358c817d54b889c7ab2b436ede"
+      "sha256": "a1b0782d7d748dd97dac4c40b12a6cfb727e06d68a7726e874169afe3dce9e85"
     },
     {
       "path": "frontend/src/lib/answerCallout.ts",
@@ -30420,7 +30420,7 @@
       "hostname": "maps.google.com",
       "protocol": "https:",
       "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "line": 103,
+      "line": 106,
       "credentialsInUrl": false
     },
     {
@@ -31015,7 +31015,7 @@
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 136,
+      "line": 138,
       "credentialsInUrl": false
     },
     {
@@ -41053,14 +41053,14 @@
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 146,
+      "line": 148,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 185,
+      "line": 187,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
