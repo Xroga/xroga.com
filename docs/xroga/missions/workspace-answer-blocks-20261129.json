@@ -1,0 +1,115 @@
+{
+  "version": "1.0",
+  "missionId": "WORKSPACE-ANSWER-BLOCKS-20261129",
+  "baseSha": "204f3777f420495705526c1b176d6f4f8b7e0325",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "medium",
+  "scope": "One shared set of drawn answer blocks (headline figures, amount bars, cards, timelines and side-by-side flow steps) for written and visual answers, the model instructions that use them, and the browser language and time zone as a bounded hint for local currency and examples. Pictures and maps are not included.",
+  "changedFiles": [
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/prompts.ts",
+    "backend/src/ai/readerContext.test.ts",
+    "backend/src/ai/readerContext.ts",
+    "backend/src/routes/phase1.ts",
+    "docs/xroga/missions/workspace-answer-blocks-20261129.json",
+    "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
+    "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
+    "frontend/src/lib/answerBlocks.test.ts",
+    "frontend/src/lib/answerBlocks.ts",
+    "frontend/src/lib/api.ts",
+    "frontend/src/lib/flowSteps.test.ts",
+    "frontend/src/lib/flowSteps.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "One chat request path, tenant identity, usage reservation and settlement, approval boundaries"
+    ],
+    "extend": [
+      "Answer rendering, answer instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing code panel draws the new fenced blocks; the existing chat request carries two browser settings.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant changes."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials changes."
+    },
+    "egress": {
+      "changed": true,
+      "description": "No new destination. The browser language tag and time zone, validated on the server and not stored, are added to the answer instructions sent to the existing model provider."
+    },
+    "cost": {
+      "changed": false,
+      "description": "A few hundred more instruction characters per answer under the same reservation and settlement."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test frontend/src/lib/answerBlocks.test.ts frontend/src/lib/flowSteps.test.ts",
+      "scope": "Block parsing, including ranges, mixed scales and unfinished text that must stay as text.",
+      "negative": true,
+      "reference": "frontend/src/lib/answerBlocks.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/readerContext.test.ts",
+      "scope": "Only a well-formed language tag and a real time zone reach the instructions.",
+      "negative": true,
+      "reference": "backend/src/ai/readerContext.test.ts"
+    }
+  ],
+  "rollout": "API and website together.",
+  "rollback": "Return API traffic to the previous revision and promote the previous website deployment. No data change.",
+  "knownGaps": [
+    "Model use of the new blocks is not verified on the live site.",
+    "Answers contain no pictures or maps; the search service returns no images."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "frontend/src/lib/answerBlocks.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Owner release approval, pinned record review and a live calculator check after the instruction change."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

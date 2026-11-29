@@ -1572,6 +1572,8 @@ router.post(
 
             attachments,
 
+            reader: req.body?.reader,
+
             goalContract:
               semanticGoal
                 .data,

@@ -1637,6 +1637,11 @@ export async function uploadChatFile(
   }
 }
 
+/** The browser's own language and time zone, so answers can use the reader's currency and local examples. */
+function browserReader(): { language?: string; timeZone?: string } {
+  return { language: globalThis.navigator?.language, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+}
+
 /**
  * Same request as `api.phase1.chat`, but asks the server for live progress. When the server
  * supports it, `onProgress` receives each real progress frame while the answer is prepared and
@@ -1656,7 +1661,7 @@ export async function phase1ChatWithProgress(
       Accept: 'text/event-stream, application/json;q=0.9',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ ...body, reader: browserReader() }),
   });
   const contentType = res.headers.get('content-type') ?? '';
   if (!contentType.includes('text/event-stream') || !res.body) {

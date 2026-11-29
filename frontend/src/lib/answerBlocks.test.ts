@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { answerBlock, blockAmount } from './answerBlocks';
+
+test('headline figures keep the label, the value and an optional note', () => {
+  assert.deepEqual(answerBlock('stats', 'Startup cost: PKR 4,710,000 | includes contingency\nBreak-even: 4-8 months'), {
+    kind: 'stats', items: [
+      { label: 'Startup cost', value: 'PKR 4,710,000', note: 'includes contingency' },
+      { label: 'Break-even', value: '4-8 months', note: '' },
+    ],
+  });
+});
+
+test('bars are drawn only for single non-negative amounts, in proportion to the largest', () => {
+  assert.deepEqual(answerBlock('bars', '- Ads: Rs. 20,000 | Meta\nContent: Rs. 10,000'), {
+    kind: 'bars', items: [
+      { label: 'Ads', value: 'Rs. 20,000', note: 'Meta', share: 1 },
+      { label: 'Content', value: 'Rs. 10,000', note: '', share: 0.5 },
+    ],
+  });
+  // A range, a loss or a word cannot be drawn truthfully, so the text is shown as written.
+  assert.equal(answerBlock('bars', 'Ads: 10,000-20,000\nContent: 5,000'), undefined);
+  assert.equal(answerBlock('bars', 'Profit: -500\nSales: 900'), undefined);
+  assert.equal(answerBlock('bars', 'Ads: varies\nContent: 5,000'), undefined);
+  // Different scales or units on one axis would mislead.
+  assert.equal(answerBlock('bars', 'Sales: $2M\nCosts: $500K'), undefined);
+  assert.equal(answerBlock('bars', 'Share: 40%\nSpend: 5,000'), undefined);
+});
+
+test('amounts are read with common currency writing', () => {
+  assert.equal(blockAmount('PKR 4,000/month'), 4000);
+  assert.equal(blockAmount('₹ 1,50,000'), 150000);
+  assert.equal(blockAmount('40%'), 40);
+  assert.equal(blockAmount('2 to 3'), undefined);
+});
+
+test('cards group a name, a tag, a key figure, text and points', () => {
+  assert.deepEqual(answerBlock('cards', '# Basic\n= PKR 4,000/month\nFor regular owners\n- 4 washes\n\n# Popular | Best value\n- Priority booking'), {
+    kind: 'cards', cards: [
+      { title: 'Basic', tag: '', figure: 'PKR 4,000/month', text: ['For regular owners'], points: ['4 washes'] },
+      { title: 'Popular', tag: 'Best value', figure: '', text: [], points: ['Priority booking'] },
+    ],
+  });
+  assert.equal(answerBlock('cards', 'no card names here\n- a'), undefined);
+});
+
+test('a timeline keeps clock times in the badge and splits the detail', () => {
+  assert.deepEqual(answerBlock('timeline', '6:00 AM: Study | Hardest subject\nDay 2: Follow up'), {
+    kind: 'timeline', items: [
+      { when: '6:00 AM', title: 'Study', detail: 'Hardest subject' },
+      { when: 'Day 2', title: 'Follow up', detail: '' },
+    ],
+  });
+});
+
+test('other scripts work and unfinished or unknown blocks stay as text', () => {
+  assert.equal(answerBlock('stats', 'قیمت: 500 روپے\nوقت: 2 دن')?.kind, 'stats');
+  assert.equal(answerBlock('stats', 'just one sentence'), undefined);
+  assert.equal(answerBlock('stats', 'Label: value\nand a loose sentence'), undefined);
+  assert.equal(answerBlock('python', 'a: 1\nb: 2'), undefined);
+  assert.equal(answerBlock(undefined, 'a: 1'), undefined);
+});
