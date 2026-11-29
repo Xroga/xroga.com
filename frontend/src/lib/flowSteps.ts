@@ -6,6 +6,6 @@ export function flowSteps(code: string): FlowStep[] {
     .map(line => {
       const split = /^(.{1,90}?)(?::\s+|\s\|\s)(.*)$/u.exec(line);
       const title = (split ? split[1]! : line).replace(/\*\*/g, '');
-      return { parts: title.split(/\s*(?:->|→)\s*/u).filter(Boolean), detail: split ? split[2]!.replace(/\*\*/g, '') : '' };
+      return { parts: title.split(/\s*(?:->|→)\s*/u).filter(Boolean), detail: split ? split[2]!.replace(/\*\*/g, '').replace(/\s*->\s*/g, ' → ') : '' };
     });
 }

@@ -1,4 +1,5 @@
 import React, { createContext, Fragment, type ReactNode } from "react";
+import { withBrandMarks } from "@/lib/brandMarks";
 import { isElementNode, type ElementNode } from "@openuidev/lang-core";
 import katex from "katex";
 import { isPresentationLanguage, publicAnswerText } from "@/lib/publicAnswerText";
@@ -50,7 +51,7 @@ export function inline(text: string, key = "i", renderCitation?: RenderEvidenceC
     const k = `${key}-${n++}`;
     if (!m[5] && !m[6]) cluster.clear();
     if (m[1]) out.push(<code key={k} className="iui-code">{token.slice(1, -1)}</code>);
-    else if (m[2]) out.push(<strong key={k}>{inline(token.slice(2, -2), k, renderCitation)}</strong>);
+    else if (m[2]) out.push(<strong key={k}>{withBrandMarks(token.slice(2, -2)) ?? inline(token.slice(2, -2), k, renderCitation)}</strong>);
     else if (m[3]) out.push(<s key={k}>{inline(token.slice(2, -2), k, renderCitation)}</s>);
     else if (m[4]) out.push(<em key={k}>{inline(token.slice(1, -1), k, renderCitation)}</em>);
     else if (m[6]) {
@@ -679,7 +680,7 @@ export function MarkdownBlocks({ text, renderCitation, deduplicateTables = false
                   </thead>
                   <tbody>
                     {b.rows.map((r, j) => (
-                      <tr key={j}>{r.map((c, m) => <td key={m}>{inline(c, `${k}-${j}-${m}`, renderCitation)}</td>)}</tr>
+                      <tr key={j}>{r.map((c, m) => <td key={m}>{(/[[\]`<]/.test(c) ? undefined : withBrandMarks(c.replace(/^\*\*|\*\*$/g, ""))) ?? inline(c, `${k}-${j}-${m}`, renderCitation)}</td>)}</tr>
                     ))}
                   </tbody>
                 </table>

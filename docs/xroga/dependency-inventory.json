@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "ad3ee512a5767e828aff228d3459e5b19f245fe9",
+  "source_sha": "fe04ebef46965fa2b1b858591f1ab3cf8e31f556",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17258,7 +17258,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "c9cea69eae01256261caf1ab6e70ba63dbd115fa114ebe165ea133fdca50b5e1"
+      "sha256": "62d001336ac365f6127b20f69882a7370ceaf2a70b7edb3800da65bfd08cde25"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -22526,7 +22526,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "sha256": "124c2fe946d331579af3edf1fc18a524932622529eac805c286a917453d4d096"
+      "sha256": "98a571c09b9cf6febb0b3c5a36e1c3f484f4313bc4956543e72a026c0aa46292"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/style.ts",
@@ -23681,6 +23681,10 @@
       "sha256": "89c9910b49525c23848afd1d4bcb64c53dd1e2dd21839de945ac47a73522b25e"
     },
     {
+      "path": "frontend/src/lib/brandMarks.tsx",
+      "sha256": "baae91692c0c5cf90a5e1119ab3c93feed80b9ee5791623c38f2aee19d350d35"
+    },
+    {
       "path": "frontend/src/lib/browserPush.ts",
       "sha256": "157fa536ba5285716a428c45314695422f456f2d38bc2466a2982c2b1643d095"
     },
@@ -23902,7 +23906,7 @@
     },
     {
       "path": "frontend/src/lib/flowSteps.ts",
-      "sha256": "f9a6715a370a5dbe24ab3b94390701e0af72be831148bfd8e3c519763f49bb8f"
+      "sha256": "bd42ea6b5c89f3458fb7676ef9cd62e0cc030777238c33619c92c8129c735bd4"
     },
     {
       "path": "frontend/src/lib/fonts.ts",
@@ -40242,14 +40246,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 33,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 127,
+      "line": 34,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -40263,14 +40260,14 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 220,
+      "line": 129,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 222,
+      "line": 221,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -40347,42 +40344,42 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 300,
+      "line": 233,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 331,
+      "line": 301,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 372,
+      "line": 332,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 512,
+      "line": 373,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 518,
+      "line": 513,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 533,
+      "line": 519,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -40396,7 +40393,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 552,
+      "line": 535,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -40410,7 +40407,14 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 605,
+      "line": 554,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
+      "line": 606,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -40895,6 +40899,13 @@
       "path": "frontend/src/lib/assistantCopy.ts",
       "line": 70,
       "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/brandMarks.tsx",
+      "line": 16,
+      "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },

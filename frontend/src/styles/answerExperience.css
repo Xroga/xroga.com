@@ -253,15 +253,18 @@
 .xv-answer-download summary:hover { color: var(--foreground); }
 .xv-answer-download > div { margin-top: .25rem; }
 
-/* A process shown as connected steps. */
-.xv-flow { margin: 1rem 0; }
-.xv-flow ol { margin: 0; padding: 0; list-style: none; }
-.xv-flow li { position: relative; display: flex; gap: .75rem; padding-bottom: .875rem; }
-.xv-flow li:not(:last-child)::after { content: ""; position: absolute; inset-inline-start: .875rem; top: 1.9rem; bottom: .1rem; width: 2px; background: color-mix(in srgb, #3b82f6 45%, transparent); }
-.xv-flow-number { display: grid; place-items: center; width: 1.875rem; height: 1.875rem; flex: none; border-radius: 999px; background: color-mix(in srgb, #3b82f6 18%, transparent); color: var(--answer-sky, #5c97ff); font-size: .8rem; font-weight: 700; }
-.xv-flow li > div { min-width: 0; flex: 1; padding: .55rem .8rem; border: 1px solid color-mix(in srgb, #3b82f6 28%, transparent); border-radius: 12px; background: color-mix(in srgb, #3b82f6 6%, transparent); }
-.xv-flow li p { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0; line-height: 1.4; }
-.xv-flow li p i { margin-inline-end: .4rem; color: var(--answer-sky, #5c97ff); font-style: normal; }
-.xv-flow li small { display: block; margin-top: .15rem; font-size: .875rem; line-height: 1.5; opacity: .82; }
-.xv-flow button { display: inline-flex; align-items: center; gap: .35rem; min-height: 2rem; color: var(--muted); font-size: .8rem; }
-.xv-flow button:hover { color: var(--foreground); }
+/* A process shown as connected steps. The selectors outrank the answer's own list styles. */
+.xv-flow.xv-flow { margin: 1rem 0; }
+.xv-flow.xv-flow ol { display: block; margin: 0; padding: 0; list-style: none; }
+.xv-flow.xv-flow ol > li { position: relative; display: flex; align-items: flex-start; gap: .75rem; margin: 0; padding: 0 0 .625rem; list-style: none; }
+.xv-flow.xv-flow ol > li:not(:last-child)::after { content: ""; position: absolute; inset-inline-start: calc(.875rem - 1px); top: 2.1rem; bottom: .1rem; width: 2px; border-radius: 2px; background: color-mix(in srgb, #3b82f6 55%, transparent); }
+.xv-flow .xv-flow-number { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin-top: .3rem; flex: none; border-radius: 999px; background: #2563eb; color: #fff; font-size: .78rem; font-weight: 700; line-height: 1; }
+.xv-flow.xv-flow li > div { min-width: 0; flex: 1; padding: .55rem .75rem; border: 1px solid color-mix(in srgb, currentColor 11%, transparent); border-radius: 12px; background: color-mix(in srgb, #3b82f6 7%, transparent); }
+.xv-flow.xv-flow li p { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: 0; font-size: .95rem; line-height: 1.4; }
+.xv-flow.xv-flow li p i { margin-inline-end: .35rem; color: var(--native-accent, var(--answer-sky, #5c97ff)); font-style: normal; font-weight: 700; }
+.xv-flow.xv-flow li small { display: block; margin-top: .1rem; font-size: .85rem; line-height: 1.45; opacity: .78; }
+.xv-flow.xv-flow > button { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.75rem; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: .78rem; cursor: pointer; }
+.xv-flow.xv-flow > button:hover { color: var(--foreground); }
+/* A recognised product carries its mark beside its name. */
+.xv-brand { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; vertical-align: baseline; }
+.xv-brand svg { width: .95em; height: .95em; flex: none; align-self: center; }

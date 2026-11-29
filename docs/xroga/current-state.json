@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-chatlike-20261129",
-    "sha": "ad3ee512a5767e828aff228d3459e5b19f245fe9",
-    "sourceTimestampUtc": "2026-11-29T05:12:14+05:00",
-    "auditStartedUtc": "2026-11-29T00:18:02.661Z",
+    "sha": "fe04ebef46965fa2b1b858591f1ab3cf8e31f556",
+    "sourceTimestampUtc": "2026-11-29T05:18:08+05:00",
+    "auditStartedUtc": "2026-11-29T01:17:54.369Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -5452,7 +5452,7 @@
         "backend/src/ai/researchAnswer.ts:12",
         "backend/src/ai/researchRankingEvidence.ts:1",
         "backend/src/ai/researchWebsiteEvidence.ts:2",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:11",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:12",
         "frontend/src/lib/xrogaFileExports.ts:7"
       ],
       "reachable": true,
@@ -5915,7 +5915,7 @@
         "frontend/src/components/native-openui/NativeWorkspaceAnswer.tsx:18",
         "frontend/src/components/native-openui/upstream/components/chart.tsx:8",
         "frontend/src/components/native-openui/upstream/components/markdown.test.ts:8",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:10",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:11",
         "frontend/src/lib/publicAnswerText.ts:1",
         "frontend/src/lib/visualRecoveryNote.test.ts:7"
       ],
@@ -6430,7 +6430,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "c9cea69eae01256261caf1ab6e70ba63dbd115fa114ebe165ea133fdca50b5e1",
+      "sha256": "62d001336ac365f6127b20f69882a7370ceaf2a70b7edb3800da65bfd08cde25",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -90603,7 +90603,7 @@
       "callers": [
         "frontend/src/components/native-openui/library.tsx:8",
         "frontend/src/components/native-openui/upstream/components/chart.test.ts:5",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:6"
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:7"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -90670,7 +90670,7 @@
       ],
       "callers": [
         "frontend/src/components/native-openui/upstream/components/extra.tsx:8",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:7",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:8",
         "frontend/src/lib/formatAiMarkdown.tsx:10"
       ],
       "reachable": true,
@@ -91004,7 +91004,7 @@
       "id": "surface:0fef6875af5860e2f4b4",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "sha256": "124c2fe946d331579af3edf1fc18a524932622529eac805c286a917453d4d096",
+      "sha256": "98a571c09b9cf6febb0b3c5a36e1c3f484f4313bc4956543e72a026c0aa46292",
       "symbols": [
         "Block",
         "ChecklistItem",
@@ -91150,6 +91150,7 @@
         "./code-panel",
         "./style",
         "@/lib/answerCallout",
+        "@/lib/brandMarks",
         "@/lib/publicAnswerText",
         "@openuidev/lang-core",
         "katex",
@@ -91162,6 +91163,7 @@
         "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
         "frontend/src/components/native-openui/upstream/components/style.ts",
         "frontend/src/lib/answerCallout.ts",
+        "frontend/src/lib/brandMarks.tsx",
         "frontend/src/lib/publicAnswerText.ts"
       ],
       "entryPoints": [
@@ -91269,7 +91271,7 @@
         "frontend/src/components/native-openui/upstream/components/controls.tsx:16",
         "frontend/src/components/native-openui/upstream/components/extra.tsx:10",
         "frontend/src/components/native-openui/upstream/components/layout.tsx:8",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:5",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:6",
         "frontend/src/components/native-openui/upstream/components/svg.tsx:5",
         "frontend/src/components/native-openui/upstream/components/table.tsx:8",
         "frontend/src/components/native-openui/upstream/components/text.tsx:11"
@@ -108859,7 +108861,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:8",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:9",
         "frontend/src/lib/answerCallout.test.ts:3",
         "frontend/src/lib/formatAiMarkdown.tsx:3"
       ],
@@ -109538,6 +109540,59 @@
       "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
       "knownRisk": "Live provider state and full security behavior not established by static inventory.",
       "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:0b68712e9fdeb451008e",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/brandMarks.tsx",
+      "sha256": "baae91692c0c5cf90a5e1119ab3c93feed80b9ee5791623c38f2aee19d350d35",
+      "symbols": [
+        "brandColor",
+        "brandParts",
+        "brightness",
+        "channel",
+        "key",
+        "marks",
+        "named",
+        "ordinary",
+        "parts",
+        "separator",
+        "withBrandMarks"
+      ],
+      "imports": [
+        "react",
+        "simple-icons"
+      ],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:2",
+        "frontend/src/lib/brandMarks.test.ts:3"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "react",
+        "simple-icons"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/brandMarks.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
@@ -112595,7 +112650,7 @@
       "id": "surface:42eb9c689e6105ecdab1",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/flowSteps.ts",
-      "sha256": "f9a6715a370a5dbe24ab3b94390701e0af72be831148bfd8e3c519763f49bb8f",
+      "sha256": "bd42ea6b5c89f3458fb7676ef9cd62e0cc030777238c33619c92c8129c735bd4",
       "symbols": [
         "FlowStep",
         "flowSteps",
@@ -117553,7 +117608,7 @@
         "frontend/src/components/native-openui/NativeWorkspaceAnswer.tsx:12",
         "frontend/src/components/native-openui/upstream/components/code-panel.tsx:8",
         "frontend/src/components/native-openui/upstream/components/markdown.test.ts:5",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:4",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:5",
         "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx:8",
         "frontend/src/components/terminal/MessageBubbleActions.tsx:18",
         "frontend/src/components/terminal/ReasoningAndFollowUps.tsx:17",
@@ -149670,7 +149725,7 @@
   ],
   "findings": [
     {
-      "id": "finding:d5df9052d90ec91f6596",
+      "id": "finding:dcca5f818433a1d09c29",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 95,
       "kind": "PLACEHOLDER",
@@ -163510,6 +163565,13 @@
       "id": "test-suite:3facaf2902c4b18e4d22",
       "sourcePath": "frontend/src/lib/avatarPersistence.test.ts",
       "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:ff0edb5c60accb1c6595",
+      "sourcePath": "frontend/src/lib/brandMarks.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
