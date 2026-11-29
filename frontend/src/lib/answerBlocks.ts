@@ -43,6 +43,9 @@ export function blockAmount(value: string): number | undefined {
 /** The scale word or percent sign after a number. Bars share one axis, so these must match. */
 const scale = (value: string) => /\d\s?(%|[kmb]\b|thousand|million|billion|lakh|crore)/iu.exec(value)?.[1]?.toLowerCase() ?? '';
 
+/** A long bare number is grouped for reading; anything already written with words or separators is left as it is. */
+const grouped = (value: string) => /^\d{5,}(?:\.\d+)?$/.test(value) ? value.replace(/^\d+/, whole => whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')) : value;
+
 function stats(code: string): StatItem[] | undefined {
   const items: StatItem[] = [];
   for (const line of lines(code)) {
@@ -50,7 +53,7 @@ function stats(code: string): StatItem[] | undefined {
     const match = labelled(text);
     if (!match) return;
     const [value, note] = piped(match[2]!);
-    items.push({ ...mark, label: plain(match[1]!), value, note });
+    items.push({ ...mark, label: plain(match[1]!), value: grouped(value), note });
   }
   return items.length ? items : undefined;
 }

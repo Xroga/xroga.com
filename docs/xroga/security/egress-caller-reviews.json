@@ -5112,7 +5112,7 @@
     {
       "id": "b63cd2fbebbd56d79acd",
       "callSha256": "cd4d067728392f10dc207c192a70d2ab29b7b547c86d2a799d1bb5c8f54eaa73",
-      "sourceFileSha256": "0b5410e33493ca351162d2c2749e64c0826b09a833b63b57b06457cf66a0873a",
+      "sourceFileSha256": "b4ce77c2372121eb103851c4722b282ab62f779097be52c6161d78ac71475a40",
       "disposition": "VERIFIED_GUARD",
       "trust": "CANONICAL_CREDENTIAL_FREE_PUBLIC_GET_OF_SEARCH_RESULT_PAGES_BOUNDED_BYTES_TIME_AND_REDIRECTS",
       "tenantAuthority": "NO_USER_CREDENTIAL_OR_PRIVATE_DATA_SENT._PAGES_COME_FROM_THE_SAME_REQUEST_PUBLIC_SEARCH.",
@@ -5120,12 +5120,12 @@
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "private and insecure page addresses are refused before any connection",
-          "sha256": "30a7ce13bb63f0d08bd629b3770a5a1084229c00461a8771432a9334df36e4e8"
+          "sha256": "ae56bb035be5a6c6fd36027e5c9ee4c174abe857680f8c83633d19695eeb3ded"
         },
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "only offered ids become pictures; typed addresses never survive",
-          "sha256": "30a7ce13bb63f0d08bd629b3770a5a1084229c00461a8771432a9334df36e4e8"
+          "sha256": "ae56bb035be5a6c6fd36027e5c9ee4c174abe857680f8c83633d19695eeb3ded"
         }
       ],
       "ownerApproval": "On 2026-11-29, after being told the search service returns no pictures and that pictures and maps need a new source and approval, the repository owner asked in Hindi for pictures taken from searched web pages and maps that match the prompt, to be completed end to end, and wrote \"i gave you full approvals and authority\". Recorded by the assistant that made the change; no separate human code review is claimed.",
@@ -5138,6 +5138,11 @@
         "previousSourceSha256": "9aa5a33ce8ab2e06acd96f40f47f987686c20c4a7a44640b251fbd0d2bf6a547",
         "finding": "Cards may show an offered picture by id and every other card picture line is removed; the guarded call is unchanged.",
         "ownerApproval": "On 2026-11-29 the repository owner asked in chat to build the visuals and complete the answer presentation end to end from all angles (\"take actions build things\"), having earlier granted full approvals and authority for pictures from searched pages. The picture address fix closes a gap an automated security review reported. Recorded by the assistant that made the change; no separate human code review is claimed."
+      },
+      "articlePicturesUpdate": {
+        "previousSourceSha256": "0b5410e33493ca351162d2c2749e64c0826b09a833b63b57b06457cf66a0873a",
+        "finding": "Pictures are taken only from the article body, skipping teasers, links to other pages and decorative icons; the guarded call is unchanged.",
+        "ownerApproval": "On 2026-11-29 the repository owner asked in Hindi for a workspace that is universally adaptive for every kind of user and prompt, built once, with no keyword or topic-driven output, having earlier granted full approvals and authority and asked for pictures from searched pages. Recorded by the assistant that made the change; no separate human code review is claimed."
       }
     }
   ]
