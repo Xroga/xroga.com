@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-pictures-20261129",
-    "sha": "64945918f78f195acaa03952452f052ccec51d14",
-    "sourceTimestampUtc": "2026-11-29T14:50:20+05:00",
-    "auditStartedUtc": "2026-11-29T10:10:14.899Z",
+    "sha": "2bc473ed46f8b8641094c01fc64d92cc9c268a64",
+    "sourceTimestampUtc": "2026-11-29T15:13:32+05:00",
+    "auditStartedUtc": "2026-11-29T10:23:00.208Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -6504,7 +6504,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "de6c3522e1c109af7e9c92ff1d76c2efb516934f90ab2759bc6cde0219f33ce6",
+      "sha256": "c1d654e5cd2ea2344467fba4f697a8d76987ae8ddad2dc77d6b40e3707098515",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -8980,7 +8980,7 @@
       "id": "surface:087b17b9e17fc86ddade",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/prompts.ts",
-      "sha256": "66d5da3f513823c645151f016b4752597c9a9c8ad5af3eb698de177f7a4813a7",
+      "sha256": "be218dd1fb76c931a7d45b9ecc254ad9d7529b1b0d45c3a9c9b9e85fa0552762",
       "symbols": [
         "BRIEF_RESEARCH_RESPONSE_RE",
         "BUILDER_SYSTEM",
@@ -150140,7 +150140,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:b100ff2cb8b163634632",
+      "id": "finding:7327ef0000f83258a5c9",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 95,
       "kind": "PLACEHOLDER",

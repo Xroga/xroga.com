@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "64945918f78f195acaa03952452f052ccec51d14",
+  "source_sha": "2bc473ed46f8b8641094c01fc64d92cc9c268a64",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17285,7 +17285,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "de6c3522e1c109af7e9c92ff1d76c2efb516934f90ab2759bc6cde0219f33ce6"
+      "sha256": "c1d654e5cd2ea2344467fba4f697a8d76987ae8ddad2dc77d6b40e3707098515"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -17361,7 +17361,7 @@
     },
     {
       "path": "backend/src/ai/prompts.ts",
-      "sha256": "66d5da3f513823c645151f016b4752597c9a9c8ad5af3eb698de177f7a4813a7"
+      "sha256": "be218dd1fb76c931a7d45b9ecc254ad9d7529b1b0d45c3a9c9b9e85fa0552762"
     },
     {
       "path": "backend/src/ai/providerBudget.ts",
