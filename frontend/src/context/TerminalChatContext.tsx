@@ -19,6 +19,7 @@ import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { streamSwarmExecute, apiFetch, ApiError, type ChatAttachment, api, phase1ChatWithProgress } from '@/lib/api';
 import { cardsFor, type AttachmentCard } from '@/lib/video/cards';
+import { rememberPictures } from '@/lib/offeredPictures';
 import { continueInspection } from '@/lib/video/continuation';
 import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
 import { readVideoRequests } from '@/lib/video/requests';
@@ -3152,6 +3153,8 @@ if (
                 })
               : askForAnswer())
               .finally(() => { if (!looksAtVideo) setPendingReply((current) => current?.messageId === assistantId ? null : current); });
+            // Only the reply's own picture field, never its text, decides which picture addresses may load.
+            rememberPictures((firstResult as { pictureUrls?: unknown }).pictureUrls);
             // An answer about a video may ask to look closer; the same request goes again with those pictures.
             const result = !looksAtVideo ? firstResult : await import('@/lib/video/workspace').then(({ lookCloser, combinedEvidence }) =>
               continueInspection(firstResult, {

@@ -13,7 +13,7 @@ export function takeMark(text: string): AnswerMark & { text: string } {
 
 const anywhere = `\\{\\s*[a-z][a-z0-9-]{1,40}(?:[\\s,]+(?:${ANSWER_TONES.join('|')}))?\\s*\\}[ \\t]*`;
 const markInLine = new RegExp(`(^[ \\t]*(?:#{1,6}[ \\t]+|(?:[-*]|\\d{1,3}[.)])[ \\t]+)?|\\|\\|[ \\t]*)${anywhere}(?=\\S)`, 'g');
-const drawn = new Set(['flow', 'stats', 'bars', 'cards', 'timeline', 'places']);
+const drawn = new Set(['flow', 'chart', 'stats', 'bars', 'cards', 'timeline', 'places']);
 
 /** Icons are for the screen. Copied and downloaded answers keep only the words; code is left exactly as written. */
 export function withoutAnswerMarks(text: string): string {

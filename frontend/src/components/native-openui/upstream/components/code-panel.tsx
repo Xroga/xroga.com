@@ -4,6 +4,7 @@ import { Check, Code2, Copy, Download, PenLine } from "lucide-react";
 import { codeFile } from "@/lib/codeFile";
 import { flowSteps } from "@/lib/flowSteps";
 import { answerBlock } from "@/lib/answerBlocks";
+import { offeredOnly } from "@/lib/offeredPictures";
 import { AnswerBlockView, FlowRows } from "./answer-blocks";
 import React, { useEffect, useState, type CSSProperties } from "react";
 import type { HighlightedToken } from "@/lib/codeHighlight";
@@ -56,7 +57,8 @@ export function CodePanel({ code, language }: { code: string; language?: string 
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const steps = key === "flow" ? flowSteps(code) : [];
-  const block = answerBlock(key, code);
+  // Picture addresses are shown only when the server offered them outside the answer text.
+  const block = offeredOnly(answerBlock(key, code));
   const drawn = steps.length > 1 ? <FlowRows steps={steps} /> : block ? <AnswerBlockView block={block} /> : undefined;
   // Pictures not yet resolved by the server show nothing rather than their placeholder lines.
   if (key === "pictures" && !block) return null;

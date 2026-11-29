@@ -66,6 +66,21 @@ test('places get a map link built from the name only', () => {
   });
 });
 
+test('charts need a type and at least two single amounts in one unit', () => {
+  assert.deepEqual(answerBlock('chart', 'line | Monthly sales\nJan: Rs 12,000\nFeb: Rs 15,000'), {
+    kind: 'chart', type: 'line', title: 'Monthly sales', points: [{ label: 'Jan', value: 'Rs 12,000', amount: 12000 }, { label: 'Feb', value: 'Rs 15,000', amount: 15000 }],
+  });
+  assert.equal(answerBlock('chart', 'donut\nA: 60%\nB: 40%')?.kind, 'chart');
+  for (const bad of ['Jan: 1\nFeb: 2', 'pie3d\nA: 1\nB: 2', 'bar\nA: 1', 'bar\nA: -1\nB: 2', 'bar\nA: 1-3\nB: 2', 'bar\nA: 1K\nB: 2', 'bar\nA: 0\nB: 0']) assert.equal(answerBlock('chart', bad), undefined);
+});
+
+test('a card shows only a secure picture address', () => {
+  const card = answerBlock('cards', '# Router\n@ https://cdn.example.com/r.png\n- fast\n# Cable\n@ pic-2\n@ javascript:alert(1)');
+  assert.equal(card?.kind === 'cards' && card.cards[0]!.picture, 'https://cdn.example.com/r.png');
+  assert.equal(card?.kind === 'cards' && card.cards[1]!.picture, undefined);
+  assert.deepEqual(card?.kind === 'cards' && card.cards[1]!.text, []);
+});
+
 test('other scripts work and unfinished or unknown blocks stay as text', () => {
   assert.equal(answerBlock('stats', 'قیمت: 500 روپے\nوقت: 2 دن')?.kind, 'stats');
   assert.equal(answerBlock('stats', 'just one sentence'), undefined);

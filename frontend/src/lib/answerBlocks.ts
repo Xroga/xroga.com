@@ -6,11 +6,14 @@ import { takeMark, type AnswerMark } from './answerMarks';
  */
 export interface StatItem extends AnswerMark { label: string; value: string; note: string }
 export interface BarItem extends StatItem { share: number }
-export interface CardItem extends AnswerMark { title: string; tag: string; figure: string; text: string[]; points: string[] }
+export interface CardItem extends AnswerMark { title: string; tag: string; figure: string; text: string[]; points: string[]; picture?: string }
+export type ChartType = 'bar' | 'line' | 'donut';
+export interface ChartPoint { label: string; value: string; amount: number }
 export interface TimelineItem extends AnswerMark { when: string; title: string; detail: string }
 export interface PictureItem { url: string; caption: string; page: string; site: string }
 export interface PlaceItem extends AnswerMark { name: string; note: string; map: string }
 export type AnswerBlock =
+  | { kind: 'chart'; type: ChartType; title: string; points: ChartPoint[] }
   | { kind: 'pictures'; items: PictureItem[] }
   | { kind: 'places'; items: PlaceItem[] }
   | { kind: 'stats'; items: StatItem[] }
@@ -75,7 +78,9 @@ function cards(code: string): CardItem[] | undefined {
     }
     const card = found[found.length - 1];
     if (!card) return;
-    if (line.startsWith('=')) card.figure = plain(line.slice(1));
+    // A picture line is written by the server only; anything but a secure address is dropped.
+    if (line.startsWith('@')) { const url = secure(line.slice(1).trim()); if (url) card.picture = url.href; }
+    else if (line.startsWith('=')) card.figure = plain(line.slice(1));
     else if (bullet.test(line)) card.points.push(plain(line.replace(bullet, '')));
     else card.text.push(plain(line));
   }
@@ -118,10 +123,23 @@ function places(code: string): PlaceItem[] | undefined {
   return items.length ? items : undefined;
 }
 
+/** "line | Title" (or bar, donut), then "Label: value" rows in one unit. */
+function chart(code: string): { type: ChartType; title: string; points: ChartPoint[] } | undefined {
+  const [head = '', ...rows] = code.split(/\r?\n/).filter(line => line.trim());
+  const [kind, title] = piped(head);
+  const type = (['bar', 'line', 'donut'] as const).find(name => name === kind.toLowerCase());
+  const items = type && stats(rows.join('\n'));
+  if (!type || !items || items.length < 2 || new Set(items.map(item => scale(item.value))).size > 1) return;
+  const amounts = items.map(item => blockAmount(item.value));
+  if (amounts.some(amount => amount === undefined) || !amounts.some(amount => amount! > 0)) return;
+  return { type, title, points: items.map((item, i) => ({ label: item.label, value: item.value, amount: amounts[i]! })) };
+}
+
 export function answerBlock(language: string | undefined, code: string): AnswerBlock | undefined {
   const kind = language?.toLowerCase();
   if (kind === 'pictures') { const items = pictures(code); return items && { kind, items }; }
   if (kind === 'places') { const items = places(code); return items && { kind, items }; }
+  if (kind === 'chart') { const found = chart(code); return found && { kind, ...found }; }
   if (kind === 'stats') { const items = stats(code); return items && { kind, items }; }
   if (kind === 'bars') { const items = bars(code); return items && { kind, items }; }
   if (kind === 'cards') { const found = cards(code); return found && { kind, cards: found }; }
