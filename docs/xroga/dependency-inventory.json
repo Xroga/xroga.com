@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "aef6473f2beb69f16692d9a0e5fa99305fb5061f",
+  "source_sha": "2a93b2fe51fd552d99596fb9b487c331eb2eeeda",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17285,7 +17285,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "ad4ac0ab8fe01b20a2a703b146cb3bf33de950d17e2f1337232de5018e6e770e"
+      "sha256": "6a888c75124498fdf10094cdaa779decab72286943801a8b1614dcabaa28c671"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -17305,7 +17305,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiWorkspace.ts",
-      "sha256": "3e208acf56d65a7cd61980c16e8beaebad91906c51592824986b7b9c7b9b9b37"
+      "sha256": "18cb538599a4defc082ebd17825c24b153ddecd045fd5643d1c388e5b2a7a979"
     },
     {
       "path": "backend/src/ai/openaiCompat.ts",
@@ -33847,13 +33847,6 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 128,
-      "scope": "MODULE_LIFETIME",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 129,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
@@ -33861,7 +33854,14 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 132,
+      "line": 130,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/nativeOpenUiPrompt.ts",
+      "line": 133,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

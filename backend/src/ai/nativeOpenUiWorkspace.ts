@@ -70,6 +70,9 @@ export function usesNativeWorkspacePresentation(modelId: string, env = process.e
 
 export const UNREADABLE_NATIVE_ANSWER = "Xroga couldn't recover a readable answer. Send your question again to retry.";
 
+/** A chart or bar block written in the answer itself is the requested chart. */
+const drawsChart = (prose: string) => /^ {0,3}```(?:chart|bars)[ \t]*\r?\n[^`]*\d[^`]*\n {0,3}```/m.test(prose);
+
 export function completeNativeWorkspaceAnswer(
   raw: string,
   finishReason: string | null | undefined,
@@ -141,7 +144,7 @@ export function completeNativeWorkspaceAnswer(
   if (finishReason === 'stop' && prompt && !evidenceIds?.size && !repair && requiredFormats.length === 1
       && (!original || (!original.ok && ['syntax', 'budget', 'schema', 'reference'].includes(original.reason)))) {
     const localProgram = requiredFormats[0] === 'checklist' && requestsEditableChecklist(prompt) ? checklistFromProse(prose)
-      : requiredFormats[0] === 'chart' ? suppliedPeriodicSeries(prompt) : undefined;
+      : requiredFormats[0] === 'chart' && !drawsChart(prose) ? suppliedPeriodicSeries(prompt) : undefined;
     if (localProgram) {
       const validation = checkRecoveredProgram(localProgram, prose, event => {
         if (!event.editorialIssue) diagnose?.(event);
@@ -157,7 +160,8 @@ export function completeNativeWorkspaceAnswer(
   const program = deduplicated !== candidate && validateNativeWorkspaceProgram(deduplicated, evidenceIds, prose,
     undefined, { request: prompt }).ok ? deduplicated : candidate;
   const missing = missingNativeFormats(validation?.ok ? program : '', requiredFormats).filter(format =>
-    format !== 'table' || requestsNativeTableControls(prompt ?? '') || !nativeMarkdownTables(prose).length);
+    (format !== 'chart' || !drawsChart(prose))
+    && (format !== 'table' || requestsNativeTableControls(prompt ?? '') || !nativeMarkdownTables(prose).length));
   // The model can promise controls even when its program was rejected and
   // the original wording did not match an explicit calculator obligation.
   const promisesInlineControls = promisesControls(prose);

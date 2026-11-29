@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-polish-20261129",
-    "sha": "aef6473f2beb69f16692d9a0e5fa99305fb5061f",
-    "sourceTimestampUtc": "2026-11-29T18:02:13+05:00",
-    "auditStartedUtc": "2026-11-29T13:29:02.682Z",
+    "sha": "2a93b2fe51fd552d99596fb9b487c331eb2eeeda",
+    "sourceTimestampUtc": "2026-11-29T18:34:35+05:00",
+    "auditStartedUtc": "2026-11-29T13:44:18.369Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -6514,7 +6514,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "ad4ac0ab8fe01b20a2a703b146cb3bf33de950d17e2f1337232de5018e6e770e",
+      "sha256": "6a888c75124498fdf10094cdaa779decab72286943801a8b1614dcabaa28c671",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -6905,7 +6905,7 @@
       "id": "surface:93911e9946fd4b21d50d",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiWorkspace.ts",
-      "sha256": "3e208acf56d65a7cd61980c16e8beaebad91906c51592824986b7b9c7b9b9b37",
+      "sha256": "18cb538599a4defc082ebd17825c24b153ddecd045fd5643d1c388e5b2a7a979",
       "symbols": [
         "UNREADABLE_NATIVE_ANSWER",
         "authorityIssue",
@@ -6922,6 +6922,7 @@
         "corrections",
         "deduplicated",
         "deliveredProse",
+        "drawsChart",
         "editorialFallback",
         "editorialIssue",
         "factualLayoutOnly",
@@ -150291,9 +150292,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:7395833f6fa93bbbc6d0",
+      "id": "finding:fbf46f5af725dbacaf67",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 95,
+      "line": 96,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -158526,7 +158527,7 @@
     {
       "id": "test-suite:2e491f4d2fcbc11f974c",
       "sourcePath": "backend/src/ai/nativeOpenUi.test.ts",
-      "declaredTests": 96,
+      "declaredTests": 97,
       "skipLocations": [],
       "focusLocations": []
     },
