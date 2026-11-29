@@ -28839,7 +28839,7 @@
     },
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sourceSha256": "463af0ebf48e55e01dbdccbf8dec526e1cbe2568cf17663e40727048bb8b45bb",
+      "sourceSha256": "3a6caead53fbc094dce6bfe6102312cad61771132f6bb7a0ed71455e7bb46f55",
       "callIds": [
         "a76927fe558cc565f244"
       ],
@@ -28986,6 +28986,11 @@
           "6db800f2f6f0ec951791"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "tableAlignRebinding": {
+        "previousSha256": "463af0ebf48e55e01dbdccbf8dec526e1cbe2568cf17663e40727048bb8b45bb",
+        "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Table header and data cells pass the Markdown column alignment through as a style so number columns can be right-aligned. No data, link or authority handling changed."
       }
     },
     {

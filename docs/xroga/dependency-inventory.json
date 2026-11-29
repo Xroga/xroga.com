@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "d54be1c85d7b4869ddb2c8e2ca369fc0bf40f8ec",
+  "source_sha": "b8d1ab95fba25f55cece4a8d99ba6f44637bbf6a",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17285,7 +17285,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "f2af52ce180d4dab80237b0c16f0b0eb1a01713e24f30b71f7df1bbb17fa6bef"
+      "sha256": "aa898a3c77e629d1015149f0a6c6d294badde435710bbe18d50f9e0b2a4c2aaf"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -23965,7 +23965,7 @@
     },
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sha256": "463af0ebf48e55e01dbdccbf8dec526e1cbe2568cf17663e40727048bb8b45bb"
+      "sha256": "3a6caead53fbc094dce6bfe6102312cad61771132f6bb7a0ed71455e7bb46f55"
     },
     {
       "path": "frontend/src/lib/gameBuilderContent.ts",

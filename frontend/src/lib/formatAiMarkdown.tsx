@@ -1639,17 +1639,17 @@ const components:
     ),
 
     th: ({
-      children,
+      children, style,
     }) => (
-      <th className="px-3 py-2 text-left font-semibold text-[var(--foreground)]">
+      <th style={style} className={(style?.textAlign === 'right' ? 'text-right ' : 'text-left ') + 'px-3 py-2 font-semibold text-[var(--foreground)]'}>
         {children}
       </th>
     ),
 
     td: ({
-      children,
+      children, style,
     }) => (
-      <td className="border-t border-[var(--card-border)]/30 px-3 py-2 text-[var(--foreground)]/90">
+      <td style={style} className="border-t border-[var(--card-border)]/30 px-3 py-2 text-[var(--foreground)]/90">
         {typeof children === 'string' ? withBrandMarks(children) ?? headingContent(children) : headingContent(children)}
       </td>
     ),
