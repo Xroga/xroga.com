@@ -81,6 +81,13 @@ test('a card shows only a secure picture address', () => {
   assert.deepEqual(card?.kind === 'cards' && card.cards[1]!.text, []);
 });
 
+test('long bare numbers are grouped and written ones are untouched', () => {
+  const block = answerBlock('chart', 'bar\nA: 300000\nB: 1520000');
+  assert.deepEqual(block?.kind === 'chart' && block.points.map(point => [point.value, point.amount]), [['300,000', 300000], ['1,520,000', 1520000]]);
+  const kept = answerBlock('stats', 'A: Rs 1,50,000\nYear: 2026');
+  assert.deepEqual(kept?.kind === 'stats' && kept.items.map(item => item.value), ['Rs 1,50,000', '2026']);
+});
+
 test('other scripts work and unfinished or unknown blocks stay as text', () => {
   assert.equal(answerBlock('stats', 'قیمت: 500 روپے\nوقت: 2 دن')?.kind, 'stats');
   assert.equal(answerBlock('stats', 'just one sentence'), undefined);

@@ -102,12 +102,11 @@ test('a prose-only obligation the planner forgot to bind is carried by the prose
   assert.ok(noProse.coverage.issues.includes('missing:ob1:prose'), 'without a prose section nothing carries the prose obligations');
 });
 
-test('a worked numeric scenario gets key figures and an adjustable calculator, even when the planner chose prose only', () => {
+test('numbers in a question never force a table or calculator; the planner and the model choose', () => {
   const prompt = 'Explain the risk and reward of a trade with entry at $100, stop loss at $95 and target at $112. What position size risks 1% of a $10,000 account?';
   const out = prepareAnswerCoverage(prompt, [], [{ id: 'ob1', description: 'Explain the risk and reward', origin: 'requested', formats: ['prose'] }]);
-  assert.deepEqual(out.plan.map(item => item.kind), ['prose', 'table', 'calculator']);
-  assert.deepEqual(out.plan.map(item => item.heading), ['Short answer', 'Key figures', 'Adjust the numbers']);
-  assert.equal(out.coverage.complete, true, out.coverage.issues.join(','));
+  assert.deepEqual(out.plan, []);
+  assert.equal(out.requirements.some(item => item.id.startsWith('support-')), false);
 });
 
 test('the scenario rule stays out of the way of simple, brief or declined requests', () => {
@@ -120,17 +119,14 @@ test('the scenario rule stays out of the way of simple, brief or declined reques
   assert.deepEqual(both.map(item => item.id), ['support-key-figures', 'support-scenario-calculator']);
 });
 
-test('a table or calculator the planner already planned is never added a second time', () => {
+test('a plan the planner made is kept exactly, with nothing added', () => {
   const prompt = 'Explain the risk and reward of a trade with entry at $100, stop loss at $95 and target at $112. What position size risks 1% of a $10,000 account?';
-  const planned = [section('prose', 'Short answer', 'Answer.', ['ob1']), section('table', 'Trade math', 'Figures.', ['ob2']), section('calculator', 'Position size', 'Formula.', ['ob3'])];
+  const planned = [section('prose', 'Short answer', 'Answer.', ['ob1']), section('table', 'Trade math', 'Figures.', ['ob2'])];
   const obligations: AnswerObligations = [
     { id: 'ob1', description: 'explain', origin: 'requested', formats: ['prose'] },
     { id: 'ob2', description: 'figures', origin: 'necessary-support', formats: ['table'] },
-    { id: 'ob3', description: 'position size', origin: 'requested', formats: ['calculator'] },
   ];
   const out = prepareAnswerCoverage(prompt, planned, obligations);
-  assert.deepEqual(out.plan.map(item => item.kind), ['prose', 'table', 'calculator']);
+  assert.deepEqual(out.plan.map(item => item.kind), ['prose', 'table']);
   assert.equal(out.coverage.complete, true, out.coverage.issues.join(','));
-  const tableOnly = prepareAnswerCoverage(prompt, [planned[0], planned[1]], obligations.slice(0, 2));
-  assert.deepEqual(tableOnly.plan.map(item => item.kind), ['prose', 'table', 'calculator'], 'a missing calculator is still added');
 });

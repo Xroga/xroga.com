@@ -95,9 +95,9 @@ export function prepareAnswerCoverage(prompt: string, presentation: Presentation
   const normalize=(value:string)=>value.toLocaleLowerCase().replace(/\s+/g,' ').trim();
   const quoteIssues=requirements.filter(r=>r.sourceQuote&&!normalize(prompt).includes(normalize(r.sourceQuote)))
     .map(r=>`unbound-request-quote:${r.id}`);
-  // Add only what the plan lacks: a table or calculator the planner already planned is never planned twice.
-  const scenario = quantitativeScenarioSupport(prompt).filter(item => !plan.some(section => section.kind === item.formats[0]));
-  for (const item of [...requestedAnswerObligations(prompt),...requiredAccessBoundarySupport(prompt),...scenario]) {
+  // Only what the person asked for in words is added. No topic, keyword or number pattern forces a table, card or
+  // calculator: the model chooses the layout of each answer.
+  for (const item of requestedAnswerObligations(prompt)) {
     const collision=requirements.find(r=>r.id===item.id);
     if(collision&&normalize(collision.sourceQuote??collision.description)!==normalize(item.sourceQuote??item.description)){
       let suffix=1;const original=item.id;
@@ -120,11 +120,6 @@ export function prepareAnswerCoverage(prompt: string, presentation: Presentation
     plan.push({kind,heading:item.id==='support-key-figures'?'Key figures':item.id==='support-scenario-calculator'?'Adjust the numbers':item.id==='support-ownership-records'?'Data ownership and membership':item.id==='support-access-contrast'?'Access boundaries':kind === 'graph' ? 'Architecture and relationships' : kind === 'table' ? 'Requested structured details'
       : kind === 'calculator' ? 'Explore the calculation' : kind === 'chart' ? 'Data and units' : kind === 'cards' ? 'Access comparison' : 'How it works',
       instruction:`Fulfil this ${item.origin==='requested'?'actual user requirement':'necessary explanation'} with substantive explanation and valid ${kind} data: ${item.description}. Preserve supplied values and label assumptions. If evidence is missing, explain the limitation without fabricating facts.`.slice(0,600),covers:[item.id]});
-  }
-  // A worked scenario whose plan has no prose section still leads with a written answer; visuals never stand alone.
-  if (scenario.length && plan.length < 8 && !plan.some(section => section.kind === 'prose')) {
-    const proseIds = requirements.filter(item => item.formats.length && item.formats.every(format => format === 'prose')).map(item => item.id);
-    plan.unshift({ kind: 'prose', heading: 'Short answer', instruction: 'Answer the question in one or two sentences with the key result, then explain the reasoning plainly and mention the main risks or assumptions.', covers: proseIds.length ? proseIds : [scenario[0].id] });
   }
   // Prose is the default carrier of any explanation. When the plan has a prose section, an obligation that asks only for
   // prose is carried by it even if the planner forgot to list that binding; a missing table, diagram, chart or
