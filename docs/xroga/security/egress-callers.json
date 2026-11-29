@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "d9370e6011f80907aac32603658e9e29ea847c81e0cf0e747ebad75acb4125e0",
+  "sourceTreeDigest": "fa45744c84288037d94cb637c2b982a59c83500e3b8bd88057be43ad292ab91d",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -2264,7 +2264,7 @@
     {
       "id": "19343161fc1afbd3f2fb",
       "file": "backend/src/routes/voiceFree.ts",
-      "line": 68,
+      "line": 73,
       "entryPoint": "<module-or-callback>",
       "transport": "fetch",
       "callee": "fetch",
@@ -2279,7 +2279,7 @@
         {
           "path": "backend/src/routes/voiceFree.security.test.ts",
           "marker": "free speech route preserves original actor, credential, reservation and publication boundaries",
-          "sha256": "5cdd5b8e58f468094b4916972902ad32baf0af88ee52820bec2db233e9288cbb"
+          "sha256": "6112b1dd7846b07d4078b2ba25718176faf4c235d2b0e2e05e6a955e5caf50eb"
         }
       ]
     },

@@ -4828,7 +4828,7 @@
     {
       "id": "19343161fc1afbd3f2fb",
       "callSha256": "e0dd4c3db934a9e16a5fd17e4c715e71ece2b715816fb1f48e18c3bbb91da185",
-      "sourceFileSha256": "f90719a9e50b41258837cbcc615f4f772c71efdbde560012084a785a5c8b2afa",
+      "sourceFileSha256": "9faae0f5fc772a493c6db6c4040e0eb4929e43224d10e97f70fd0f777fbfb0e7",
       "disposition": "VERIFIED_GUARD",
       "trust": "EXACT_AUTHENTICATED_MANUAL_PCM_TO_PINNED_FREE_CLOUDFLARE_ACCOUNT_AND_MODEL_ONLY",
       "tenantAuthority": "ISSUED_ACTOR_OWNER_RESERVATION_AUDIT_REVOCATION_CANCELLATION_AND_ZERO_SETTLEMENT_BEFORE_PUBLICATION_NO_PAID_FALLBACK",
@@ -4836,7 +4836,7 @@
         {
           "path": "backend/src/routes/voiceFree.security.test.ts",
           "marker": "free speech route preserves original actor, credential, reservation and publication boundaries",
-          "sha256": "5cdd5b8e58f468094b4916972902ad32baf0af88ee52820bec2db233e9288cbb"
+          "sha256": "6112b1dd7846b07d4078b2ba25718176faf4c235d2b0e2e05e6a955e5caf50eb"
         }
       ]
     },

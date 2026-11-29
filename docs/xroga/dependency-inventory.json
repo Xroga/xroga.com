@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "ad3ee512a5767e828aff228d3459e5b19f245fe9",
+  "source_sha": "fe04ebef46965fa2b1b858591f1ab3cf8e31f556",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -18882,7 +18882,7 @@
     },
     {
       "path": "backend/src/routes/voiceFree.ts",
-      "sha256": "f90719a9e50b41258837cbcc615f4f772c71efdbde560012084a785a5c8b2afa"
+      "sha256": "9faae0f5fc772a493c6db6c4040e0eb4929e43224d10e97f70fd0f777fbfb0e7"
     },
     {
       "path": "backend/src/routes/wellbeing.ts",
@@ -24710,7 +24710,7 @@
     },
     {
       "path": "frontend/src/lib/voiceDictation.ts",
-      "sha256": "bb87a4334d3943ea17817a397a282c089eba91f1e22a6b4ce89213a9985090d3"
+      "sha256": "d540fe7ecf550e5440e0196a66086c7d4087ce381b771399dec57798151ac9c0"
     },
     {
       "path": "frontend/src/lib/voiceLanguage.ts",
@@ -26949,7 +26949,7 @@
       "hostname": "api.cloudflare.com",
       "protocol": "https:",
       "path": "backend/src/routes/voiceFree.ts",
-      "line": 66,
+      "line": 71,
       "credentialsInUrl": false
     },
     {
@@ -37260,14 +37260,14 @@
     },
     {
       "path": "backend/src/routes/voiceFree.ts",
-      "line": 14,
+      "line": 19,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/voiceFree.ts",
-      "line": 18,
+      "line": 23,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -41502,14 +41502,7 @@
     },
     {
       "path": "frontend/src/lib/voiceDictation.ts",
-      "line": 55,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/lib/voiceDictation.ts",
-      "line": 115,
+      "line": 59,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

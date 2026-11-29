@@ -7,7 +7,7 @@
   ],
   "state": "CODE_COMPLETE",
   "risk": "medium",
-  "scope": "Repair Workspace dictation: iOS Safari capture and upload failures, and losses from quiet pieces, brief upload failures, token refresh, Stop and multi-channel microphones. Record the mixed-language root cause without changing transcription. Wake the scale-to-zero voice server when a signed-in person opens or returns to the Workspace, to shorten the wait after Stop. Show the free transcript as soon as the provider receipt is admitted and finish its accounting while the same response stays open. Cut dictation after three seconds at a half-second pause so mixed-language speech loses fewer words. Limit unsent dictation audio by seconds so short pieces and a slow server start do not stop a recording. Remove the language menu, keep recording while another tab is in front, and write pieces heard as Urdu or Hindi in the script of the rest of the recording. Keep the screen on while recording, where the browser allows it.",
+  "scope": "Repair Workspace dictation: iOS Safari capture and upload failures, and losses from quiet pieces, brief upload failures, token refresh, Stop and multi-channel microphones. Record the mixed-language root cause without changing transcription. Wake the scale-to-zero voice server when a signed-in person opens or returns to the Workspace, to shorten the wait after Stop. Show the free transcript as soon as the provider receipt is admitted and finish its accounting while the same response stays open. Cut dictation after three seconds at a half-second pause so mixed-language speech loses fewer words. Limit unsent dictation audio by seconds so short pieces and a slow server start do not stop a recording. Remove the language menu, keep recording while another tab is in front, and write pieces heard as Urdu or Hindi in the script of the rest of the recording. Keep the screen on while recording, where the browser allows it. Read an ordinary word after bearer in a transcript as speech; key-shaped values stay refused. Write a lone short piece heard as an unrelated language again in the script of a mainly Urdu or Hindi recording.",
   "changedFiles": [
     "backend/src/routes/voiceFree.security.test.ts",
     "backend/src/routes/voiceFree.ts",
@@ -84,8 +84,8 @@
       "description": "No approval changes."
     },
     "credentials": {
-      "changed": false,
-      "description": "No credential changes."
+      "changed": true,
+      "description": "No credential changes. With founder approval on November 29, the transcript credential filter treats a letters-only word under 24 characters after bearer as speech; digits, symbols, long values, held server credentials and every other pattern are still refused."
     },
     "egress": {
       "changed": false,
@@ -93,7 +93,7 @@
     },
     "cost": {
       "changed": true,
-      "description": "A segment that fails for a passing reason may be sent up to two more times on the existing free route, each with its own accounting reservation. The existing wake-up request may now start the voice server when a signed-in person uses the page, before any recording; it sends no audio or credential and calls no model. A piece heard as Urdu or Hindi may be sent one more time, on the same free route with its own accounting reservation, when a recording contains both."
+      "description": "A segment that fails for a passing reason may be sent up to two more times on the existing free route, each with its own accounting reservation. The existing wake-up request may now start the voice server when a signed-in person uses the page, before any recording; it sends no audio or credential and calls no model. A piece heard as Urdu or Hindi may be sent one more time, on the same free route with its own accounting reservation, when a recording contains both. A lone short piece heard as an unrelated language in a mainly Urdu or Hindi recording may be sent once more on the same free route."
     },
     "billing": {
       "changed": true,

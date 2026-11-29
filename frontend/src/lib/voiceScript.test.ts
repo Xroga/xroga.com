@@ -69,3 +69,50 @@ test('audio kept for a possible rewrite does not count as waiting audio', async 
   for (let i = 0; i < 400; i++) await new Promise(resolve => setImmediate(resolve));
   assert.equal(pipeline.overloaded, false);
 });
+
+const is = (text: string): HeardSpeech => ({text, language: 'is'});
+const LONG_URDU = 'یہ ہمارا کام ہے اور بہت لمبا اردو جملہ ہے';
+
+test('one short piece mistaken for an unrelated language inside Urdu speech is written again in Urdu', async () => {
+  const {pipeline, asked} = speaker([ur(LONG_URDU), is('Þetta er'), ur(LONG_URDU)]);
+  await pipeline.settle();
+  assert.deepEqual(asked.filter(Boolean), ['ur']);
+  assert.equal(pipeline.result().text, `${LONG_URDU} rewritten-ur ${LONG_URDU}`);
+});
+
+test('a stray piece follows whichever script the recording uses, together with the odd-script pieces', async () => {
+  const hindi = 'यह हमारा काम है और यह बहुत लंबा हिंदी वाक्य है';
+  const {pipeline, asked} = speaker([hi(hindi), ur('ٹھیک'), is('Já'), hi(hindi)]);
+  await pipeline.settle();
+  assert.deepEqual(asked.filter(Boolean).sort(), ['hi', 'hi']);
+  assert.doesNotMatch(pipeline.result().text, /Já|ٹھیک/);
+});
+
+test('a language the speaker really uses is left alone', async () => {
+  const french = {text: 'bonjour', language: 'fr'};
+  for (const heard of [
+    [ur(LONG_URDU), french, ur(LONG_URDU), french],
+    [french, ur('جی'), french],
+    [ur(LONG_URDU), en('Chrome'), ur(LONG_URDU)],
+    [ur('ہاں'), {text: 'une phrase française nettement plus longue que le reste', language: 'fr'}],
+    [en('hello there'), is('Þetta')],
+    [is('Þetta er')],
+    [ur(LONG_URDU), {text: 'unknown', language: 'auto'}],
+  ]) {
+    const {pipeline, asked} = speaker(heard);
+    await pipeline.settle();
+    assert.equal(asked.filter(Boolean).length, 0, JSON.stringify(heard));
+  }
+});
+
+test('a long piece in another language is kept even when it appears once', async () => {
+  const asked: Array<string | undefined> = [];
+  let call = 0;
+  const replies = [ur(LONG_URDU.repeat(3)), is('Þetta')];
+  const pipeline = createDictationPipeline({signal: new AbortController().signal, transcribe: async (_wav, _signal, script) => { asked.push(script); return script ? ur('x') : replies[call++]; }});
+  pipeline.add(segment(0));
+  const samples = new Float32Array(12 * RATE).fill(0).map((_, i) => 0.2 * Math.sin(i / 9));
+  pipeline.add({seq: 1, samples, rate: RATE, startSeconds: 2, endSeconds: 14});
+  await pipeline.settle();
+  assert.equal(asked.filter(Boolean).length, 0);
+});
