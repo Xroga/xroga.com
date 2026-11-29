@@ -8,8 +8,8 @@ import { boundedPublicGet, publicHttpsUrl, type PublicGetResult } from '../secur
 export interface PagePicture { url: string; about: string; page: string }
 export interface AnswerPicture extends PagePicture { id: string }
 
-const PAGES = 4, PER_PAGE = 6, TOTAL = 18;
-const decoration = /logo|icon|avatar|sprite|pixel|badge|emoji|placeholder|spinner|tracking|advert|author|profile|captcha|flag/i;
+const PAGES = 8, PER_PAGE = 8, TOTAL = 32;
+const decoration = /logo|wordmark|icon|avatar|sprite|pixel|badge|emoji|placeholder|spinner|tracking|advert|author|profile|captcha|flag/i;
 const entities: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
 const decode = (text: string) => text.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (all, name: string) => {
   if (name[0] !== '#') return entities[name.toLowerCase()] ?? all;
@@ -40,7 +40,8 @@ export function pagePictures(html: string, pageUrl: string): PagePicture[] {
   const found = new Map<string, PagePicture>();
   const add = (raw: string | undefined, about: string) => {
     const url = address(raw, page), text = words(about);
-    if (url && text.length >= 8 && !decoration.test(text) && !found.has(url) && found.size < PER_PAGE) found.set(url, { url, about: text, page: page.href });
+    // A single word is usually a brand mark, not a description of what the picture shows.
+    if (url && text.length >= 8 && /\s/.test(text) && !decoration.test(text) && !found.has(url) && found.size < PER_PAGE) found.set(url, { url, about: text, page: page.href });
   };
   const body = html.replace(/<!--[\s\S]*?-->|<(script|style|noscript)\b[\s\S]*?<\/\1>/gi, ' ');
   for (const match of body.matchAll(/<img\b[^>]{0,2000}>/gi)) {

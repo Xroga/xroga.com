@@ -10,6 +10,7 @@ const html = `<html><head><title>Fix a network adapter</title>
 <img data-src="https://cdn.example.com/step2.webp?w=900&amp;v=2" alt="Right-click the adapter &amp; choose Update driver">
 <img src="/img/tiny.png" alt="A very small decoration" width="40">
 <img src="/img/noalt.png">
+<img src="/img/brand.png" alt="Microsoft">
 <img src="http://insecure.example.com/a.png" alt="An insecure picture address">
 <img src="https://127.0.0.1/a.png" alt="A private network address picture">
 <img src="/img/chart.svg" alt="A vector drawing of the network">

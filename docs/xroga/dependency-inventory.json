@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "2bc473ed46f8b8641094c01fc64d92cc9c268a64",
+  "source_sha": "5e4770b82a5fe7404e324fba29626716f2a9551f",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -16997,7 +16997,7 @@
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "sha256": "2fd67b6083698f2613a990d5b43da344c0528bd3f546bdc2d6797a2229c27eb4"
+      "sha256": "9aa5a33ce8ab2e06acd96f40f47f987686c20c4a7a44640b251fbd0d2bf6a547"
     },
     {
       "path": "backend/src/ai/architect.ts",
@@ -17285,7 +17285,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "c1d654e5cd2ea2344467fba4f697a8d76987ae8ddad2dc77d6b40e3707098515"
+      "sha256": "09eee02e7c935809eedfaa2d1a64bc94fa8e75f37dd4a8516723b0827482b155"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -32859,14 +32859,7 @@
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 69,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "backend/src/ai/answerPictures.ts",
-      "line": 82,
+      "line": 70,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -32874,6 +32867,13 @@
     {
       "path": "backend/src/ai/answerPictures.ts",
       "line": 83,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/answerPictures.ts",
+      "line": 84,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/answer-pictures-20261129",
-    "sha": "2bc473ed46f8b8641094c01fc64d92cc9c268a64",
-    "sourceTimestampUtc": "2026-11-29T15:13:32+05:00",
-    "auditStartedUtc": "2026-11-29T10:23:00.208Z",
+    "branch": "claude/answer-steps-20261129",
+    "sha": "5e4770b82a5fe7404e324fba29626716f2a9551f",
+    "sourceTimestampUtc": "2026-11-29T15:23:55+05:00",
+    "auditStartedUtc": "2026-11-29T10:39:23.206Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -399,7 +399,7 @@
       "id": "surface:f6c9f3305db44bf8f87c",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/answerPictures.ts",
-      "sha256": "2fd67b6083698f2613a990d5b43da344c0528bd3f546bdc2d6797a2229c27eb4",
+      "sha256": "9aa5a33ce8ab2e06acd96f40f47f987686c20c4a7a44640b251fbd0d2bf6a547",
       "symbols": [
         "AnswerPicture",
         "PAGES",
@@ -6504,7 +6504,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "c1d654e5cd2ea2344467fba4f697a8d76987ae8ddad2dc77d6b40e3707098515",
+      "sha256": "09eee02e7c935809eedfaa2d1a64bc94fa8e75f37dd4a8516723b0827482b155",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -150130,7 +150130,7 @@
   ],
   "findings": [
     {
-      "id": "finding:6a091ddbb598bd06e5e5",
+      "id": "finding:1efcf48aa84c7c406625",
       "sourcePath": "backend/src/ai/answerPictures.ts",
       "line": 12,
       "kind": "PLACEHOLDER",
@@ -150140,7 +150140,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:7327ef0000f83258a5c9",
+      "id": "finding:4cd18e16b0e030cee138",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 95,
       "kind": "PLACEHOLDER",
