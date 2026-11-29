@@ -1,13 +1,15 @@
+import { takeMark, type AnswerMark } from './answerMarks';
+
 /**
  * The shared answer blocks. The model writes plain lines inside a fenced block and the Workspace draws them.
  * Anything that cannot be drawn truthfully returns undefined, so the reader sees the written text instead.
  */
-export interface StatItem { label: string; value: string; note: string }
+export interface StatItem extends AnswerMark { label: string; value: string; note: string }
 export interface BarItem extends StatItem { share: number }
-export interface CardItem { title: string; tag: string; figure: string; text: string[]; points: string[] }
-export interface TimelineItem { when: string; title: string; detail: string }
+export interface CardItem extends AnswerMark { title: string; tag: string; figure: string; text: string[]; points: string[] }
+export interface TimelineItem extends AnswerMark { when: string; title: string; detail: string }
 export interface PictureItem { url: string; caption: string; page: string; site: string }
-export interface PlaceItem { name: string; note: string; map: string }
+export interface PlaceItem extends AnswerMark { name: string; note: string; map: string }
 export type AnswerBlock =
   | { kind: 'pictures'; items: PictureItem[] }
   | { kind: 'places'; items: PlaceItem[] }
@@ -41,10 +43,11 @@ const scale = (value: string) => /\d\s?(%|[kmb]\b|thousand|million|billion|lakh|
 function stats(code: string): StatItem[] | undefined {
   const items: StatItem[] = [];
   for (const line of lines(code)) {
-    const match = labelled(line);
+    const { text, ...mark } = takeMark(line);
+    const match = labelled(text);
     if (!match) return;
     const [value, note] = piped(match[2]!);
-    items.push({ label: plain(match[1]!), value, note });
+    items.push({ ...mark, label: plain(match[1]!), value, note });
   }
   return items.length ? items : undefined;
 }
@@ -65,8 +68,9 @@ function cards(code: string): CardItem[] | undefined {
     const line = raw.trim();
     if (!line || /^-{3,}$/.test(line)) continue;
     if (line.startsWith('#')) {
-      const [title, tag] = piped(line.replace(/^#+\s*/, ''));
-      found.push({ title, tag, figure: '', text: [], points: [] });
+      const { text, ...mark } = takeMark(line.replace(/^#+\s*/, ''));
+      const [title, tag] = piped(text);
+      found.push({ ...mark, title, tag, figure: '', text: [], points: [] });
       continue;
     }
     const card = found[found.length - 1];
@@ -81,10 +85,11 @@ function cards(code: string): CardItem[] | undefined {
 function timeline(code: string): TimelineItem[] | undefined {
   const items: TimelineItem[] = [];
   for (const line of lines(code)) {
-    const match = labelled(line);
+    const { text, ...mark } = takeMark(line);
+    const match = labelled(text);
     if (!match) return;
     const [title, detail] = piped(match[2]!);
-    items.push({ when: plain(match[1]!), title, detail });
+    items.push({ ...mark, when: plain(match[1]!), title, detail });
   }
   return items.length ? items : undefined;
 }
@@ -106,8 +111,9 @@ function pictures(code: string): PictureItem[] | undefined {
 /** "Name, area | note". The map link is built here from the written name, never taken from the answer. */
 function places(code: string): PlaceItem[] | undefined {
   const items = lines(code).map(line => {
-    const [name, note] = piped(line);
-    return { name, note, map: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(name) };
+    const { text, ...mark } = takeMark(line);
+    const [name, note] = piped(text);
+    return { ...mark, name, note, map: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(name) };
   }).filter(item => item.name && item.name.length <= 160 && !/https?:/i.test(item.name));
   return items.length ? items : undefined;
 }

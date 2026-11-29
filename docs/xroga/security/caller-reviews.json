@@ -28804,9 +28804,9 @@
     },
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sourceSha256": "dadc2eafc991c6394b806c7b5413539686a59a53cbfe71cec410ae6d11f074b2",
+      "sourceSha256": "a53e1319e67a1db2df6f660b46946aca8786b66ae82e8f31517386085e068eab",
       "callIds": [
-        "46549e1cbdae7b5b125f"
+        "6db800f2f6f0ec951791"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in decodeBase64UrlUtf8, with no database or Storage client receiver.",
@@ -28929,6 +28929,17 @@
         "previousCallIds": [
           "ada37dd7a4c9304d3e28"
         ]
+      },
+      "premiumAnswerRebinding": {
+        "previousSha256": "dadc2eafc991c6394b806c7b5413539686a59a53cbfe71cec410ae6d11f074b2",
+        "ownerApproval": "On 2026-11-29 the repository owner sent a screen recording with a Hindi request for premium answers with coloured Lucide icons, meaningful colours, connected flows, better tables and no repeated text, adaptive for every prompt, and wrote \"full authority capabilities skills and features and things no limits\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "Headings that open with an icon mark show a Lucide icon from the bundled catalogue in place of the mark. Rendering only; no data access, authority, tenant or egress change."
+      },
+      "premiumAnswerCallRebinding": {
+        "previousCallIds": [
+          "46549e1cbdae7b5b125f"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
       }
     },
     {
