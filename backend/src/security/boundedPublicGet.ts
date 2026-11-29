@@ -82,18 +82,21 @@ export async function admitPublicTarget(url: URL, resolve: PublicResolver, signa
   }) as LookupFunction;
 }
 
-export interface PublicGetOptions { maxBytes: number; timeoutMs: number; maxRedirects?: number; allowHttpErrors?: boolean; signal?:AbortSignal; beforeRequest?:()=>Promise<void> }
+export interface PublicGetOptions { maxBytes: number; timeoutMs: number; maxRedirects?: number; allowHttpErrors?: boolean; signal?:AbortSignal; beforeRequest?:()=>Promise<void>;
+  /** Send the fixed product name as User-Agent, for public pages that refuse unnamed requests. Never anything about a person. */
+  identify?: boolean }
+const PRODUCT_AGENT = 'XrogaPreview/1.0 (+https://xroga.com; link preview fetcher)';
 export interface PublicGetResult { bytes: Buffer; contentType: string; finalUrl: string; statusCode: number; retryAfterSeconds?: number }
 export interface PublicGetTransport {
   resolve: PublicResolver;
-  open(url: URL, pinnedLookup: LookupFunction, signal: AbortSignal): Promise<IncomingMessage>;
+  open(url: URL, pinnedLookup: LookupFunction, signal: AbortSignal, identify?: boolean): Promise<IncomingMessage>;
 }
 
 const transport: PublicGetTransport = {
   resolve: (hostname) => lookup(hostname, { all: true, verbatim: true }),
-  open: (url, pinnedLookup, signal) => new Promise((resolve, reject) => {
+  open: (url, pinnedLookup, signal, identify) => new Promise((resolve, reject) => {
     const req = request(url, { method: 'GET', agent: false, lookup: pinnedLookup, signal,
-      headers: { Accept: '*/*', 'Accept-Encoding': 'identity' } }, resolve);
+      headers: { Accept: '*/*', 'Accept-Encoding': 'identity', ...(identify ? { 'User-Agent': PRODUCT_AGENT } : {}) } }, resolve);
     req.on('error', reject);
     req.end();
   }),
@@ -109,7 +112,8 @@ export async function boundedPublicGet(raw: string, options: PublicGetOptions,
     || !Number.isSafeInteger(options.timeoutMs) || options.timeoutMs < 1 || options.timeoutMs > 60_000
     || !Number.isSafeInteger(maxRedirects) || maxRedirects < 0 || maxRedirects > 5
     || (options.allowHttpErrors!==undefined&&typeof options.allowHttpErrors!=='boolean')
-    || (options.beforeRequest!==undefined&&typeof options.beforeRequest!=='function')) throw new EgressPolicyError('Invalid egress limits');
+    || (options.beforeRequest!==undefined&&typeof options.beforeRequest!=='function')
+    || (options.identify!==undefined&&typeof options.identify!=='boolean')) throw new EgressPolicyError('Invalid egress limits');
   const controller = new AbortController();
   const cancel=()=>controller.abort();options.signal?.addEventListener('abort',cancel,{once:true});if(options.signal?.aborted)controller.abort();
   const timer = setTimeout(() => controller.abort(), options.timeoutMs);
@@ -120,7 +124,7 @@ export async function boundedPublicGet(raw: string, options: PublicGetOptions,
       const pinnedLookup = await admitPublicTarget(url, io.resolve, controller.signal);
       if(options.beforeRequest)await beforeAbort(options.beforeRequest(),controller.signal);
       if(controller.signal.aborted)throw aborted();
-      response = await beforeAbort(io.open(url, pinnedLookup, controller.signal), controller.signal);
+      response = await beforeAbort(io.open(url, pinnedLookup, controller.signal, options.identify), controller.signal);
       const status = response.statusCode ?? 0;
       if ([301, 302, 303, 307, 308].includes(status)) {
         const location = response.headers.location;

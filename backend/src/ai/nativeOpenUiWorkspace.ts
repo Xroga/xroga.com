@@ -1,5 +1,5 @@
 import { publicCompletionState } from './completionDiagnostics.js';
-import { NATIVE_UI_FORMAT, PARTIAL_NATIVE_PRESENTATION_NOTE, missingNativeFormats, recoverNativeWorkspaceProgram, recoverNativeMonthlyChart, recoverTruncatedNativeWorkspaceProgram, splitNativeOpenUiAnswer, supplementNativeProse, withProgramCharts, withSuppliedChart, withoutProgramCharts, withRequestedWriting, withoutRepeatedBlocks, validateNativeWorkspaceProgram, type NativeUiDiagnostic, type NativeUiValidation, type RequiredNativeFormat } from './nativeOpenUi.js';
+import { NATIVE_UI_FORMAT, PARTIAL_NATIVE_PRESENTATION_NOTE, missingNativeFormats, recoverNativeWorkspaceProgram, recoverNativeMonthlyChart, recoverTruncatedNativeWorkspaceProgram, splitNativeOpenUiAnswer, supplementNativeProse, withProgramCharts, withSuppliedChart, withoutProgramCharts, withRequestedWriting, withoutRepeatedBlocks, nameDrawnBlocks, validateNativeWorkspaceProgram, type NativeUiDiagnostic, type NativeUiValidation, type RequiredNativeFormat } from './nativeOpenUi.js';
 import { nativeAnswerReviewReason, nativeFactualGuidance, nativeTechnicalCorrections, repairNativePlainAnswer, retainReviewedTechnicalProse, suppliedMonthlyComparison } from './nativeOpenUiAccuracy.js';
 import { checklistFromProse, requestsEditableChecklist, suppliedPeriodicSeries } from './nativeOpenUiRecovery.js';
 import { conflictingNativeReadouts, correctExplicitCurrencyReadouts, initialNativeReadouts, nativePrincipalMultipleReview, recoverNativeReadoutProse } from './nativeOpenUiValues.js';
@@ -85,7 +85,9 @@ export function completeNativeWorkspaceAnswer(
     | { stage: 'assembly'; reason: 'missing_formats'; formats: RequiredNativeFormat[] }) => void,
   requiredFormats: readonly RequiredNativeFormat[] = [],
 ) {
-  const { text: prose, program: written } = splitNativeOpenUiAnswer(raw);
+  const split = splitNativeOpenUiAnswer(raw);
+  const written = split.program;
+  const prose = nameDrawnBlocks(split.text);
   // A chart already drawn in the text is not drawn a second time by the program.
   const generatedProgram = drawsChart(prose) && /\bChart\(/.test(written) ? withoutProgramCharts(written) : written;
   const reviewedProcedure = reviewEditorialProse(prose, prompt);

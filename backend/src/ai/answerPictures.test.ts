@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { collectPictures, pagePictures, pictureInstruction, resolvePictureBlocks } from './answerPictures.js';
+import { addSubjectPictures, collectPictures, pagePictures, pictureInstruction, resolvePictureBlocks } from './answerPictures.js';
 
 const page = 'https://support.example.com/fix/network';
 const html = `<html><head><title>Fix a network adapter</title>
@@ -70,4 +70,20 @@ test('only offered ids become pictures; typed addresses never survive', async ()
   assert.equal(resolvePictureBlocks('Plain ```text``` stays', []), 'Plain ```text``` stays');
   assert.equal(resolvePictureBlocks('1. Step\n   ```pictures\n   pic-2: screen\n   ```\n2. Next', pictures),
     '1. Step\n   ```pictures\n   https://cdn.example.com/step2.webp?w=900&v=2 | screen | ' + page + '\n   ```\n2. Next');
+});
+
+test('named photos are added to cards and find lines only when the page clearly matches', async () => {
+  const asked: string[] = [];
+  const read = async (url: string) => {
+    const query = new URL(url).searchParams.get('gsrsearch')!; asked.push(query);
+    const title = query === 'Griffith Observatory' ? 'Griffith Observatory' : query === 'Jinko 585W panel' ? 'Solar cell efficiency' : query;
+    return { bytes: Buffer.from(JSON.stringify({ query: { pages: [{ title, fullurl: 'https://en.wikipedia.org/wiki/' + encodeURIComponent(title), thumbnail: { source: 'https://upload.wikimedia.org/' + encodeURIComponent(title) + '.jpg?x=1' } }] } })), contentType: 'application/json', finalUrl: url, statusCode: 200 };
+  };
+  const text = '```cards\n# Griffith Observatory | Must see\n= Free\n# Jinko 585W panel\n= Rs 24000\n```\n\n```pictures\nfind: Santa Monica Pier | The pier\nfind: secret@example.com | no\n```';
+  const result = await addSubjectPictures(text, [], read);
+  const shown = resolvePictureBlocks(result.answer, result.pictures);
+  assert.match(shown, /# Griffith Observatory \| Must see\n@ https:\/\/upload\.wikimedia\.org\/Griffith%20Observatory\.jpg/);
+  assert.doesNotMatch(shown, /Solar%20cell/);
+  assert.match(shown, /Santa%20Monica%20Pier\.jpg \| The pier \| https:\/\/en\.wikipedia/);
+  assert.ok(!asked.some(query => query.includes('@')));
 });

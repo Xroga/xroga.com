@@ -15,6 +15,7 @@
     "backend/src/ai/answerPictures.ts",
     "backend/src/ai/black-hole/webIntelligence.ts",
     "backend/src/ai/nativeOpenUi.test.ts",
+    "backend/src/ai/nativeOpenUi.ts",
     "backend/src/ai/nativeOpenUiPrompt.ts",
     "backend/src/ai/nativeOpenUiWorkspace.ts",
     "backend/src/ai/parallelApproval.ts",
@@ -31,6 +32,7 @@
     "backend/src/ai/universal/semanticRequestPlanner.ts",
     "backend/src/routes/phase1.ts",
     "backend/src/routes/phase1ChatProgress.ts",
+    "backend/src/security/boundedPublicGet.ts",
     "docs/xroga/batch-1/phases/PHASE-2-CLOSURE-LEDGER.json",
     "docs/xroga/batch-1/phases/PHASE-2-REVIEW-DECISIONS.json",
     "docs/xroga/blockers.md",
@@ -125,7 +127,7 @@
     },
     "egress": {
       "changed": true,
-      "description": "The server reads up to eight search result pages through the credential-free public fetcher. The reader's browser loads chosen pictures from their own sites without a referrer, which shows those sites the reader's network address. Place map links open Google Maps only when pressed. The language tag and time zone go to the existing model provider. The browser loads only picture addresses the server listed outside the answer text. A Workspace search may now send up to seven further planner queries to the same search provider, each under the same public-query checks and its own persisted egress decision. A places block shows an embedded Google Maps view of the chosen place (keyless embed, loaded lazily when it scrolls into view), which sends that place name and the reader's network address to Google."
+      "description": "The server reads up to eight search result pages through the credential-free public fetcher. The reader's browser loads chosen pictures from their own sites without a referrer, which shows those sites the reader's network address. Place map links open Google Maps only when pressed. The language tag and time zone go to the existing model provider. The browser loads only picture addresses the server listed outside the answer text. A Workspace search may now send up to seven further planner queries to the same search provider, each under the same public-query checks and its own persisted egress decision. A places block shows an embedded Google Maps view of the chosen place (keyless embed, loaded lazily when it scrolls into view), which sends that place name and the reader's network address to Google. Answers made from public search may look up up to ten card titles or requested subjects on en.wikipedia.org to show that subject's own photo; page reads identify the product by a fixed User-Agent."
     },
     "cost": {
       "changed": true,

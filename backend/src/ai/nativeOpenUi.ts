@@ -214,6 +214,8 @@ export function withSuppliedChart(prose: string, prompt: string): string {
   const pairs = [...prompt.matchAll(/(\p{L}[\p{L}\p{M} '&/-]{0,40}?)\s*(?:[:=]|\bis\b|\bof\b)?\s*(?:Rs\.?|PKR|USD|INR|AED|EUR|GBP|[$€£₹])?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?![\d%])/gu)]
     .map(match => ({ label: match[1]!.trim().replace(/^(?:and|or|plus|with|my|our|the)\s+/i, ''), value: Number((match[2]! + (match[3] ? '.' + match[3] : '')).replace(/,/g, '')) }))
     .filter(pair => pair.label && Number.isFinite(pair.value));
+  const words = Math.max(1, ...pairs.slice(1).map(pair => pair.label.split(' ').length));
+  if (pairs[0] && pairs[0].label.split(' ').length > words) pairs[0].label = pairs[0].label.split(' ').slice(-words).join(' ');
   const labels = new Set(pairs.map(pair => pair.label.toLowerCase()));
   if (pairs.length < 2 || pairs.length > 30 || labels.size !== pairs.length) return prose;
   const label = (text: string) => text.charAt(0).toUpperCase() + text.slice(1).replace(/[:|\n]/g, ' ');
@@ -294,7 +296,7 @@ export function withoutRepeatedBlocks(text: string): string {
     const kind = rawKind.toLowerCase();
     if (!BLOCKS.has(kind)) return whole;
     if (kind === 'pictures') {
-      const kept = body.split('\n').filter(line => { const id = line.split(':')[0]!.trim(); if (!id || usedPictures.has(id)) return false; usedPictures.add(id); return true; });
+      const kept = body.split('\n').filter(line => { const head = line.split(':')[0]!.trim(); const id = /^[-*]?\s*find$/i.test(head) ? line.trim().toLowerCase() : head; if (!id || usedPictures.has(id)) return false; usedPictures.add(id); return true; });
       return kept.length ? lead + '```pictures\n' + kept.join('\n') + '\n```' : lead;
     }
     const key = blockKey(kind, body);
@@ -302,6 +304,18 @@ export function withoutRepeatedBlocks(text: string): string {
     seen.add(key);
     return whole;
   }).replace(/\n{3,}/g, '\n\n');
+}
+
+/** A chart or calculator block the model left unnamed (or named as plain text) is named, so it is drawn, not shown as code. */
+export function nameDrawnBlocks(text: string): string {
+  return text.replace(/(^|\n)( {0,3})```[ \t]*(?:text|plaintext|markdown|code)?[ \t]*\n((?:(?!\n {0,3}```)[\s\S])*)\n( {0,3})```/gi,
+    (whole, lead: string, indent: string, body: string, close: string) => {
+      const lines = body.split('\n').map(line => line.trim()).filter(Boolean);
+      const chart = /^(?:bar|line|donut)\s*\|/i.test(lines[0] ?? '') && lines.length >= 3 && lines.slice(1).every(line => /^[^:]{1,80}:\s*[^:]*\d/.test(line));
+      const calculator = lines.length >= 2 && /^[a-z_]\w*\s*\|[^|]+\|\s*-?[\d,.]+/i.test(lines[0] ?? '') && lines.some(line => /^=\s*[a-z_]\w*\s*\|/i.test(line));
+      const name = chart ? 'chart' : calculator ? 'calculator' : '';
+      return name ? lead + indent + '```' + name + '\n' + body + '\n' + close + '```' : whole;
+    });
 }
 
 export type RequiredNativeFormat = 'table' | 'chart' | 'graph' | 'calculator' | 'checklist';
