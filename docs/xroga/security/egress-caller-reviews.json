@@ -3181,7 +3181,7 @@
     {
       "id": "c09bb8607fa4d00f23b7",
       "callSha256": "0f007db3755a07e13dfaf95ef36d99a6884d9a3cc3101513301f73201bd21224",
-      "sourceFileSha256": "fc0d5d8900362f5aec4a987580d14636c8df956bfd852336e2074cf072cd3bde",
+      "sourceFileSha256": "6b0f28859f3f07fe84283a428ed4860cfe7604d79a4e152b4465ad2de87b8c8f",
       "disposition": "VERIFIED_GUARD",
       "trust": "CONFIGURED_FIRST_PARTY_API_ORIGIN_ONLY_NO_REDIRECT_OR_CREDENTIAL_BODY_FORWARDING",
       "tenantAuthority": "EXISTING_BROWSER_SESSION_TOKEN_OR_GUEST_SESSION_ONLY_BACKEND_MUST_ENFORCE_ORIGINAL_ISSUED_ACTOR_OWNER_AND_ACTION_AUTHORITY_NO_UPSTREAM_PROMOTION",
@@ -3370,6 +3370,11 @@
         "previousSourceFileSha256": "de2010a50b8f6e16f06858a8ed38769c8968673674d17eebdfac9847f15294ae",
         "change": "The existing chat request also reads a partial-answer event from the same response, for display.",
         "unchanged": "Destination, credentials, redirect refusal and the request that is sent."
+      },
+      "answerBlocksRebinding": {
+        "previousSha256": "fc0d5d8900362f5aec4a987580d14636c8df956bfd852336e2074cf072cd3bde",
+        "ownerApproval": "On 2026-11-29 the repository owner was told in chat that pipeline.ts, phase1.ts and api.ts changed, that their pinned review records would be updated, and that no separate person reviewed the code, and replied \"Yes, update them\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The streaming chat request now also carries the browser language and time zone. The destination, authentication and error handling are unchanged."
       }
     },
     {

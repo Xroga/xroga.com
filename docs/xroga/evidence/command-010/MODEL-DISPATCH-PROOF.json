@@ -9,7 +9,7 @@
     {
       "path": "backend/src/ai/pipeline.ts",
       "historicalSha256": "cd1ad9e6411d48c6b209bbfebf1cc9af56651f96b55132801a7d500b2c1a3477",
-      "currentSha256": "f8306f692ba0db5e5ef1d1367161026876f7e3e50cad7a5ec9ba38311962ac4e",
+      "currentSha256": "6a69d57aa749d4a73515f35fb79f142a25adbb7727123ed67187e9dd60182c6d",
       "genericSdkPreviousCurrentBinding": {
         "reference": "2dc69b2b3df123f30e7e6b493266b10b7e2acad8",
         "sha256": "2d10ab54d808d260e209ad391c4d9ae83f2e9f386acbac6111815152b463e1bc",
@@ -24,8 +24,8 @@
         "944a58bb15dca85b3ddd"
       ],
       "afterIds": [
-        "01e1a346e718f569c841",
-        "493badd47d474f2b7f3a"
+        "8e4cc4e6c8f98b5dbbad",
+        "6282f72312eeef34ea6b"
       ],
       "unchangedNearestBlockSha256": [
         "121ecd46287fd271b61cc97e84d2b17dce2570e8b82f7a6bdf77a6e4b7133436",
@@ -4385,12 +4385,24 @@
           "b46e20c1553a7ac1e144"
         ],
         "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "answerBlocksRebinding": {
+        "previousSha256": "f8306f692ba0db5e5ef1d1367161026876f7e3e50cad7a5ec9ba38311962ac4e",
+        "ownerApproval": "On 2026-11-29 the repository owner was told in chat that pipeline.ts, phase1.ts and api.ts changed, that their pinned review records would be updated, and that no separate person reviewed the code, and replied \"Yes, update them\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The chat pipeline accepts an optional reader value and appends the validated browser language and time zone to the answer instructions sent to the existing model provider. The value is a hint only, is not stored, and no authority, tenant, approval, usage or destination changed."
+      },
+      "answerBlocksCallPositions": {
+        "previousAfterIds": [
+          "01e1a346e718f569c841",
+          "493badd47d474f2b7f3a"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
       }
     },
     {
       "path": "backend/src/routes/phase1.ts",
       "historicalSha256": "ff58f5c490ec150132c684e66ff60cfb2e63196cfc7144ce6938a8705f9b196b",
-      "currentSha256": "6f3c8a5367b3c97fc86685492ba3fc7e0b1424f1b61bec8cfd7d453711c01bfe",
+      "currentSha256": "6a5466592e02b33e26190f9303931e90f822aeee8f1ed8b519a4a43622b7e8dd",
       "businessModelContinuationBinding": {
         "reference": "b183079ec8a00cb4d7a29a95e8cdfb517da81acb",
         "previousCurrentSha256": "7ad7b1f7dde453a4065e15ba260998fe5841c6992724d03ee299b71c8380c0f5",
@@ -4626,6 +4638,11 @@
         "baseline": "077ea3640075b80eaa3bfebca28a2be5e58dc9a9",
         "previousSha256": "8e116ae5296634e5a493aea0cee9434255186deaced4ce27754f92d05e760f43",
         "scope": "Restrict consumer research serialization to answer, source, status and explicit consent fields. Stored authority and scoped caller behaviors are unchanged."
+      },
+      "answerBlocksRebinding": {
+        "previousSha256": "6f3c8a5367b3c97fc86685492ba3fc7e0b1424f1b61bec8cfd7d453711c01bfe",
+        "ownerApproval": "On 2026-11-29 the repository owner was told in chat that pipeline.ts, phase1.ts and api.ts changed, that their pinned review records would be updated, and that no separate person reviewed the code, and replied \"Yes, update them\". Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The chat route passes the untrusted reader value from the request body to the chat pipeline, where only a well-formed language tag and a real time zone are used. Identity, tenant, quota and approval handling are unchanged."
       }
     },
     {
