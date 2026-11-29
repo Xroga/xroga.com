@@ -10,7 +10,7 @@ import { Search } from 'lucide-react';
 import { CodePanel } from '@/components/native-openui/upstream/components/code-panel';
 import { withBrandMarks } from '@/lib/brandMarks';
 import { takeMark } from '@/lib/answerMarks';
-import { AnswerIcon } from '@/components/native-openui/upstream/components/answer-icon';
+import { AnswerIcon, hasIcon } from '@/components/native-openui/upstream/components/answer-icon';
 import { SourceCitation } from '@/components/terminal/SourceCitation';
 import { PluginBrandLogo } from '@/components/integrations/PluginBrandLogo';
 import { PluginPermissionControl } from '@/components/integrations/PluginPermissionControl';
@@ -1394,7 +1394,7 @@ function headingContent(children: React.ReactNode): React.ReactNode {
   const parts = Array.isArray(children) ? children : [children];
   if (typeof parts[0] !== 'string') return children;
   const { text, icon, tone } = takeMark(parts[0] + (parts.length > 1 ? '\u2060' : ''));
-  return icon ? <><AnswerIcon icon={icon} tone={tone} />{text.replace('\u2060', '')}{parts.slice(1)}</> : children;
+  return hasIcon(icon) ? <><AnswerIcon icon={icon} tone={tone} />{text.replace('\u2060', '')}{parts.slice(1)}</> : children;
 }
 
 const components:
@@ -1436,7 +1436,7 @@ const components:
       children,
     }) => (
       <p data-callout={calloutTone(nodeText(node).trim())} className="xv-answer-paragraph text-[var(--foreground)]/90">
-        {children}
+        {headingContent(children)}
       </p>
     ),
 
@@ -1444,7 +1444,7 @@ const components:
       children,
     }) => (
       <strong className="font-semibold text-[var(--foreground)]">
-        {typeof children === 'string' ? withBrandMarks(children) ?? children : children}
+        {typeof children === 'string' ? withBrandMarks(children) ?? headingContent(children) : headingContent(children)}
       </strong>
     ),
 
@@ -1556,7 +1556,7 @@ const components:
       children,
     }) => (
       <li className="pl-0.5 text-[var(--foreground)]/90">
-        {children}
+        {headingContent(children)}
       </li>
     ),
 
@@ -1650,7 +1650,7 @@ const components:
       children,
     }) => (
       <td className="border-t border-[var(--card-border)]/30 px-3 py-2 text-[var(--foreground)]/90">
-        {typeof children === 'string' ? withBrandMarks(children) ?? children : children}
+        {typeof children === 'string' ? withBrandMarks(children) ?? headingContent(children) : headingContent(children)}
       </td>
     ),
   };

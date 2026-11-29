@@ -12,7 +12,8 @@ export function takeMark(text: string): AnswerMark & { text: string } {
 }
 
 const anywhere = `\\{\\s*[a-z][a-z0-9-]{1,40}(?:[\\s,]+(?:${ANSWER_TONES.join('|')}))?\\s*\\}[ \\t]*`;
-const markInLine = new RegExp(`(^[ \\t]*(?:#{1,6}[ \\t]+|(?:[-*]|\\d{1,3}[.)])[ \\t]+)?|\\|\\|[ \\t]*)${anywhere}(?=\\S)`, 'g');
+// At the start of a line, heading, list item, table cell, side-by-side step or bold lead.
+const markInLine = new RegExp(`(^[ \\t]*(?:#{1,6}[ \\t]+|(?:[-*]|\\d{1,3}[.)])[ \\t]+)?(?:\\*\\*)?|\\|{1,2}[ \\t]*(?:\\*\\*)?)${anywhere}(?=[^\\s*|])`, 'g');
 const drawn = new Set(['flow', 'chart', 'stats', 'bars', 'cards', 'timeline', 'places']);
 
 /** Icons are for the screen. Copied and downloaded answers keep only the words; code is left exactly as written. */

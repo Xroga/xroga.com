@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/answer-universal-final-20261129",
-    "sha": "8ce6920810f0d8fccf7ea50f3e3a7af472acd3e8",
-    "sourceTimestampUtc": "2026-11-29T17:00:16+05:00",
-    "auditStartedUtc": "2026-11-29T12:10:52.156Z",
+    "branch": "claude/answer-clean-20261129",
+    "sha": "d61ea846892466a9d923eb061de1367061d398df",
+    "sourceTimestampUtc": "2026-11-29T17:12:08+05:00",
+    "auditStartedUtc": "2026-11-29T12:48:03.326Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -6512,7 +6512,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "0d4df08cd541cc879c8e6e0663a4e7c472f3b076794131f826f9640cd8677e15",
+      "sha256": "8fa4ca5561218ee4e00027e3acc71418ec16ecfa897e3b343ff9f927e7a3f675",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -8988,7 +8988,7 @@
       "id": "surface:087b17b9e17fc86ddade",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/prompts.ts",
-      "sha256": "68193e1ac247385d39c7fa26cdcd40a9e35c37d708ca3c468046ef77efeec580",
+      "sha256": "958340b61d5c8a8ac58a08a0bb32e1f49e73d540d2629c55cd307487712dd9b7",
       "symbols": [
         "BRIEF_RESEARCH_RESPONSE_RE",
         "BUILDER_SYSTEM",
@@ -90717,9 +90717,10 @@
       "id": "surface:59f72908d0921748514a",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/answer-icon.tsx",
-      "sha256": "2bc8b3c70337056202c69f7111764d834bd94d7f9144b93e397f42659753404c",
+      "sha256": "82b24711304ae02afa06271f6f0bf7e015c296a705d250677160b9c3d64eff94",
       "symbols": [
-        "AnswerIcon"
+        "AnswerIcon",
+        "hasIcon"
       ],
       "imports": [
         "./glyph",
@@ -91298,7 +91299,7 @@
       "id": "surface:0fef6875af5860e2f4b4",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "sha256": "7ad04d4c6a6f272f626386f8e6f66af26c20eb4f441ef013d2464086f9522b32",
+      "sha256": "c6cfb73fb08af3b385d981bb286c8c6972894e45c218fa59164033530dd115b4",
       "symbols": [
         "Block",
         "ChecklistItem",
@@ -109321,7 +109322,7 @@
       "id": "surface:58cb81cc601f57b527bf",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/answerMarks.ts",
-      "sha256": "d61c59a4f7d64349d4f00d4857950cc64b723a1831bf7b7e7e755f986c4d953a",
+      "sha256": "1ee2db93ad2378c74d5d558067d037ebbca38480b61f4314efb3d1bcf80babb9",
       "symbols": [
         "ANSWER_TONES",
         "AnswerMark",
@@ -113197,7 +113198,7 @@
       "id": "surface:015cc267f70323e72e46",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sha256": "a53e1319e67a1db2df6f660b46946aca8786b66ae82e8f31517386085e068eab",
+      "sha256": "463af0ebf48e55e01dbdccbf8dec526e1cbe2568cf17663e40727048bb8b45bb",
       "symbols": [
         "AppMark",
         "BusinessActionConfirmationInline",
@@ -150263,7 +150264,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:dca6e1e0efec02dfa40f",
+      "id": "finding:1d5fb6c2ab7b59b74e73",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 95,
       "kind": "PLACEHOLDER",
@@ -153673,7 +153674,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:43afbac649163d15da25",
+      "id": "finding:41b2bef4dd3f0e968147",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
       "line": 1321,
       "kind": "PLACEHOLDER",
@@ -153683,7 +153684,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:dc41f4256d5d8babb87a",
+      "id": "finding:0b5dadf0eea4c4f24f56",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
       "line": 1322,
       "kind": "PLACEHOLDER",
@@ -157486,14 +157487,14 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:e813ae0f6f56f0ff50db",
+      "id": "frontend-call:e2c7b8bf06728c7e0aa2",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
       "line": 991,
       "callee": "api.phase1.plan",
       "reachable": true
     },
     {
-      "id": "frontend-call:8e3262c8beb443339563",
+      "id": "frontend-call:c8ec56db09e90fd3924d",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
       "line": 1027,
       "callee": "api.phase1.chat",
@@ -164077,7 +164078,7 @@
     {
       "id": "test-suite:385c74cc8e57850646d1",
       "sourcePath": "frontend/src/lib/answerMarks.test.ts",
-      "declaredTests": 2,
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
