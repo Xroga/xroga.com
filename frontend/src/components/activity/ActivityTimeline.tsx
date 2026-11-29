@@ -103,16 +103,17 @@ export interface ActivityTimelineProps {
   processing?: ProcessingView;
   /** Inline work stream built from the same real rows. */
   stream?: readonly StreamEntry[];
+  /** Whether the running steps start shown. They are folded under the thinking line until it is pressed. */
+  startOpen?: boolean;
 }
 
-export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel = 'Starting request', note, processing, stream = [] }: ActivityTimelineProps) {
+export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel = 'Starting request', note, processing, stream = [], startOpen = false }: ActivityTimelineProps) {
   const [chosenOpen, setOpen] = useState<boolean | null>(null);
   // Finished work folds to one line, so the answer is what is read. It opens on request.
   const open = chosenOpen ?? false;
-  const [streamHidden, setStreamHidden] = useState(false);
   const openRows = useOpenRows();
   const [showAll, setShowAll] = useState(false);
-  const [liveOpen, setLiveOpen] = useState(false);
+  const [liveOpen, setLiveOpen] = useState(startOpen);
   const [historyCount, setHistoryCount] = useState(HISTORY_PAGE_SIZE);
   const { state, active, settled, otherActive } = model;
   const running = state === 'working' || state === 'waiting';
@@ -173,8 +174,18 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
     <section className={styles.timeline} aria-label="Activity" data-state={state} data-testid="activity-timeline">
       <span className={styles.sr} role="status" aria-live="polite">{lineText}</span>
       <div className={styles.working} data-waiting={waiting ? 'true' : undefined}>
+        {/* One thinking line. Pressing it shows the steps beneath it. */}
+        <button type="button" className={`${styles.row} ${styles.liveLine}`} data-testid="live-line"
+          aria-expanded={hasDetails ? liveOpen : undefined} data-static={hasDetails ? undefined : 'true'}
+          onClick={hasDetails ? () => setLiveOpen(value => !value) : undefined} tabIndex={hasDetails ? 0 : -1}>
+          {waiting ? <WaitingIcon className={styles.icon} aria-hidden="true" /> : <BlackHoleIndicator family={family} />}
+          {waiting ? null : <span className={styles.sr}>Working</span>}
+          <span className={styles.liveText} dir="auto" title={lineText}>{lineText}</span>
+          {elapsed ? <span className={styles.meta} aria-hidden="true">{elapsed}</span> : null}
+          {hasDetails ? <ChevronDown className={styles.chevron} aria-hidden="true" /> : null}
+        </button>
         {processing?.checklist && (!hasStream || processing.checklistSource === 'plan') ? <ProcessingSurface view={processing} listOnly /> : null}
-        {work.entries.length && !streamHidden ? <ProcessingStream entries={work.entries} rows={openRows} /> : null}
+        {liveOpen && work.entries.length ? <ProcessingStream entries={work.entries} rows={openRows} /> : null}
         {!hasStream && liveOpen && hasDetails ? <div className={styles.workingDetails}>
           {hidden > 0 ? <button type="button" className={styles.earlier} onClick={() => {
             if (showAll) setHistoryCount(count => count + HISTORY_PAGE_SIZE);
@@ -194,16 +205,6 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
           </ol> : null}
         </div> : null}
         {note ? <p className={styles.note}>{note}</p> : null}
-        {/* The working line follows the work, like a cursor: new steps appear above it. */}
-        <button type="button" className={`${styles.row} ${styles.liveLine}`} data-testid="live-line"
-          aria-expanded={hasStream ? !streamHidden : hasDetails ? liveOpen : undefined} data-static={hasDetails ? undefined : 'true'}
-          onClick={hasStream ? () => setStreamHidden(value => !value) : hasDetails ? () => setLiveOpen(value => !value) : undefined} tabIndex={hasDetails ? 0 : -1}>
-          {waiting ? <WaitingIcon className={styles.icon} aria-hidden="true" /> : <BlackHoleIndicator family={family} />}
-          {waiting ? null : <span className={styles.sr}>Black Hole is working</span>}
-          <span className={styles.liveText} dir="auto" title={lineText}>{lineText}</span>
-          {elapsed ? <span className={styles.meta} aria-hidden="true">{elapsed}</span> : null}
-          {hasDetails ? <ChevronDown className={styles.chevron} aria-hidden="true" /> : null}
-        </button>
       </div>
     </section>
   );

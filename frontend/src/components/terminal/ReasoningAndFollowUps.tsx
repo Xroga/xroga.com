@@ -3,7 +3,6 @@
 import { memo, type ReactNode } from 'react';
 import { withoutLongDashes } from '@/lib/longDashes';
 import { cn } from '@/lib/utils';
-import { BlackHoleWordmark } from './BlackHoleMark';
 import {
   extractImagesFromContent,
   stripImageMarkdown,
@@ -18,7 +17,6 @@ import { publicAnswerText, withoutVisualRecoveryNote } from '@/lib/publicAnswerT
 
 function ResponseBody({ children, streaming }: { children: ReactNode; streaming?: boolean }) {
   return <div className={cn('xv-response-text min-w-0', streaming && 'xv-streaming')}>
-    {streaming ? <div className="xv-response-identity"><BlackHoleWordmark active /></div> : null}
     <div className="min-w-0">{children}</div>
   </div>;
 }

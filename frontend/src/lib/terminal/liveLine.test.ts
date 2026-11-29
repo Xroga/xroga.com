@@ -29,15 +29,16 @@ const render = (rows: XrogaActivityPresentation[]) => {
   }
 };
 
-test('the working line sits under the work, unboxed, and names the running step', () => {
+test('one thinking line names the running step, with the steps folded beneath it until pressed', () => {
   const html = render([
     row('n', 'Version numbers must come from the search.', 'complete', { kind: 'understand', note: true }),
     row('a', 'Comparing both runtimes', 'active'),
   ]);
   assert.doesNotMatch(html, /workingPanel/);
-  assert.ok(html.indexOf('data-testid="processing-stream"') < html.indexOf('data-testid="live-line"'));
+  assert.doesNotMatch(html, /data-testid="processing-stream"/);
   assert.equal(html.match(/>Comparing both runtimes</g)!.length, 2, 'once on screen and once for screen readers');
-  assert.match(html, /Black Hole is working/);
+  assert.doesNotMatch(html, /Black Hole/);
+  assert.match(html, /aria-expanded="false"/);
   assert.match(html, /data-black-hole="" data-family="research"/);
 });
 

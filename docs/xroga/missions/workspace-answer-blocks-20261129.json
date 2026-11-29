@@ -55,6 +55,7 @@
     "docs/xroga/security/egress-caller-reviews.json",
     "docs/xroga/security/egress-callers.json",
     "docs/xroga/security/privileged-callers.json",
+    "frontend/src/components/activity/ActivityTimeline.tsx",
     "frontend/src/components/native-openui/surface.css",
     "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
     "frontend/src/components/native-openui/upstream/components/answer-chart.tsx",
@@ -85,6 +86,10 @@
     "frontend/src/lib/longDashes.ts",
     "frontend/src/lib/offeredPictures.test.ts",
     "frontend/src/lib/offeredPictures.ts",
+    "frontend/src/lib/terminal/anyPrompt.test.ts",
+    "frontend/src/lib/terminal/liveLine.test.ts",
+    "frontend/src/lib/video/engine.ts",
+    "frontend/src/lib/video/limits.ts",
     "frontend/src/styles/answerExperience.css"
   ],
   "decisions": {
