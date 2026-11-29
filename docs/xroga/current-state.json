@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-rows-20261129",
-    "sha": "03c415c9f6ce5ce823a175f344816a4e68792e12",
-    "sourceTimestampUtc": "2026-11-29T20:34:55+05:00",
-    "auditStartedUtc": "2026-11-29T15:39:31.906Z",
+    "sha": "acdabb83f8ec9abb4eebb691e5e29fb33bb23262",
+    "sourceTimestampUtc": "2026-11-29T20:41:58+05:00",
+    "auditStartedUtc": "2026-11-29T16:21:06.958Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -397,7 +397,7 @@
       "id": "surface:f6c9f3305db44bf8f87c",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/answerPictures.ts",
-      "sha256": "b4ce77c2372121eb103851c4722b282ab62f779097be52c6161d78ac71475a40",
+      "sha256": "d3cc4731a20622aaa2a528180774f55c42a959d997f774b529e045db814ae3f5",
       "symbols": [
         "AnswerPicture",
         "PAGES",
@@ -6534,7 +6534,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "aa898a3c77e629d1015149f0a6c6d294badde435710bbe18d50f9e0b2a4c2aaf",
+      "sha256": "d781561d6833a9f8ede7f1f6821ee6ae8cf8232dd7d1e528b2a899c5500f3ba9",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -90666,12 +90666,15 @@
       "id": "surface:b8341a7509d16a1adbb5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "4cf96ac6c8bd00afafe089c413dbce1042a38d76e9910483cdc495d4ceffadbe",
+      "sha256": "426ca9df0ff4251ccf1882a5e3cdf172928b52335b0fed9655da4391a2c11615",
       "symbols": [
         "AnswerBlockView",
         "FlowBoxView",
         "FlowRows",
-        "named"
+        "PlaceRow",
+        "PlacesMap",
+        "named",
+        "place"
       ],
       "imports": [
         "./answer-chart",
@@ -90699,6 +90702,7 @@
       "reachable": true,
       "persistenceDependencies": [],
       "externalProviderDependencies": [
+        "declared-host:maps.google.com",
         "lucide-react",
         "react"
       ],
@@ -150320,7 +150324,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:09b8a6cef3e9300f4e48",
+      "id": "finding:56144306592db6957a89",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 96,
       "kind": "PLACEHOLDER",

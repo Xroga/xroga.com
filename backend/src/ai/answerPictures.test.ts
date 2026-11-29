@@ -20,6 +20,7 @@ test('only described, large, public https pictures are taken from a page', () =>
   assert.deepEqual(pagePictures(html, page).map(picture => [picture.url, picture.about]), [
     ['https://support.example.com/img/device-manager.png', 'Device Manager with Network adapters expanded'],
     ['https://cdn.example.com/step2.webp?w=900&v=2', 'Right-click the adapter & choose Update driver'],
+    ['https://support.example.com/img/hero.jpg', 'Cover picture: Fix a network adapter'],
   ]);
 });
 
@@ -32,7 +33,7 @@ test('only the article\'s own pictures are taken, described by their heading whe
   <img src="/rel.jpg" class="related-post" alt="Related article picture here"><img src="/icon.png" role="presentation"></article>
   <aside><img src="/side.jpg" alt="A sidebar story picture"></aside></body></html>`;
   assert.deepEqual(pagePictures(article, page).map(picture => [new URL(picture.url).pathname, picture.about]), [
-    ['/step1.png', 'Open Device Manager'], ['/zoom.png', 'Network adapters list opened'],
+    ['/step1.png', 'Open Device Manager'], ['/zoom.png', 'Network adapters list opened'], ['/cover.jpg', 'Cover picture: Guide'],
   ]);
   assert.deepEqual(pagePictures('<title>Fix a network adapter</title><meta property="og:image" content="/img/hero.jpg">', page).map(picture => picture.about),
     ['Cover picture: Fix a network adapter']);
@@ -43,7 +44,7 @@ test('a failing page is skipped and pictures get stable ids', async () => {
     if (url.includes('down')) throw new Error('unavailable');
     return { bytes: Buffer.from(html), contentType: 'text/html; charset=utf-8', finalUrl: url, statusCode: 200 };
   });
-  assert.deepEqual(pictures.map(picture => picture.id), ['pic-1', 'pic-2']);
+  assert.deepEqual(pictures.map(picture => picture.id), ['pic-1', 'pic-2', 'pic-3']);
   assert.match(pictureInstruction(pictures), /pic-1: Device Manager/);
   assert.equal(pictureInstruction([]), '');
 });

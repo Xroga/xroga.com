@@ -3,7 +3,7 @@
 import type { AnswerBlock } from "@/lib/answerBlocks";
 import type { FlowBox, FlowStep } from "@/lib/flowSteps";
 import { withBrandMarks } from "@/lib/brandMarks";
-import React from "react";
+import React, { useState } from "react";
 import { AnswerIcon } from "./answer-icon";
 import { AnswerChart } from "./answer-chart";
 import { MapPin } from "lucide-react";
@@ -22,15 +22,7 @@ export function AnswerBlockView({ block }: { block: AnswerBlock }) {
       </a>)}
     </div>
   );
-  if (block.kind === "places") return (
-    <ul className="xv-places">
-      {block.items.map(item => <li key={item.name} dir="auto">
-        <AnswerIcon icon={item.icon} tone={item.tone} fallback={<span className="xv-icon" data-tone={item.tone} aria-hidden="true"><MapPin size={18} /></span>} />
-        <div><strong>{item.name}</strong>{item.note ? <small>{item.note}</small> : null}</div>
-        <a href={item.map} target="_blank" rel="noopener noreferrer">Map</a>
-      </li>)}
-    </ul>
-  );
+  if (block.kind === "places") return <PlacesMap items={block.items} />;
   if (block.kind === "chart") return <AnswerChart type={block.type} title={block.title} points={block.points} />;
   if (block.kind === "stats") return (
     <dl className="xv-stats">
@@ -95,5 +87,28 @@ export function FlowRows({ steps }: { steps: FlowStep[] }) {
           : <FlowBoxView step={step} />}
       </li>)}
     </ol>
+  );
+}
+
+type PlaceRow = Extract<AnswerBlock, { kind: "places" }>["items"][number];
+
+/** A map of the chosen place above the list; choosing another place moves the map. The map loads only when it scrolls into view. */
+function PlacesMap({ items }: { items: PlaceRow[] }) {
+  const [chosen, setChosen] = useState(0);
+  const place = items[Math.min(chosen, items.length - 1)]!;
+  return (
+    <div className="xv-places-map">
+      <iframe key={place.name} title={"Map of " + place.name} src={"https://maps.google.com/maps?q=" + encodeURIComponent(place.name) + "&z=14&output=embed"}
+        loading="lazy" referrerPolicy="no-referrer" allowFullScreen={false} />
+      <ul className="xv-places">
+        {items.map((item, i) => <li key={item.name} dir="auto" data-chosen={i === chosen ? true : undefined}>
+          <button type="button" className="xv-place-pick" aria-pressed={i === chosen} onClick={() => setChosen(i)}>
+            <AnswerIcon icon={item.icon} tone={item.tone} fallback={<span className="xv-icon" data-tone={item.tone} aria-hidden="true"><MapPin size={18} /></span>} />
+            <span><strong>{item.name}</strong>{item.note ? <small>{item.note}</small> : null}</span>
+          </button>
+          <a href={item.map} target="_blank" rel="noopener noreferrer">Map</a>
+        </li>)}
+      </ul>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "03c415c9f6ce5ce823a175f344816a4e68792e12",
+  "source_sha": "acdabb83f8ec9abb4eebb691e5e29fb33bb23262",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -5142,6 +5142,40 @@
       "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
       "observability_source": [
         "frontend/src/components/homepage-next/phase1/providerMarks.ts"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
+      "dependency_id": "endpoint-maps-google-com",
+      "provider": "Source-defined endpoint maps.google.com",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx"
+      ],
+      "hostnames": [
+        "maps.google.com"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
@@ -16997,7 +17031,7 @@
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "sha256": "b4ce77c2372121eb103851c4722b282ab62f779097be52c6161d78ac71475a40"
+      "sha256": "d3cc4731a20622aaa2a528180774f55c42a959d997f774b529e045db814ae3f5"
     },
     {
       "path": "backend/src/ai/architect.ts",
@@ -17285,7 +17319,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "aa898a3c77e629d1015149f0a6c6d294badde435710bbe18d50f9e0b2a4c2aaf"
+      "sha256": "d781561d6833a9f8ede7f1f6821ee6ae8cf8232dd7d1e528b2a899c5500f3ba9"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -22533,7 +22567,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "4cf96ac6c8bd00afafe089c413dbce1042a38d76e9910483cdc495d4ceffadbe"
+      "sha256": "426ca9df0ff4251ccf1882a5e3cdf172928b52335b0fed9655da4391a2c11615"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-chart.tsx",
@@ -30376,6 +30410,13 @@
       "protocol": "https:",
       "path": "frontend/src/components/marketing/SoftwareLanding.tsx",
       "line": 409,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "maps.google.com",
+      "protocol": "https:",
+      "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
+      "line": 101,
       "credentialsInUrl": false
     },
     {

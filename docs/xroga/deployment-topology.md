@@ -1,6 +1,6 @@
 # Deployment topology, source and dated evidence
 
-Source SHA: `03c415c9f6ce5ce823a175f344816a4e68792e12`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
+Source SHA: `acdabb83f8ec9abb4eebb691e5e29fb33bb23262`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
 
 | Dependency | Provider | State | Host/resource | Verification |
 | --- | --- | --- | --- | --- |
@@ -128,6 +128,7 @@ Source SHA: `03c415c9f6ce5ce823a175f344816a4e68792e12`; exact current source/con
 | endpoint-logos-composio-dev | Source-defined endpoint logos.composio.dev | CONFIGURED_BUT_UNVERIFIED | logos.composio.dev | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-lovable-dev | Source-defined endpoint lovable.dev | CONFIGURED_BUT_UNVERIFIED | lovable.dev | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-mailchimp-com | Source-defined endpoint mailchimp.com | CONFIGURED_BUT_UNVERIFIED | mailchimp.com | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-maps-google-com | Source-defined endpoint maps.google.com | CONFIGURED_BUT_UNVERIFIED | maps.google.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-mcp-example-com | Source-defined endpoint mcp.example.com | CONFIGURED_BUT_UNVERIFIED | mcp.example.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-memory-invalid | Source-defined endpoint memory.invalid | CONFIGURED_BUT_UNVERIFIED | memory.invalid | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-metadata-google-internal | Source-defined endpoint metadata.google.internal | CONFIGURED_BUT_UNVERIFIED | metadata.google.internal | NOT_INDEPENDENTLY_VERIFIED |

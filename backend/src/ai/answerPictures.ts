@@ -73,12 +73,12 @@ export function pagePictures(html: string, pageUrl: string): PagePicture[] {
     // Many step screenshots have no description; the heading they sit under says what they show.
     add(source, a.alt?.trim() ? a.alt : heading);
   }
-  // The page's cover picture stands in only when the article itself has none.
-  if (!found.size) {
+  // The page's own cover picture is offered too, last: for a product, place or item page it is usually its photo.
+  {
     const title = /<title[^>]*>([^<]{0,300})<\/title>/i.exec(html)?.[1] ?? '';
     for (const match of html.matchAll(/<meta\b[^>]{0,2000}>/gi)) {
       const a = attributes(match[0]);
-      if (/^(og:image|twitter:image)$/i.test(a.property || a.name || '')) add(a.content, 'Cover picture: ' + title);
+      if (/^(og:image|twitter:image)$/i.test(a.property || a.name || '')) { add(a.content, 'Cover picture: ' + title); break; }
     }
   }
   return [...found.values()];
