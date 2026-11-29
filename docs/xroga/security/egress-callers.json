@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "094190b767fea5af12eba95a1895653bcd3e278146e36fd1364816905f9a54b0",
+  "sourceTreeDigest": "b5244efca7d5eb718a15fd8e61d476558f962648e97820428075fca2f03652d0",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -26,12 +26,12 @@
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "private and insecure page addresses are refused before any connection",
-          "sha256": "e7409b03edb3b7cbfff5649e78a51173e604a2f1bb4435eecfb277688923825d"
+          "sha256": "30a7ce13bb63f0d08bd629b3770a5a1084229c00461a8771432a9334df36e4e8"
         },
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "only offered ids become pictures; typed addresses never survive",
-          "sha256": "e7409b03edb3b7cbfff5649e78a51173e604a2f1bb4435eecfb277688923825d"
+          "sha256": "30a7ce13bb63f0d08bd629b3770a5a1084229c00461a8771432a9334df36e4e8"
         }
       ]
     },

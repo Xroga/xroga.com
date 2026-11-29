@@ -1,0 +1,39 @@
+/**
+ * The picture addresses the server itself offered for this reader's answers. They arrive in a separate field of the
+ * reply, never inside answer text, so nothing the model writes (or a web page tells it to write) can make the browser
+ * load an address. An address that is not on this list is not shown.
+ */
+import type { AnswerBlock } from './answerBlocks';
+
+const KEY = 'xroga_offered_pictures';
+const KEPT = 600;
+let offered: Set<string> | undefined;
+
+function list(): Set<string> {
+  if (!offered) {
+    offered = new Set();
+    try {
+      const saved: unknown = JSON.parse(globalThis.localStorage?.getItem(KEY) ?? '[]');
+      if (Array.isArray(saved)) for (const url of saved) if (typeof url === 'string') offered.add(url);
+    } catch { /* Without saved storage, pictures show for this visit only. */ }
+  }
+  return offered;
+}
+
+/** Call only with the reply's own picture field. */
+export function rememberPictures(urls: unknown): void {
+  if (!Array.isArray(urls)) return;
+  const known = list();
+  for (const url of urls.slice(0, 40)) if (typeof url === 'string' && url.startsWith('https://')) { known.delete(url); known.add(url); }
+  offered = new Set([...known].slice(-KEPT));
+  try { globalThis.localStorage?.setItem(KEY, JSON.stringify([...offered])); } catch { /* Storage may be full or blocked. */ }
+}
+
+export function offeredOnly(block: AnswerBlock | undefined): AnswerBlock | undefined {
+  if (block?.kind === 'pictures') {
+    const items = block.items.filter(item => list().has(item.url));
+    return items.length ? { ...block, items } : undefined;
+  }
+  if (block?.kind === 'cards') return { ...block, cards: block.cards.map(card => card.picture && !list().has(card.picture) ? { ...card, picture: undefined } : card) };
+  return block;
+}

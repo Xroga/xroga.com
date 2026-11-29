@@ -1141,9 +1141,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "4578dd31686032f1158da55473b33d081245b32a46e4b896a3e16829ab3464c4",
+      "sourceSha256": "1695d60364915b892e2d7da09fb75f1973912295e075557cb9ab846384b66288",
       "callIds": [
-        "a5bb58d4dbcb50db8e93"
+        "13f0469bb8ed3c9ce2a4"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -2781,13 +2781,24 @@
           "8e4cc4e6c8f98b5dbbad"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "pictureAllowlistRebinding": {
+        "previousSha256": "4578dd31686032f1158da55473b33d081245b32a46e4b896a3e16829ab3464c4",
+        "ownerApproval": "On 2026-11-29 the repository owner asked in chat to build the visuals and complete the answer presentation end to end from all angles (\"take actions build things\"), having earlier granted full approvals and authority for pictures from searched pages. The picture address fix closes a gap an automated security review reported. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The searched answer now returns, outside its text, the list of picture addresses the server placed in it, so the browser can refuse any other address. No authority, tenant, approval, usage or destination change."
+      },
+      "pictureAllowlistCallRebinding": {
+        "previousCallIds": [
+          "a5bb58d4dbcb50db8e93"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
       }
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "4578dd31686032f1158da55473b33d081245b32a46e4b896a3e16829ab3464c4",
+      "sourceSha256": "1695d60364915b892e2d7da09fb75f1973912295e075557cb9ab846384b66288",
       "callIds": [
-        "7064529471c355a70725"
+        "f62c17e814de75c9ef34"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -4423,6 +4434,17 @@
       "answerPicturesCallRebinding": {
         "previousCallIds": [
           "6282f72312eeef34ea6b"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "pictureAllowlistRebinding": {
+        "previousSha256": "4578dd31686032f1158da55473b33d081245b32a46e4b896a3e16829ab3464c4",
+        "ownerApproval": "On 2026-11-29 the repository owner asked in chat to build the visuals and complete the answer presentation end to end from all angles (\"take actions build things\"), having earlier granted full approvals and authority for pictures from searched pages. The picture address fix closes a gap an automated security review reported. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The searched answer now returns, outside its text, the list of picture addresses the server placed in it, so the browser can refuse any other address. No authority, tenant, approval, usage or destination change."
+      },
+      "pictureAllowlistCallRebinding": {
+        "previousCallIds": [
+          "7064529471c355a70725"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       }

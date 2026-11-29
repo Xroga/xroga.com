@@ -409,6 +409,8 @@ export interface ChatPipelineResult {
   usage: ReturnType<typeof usageToTokenUsage>;
   webSources?: ResearchBundle['sources'];
   publicWebRetrieved?: true;
+  /** Picture addresses the server placed in this answer. The browser loads no others. */
+  pictureUrls?: string[];
   modelId: ModelId;
   route: RouteDecision;
 }
@@ -1332,6 +1334,7 @@ export async function runChatPipeline(opts: {
       responseSource: delivery.downloadFormat ? { ...responseSource, downloadFormat: delivery.downloadFormat } : responseSource,
       intent: route.kind, usage: usageToTokenUsage(usage), webSources: research?.sources,
       ...(publicWebRetrieved ? { publicWebRetrieved } : {}),
+      ...(pictures.length ? { pictureUrls: pictures.filter(picture => response.includes(picture.url)).map(picture => picture.url) } : {}),
       modelId: result.modelId, route,
     };
   }

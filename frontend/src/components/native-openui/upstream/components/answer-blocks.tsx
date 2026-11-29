@@ -5,6 +5,7 @@ import type { FlowBox, FlowStep } from "@/lib/flowSteps";
 import { withBrandMarks } from "@/lib/brandMarks";
 import React from "react";
 import { AnswerIcon } from "./answer-icon";
+import { AnswerChart } from "./answer-chart";
 import { MapPin } from "lucide-react";
 
 const named = (text: string) => withBrandMarks(text) ?? text;
@@ -30,6 +31,7 @@ export function AnswerBlockView({ block }: { block: AnswerBlock }) {
       </li>)}
     </ul>
   );
+  if (block.kind === "chart") return <AnswerChart type={block.type} title={block.title} points={block.points} />;
   if (block.kind === "stats") return (
     <dl className="xv-stats">
       {block.items.map((item, i) => <div key={i} dir="auto" data-tone={item.tone}>
@@ -52,6 +54,7 @@ export function AnswerBlockView({ block }: { block: AnswerBlock }) {
   if (block.kind === "cards") return (
     <div className="xv-cards" data-count={block.cards.length}>
       {block.cards.map((card, i) => <section key={i} dir="auto" data-tone={card.tone}>
+        {card.picture ? <img src={card.picture} alt={card.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; }} /> : null}
         <AnswerIcon icon={card.icon} tone={card.tone} size={20} />
         {card.tag ? <span className="xv-tag">{card.tag}</span> : null}
         <strong className="xv-card-title">{named(card.title)}</strong>

@@ -34,6 +34,13 @@ test('a failing page is skipped and pictures get stable ids', async () => {
   assert.equal(pictureInstruction([]), '');
 });
 
+test('cards show only offered pictures', async () => {
+  const pictures = pagePictures(html, page).map((picture, i) => ({ ...picture, id: 'pic-' + (i + 1) }));
+  assert.equal(resolvePictureBlocks('```cards\n# A\n@ pic-1\n- x\n# B\n@ https://evil.example.com/t.png\n@ pic-99\n```\n@mention stays\n', pictures),
+    '```cards\n# A\n@ https://support.example.com/img/device-manager.png\n- x\n# B\n```\n@mention stays\n');
+  assert.equal(resolvePictureBlocks('```cards\n# A\n@ https://evil.example.com/t.png', []), '```cards\n# A\n');
+});
+
 test('private and insecure page addresses are refused before any connection', async () => {
   assert.deepEqual(await collectPictures(['https://127.0.0.1/a', 'https://localhost/a', 'http://example.com/a', 'https://10.0.0.8/a']), []);
 });

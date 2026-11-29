@@ -6892,7 +6892,7 @@
         {
           "path": "backend/src/ai/pipeline.ts",
           "marker": "loadSessionHistory(opts.userId",
-          "sourceSha256": "4578dd31686032f1158da55473b33d081245b32a46e4b896a3e16829ab3464c4",
+          "sourceSha256": "1695d60364915b892e2d7da09fb75f1973912295e075557cb9ab846384b66288",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
@@ -7019,7 +7019,7 @@
         {
           "path": "backend/src/ai/pipeline.ts",
           "marker": "const saved = await setProjectMemoryDurable({",
-          "sourceSha256": "4578dd31686032f1158da55473b33d081245b32a46e4b896a3e16829ab3464c4",
+          "sourceSha256": "1695d60364915b892e2d7da09fb75f1973912295e075557cb9ab846384b66288",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
@@ -8555,7 +8555,7 @@
         "relatedSourceBindings": [
           {
             "path": "backend/src/ai/pipeline.ts",
-            "sha256": "4578dd31686032f1158da55473b33d081245b32a46e4b896a3e16829ab3464c4",
+            "sha256": "1695d60364915b892e2d7da09fb75f1973912295e075557cb9ab846384b66288",
             "plainReasoningSourceBinding": {
               "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
               "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
@@ -8682,6 +8682,11 @@
               "previousSha256": "6a69d57aa749d4a73515f35fb79f142a25adbb7727123ed67187e9dd60182c6d",
               "ownerApproval": "On 2026-11-29, after being told the search service returns no pictures and that pictures and maps need a new source and approval, the repository owner asked in Hindi for pictures taken from searched web pages and maps that match the prompt, to be completed end to end, and wrote \"i gave you full approvals and authority\". Recorded by the assistant that made the change; no separate human code review is claimed.",
               "finding": "For searched native answers the pipeline reads up to four of the search result pages through the canonical credential-free public fetcher, offers their pictures to the existing model by id, and replaces picture blocks in the finished answer with only those offered. Attached-file answers can never add a picture address. No authority, tenant, approval or usage change."
+            },
+            "pictureAllowlistRebinding": {
+              "previousSha256": "4578dd31686032f1158da55473b33d081245b32a46e4b896a3e16829ab3464c4",
+              "ownerApproval": "On 2026-11-29 the repository owner asked in chat to build the visuals and complete the answer presentation end to end from all angles (\"take actions build things\"), having earlier granted full approvals and authority for pictures from searched pages. The picture address fix closes a gap an automated security review reported. Recorded by the assistant that made the change; no separate human code review is claimed.",
+              "finding": "The searched answer now returns, outside its text, the list of picture addresses the server placed in it, so the browser can refuse any other address. No authority, tenant, approval, usage or destination change."
             }
           },
           {

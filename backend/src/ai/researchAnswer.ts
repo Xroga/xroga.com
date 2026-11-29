@@ -26,7 +26,7 @@ export type ResearchAnswerRequest=z.infer<typeof researchAnswerRequestSchema>;
 /** Public research receipts and accounting belong to the server. Return the
  * finished answer and source metadata needed for the ordinary Workspace. */
 export function publicWorkspaceResearchAnswer(result: Pick<ChatPipelineResult,
-  'response' | 'completion' | 'responseSource' | 'intent' | 'webSources' | 'publicWebRetrieved'>) {
+  'response' | 'completion' | 'responseSource' | 'intent' | 'webSources' | 'publicWebRetrieved' | 'pictureUrls'>) {
   const presentation = result.responseSource;
   return {
     response: result.response,
@@ -39,6 +39,7 @@ export function publicWorkspaceResearchAnswer(result: Pick<ChatPipelineResult,
     webSources: result.webSources?.map(({ title, url, snippet, siteName, siteIconDomain, publishedAt }) =>
       ({ title, url, snippet, siteName, siteIconDomain, publishedAt, source: 'web' })),
     ...(result.publicWebRetrieved ? { publicWebRetrieved: true as const } : {}),
+    ...(result.pictureUrls?.length ? { pictureUrls: result.pictureUrls } : {}),
     engine: 'xroga' as const,
   };
 }
