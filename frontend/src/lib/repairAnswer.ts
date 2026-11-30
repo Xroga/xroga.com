@@ -1,0 +1,71 @@
+/**
+ * The last guard before an answer is drawn: block notation, table rows or tags that the model wrote in the wrong
+ * shape are put into the right shape, so the reader never sees them raw. Real code blocks are left exactly as written.
+ */
+const FENCE = /^[ \t]{0,3}(`{3,}|~{3,})/;
+const NAME = /^\s*(?:\*\*)?(calculator|chart)(?:\*\*)?\s*:?\s*$/i;
+const INPUT = /^\s*[a-z_][a-z0-9_]{0,40}\s*\|[^|]+\|\s*[^|]*\d[^|]*(?:\|[^|]*)?$/i;
+const RESULT = /^\s*=\s*[a-z_][a-z0-9_]{0,40}\s*\|[^|]+\|[^|]+(?:\|[^|]*)?$/i;
+const CHART_HEAD = /^\s*(?:bar|line|donut)\s*(?:\|.*)?$/i;
+const ROW = /^[ \t]*\|.*\|[ \t]*$/;
+const DIVIDER = /^[ \t]*\|?(?:[ \t]*:?-{1,}:?[ \t]*\|)+(?:[ \t]*:?-*:?[ \t]*)?$/;
+
+/** Calculator or chart lines written without a fence get one. Their notation cannot be mistaken for prose. */
+function fenceLooseBlocks(lines: string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const named = NAME.exec(lines[i]!)?.[1]?.toLowerCase();
+    let from = named ? i + 1 : i;
+    while (named && from < lines.length && !lines[from]!.trim()) from++;
+    let end = from;
+    if (named === 'chart') {
+      if (CHART_HEAD.test(lines[end] ?? '')) { end++; while (/^\s*[^|:]{1,90}:\s*\S*\d/.test(lines[end] ?? '')) end++; }
+      if (end - from < 3) end = from;
+    } else {
+      while (INPUT.test(lines[end] ?? '') || RESULT.test(lines[end] ?? '')) end++;
+      const found = lines.slice(from, end);
+      if (!found.some(line => INPUT.test(line) && !RESULT.test(line)) || !found.some(line => RESULT.test(line))) end = from;
+    }
+    if (end === from) { out.push(lines[i]!); continue; }
+    out.push('```' + (named ?? 'calculator'), ...lines.slice(from, end).map(line => line.trim()), '```');
+    i = end - 1;
+  }
+  return out;
+}
+
+/** Rows of a table written without its divider line get one, so they are drawn as a table. */
+function completeTables(lines: string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!ROW.test(lines[i]!)) { out.push(lines[i]!); continue; }
+    let end = i;
+    while (end < lines.length && (ROW.test(lines[end]!) || DIVIDER.test(lines[end]!))) end++;
+    const table = lines.slice(i, end);
+    const cells = (line: string) => line.trim().replace(/^\||\|$/g, '').split('|').length;
+    if (table.length >= 2 && !table.some(line => DIVIDER.test(line)) && cells(table[0]!) >= 2) {
+      table.splice(1, 0, '|' + ' --- |'.repeat(cells(table[0]!)));
+    }
+    out.push(...table);
+    i = end - 1;
+  }
+  return out;
+}
+
+const tidy = (lines: string[]) => completeTables(fenceLooseBlocks(lines.map(line => line.includes('<') && !line.includes('`')
+  ? line.replace(/<br\s*\/?>/gi, ' ').replace(/<(b|strong)>([^<]+)<\/\1>/gi, '**$2**').replace(/<(i|em)>([^<]+)<\/\1>/gi, '*$2*')
+    .replace(/<\/?(?:b|i|u|em|strong|span|p|div|sup|sub|font|mark)(?:\s[^<>]*)?>/gi, '')
+  : line)));
+
+export function repairAnswerMarkup(text: string): string {
+  if (!/[|<]/.test(text)) return text;
+  const out: string[] = [];
+  let loose: string[] = [], fence = '';
+  for (const line of text.split('\n')) {
+    const edge = FENCE.exec(line)?.[1];
+    if (!fence && edge) { out.push(...tidy(loose)); loose = []; fence = edge; out.push(line); continue; }
+    if (fence) { out.push(line); if (edge && edge[0] === fence[0] && edge.length >= fence.length && line.trim() === edge) fence = ''; continue; }
+    loose.push(line);
+  }
+  out.push(...tidy(loose));
+  return out.join('\n');
+}

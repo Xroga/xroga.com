@@ -7,8 +7,10 @@ import { cx, isLongAnswerTable, webUrl } from "./style";
 import { staticChartTable } from "./chart";
 import { CodePanel } from "./code-panel";
 import { AnswerIcon, hasIcon } from "./answer-icon";
-import { takeAccent, takeMark, type AnswerMark } from "@/lib/answerMarks";
+import { splitLaterMark, takeAccent, takeMark, type AnswerMark } from "@/lib/answerMarks";
 import { calloutTone } from "@/lib/answerCallout";
+import { repairAnswerMarkup } from "@/lib/repairAnswer";
+import { leadParagraph, periodLead, splitBadges } from "@/lib/answerMarks";
 import type { RenderEvidenceCitation } from "../../evidence";
 import { nativeReadableTextKey } from "../../../../../../backend/src/ai/nativeOpenUi";
 import { nativeTableDecimalKey, readNativeMarkdownTable } from "../../../../../../backend/src/ai/nativeMarkdown";
@@ -34,10 +36,19 @@ export function MathExpression({ tex, inline = false }: { tex: string; inline?: 
 }
 
 export function inline(text: string, key = "i", renderCitation?: RenderEvidenceCitation, cluster = new Set<string>()): ReactNode {
+  // Badges first; code spans are left as written.
+  const parts = text.includes("{=") && !text.includes("`") ? splitBadges(text) : [];
+  if (parts.some(part => typeof part !== "string")) return <>{parts.map((part, at) => typeof part === "string"
+    ? <Fragment key={at}>{inline(part, `${key}-t${at}`, renderCitation, cluster)}</Fragment>
+    : <span key={at} className="xv-badge" data-tone={part.tone}>{part.badge}</span>)}</>;
   // A colour written just before the bold words belongs to them.
   const early = takeAccent(text);
   if (early.accent) return inline(early.text.startsWith("**") ? `**{${early.accent}} ${early.text.slice(2)}` : early.text, key, renderCitation, cluster);
+  const later = splitLaterMark(text);
+  if (later) return <>{inline(later.before, `${key}-a`, renderCitation, cluster)}<AnswerIcon icon={hasIcon(later.icon) ? later.icon : "circle-dot"} tone={later.tone} />{inline(later.after, `${key}-b`, renderCitation, cluster)}</>;
   const marked = takeMark(text);
+  // An icon the Workspace does not have is left out, never shown as its written mark.
+  if (marked.icon && !hasIcon(marked.icon) && (marked.tone || String(marked.icon).includes("-"))) return <><AnswerIcon icon="circle-dot" tone={marked.tone} />{inline(marked.text, key, renderCitation, cluster)}</>;
   if (hasIcon(marked.icon)) return <><AnswerIcon icon={marked.icon} tone={marked.tone} />{inline(marked.text, key, renderCitation, cluster)}</>;
   const out: ReactNode[] = [];
   let rest = text;
@@ -60,7 +71,8 @@ export function inline(text: string, key = "i", renderCitation?: RenderEvidenceC
     if (m[1]) out.push(<code key={k} className="iui-code">{token.slice(1, -1)}</code>);
     else if (m[2]) {
       const bold = takeAccent(token.slice(2, -2));
-      out.push(<strong key={k} data-accent={bold.accent}>{withBrandMarks(bold.text) ?? inline(bold.text, k, renderCitation)}</strong>);
+      const period = periodLead(bold.text);
+      out.push(<strong key={k} data-accent={bold.accent}>{period ? <><span className="xv-badge">{period.badge}</span>{period.rest ? <> {inline(period.rest, k, renderCitation)}</> : null}</> : withBrandMarks(bold.text) ?? inline(bold.text, k, renderCitation)}</strong>);
     }
     else if (m[3]) out.push(<s key={k}>{inline(token.slice(2, -2), k, renderCitation)}</s>);
     else if (m[4]) out.push(<em key={k}>{inline(token.slice(1, -1), k, renderCitation)}</em>);
@@ -414,7 +426,7 @@ export function proseOutsideNativeDocuments(text: string, matches?: MarkdownMatc
 const LIST_ITEM = /^\s{0,3}([-*+]|(\d+)[.)])\s+(.*)$/;
 
 function blocks(source: string): Block[] {
-  const lines = publicAnswerText(source).replace(/\r\n?/g, "\n").split("\n");
+  const lines = repairAnswerMarkup(publicAnswerText(source).replace(/\r\n?/g, "\n")).split("\n");
   const out: Block[] = [];
   let i = 0;
   while (i < lines.length) {
@@ -629,7 +641,7 @@ export function MarkdownBlocks({ text, renderCitation, deduplicateTables = false
             if (i === 0 && /^(?:\*\*[^*\n]+\*\*|__[^_\n]+__)$/.test(b.text)
               && nativeHeadingTitles?.has(headingKey(b.text))) return null;
             if (matches?.paragraphs.has(citationTextKey(b.text)) || nativeReadouts?.has(citationTextKey(b.text))) return null;
-            return <p key={k} data-callout={calloutTone(b.text)}>{inline(b.text, k, renderCitation)}</p>;
+            return <p key={k} data-callout={calloutTone(b.text)} className={leadParagraph(b.text) ? "xv-lead" : undefined}>{inline(b.text, k, renderCitation)}</p>;
           case "quote":
             if (matches?.paragraphs.has(citationTextKey(b.text))) return null;
             return <blockquote key={k} className="iui-markdown-quote" data-callout={calloutTone(b.text.trim())}>
@@ -647,7 +659,7 @@ export function MarkdownBlocks({ text, renderCitation, deduplicateTables = false
             if (replacesTableSection(b, items[i + 1], items[i + 2], nativeTables, nativeSectionTables, contextualTables)) return null;
             return (
               <div key={k} role="heading" aria-level={b.level + 1} className={`iui-md-h iui-md-h${b.level}`}>
-                <AnswerIcon icon={b.icon} tone={b.tone} />{inline(b.text, k, renderCitation)}
+                <AnswerIcon icon={b.icon} tone={b.tone} />{periodLead(b.text) ? <><span className="xv-badge">{periodLead(b.text)!.badge}</span> {inline(periodLead(b.text)!.rest, k, renderCitation)}</> : inline(b.text, k, renderCitation)}
               </div>
             );
           }

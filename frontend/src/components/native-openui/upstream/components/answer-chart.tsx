@@ -3,7 +3,7 @@
 import type { ChartPoint, ChartType } from "@/lib/answerBlocks";
 import React, { useState } from "react";
 
-const colours = ["#5b8def", "#5fb38a", "#d19a62", "#a493d6", "#62aab0", "#c98ba6", "#bfa65c", "#8a93a6"];
+const colours = ["#3d9bff", "#2ee884", "#ffd93d", "#ff8a3d", "#b08cff", "#22e3cb", "#ff74bd", "#ff6270"];
 
 /** Bar, line and share charts drawn from the written figures, which stay readable as text beside the drawing. */
 export function AnswerChart({ type, title, points }: { type: ChartType; title: string; points: ChartPoint[] }) {
@@ -13,6 +13,7 @@ export function AnswerChart({ type, title, points }: { type: ChartType; title: s
   const x = (i: number) => ((i + 0.5) / points.length) * 600;
   const y = (amount: number) => 170 - (amount / largest) * 150;
   let turned = 0;
+  const percent = (amount: number) => Number(((amount / total) * 100).toFixed(1)) + "%";
   // The point under the pointer, or the one chosen by a click, tap or key press.
   const [chosen, setChosen] = useState<number>();
   const [pointed, setPointed] = useState<number>();
@@ -44,6 +45,8 @@ export function AnswerChart({ type, title, points }: { type: ChartType; title: s
             turned += share;
             return part;
           })}
+          {/* The share under the pointer, or the whole, is written in the middle. */}
+          <text x="21" y="21" textAnchor="middle" dominantBaseline="central" className="xv-donut-share">{on === undefined ? "100%" : percent(points[on]!.amount)}</text>
         </svg>
       ) : null}
       <ul data-legend={type}>
@@ -51,7 +54,7 @@ export function AnswerChart({ type, title, points }: { type: ChartType; title: s
           <button type="button" aria-pressed={chosen === i} {...choose(i)} onFocus={() => setPointed(i)} onBlur={() => setPointed(undefined)}>
             {type === "donut" ? <i style={{ background: colours[i % colours.length] }} aria-hidden="true" /> : null}
             {type === "bar" ? <span className="xv-column" aria-hidden="true"><span data-on={on === i ? true : undefined} style={{ height: Math.max(2, (point.amount / largest) * 100).toFixed(1) + "%" }} /></span> : null}
-            <span>{point.label}</span><b>{point.value}</b>
+            <span>{point.label}</span><b>{point.value}</b>{type === "donut" ? <em>{percent(point.amount)}</em> : null}
           </button>
         </li>)}
       </ul>

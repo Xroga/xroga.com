@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CodePanel } from '@/components/native-openui/upstream/components/code-panel';
@@ -21,6 +22,19 @@ const written: Record<string, string> = {
   timeline: 'Day 1: Old City | mosques\nDay 2: Bazaars | food',
 };
 
+test('a block named on its first line instead of the fence is still drawn, and ordinary text is left alone', () => {
+  for (const language of [undefined, '', 'text']) {
+    for (const kind of ['calculator', 'chart', 'stats', 'bars', 'cards', 'timeline']) {
+      const html = renderToStaticMarkup(React.createElement(CodePanel, { code: kind + '\n' + written[kind], language }));
+      assert.match(html, /xv-block|xv-flow/, kind + ' with fence ' + String(language));
+      assert.doesNotMatch(html, /iui-codeblock|<pre/);
+    }
+  }
+  for (const [code, language] of [['cards\nare fun to play', 'text'], ['stats\nimport math', 'python'], ['flow\nof water', undefined]] as const) {
+    assert.match(renderToStaticMarkup(React.createElement(CodePanel, { code, language })), /iui-codeblock/, code);
+  }
+});
+
 test('every drawn block kind has a sample', () => {
   assert.deepEqual([...DRAWN_BLOCKS].sort(), Object.keys(written).sort());
 });
@@ -37,4 +51,9 @@ test('no drawn block is ever shown as code, even when it is written badly or unf
       assert.match(html, /xv-block|xv-flow/, kind + ' was not drawn');
     }
   }
+});
+
+test('table words are never broken apart', () => {
+  const styles = readFileSync(new URL('../styles/answerExperience.css', import.meta.url), 'utf8');
+  assert.match(styles, /table :is\(th, td\) :is\(strong, p, span, em\) \{ overflow-wrap: normal !important; word-break: normal !important;/);
 });

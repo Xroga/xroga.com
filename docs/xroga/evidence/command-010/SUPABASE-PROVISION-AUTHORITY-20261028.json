@@ -38,7 +38,12 @@
     },
     {
       "path": "backend/src/security/egress/dataClassification.ts",
-      "sha256": "249ba3d92a9084e755ebb41ae332d1dc01412b0b6d4727ba5c3e6a4120bac55f"
+      "sha256": "4dfd7be74716b06ef163af9a07b1e4fe39d422b9573012f6b4a38436b5c28532",
+      "styleMemoryRebinding": {
+        "previousSha256": "249ba3d92a9084e755ebb41ae332d1dc01412b0b6d4727ba5c3e6a4120bac55f",
+        "ownerApproval": "On 2026-11-30 the repository owner gave full release approval and, shown that the secret-protection rule refused questions containing words like 'Bearer token' and that loosening it needed approval, answered 'complete and fix all things so no error or restrictions errors' quoting that item. The owner has not separately reviewed these pinned records.",
+        "finding": "A plain word or placeholder after Bearer is no longer matched. Other credential formats, values shaped like credentials and held server credentials are still refused."
+      }
     },
     {
       "path": "backend/src/security/egress/heldCredentialFloor.test.ts",

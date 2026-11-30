@@ -178,6 +178,8 @@ import { goalContractSchema, type GoalContract } from './universal/goalContract.
 import { currentPublicProductTruth } from './universal/productTruth.js';
 import { RuntimeFailure } from './universal/runtimeFailure.js';
 import { answerReasoningMode, resolveStructuredGoalContract } from './universal/semanticRequestPlanner.js';
+import { withoutCredentialLines } from './safeContext.js';
+import { STANDING_LOOK_RULE, keepStandingLook, readStandingLook, savedLookRule, takeStandingLook } from './standingLook.js';
 import { atomicGitHubCommit, type UniversalCommitRecord } from '../synthesis/universalCommit.js';
 import type { BuilderPipelineBinding } from '../builder/pipelineBinding.js';
 import { getGitHubToken } from '../services/integrations/githubAuth.js';
@@ -1198,7 +1200,7 @@ export async function runChatPipeline(opts: {
   const historyMsgs: ChatMessage[] = (opts.history ?? [])
     .slice(-200)
     .filter(message => !publicWebRetrieved || !containsCredentialSecretText(message.content))
-    .map((h) => ({ role: h.role, content: h.content }));
+    .map((h) => ({ role: h.role, content: withoutCredentialLines(h.content) }));
 
   const promptWithProjectEvidence = opts.projectEvidence
     ? `${opts.prompt}\n\nAuthorized read-only repository evidence:\n${opts.projectEvidence}`
@@ -1215,9 +1217,9 @@ export async function runChatPipeline(opts: {
     && isDirectCurrentFactLookup(opts.prompt);
   const userContent =
     route.kind === 'research' && researchBlock
-      ? researchSynthesisPrompt(promptWithProjectEvidence, researchBlock, directPublicLookup)
+      ? researchSynthesisPrompt(promptWithProjectEvidence, withoutCredentialLines(researchBlock), directPublicLookup)
       : researchBlock
-        ? `${promptWithProjectEvidence}\n\n${researchBlock}`
+        ? `${promptWithProjectEvidence}\n\n${withoutCredentialLines(researchBlock)}`
         : promptWithProjectEvidence;
 
   // Public search is the Workspace's own ability: it needs no account, so it is never described as locked.
@@ -1250,8 +1252,14 @@ export async function runChatPipeline(opts: {
     && Boolean(publicWebRetrieved || opts.workspaceSearch?.prompt) && process.env.XROGA_ANSWER_PICTURES !== '0';
   const withSubjectPictures = async (text: string) => mayShowPictures && process.env.NODE_ENV !== 'test'
     ? addSubjectPictures(text, pictures, undefined, opts.workspaceSearch?.signal) : { answer: text, pictures };
+  // The reader's lasting wish for how answers look. Only a typed question with no outside material may change it.
+  const savedLook = native && opts.workspaceSearch?.prompt && !opts.approvedResearch && process.env.NODE_ENV !== 'test'
+    ? await readStandingLook(opts.userId) : null;
+  const mayKeepLook = native && Boolean(opts.workspaceSearch?.prompt) && !publicWebRetrieved && !researchBlock
+    && !opts.projectEvidence && !opts.approvedResearch && process.env.NODE_ENV !== 'test';
   const system = currentPublicProductTruth(truthAuthorities) + '\n\n' + instructions
-    + (native ? downloadInstruction : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + pictureText);
+    + (mayKeepLook ? '\n\n' + STANDING_LOOK_RULE : '') + (savedLook ? '\n\n' + savedLookRule(savedLook) : '')
+    + (native ? downloadInstruction : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + withoutCredentialLines(pictureText));
   const nativeAnswerBudget = plainNative || directPublicLookup
     ? Math.max(NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentedAnswerMaxTokens(answerContract.plan))
     : nativePresentedAnswerMaxTokens(answerContract.plan);
@@ -1308,7 +1316,9 @@ export async function runChatPipeline(opts: {
 
   // The optional second check of the finished answer, under the same reservation and settlement rules as the answer.
   // Its added time and token counts are logged, never any of the request or answer.
-  let written = result.text;
+  const asked = takeStandingLook(result.text);
+  let written = asked.answer;
+  if (mayKeepLook && asked.look !== undefined) await keepStandingLook(opts.userId, asked.look);
   if (native && !directPublicLookup && !opts.approvedResearch && result.finishReason === 'stop' && result.text.trim() && answerReviewEnabled(opts.userId)) {
     const started = Date.now();
     const review = await callBuilderStream(route.builder,
@@ -1320,8 +1330,8 @@ export async function runChatPipeline(opts: {
         modelRevalidateBeforeDispatch: opts.modelScope?.revalidateBeforeDispatch, conservativeInputReservation: publicWebRetrieved,
         signal: publicWebRetrieved ? opts.workspaceSearch?.signal : undefined, temperature: 0.2 },
     ).catch(error => { if (isTerminalModelFailure(error)) throw error; return null; });
-    written = chooseReviewedAnswer(result.text, review?.text, review?.finishReason);
-    console.log('[answer-review]', { milliseconds: Date.now() - started, completed: Boolean(review), changed: written !== result.text,
+    written = takeStandingLook(chooseReviewedAnswer(written, review?.text, review?.finishReason)).answer;
+    console.log('[answer-review]', { milliseconds: Date.now() - started, completed: Boolean(review), changed: written !== asked.answer,
       inputTokens: review?.inputTokens, outputTokens: review?.outputTokens, answerOutputTokens: result.outputTokens });
   }
 
@@ -1339,7 +1349,7 @@ export async function runChatPipeline(opts: {
           modelConnectedAccountId: opts.modelScope?.connectedAccountId, modelMaximumCostMicroUsd: opts.modelScope?.maximumCostMicroUsd,
           modelRevalidateBeforeDispatch: opts.modelScope?.revalidateBeforeDispatch, temperature: 0.5 },
       ).catch(error => { if (isTerminalModelFailure(error)) throw error; return null; });
-      if (plain?.text.trim()) answer = { response: plain.text, completion: publicCompletionState(plain.finishReason, plain.text),
+      if (plain?.text.trim()) answer = { response: takeStandingLook(plain.text).answer, completion: publicCompletionState(plain.finishReason, plain.text),
         responseSource: { format: NATIVE_UI_FORMAT, text: '' } };
     }
     const researchPresentation = publicWebRetrieved

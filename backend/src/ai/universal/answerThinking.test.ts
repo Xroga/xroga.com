@@ -5,8 +5,8 @@ import { answerReasoningMode } from './semanticRequestPlanner.js';
 test('text and table answers write at once; hard work and answers that build a visual keep private reasoning', () => {
   for (const contextComplexity of ['low', 'medium', 'unknown']) {
     assert.equal(answerReasoningMode(true, { contextComplexity }), 'none');
-    for (const kind of ['prose', 'table', 'steps']) assert.equal(answerReasoningMode(true, { contextComplexity, presentation: [{ kind }] }), 'none');
-    for (const kind of ['calculator', 'chart', 'graph', 'metrics', 'cards', 'tabs']) {
+    for (const kind of ['prose', 'table', 'steps', 'chart', 'metrics', 'cards', 'tabs']) assert.equal(answerReasoningMode(true, { contextComplexity, presentation: [{ kind }] }), 'none');
+    for (const kind of ['calculator', 'graph']) {
       assert.equal(answerReasoningMode(true, { contextComplexity, presentation: [{ kind: 'prose' }, { kind }] }), 'default');
     }
   }
