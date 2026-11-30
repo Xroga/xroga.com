@@ -1,6 +1,7 @@
 'use client';
 
 import { isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, readyToSend } from '@/lib/chatUploads';
+import { pastedTextFile } from '@/lib/pastedText';
 import { followUpVideoAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
 import { VideoShelf } from './VideoShelf';
 import { useEffect, useRef, useState, useCallback } from 'react';
@@ -419,7 +420,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
       if (incognito) return;
       const items = e.clipboardData?.items;
-      if (!items?.length) return;
+      if (!items) return;
 
       const imageFiles: File[] = [];
       for (let i = 0; i < items.length; i += 1) {
@@ -436,9 +437,19 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
         imageFiles.forEach((f) => dt.items.add(f));
         addFiles(dt.files);
         toast.success(imageFiles.length === 1 ? 'Image pasted' : `${imageFiles.length} images pasted`);
+        return;
+      }
+
+      // A very long passage is attached as a file. Visitors who cannot attach keep it in the box.
+      const long = !isGuest && files.length < MAX_CHAT_ATTACHMENTS
+        ? pastedTextFile(e.clipboardData?.getData('text/plain') ?? '', files) : undefined;
+      if (long) {
+        e.preventDefault();
+        setFiles((prev) => [...prev, long].slice(0, MAX_CHAT_ATTACHMENTS));
+        toast.success('Long text added as a file');
       }
     },
-    [addFiles, incognito]
+    [addFiles, files, incognito, isGuest]
   );
 
   const resizeComposer = useCallback(() => {

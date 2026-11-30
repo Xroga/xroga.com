@@ -28,6 +28,7 @@ import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmat
 import {attachModelResult,markModelUnavailable,pendingModelConfirmation,type ModelHandoff} from '@/lib/modelHandoff';
 import { capacityUnavailableLine } from '@/lib/capacityMessage';
 import { buildCompletedChatHistory } from '@/lib/chatHistory';
+import { rememberFiles, withRememberedFiles } from '@/lib/fileMemory';
 import { isMathQueryPrompt } from '@/lib/mathDetect';
 import type { SwarmProgressEvent } from '@/lib/swarm';
 import { useAppStore } from '@/store/useAppStore';
@@ -2506,9 +2507,9 @@ const stopRequestedRunIdRef =
       ]);
 
       const history = buildCompletedChatHistory(
-        messages.map((m) => ({
+        withRememberedFiles(messages).map((m) => ({
           role: m.role,
-          content: m.content ?? '',
+          content: m.content,
         })),
       );
 
@@ -2922,7 +2923,7 @@ const stopRequestedRunIdRef =
         let history = isTrivialPrompt(displayPrompt)
           ? ([] as Array<{ role: 'user' | 'assistant'; content: string }>)
           : buildCompletedChatHistory(
-              messages.map((m) => {
+              withRememberedFiles(messages).map((m) => {
                 let content = m.content?.trim() ?? '';
                 if (!content && m.featureOutput && typeof m.featureOutput === 'object') {
                   const output = m.featureOutput as {
@@ -3172,6 +3173,7 @@ if (
               }))
               .finally(() => setPendingReply((current) => current?.messageId === assistantId ? null : current));
             if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
+            rememberFiles(userMessageId, (result as { readFiles?: unknown }).readFiles);
             finishThinking(result.webSources);
             const rawReply = (result.response || '').trim();
             fullReply = rawReply;

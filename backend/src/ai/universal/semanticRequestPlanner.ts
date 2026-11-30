@@ -367,8 +367,17 @@ export const SEMANTIC_PLANNER_DEFAULT_TOTAL_TIMEOUT_MS =
 export const SEMANTIC_PLANNER_MAX_TOTAL_TIMEOUT_MS =
   30_000;
 
+const PLANNER_HISTORY_TURNS = 24;
+const PLANNER_TURN_CHARS = 4_000;
+
+/** The planner reads recent turns in brief: the start and end of a long one, such as an attached file. */
+export function plannerHistory(history: readonly string[]): string[] {
+  return history.slice(-PLANNER_HISTORY_TURNS).map(turn => turn.length <= PLANNER_TURN_CHARS ? turn
+    : `${turn.slice(0, PLANNER_TURN_CHARS - 1_000)}\n[...]\n${turn.slice(-1_000)}`);
+}
+
 /** The reader waits for this decision before any answer, so an ordinary turn must stay small. */
-const PLANNER_SPEED_RULES = 'Answer quickly. When the whole answer is ordinary writing, including a comparison or a table, return only the required JSON fields plus confidence and contextComplexity, and omit every other field. When the answer has to be something the reader operates or sees drawn (an adjustable calculator or tool, a fillable form, a chart, a diagram or flow, or a downloadable file), it is not ordinary writing: include the presentation outline and answerObligations for it exactly as described above, using only the listed formats (a form uses prose), and rate it at least medium. Making such a thing inside the answer is not a request for source code. contextComplexity: low = greeting, simple fact or short rewrite; medium = ordinary explanation, advice, writing, summary, comparison, outline or personal plan; high = only genuinely hard work, such as multi-step mathematics, difficult debugging, deep analysis or a large multi-part deliverable.';
+const PLANNER_SPEED_RULES = 'Answer quickly, with the shortest valid JSON. Never repeat or paraphrase the request: leave out goal and desiredOutcome unless the message only makes sense with earlier turns, leave out every empty array and default value, and keep each description under eight words. When the whole answer is ordinary writing, including a comparison or a table, return only the required JSON fields plus confidence and contextComplexity, and omit every other field. When the answer has to be something the reader operates or sees drawn (an adjustable calculator or tool, a fillable form, a chart, a diagram or flow, or a downloadable file), it is not ordinary writing: include the presentation outline and answerObligations for it exactly as described above, using only the listed formats (a form uses prose), and rate it at least medium. Making such a thing inside the answer is not a request for source code. contextComplexity: low = greeting, simple fact or short rewrite; medium = ordinary explanation, advice, writing, summary, comparison, outline or personal plan; high = only genuinely hard work, such as multi-step mathematics, difficult debugging, deep analysis or a large multi-part deliverable.';
 
 /** Outline parts that need working out first, such as formulas. Diagrams and other visuals are plain written blocks. */
 const REASONED_PRESENTATION_KINDS: readonly string[] = ['calculator'];
@@ -1468,7 +1477,7 @@ export async function planSemanticRequest(
 
         content:
           JSON.stringify(
-            interpretationInput,
+            { ...interpretationInput, history: plannerHistory(interpretationInput.history) },
           ),
       },
     ];

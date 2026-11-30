@@ -358,3 +358,42 @@ describe(
     );
   },
 );
+
+it('documents read with a public search take the ordinary route; pictures and file downloads keep their own', async () => {
+  const { searchesWithDocuments } = await import('./attachments.js');
+  const files = { images: [], documents: [], documentBlock: 'x', hasImages: false, hasDocuments: true };
+  assert.equal(searchesWithDocuments(files, ['conversation.respond', 'research.public-web'], undefined), true);
+  assert.equal(searchesWithDocuments(files, ['conversation.respond', 'attachment.analyze'], undefined), false);
+  assert.equal(searchesWithDocuments(files, undefined, undefined), false);
+  assert.equal(searchesWithDocuments({ ...files, hasImages: true }, ['research.public-web'], undefined), false);
+  assert.equal(searchesWithDocuments(files, ['research.public-web'], 'docx'), false);
+});
+
+it('the files are added after the request is framed, with any typed key hidden', async () => {
+  const { readFileSync } = await import('node:fs');
+  const pipeline = readFileSync(new URL('./pipeline.ts', import.meta.url), 'utf8');
+  assert.match(pipeline, /if \(hasAttachments && !searchWithFiles\)/);
+  assert.match(pipeline, /withoutCredentialLines\(prepared\.documentBlock\)[\s\S]*\+ attachedFiles;/);
+  assert.doesNotMatch(pipeline, /\$\{prepared\.documentBlock\}/);
+});
+
+it('only readable files are returned for follow-up questions, with typed keys hidden', async () => {
+  const { readFileTexts } = await import('./attachments.js');
+  const key = ['sk', 'proj', 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6'].join('-');
+  const found = readFileTexts({ images: [], hasImages: false, hasDocuments: true, documentBlock: '', documents: [
+    { name: 'a.md', mimeType: 'text/markdown', text: `Budget 600\nkey ${key}`, chars: 40 },
+    { name: 'b.pdf', mimeType: 'application/pdf', text: '', chars: 0 },
+  ] });
+  assert.equal(found.length, 1);
+  assert.match(found[0]!.text, /Budget 600/);
+  assert.ok(!found[0]!.text.includes(key));
+});
+
+it('the planner reads long earlier turns in brief', async () => {
+  const { plannerHistory } = await import('./universal/semanticRequestPlanner.js');
+  const brief = plannerHistory(['short', 'x'.repeat(100_000) + 'END', ...Array(40).fill('t')]);
+  assert.equal(brief.length, 24);
+  const long = plannerHistory(['x'.repeat(100_000) + 'END'])[0]!;
+  assert.ok(long.length < 4_100 && long.endsWith('END'));
+  assert.deepEqual(plannerHistory(['short']), ['short']);
+});

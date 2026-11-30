@@ -6,7 +6,7 @@
       "path": "docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json",
       "archive": "docs/xroga/evidence/command-010/historical/TRANSPORT-LIFETIME-PROOF-87e33b94.json",
       "historicalSha256": "9950d43b6acdd1c5ad4e4bf784ef5115d47af775141905e918525f4ac3cfb4a0",
-      "currentSha256": "de92dca204c0a701360060761bcf126ae36b2cc3cf40b79e5b6cc407a5f0f71e",
+      "currentSha256": "66cc403a1f1aa9a38675f9b3850dca99a71a899b941e33d9aed7265d6bd1e065",
       "beforeStreamedAnswerSha256": "4d397820ded57d188d10be7b161f60cc52ae68c62e3f3c8c3e3e1ac30adc90dd",
       "beforeTxtDownloadRoutingSha256": "2f143e3f6a8962acdde67ce8f5672d676de383232d67dd4691b144dbb5c1ec8e",
       "beforeNamedDocumentPromptFixtureSha256": "80b4ea2aadb2c6b492bad62182fb59e111ccdc5044b001a9db4c0c102563b6c7",
@@ -163,6 +163,11 @@
         "previousSha256": "8469845986a24af95da1762b949416e9e6ae1a429eb15961386ce9dd6fae7f56",
         "ownerApproval": "On 2026-11-30 the repository owner, leaving for two hours, gave full authority to complete the Workspace without asking, and asked that no reader see errors from secret-key text and that answers be fast and adaptive. The owner has not separately reviewed these pinned records.",
         "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "pastedWritingRebinding": {
+        "previousSha256": "130ff86ccf01f3bac1de5b06ea14bc0b391625b240c0cca630987ffb1d1ad49b",
+        "ownerApproval": "On 2026-11-30 the repository owner sent a screen recording asking for the same long paste handling and send-ready document answers, within the full authority given that day to complete answer presentation and release it without asking. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
       }
     },
     {
@@ -176,7 +181,7 @@
       "path": "docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json",
       "archive": "docs/xroga/evidence/command-010/historical/MODEL-DISPATCH-PROOF-87e33b94.json",
       "historicalSha256": "7b04f1a944b9258329978770b9e273804653d5c7464a4ccfb2ac6c2e6f6849e1",
-      "currentSha256": "cddd84adfd6a846182a77196a4c402004ff533e4fb50aa614c4826fdda33711d",
+      "currentSha256": "a67b2cb377dbf57be444c28634f4383eae889ed3f9b081b8d1c277c8f78dddec",
       "beforeNativeOpenUiBenchmarkSha256": "e6f50ffc7aef52b6cc365dfe72ec89183242c2c74976f1dcc2f97ba815f68a22",
       "beforeNativePublicationSha256": "f2467eb712a137ff897be9157c16cf8e17311597f712a83aa0280ca8aed27eac",
       "nativePublicationContinuation": "docs/xroga/evidence/command-010/NATIVE-ARTIFACT-AUTHORITY-20261028.json",
