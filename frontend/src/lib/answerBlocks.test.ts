@@ -130,3 +130,8 @@ test('a page title sent as a site name is not used as the chip label', () => {
   assert.equal(citationMetadata({ title: 'T', siteName: 'Helsinki in Summer: White Nights, Archipelago Secrets | RoamGuru' }, 'https://www.roamguru.com/x').site, 'roamguru.com');
   assert.equal(citationMetadata({ title: 'T', siteName: 'London Evening Standard' }, 'https://standard.co.uk/x').site, 'London Evening Standard');
 });
+
+test('evidence numbers are not shown as bare text inside a block', () => {
+  const block = answerBlock('places', 'Hagia Sophia | Sultanahmet, Istanbul | Go early [1][3].');
+  assert.equal(block?.kind === 'places' && block.items[0]!.note, 'Go early.');
+});

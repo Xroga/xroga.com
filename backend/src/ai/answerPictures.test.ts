@@ -1,3 +1,4 @@
+import { researchSynthesisPrompt } from './prompts.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addSubjectPictures, collectPictures, pagePictures, pictureInstruction, resolvePictureBlocks } from './answerPictures.js';
@@ -134,3 +135,9 @@ test('near spellings match their page, and a logo is never a photo of the thing'
   const result = await addSubjectPictures('```cards\n' + Object.keys(titles).map(name => '# ' + name + '\nx').join('\n') + '\n```', [], read);
   assert.deepEqual(result.pictures.map(picture => picture.url.split('/').pop()), ['a.jpg', 'b.jpg']);
 });
+
+test('a researched answer is told to show real things with photos, and a single-fact lookup is not', () => {
+  assert.match(researchSynthesisPrompt('best places to visit', '[1] evidence'), /do not write them as a bullet list or a table/);
+  assert.doesNotMatch(researchSynthesisPrompt('price now', '[1] evidence', true), /do not write them as a bullet list/);
+});
+

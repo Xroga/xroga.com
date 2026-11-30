@@ -14,6 +14,7 @@
     "backend/src/ai/nativeOpenUi.test.ts",
     "backend/src/ai/nativeOpenUi.ts",
     "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/prompts.ts",
     "backend/src/ai/universal/semanticRequestPlanner.ts",
     "backend/src/scripts/runCanonicalWorker.ts",
     "backend/src/workers/builderDurableWiring.test.ts",

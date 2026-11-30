@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/photo-answers-20261130",
-    "sha": "77c45052c5484cf9fa53da99f5c09207c6cc3b53",
-    "sourceTimestampUtc": "2026-11-30T03:34:42+05:00",
-    "auditStartedUtc": "2026-11-29T23:30:11.577Z",
+    "sha": "efa65c1dd67e5e2f8668b3a4037bab55075cfe9b",
+    "sourceTimestampUtc": "2026-11-30T04:33:17+05:00",
+    "auditStartedUtc": "2026-11-30T00:23:47.404Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -492,7 +492,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/answerPictures.test.ts:3",
+        "backend/src/ai/answerPictures.test.ts:4",
         "backend/src/ai/pipeline.ts:35",
         "backend/src/routes/phase1ChatProgress.ts:5"
       ],
@@ -6592,7 +6592,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "834e96d48220d205b6e4e8b35f0c537cd92c050cf127fbe66e95c871bdbaeb65",
+      "sha256": "b80265221955fe057e30396d7148156a5c7411b06dc3fd32b1c29f67e73c7c4c",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -6615,6 +6615,7 @@
         "readoutMeaningRule",
         "selected",
         "sharedDecisionRule",
+        "shownThingsRule",
         "technicalPrecisionRule",
         "visualRepertoireRule",
         "withoutSources",
@@ -6635,6 +6636,7 @@
       "callers": [
         "backend/src/ai/nativeOpenUi.test.ts:5",
         "backend/src/ai/pipeline.ts:33",
+        "backend/src/ai/prompts.ts:1",
         "backend/src/routes/nativeOpenUiEvaluation.ts:14"
       ],
       "reachable": true,
@@ -9099,7 +9101,7 @@
       "id": "surface:087b17b9e17fc86ddade",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/prompts.ts",
-      "sha256": "83b4d6125b5ccf1a31cbe323b7fc1b7b366866498c28b0415ed250a90cd9626b",
+      "sha256": "1713830255fd3bd60e452f0939ae9387c72d9a91eedd77eb343989d447e33a49",
       "symbols": [
         "BRIEF_RESEARCH_RESPONSE_RE",
         "BUILDER_SYSTEM",
@@ -9138,13 +9140,18 @@
         "summaryBlock",
         "truncated"
       ],
-      "imports": [],
-      "runtimeImports": [],
+      "imports": [
+        "./nativeOpenUiPrompt.js"
+      ],
+      "runtimeImports": [
+        "backend/src/ai/nativeOpenUiPrompt.ts"
+      ],
       "entryPoints": [
         "backend/src/index.ts",
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
+        "backend/src/ai/answerPictures.test.ts:1",
         "backend/src/ai/converter.ts:4",
         "backend/src/ai/pipeline.ts:64",
         "backend/src/ai/prompts.test.ts:4",
@@ -9162,6 +9169,7 @@
       ],
       "evidenceBoundary": [],
       "testCoverage": [
+        "backend/src/ai/answerPictures.test.ts",
         "backend/src/ai/prompts.test.ts",
         "backend/src/ai/richResponsePrompt.test.ts"
       ],
@@ -109341,7 +109349,7 @@
       "id": "surface:eadab31203ff63a7425f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "e666f0f74d4da47fb4b80a9d7506a477432551a910554e969992bd07f6afced4",
+      "sha256": "d113e8a8982348a4a5d4d5beffd5a562ae022f4b40c570ce7cdf2e1e89163fe0",
       "symbols": [
         "AnswerBlock",
         "BarItem",
@@ -150578,9 +150586,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:dbef133ccc212613c372",
+      "id": "finding:ee9268ac8bedb6f611a0",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 96,
+      "line": 99,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -150588,9 +150596,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:ef66c73c60a6be41cf28",
+      "id": "finding:651bdba1a175273e0590",
       "sourcePath": "backend/src/ai/prompts.ts",
-      "line": 60,
+      "line": 61,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -150598,17 +150606,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f68517b0981e58074459",
-      "sourcePath": "backend/src/ai/prompts.ts",
-      "line": 63,
-      "kind": "MOCK",
-      "reachable": true,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
-      "id": "finding:394dd8c92b67e7f6addc",
+      "id": "finding:f563ff172815a613faea",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 64,
       "kind": "MOCK",
@@ -150618,9 +150616,19 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:9685e025aeef002d1766",
+      "id": "finding:8c904ca97e7fd2be15fb",
       "sourcePath": "backend/src/ai/prompts.ts",
-      "line": 64,
+      "line": 65,
+      "kind": "MOCK",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:dff615bb3d0d005ceba1",
+      "sourcePath": "backend/src/ai/prompts.ts",
+      "line": 65,
       "kind": "SIMULATED",
       "reachable": true,
       "state": "PARTIAL",
@@ -150628,9 +150636,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f7bdab3e31c7925a7259",
+      "id": "finding:63d697a3e9d3388bfeb1",
       "sourcePath": "backend/src/ai/prompts.ts",
-      "line": 64,
+      "line": 65,
       "kind": "SIMULATED",
       "reachable": true,
       "state": "PARTIAL",
@@ -150638,9 +150646,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:4ccec46a8907b1afe75a",
+      "id": "finding:1d5943f15608177b3645",
       "sourcePath": "backend/src/ai/prompts.ts",
-      "line": 190,
+      "line": 191,
       "kind": "SIMULATED",
       "reachable": true,
       "state": "PARTIAL",
@@ -150648,9 +150656,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:bfb9cdd114dd546a1c0a",
+      "id": "finding:b28377f25e3e67159644",
       "sourcePath": "backend/src/ai/prompts.ts",
-      "line": 239,
+      "line": 240,
       "kind": "TODO",
       "reachable": true,
       "state": "PARTIAL",
@@ -158239,7 +158247,7 @@
     {
       "id": "test-suite:c3bf562427e6dfb43729",
       "sourcePath": "backend/src/ai/answerPictures.test.ts",
-      "declaredTests": 11,
+      "declaredTests": 12,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -164392,7 +164400,7 @@
     {
       "id": "test-suite:dc8f404adba2c6066163",
       "sourcePath": "frontend/src/lib/answerBlocks.test.ts",
-      "declaredTests": 16,
+      "declaredTests": 17,
       "skipLocations": [],
       "focusLocations": []
     },
