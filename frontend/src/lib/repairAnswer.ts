@@ -51,13 +51,17 @@ function completeTables(lines: string[]): string[] {
   return out;
 }
 
-const tidy = (lines: string[]) => completeTables(fenceLooseBlocks(lines.map(line => line.includes('<') && !line.includes('`')
+/** A colour mark written in the middle of a line ("Site {green} positive") is the badge it meant, never raw braces. */
+const MID_TONE = /([\p{L})\]][ \t]+)\{\s*(blue|green|orange|red|yellow|violet|teal|pink)\s*\}[ \t]*(\p{L}[\p{L}\p{M}-]{0,23})/gu;
+const toneBadges = (line: string) => line.includes('{') && !line.includes('`') ? line.replace(MID_TONE, '$1{=$3 $2}') : line;
+
+const tidy = (lines: string[]) => completeTables(fenceLooseBlocks(lines.map(toneBadges).map(line => line.includes('<') && !line.includes('`')
   ? line.replace(/<br\s*\/?>/gi, ' ').replace(/<(b|strong)>([^<]+)<\/\1>/gi, '**$2**').replace(/<(i|em)>([^<]+)<\/\1>/gi, '*$2*')
     .replace(/<\/?(?:b|i|u|em|strong|span|p|div|sup|sub|font|mark)(?:\s[^<>]*)?>/gi, '')
   : line)));
 
 export function repairAnswerMarkup(text: string): string {
-  if (!/[|<]/.test(text)) return text;
+  if (!/[|<{]/.test(text)) return text;
   const out: string[] = [];
   let loose: string[] = [], fence = '';
   for (const line of text.split('\n')) {

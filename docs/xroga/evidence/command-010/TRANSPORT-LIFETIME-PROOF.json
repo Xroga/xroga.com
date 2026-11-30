@@ -344,7 +344,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "ad5cf057ed143d2d72321333429e860af034d8cbc9e15a5afb5aea1e04da3ea4",
+      "sha256": "d6603ec00545a65390dda57fdc946162ab8342f82d081a1dbb5d42522430be2d",
       "previousGenericSdkBinding": {
         "sha256": "e5b3b4a3dc538e708fa8c005a8da6584db01b3dd425833373d59decbd2bfcb93",
         "scope": "PRESERVED_PREVIOUS_BINDING_NOT_CURRENT_EXECUTION_PROOF"
@@ -774,6 +774,11 @@
         "previousSha256": "01c475423924f44d4c9ed139e3bc96b74bed7b3d602049f0d2b219f7e929afb7",
         "ownerApproval": "On 2026-12-01 the repository owner asked for the remaining waits to be removed without items left blank, with full authority to complete and release. The owner has not separately reviewed these pinned records.",
         "finding": "Item lookups start while the answer is written. Same providers, checks and limits."
+      },
+      "panelPolishRebinding": {
+        "previousSha256": "ad5cf057ed143d2d72321333429e860af034d8cbc9e15a5afb5aea1e04da3ea4",
+        "ownerApproval": "On 2026-12-01 the repository owner gave authority to complete and release fixes found while testing. The owner has not separately reviewed these pinned records.",
+        "finding": "Item searches add the city from the validated browser time zone. Same provider and checks."
       }
     },
     {

@@ -31,7 +31,7 @@ import { UNREADABLE_NATIVE_ANSWER, completeNativeWorkspaceAnswer, usesNativeWork
 import { presentPublicResearchAnswer } from './researchAnswer.js';
 import { explicitlyRequestsWorkspaceWebSearch } from './workspacePublicSearch.js';
 import { nativeOpenUiPlainPrompt, nativeWrittenPrompt, shownThingsRule } from './nativeOpenUiPrompt.js';
-import { readerInstruction } from './readerContext.js';
+import { readerCity, readerInstruction } from './readerContext.js';
 import { addSubjectPictures, collectPictures, pictureInstruction, resolvePictureBlocks, type PagePicture } from './answerPictures.js';
 import { pictureSearch } from './pictureSearch.js';
 import { itemPrefetch } from './itemPrefetch.js';
@@ -1277,8 +1277,13 @@ export async function runChatPipeline(opts: {
     && Boolean(publicWebRetrieved || opts.workspaceSearch?.prompt) && process.env.XROGA_ANSWER_PICTURES !== '0';
   const linkPages: LinkPage[] = sources.map(source => ({ url: source.url, title: source.title }));
   const maySearchItems = () => Boolean(mayShowPictures && opts.tenantContext && opts.workspaceSearch?.prompt && !searchWithFiles && process.env.NODE_ENV !== 'test');
-  const findPages = () => maySearchItems()
-    ? pictureSearch(requireTenantContext(opts.tenantContext), opts.userId, found => linkPages.push(...found)) : undefined;
+  const findPages = () => {
+    if (!maySearchItems()) return undefined;
+    const search = pictureSearch(requireTenantContext(opts.tenantContext), opts.userId, found => linkPages.push(...found));
+    const city = readerCity(opts.reader);
+    // Sellers near the reader come first.
+    return (names: string[], signal: AbortSignal) => search(city ? names.map(name => `${name} ${city}`) : names, signal);
+  };
   let itemLinks: string[] = [];
   /** Photos first, then a real link for each item from the same searched pages. */
   const withItems = async (text: string) => {

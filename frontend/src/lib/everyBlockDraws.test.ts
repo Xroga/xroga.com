@@ -104,3 +104,11 @@ test('a checklist is drawn as boxes to tick, with its notes, in any language', (
   assert.match(html, /0 \/ 3/);
   assert.doesNotMatch(html, /\[ \]|\[x\]|<pre/);
 });
+
+test('a colour mark in the middle of a line becomes a badge, and code keeps its braces', async () => {
+  const { repairAnswerMarkup } = await import('./repairAnswer');
+  assert.equal(repairAnswerMarkup('ZDNET {green} positive, with reservations'), 'ZDNET {=positive green}, with reservations');
+  for (const kept of ['{green} Ready', '**{orange} Careful** step', '1. {green} Ready', '- {green} Ready', 'const a = { green }', 'use `x {red} y`', '```js\nconst c = {red} here\n```']) {
+    assert.equal(repairAnswerMarkup(kept), kept);
+  }
+});

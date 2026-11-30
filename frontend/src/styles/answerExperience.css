@@ -834,3 +834,6 @@
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-checklist li[data-done] strong { text-decoration: line-through; opacity: .7; }
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-checklist small { display: block; opacity: .8; }
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-checklist-count { font-size: .78rem; opacity: .7; font-variant-numeric: tabular-nums; }
+/* The arrow stays beside the site name under a button. */
+.xv-action.xv-action > small svg { display: inline !important; flex: none; }
+.xv-action.xv-action > small { flex-direction: row !important; flex-wrap: nowrap; }
