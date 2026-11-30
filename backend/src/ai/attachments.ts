@@ -5,6 +5,7 @@
 import { createRequire } from 'module';
 import type { ModelId } from './models.js';
 import { boundedPublicGet, publicHttpsUrl } from '../security/egress/urlPolicy.js';
+import { withoutCredentialLines } from './safeContext.js';
 
 // Import implementation directly — package root runs demo code on load in ESM
 const require = createRequire(import.meta.url);
@@ -254,6 +255,21 @@ export async function prepareAttachments(
     hasImages: images.length > 0,
     hasDocuments: documents.length > 0,
   };
+}
+
+/** A reader's own documents read together with a public search take the ordinary answer route, with the files as evidence. */
+export function searchesWithDocuments(prepared: PreparedAttachments, requiredCapabilities: readonly string[] | undefined, download: unknown): boolean {
+  return prepared.hasDocuments && !prepared.hasImages && !download
+    && Boolean(requiredCapabilities?.includes('research.public-web'));
+}
+
+const REMEMBERED_FILE_CHARS = 200_000;
+
+/** The words read from the reader's own files, returned to that reader so a follow-up question can include them.
+ * Keys are hidden and nothing is stored on the server. */
+export function readFileTexts(prepared: PreparedAttachments): Array<{ name: string; text: string }> {
+  return prepared.documents.filter(d => d.chars > 0 && d.text.trim() && !d.text.startsWith('[DOCX received'))
+    .map(d => ({ name: d.name.slice(0, 120), text: withoutCredentialLines(d.text.slice(0, REMEMBERED_FILE_CHARS)) }));
 }
 
 /** Pick vision / doc model per product rules. */

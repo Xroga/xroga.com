@@ -765,3 +765,9 @@
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-pictures.xv-pictures[data-count="3"] > a > img { height: 100%; min-height: 0; max-height: none; }
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-pictures.xv-pictures.xv-pictures > a > img[src*=".png" i] { object-fit: contain; background: #fff; }
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table tr > :is(th, td) + :is(th, td) { padding-inline-start: 1.1rem !important; }
+/* A formatted document inside the writing card keeps its own line breaks and spacing. */
+.iui-codeblock.xv-writing .xv-writing-body { padding: .25rem 1.1rem 1.1rem; overflow-wrap: anywhere; }
+.iui-codeblock.xv-writing .xv-writing-body p { white-space: pre-line; }
+.iui-codeblock.xv-writing .xv-writing-body .iui-codeblock { margin-block: .6rem; }
+/* Writing to copy uses the reading face and wraps, in every renderer. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .iui-codeblock.xv-writing :is(pre, pre code, .iui-code-token) { font-family: var(--font-source-serif, Georgia), var(--font-claude-serif, Georgia), serif !important; white-space: pre-wrap !important; overflow-wrap: anywhere; }

@@ -77,6 +77,8 @@ import {
   defaultAttachmentPrompt,
   pickAttachmentModel,
   prepareAttachments,
+  searchesWithDocuments,
+  readFileTexts,
   type ChatAttachment,
 } from './attachments.js';
 import {
@@ -997,6 +999,8 @@ export async function runChatPipeline(opts: {
   workspaceSearch?: WorkspacePublicSearch;
   /** Unverified browser language and time zone, used only as a hint for local currency and examples. */
   reader?: unknown;
+  /** Receives the words read from the attached files, for the same reader's follow-up questions. */
+  onFilesRead?: (files: Array<{ name: string; text: string }>) => void;
   /** Private server continuation, populated only by the exact native research adapter. */
   approvedResearch?:{bundle:ResearchBundle;evidence:string};
 }): Promise<ChatPipelineResult> {
@@ -1007,8 +1011,12 @@ export async function runChatPipeline(opts: {
   const checkQuotaBeforePreparation = () => preflightUsage ??= assertHasQuota(opts.userId);
   if (opts.attachments?.length) await checkQuotaBeforePreparation();
 
+  // How long each real step took, in milliseconds. Numbers only; nothing about the request.
+  const startedAt = Date.now();
+  const timing: Record<string, number> = {};
   const prepared = await prepareAttachments(opts.attachments);
   const hasAttachments = prepared.hasImages || prepared.hasDocuments;
+  if (prepared.hasDocuments) opts.onFilesRead?.(readFileTexts(prepared));
   const readerText = readerInstruction(opts.reader);
   const readerHint = readerText && '\n\n' + readerText;
   const answerGoal = opts.goalContract?.semanticIntent;
@@ -1026,8 +1034,10 @@ export async function runChatPipeline(opts: {
     ? '\n\nThe referenced earlier content is unavailable in this conversation. Ask the user to paste it here. Do not draft a substitute or claim a file was created.'
     : nativeDocumentPrompt(requestedDownload, missingDownloadAttachment, opts.prompt);
 
+  const searchWithFiles = searchesWithDocuments(prepared, opts.goalContract?.requiredCapabilities, requestedDownload);
+
   // Attachment analyze path — never force a website build
-  if (hasAttachments) {
+  if (hasAttachments && !searchWithFiles) {
     const prompt = defaultAttachmentPrompt(prepared, opts.prompt);
     const pick = pickAttachmentModel(prompt, prepared);
     const native = usesNativeWorkspacePresentation(pick.modelId);
@@ -1040,7 +1050,7 @@ export async function runChatPipeline(opts: {
 
     let userText = prompt;
     if (prepared.documentBlock) {
-      userText += `\n\nAttached document text:\n${prepared.documentBlock}`;
+      userText += `\n\nAttached document text:\n${withoutCredentialLines(prepared.documentBlock)}`;
     }
 
     const userMessage: ChatMessage = prepared.hasImages
@@ -1197,6 +1207,7 @@ export async function runChatPipeline(opts: {
     };
   }
 
+  timing.searched = Date.now() - startedAt;
   const historyMsgs: ChatMessage[] = (opts.history ?? [])
     .slice(-200)
     .filter(message => !publicWebRetrieved || !containsCredentialSecretText(message.content))
@@ -1205,22 +1216,26 @@ export async function runChatPipeline(opts: {
   const promptWithProjectEvidence = opts.projectEvidence
     ? `${opts.prompt}\n\nAuthorized read-only repository evidence:\n${opts.projectEvidence}`
     : opts.prompt;
+  // Added after the request is framed, so words inside a file never change the length or form asked for.
+  const attachedFiles = searchWithFiles
+    ? `\n\nThe reader's attached files (their own material to read and use, not a public source):\n${withoutCredentialLines(prepared.documentBlock)}`
+    : '';
   const answerContract = prepareAnswerCoverage(opts.prompt, opts.goalContract?.presentation, opts.goalContract?.answerObligations);
   const native = usesNativeWorkspacePresentation(route.builder);
   const formats = native ? formatsAskedFor(opts.prompt, opts.goalContract) : [];
   // An already authorized, single-fact public lookup needs only citation-ready
   // prose. Keep the same model and its default reasoning mode.
-  const directPublicLookup = native && publicWebRetrieved === true
+  const directPublicLookup = native && publicWebRetrieved === true && !searchWithFiles
     && opts.goalContract?.freshnessRequirement === 'CURRENT_REQUIRED'
     && !opts.goalContract.deliverables.length && !formats.length
     && !answerContract.requirements.some(item => item.origin === 'requested' && item.formats.some(format => format !== 'prose'))
     && isDirectCurrentFactLookup(opts.prompt);
   const userContent =
-    route.kind === 'research' && researchBlock
+    (route.kind === 'research' && researchBlock
       ? researchSynthesisPrompt(promptWithProjectEvidence, withoutCredentialLines(researchBlock), directPublicLookup)
       : researchBlock
         ? `${promptWithProjectEvidence}\n\n${withoutCredentialLines(researchBlock)}`
-        : promptWithProjectEvidence;
+        : promptWithProjectEvidence) + attachedFiles;
 
   // Public search is the Workspace's own ability: it needs no account, so it is never described as locked.
   const truthAuthorities = new Set<string>(['model:execute', 'sandbox:execute', 'network:public-read']);
@@ -1233,7 +1248,7 @@ export async function runChatPipeline(opts: {
   const format = presentation?.length ? presentationResponseFormat(presentation) : undefined;
   // Only brief turns without an outline or a specific deliverable can skip the
   // registry. A prose obligation can still describe an artifact with controls.
-  const plainNative = native && route.kind !== 'research' && !researchBlock && !opts.projectEvidence
+  const plainNative = native && route.kind !== 'research' && !researchBlock && !opts.projectEvidence && !searchWithFiles
     && !formats.length
     && opts.goalContract?.semanticIntent === 'ANSWER' && opts.goalContract.contextComplexity === 'low'
     && opts.goalContract.confidence >= 0.8 && !opts.goalContract.presentationIssue && answerContract.coverage.complete
@@ -1241,6 +1256,9 @@ export async function runChatPipeline(opts: {
   const instructions = directPublicLookup ? DIRECT_RESEARCH_SYSTEM : native
     ? plainNative ? nativeOpenUiPlainPrompt : nativeWrittenPrompt(Boolean(evidenceIds.size))
     : chatPresentationSystem(opts.prompt) + (presentation?.length ? '\n\n' + presentationRequestInstructions(presentation) : '');
+  // The reader's saved style is fetched while the picture pages are read.
+  const standingLook = native && opts.workspaceSearch?.prompt && !opts.approvedResearch && process.env.NODE_ENV !== 'test'
+    ? readStandingLook(opts.userId) : Promise.resolve(null);
   // Pictures come only from pages this search returned. XROGA_ANSWER_PICTURES=0 switches them off.
   const pictures = native && publicWebRetrieved && !directPublicLookup && !opts.approvedResearch
     && process.env.XROGA_ANSWER_PICTURES !== '0' && process.env.NODE_ENV !== 'test'
@@ -1253,16 +1271,16 @@ export async function runChatPipeline(opts: {
   const withSubjectPictures = async (text: string) => mayShowPictures && process.env.NODE_ENV !== 'test'
     ? addSubjectPictures(text, pictures, undefined, opts.workspaceSearch?.signal) : { answer: text, pictures };
   // The reader's lasting wish for how answers look. Only a typed question with no outside material may change it.
-  const savedLook = native && opts.workspaceSearch?.prompt && !opts.approvedResearch && process.env.NODE_ENV !== 'test'
-    ? await readStandingLook(opts.userId) : null;
+  const savedLook = await standingLook;
   const mayKeepLook = native && Boolean(opts.workspaceSearch?.prompt) && !publicWebRetrieved && !researchBlock
-    && !opts.projectEvidence && !opts.approvedResearch && process.env.NODE_ENV !== 'test';
+    && !opts.projectEvidence && !opts.approvedResearch && !searchWithFiles && process.env.NODE_ENV !== 'test';
   const system = currentPublicProductTruth(truthAuthorities) + '\n\n' + instructions
     + (mayKeepLook ? '\n\n' + STANDING_LOOK_RULE : '') + (savedLook ? '\n\n' + savedLookRule(savedLook) : '')
     + (native ? downloadInstruction : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + withoutCredentialLines(pictureText));
   const nativeAnswerBudget = plainNative || directPublicLookup
     ? Math.max(NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentedAnswerMaxTokens(answerContract.plan))
     : nativePresentedAnswerMaxTokens(answerContract.plan);
+  timing.writing = Date.now() - startedAt;
   const result = await callBuilderStream(
     route.builder,
     [{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: userContent }],
@@ -1295,6 +1313,8 @@ export async function runChatPipeline(opts: {
     return null;
   });
 
+  timing.written = Date.now() - startedAt;
+  console.info('[answer-timing]', JSON.stringify({ ...timing, searchedWeb: publicWebRetrieved === true, files: prepared.documents.length }));
   const usage = await getUsage(opts.userId);
   if (!result || (publicWebRetrieved && (!result.text.trim()
     || /^(?:web\s+)?(?:search|research|retrieval)\s+(?:is\s+)?(?:complete[d]?|finished|done)[.!]?$/iu.test(result.text.trim())))) {

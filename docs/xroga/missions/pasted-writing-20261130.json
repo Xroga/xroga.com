@@ -1,0 +1,122 @@
+{
+  "version": "1.0",
+  "missionId": "PASTED-WRITING-20261130",
+  "baseSha": "eef2a5d663261061c53f2f9ecc13c226a06a75ab",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "A long paste is attached as a file, documents read with a public search use the ordinary answer route, and documents to send are shown formatted in a copy card. Follow-up questions include earlier attached files while the page is open, the planner reads long turns in brief and writes a shorter decision, and step timings are logged as numbers only. Every renderer draws fenced blocks the same way, flow steps carry meaning icons, a photo filed under another meaning is refused, and writing instructions cover reply language and placeholders.",
+  "changedFiles": [
+    "backend/src/ai/answerPictures.test.ts",
+    "backend/src/ai/answerPictures.ts",
+    "backend/src/ai/attachments.test.ts",
+    "backend/src/ai/attachments.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "backend/src/routes/phase1.ts",
+    "docs/xroga/missions/pasted-writing-20261130.json",
+    "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
+    "frontend/src/components/native-openui/upstream/components/flow-canvas.tsx",
+    "frontend/src/components/response-experience-v2/ProseV2.tsx",
+    "frontend/src/components/terminal/TerminalChatBar.tsx",
+    "frontend/src/context/TerminalChatContext.tsx",
+    "frontend/src/lib/api.ts",
+    "frontend/src/lib/fileMemory.test.ts",
+    "frontend/src/lib/fileMemory.ts",
+    "frontend/src/lib/parseImageContent.ts",
+    "frontend/src/lib/pastedText.test.ts",
+    "frontend/src/lib/pastedText.ts",
+    "frontend/src/lib/stepIcon.test.ts",
+    "frontend/src/lib/stepIcon.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "The preference is read and written only for the server-verified user's own account."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": true,
+      "description": "The same model provider receives attached document text, now with typed keys hidden, including on follow-up questions. A search query is still built from the typed request only. The words read from a file are returned only to the signed-in reader who sent it and are not stored on the server. Timing logs hold numbers only."
+    },
+    "cost": {
+      "changed": true,
+      "description": "A document question that needs public facts may now run the existing bounded search, billed as before."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test frontend/src/lib/pastedText.test.ts backend/src/ai/attachments.test.ts",
+      "scope": "Paste, route choice, hidden keys and the copy card.",
+      "negative": true,
+      "reference": "frontend/src/lib/pastedText.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "Remembered files are lost when the page is reloaded.",
+    "A web search that needs the reader's confirmation continues without the file.",
+    "The shorter planning step is not yet measured live.",
+    "Not verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "frontend/src/lib/pastedText.test.ts",
+    "backend/src/ai/attachments.test.ts",
+    "frontend/src/lib/fileMemory.test.ts",
+    "frontend/src/lib/stepIcon.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

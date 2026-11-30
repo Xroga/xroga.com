@@ -6,8 +6,9 @@ import { appLogo, appName } from "@/lib/appLogos";
 import { connectorPath, type Box } from "@/lib/flowLinks";
 import { SourceLogo } from "@/components/terminal/SourceLogo";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { GitBranch, RotateCcw } from "lucide-react";
-import { AnswerIcon } from "./answer-icon";
+import { stepIcon } from "@/lib/stepIcon";
+import { RotateCcw } from "lucide-react";
+import { AnswerIcon, hasIcon } from "./answer-icon";
 
 type Offset = { x: number; y: number };
 
@@ -76,7 +77,7 @@ export function FlowRows({ steps }: { steps: FlowStep[] }) {
     setMoved(current => ({ ...current, [key]: { x: (current[key]?.x ?? 0) + step[0]!, y: (current[key]?.y ?? 0) + step[1]! } }));
   };
 
-  const node = (box: FlowBox, level: number, branch: number, icon: boolean) => {
+  const node = (box: FlowBox, level: number, branch: number) => {
     const key = level + "-" + branch, at = moved[key];
     return (
       <div key={key} dir="auto" data-tone={box.tone} data-apps={box.apps ? true : undefined} data-node data-level={level} data-moved={at ? true : undefined} tabIndex={0}
@@ -85,7 +86,7 @@ export function FlowRows({ steps }: { steps: FlowStep[] }) {
         onPointerDown={start(key)} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onKeyDown={nudge(key)}>
         <span className="xv-node-mark" data-handle>
           {box.apps?.length ? box.apps.map(domain => <AppLogo key={domain} domain={domain} />)
-            : <AnswerIcon icon={box.icon} tone={box.tone} size={16} fallback={icon ? <span className="xv-flow-number" aria-hidden="true"><GitBranch size={14} /></span> : <span className="xv-flow-number" aria-hidden="true">{level + 1}</span>} />}
+            : <AnswerIcon icon={hasIcon(box.icon) ? box.icon : stepIcon(box.parts.join(" "), box.detail, branch > 0)} tone={box.tone} size={16} />}
         </span>
         <p>{box.parts.map((part, j) => <span key={j}>{j ? <i aria-label="then">→</i> : null}<strong>{box.apps ? part : withBrandMarks(part) ?? part}</strong></span>)}</p>
         {box.detail ? <small>{box.detail}</small> : null}
@@ -102,8 +103,8 @@ export function FlowRows({ steps }: { steps: FlowStep[] }) {
       <ol>
         {steps.map((step, i) => <li key={i} data-branches={step.also ? step.also.length + 1 : undefined}>
           {step.also
-            ? <span className="xv-flow-branches">{[step, ...step.also].map((box, j) => node(box, i, j, true))}</span>
-            : node(step, i, 0, false)}
+            ? <span className="xv-flow-branches">{[step, ...step.also].map((box, j) => node(box, i, j))}</span>
+            : node(step, i, 0)}
         </li>)}
       </ol>
       {Object.keys(moved).length ? <button type="button" className="xv-canvas-reset" onClick={() => setMoved({})}><RotateCcw size={13} aria-hidden="true" />Reset layout</button> : null}

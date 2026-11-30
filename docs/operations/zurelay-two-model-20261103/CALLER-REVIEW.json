@@ -321,7 +321,7 @@
       "id": "0e0e3527ad05d7405c68",
       "file": "backend/src/ai/attachments.ts",
       "entryPoint": "fetchAsBuffer",
-      "sourceSha256": "61ac5af903be5f09db958938363b603c3d74409761f02471535c1d6a2660a3b8",
+      "sourceSha256": "5d9e6d44811457552137fff355cce98535a7159e999270b826541cb6d4ec1cf9",
       "callSha256": "e3c3def0a39603c733ecb26163e672be02388db71ca7cd804feb8390d9b4afc1",
       "review": "Model-selection identities changed only. Credential-free attachment retrieval retains the same DNS-pinned, bounded public GET. Unsupported image input is denied before reservation in the canonical model boundary.",
       "tests": [
@@ -374,6 +374,11 @@
         "previousSha256": "0c6993e9e12fd234827ebff1c615553239d275ac5899f306238ccec7549c9455",
         "ownerApproval": "On 2026-11-29 and 2026-11-30 the repository owner asked in chat, in English and Hindi, to wire open-source video inspection into the existing Workspace, to remove the Workspace limits on answer and input size so the model is used fully, to make files downloadable for any request, and to complete all remaining work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "The attached document reading budget rose to 3,000,000 characters. URL checks, host restrictions and destinations are unchanged."
+      },
+      "pastedWritingRebinding": {
+        "previousSha256": "61ac5af903be5f09db958938363b603c3d74409761f02471535c1d6a2660a3b8",
+        "ownerApproval": "On 2026-11-30 the repository owner sent a screen recording asking for the same long paste handling and send-ready document answers, within the full authority given that day to complete answer presentation and release it without asking. The owner has not separately reviewed these pinned records.",
+        "finding": "Adds the route choice for documents that need a public search."
       }
     },
     {

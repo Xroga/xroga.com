@@ -1559,10 +1559,13 @@ router.post(
       const onClientClose = () => automaticSearch.abort();
       if (res.destroyed) onClientClose();
       else res.once('close', onClientClose);
+      let readFiles: Array<{ name: string; text: string }> = [];
       const result =
         await runChatPipeline(
           {
             userId,
+            onFilesRead: files => { readFiles = files; },
+
             tenantContext:requireTenantContext(req.tenantContext),
 
             prompt:
@@ -1591,7 +1594,7 @@ router.post(
         ).finally(() => res.off('close', onClientClose));
 
       if (result.publicWebRetrieved || result.intent === 'research_unavailable') {
-        return res.json(publicWorkspaceResearchAnswer(result));
+        return res.json({ ...publicWorkspaceResearchAnswer(result), ...(readFiles.length ? { readFiles } : {}) });
       }
 
       return res.json(
@@ -1604,6 +1607,7 @@ router.post(
 
           ...(result.responseSource ? { responseSource: result.responseSource } : {}),
           ...(result.pictureUrls?.length ? { pictureUrls: result.pictureUrls } : {}),
+          ...(readFiles.length ? { readFiles } : {}),
 
           intent:
             result.intent,

@@ -6136,6 +6136,8 @@ import type {
 
 export interface Phase1ChatResult {
   publicWebRetrieved?: true;
+  /** The words read from this turn's attached files, for follow-up questions. */
+  readFiles?: Array<{ name: string; text: string }>;
   completion?: { status: 'complete' } | { status: 'partial'; reason: 'output_limit' | 'unconfirmed_stop' | 'authorization_review' | 'factual_review' | 'presentation_contract' | 'data_review' | 'source_attribution' | 'source_coverage' };
   responseSource?: { format: 'xroga-response-json-v1' | 'xroga-openui-v1'; text: string; contract?:import('./responseCoverageContract').ResponseCoverageContract };
   response:

@@ -163,6 +163,9 @@ async function subjectPicture(name: string, about: string, read: PageFetch, sign
       .sort((a, b) => b.agrees - a.agrees || (a.page.index ?? 0) - (b.page.index ?? 0));
     const best = named[0]?.page;
     if (!best) return;
+    // A page filed under another meaning ("Name (field)") that shares nothing with what the answer says is not it.
+    const sense = /\(([^)]+)\)\s*$/.exec(best.title!)?.[1];
+    if (sense && context.size && !named[0]!.agrees && !significant(sense).some(word => context.has(word) || asked.has(word))) return;
     let shown = best.thumbnail!.source!;
     // When the page's lead picture is a logo or drawing, its best free picture is usually the photo.
     if (isNotThePicture(new URL(shown).pathname, best.title!)) {

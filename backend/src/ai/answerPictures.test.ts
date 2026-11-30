@@ -196,3 +196,11 @@ test('a product render named after the product is shown, and a wordmark or unrel
   assert.deepEqual(result.pictures.map(picture => picture.about), ['iPhone 17']);
 });
 
+
+test('a page filed under another meaning is not used for a thing the answer describes differently', async () => {
+  const read = (description: string) => async (url: string) => ({ bytes: Buffer.from(JSON.stringify({ query: { pages: [{ title: 'Memory cell (computing)', description, thumbnail: { source: 'https://upload.wikimedia.org/circuit.png' } }] } })), contentType: 'application/json', finalUrl: url, statusCode: 200 });
+  const text = '```pictures\nfind: Memory cell | Memory cells remember the germ for next time\n```';
+  assert.equal((await addSubjectPictures(text, [], read('Part of computer memory'))).pictures.length, 0);
+  const wanted = '```pictures\nfind: Memory cell | The computing circuit that stores one bit\n```';
+  assert.equal((await addSubjectPictures(wanted, [], read('Circuit that stores one bit'))).pictures.length, 1);
+});

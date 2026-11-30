@@ -1,3 +1,4 @@
+import { isPastedText, PASTED_TEXT_REQUEST } from './pastedText';
 export interface ParsedImageBlock {
   alt: string;
   url: string;
@@ -58,6 +59,7 @@ export function defaultImageAttachmentPrompt(text: string): string {
 
 export function defaultAttachmentPrompt(text: string, files?: Array<{ type?: string; name?: string }>): string {
   if (text.trim()) return text;
+  if (files?.length && files.every(file => isPastedText(file))) return PASTED_TEXT_REQUEST;
   const hasDoc = files?.some(
     (f) =>
       (f.type && !f.type.startsWith('image/')) ||

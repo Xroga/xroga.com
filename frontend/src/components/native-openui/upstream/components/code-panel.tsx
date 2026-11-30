@@ -7,6 +7,7 @@ import { flowSteps } from "@/lib/flowSteps";
 import { answerBlock, DRAWN_BLOCKS, drawnFence, readableBlockLines } from "@/lib/answerBlocks";
 import { offeredOnly } from "@/lib/offeredPictures";
 import { AnswerBlockView, FlowRows } from "./answer-blocks";
+import { MarkdownBlocks } from "./markdown";
 import React, { useEffect, useState, type CSSProperties } from "react";
 import type { HighlightedToken } from "@/lib/codeHighlight";
 import { isPresentationLanguage } from "@/lib/publicAnswerText";
@@ -28,7 +29,11 @@ export function CodePanel(written: { code: string; language?: string }) {
   const [running, setRunning] = useState(false);
   const key = language?.toLowerCase() ?? "";
   // Several lines of plain writing, such as a message to send, read as writing rather than code.
-  const writing = ["text", "plaintext", "txt", "message", "email"].includes(key) && code.trim().includes("\n");
+  const sendable = key === "writing" || key === "prompt";
+  const prose = ["text", "plaintext", "txt", "message", "email"].includes(key) && (code.trim().includes("\n") || code.trim().length > 90);
+  const writing = sendable || prose;
+  // A document with headings, tables or code inside is shown formatted; it is still copied exactly as written.
+  const formatted = (sendable || key === "message" || key === "email") && /^(?:#{1,4} |\|.+\|\s*$|\x60{3})/m.test(code);
   const label = writing ? "Writing" : Object.hasOwn(languageLabels, key) ? languageLabels[key] : language || "Code";
   const copyLabel = label === "Plain text" || writing ? "Copy text" : "Copy code";
   const internal = isPresentationLanguage(language);
@@ -93,13 +98,13 @@ export function CodePanel(written: { code: string; language?: string }) {
           </button>
         </span>
       </div>
-      <pre tabIndex={0} role="group" aria-label="Code block">
+      {formatted ? <div className="xv-writing-body" dir="auto"><MarkdownBlocks text={code} /></div> : <pre tabIndex={0} role="group" aria-label="Code block">
         <code className={language && /^[\w+#.-]+$/.test(language) ? "language-" + language : undefined}>{colored ? colored.map((line, i) => (
           <span key={i}>{line.map((token, j) => <span key={j} className="iui-code-token" style={{
             "--iui-code-light": token.light, "--iui-code-dark": token.dark,
           } as CSSProperties}>{token.content}</span>)}{i < colored.length - 1 ? "\n" : null}</span>
         )) : code}</code>
-      </pre>
+      </pre>}
       {runs && running ? <iframe className="xv-run-preview" title="Preview of this code" sandbox={PREVIEW_SANDBOX} referrerPolicy="no-referrer" srcDoc={previewDocument(code, runs)} /> : null}
     </div>
   );
