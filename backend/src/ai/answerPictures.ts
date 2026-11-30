@@ -1,5 +1,5 @@
 import { containsCredentialSecretText } from '../security/egress/dataClassification.js';
-import { namesSubject, notAPhoto } from './pictureMatch.js';
+import { nameTokens, namesSubject, notAPhoto } from './pictureMatch.js';
 /**
  * Real pictures for searched answers. Pages the search returned are read through the canonical credential-free
  * fetcher, and the model may place only pictures offered here, by id. It never writes a picture address, so neither it
@@ -139,6 +139,8 @@ async function commonsPicture(subject: string, read: PageFetch, signal?: AbortSi
       const file = (page.title ?? '').replace(/^File:/, '').replace(/\.\w{2,5}$/, '').replace(/[_-]+/g, ' ');
       const info = page.imageinfo?.[0];
       if (!info?.thumburl || !/^image\/(?:jpeg|webp)$/.test(info.mime ?? '') || notAPhoto(file) || !namesSubject(subject, file)) continue;
+      // A model's file with further words, such as a part or a repair, is a photo of something else.
+      if (/\d/.test(subject) && nameTokens(file).length > nameTokens(subject).length + 1) continue;
       const picture = new URL(info.thumburl), source = new URL(info.descriptionurl ?? 'https://commons.wikimedia.org/');
       if (picture.protocol !== 'https:' || !/(?:^|\.)wikimedia\.org$/.test(picture.hostname) || source.hostname !== 'commons.wikimedia.org') continue;
       picture.search = '';
@@ -193,6 +195,8 @@ async function subjectPicture(name: string, about: string, read: PageFetch, sign
     // Only pages about the named thing: a loose search hit is refused.
     const named = (await search('any')).filter(page => {
       if (!page.title || !page.thumbnail?.source) return false;
+      // A model name must match whole: a page about "Spark 20" never illustrates "Spark 20 Pro".
+      if (/\d/.test(subject) && !namesSubject(subject, page.title.replace(/\([^)]*\)/g, ' '))) return false;
       // A model number must match: a page about "Hot 9" never illustrates "Hot 50".
       const titled = new Set(page.title.match(/\d+/g) ?? []);
       if ((subject.match(/\d+/g) ?? []).some(number => !titled.has(number))) return false;
