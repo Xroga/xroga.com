@@ -794,3 +794,6 @@
 .xv-item-source { display: grid; gap: .2rem; color: inherit; text-decoration: none; padding-bottom: .75rem; border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
 .xv-item-source > span { display: flex; align-items: center; gap: .4rem; font-size: .75rem; opacity: .75; }
 .xv-item-source small { opacity: .8; }
+/* Picture captions name the thing, not the website it came from; the picture still links there. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-pictures.xv-pictures a span small { display: none !important; }
+.xv-pictures.xv-pictures a span small { display: none !important; }

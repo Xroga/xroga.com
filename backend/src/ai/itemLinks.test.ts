@@ -16,7 +16,11 @@ const pages = [
 ];
 
 test('the official page wins, then a page naming the item, then a search only when an action was asked', () => {
-  assert.deepEqual(chooseLink('Samsung Galaxy A07', pages, false), { url: 'https://www.samsung.com/pk/smartphones/', kind: 'official' });
+  assert.deepEqual(chooseLink('Samsung Galaxy A07', pages, false), { url: 'https://www.samsung.com/pk/', kind: 'official' });
+  const exact = [{ url: 'https://www.samsung.com/pk/smartphones/compare/?product1=a&product2=b', title: 'Compare Galaxy A07' },
+    { url: 'https://www.samsung.com/pk/smartphones/galaxy-a07/', title: 'Galaxy A07' }];
+  assert.deepEqual(chooseLink('Samsung Galaxy A07', exact, false), { url: 'https://www.samsung.com/pk/smartphones/galaxy-a07/', kind: 'official' });
+  assert.deepEqual(chooseLink('Samsung Galaxy S26', exact, false), { url: 'https://www.samsung.com/pk/', kind: 'official' });
   assert.deepEqual(chooseLink('Redmi 13', pages, false), { url: 'https://shop.example.com/redmi-13-price', kind: 'page' });
   assert.equal(chooseLink('Poco C85', pages, false), undefined);
   assert.deepEqual(chooseLink('Poco C85', pages, true), { url: 'https://www.google.com/search?q=Poco%20C85', kind: 'search' });
@@ -42,6 +46,6 @@ test('private numbers are never put into a link, and text outside cards is untou
 
 test('only items with a button and no own site are searched for, a few at a time', () => {
   const text = '```cards\n# Samsung Galaxy A07\n> Buy now\n# Redmi 13\n> Buy now\n# Poco C85\n- no button\n# Card 4111 1111 1111 1111\n> Pay\n```';
-  assert.deepEqual(namesNeedingOwnSite(text, pages), ['Redmi 13']);
-  assert.equal(namesNeedingOwnSite('```cards\n' + Array.from({ length: 9 }, (_, i) => `# Item ${i}0\n> Buy`).join('\n') + '\n```', []).length, 4);
+  assert.deepEqual(namesNeedingOwnSite(text, pages), ['Samsung Galaxy A07', 'Redmi 13']);
+  assert.equal(namesNeedingOwnSite('```cards\n' + Array.from({ length: 9 }, (_, i) => `# Item ${i}0\n> Buy`).join('\n') + '\n```', []).length, 6);
 });

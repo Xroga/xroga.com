@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "b184642e8a8a9ffb7be5bc9eccca13dae65553ec",
+  "source_sha": "abf761c2262d2251dfa04ab6b6c674ad0193c21e",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17355,7 +17355,7 @@
     },
     {
       "path": "backend/src/ai/itemLinks.ts",
-      "sha256": "7457dcc16e3d5bd1231dea9dd3e34b03f49c23bc69efe7ae4f2f7d3162ede69c"
+      "sha256": "744057d79ab2df4200c30285a37f240643ee3a4d91ba7f75ea6aea064c727146"
     },
     {
       "path": "backend/src/ai/learningData.ts",
@@ -17511,7 +17511,7 @@
     },
     {
       "path": "backend/src/ai/prompts.ts",
-      "sha256": "efe198de5bf690888c5dea6946b491d79c4b0433182e91463fe43f4ffb366f38"
+      "sha256": "87cc439ee02cb75794b5b4090c025bcd3c3d491e8bbe8b732b60600be61b88b8"
     },
     {
       "path": "backend/src/ai/providerBudget.ts",
@@ -22731,7 +22731,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
-      "sha256": "95337599d67a6065103b978589ab44e473e45fa2c77cd82c5dfb6cc96d9f00c8"
+      "sha256": "4c14b98f229d3e084bb5f466fa1124777bc8b80f7a9cfe0d116701162fe2316a"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/layout.tsx",
@@ -23887,7 +23887,7 @@
     },
     {
       "path": "frontend/src/lib/answerSources.ts",
-      "sha256": "e089619b9ea787cf13a21618abeefed5d1f15d72dd75541ea6bc1cc74f6df50b"
+      "sha256": "57475783928fed6b8e5267b72651727101d6f4faa1219f48fa99b01ccfb23981"
     },
     {
       "path": "frontend/src/lib/api.ts",
@@ -26357,7 +26357,7 @@
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "backend/src/ai/itemLinks.ts",
-      "line": 53,
+      "line": 65,
       "credentialsInUrl": false
     },
     {
@@ -41470,7 +41470,7 @@
     },
     {
       "path": "frontend/src/lib/answerSources.ts",
-      "line": 15,
+      "line": 18,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

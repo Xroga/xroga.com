@@ -4,6 +4,9 @@ import { createContext } from 'react';
 export interface AnswerSource { title: string; url: string; snippet?: string }
 export const AnswerSourcesContext = createContext<ReadonlyArray<AnswerSource>>([]);
 
+/** An excerpt as plain words, without the page's headings and emphasis marks. */
+export const plainExcerpt = (text: string) => text.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#*_`>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+
 const words = (text: string) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(word => word.length > 0);
 
 /** Sources whose title or excerpt names every word of the item, allowing the maker's name to be left out. */
