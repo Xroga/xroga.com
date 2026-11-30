@@ -21,3 +21,9 @@ test('the code-writing call has the whole answer limit and the normal time to us
   assert.match(build, /maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,/);
   assert.doesNotMatch(build, /generationMs/);
 });
+
+test('a skipped push names the real reason, never a compile failure that did not happen', () => {
+  const pipeline = read('./pipeline.ts');
+  assert.doesNotMatch(pipeline, /compile failed\. Fix TypeScript/);
+  assert.match(pipeline, /message: `Push skipped\. \$\{compileBlockerMessage\}`/);
+});
