@@ -72,3 +72,13 @@ test('only kinds that load an engine use the run frame, and its policy allows no
   assert.doesNotMatch(policy, /allow-same-origin/);
   assert.ok(config.includes(RUN_FRAME));
 });
+
+test('a Java program runs under any class name', async () => {
+  const { javaProgram } = await import('./runPreview');
+  const found = javaProgram('package demo;\npublic class Primes {\n  static class Helper {}\n  public static void main(String[] a) { System.out.println("class Fake {"); }\n}');
+  assert.equal(found.mainClass, 'Primes');
+  assert.match(found.source, /^\s*class Primes \{/);
+  assert.doesNotMatch(found.source, /public class|package demo/);
+  assert.match(found.source, /public static void main/);
+  assert.equal(javaProgram('class Other {}\nclass App { public static void main(String[] a) {} }').mainClass, 'App');
+});

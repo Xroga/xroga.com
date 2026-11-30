@@ -38,15 +38,23 @@ export function videoQueries(answer: string): string[] {
   return [...new Set(queries)].slice(0, ASKED);
 }
 
-/** How much of what was asked for a video's title names: every number, and most of the other words. */
+/** Words in a title that show the video presents the thing, rather than only mentioning where something happened. */
+const SHOWS = new Set([...KIND, 'walkthrough', 'inside', 'unboxing', 'guide', 'tutorial', 'demo', 'test', 'overview', 'comparison', 'how']);
+
+/** How well a video's title answers what was asked: every number, at least half the other words, and better when the
+ * title says it reviews, tours or shows the thing. */
 function fit(query: string, title: string): number {
   const have = new Set(nameTokens(title));
   const all = nameTokens(query), named = all.filter(token => !KIND.has(token));
   const wanted = named.length ? named : all;
   if (!wanted.length || wanted.some(token => /\d/.test(token) && !have.has(token))) return 0;
   const share = wanted.filter(token => have.has(token)).length / wanted.length;
-  if (share < 0.6) return 0;
-  return share + all.filter(token => KIND.has(token) && have.has(token)).length / 10;
+  if (share < 0.5) return 0;
+  const shows = [...have].some(token => SHOWS.has(token));
+  const asked = all.filter(token => KIND.has(token));
+  // Someone who asked for a review or tour is not given an unrelated clip that merely happened there.
+  if (asked.length && !shows) return 0;
+  return share + asked.filter(token => have.has(token)).length / 5;
 }
 
 export function resolveVideos(answer: string, pages: readonly VideoPage[]): string {
@@ -54,6 +62,7 @@ export function resolveVideos(answer: string, pages: readonly VideoPage[]): stri
   for (const page of pages) { const id = videoId(page.url); if (id && !videos.has(id)) videos.set(id, words(page.title)); }
   const used = new Set<string>();
   return answer.replace(BLOCK, (_whole, lead: string, indent: string, body: string) => {
+    const searches: string[] = [];
     const lines = body.split('\n').flatMap(line => {
       const wanted = asked(line);
       if (!wanted) {
@@ -66,10 +75,14 @@ export function resolveVideos(answer: string, pages: readonly VideoPage[]): stri
       const best = [...videos].map(([id, title]) => ({ id, title, score: fit(wanted.query, title) }))
         .filter(video => video.score > 0 && !used.has(video.id)).sort((a, b) => b.score - a.score).slice(0, Math.min(PER_LINE, SHOWN - used.size));
       for (const video of best) used.add(video.id);
-      if (best.length) return best.map(video => `https://www.youtube.com/watch?v=${video.id} | ${video.title} | ${wanted.caption}`);
+      // Each video is shown under its own title; words written before it was found could describe another video.
+      if (best.length) return best.map(video => `https://www.youtube.com/watch?v=${video.id} | ${video.title} |`);
       // Nothing matched well enough: the reader gets the search itself, never a wrong video.
-      return [`https://www.youtube.com/results?search_query=${encodeURIComponent(wanted.query)} | ${wanted.query} | ${wanted.caption}`];
+      searches.push(`https://www.youtube.com/results?search_query=${encodeURIComponent(wanted.query)} | ${wanted.query} | ${wanted.caption}`);
+      return [];
     });
+    // One search button stands in only when no video at all was found.
+    if (!lines.length && searches[0]) lines.push(searches[0]);
     return lines.length ? `${lead}${[`\`\`\`videos`, ...lines, '```'].map(line => indent + line).join('\n')}` : lead;
   });
 }

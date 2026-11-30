@@ -1,0 +1,14 @@
+/** Generated code is previewed in a frame with no origin of its own, so it cannot reach Xroga's sign-in or storage. */
+export const PREVIEW_FRAME_SANDBOX = 'allow-scripts allow-forms allow-popups allow-modals';
+
+/** Storage a built page expects is kept in memory for the life of the preview, so it keeps working. */
+const MEMORY_STORAGE = "<script>['localStorage','sessionStorage'].forEach(function(name){try{window[name].length}catch(e){var kept=new Map();"
+  + "Object.defineProperty(window,name,{configurable:true,value:{getItem:function(k){k=String(k);return kept.has(k)?kept.get(k):null},"
+  + "setItem:function(k,v){kept.set(String(k),String(v))},removeItem:function(k){kept.delete(String(k))},clear:function(){kept.clear()},"
+  + "key:function(i){return Array.from(kept.keys())[i]||null},get length(){return kept.size}}})}})</script>";
+
+/** The stand-in is placed first, before any of the page's own code runs. */
+export function withMemoryStorage(page: string): string {
+  const head = /<head[^>]*>/i.exec(page);
+  return head ? page.slice(0, head.index + head[0].length) + MEMORY_STORAGE + page.slice(head.index + head[0].length) : MEMORY_STORAGE + page;
+}

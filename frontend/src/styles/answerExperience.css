@@ -854,3 +854,6 @@
 .xv-videos figcaption a { display: inline-flex; align-items: center; gap: 4px; justify-self: start; font-size: .8em; color: #3d9bff; }
 .xv-videos figcaption a svg { display: inline !important; }
 @media (prefers-reduced-motion: reduce) { .xv-video-play > span { transition: none; } }
+/* One picture on its own stays a picture, never a whole screen. */
+.xv-pictures.xv-pictures[data-count="1"] { max-width: 520px; }
+.xv-pictures.xv-pictures[data-count="1"] img { max-height: 340px !important; object-fit: contain; }
