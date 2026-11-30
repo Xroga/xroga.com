@@ -86,6 +86,15 @@ export function withPartialSink<T>(sink: (text: string) => void, run: () => T): 
   return partialChannel.run(sink, run);
 }
 
+/** Lets server work follow the answer while it is written, without changing what the reader is shown. */
+export function observePartial<T>(observe: (text: string) => void, run: () => T): T {
+  const shown = partialChannel.getStore();
+  return partialChannel.run((text) => {
+    try { observe(text); } catch { /* Looking ahead never affects the answer. */ }
+    shown?.(text);
+  }, run);
+}
+
 /**
  * For one streamed model call: takes each new piece and hands the listener the whole text so far, at a
  * steady pace. Display only. It changes nothing about verification, accounting or the delivered answer,

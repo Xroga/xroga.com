@@ -34,6 +34,8 @@ import { nativeOpenUiPlainPrompt, nativeWrittenPrompt, shownThingsRule } from '.
 import { readerInstruction } from './readerContext.js';
 import { addSubjectPictures, collectPictures, pictureInstruction, resolvePictureBlocks, type PagePicture } from './answerPictures.js';
 import { pictureSearch } from './pictureSearch.js';
+import { itemPrefetch } from './itemPrefetch.js';
+import { observePartial } from './progressChannel.js';
 import { addItemLinks, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS, type PresentationResponseFormat } from './responsePresentation.js';
 import { formatsAskedFor, prepareAnswerCoverage } from './answerCoverage.js';
@@ -1274,16 +1276,18 @@ export async function runChatPipeline(opts: {
   const mayShowPictures = native && !directPublicLookup && !opts.approvedResearch && !opts.projectEvidence
     && Boolean(publicWebRetrieved || opts.workspaceSearch?.prompt) && process.env.XROGA_ANSWER_PICTURES !== '0';
   const linkPages: LinkPage[] = sources.map(source => ({ url: source.url, title: source.title }));
+  const maySearchItems = () => Boolean(mayShowPictures && opts.tenantContext && opts.workspaceSearch?.prompt && !searchWithFiles && process.env.NODE_ENV !== 'test');
+  const findPages = () => maySearchItems()
+    ? pictureSearch(requireTenantContext(opts.tenantContext), opts.userId, found => linkPages.push(...found)) : undefined;
   let itemLinks: string[] = [];
   /** Photos first, then a real link for each item from the same searched pages. */
   const withItems = async (text: string) => {
     // Photos and item pages are looked for at the same time, so the reader waits only for the slower one.
-    const unfound = mayShowPictures && opts.tenantContext && opts.workspaceSearch?.prompt && !searchWithFiles && process.env.NODE_ENV !== 'test'
-      ? namesNeedingOwnSite(text, linkPages) : [];
-    const itemPages = unfound.length
-      ? pictureSearch(requireTenantContext(opts.tenantContext), opts.userId, found => linkPages.push(...found))(
-        unfound.map(name => `buy ${name}`), AbortSignal.timeout(3_500))
-      : Promise.resolve([]);
+    // Items already searched while the answer was written are not searched again.
+    const unfound = maySearchItems() ? namesNeedingOwnSite(text, linkPages).filter(name => !prefetch.searched.has(name)).slice(0, Math.max(0, 8 - prefetch.searched.size)) : [];
+    const itemPages = Promise.all([prefetch.pages(), unfound.length
+      ? findPages()!(unfound.map(name => `buy ${name}`), AbortSignal.timeout(4_000))
+      : Promise.resolve([])]);
     const [shown] = await Promise.all([withSubjectPictures(text), itemPages]);
     timing.shown = Date.now() - startedAt;
     if (!mayShowPictures) return shown;
@@ -1292,11 +1296,13 @@ export async function runChatPipeline(opts: {
     return { ...shown, answer: linked.answer };
   };
   const withSubjectPictures = async (text: string) => mayShowPictures && process.env.NODE_ENV !== 'test'
-    ? addSubjectPictures(text, pictures, undefined, opts.workspaceSearch?.signal, {
+    ? addSubjectPictures(text, pictures, prefetch.read, opts.workspaceSearch?.signal, {
       candidates: everyPagePicture,
       // Only an answer that already searched the web searches again, for the things it shows without a photo.
       search: publicWebRetrieved && opts.tenantContext && !searchWithFiles ? pictureSearch(requireTenantContext(opts.tenantContext), opts.userId, found => linkPages.push(...found)) : undefined,
     }) : { answer: text, pictures };
+  // Items are looked up while the answer is written.
+  const prefetch = itemPrefetch({ known: () => linkPages, search: publicWebRetrieved ? findPages() : undefined });
   // The reader's lasting wish for how answers look. Only a typed question with no outside material may change it.
   const savedLook = await standingLook;
   const mayKeepLook = native && Boolean(opts.workspaceSearch?.prompt) && !publicWebRetrieved && !researchBlock
@@ -1308,7 +1314,7 @@ export async function runChatPipeline(opts: {
     ? Math.max(NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentedAnswerMaxTokens(answerContract.plan))
     : nativePresentedAnswerMaxTokens(answerContract.plan);
   timing.writing = Date.now() - startedAt;
-  const result = await callBuilderStream(
+  const result = await observePartial(text => { if (mayShowPictures && process.env.NODE_ENV !== 'test') prefetch.follow(text); }, () => callBuilderStream(
     route.builder,
     [{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: userContent }],
     {
@@ -1334,7 +1340,7 @@ export async function runChatPipeline(opts: {
       onDelta: native || publicWebRetrieved ? undefined
         : projection ? delta => { const visible = projection.append(delta); if (visible) opts.onDelta?.(visible); } : opts.onDelta,
     },
-  ).catch(error => {
+  )).catch(error => {
     if (!publicWebRetrieved || isTerminalModelFailure(error)) throw error;
     console.warn('[pipeline] public research answer unavailable:', normalizeProviderError(error).safeMessage);
     return null;
