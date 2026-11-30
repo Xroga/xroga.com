@@ -3836,7 +3836,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "9c9d731d6e9657b4999b"
+        "id": "c2ad435f7a58185b663c"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6808,7 +6808,7 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "9c9d731d6e9657b4999b"
+        "id": "c2ad435f7a58185b663c"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10679,15 +10679,15 @@
   },
   "callers": [
     {
-      "id": "9c9d731d6e9657b4999b",
+      "id": "c2ad435f7a58185b663c",
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 218,
+      "line": 226,
       "enclosing": "addSubjectPictures",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "26d573662f143d9bbd472997902e8fe5efa9505517f01b0d3de12ad1e5bdb79f"
+      "sourceSha256": "6aa2bbfb15d21bc2ed2b941d87d1a036b0b0d6545b2b1263ca326f11b3bebac0"
     },
     {
       "id": "097f3b056977288927ab",

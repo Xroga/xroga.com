@@ -71,6 +71,9 @@ export function writtenAnswerPlan(prompt: string): SemanticRequestPlan {
   } as unknown as SemanticRequestPlan;
 }
 
+/** Shapes an answer writes directly. Calculators and relationship diagrams are written again with the plan's outline. */
+const WRITTEN: ReadonlySet<string> = new Set(['prose', 'table', 'steps']);
+
 /** True only when the finished plan is the same ordinary answer that was already being written. */
 export function plannedAsPlainAnswer(plan: Pick<SemanticRequestPlan, 'dispatch' | 'goalContract' | 'directResponse' | 'blockers'>): boolean {
   const goal = plan.goalContract as Goal & Record<string, unknown>;
@@ -80,8 +83,8 @@ export function plannedAsPlainAnswer(plan: Pick<SemanticRequestPlan, 'dispatch' 
     && list(goal.requiredCapabilities).length === 1 && list(goal.requiredCapabilities)[0] === 'conversation.respond'
     && (goal.freshnessRequirement ?? 'NONE') === 'NONE' && !goal.publicWebQuery
     && (goal.contextComplexity === 'low' || goal.contextComplexity === 'medium')
-    && !list(goal.presentation).length && !goal.presentationIssue && !list(goal.deliverables).length
-    && list(goal.answerObligations).every(item => list((item as { formats?: unknown }).formats).every(format => format === 'prose'));
+    && list(goal.presentation).every(item => WRITTEN.has(String((item as { kind?: unknown }).kind))) && !goal.presentationIssue && !list(goal.deliverables).length
+    && list(goal.answerObligations).every(item => list((item as { formats?: unknown }).formats).every(format => WRITTEN.has(String(format))));
 }
 
 export type EarlyAnswer = {

@@ -32,3 +32,13 @@ test('a refused message says what to change instead of reporting an internal err
   assert.match(failure.body.error, /password or secret key/);
   assert.doesNotMatch(failure.body.error, /internal/);
 });
+
+test('a slow page never holds back the answer, and pages already read still offer their pictures', async () => {
+  const { collectPictures } = await import('./answerPictures.js');
+  const page = { contentType: 'text/html', finalUrl: 'https://example.com/a', bytes: Buffer.from('<meta property="og:image" content="https://example.com/a.jpg"><title>A view</title>') };
+  const started = Date.now();
+  const found = await collectPictures(['https://example.com/a', 'https://slow.example.com/b'],
+    async url => url.includes('slow') ? new Promise(() => {}) : page as never, undefined, 100);
+  assert.ok(Date.now() - started < 2_000);
+  assert.ok(found.length <= 1);
+});

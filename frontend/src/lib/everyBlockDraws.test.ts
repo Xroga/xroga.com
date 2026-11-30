@@ -35,6 +35,23 @@ test('a block named on its first line instead of the fence is still drawn, and o
   }
 });
 
+test('a fence with no name is drawn from its notation, and unnamed code stays code', () => {
+  const unnamed: Array<[string, string]> = [
+    ['Checkout: customer pays @ shopify.com\nSignature gate: a mismatch returns 401 and nothing is sent\nConfirmation: message sent @ whatsapp.com', 'flow'],
+    ['Start: order\nPaid: ship it || Failed: retry\nDone: close', 'flow'],
+    [written.calculator!, 'calculator'], [written.chart!, 'chart'], ['Cafe One | Main Road | Good tea | \u2605 4.5 Google\nCafe Two | Mall Road | Quiet | \u2605 4.1 Google', 'places'],
+  ];
+  for (const [code, kind] of unnamed) assert.match(renderToStaticMarkup(React.createElement(CodePanel, { code })), /xv-block|xv-flow/, kind);
+  for (const code of ['Checkout: the customer pays in the shop\nSignature gate: a wrong signature is refused and logged\nDone: the confirmation message reaches the buyer',
+    'Day 1: Old City | walk the walls\nDay 2: Bazaar | buy spices', 'Users: 10,000 | this month\nRevenue: $7,500 | up'.replace('$', ''), '# Plan A\n= $9\nSmall teams\n# Plan B\n= $19']) {
+    assert.match(renderToStaticMarkup(React.createElement(CodePanel, { code })), /xv-block|xv-flow/, code);
+  }
+  for (const code of ['name: app\nversion: 2', 'git status\nnpm run build', 'const a = 1;\nconst b = 2;', 'user@example.com\nadmin@example.com',
+    'if (a || b) {\n  run();\n}', 'ssh: connect @ host.local first\nfor x in y; do echo; done;']) {
+    assert.match(renderToStaticMarkup(React.createElement(CodePanel, { code })), /iui-codeblock/, code);
+  }
+});
+
 test('every drawn block kind has a sample', () => {
   assert.deepEqual([...DRAWN_BLOCKS].sort(), Object.keys(written).sort());
 });
@@ -56,4 +73,14 @@ test('no drawn block is ever shown as code, even when it is written badly or unf
 test('table words are never broken apart', () => {
   const styles = readFileSync(new URL('../styles/answerExperience.css', import.meta.url), 'utf8');
   assert.match(styles, /table :is\(th, td\) :is\(strong, p, span, em\) \{ overflow-wrap: normal !important; word-break: normal !important;/);
+});
+
+test('no striped overlay is drawn over answers, pictures or calculators', () => {
+  const styles = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(styles, /\.scanlines::after/);
+});
+
+test('a three picture gallery outranks the rules that capped picture height, so no tile is left empty', () => {
+  const styles = readFileSync(new URL('../styles/answerExperience.css', import.meta.url), 'utf8');
+  assert.match(styles, /\.xv-block\.xv-block\.xv-block \.xv-pictures\.xv-pictures\[data-count="3"\] > a > img \{ height: 100%; min-height: 0; max-height: none; \}/);
 });

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "be3eda478fe3294ba82b9d4ac6f9131e62737843",
+  "source_sha": "f35372457123186be53c0d0d27a5b41190a1622d",
   "assessment": "AVAILABLE_SOURCE_RECONCILIATION",
   "requirements": [
     {
@@ -3221,6 +3221,7 @@
         "backend/src/routes/phase1.ts",
         "backend/src/routes/phase1BusinessPreflight.ts",
         "backend/src/routes/phase1ChatProgress.ts",
+        "backend/src/routes/phase1HiddenKeys.ts",
         "backend/src/synthesis/researchEvidence.ts"
       ],
       "implementation_owner_command": "MISSION-020",

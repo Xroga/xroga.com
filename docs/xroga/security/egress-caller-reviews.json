@@ -5212,7 +5212,7 @@
     {
       "id": "b63cd2fbebbd56d79acd",
       "callSha256": "c4a946621110758ad503ae0a7655c9e466b7cdc2009d568ebf29df79872bc5ad",
-      "sourceFileSha256": "26d573662f143d9bbd472997902e8fe5efa9505517f01b0d3de12ad1e5bdb79f",
+      "sourceFileSha256": "6aa2bbfb15d21bc2ed2b941d87d1a036b0b0d6545b2b1263ca326f11b3bebac0",
       "disposition": "VERIFIED_GUARD",
       "trust": "CANONICAL_CREDENTIAL_FREE_PUBLIC_GET_OF_SEARCH_RESULT_PAGES_BOUNDED_BYTES_TIME_AND_REDIRECTS",
       "tenantAuthority": "NO_USER_CREDENTIAL_OR_PRIVATE_DATA_SENT._PAGES_COME_FROM_THE_SAME_REQUEST_PUBLIC_SEARCH.",
@@ -5323,6 +5323,11 @@
         "previousSha256": "93a5b2df03bf9ff31eef5ee06c943604c1a87d9d868be3f65027083e4ae6669d",
         "ownerApproval": "On 2026-11-30 the repository owner answered \"Yes, fix and test\". The owner has not separately reviewed these pinned records; production release needs the owner's approval.",
         "finding": "A drawing whose file is named after the thing is accepted; logos, wordmarks, maps and other drawings stay refused. Same destination and address checks."
+      },
+      "universalPolishRebinding": {
+        "previousSha256": "26d573662f143d9bbd472997902e8fe5efa9505517f01b0d3de12ad1e5bdb79f",
+        "ownerApproval": "On 2026-11-30 the repository owner, leaving for two hours, gave full authority to complete the Workspace without asking, and asked that no reader see errors from secret-key text and that answers be fast and adaptive. The owner has not separately reviewed these pinned records.",
+        "finding": "Page pictures are awaited for a bounded time. The same pages and checks are used."
       }
     }
   ]
