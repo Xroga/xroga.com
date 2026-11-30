@@ -6892,7 +6892,7 @@
         {
           "path": "backend/src/ai/pipeline.ts",
           "marker": "loadSessionHistory(opts.userId",
-          "sourceSha256": "01c475423924f44d4c9ed139e3bc96b74bed7b3d602049f0d2b219f7e929afb7",
+          "sourceSha256": "ad5cf057ed143d2d72321333429e860af034d8cbc9e15a5afb5aea1e04da3ea4",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
@@ -7019,7 +7019,7 @@
         {
           "path": "backend/src/ai/pipeline.ts",
           "marker": "const saved = await setProjectMemoryDurable({",
-          "sourceSha256": "01c475423924f44d4c9ed139e3bc96b74bed7b3d602049f0d2b219f7e929afb7",
+          "sourceSha256": "ad5cf057ed143d2d72321333429e860af034d8cbc9e15a5afb5aea1e04da3ea4",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
@@ -8555,7 +8555,7 @@
         "relatedSourceBindings": [
           {
             "path": "backend/src/ai/pipeline.ts",
-            "sha256": "01c475423924f44d4c9ed139e3bc96b74bed7b3d602049f0d2b219f7e929afb7",
+            "sha256": "ad5cf057ed143d2d72321333429e860af034d8cbc9e15a5afb5aea1e04da3ea4",
             "plainReasoningSourceBinding": {
               "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
               "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
@@ -8747,6 +8747,11 @@
               "previousSha256": "2e516e3ec475e2cfe4eddeb0c181ce385267a4ee1bac94b9a2c0f52535db3069",
               "ownerApproval": "On 2026-12-01 the repository owner sent recordings showing an unsearched, incomplete official-process answer and asked for it to be fixed end to end. The owner has not separately reviewed these pinned records.",
               "finding": "Draws a tickable checklist block. Presentation only."
+            },
+            "itemsEarlyRebinding": {
+              "previousSha256": "01c475423924f44d4c9ed139e3bc96b74bed7b3d602049f0d2b219f7e929afb7",
+              "ownerApproval": "On 2026-12-01 the repository owner asked for the remaining waits to be removed without items left blank, with full authority to complete and release. The owner has not separately reviewed these pinned records.",
+              "finding": "Item lookups start while the answer is written. Same providers, checks and limits."
             }
           },
           {

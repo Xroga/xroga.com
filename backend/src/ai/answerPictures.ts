@@ -88,8 +88,8 @@ export function pagePictures(html: string, pageUrl: string, perPage = PER_PAGE):
   return [...found.values()];
 }
 
-type PageFetch = (url: string, signal?: AbortSignal) => Promise<PublicGetResult>;
-const fetchPage: PageFetch = (url, signal) => boundedPublicGet(url, { maxBytes: 3 * 1024 * 1024, timeoutMs: 3_500, maxRedirects: 3, signal, identify: true });
+export type PageFetch = (url: string, signal?: AbortSignal) => Promise<PublicGetResult>;
+export const fetchPage: PageFetch = (url, signal) => boundedPublicGet(url, { maxBytes: 3 * 1024 * 1024, timeoutMs: 3_500, maxRedirects: 3, signal, identify: true });
 
 /** The answer starts writing after this long; pages read by then offer their pictures. */
 const PAGE_WAIT_MS = 900;
@@ -163,7 +163,7 @@ async function commonsPicture(subject: string, read: PageFetch, signal?: AbortSi
 
 /** Every thing an answer shows can get its photo; this only bounds a runaway answer. */
 const SUBJECTS = 60;
-const SUBJECT_TIME_MS = 3_500;
+const SUBJECT_TIME_MS = 4_500;
 const significant = (text: string) => text.toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/ı/g, 'i').split(/[^\p{L}\p{N}]+/u).filter(word => word.length > 1 && !/^(?:the|a|an|of|in|on|and|for|to|at)$/.test(word));
 
 /** The same word, allowing a last-letter spelling difference as in kebab and kebap. */
@@ -243,6 +243,13 @@ async function subjectPicture(name: string, about: string, read: PageFetch, sign
   } catch { return; }
 }
 
+/** Looks a name up ahead of time, so its photo is already read when the answer is finished. */
+export function warmSubject(name: string, read: PageFetch, signal?: AbortSignal): void {
+  const subject = plainSubject(name);
+  if (!subject) return;
+  void subjectPicture(subject, '', read, signal).then(found => found ?? commonsPicture(subject, read, signal)).catch(() => undefined);
+}
+
 const BLOCKS = /(^|\n)([ \t]{0,8})```(cards|pictures|places)[^\n]*\n([\s\S]*?)\n[ \t]{0,8}```/g;
 const bare = (text: string) => text.replace(/^#+\s*|^\s*(?:[-*]|\d{1,3}[.)])\s+/, '').split('|')[0]!.replace(/\{[^}]*\}|\*\*/g, '').trim();
 const searchWords = /^@\s*find\s*:\s*(.+)$/i;
@@ -278,7 +285,7 @@ export interface PictureSources {
 }
 
 /** How many things may be searched for on the web in one answer, and how long that may take. */
-const SEARCHED_SUBJECTS = 6, SEARCHED_PAGES = 12, SEARCH_TIME_MS = 3_000;
+const SEARCHED_SUBJECTS = 6, SEARCHED_PAGES = 12, SEARCH_TIME_MS = 4_000;
 
 const within = <T>(work: Promise<T>, signal: AbortSignal, empty: T): Promise<T> => Promise.race([work.catch(() => empty),
   new Promise<T>(resolve => { if (signal.aborted) resolve(empty); else signal.addEventListener('abort', () => resolve(empty), { once: true }); })]);
