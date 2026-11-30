@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CodePanel } from '@/components/native-openui/upstream/components/code-panel';
@@ -36,4 +37,21 @@ test('a prompt reads as formatted writing in every renderer, never as a code box
   assert.match(one, /xv-writing/);
   const lines = renderToStaticMarkup(React.createElement(CodePanel, { language: 'writing', code: 'Hi Ali,\nThe order is ready.\nThanks' }));
   assert.match(lines, /Hi Ali,\nThe order is ready\./);
+});
+
+test('a question written with its first outcome is drawn as the question and then both outcomes', async () => {
+  const { flowSteps } = await import('./flowSteps');
+  const [question, outcomes] = flowSteps('{circle-help} Fixed at first contact? Yes: confirm || No: investigate');
+  assert.deepEqual(question!.parts, ['Fixed at first contact?']);
+  assert.equal(question!.icon, 'circle-help');
+  assert.deepEqual(outcomes!.parts, ['Yes']);
+  assert.equal(outcomes!.also![0]!.parts[0], 'No');
+  assert.equal(flowSteps('Paid: ship || Failed: retry').length, 1);
+});
+
+test('a plain text document with headings is formatted, and bars share one baseline', () => {
+  const html = renderToStaticMarkup(React.createElement(CodePanel, { language: 'text', code: '## Rules\n- one\n\n## Report\n- two' }));
+  assert.match(html, /role="heading"/);
+  const styles = readFileSync(new URL('../styles/answerExperience.css', import.meta.url), 'utf8');
+  assert.match(styles, /ul\[data-legend="bar"\] \{ align-items: start; \}/);
 });

@@ -181,6 +181,7 @@ import { currentPublicProductTruth } from './universal/productTruth.js';
 import { RuntimeFailure } from './universal/runtimeFailure.js';
 import { answerReasoningMode, resolveStructuredGoalContract } from './universal/semanticRequestPlanner.js';
 import { withoutCredentialLines } from './safeContext.js';
+import { scriptRule, todayRule } from './answerMoment.js';
 import { STANDING_LOOK_RULE, keepStandingLook, readStandingLook, savedLookRule, takeStandingLook } from './standingLook.js';
 import { atomicGitHubCommit, type UniversalCommitRecord } from '../synthesis/universalCommit.js';
 import type { BuilderPipelineBinding } from '../builder/pipelineBinding.js';
@@ -1018,7 +1019,8 @@ export async function runChatPipeline(opts: {
   const hasAttachments = prepared.hasImages || prepared.hasDocuments;
   if (prepared.hasDocuments) opts.onFilesRead?.(readFileTexts(prepared));
   const readerText = readerInstruction(opts.reader);
-  const readerHint = readerText && '\n\n' + readerText;
+  const readerHint = [readerText, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt)]
+    .filter(Boolean).map(rule => '\n\n' + rule).join('');
   const answerGoal = opts.goalContract?.semanticIntent;
   const plannedDownload = answerGoal === 'ANSWER' || answerGoal === 'INVESTIGATE'
     ? plannedNativeDocument(opts.prompt, opts.goalContract?.answerObligations) : undefined;

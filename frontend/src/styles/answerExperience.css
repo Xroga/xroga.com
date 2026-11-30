@@ -771,3 +771,6 @@
 .iui-codeblock.xv-writing .xv-writing-body .iui-codeblock { margin-block: .6rem; }
 /* Writing to copy uses the reading face and wraps, in every renderer. */
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .iui-codeblock.xv-writing :is(pre, pre code, .iui-code-token) { font-family: var(--font-source-serif, Georgia), var(--font-claude-serif, Georgia), serif !important; white-space: pre-wrap !important; overflow-wrap: anywhere; }
+/* Every bar stands on the same line, however many lines its label takes. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-chart ul[data-legend="bar"] { align-items: start; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-chart ul[data-legend="bar"] button { justify-content: flex-start; }

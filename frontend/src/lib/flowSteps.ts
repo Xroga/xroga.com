@@ -25,6 +25,11 @@ export function flowSteps(code: string): FlowStep[] {
   return code.split(/\r?\n/).map(line => line.replace(/^(?:\s*(?:\d{1,3}[.)]|->|=>|→|↓|>|[-*•])(?=\s|[\p{L}{]))+\s*/u, '').trim()).filter(line => line && !/^[-=|↓→>v]+$/u.test(line))
     .flatMap(line => {
       const [first, ...rest] = line.split('||').map(part => part.trim()).filter(Boolean).map(box);
-      return first ? [rest.length ? { ...first, also: rest } : first] : [];
+      if (!first || !rest.length) return first ? [first] : [];
+      // "Question? Yes: ... || No: ..." is the question as its own step, then its outcomes side by side.
+      const asked = /^(.{3,}[?？؟])\s+(\S.{0,40})$/u.exec(first.parts.length === 1 ? first.parts[0]! : '');
+      if (!asked) return [{ ...first, also: rest }];
+      const { icon, tone, ...outcome } = first;
+      return [{ ...(icon ? { icon } : {}), ...(tone ? { tone } : {}), parts: [asked[1]!], detail: '' }, { ...outcome, parts: [asked[2]!], also: rest }];
     });
 }
