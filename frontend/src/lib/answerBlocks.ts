@@ -12,7 +12,7 @@ export type ChartType = 'bar' | 'line' | 'donut';
 export interface ChartPoint { label: string; value: string; amount: number }
 export interface TimelineItem extends AnswerMark { when: string; title: string; detail: string }
 export interface PictureItem { url: string; caption: string; page: string; site: string }
-export interface PlaceItem extends AnswerMark { name: string; note: string; map: string; address?: string; website?: string }
+export interface PlaceItem extends AnswerMark { name: string; note: string; map: string; directions: string; address?: string; website?: string; picture?: string }
 export interface CalculatorInput { name: string; label: string; value: number; unit: string }
 export interface CalculatorResult { name: string; label: string; formula: string; unit: string }
 export type AnswerBlock =
@@ -25,7 +25,8 @@ export type AnswerBlock =
   | { kind: 'cards'; cards: CardItem[] }
   | { kind: 'timeline'; items: TimelineItem[] };
 
-const plain = (text: string) => text.replace(/\*\*/g, '').trim();
+// An evidence number such as [3] cannot be a link inside a drawn block, so it is not shown there as bare text.
+const plain = (text: string) => text.replace(/\*\*/g, '').replace(/\s*\[\d{1,3}\](?:\[\d{1,3}\])*/g, '').trim();
 const bullet = /^\s*(?:[-*•]|\d{1,3}[.)])\s+/u;
 const lines = (code: string) => code.split(/\r?\n/).map(line => line.replace(bullet, '').trim()).filter(Boolean);
 /** "First: rest", where a colon inside a time such as 6:00 does not split. */
@@ -122,7 +123,7 @@ function pictures(code: string): PictureItem[] | undefined {
   return items.length ? items : undefined;
 }
 
-/** "Name | address | note | https://website" (address and website optional). The map link is built here from the
+/** "Name | address | note | https://website | @ picture" (all but the name optional; the picture is written by the server). The map link is built here from the
  * written name and address, never taken from the answer; a website is kept only as a plain secure link. */
 function places(code: string): PlaceItem[] | undefined {
   const items = lines(code).map(line => {
@@ -130,13 +131,16 @@ function places(code: string): PlaceItem[] | undefined {
     const parts = text.split('|').map(part => part.trim()).filter(Boolean);
     const link = parts.find(part => /^https:\/\//i.test(part));
     const website = link ? secure(link)?.href : undefined;
-    const words = parts.filter(part => !/^https?:\/\//i.test(part)).map(plain);
+    const shown = parts.find(part => part.startsWith('@'));
+    const picture = shown ? secure(shown.slice(1).trim())?.href : undefined;
+    const words = parts.filter(part => !/^(?:https?:\/\/|@)/i.test(part)).map(plain);
     // A line must start with the place's name; one that starts with an address is not a place.
     const [name = '', second = '', third = ''] = /^https?:/i.test(parts[0] ?? '') ? [] : words;
     const address = third ? second : undefined, note = third || second;
     const query = address ? name + ', ' + address : name;
     return { ...mark, name, note, map: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query),
-      ...(address ? { address } : {}), ...(website ? { website } : {}) };
+      directions: 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(query),
+      ...(address ? { address } : {}), ...(website ? { website } : {}), ...(picture ? { picture } : {}) };
   }).filter(item => item.name && item.name.length <= 160 && !/https?:/i.test(item.name + (item.address ?? '')));
   return items.length ? items : undefined;
 }

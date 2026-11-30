@@ -1,3 +1,4 @@
+import { researchSynthesisPrompt } from './prompts.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addSubjectPictures, collectPictures, pagePictures, pictureInstruction, resolvePictureBlocks } from './answerPictures.js';
@@ -95,3 +96,48 @@ test('picture lines written as plain text become a pictures block, and ordinary 
   assert.doesNotMatch(shown, /\{pictures\}|pic-9/);
   assert.match(shown, /Find: the map in settings\./);
 });
+
+test('places and cards get photos, with better search words when the name is not enough', async () => {
+  const asked: string[] = [];
+  const read = async (url: string) => {
+    const query = new URL(url).searchParams.get('gsrsearch')!; asked.push(query);
+    const pages = query === 'Balat Istanbul'
+      ? [{ index: 2, title: 'Balat, Fatih', fullurl: 'https://en.wikipedia.org/wiki/Balat', thumbnail: { source: 'https://upload.wikimedia.org/balat.jpg' } }, { index: 1, title: 'Balat Stadium Complex', thumbnail: { source: 'https://upload.wikimedia.org/wrong.jpg' } }]
+      : [{ index: 1, title: query, fullurl: 'https://en.wikipedia.org/wiki/' + encodeURIComponent(query), thumbnail: { source: 'https://upload.wikimedia.org/' + encodeURIComponent(query) + '.jpg' } }];
+    return { bytes: Buffer.from(JSON.stringify({ query: { pages } })), contentType: 'application/json', finalUrl: url, statusCode: 200 };
+  };
+  const text = '```places\n{landmark} Hagia Sophia | Sultanahmet, Istanbul | Go early\nBalat | Fatih, Istanbul | Colourful streets | @ find: Balat Istanbul\nTypo Place | Istanbul | x | @ https://evil.example.com/a.png\n```\n\n```cards\n# Menemen | Breakfast\n@ find: Menemen food\nEggs with tomato.\n```';
+  const result = await addSubjectPictures(text, [], read);
+  const shown = resolvePictureBlocks(result.answer, result.pictures);
+  assert.match(shown, /Hagia Sophia \| Sultanahmet, Istanbul \| Go early \| @ https:\/\/upload\.wikimedia\.org\/Hagia%20Sophia\.jpg/);
+  assert.match(shown, /Colourful streets \| @ https:\/\/upload\.wikimedia\.org\/balat\.jpg/);
+  assert.match(shown, /# Menemen \| Breakfast\n@ https:\/\/upload\.wikimedia\.org\/Menemen%20food\.jpg\nEggs/);
+  assert.doesNotMatch(shown, /evil\.example|find:|wrong\.jpg/);
+  assert.equal(resolvePictureBlocks('```places\nA | B | C | @ https://evil.example.com/t.png\nD | E | @ pic-9\n```', []), '```places\nA | B | C\nD | E\n```');
+});
+
+test('a long guide gets a photo for every thing, not only the first ten', async () => {
+  const read = async (url: string) => {
+    const query = new URL(url).searchParams.get('gsrsearch')!;
+    return { bytes: Buffer.from(JSON.stringify({ query: { pages: [{ title: query, thumbnail: { source: 'https://upload.wikimedia.org/' + encodeURIComponent(query) + '.jpg' } }] } })), contentType: 'application/json', finalUrl: url, statusCode: 200 };
+  };
+  const text = '```cards\n' + Array.from({ length: 24 }, (_, i) => '# Sight Number ' + (i + 10) + '\nLine').join('\n') + '\n```';
+  const result = await addSubjectPictures(text, [], read);
+  assert.equal(result.pictures.length, 24);
+});
+
+test('near spellings match their page, and a logo is never a photo of the thing', async () => {
+  const titles: Record<string, [string, string]> = { 'İskender kebab': ['İskender kebap', 'a.jpg'], 'Hünkar beğendi': ['Hünkârbeğendi', 'b.jpg'], 'Galata Tower': ['Galata Tower', 'Galata_Tower_logo.png'], 'Adana city': ['Adara', 'c.jpg'] };
+  const read = async (url: string) => {
+    const [title, file] = titles[new URL(url).searchParams.get('gsrsearch')!]!;
+    return { bytes: Buffer.from(JSON.stringify({ query: { pages: [{ title, thumbnail: { source: 'https://upload.wikimedia.org/' + file } }] } })), contentType: 'application/json', finalUrl: url, statusCode: 200 };
+  };
+  const result = await addSubjectPictures('```cards\n' + Object.keys(titles).map(name => '# ' + name + '\nx').join('\n') + '\n```', [], read);
+  assert.deepEqual(result.pictures.map(picture => picture.url.split('/').pop()), ['a.jpg', 'b.jpg']);
+});
+
+test('a researched answer is told to show real things with photos, and a single-fact lookup is not', () => {
+  assert.match(researchSynthesisPrompt('best places to visit', '[1] evidence'), /do not write them as a bullet list or a table/);
+  assert.doesNotMatch(researchSynthesisPrompt('price now', '[1] evidence', true), /do not write them as a bullet list/);
+});
+

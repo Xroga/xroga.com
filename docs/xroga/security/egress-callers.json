@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "f144d2657d55c75d4ff13157bffd288b1e7f8874ae584707d2ea15d965d5f20e",
+  "sourceTreeDigest": "7a19d0dca7b1b9067456158dc1d273d4d36ac244558673b2f44f0a617161318e",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -26,7 +26,7 @@
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "private and insecure page addresses are refused before any connection",
-          "sha256": "8b1a1954ca586ff3775ad550d6e12c73546b9af8caac97582fda3a082081a514",
+          "sha256": "125ab5e48403d7eb88c18a6229a7a01b4f00d99ec29076cb8c5a5310b981615a",
           "pagePhotoRebinding": {
             "previousSha256": "ae56bb035be5a6c6fd36027e5c9ee4c174abe857680f8c83633d19695eeb3ded",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
@@ -41,12 +41,15 @@
             "previousSha256": "1b15f5625c54b71ab5255cce65b5151f72903e16cf18557274df92b01d4cccd1",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to complete all remaining weak and missing things end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
             "finding": "Adds the plain-text picture line test; the earlier refusal tests are unchanged."
+          },
+          "photoAnswerEvidence": {
+            "previousSha256": "af93a003aac31381fbbc96237b43e2dad8b3491e40f8a705ff4677a9a17c2627"
           }
         },
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "only offered ids become pictures; typed addresses never survive",
-          "sha256": "8b1a1954ca586ff3775ad550d6e12c73546b9af8caac97582fda3a082081a514",
+          "sha256": "125ab5e48403d7eb88c18a6229a7a01b4f00d99ec29076cb8c5a5310b981615a",
           "pagePhotoRebinding": {
             "previousSha256": "ae56bb035be5a6c6fd36027e5c9ee4c174abe857680f8c83633d19695eeb3ded",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
@@ -61,6 +64,9 @@
             "previousSha256": "1b15f5625c54b71ab5255cce65b5151f72903e16cf18557274df92b01d4cccd1",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to complete all remaining weak and missing things end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
             "finding": "Adds the plain-text picture line test; the earlier refusal tests are unchanged."
+          },
+          "photoAnswerEvidence": {
+            "previousSha256": "af93a003aac31381fbbc96237b43e2dad8b3491e40f8a705ff4677a9a17c2627"
           }
         }
       ]

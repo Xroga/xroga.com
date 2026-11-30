@@ -7,7 +7,7 @@ import React, { useState } from "react";
 import { AnswerIcon } from "./answer-icon";
 import { AnswerChart } from "./answer-chart";
 import { SourceLogo } from "@/components/terminal/SourceLogo";
-import { Globe, MapPin, RotateCcw } from "lucide-react";
+import { Globe, MapPin, Navigation, RotateCcw, X } from "lucide-react";
 
 const named = (text: string) => withBrandMarks(text) ?? text;
 
@@ -97,32 +97,52 @@ export function FlowRows({ steps }: { steps: FlowStep[] }) {
 
 type PlaceRow = Extract<AnswerBlock, { kind: "places" }>["items"][number];
 
-/** A map of the chosen place above the list; choosing another place moves the map. The map loads only when it scrolls into view. */
+/** A map of the chosen place with its details beside it, then every place with its photo. Choosing a place moves the
+ * map and opens its details. The map loads only when it scrolls into view. */
 function PlacesMap({ items }: { items: PlaceRow[] }) {
   const [chosen, setChosen] = useState(0);
-  const place = items[Math.min(chosen, items.length - 1)]!;
+  const [opened, setOpened] = useState(false);
+  const at = Math.min(chosen, items.length - 1);
+  const place = items[at]!;
   const query = place.address ? place.name + ", " + place.address : place.name;
+  const hide = (event: React.SyntheticEvent<HTMLImageElement>) => { event.currentTarget.hidden = true; };
   return (
     <div className="xv-places-map">
-      <div className="xv-map-frame" data-label={"Loading map of " + place.name}>
-        <iframe key={query} title={"Map of " + place.name} src={"https://maps.google.com/maps?q=" + encodeURIComponent(query) + "&z=15&output=embed"}
-          loading="lazy" referrerPolicy="no-referrer" allowFullScreen={false} />
+      <div className="xv-map-stage" data-open={opened ? true : undefined}>
+        <div className="xv-map-frame" data-label={"Loading map of " + place.name}>
+          <iframe key={query} title={"Map of " + place.name} src={"https://maps.google.com/maps?q=" + encodeURIComponent(query) + "&z=15&output=embed"}
+            loading="lazy" referrerPolicy="no-referrer" allowFullScreen={false} />
+        </div>
+        {opened ? <aside className="xv-place-card" dir="auto" aria-live="polite">
+          <button type="button" className="xv-place-close" aria-label="Close place details" onClick={() => setOpened(false)}><X size={15} aria-hidden="true" /></button>
+          {place.picture ? <img key={place.picture} src={place.picture} alt={place.name} decoding="async" referrerPolicy="no-referrer" onError={hide} /> : null}
+          <div>
+            <strong>{place.name}</strong>
+            {place.address ? <small className="xv-place-address"><MapPin size={13} aria-hidden="true" />{place.address}</small> : null}
+            {place.note ? <p>{place.note}</p> : null}
+            <span className="xv-place-links">
+              <a href={place.directions} target="_blank" rel="noopener noreferrer"><Navigation size={14} aria-hidden="true" />Directions</a>
+              <a href={place.map} target="_blank" rel="noopener noreferrer"><MapPin size={14} aria-hidden="true" />Reviews and hours</a>
+              {place.website ? <a href={place.website} target="_blank" rel="noopener noreferrer"><Globe size={14} aria-hidden="true" />Website</a> : null}
+            </span>
+          </div>
+        </aside> : null}
       </div>
       <ul className="xv-places">
-        {items.map((item, i) => <li key={item.name + i} dir="auto" data-chosen={i === chosen ? true : undefined}>
-          <button type="button" className="xv-place-pick" aria-pressed={i === chosen} onClick={() => setChosen(i)}>
-            {item.website ? <SourceLogo domain={new URL(item.website).hostname} size={28} className="xv-row-logo" />
+        {items.map((item, i) => <li key={item.name + i} dir="auto" data-chosen={i === at ? true : undefined}>
+          <button type="button" className="xv-place-pick" aria-pressed={i === at} onClick={event => {
+            setChosen(i); setOpened(true);
+            event.currentTarget.closest(".xv-places-map")?.querySelector(".xv-map-stage")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          }}>
+            {item.picture ? <img className="xv-place-photo" src={item.picture} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={hide} />
+              : item.website ? <SourceLogo domain={new URL(item.website).hostname} size={28} className="xv-row-logo" />
               : <AnswerIcon icon={item.icon} tone={item.tone} fallback={<span className="xv-icon" data-tone={item.tone} aria-hidden="true"><MapPin size={18} /></span>} />}
             <span>
               <strong>{item.name}</strong>
-              {item.address ? <small className="xv-place-address"><MapPin size={13} aria-hidden="true" />{item.address}</small> : null}
               {item.note ? <small>{item.note}</small> : null}
+              {item.address ? <small className="xv-place-address"><MapPin size={13} aria-hidden="true" />{item.address}</small> : null}
             </span>
           </button>
-          <span className="xv-place-links">
-            {item.website ? <a href={item.website} target="_blank" rel="noopener noreferrer"><Globe size={14} aria-hidden="true" />Website</a> : null}
-            <a href={item.map} target="_blank" rel="noopener noreferrer"><MapPin size={14} aria-hidden="true" />Map</a>
-          </span>
         </li>)}
       </ul>
     </div>
