@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { namesSubject, notAPhoto } from './pictureMatch.js';
+import { addSubjectPictures, namedPagePicture, resolvePictureBlocks, type PagePicture } from './answerPictures.js';
+
+test('only a picture naming exactly the thing is accepted, for any kind of thing', () => {
+  for (const [subject, words] of [['Infinix Hot 50', 'Infinix Hot 50 price in Pakistan'], ['Samsung Galaxy A07', 'Galaxy A07 in black'],
+    ['Redmi 13', 'Xiaomi Redmi 13 review'], ['iPhone 17 Pro', 'Apple iPhone 17 Pro hands on'], ['Badshahi Mosque', 'The Badshahi Mosque at sunset'],
+    ['Chicken biryani', 'Karachi style chicken biryani in a pot'], ['Menemen', 'Turkish menemen']] as const) assert.ok(namesSubject(subject, words), subject + ' | ' + words);
+  for (const [subject, words] of [['Infinix Hot 50', 'Infinix Hot 9 Pro'], ['Infinix Hot 50', 'Infinix Hot 50 Pro Plus'], ['Redmi 13', 'Redmi Note 13 front'],
+    ['Redmi 13', 'Redmi 13C colours'], ['iPhone 17', 'iPhone 17 Pro Max'], ['Poco C85', 'Poco C75 box'], ['Badshahi Mosque', 'Lahore Fort walls'],
+    ['Vivo Y19s', 'Best phones under 40000'], ['Menemen', 'A long article about many breakfast foods in Turkey today']] as const) assert.ok(!namesSubject(subject, words), subject + ' | ' + words);
+  assert.ok(notAPhoto('Screenshot of the Wikipedia app') && notAPhoto('Redmi 13 vs Hot 50') && !notAPhoto('Redmi 13 in blue'));
+});
+
+const picture = (url: string, about: string): PagePicture => ({ url, about, page: 'https://shop.example.com/p' });
+const empty = async () => ({ bytes: Buffer.from('{}'), contentType: 'application/json', finalUrl: 'https://en.wikipedia.org/', statusCode: 200 });
+
+test('a description is preferred to a cover picture, and a used picture is not repeated', () => {
+  const list = [picture('https://a.example.com/cover.jpg', 'Cover picture: Poco C85 price'), picture('https://a.example.com/front.jpg', 'Poco C85 front view')];
+  assert.equal(namedPagePicture('Poco C85', list)!.url, 'https://a.example.com/front.jpg');
+  assert.equal(namedPagePicture('Poco C85', list, new Set(['https://a.example.com/front.jpg']))!.url, 'https://a.example.com/cover.jpg');
+  assert.equal(namedPagePicture('Poco C85', [picture('https://a.example.com/Poco_C85_blue.jpg', 'Product photo here')])!.about, 'Product photo here');
+});
+
+test('every card gets its own photo from the searched pages, then from one search by name', async () => {
+  const text = '```cards\n# Poco C85 | big screen\n= Rs 34000\n# Vivo Y19s | battery\n= Rs 36000\n# Tecno Spark 40\n- fast\n```';
+  const asked: string[][] = [];
+  const read = async (url: string) => url.startsWith('https://found.example.com')
+    ? { bytes: Buffer.from('<img src="https://found.example.com/vivo.jpg" alt="Vivo Y19s phone">'), contentType: 'text/html', finalUrl: url, statusCode: 200 }
+    : empty();
+  const result = await addSubjectPictures(text, [], read, undefined, {
+    candidates: Promise.resolve([picture('https://a.example.com/c85.jpg', 'Poco C85 price in Pakistan'), picture('https://a.example.com/hot9.jpg', 'Infinix Hot 9')]),
+    search: async names => { asked.push(names); return ['https://found.example.com/vivo']; },
+  });
+  const shown = resolvePictureBlocks(result.answer, result.pictures);
+  assert.match(shown, /# Poco C85 \| big screen\n@ https:\/\/a\.example\.com\/c85\.jpg/);
+  assert.match(shown, /# Vivo Y19s \| battery\n@ https:\/\/found\.example\.com\/vivo\.jpg/);
+  assert.doesNotMatch(shown, /hot9/);
+  assert.deepEqual(asked, [['Vivo Y19s', 'Tecno Spark 40']]);
+});
+
+test('a failed or slow search leaves the answer as it is, and private numbers are never searched', async () => {
+  const asked: string[] = [];
+  const result = await addSubjectPictures('```cards\n# +92 300 1234567\nx\n# Poco C85\ny\n```', [], empty, undefined,
+    { search: async names => { asked.push(...names); throw new Error('down'); } });
+  assert.deepEqual(asked, ['Poco C85']);
+  assert.match(result.answer, /# Poco C85\ny/);
+});

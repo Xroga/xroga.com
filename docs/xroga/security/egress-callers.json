@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "44589e3bd54b927eece4a233595db5aae15ef12019c3641284636f9e6d8ea481",
+  "sourceTreeDigest": "ed1b34720596c51d85b60bba1d57cad5e7ad6b58f8eafc2630514a11d46195ae",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -11,7 +11,7 @@
     {
       "id": "b63cd2fbebbd56d79acd",
       "file": "backend/src/ai/answerPictures.ts",
-      "line": 89,
+      "line": 92,
       "entryPoint": "fetchPage",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
@@ -265,7 +265,7 @@
     {
       "id": "5ed2120bbd7466d4c21f",
       "file": "backend/src/ai/parallelApproval.ts",
-      "line": 130,
+      "line": 132,
       "entryPoint": "executeWorkspacePublicSearch",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
@@ -280,11 +280,16 @@
         {
           "path": "backend/src/ai/parallelApproval.ts",
           "marker": "purpose: 'workspace-publisher-publication-verification'",
-          "sha256": "7426ede6532338a0d1870588335e7048cf4d7ac7eb2c5ae135f9f8e2d1bf225d",
+          "sha256": "f2c0c8d93406cdb4c80ba56d60592a539ea902dcb83476246cc451fcae27fcb6",
           "multiSearchRebinding": {
             "previousSha256": "f095255885a8740c93c4117030e99f54467850fe3ae5f8684b3277c32af6c1b0",
             "ownerApproval": "On 2026-11-29, after being told that web-search answers search only once and that searching more when a question needs it had still to be built, the repository owner asked for it to be completed end to end, having earlier written \"i gave you full authority and permissions\". The owner is told the cost (each search reserves and settles 750 micro-USD, at most eight per answer) in the report of this change; they were not asked about that figure beforehand. Recorded by the assistant that made the change; no separate human code review is claimed.",
             "finding": "The Workspace public search now runs the planner query and up to seven further planner queries side by side. Each passes the same public-query checks and has its own single-use admission, egress decision, budget reservation and settlement; an unreconciled completed charge still stops the answer. Results are merged once per page within the existing private evidence bound and saved once. The approval path is unchanged."
+          },
+          "everyPhotoRebinding": {
+            "previousSha256": "7426ede6532338a0d1870588335e7048cf4d7ac7eb2c5ae135f9f8e2d1bf225d",
+            "ownerApproval": "On 2026-11-30 the repository owner asked in this work that every item show a correct photo, taken by web search when needed, within the full authority given that day to complete and release without asking. The owner has not separately reviewed these pinned records.",
+            "finding": "A photo-only search keeps no evidence copy; admission, public-data checks, egress decision and spend recording are unchanged."
           }
         },
         {
@@ -312,7 +317,7 @@
     {
       "id": "90c62dd04b83e45e1c68",
       "file": "backend/src/ai/parallelApproval.ts",
-      "line": 209,
+      "line": 211,
       "entryPoint": "executeParallelNativeAction",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
