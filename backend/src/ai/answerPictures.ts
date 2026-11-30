@@ -137,9 +137,12 @@ export function ownPagePicture(name: string, candidates: readonly PagePicture[],
   const address = (page: string) => { try { return decodeURIComponent(new URL(page).pathname).replace(/[/_.+-]+/g, ' '); } catch { return ''; } };
   const own = candidates.filter(picture => namesSubject(subject, address(picture.page)) && !/\/compare\b|price[-_]?list|[-_]under[-_]\d|[-_/](?:best|top)[-_]/i.test(picture.page));
   // A product page's cover picture is the product itself; other pictures on the page may be badges or banners.
-  return own.find(picture => !used.has(picture.url) && picture.about.startsWith('Cover picture:') && !notAPhoto(shownWords(picture).join(' ')))
+  return own.find(picture => !used.has(picture.url) && isCover(picture))
     ?? namedPagePicture(name, own, used);
 }
+
+/** A page's cover picture. Shop page titles often mention offers, so only the picture's own file name is judged. */
+const isCover = (picture: PagePicture) => picture.about.startsWith('Cover picture:') && !notAPhoto(shownWords(picture)[1]!);
 
 /** A freely licensed photo from Wikimedia Commons whose file is named after the thing. */
 async function commonsPicture(subject: string, read: PageFetch, signal?: AbortSignal): Promise<Omit<AnswerPicture, 'id'> | undefined> {
@@ -159,6 +162,14 @@ async function commonsPicture(subject: string, read: PageFetch, signal?: AbortSi
     }
   } catch { /* No photo is better than a wrong one. */ }
   return;
+}
+
+/** Every picture one page offers; nothing when it cannot be read. */
+async function picturesOn(url: string, read: PageFetch, signal?: AbortSignal): Promise<PagePicture[]> {
+  try {
+    const result = await read(url, signal);
+    return /^text\/html\b/i.test(result.contentType) ? pagePictures(result.bytes.toString('utf8'), result.finalUrl, MATCH_PER_PAGE) : [];
+  } catch { return []; }
 }
 
 /** Every thing an answer shows can get its photo; this only bounds a runaway answer. */
@@ -280,19 +291,22 @@ const placeNames = (line: string): string[] => {
 export interface PictureSources {
   /** Every picture read from the searched pages. */
   candidates?: Promise<PagePicture[]>;
-  /** One bounded web search for things that still have no photo, returning the pages to read. */
+  /** Pages already found whose own address or title names exactly this thing, such as its product page. */
+  ownPages?: (name: string) => Promise<string[]>;
+  /** A bounded web search for things that still have no photo, returning the pages to read. */
   search?: (names: string[], signal: AbortSignal) => Promise<string[]>;
 }
 
-/** How many things may be searched for on the web in one answer, and how long that may take. */
-const SEARCHED_SUBJECTS = 6, SEARCHED_PAGES = 12, SEARCH_TIME_MS = 4_000;
+/** How many things may be searched for on the web in one answer, and how long that may take. One search request
+ * takes up to eight names, and a few pages are read for each. */
+const SEARCHED_SUBJECTS = 16, SEARCH_BATCH = 8, PAGES_PER_NAME = 3, OWN_PAGES = 2, SEARCH_TIME_MS = 5_000;
 
 const within = <T>(work: Promise<T>, signal: AbortSignal, empty: T): Promise<T> => Promise.race([work.catch(() => empty),
   new Promise<T>(resolve => { if (signal.aborted) resolve(empty); else signal.addEventListener('abort', () => resolve(empty), { once: true }); })]);
 
 export async function addSubjectPictures(answer: string, pictures: readonly AnswerPicture[], read: PageFetch = fetchPage, signal?: AbortSignal, sources: PictureSources = {}): Promise<{ answer: string; pictures: AnswerPicture[] }> {
   answer = fenceLoosePictures(answer);
-  const wanted = new Map<string, string>();
+  const wanted = new Map<string, string>(), offered = new Set<string>();
   const want = (name: string, about: string) => { const key = name.trim(); if (key && !wanted.has(key) && wanted.size < SUBJECTS) wanted.set(key, about); };
   for (const match of answer.matchAll(BLOCKS)) {
     const lines = match[4]!.split('\n');
@@ -300,7 +314,10 @@ export async function addSubjectPictures(answer: string, pictures: readonly Answ
       const text = line.trim();
       if (match[3] === 'pictures') { const found = /^[-*]?\s*find\s*:\s*([^|]+)(.*)$/i.exec(text); if (found) want(found[1]!, found[2]!); }
       else if (match[3] === 'places') for (const name of placeNames(text)) want(name, text);
-      else if (text.startsWith('#')) { const card = cardNames(lines, i); for (const name of card.names) want(name, card.about); }
+      else if (text.startsWith('#')) {
+        const card = cardNames(lines, i);
+        for (const name of card.names) { want(name, card.about); if (/(?:^|\s)>/.test(card.about)) offered.add(name.trim()); }
+      }
     });
   }
   if (!wanted.size) return { answer, pictures: [...pictures] };
@@ -317,13 +334,29 @@ export async function addSubjectPictures(answer: string, pictures: readonly Answ
     found.set(name, { url: picture.url, about: picture.about, page: picture.page });
   };
   for (const name of wanted.keys()) if (/\d/.test(name)) take(name, ownPagePicture(name, candidates, taken));
-  const queue = [...wanted].filter(([name]) => !found.has(name));
-  await Promise.all(Array.from({ length: Math.min(8, queue.length) }, async () => {
-    for (let next = queue.shift(); next; next = queue.shift()) {
-      const picture = await subjectPicture(next[0], next[1], read, limit);
-      take(next[0], picture);
-    }
-  }));
+  const unfound = [...wanted].filter(([name]) => !found.has(name));
+  const own = new Map<string, PagePicture>(), reference = new Map<string, Omit<AnswerPicture, 'id'>>();
+  const queue = [...unfound];
+  await Promise.all([
+    within(Promise.all(unfound.map(async ([name]) => {
+      if (!sources.ownPages || !plainSubject(name)) return;
+      for (const url of (await sources.ownPages(name)).slice(0, OWN_PAGES)) {
+        const shown = await picturesOn(url, read, limit);
+        const picture = shown.find(isCover) ?? namedPagePicture(name, shown);
+        if (picture) { own.set(name, picture); return; }
+      }
+    })), limit, []),
+    ...Array.from({ length: Math.min(8, queue.length) }, async () => {
+      for (let next = queue.shift(); next; next = queue.shift()) {
+        const picture = await subjectPicture(next[0], next[1], read, limit);
+        if (picture) reference.set(next[0], picture);
+      }
+    }),
+  ]);
+  // Something offered to buy or book, or named by model, shows its own page's photo; a place or topic its reference photo.
+  for (const [name] of unfound) if (/\d/.test(name) || offered.has(name)) take(name, own.get(name));
+  for (const [name] of unfound) if (!found.has(name)) take(name, reference.get(name));
+  for (const [name] of unfound) if (!found.has(name)) take(name, own.get(name));
   // Things Wikipedia does not show: first the searched pages, then free photo files, then one search for them by name.
   const missing = () => [...wanted.keys()].filter(name => !found.has(name) && plainSubject(name));
   for (const name of missing()) take(name, namedPagePicture(name, candidates, taken));
@@ -343,15 +376,13 @@ export async function addSubjectPictures(answer: string, pictures: readonly Answ
   if (sources.search && unseen.length) {
     const time = AbortSignal.timeout(SEARCH_TIME_MS);
     const bound = signal ? AbortSignal.any([signal, time]) : time;
-    const pages = await within(sources.search(unseen.map(name => plainSubject(name)!), bound), bound, []);
-    const more: PagePicture[] = [];
-    await within(Promise.all(pages.slice(0, SEARCHED_PAGES).map(async url => {
-      try {
-        const result = await read(url, bound);
-        if (/^text\/html\b/i.test(result.contentType)) more.push(...pagePictures(result.bytes.toString('utf8'), result.finalUrl, MATCH_PER_PAGE));
-      } catch { /* That page offers nothing. */ }
+    const names = unseen.map(name => plainSubject(name)!), more: PagePicture[] = [];
+    const batches = Array.from({ length: Math.ceil(names.length / SEARCH_BATCH) }, (_, i) => names.slice(i * SEARCH_BATCH, (i + 1) * SEARCH_BATCH));
+    await within(Promise.all(batches.map(async batch => {
+      const pages = await within(sources.search!(batch, bound), bound, []);
+      await Promise.all(pages.slice(0, PAGES_PER_NAME * batch.length).map(async url => { more.push(...await picturesOn(url, read, bound)); }));
     })), bound, []);
-    for (const name of missing()) take(name, namedPagePicture(name, more, taken));
+    for (const name of missing()) take(name, ownPagePicture(name, more, taken) ?? namedPagePicture(name, more, taken));
   }
   const all = [...pictures];
   const used = new Set<string>(), usedIds = new Set<string>();

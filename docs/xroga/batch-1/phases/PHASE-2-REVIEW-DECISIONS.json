@@ -2762,7 +2762,7 @@
       "relatedSourceBindings": [
         {
           "path": "backend/src/ai/pipeline.ts",
-          "sha256": "d6603ec00545a65390dda57fdc946162ab8342f82d081a1dbb5d42522430be2d",
+          "sha256": "f2554afaf21e9709cdf0bc595b164b80ee8bb5e2006aee03bd5279877aadaaa1",
           "plainReasoningSourceBinding": {
             "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
             "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
@@ -2964,6 +2964,11 @@
             "previousSha256": "ad5cf057ed143d2d72321333429e860af034d8cbc9e15a5afb5aea1e04da3ea4",
             "ownerApproval": "On 2026-12-01 the repository owner gave authority to complete and release fixes found while testing. The owner has not separately reviewed these pinned records.",
             "finding": "Item searches add the city from the validated browser time zone. Same provider and checks."
+          },
+          "mediaVideosRebinding": {
+            "previousSha256": "d6603ec00545a65390dda57fdc946162ab8342f82d081a1dbb5d42522430be2d",
+            "ownerApproval": "On 2026-12-01 the repository owner asked for videos and correct photos in answers and gave full authority to release. The owner has not separately reviewed these pinned records.",
+            "finding": "Adds video lookup and item own-page photos through the same search and fetch checks."
           }
         },
         {

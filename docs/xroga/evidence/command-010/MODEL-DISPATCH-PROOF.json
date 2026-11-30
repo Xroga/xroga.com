@@ -9,7 +9,7 @@
     {
       "path": "backend/src/ai/pipeline.ts",
       "historicalSha256": "cd1ad9e6411d48c6b209bbfebf1cc9af56651f96b55132801a7d500b2c1a3477",
-      "currentSha256": "d6603ec00545a65390dda57fdc946162ab8342f82d081a1dbb5d42522430be2d",
+      "currentSha256": "f2554afaf21e9709cdf0bc595b164b80ee8bb5e2006aee03bd5279877aadaaa1",
       "genericSdkPreviousCurrentBinding": {
         "reference": "2dc69b2b3df123f30e7e6b493266b10b7e2acad8",
         "sha256": "2d10ab54d808d260e209ad391c4d9ae83f2e9f386acbac6111815152b463e1bc",
@@ -24,8 +24,8 @@
         "944a58bb15dca85b3ddd"
       ],
       "afterIds": [
-        "4422da5bb94b8fb44260",
-        "a5b5d5c2ed2e195f1943"
+        "1db548bd9339a0790af5",
+        "d7e0ae9fe9111d6489ad"
       ],
       "unchangedNearestBlockSha256": [
         "121ecd46287fd271b61cc97e84d2b17dce2570e8b82f7a6bdf77a6e4b7133436",
@@ -4582,6 +4582,18 @@
         "previousSha256": "ad5cf057ed143d2d72321333429e860af034d8cbc9e15a5afb5aea1e04da3ea4",
         "ownerApproval": "On 2026-12-01 the repository owner gave authority to complete and release fixes found while testing. The owner has not separately reviewed these pinned records.",
         "finding": "Item searches add the city from the validated browser time zone. Same provider and checks."
+      },
+      "mediaVideosCallPositions": {
+        "previousAfterIds": [
+          "4422da5bb94b8fb44260",
+          "a5b5d5c2ed2e195f1943"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "mediaVideosRebinding": {
+        "previousSha256": "d6603ec00545a65390dda57fdc946162ab8342f82d081a1dbb5d42522430be2d",
+        "ownerApproval": "On 2026-12-01 the repository owner asked for videos and correct photos in answers and gave full authority to release. The owner has not separately reviewed these pinned records.",
+        "finding": "Adds video lookup and item own-page photos through the same search and fetch checks."
       }
     },
     {

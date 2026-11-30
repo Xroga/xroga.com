@@ -34,9 +34,10 @@ import { nativeOpenUiPlainPrompt, nativeWrittenPrompt, shownThingsRule } from '.
 import { readerCity, readerInstruction } from './readerContext.js';
 import { addSubjectPictures, collectPictures, pictureInstruction, resolvePictureBlocks, type PagePicture } from './answerPictures.js';
 import { pictureSearch } from './pictureSearch.js';
+import { answerVideos } from './answerVideos.js';
 import { itemPrefetch } from './itemPrefetch.js';
 import { observePartial } from './progressChannel.js';
-import { addItemLinks, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
+import { ownPageAddresses, addItemLinks, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS, type PresentationResponseFormat } from './responsePresentation.js';
 import { formatsAskedFor, prepareAnswerCoverage } from './answerCoverage.js';
 import { ANSWER_REVIEW_REQUEST, answerReviewEnabled, chooseReviewedAnswer } from './answerReview.js';
@@ -1293,19 +1294,24 @@ export async function runChatPipeline(opts: {
     const itemPages = Promise.all([prefetch.pages(), unfound.length
       ? findPages()!(unfound.map(name => `buy ${name}`), AbortSignal.timeout(4_000))
       : Promise.resolve([])]);
-    const [shown] = await Promise.all([withSubjectPictures(text), itemPages]);
+    videos.follow(text);
+    const [shown] = await Promise.all([withSubjectPictures(text, itemPages), itemPages]);
     timing.shown = Date.now() - startedAt;
     if (!mayShowPictures) return shown;
     const linked = addItemLinks(shown.answer, linkPages);
     itemLinks = linked.urls;
-    return { ...shown, answer: linked.answer };
+    // Videos are found last, so their wait overlaps the photo and page lookups started above.
+    return { ...shown, answer: await videos.finish(linked.answer, linkPages) };
   };
-  const withSubjectPictures = async (text: string) => mayShowPictures && process.env.NODE_ENV !== 'test'
+  const withSubjectPictures = async (text: string, itemSearches: Promise<unknown>) => mayShowPictures && process.env.NODE_ENV !== 'test'
     ? addSubjectPictures(text, pictures, prefetch.read, opts.workspaceSearch?.signal, {
       candidates: everyPagePicture,
+      // Each item's own page, once the searches for those pages have returned.
+      ownPages: async name => { await itemSearches.catch(() => undefined); return ownPageAddresses(name, linkPages); },
       // Only an answer that already searched the web searches again, for the things it shows without a photo.
       search: publicWebRetrieved && opts.tenantContext && !searchWithFiles ? pictureSearch(requireTenantContext(opts.tenantContext), opts.userId, found => linkPages.push(...found)) : undefined,
     }) : { answer: text, pictures };
+  const videos = answerVideos(maySearchItems() ? (queries, signal, found) => pictureSearch(requireTenantContext(opts.tenantContext), opts.userId, found)(queries, signal) : undefined);
   // Items are looked up while the answer is written.
   const prefetch = itemPrefetch({ known: () => linkPages, search: publicWebRetrieved ? findPages() : undefined });
   // The reader's lasting wish for how answers look. Only a typed question with no outside material may change it.
@@ -1319,7 +1325,7 @@ export async function runChatPipeline(opts: {
     ? Math.max(NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentedAnswerMaxTokens(answerContract.plan))
     : nativePresentedAnswerMaxTokens(answerContract.plan);
   timing.writing = Date.now() - startedAt;
-  const result = await observePartial(text => { if (mayShowPictures && process.env.NODE_ENV !== 'test') prefetch.follow(text); }, () => callBuilderStream(
+  const result = await observePartial(text => { if (mayShowPictures && process.env.NODE_ENV !== 'test') { prefetch.follow(text); videos.follow(text); } }, () => callBuilderStream(
     route.builder,
     [{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: userContent }],
     {

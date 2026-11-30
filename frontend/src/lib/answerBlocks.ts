@@ -13,6 +13,8 @@ export interface CardAction { url: string; label: string; kind: 'official' | 'pa
 export type ChartType = 'bar' | 'line' | 'donut';
 export interface ChartPoint { label: string; value: string; amount: number }
 export interface TimelineItem extends AnswerMark { when: string; title: string; detail: string }
+/** A published video the server found, or the search for it when none matched. */
+export interface VideoItem { url: string; title: string; caption: string; id?: string }
 export interface PictureItem { url: string; caption: string; page: string; site: string }
 export interface PlaceItem extends AnswerMark { name: string; note: string; map: string; directions: string; address?: string; website?: string; picture?: string; ratings?: PlaceRating[] }
 export interface PlaceRating { score: string; source: string }
@@ -22,6 +24,7 @@ export type AnswerBlock =
   | { kind: 'calculator'; inputs: CalculatorInput[]; results: CalculatorResult[]; notes?: string[] }
   | { kind: 'chart'; type: ChartType; title: string; points: ChartPoint[] }
   | { kind: 'pictures'; items: PictureItem[] }
+  | { kind: 'videos'; items: VideoItem[] }
   | { kind: 'places'; items: PlaceItem[] }
   | { kind: 'stats'; items: StatItem[] }
   | { kind: 'bars'; items: BarItem[] }
@@ -160,6 +163,20 @@ function pictures(code: string): PictureItem[] | undefined {
   return items.length ? items : undefined;
 }
 
+/** Lines the server resolved: "video address | title | caption". Only the video site's own addresses are drawn. */
+function videos(code: string): VideoItem[] | undefined {
+  const items = code.split(/\r?\n/).flatMap(line => {
+    const [address = '', title = '', caption = ''] = line.split('|').map(part => part.trim());
+    const url = secure(address);
+    if (!url || url.hostname !== 'www.youtube.com' || !title) return [];
+    const id = url.pathname === '/watch' ? url.searchParams.get('v') ?? '' : '';
+    const found = /^[A-Za-z0-9_-]{11}$/.test(id);
+    if (!found && url.pathname !== '/results') return [];
+    return [{ url: url.href, title: plain(title), caption: plain(caption), ...(found ? { id } : {}) }];
+  });
+  return items.length ? items : undefined;
+}
+
 /** "Name | address | note | https://website | @ picture" (all but the name optional; the picture is written by the server). The map link is built here from the
  * written name and address, never taken from the answer; a website is kept only as a plain secure link. */
 function places(code: string): PlaceItem[] | undefined {
@@ -239,7 +256,7 @@ export function calculator(code: string): { inputs: CalculatorInput[]; results: 
 
 /** What the reader sees when a block cannot be drawn: its words as plain lines, never the block's own notation. */
 export function readableBlockLines(code: string): string[] {
-  return code.split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith('@') && !/^[-=|]+$/.test(line))
+  return code.split(/\r?\n/).map(line => line.trim().replace(/^find\s*:\s*[^|]*\|\s*|^find\s*:\s*/i, '')).filter(line => line && !line.startsWith('@') && !/^[-=|]+$/.test(line))
     .map(line => {
       const result = line.startsWith('=');
       const parts = line.replace(/^(?:=|#+|->|→|[-*•])\s*/u, '').replace(/\{[a-z0-9-]+(?:\s+[a-z]+)?\}\s*/gi, '').split('|').map(part => part.trim()).filter(part => part && !/^https?:\/\//i.test(part));
@@ -250,7 +267,7 @@ export function readableBlockLines(code: string): string[] {
 }
 
 /** Block names the Workspace draws. A block with one of these names is never shown to the reader as code. */
-export const DRAWN_BLOCKS: ReadonlySet<string> = new Set(['calculator', 'chart', 'flow', 'cards', 'places', 'pictures', 'stats', 'bars', 'progress', 'checklist', 'timeline']);
+export const DRAWN_BLOCKS: ReadonlySet<string> = new Set(['calculator', 'chart', 'flow', 'cards', 'places', 'pictures', 'videos', 'stats', 'bars', 'progress', 'checklist', 'timeline']);
 
 /** Every result in order, each able to use the inputs and the results before it. Undefined when any is not a finite number. */
 export function calculatorValues(inputs: readonly CalculatorInput[], results: readonly CalculatorResult[], entered: Record<string, number>): Record<string, number> | undefined {
@@ -287,6 +304,7 @@ export function answerBlock(language: string | undefined, code: string): AnswerB
   if (kind === 'calculator') { const found = calculator(code); return found && { kind, ...found }; }
   if (kind === 'pictures') { const items = pictures(code); return items && { kind, items }; }
   if (kind === 'places') { const items = places(code); return items && { kind, items }; }
+  if (kind === 'videos') { const items = videos(code); return items && { kind, items }; }
   if (kind === 'chart') { const found = chart(code); return found && { kind, ...found }; }
   if (kind === 'stats') { const items = stats(code); return items && { kind, items }; }
   if (kind === 'bars') { const items = bars(code); return items && { kind, items }; }

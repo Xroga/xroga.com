@@ -1,0 +1,47 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { answerVideos, resolveVideos, videoId, videoQueries } from './answerVideos.js';
+
+const block = (line: string) => '```videos\n' + line + '\n```';
+
+test('only real video addresses on the video site are read', () => {
+  assert.equal(videoId('https://www.youtube.com/watch?v=abcdefghijk'), 'abcdefghijk');
+  assert.equal(videoId('https://youtu.be/abcdefghijk'), 'abcdefghijk');
+  assert.equal(videoId('https://youtube.com.evil.example/watch?v=abcdefghijk'), undefined);
+  assert.equal(videoId('http://youtube.com/watch?v=abcdefghijk'), undefined);
+});
+
+test('a found video about exactly the thing is shown, another model is not', () => {
+  const pages = [
+    { url: 'https://www.youtube.com/watch?v=aaaaaaaaaaa', title: 'Alpha Phone 12 review - YouTube' },
+    { url: 'https://www.youtube.com/watch?v=bbbbbbbbbbb', title: 'Alpha Phone 11 review' },
+  ];
+  const shown = resolveVideos(block('find: Alpha Phone 12 review | Review'), pages);
+  assert.match(shown, /watch\?v=aaaaaaaaaaa \| Alpha Phone 12 review \| Review/);
+  assert.doesNotMatch(shown, /bbbbbbbbbbb/);
+});
+
+test('with nothing suitable the reader gets the search, and written addresses and private words are dropped', () => {
+  assert.match(resolveVideos(block('find: Alpha Hotel room tour'), []), /youtube\.com\/results\?search_query=Alpha%20Hotel%20room%20tour/);
+  assert.equal(resolveVideos(block('https://www.youtube.com/watch?v=ccccccccccc | Invented'), []), '');
+  assert.deepEqual(videoQueries(block('find: call 0300 1234567')), []);
+});
+
+test('a finished block is searched once, restricted to the video site', async () => {
+  const asked: string[][] = [];
+  const videos = answerVideos(async (queries, _signal, found) => {
+    asked.push(queries);
+    found([{ url: 'https://youtu.be/ddddddddddd', title: 'Alpha Hotel tour' }]);
+  });
+  const answer = block('find: Alpha Hotel tour');
+  videos.follow(answer);
+  assert.match(await videos.finish(answer, []), /ddddddddddd/);
+  assert.deepEqual(asked, [['Alpha Hotel tour site:youtube.com']]);
+});
+
+test('Xroga knows it can show videos and is told how', async () => {
+  const { currentPublicProductTruth } = await import('./universal/productTruth.js');
+  const { shownThingsRule } = await import('./nativeOpenUiPrompt.js');
+  assert.match(currentPublicProductTruth(), /never say you cannot show or find videos/);
+  assert.match(shownThingsRule, /code block marked videos/);
+});

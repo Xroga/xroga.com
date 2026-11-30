@@ -19,8 +19,8 @@ test('searched and written answers both require a complete, plain, actionable an
 
 test('photo and item page lookups run together and are bounded', () => {
   const pipeline = readFileSync(new URL('./pipeline.ts', import.meta.url), 'utf8');
-  assert.match(pipeline, /Promise\.all\(\[withSubjectPictures\(text\), itemPages\]\)/);
+  assert.match(pipeline, /Promise\.all\(\[withSubjectPictures\(text, itemPages\), itemPages\]\)/);
   assert.match(pipeline, /observePartial\([^]*prefetch\.follow\(text\)/);
   const pictures = readFileSync(new URL('./answerPictures.ts', import.meta.url), 'utf8');
-  assert.match(pictures, /PAGE_WAIT_MS = 900;[^]*SUBJECT_TIME_MS = 4_500;[^]*SEARCH_TIME_MS = 4_000;/);
+  assert.match(pictures, /PAGE_WAIT_MS = 900;[^]*SUBJECT_TIME_MS = 4_500;[^]*SEARCH_TIME_MS = 5_000;/);
 });

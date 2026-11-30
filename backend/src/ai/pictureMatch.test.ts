@@ -69,3 +69,33 @@ test('a question about searching is answered by the writer, and an unsearchable 
   assert.match(readFileSync(new URL('./universal/semanticRequestPlanner.ts', import.meta.url), 'utf8'), /answered without searching are those[^]*questions about what you are able to do/);
   assert.match(readFileSync(new URL('./pipeline.ts', import.meta.url), 'utf8'), /Yes, Xroga can search the web\. Which public topic/);
 });
+
+test('something made for a thing is not the thing', async () => {
+  const { namesSubject } = await import('./pictureMatch.js');
+  assert.equal(namesSubject('Galaxy S26 Ultra', '45W charger for Galaxy S26 Ultra'), false);
+  assert.equal(namesSubject('iPhone 17', 'iPhone 17 silicone case'), false);
+  assert.equal(namesSubject('iPhone 17', 'iPhone 17 in black'), true);
+  assert.equal(namesSubject('Anker 313 Charger', 'Anker 313 Charger'), true);
+});
+
+test('each item takes the photo from its own page, even when the shop title mentions an offer', async () => {
+  const { addSubjectPictures } = await import('./answerPictures.js');
+  const read = async (url: string) => {
+    if (!url.startsWith('https://shop.example.com/')) throw new Error('unavailable');
+    const html = '<title>Buy Alpha Lamp | Best offer</title><meta property="og:image" content="https://cdn.example.com/alpha.jpg">';
+    return { bytes: Buffer.from(html), contentType: 'text/html', finalUrl: url, statusCode: 200 };
+  };
+  const answer = '```cards\n# Alpha Lamp\n> Buy\nA desk lamp.\n```';
+  const shown = await addSubjectPictures(answer, [], read as never, undefined, { ownPages: async () => ['https://shop.example.com/alpha-lamp'] });
+  assert.equal(shown.pictures[0]?.url, 'https://cdn.example.com/alpha.jpg');
+  assert.match(shown.answer, /@ pic-1/);
+});
+
+test('more than eight missing items are searched in batches', async () => {
+  const { addSubjectPictures } = await import('./answerPictures.js');
+  const batches: string[][] = [];
+  const cards = Array.from({ length: 12 }, (_, i) => `# Item Number${i}x\nA thing.`).join('\n');
+  await addSubjectPictures('```cards\n' + cards + '\n```', [], (async () => { throw new Error('none'); }) as never, undefined,
+    { search: async names => { batches.push(names); return []; } });
+  assert.deepEqual(batches.map(batch => batch.length), [8, 4]);
+});

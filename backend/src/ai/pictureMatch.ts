@@ -6,6 +6,8 @@ export const nameTokens = (text: string) => text.toLowerCase().normalize('NFKD')
 
 /** Words that turn a model name into a different product. */
 const VARIANTS = new Set(['pro', 'plus', 'max', 'ultra', 'lite', 'mini', 'prime', 'fe', 'neo', 'edge', 'turbo', 'note', 'air', 'se', 'xl']);
+/** Something made for a thing, such as its case or charger, is not the thing. */
+const MADE_FOR = new Set(['case', 'cases', 'cover', 'covers', 'charger', 'chargers', 'cable', 'cables', 'adapter', 'adaptor', 'protector', 'pouch', 'skin', 'strap', 'replacement', 'spare']);
 const same = (one: string, other: string) => one === other || one.length >= 5 && one.length === other.length && one.slice(0, -1) === other.slice(0, -1);
 
 /** A screen capture, comparison graphic or site banner is not a photo of a thing. */
@@ -14,6 +16,7 @@ export const notAPhoto = (words: string) => /screen[ _-]?shot|wikipedia|\bvs\.?\
 export function namesSubject(subject: string, words: string): boolean {
   const wanted = nameTokens(subject), have = nameTokens(words);
   if (!wanted.length || !have.length) return false;
+  if (have.some(token => MADE_FOR.has(token) && !wanted.includes(token))) return false;
   if (!wanted.some(token => /\p{N}/u.test(token))) {
     // A single word must be what a short caption is about; several words must all be there.
     if (wanted.length === 1) return wanted[0]!.length >= 4 && have.length <= 5 && have.some(token => same(token, wanted[0]!));

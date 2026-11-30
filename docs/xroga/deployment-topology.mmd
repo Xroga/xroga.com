@@ -117,6 +117,7 @@ flowchart LR
   endpoint_hardhat_org["Source-defined endpoint hardhat.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_huggingface_co["Source-defined endpoint huggingface.co - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_i_postimg_cc["Source-defined endpoint i.postimg.cc - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_i_ytimg_com["Source-defined endpoint i.ytimg.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_iamcredentials_googleapis_com["Source-defined endpoint iamcredentials.googleapis.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_islamic_relief_org["Source-defined endpoint islamic-relief.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_jobs_example_com["Source-defined endpoint jobs.example.com - CONFIGURED_BUT_UNVERIFIED"]
@@ -206,6 +207,7 @@ flowchart LR
   endpoint_www_unrwa_org["Source-defined endpoint www.unrwa.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_www_w3_org["Source-defined endpoint www.w3.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_www_xero_com["Source-defined endpoint www.xero.com - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_www_youtube_nocookie_com["Source-defined endpoint www.youtube-nocookie.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_www_youtube_com["Source-defined endpoint www.youtube.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_x_com["Source-defined endpoint x.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_xroga_api_fly_dev["Source-defined endpoint xroga-api.fly.dev - CONFIGURED_BUT_UNVERIFIED"]
@@ -321,6 +323,7 @@ flowchart LR
   api -. "source host/reference; unverified" .-> endpoint_hardhat_org
   frontend -. "source host/reference; unverified" .-> endpoint_huggingface_co
   frontend -. "source host/reference; unverified" .-> endpoint_i_postimg_cc
+  frontend -. "source host/reference; unverified" .-> endpoint_i_ytimg_com
   api -. "source host/reference; unverified" .-> endpoint_iamcredentials_googleapis_com
   frontend -. "source host/reference; unverified" .-> endpoint_islamic_relief_org
   api -. "source host/reference; unverified" .-> endpoint_jobs_example_com
@@ -410,6 +413,7 @@ flowchart LR
   frontend -. "source host/reference; unverified" .-> endpoint_www_unrwa_org
   frontend -. "source host/reference; unverified" .-> endpoint_www_w3_org
   frontend -. "source host/reference; unverified" .-> endpoint_www_xero_com
+  frontend -. "source host/reference; unverified" .-> endpoint_www_youtube_nocookie_com
   api -. "source host/reference; unverified" .-> endpoint_www_youtube_com
   frontend -. "source host/reference; unverified" .-> endpoint_x_com
   api -. "source host/reference; unverified" .-> endpoint_xroga_api_fly_dev

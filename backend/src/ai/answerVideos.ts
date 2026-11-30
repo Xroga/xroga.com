@@ -1,0 +1,95 @@
+/**
+ * Real videos for an answer. The writer asks in plain words ("find: words | caption") in a videos block; the server
+ * finds published videos with the existing public search and writes their addresses. Nothing is generated or watched.
+ * An address the writer wrote is kept only when a search returned that same video.
+ */
+import { containsCredentialSecretText } from '../security/egress/dataClassification.js';
+import { nameTokens } from './pictureMatch.js';
+
+export interface VideoPage { url: string; title: string }
+
+const BLOCK = /(^|\n)([ \t]{0,8})```videos[^\n]*\n([\s\S]*?)\n[ \t]{0,8}```/g;
+const ASKED = 8, PER_LINE = 2, SHOWN = 6, SEARCH_MS = 8_000;
+/** Words that name a kind of video rather than the thing in it. */
+const KIND = new Set(['video', 'videos', 'youtube', 'review', 'reviews', 'tour', 'watch', 'official', 'full', 'latest', 'new', 'hd', '4k']);
+
+export function videoId(address: string): string | undefined {
+  try {
+    const url = new URL(address);
+    const host = url.hostname.replace(/^(?:www|m)\./, '');
+    const id = host === 'youtu.be' ? url.pathname.slice(1)
+      : host !== 'youtube.com' ? '' : url.pathname === '/watch' ? url.searchParams.get('v') ?? '' : /^\/(?:shorts|live|embed)\/([^/]+)/.exec(url.pathname)?.[1] ?? '';
+    return url.protocol === 'https:' && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : undefined;
+  } catch { return undefined; }
+}
+
+const words = (text: string) => text.replace(/\s*[-|]\s*YouTube\s*$/i, '').replace(/[\u0000-\u001f\u007f|`<>*{}]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+/** Account, phone and card numbers, addresses and keys are never searched for or put into a link. */
+const safe = (query: string) => query.length >= 3 && !containsCredentialSecretText(query) && !/@|https?:|\d[\d\s().-]{6,}\d/i.test(query);
+
+function asked(line: string): { query: string; caption: string } | undefined {
+  const found = /^[-*]?\s*find\s*:\s*([^|]+)(?:\|\s*(.*))?$/i.exec(line.trim());
+  const query = words(found?.[1] ?? '');
+  return found && safe(query) ? { query, caption: words(found[2] ?? '') } : undefined;
+}
+
+export function videoQueries(answer: string): string[] {
+  const queries = [...answer.matchAll(BLOCK)].flatMap(match => match[3]!.split('\n').flatMap(line => asked(line)?.query ?? []));
+  return [...new Set(queries)].slice(0, ASKED);
+}
+
+/** How much of what was asked for a video's title names: every number, and most of the other words. */
+function fit(query: string, title: string): number {
+  const have = new Set(nameTokens(title));
+  const all = nameTokens(query), named = all.filter(token => !KIND.has(token));
+  const wanted = named.length ? named : all;
+  if (!wanted.length || wanted.some(token => /\d/.test(token) && !have.has(token))) return 0;
+  const share = wanted.filter(token => have.has(token)).length / wanted.length;
+  if (share < 0.6) return 0;
+  return share + all.filter(token => KIND.has(token) && have.has(token)).length / 10;
+}
+
+export function resolveVideos(answer: string, pages: readonly VideoPage[]): string {
+  const videos = new Map<string, string>();
+  for (const page of pages) { const id = videoId(page.url); if (id && !videos.has(id)) videos.set(id, words(page.title)); }
+  const used = new Set<string>();
+  return answer.replace(BLOCK, (_whole, lead: string, indent: string, body: string) => {
+    const lines = body.split('\n').flatMap(line => {
+      const wanted = asked(line);
+      if (!wanted) {
+        const [address = '', , caption = ''] = line.split('|').map(part => part.trim());
+        const id = videoId(address);
+        if (!id || !videos.has(id) || used.has(id) || used.size >= SHOWN) return [];
+        used.add(id);
+        return [`https://www.youtube.com/watch?v=${id} | ${videos.get(id) || words(caption)} | ${words(caption)}`];
+      }
+      const best = [...videos].map(([id, title]) => ({ id, title, score: fit(wanted.query, title) }))
+        .filter(video => video.score > 0 && !used.has(video.id)).sort((a, b) => b.score - a.score).slice(0, Math.min(PER_LINE, SHOWN - used.size));
+      for (const video of best) used.add(video.id);
+      if (best.length) return best.map(video => `https://www.youtube.com/watch?v=${video.id} | ${video.title} | ${wanted.caption}`);
+      // Nothing matched well enough: the reader gets the search itself, never a wrong video.
+      return [`https://www.youtube.com/results?search_query=${encodeURIComponent(wanted.query)} | ${wanted.query} | ${wanted.caption}`];
+    });
+    return lines.length ? `${lead}${[`\`\`\`videos`, ...lines, '```'].map(line => indent + line).join('\n')}` : lead;
+  });
+}
+
+/** Searches for videos as soon as a videos block is finished, so the reader waits little after the last word. */
+export function answerVideos(search?: (queries: string[], signal: AbortSignal, found: (pages: VideoPage[]) => void) => Promise<unknown>) {
+  const searched = new Set<string>(), pages: VideoPage[] = [], pending: Array<Promise<unknown>> = [];
+  const follow = (text: string) => {
+    if (!search) return;
+    const queries = videoQueries(text).filter(query => !searched.has(query)).slice(0, ASKED - searched.size);
+    if (!queries.length) return;
+    for (const query of queries) searched.add(query);
+    pending.push(search(queries.map(query => `${query} site:youtube.com`), AbortSignal.timeout(SEARCH_MS), found => pages.push(...found)).catch(() => undefined));
+  };
+  return {
+    follow,
+    async finish(answer: string, known: readonly VideoPage[]): Promise<string> {
+      follow(answer);
+      await Promise.all(pending);
+      return resolveVideos(answer, [...pages, ...known]);
+    },
+  };
+}
