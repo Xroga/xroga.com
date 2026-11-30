@@ -344,7 +344,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "0e3e6c54a2f8002eed19cc1d18cce528d10fde85bd129075d80f3dd611c29b0e",
+      "sha256": "2e516e3ec475e2cfe4eddeb0c181ce385267a4ee1bac94b9a2c0f52535db3069",
       "previousGenericSdkBinding": {
         "sha256": "e5b3b4a3dc538e708fa8c005a8da6584db01b3dd425833373d59decbd2bfcb93",
         "scope": "PRESERVED_PREVIOUS_BINDING_NOT_CURRENT_EXECUTION_PROOF"
@@ -759,6 +759,11 @@
         "previousSha256": "1a0fb9e82ab5dbddec91b69aca7e6a5096154616916b47cfb4bc55ea3461f2b8",
         "ownerApproval": "On 2026-11-30 the repository owner asked in this work that every item show a correct photo, taken by web search when needed, within the full authority given that day to complete and release without asking. The owner has not separately reviewed these pinned records.",
         "finding": "Passes searched page pictures and the bounded photo search to the answer. Only answers that already searched the web search again."
+      },
+      "itemLinksRebinding": {
+        "previousSha256": "0e3e6c54a2f8002eed19cc1d18cce528d10fde85bd129075d80f3dd611c29b0e",
+        "ownerApproval": "On 2026-11-30 the repository owner sent recordings asking for product links, buy buttons that open the seller's own site and a details panel, with full authority to complete and release. The owner has not separately reviewed these pinned records.",
+        "finding": "Adds server-chosen item links and a bounded search for an item own site. No payment or action is performed."
       }
     },
     {

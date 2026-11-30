@@ -34,7 +34,10 @@ export function offeredOnly(block: AnswerBlock | undefined): AnswerBlock | undef
     const items = block.items.filter(item => list().has(item.url));
     return items.length ? { ...block, items } : undefined;
   }
-  if (block?.kind === 'cards') return { ...block, cards: block.cards.map(card => card.picture && !list().has(card.picture) ? { ...card, picture: undefined } : card) };
+  if (block?.kind === 'cards') return { ...block, cards: block.cards.map(card => ({ ...card,
+    picture: card.picture && list().has(card.picture) ? card.picture : undefined,
+    // A link is followed only when the server offered it, so answer text alone cannot send the reader anywhere.
+    action: card.action && list().has(card.action.url) ? card.action : undefined })) };
   if (block?.kind === 'places') return { ...block, items: block.items.map(item => item.picture && !list().has(item.picture) ? { ...item, picture: undefined } : item) };
   return block;
 }

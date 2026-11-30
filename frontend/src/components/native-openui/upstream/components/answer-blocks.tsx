@@ -4,6 +4,7 @@ import { calculatorValues, type AnswerBlock, type CalculatorInput, type Calculat
 import { withBrandMarks } from "@/lib/brandMarks";
 import React, { useState } from "react";
 import { AnswerIcon } from "./answer-icon";
+import { ItemCards } from "./item-cards";
 import { AnswerChart } from "./answer-chart";
 import { SourceLogo } from "@/components/terminal/SourceLogo";
 import { Globe, MapPin, Navigation, RotateCcw, Star, X } from "lucide-react";
@@ -44,23 +45,7 @@ export function AnswerBlockView({ block }: { block: AnswerBlock }) {
       </li>)}
     </ul>
   );
-  if (block.kind === "cards") return (
-    <div className="xv-cards" data-count={block.cards.length}>
-      {block.cards.map((card, i) => <section key={i} dir="auto" data-tone={card.tone} className="xv-row">
-        {card.picture ? <img className="xv-row-media" src={card.picture} alt={card.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; }} />
-          : card.website ? <SourceLogo domain={new URL(card.website).hostname} size={32} className="xv-row-logo" />
-          // One mark per item: a known brand's own mark beside its name replaces the generic icon.
-          : withBrandMarks(card.title) ? null : <AnswerIcon icon={card.icon} tone={card.tone} size={20} />}
-        <div className="xv-row-body">
-          <div className="xv-row-head"><strong className="xv-card-title">{card.website || card.picture ? card.title : named(card.title)}</strong>{card.tag ? <span className="xv-tag">{card.tag}</span> : null}</div>
-          {card.figure ? <span className="xv-card-figure">{card.figure}</span> : null}
-          {card.text.map((line, j) => <p key={j}>{line}</p>)}
-          {card.points.length ? <ul>{card.points.map((point, j) => <li key={j}>{point}</li>)}</ul> : null}
-          {card.website ? <a className="xv-row-site" href={card.website} target="_blank" rel="noopener noreferrer"><Globe size={13} aria-hidden="true" />Official website</a> : null}
-        </div>
-      </section>)}
-    </div>
-  );
+  if (block.kind === "cards") return <ItemCards cards={block.cards} />;
   return (
     <ol className="xv-timeline">
       {block.items.map((item, i) => <li key={i} dir="auto" data-tone={item.tone}>
