@@ -9,7 +9,7 @@ const VARIANTS = new Set(['pro', 'plus', 'max', 'ultra', 'lite', 'mini', 'prime'
 const same = (one: string, other: string) => one === other || one.length >= 5 && one.length === other.length && one.slice(0, -1) === other.slice(0, -1);
 
 /** A screen capture, comparison graphic or site banner is not a photo of a thing. */
-export const notAPhoto = (words: string) => /screen[ _-]?shot|wikipedia|\bvs\.?\b|versus|infographic|banner|collage|wallpaper|\blogo\b/i.test(words);
+export const notAPhoto = (words: string) => /screen[ _-]?shot|wikipedia|\bvs\.?\b|versus|infographic|banner|collage|wallpaper|\blogo\b|\boffer\b|\bsale\b|discount|\bdeals?\b|\bpromo|giveaway|price[ _-]?list|coupon/i.test(words);
 
 export function namesSubject(subject: string, words: string): boolean {
   const wanted = nameTokens(subject), have = nameTokens(words);

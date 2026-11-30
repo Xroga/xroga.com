@@ -15,15 +15,16 @@ const pages = [
   { url: 'https://www.samsung.com/pk/smartphones/', title: 'Galaxy smartphones' },
 ];
 
-test('the official page wins, then a page naming the item, then a search only when an action was asked', () => {
-  assert.deepEqual(chooseLink('Samsung Galaxy A07', pages, false), { url: 'https://www.samsung.com/pk/', kind: 'official' });
-  const exact = [{ url: 'https://www.samsung.com/pk/smartphones/compare/?product1=a&product2=b', title: 'Compare Galaxy A07' },
+test('a button goes to the page of exactly that item, the maker first, never a list or a front page', () => {
+  const shop = [...pages, { url: 'https://www.samsung.com/pk/smartphones/compare/?product1=a', title: 'Compare Galaxy A07' },
+    { url: 'https://blog.example.com/best-phones-under-40000', title: 'Best phones: Galaxy A07' },
+    { url: 'https://daraz.example.com/products/samsung-galaxy-a07-128gb', title: 'Buy online' },
     { url: 'https://www.samsung.com/pk/smartphones/galaxy-a07/', title: 'Galaxy A07' }];
-  assert.deepEqual(chooseLink('Samsung Galaxy A07', exact, false), { url: 'https://www.samsung.com/pk/smartphones/galaxy-a07/', kind: 'official' });
-  assert.deepEqual(chooseLink('Samsung Galaxy S26', exact, false), { url: 'https://www.samsung.com/pk/', kind: 'official' });
+  assert.deepEqual(chooseLink('Samsung Galaxy A07', shop, false), { url: 'https://www.samsung.com/pk/smartphones/galaxy-a07/', kind: 'official' });
+  assert.deepEqual(chooseLink('Samsung Galaxy A07', shop.slice(0, -1), false), { url: 'https://daraz.example.com/products/samsung-galaxy-a07-128gb', kind: 'page' });
+  assert.equal(chooseLink('Samsung Galaxy S26', shop, false), undefined);
   assert.deepEqual(chooseLink('Redmi 13', pages, false), { url: 'https://shop.example.com/redmi-13-price', kind: 'page' });
-  assert.equal(chooseLink('Poco C85', pages, false), undefined);
-  assert.deepEqual(chooseLink('Poco C85', pages, true), { url: 'https://www.google.com/search?q=Poco%20C85', kind: 'search' });
+  assert.deepEqual(chooseLink('Poco C85', pages, true), { url: 'https://www.google.com/search?q=Poco%20C85%20buy', kind: 'search' });
 });
 
 test('addresses written in the answer are removed and the server adds its own with the action words', () => {
@@ -32,7 +33,7 @@ test('addresses written in the answer are removed and the server adds its own wi
   const result = addItemLinks(text, pages);
   assert.ok(!result.answer.includes('evil'));
   assert.ok(result.answer.includes('# Redmi 13 | camera\n> https://shop.example.com/redmi-13-price | Buy now | page\n= Rs 34000\n- 108MP'));
-  assert.ok(result.answer.includes('# Poco C85\n> https://www.google.com/search?q=Poco%20C85 | Order | search'));
+  assert.ok(result.answer.includes('# Poco C85\n> https://www.google.com/search?q=Poco%20C85%20buy | Order | search'));
   assert.ok(result.answer.includes('# Plan total\n= 5'));
   assert.equal(result.urls.length, 2);
 });
@@ -46,6 +47,6 @@ test('private numbers are never put into a link, and text outside cards is untou
 
 test('only items with a button and no own site are searched for, a few at a time', () => {
   const text = '```cards\n# Samsung Galaxy A07\n> Buy now\n# Redmi 13\n> Buy now\n# Poco C85\n- no button\n# Card 4111 1111 1111 1111\n> Pay\n```';
-  assert.deepEqual(namesNeedingOwnSite(text, pages), ['Samsung Galaxy A07', 'Redmi 13']);
-  assert.equal(namesNeedingOwnSite('```cards\n' + Array.from({ length: 9 }, (_, i) => `# Item ${i}0\n> Buy`).join('\n') + '\n```', []).length, 6);
+  assert.deepEqual(namesNeedingOwnSite(text, pages), ['Samsung Galaxy A07']);
+  assert.equal(namesNeedingOwnSite('```cards\n' + Array.from({ length: 9 }, (_, i) => `# Item ${i}0\n> Buy`).join('\n') + '\n```', []).length, 8);
 });

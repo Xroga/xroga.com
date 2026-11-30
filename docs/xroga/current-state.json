@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/item-exact-20261130",
-    "sha": "abf761c2262d2251dfa04ab6b6c674ad0193c21e",
-    "sourceTimestampUtc": "2026-11-30T23:41:30+05:00",
-    "auditStartedUtc": "2026-11-30T18:52:37.693Z",
+    "branch": "claude/guide-complete-20261201",
+    "sha": "ca6403d1e1033ad64f600da4e299df05bd63f282",
+    "sourceTimestampUtc": "2026-11-30T23:53:38+05:00",
+    "auditStartedUtc": "2026-11-30T20:37:30.016Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -446,7 +446,7 @@
       "id": "surface:f6c9f3305db44bf8f87c",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/answerPictures.ts",
-      "sha256": "0f78c807ef2840e8d9eb6e6e09c66bb7cbc01041939b8c0b2d7f33888dc08f3c",
+      "sha256": "a2236e3ce5fe44653e651d841b5daac83b3f616f262f3b12ecf131230404b9d2",
       "symbols": [
         "AnswerPicture",
         "BLOCKS",
@@ -528,6 +528,8 @@
         "next",
         "offered",
         "out",
+        "own",
+        "ownPagePicture",
         "page",
         "pagePictures",
         "pages",
@@ -591,6 +593,7 @@
       "callers": [
         "backend/src/ai/answerPictures.test.ts:4",
         "backend/src/ai/pictureMatch.test.ts:4",
+        "backend/src/ai/pictureMatch.test.ts:61",
         "backend/src/ai/pipeline.ts:35",
         "backend/src/ai/safeContext.test.ts:37",
         "backend/src/routes/phase1ChatProgress.ts:5"
@@ -4839,38 +4842,38 @@
       "id": "surface:156a1bd566fe45ec2b00",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/itemLinks.ts",
-      "sha256": "744057d79ab2df4200c30285a37f240643ee3a4d91ba7f75ea6aea064c727146",
+      "sha256": "3f3da62c74b7390a8ac6359ca9ba4f7e0ecc3908e0ec05c5e04aecf4a32d961e",
       "symbols": [
         "CARDS",
         "LinkKind",
         "LinkPage",
         "NEVER_OFFICIAL",
-        "OWN_SITE_SEARCHES",
+        "OWN_PAGE_SEARCHES",
         "REFERENCE",
         "action",
         "actionWords",
         "addItemLinks",
+        "byAddress",
+        "byTitle",
         "cards",
         "chooseLink",
         "cleanName",
-        "country",
         "first",
         "forms",
+        "found",
         "head",
         "isOwnSite",
+        "itemPages",
         "kept",
         "known",
         "line",
         "link",
         "match",
         "name",
-        "named",
         "names",
         "namesNeedingOwnSite",
         "official",
         "out",
-        "own",
-        "ownPage",
         "parsed",
         "parts",
         "rewritten",
@@ -5712,6 +5715,7 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
         "scripts/security/verify-oci-federation.ts"
@@ -5918,6 +5922,7 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
         "scripts/security/verify-oci-federation.ts"
@@ -6829,7 +6834,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "061ee27ec5487e2a87f28d76d7cdbc2822324c689c0c8200ed095bfb03c9c06b",
+      "sha256": "64dfeaff31a9bbd01d5a3a401d4126164f86e721db256d609e33d6a3f0144b4d",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -6838,6 +6843,7 @@
         "artifactPriorityRule",
         "buildNativeOpenUiPrompt",
         "comparisonConsistencyRule",
+        "completeAnswerRule",
         "componentSelectionRule",
         "dataConsistencyRule",
         "general",
@@ -6871,6 +6877,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
+        "backend/src/ai/completeAnswer.test.ts:4",
         "backend/src/ai/nativeOpenUi.test.ts:5",
         "backend/src/ai/pipeline.ts:33",
         "backend/src/ai/prompts.ts:1",
@@ -6887,6 +6894,7 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "backend/src/ai/completeAnswer.test.ts",
         "backend/src/ai/nativeOpenUi.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -8275,7 +8283,7 @@
       "id": "surface:7b489b359eb680f384c8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pictureMatch.ts",
-      "sha256": "84b29faaa05097dfe71485848cc04cab0702c0d3a6e6916b84b9e5464d9239f6",
+      "sha256": "7eed256ced58838b70f254a6db6345c7bea943655e13c7d2fce5d3d7f51bb993",
       "symbols": [
         "SMALL",
         "VARIANTS",
@@ -8365,7 +8373,7 @@
       "id": "surface:90932fa247bf4ae28450",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pipeline.ts",
-      "sha256": "2e516e3ec475e2cfe4eddeb0c181ce385267a4ee1bac94b9a2c0f52535db3069",
+      "sha256": "01c475423924f44d4c9ed139e3bc96b74bed7b3d602049f0d2b219f7e929afb7",
       "symbols": [
         "ARCHITECT_MS",
         "BUILDER_FALLBACKS",
@@ -8551,12 +8559,14 @@
         "isNonWebProduct",
         "isUpdate",
         "itemLinks",
+        "itemPages",
         "key",
         "lastErr",
         "likelyDeletes",
         "linkPages",
         "linked",
         "livePreview",
+        "logTiming",
         "m",
         "map",
         "maxAttempts",
@@ -9460,7 +9470,7 @@
       "id": "surface:087b17b9e17fc86ddade",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/prompts.ts",
-      "sha256": "87cc439ee02cb75794b5b4090c025bcd3c3d491e8bbe8b732b60600be61b88b8",
+      "sha256": "76bfc680b6c8f90359b427f905d2476739832f9e167586e90fcf5aa57d83a7d5",
       "symbols": [
         "BRIEF_RESEARCH_RESPONSE_RE",
         "BUILDER_SYSTEM",
@@ -9511,6 +9521,7 @@
       ],
       "callers": [
         "backend/src/ai/answerPictures.test.ts:1",
+        "backend/src/ai/completeAnswer.test.ts:5",
         "backend/src/ai/converter.ts:4",
         "backend/src/ai/pipeline.ts:67",
         "backend/src/ai/prompts.test.ts:4",
@@ -9529,6 +9540,7 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "backend/src/ai/answerPictures.test.ts",
+        "backend/src/ai/completeAnswer.test.ts",
         "backend/src/ai/prompts.test.ts",
         "backend/src/ai/richResponsePrompt.test.ts"
       ],
@@ -15940,7 +15952,7 @@
       "id": "surface:2caccad5e3c57290edad",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "312744d8226bab487642a71455b152c4f6b2cfad4766fb698bc83fe838dc11ed",
+      "sha256": "5af9ad3881ee948208ab5690f6ea19cb56391432e6cc82d7ee20c26fcfa355ec",
       "symbols": [
         "GREETINGS",
         "PLANNER_HISTORY_TURNS",
@@ -44507,8 +44519,8 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:4115",
-        "backend/src/ai/pipeline.ts:4118",
+        "backend/src/ai/pipeline.ts:4120",
+        "backend/src/ai/pipeline.ts:4123",
         "backend/src/ai/projectMemory.ts:7",
         "backend/src/ai/sessionMemory.ts:7",
         "backend/src/builder/providerTransports.ts:10",
@@ -44781,7 +44793,7 @@
       ],
       "callers": [
         "backend/src/ai/pipeline.ts:143",
-        "backend/src/ai/pipeline.ts:4114",
+        "backend/src/ai/pipeline.ts:4119",
         "backend/src/ai/tenantModelDispatch.ts:6",
         "backend/src/config/supabaseTransport.security.test.ts:6",
         "backend/src/routes/integrations.ts:19",
@@ -80998,6 +81010,8 @@
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/ai-coding-agent/page.tsx",
         "frontend/src/app/layout.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
         "frontend/src/app/showcase/[slug]/page.tsx",
         "frontend/src/app/showcase/page.tsx",
@@ -81204,6 +81218,8 @@
         "frontend/src/app/ai-coding-agent/page.tsx",
         "frontend/src/app/game-builder/page.tsx",
         "frontend/src/app/layout.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/pricing/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
         "frontend/src/app/showcase/[slug]/page.tsx",
@@ -82721,6 +82737,7 @@
         "frontend/src/app/game-builder/page.tsx",
         "frontend/src/app/integrations/page.tsx",
         "frontend/src/app/layout.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
         "frontend/src/app/showcase/[slug]/page.tsx",
@@ -83308,6 +83325,7 @@
         "frontend/src/app/game-builder/page.tsx",
         "frontend/src/app/integrations/page.tsx",
         "frontend/src/app/layout.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/pricing/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
@@ -84387,6 +84405,7 @@
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/game-builder/page.tsx",
         "frontend/src/app/integrations/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
         "frontend/src/app/software/page.tsx"
@@ -85713,6 +85732,7 @@
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/game-builder/page.tsx",
         "frontend/src/app/integrations/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
         "frontend/src/app/software/page.tsx"
@@ -85860,6 +85880,7 @@
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/integrations/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
         "frontend/src/app/software/page.tsx"
@@ -86271,6 +86292,7 @@
       "entryPoints": [
         "frontend/src/app/(shell)/dashboard/integrations/[plugin]/page.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
@@ -88381,6 +88403,8 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -91270,7 +91294,7 @@
       "id": "surface:b8341a7509d16a1adbb5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "d94029cdee6bee66377dd1d0ec9250bbf4e9da0d945d91b5597708d261452ef5",
+      "sha256": "167e1029b2381b61f96e28dc8129283ee1698ed5811caa52b6f3d2065aafac01",
       "symbols": [
         "AnswerBlockView",
         "Calculator",
@@ -91292,6 +91316,7 @@
       ],
       "imports": [
         "./answer-chart",
+        "./answer-checklist",
         "./answer-icon",
         "./flow-canvas",
         "./item-cards",
@@ -91303,6 +91328,7 @@
       ],
       "runtimeImports": [
         "frontend/src/components/native-openui/upstream/components/answer-chart.tsx",
+        "frontend/src/components/native-openui/upstream/components/answer-checklist.tsx",
         "frontend/src/components/native-openui/upstream/components/answer-icon.tsx",
         "frontend/src/components/native-openui/upstream/components/flow-canvas.tsx",
         "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
@@ -91370,11 +91396,60 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
+        "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:9"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "react"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:bd89569d862e8766a804",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/components/native-openui/upstream/components/answer-checklist.tsx",
+      "sha256": "e54d9e37d00bff03b84e47e577ced79c849e048656333de2f93481e1ca740449",
+      "symbols": [
+        "AnswerChecklist",
+        "Item",
+        "hash",
+        "key",
+        "letter",
+        "next",
+        "saved",
+        "toggle",
+        "value"
+      ],
+      "imports": [
+        "lucide-react",
+        "react"
+      ],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
         "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:8"
       ],
       "reachable": true,
       "persistenceDependencies": [],
       "externalProviderDependencies": [
+        "lucide-react",
         "react"
       ],
       "authBoundary": [],
@@ -91932,7 +92007,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:59"
+        "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:70"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -92008,23 +92083,27 @@
       "id": "surface:276cdbfea161bb9f5ade",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
-      "sha256": "4c14b98f229d3e084bb5f466fa1124777bc8b80f7a9cfe0d116701162fe2316a",
+      "sha256": "2ac36695ada86ea59203041cd211a4b5fd443bd15fbc70eacb9e1e2b69ac6817",
       "symbols": [
         "ActionButton",
         "Details",
         "ItemCards",
+        "ItemReviews",
+        "Photo",
         "ask",
         "defaultWords",
         "host",
-        "link",
         "named",
         "onKey",
         "outside",
+        "site",
         "sources",
+        "thing",
         "title"
       ],
       "imports": [
         "./answer-icon",
+        "./item-reviews",
         "@/components/terminal/SourceLogo",
         "@/lib/answerBlocks",
         "@/lib/answerSources",
@@ -92035,6 +92114,7 @@
       ],
       "runtimeImports": [
         "frontend/src/components/native-openui/upstream/components/answer-icon.tsx",
+        "frontend/src/components/native-openui/upstream/components/item-reviews.tsx",
         "frontend/src/components/terminal/SourceLogo.tsx",
         "frontend/src/lib/answerSources.ts",
         "frontend/src/lib/brandMarks.tsx"
@@ -92051,10 +92131,61 @@
       "reachable": true,
       "persistenceDependencies": [],
       "externalProviderDependencies": [
-        "declared-host:www.google.com",
         "lucide-react",
         "react",
         "react-dom"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:c220027dc8441dab6599",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/components/native-openui/upstream/components/item-reviews.tsx",
+      "sha256": "6757be7deae765f416ba596fc84ee6815c6e198104b84bc555bf64df9173ce0b",
+      "symbols": [
+        "ItemReviews",
+        "Read",
+        "controller",
+        "done",
+        "read",
+        "reviewQuestion"
+      ],
+      "imports": [
+        "@/components/terminal/ReasoningAndFollowUps",
+        "@/lib/answerSources",
+        "@/lib/offeredPictures",
+        "@/lib/runLightLaneChat",
+        "react"
+      ],
+      "runtimeImports": [
+        "frontend/src/components/terminal/ReasoningAndFollowUps.tsx",
+        "frontend/src/lib/offeredPictures.ts",
+        "frontend/src/lib/runLightLaneChat.ts"
+      ],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/native-openui/upstream/components/item-cards.tsx:27"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "react"
       ],
       "authBoundary": [],
       "tenantBoundary": [],
@@ -101373,6 +101504,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -101430,6 +101563,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -101637,6 +101772,8 @@
       ],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -101742,6 +101879,8 @@
       ],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -101806,6 +101945,8 @@
       ],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -102583,10 +102724,13 @@
       ],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
         "frontend/src/components/native-openui/NativeWorkspaceAnswer.tsx:5",
+        "frontend/src/components/native-openui/upstream/components/item-reviews.tsx:3",
         "frontend/src/components/terminal/SwarmMessageLog.tsx:11"
       ],
       "reachable": true,
@@ -103135,6 +103279,8 @@
       ],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -103192,6 +103338,7 @@
       "runtimeImports": [],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
@@ -103332,7 +103479,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:9",
+        "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:10",
         "frontend/src/components/native-openui/upstream/components/flow-canvas.tsx:7",
         "frontend/src/components/native-openui/upstream/components/item-cards.tsx:6",
         "frontend/src/components/terminal/SourceCitation.tsx:9",
@@ -104223,6 +104370,8 @@
       ],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -104350,6 +104499,8 @@
       ],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -104406,6 +104557,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -106971,6 +107124,8 @@
       ],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -108197,6 +108352,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -108750,6 +108907,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -109320,6 +109479,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -109475,6 +109636,8 @@
         "frontend/src/app/(shell)/settings/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -109559,6 +109722,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -109687,6 +109852,7 @@
         "frontend/src/app/game-builder/page.tsx",
         "frontend/src/app/integrations/page.tsx",
         "frontend/src/app/layout.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/pricing/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
@@ -110056,6 +110222,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -110081,7 +110249,7 @@
       "id": "surface:eadab31203ff63a7425f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "d12c2f6ef8b48f41c2dfc17a278565d75ac4820cc61f69fc4c8c86f7a8b6807b",
+      "sha256": "052fdfd845712ea6aa3de0c2191fc87d0e7a71783fa6631529ea7ca5a801f7c5",
       "symbols": [
         "AnswerBlock",
         "BarItem",
@@ -110111,7 +110279,9 @@
         "card",
         "cards",
         "chart",
+        "checklist",
         "drawnFence",
+        "filled",
         "formula",
         "found",
         "grouped",
@@ -110136,12 +110306,15 @@
         "notes",
         "numbers",
         "page",
+        "part",
         "parts",
+        "percent",
         "picture",
         "pictures",
         "piped",
         "places",
         "plain",
+        "progress",
         "query",
         "queue",
         "ratings",
@@ -110153,6 +110326,7 @@
         "same",
         "scale",
         "secure",
+        "share",
         "shown",
         "shownUnit",
         "signs",
@@ -110166,6 +110340,7 @@
         "values",
         "waiting",
         "website",
+        "whole",
         "word",
         "words",
         "written",
@@ -110482,7 +110657,7 @@
       "callers": [
         "frontend/src/components/native-openui/upstream/components/item-cards.tsx:4",
         "frontend/src/components/terminal/SwarmMessageLog.tsx:5",
-        "frontend/src/lib/itemCards.test.ts:42",
+        "frontend/src/lib/itemCards.test.ts:46",
         "frontend/src/lib/itemCards.test.ts:9"
       ],
       "reachable": true,
@@ -111096,6 +111271,8 @@
         "frontend/src/app/(shell)/settings/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -111354,6 +111531,8 @@
         "frontend/src/app/(shell)/settings/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -111448,6 +111627,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -111490,6 +111671,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -111581,6 +111764,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -111656,6 +111841,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -111775,6 +111962,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -111916,6 +112105,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -112020,6 +112211,8 @@
         "frontend/src/app/(shell)/settings/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -112104,6 +112297,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -112188,6 +112383,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -112327,6 +112524,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -112506,6 +112705,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -112560,6 +112761,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -112801,6 +113004,8 @@
         "frontend/src/app/crypto/page.tsx",
         "frontend/src/app/game-builder/page.tsx",
         "frontend/src/app/layout.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
         "frontend/src/app/software/page.tsx"
       ],
@@ -112975,6 +113180,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -113114,6 +113321,8 @@
         "frontend/src/app/black-hole/page.tsx",
         "frontend/src/app/crypto/page.tsx",
         "frontend/src/app/game-builder/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
         "frontend/src/app/software/page.tsx"
@@ -113208,6 +113417,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -113267,6 +113478,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -113977,6 +114190,8 @@
       "runtimeImports": [],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -114310,6 +114525,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -114612,6 +114829,7 @@
       ],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
@@ -114834,7 +115052,9 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/onboarding/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -114888,6 +115108,8 @@
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/auth/github/callback/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -114938,6 +115160,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -115097,6 +115321,8 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -115514,6 +115740,8 @@
       "runtimeImports": [],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -115678,6 +115906,7 @@
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/game-builder/page.tsx",
         "frontend/src/app/integrations/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/onboarding/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
@@ -115863,6 +116092,8 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -116109,6 +116340,8 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -116213,6 +116446,8 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -116302,6 +116537,8 @@
       "runtimeImports": [],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -116348,6 +116585,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -116395,6 +116634,8 @@
       ],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -116439,6 +116680,8 @@
       ],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -116504,6 +116747,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -116581,6 +116826,8 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -116653,6 +116900,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -116716,6 +116965,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -116784,6 +117035,8 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -116880,6 +117133,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -117082,6 +117337,7 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/onboarding/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
@@ -117158,6 +117414,7 @@
       ],
       "callers": [
         "frontend/src/components/native-openui/upstream/components/code-panel.tsx:8",
+        "frontend/src/components/native-openui/upstream/components/item-reviews.tsx:5",
         "frontend/src/context/TerminalChatContext.tsx:22",
         "frontend/src/lib/itemCards.test.ts:8",
         "frontend/src/lib/offeredPictures.test.ts:4"
@@ -117730,6 +117987,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -117857,6 +118116,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -117916,6 +118177,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -117976,6 +118239,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -118019,6 +118284,8 @@
       ],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -118063,6 +118330,8 @@
       "runtimeImports": [],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -118249,6 +118518,7 @@
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/integrations/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
         "frontend/src/app/software/page.tsx"
@@ -119077,6 +119347,8 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -119343,6 +119615,8 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -119421,6 +119695,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -120097,6 +120373,8 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -120300,6 +120578,8 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -120388,6 +120668,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -120510,6 +120792,7 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
@@ -120601,6 +120884,7 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
@@ -120840,6 +121124,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -120895,9 +121181,12 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
+        "frontend/src/components/native-openui/upstream/components/item-reviews.tsx:6",
         "frontend/src/context/TerminalChatContext.tsx:80"
       ],
       "reachable": true,
@@ -121091,6 +121380,8 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -121185,6 +121476,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -121780,6 +122073,8 @@
       "runtimeImports": [],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -121872,6 +122167,8 @@
       ],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -122289,6 +122586,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -122359,6 +122658,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -122567,6 +122868,8 @@
       "runtimeImports": [],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -122722,6 +123025,7 @@
         "frontend/src/app/game-builder/page.tsx",
         "frontend/src/app/integrations/page.tsx",
         "frontend/src/app/layout.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/pricing/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
@@ -122785,6 +123089,8 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -123122,6 +123428,8 @@
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/auth/login/page.tsx",
         "frontend/src/app/auth/signup/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -123183,6 +123491,8 @@
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/auth/login/page.tsx",
         "frontend/src/app/auth/signup/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -124098,6 +124408,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -124320,6 +124632,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -124512,6 +124826,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -124938,6 +125254,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -125045,6 +125363,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -125246,6 +125566,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -125412,6 +125734,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -125522,6 +125846,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -125627,6 +125953,7 @@
         "frontend/src/app/image/page.tsx",
         "frontend/src/app/integrations/page.tsx",
         "frontend/src/app/layout.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/onboarding/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/pricing/page.tsx",
@@ -125702,6 +126029,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -125880,6 +126209,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -126053,6 +126384,7 @@
         "frontend/src/app/image/page.tsx",
         "frontend/src/app/integrations/page.tsx",
         "frontend/src/app/layout.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/onboarding/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/pricing/page.tsx",
@@ -126353,7 +126685,9 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/onboarding/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -126520,6 +126854,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -126570,6 +126906,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -126621,6 +126959,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -126724,6 +127064,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -126816,6 +127158,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -126873,6 +127217,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -126914,6 +127260,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -126991,6 +127339,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -127063,6 +127413,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -127137,6 +127489,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -127233,6 +127587,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -127340,6 +127696,8 @@
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/game-builder/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
         "frontend/src/app/software/page.tsx"
       ],
@@ -127560,6 +127918,8 @@
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/game-builder/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
         "frontend/src/app/software/page.tsx"
       ],
@@ -127667,6 +128027,8 @@
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/game-builder/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
         "frontend/src/app/software/page.tsx"
       ],
@@ -127723,6 +128085,8 @@
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/game-builder/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
         "frontend/src/app/software/page.tsx"
       ],
@@ -128008,6 +128372,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -128101,6 +128467,8 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -128169,6 +128537,8 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -128401,6 +128771,8 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -128468,6 +128840,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -128519,6 +128893,7 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
@@ -128706,6 +129081,7 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
@@ -128792,6 +129168,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -128877,6 +129255,7 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
@@ -129036,6 +129415,7 @@
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/integrations/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
         "frontend/src/app/software/page.tsx"
@@ -129297,6 +129677,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -129680,6 +130062,7 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
@@ -129798,6 +130181,7 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
@@ -130001,6 +130385,8 @@
         "frontend/src/app/learn/production-readiness-checklist/page.tsx",
         "frontend/src/app/migrate/[slug]/page.tsx",
         "frontend/src/app/migrate/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/security/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
         "frontend/src/app/stack/[slug]/page.tsx",
@@ -130073,6 +130459,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -130300,6 +130688,8 @@
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -130411,6 +130801,8 @@
         "frontend/src/app/(shell)/settings/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -130514,6 +130906,8 @@
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
@@ -130631,6 +131025,7 @@
         "frontend/src/app/game-builder/page.tsx",
         "frontend/src/app/integrations/page.tsx",
         "frontend/src/app/layout.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx",
         "frontend/src/app/pricing/page.tsx",
         "frontend/src/app/share/[token]/page.tsx",
@@ -151849,9 +152244,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:2106b1164b061e6d659e",
+      "id": "finding:13bcf9ce52202244b5f2",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 18,
+      "line": 21,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -151859,9 +152254,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:db3ef6198300ffcd560c",
+      "id": "finding:705b64bb2ba0395b845d",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 99,
+      "line": 102,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -151869,7 +152264,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:651bdba1a175273e0590",
+      "id": "finding:ef7728b704199ffa50d9",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 61,
       "kind": "PLACEHOLDER",
@@ -151879,7 +152274,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f563ff172815a613faea",
+      "id": "finding:26a80f67df047d0d308f",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 64,
       "kind": "MOCK",
@@ -151889,7 +152284,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:8c904ca97e7fd2be15fb",
+      "id": "finding:9f8eb0daa9af79aa045a",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 65,
       "kind": "MOCK",
@@ -151899,7 +152294,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:dff615bb3d0d005ceba1",
+      "id": "finding:133eb9f533ba6eceb4ff",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 65,
       "kind": "SIMULATED",
@@ -151909,7 +152304,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:63d697a3e9d3388bfeb1",
+      "id": "finding:1a05185df3a700b49178",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 65,
       "kind": "SIMULATED",
@@ -151919,7 +152314,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:cdbd202d47b0db91704c",
+      "id": "finding:a1624dc5070f5027f1ff",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 191,
       "kind": "SIMULATED",
@@ -151929,7 +152324,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:b9f078983810ebc06d55",
+      "id": "finding:1ae8e7b274816a21a297",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 240,
       "kind": "TODO",
@@ -159896,6 +160291,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:e1540f6edde655c804e0",
+      "sourcePath": "backend/src/ai/completeAnswer.test.ts",
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:3ba52610d111186305bc",
       "sourcePath": "backend/src/ai/completionDiagnostics.test.ts",
       "declaredTests": 8,
@@ -160227,7 +160629,7 @@
     {
       "id": "test-suite:4c76bab0c08046d870b4",
       "sourcePath": "backend/src/ai/pictureMatch.test.ts",
-      "declaredTests": 5,
+      "declaredTests": 7,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -166079,7 +166481,7 @@
     {
       "id": "test-suite:f3ec4a2976aed3b87c4a",
       "sourcePath": "frontend/src/lib/everyBlockDraws.test.ts",
-      "declaredTests": 7,
+      "declaredTests": 9,
       "skipLocations": [],
       "focusLocations": []
     },

@@ -11,13 +11,14 @@ import { sourcesAbout } from './answerSources';
 Object.assign(globalThis, { React });
 const code = '# Redmi 13 | camera\n> https://shop.example.com/redmi-13 | Buy now | page\n= Rs 34,000\n- 108MP';
 
-test('an offered link makes the name clickable with a button that says where it goes', () => {
+test('the name and photo open the details, and a small button goes to the seller', () => {
   rememberPictures(['https://shop.example.com/redmi-13']);
   const html = renderToStaticMarkup(React.createElement(CodePanel, { code, language: 'cards' }));
-  assert.match(html, /<a href="https:\/\/shop\.example\.com\/redmi-13" target="_blank" rel="noopener noreferrer"><?[^]*Redmi 13/);
+  assert.match(html, /<strong class="xv-card-title"><button type="button">[^]*Redmi 13/);
+  assert.match(html, /xv-row-open[^]*xv-row-blank/);
+  assert.match(html, /href="https:\/\/shop\.example\.com\/redmi-13" target="_blank" rel="noopener noreferrer"/);
   assert.match(html, /Buy now/);
-  assert.match(html, /shop\.example\.com<\/small>/);
-  assert.match(html, /Details about Redmi 13/);
+  assert.match(html, /shop\.example\.com/);
   assert.doesNotMatch(html, /&gt; https/);
 });
 
@@ -33,7 +34,10 @@ test('details show only the searched pages that name the item, and the follow-up
   assert.deepEqual(sourcesAbout('Xiaomi Redmi 13', sources).map(source => source.url), ['https://a.example.com']);
   const panel = readFileSync(new URL('../components/native-openui/upstream/components/item-cards.tsx', import.meta.url), 'utf8');
   assert.match(panel, /xroga:companion-ask/);
-  assert.match(panel, /What people are saying/);
+  assert.match(panel, /<ItemReviews title=\{card\.title\} \/>/);
+  const reviews = readFileSync(new URL('../components/native-openui/upstream/components/item-reviews.tsx', import.meta.url), 'utf8');
+  assert.match(reviews, /runLightLaneChat\(/);
+  assert.match(reviews, /What people are saying/);
   const bar = readFileSync(new URL('../components/terminal/TerminalChatBar.tsx', import.meta.url), 'utf8');
   assert.match(bar, /'xroga:companion-ask'/);
 });

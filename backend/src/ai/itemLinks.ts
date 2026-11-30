@@ -22,6 +22,13 @@ function secure(url: string): URL | undefined {
   } catch { return undefined; }
 }
 
+/** At most this many items are searched for their own page in one answer. */
+const OWN_PAGE_SEARCHES = 8;
+
+/** A page comparing or listing several things is not any one item's page. */
+const severalThings = (url: URL, title = '') => /\/compare\b|[?&](?:product|compare|ids?)\d?=|price[-_]?list|[-_/](?:best|top)[-_]|[-_]under[-_]\d/i.test(url.pathname + url.search)
+  || /\b(?:best|top \d+|price list|under (?:rs\.? ?)?\d|compare[ds]?|vs\.?)\b/i.test(title);
+
 /** The name a site is registered under: "samsung" for www.samsung.com or samsung.com.pk. */
 function siteName(host: string): string {
   const parts = host.toLowerCase().replace(/^www\./, '').split('.');
@@ -40,43 +47,27 @@ export function isOwnSite(name: string, host: string): boolean {
 
 const slugWords = (url: URL) => { try { return decodeURIComponent(url.pathname).replace(/[/_.+-]+/g, ' '); } catch { return ''; } };
 
-/** The maker's own page that names exactly this item. */
-function ownPage(name: string, pages: readonly LinkPage[]): boolean {
-  return pages.some(page => {
+/** Pages for exactly this item: those whose own address names it come before those whose title does. */
+function itemPages(name: string, pages: readonly LinkPage[]): URL[] {
+  const known = pages.flatMap(page => {
     const url = secure(page.url);
-    return Boolean(url) && !severalThings(url!) && isOwnSite(name, url!.hostname) && (namesSubject(name, page.title) || namesSubject(name, slugWords(url!)));
+    return url && !REFERENCE.test(url.hostname) && !NEVER_OFFICIAL.test(url.hostname) && !severalThings(url, page.title) ? [{ url, title: page.title }] : [];
   });
+  const byAddress = known.filter(page => namesSubject(name, slugWords(page.url)));
+  const byTitle = known.filter(page => !byAddress.includes(page) && namesSubject(name, page.title));
+  return [...byAddress, ...byTitle].map(page => page.url);
 }
 
 export function chooseLink(name: string, pages: readonly LinkPage[], wantsAction: boolean): { url: string; kind: LinkKind } | undefined {
-  const known = pages.flatMap(page => { const url = secure(page.url); return url && !REFERENCE.test(url.hostname) ? [{ url, title: page.title }] : []; });
-  const names = (page: { url: URL; title: string }) => !severalThings(page.url) && (namesSubject(name, page.title) || namesSubject(name, slugWords(page.url)));
-  const own = known.filter(page => isOwnSite(name, page.url.hostname));
-  const official = own.find(names);
-  if (official) return { url: official.url.href, kind: 'official' };
-  const named = known.find(names);
-  if (named) return { url: named.url.href, kind: 'page' };
-  // No page names this item: the maker's own front page, keeping a country part such as /pk/, never another item's page.
-  if (own[0] && nameTokens(name).length >= 2) {
-    const country = /^\/([a-z]{2}(?:[-_][a-z]{2})?)(?:\/|$)/i.exec(own[0].url.pathname)?.[1];
-    return { url: own[0].url.origin + '/' + (country ? country + '/' : ''), kind: 'official' };
-  }
+  const found = itemPages(name, pages);
+  const official = found.find(url => isOwnSite(name, url.hostname));
+  if (official) return { url: official.href, kind: 'official' };
+  if (found[0]) return { url: found[0].href, kind: 'page' };
   if (!wantsAction) return;
-  return { url: 'https://www.google.com/search?q=' + encodeURIComponent(name).replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16)), kind: 'search' };
+  return { url: 'https://www.google.com/search?q=' + encodeURIComponent(name + ' buy').replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16)), kind: 'search' };
 }
 
-const cleanName = (line: string) => line.replace(/^#+\s*/, '').split('|')[0]!.replace(/\{[^}]*\}|\*\*|\[\d{1,3}\]/g, '').trim().slice(0, 80);
-/** Account, phone and card numbers, addresses and keys are never searched for or put into a link. */
-const safeName = (name: string) => name.length >= 3 && !containsCredentialSecretText(name) && !/@|https?:|\d[\d\s().-]{6,}\d/i.test(name);
-const actionWords = (line: string) => line.replace(/^>\s*/, '').replace(/https?:\/\/\S+/gi, '').split('|')[0]!.replace(/\*\*|[<>]/g, '').trim().slice(0, 40);
-
-/** At most this many items are searched for their own page in one answer. */
-const OWN_SITE_SEARCHES = 6;
-
-/** A page comparing or listing several things is not any one item's page. */
-const severalThings = (url: URL) => /\/compare\b|[?&](?:product|compare|ids?)\d?=/i.test(url.pathname + url.search);
-
-/** Items with an action button whose own site is not among the searched pages. */
+/** Items with an action button for which no page of that exact item has been found yet. */
 export function namesNeedingOwnSite(answer: string, pages: readonly LinkPage[]): string[] {
   const names: string[] = [];
   for (const match of answer.matchAll(CARDS)) {
@@ -84,11 +75,16 @@ export function namesNeedingOwnSite(answer: string, pages: readonly LinkPage[]):
     for (const line of match[3]!.split('\n')) {
       const text = line.trim();
       if (text.startsWith('#')) name = cleanName(text);
-      else if (text.startsWith('>') && name && safeName(name) && !names.includes(name) && !ownPage(name, pages)) names.push(name);
+      else if (text.startsWith('>') && name && safeName(name) && !names.includes(name) && !itemPages(name, pages).length) names.push(name);
     }
   }
-  return names.slice(0, OWN_SITE_SEARCHES);
+  return names.slice(0, OWN_PAGE_SEARCHES);
 }
+
+const cleanName = (line: string) => line.replace(/^#+\s*/, '').split('|')[0]!.replace(/\{[^}]*\}|\*\*|\[\d{1,3}\]/g, '').trim().slice(0, 80);
+/** Account, phone and card numbers, addresses and keys are never searched for or put into a link. */
+const safeName = (name: string) => name.length >= 3 && !containsCredentialSecretText(name) && !/@|https?:|\d[\d\s().-]{6,}\d/i.test(name);
+const actionWords = (line: string) => line.replace(/^>\s*/, '').replace(/https?:\/\/\S+/gi, '').split('|')[0]!.replace(/\*\*|[<>]/g, '').trim().slice(0, 40);
 
 export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answer: string; urls: string[] } {
   const urls: string[] = [];

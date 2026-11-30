@@ -1,0 +1,123 @@
+{
+  "version": "1.0",
+  "missionId": "GUIDE-COMPLETE-20261201",
+  "baseSha": "ca6403d1e1033ad64f600da4e299df05bd63f282",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "Questions about official processes are searched; practical answers must be complete, plain and actionable; a tickable checklist block. Item name and photo open a details panel that reads reviews inside it; a compact buy button goes to the exact product page or a search; rows keep their shape; progress bars; product-page photos first; questions about searching are answered. Web search is the default for every real-world question; only requests complete from the message and timeless knowledge skip it. Photo and item page lookups run together with shorter bounded waits.",
+  "changedFiles": [
+    "backend/src/ai/answerPictures.ts",
+    "backend/src/ai/completeAnswer.test.ts",
+    "backend/src/ai/itemLinks.test.ts",
+    "backend/src/ai/itemLinks.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/pictureMatch.test.ts",
+    "backend/src/ai/pictureMatch.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/prompts.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "docs/xroga/missions/guide-complete-20261201.json",
+    "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
+    "frontend/src/components/native-openui/upstream/components/answer-checklist.tsx",
+    "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
+    "frontend/src/components/native-openui/upstream/components/item-reviews.tsx",
+    "frontend/src/lib/answerBlocks.ts",
+    "frontend/src/lib/everyBlockDraws.test.ts",
+    "frontend/src/lib/itemCards.test.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "The preference is read and written only for the server-verified user's own account."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": true,
+      "description": "More questions send a public search query to the existing search provider under the unchanged privacy checks; private requests are still refused search. Opening item details sends one question naming the item."
+    },
+    "cost": {
+      "changed": true,
+      "description": "Web search becomes the default for real-world questions, so most answers run one to four existing metered searches; one metered answer on first opening item details; up to eight item searches per answer. No new service or charge type."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/completeAnswer.test.ts frontend/src/lib/everyBlockDraws.test.ts",
+      "scope": "Search rule, completeness rule and checklist.",
+      "negative": true,
+      "reference": "backend/src/ai/completeAnswer.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/itemLinks.test.ts backend/src/ai/pictureMatch.test.ts frontend/src/lib/itemCards.test.ts",
+      "scope": "Links, photos and panel.",
+      "negative": true,
+      "reference": "backend/src/ai/itemLinks.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "How complete an answer is depends on the pages the search returns.",
+    "Not verified live.",
+    "Opening the details runs one further metered question.",
+    "Photos are chosen by their words and page, not by looking at them.",
+    "Shorter waits can leave a slow item without a photo or exact link."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/completeAnswer.test.ts",
+    "frontend/src/lib/everyBlockDraws.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

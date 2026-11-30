@@ -92,7 +92,7 @@ type PageFetch = (url: string, signal?: AbortSignal) => Promise<PublicGetResult>
 const fetchPage: PageFetch = (url, signal) => boundedPublicGet(url, { maxBytes: 3 * 1024 * 1024, timeoutMs: 3_500, maxRedirects: 3, signal, identify: true });
 
 /** The answer starts writing after this long; pages read by then offer their pictures. */
-const PAGE_WAIT_MS = 2_500;
+const PAGE_WAIT_MS = 900;
 
 export async function collectPictures(pageUrls: readonly string[], read: PageFetch = fetchPage, signal?: AbortSignal, waitMs = PAGE_WAIT_MS,
   onAll?: (all: Promise<PagePicture[]>) => void): Promise<AnswerPicture[]> {
@@ -130,6 +130,17 @@ export function namedPagePicture(name: string, candidates: readonly PagePicture[
   return fits.find(picture => !picture.about.startsWith('Cover picture:')) ?? fits[0];
 }
 
+/** A photo from a page whose own address names this exact thing, such as its product page. */
+export function ownPagePicture(name: string, candidates: readonly PagePicture[], used: ReadonlySet<string> = new Set()): PagePicture | undefined {
+  const subject = plainSubject(name);
+  if (!subject) return;
+  const address = (page: string) => { try { return decodeURIComponent(new URL(page).pathname).replace(/[/_.+-]+/g, ' '); } catch { return ''; } };
+  const own = candidates.filter(picture => namesSubject(subject, address(picture.page)) && !/\/compare\b|price[-_]?list|[-_]under[-_]\d|[-_/](?:best|top)[-_]/i.test(picture.page));
+  return namedPagePicture(name, own, used)
+    // A product page's cover picture is the product even when its words say little.
+    ?? own.find(picture => !used.has(picture.url) && picture.about.startsWith('Cover picture:') && !notAPhoto(shownWords(picture).join(' ')));
+}
+
 /** A freely licensed photo from Wikimedia Commons whose file is named after the thing. */
 async function commonsPicture(subject: string, read: PageFetch, signal?: AbortSignal): Promise<Omit<AnswerPicture, 'id'> | undefined> {
   try {
@@ -152,7 +163,7 @@ async function commonsPicture(subject: string, read: PageFetch, signal?: AbortSi
 
 /** Every thing an answer shows can get its photo; this only bounds a runaway answer. */
 const SUBJECTS = 60;
-const SUBJECT_TIME_MS = 6_000;
+const SUBJECT_TIME_MS = 3_500;
 const significant = (text: string) => text.toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/ı/g, 'i').split(/[^\p{L}\p{N}]+/u).filter(word => word.length > 1 && !/^(?:the|a|an|of|in|on|and|for|to|at)$/.test(word));
 
 /** The same word, allowing a last-letter spelling difference as in kebab and kebap. */
@@ -267,7 +278,7 @@ export interface PictureSources {
 }
 
 /** How many things may be searched for on the web in one answer, and how long that may take. */
-const SEARCHED_SUBJECTS = 6, SEARCHED_PAGES = 12, SEARCH_TIME_MS = 8_000;
+const SEARCHED_SUBJECTS = 6, SEARCHED_PAGES = 12, SEARCH_TIME_MS = 3_000;
 
 const within = <T>(work: Promise<T>, signal: AbortSignal, empty: T): Promise<T> => Promise.race([work.catch(() => empty),
   new Promise<T>(resolve => { if (signal.aborted) resolve(empty); else signal.addEventListener('abort', () => resolve(empty), { once: true }); })]);
@@ -290,22 +301,24 @@ export async function addSubjectPictures(answer: string, pictures: readonly Answ
   const limit = signal ? AbortSignal.any([signal, timer]) : timer;
   // A few lookups at a time, so a long list is not refused by the photo source for asking all at once.
   const found = new Map<string, Omit<AnswerPicture, 'id'>>();
-  const queue = [...wanted];
-  await Promise.all(Array.from({ length: Math.min(8, queue.length) }, async () => {
-    for (let next = queue.shift(); next; next = queue.shift()) {
-      const picture = await subjectPicture(next[0], next[1], read, limit);
-      if (picture) found.set(next[0], picture);
-    }
-  }));
-  // Things Wikipedia does not show: first the searched pages, then free photo files, then one search for them by name.
-  const taken = new Set([...found.values()].map(picture => picture.url));
+  // A product is shown with the photo from its own page when the searched pages include one.
+  const candidates = sources.candidates ? await within(sources.candidates, limit, []) : [...pictures];
+  const taken = new Set<string>();
   const take = (name: string, picture: Omit<AnswerPicture, 'id'> | undefined) => {
     if (!picture || taken.has(picture.url)) return;
     taken.add(picture.url);
     found.set(name, { url: picture.url, about: picture.about, page: picture.page });
   };
+  for (const name of wanted.keys()) if (/\d/.test(name)) take(name, ownPagePicture(name, candidates, taken));
+  const queue = [...wanted].filter(([name]) => !found.has(name));
+  await Promise.all(Array.from({ length: Math.min(8, queue.length) }, async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const picture = await subjectPicture(next[0], next[1], read, limit);
+      take(next[0], picture);
+    }
+  }));
+  // Things Wikipedia does not show: first the searched pages, then free photo files, then one search for them by name.
   const missing = () => [...wanted.keys()].filter(name => !found.has(name) && plainSubject(name));
-  const candidates = sources.candidates ? await within(sources.candidates, limit, []) : [...pictures];
   for (const name of missing()) take(name, namedPagePicture(name, candidates, taken));
   await Promise.all(missing().slice(0, 12).map(async name => take(name, await commonsPicture(plainSubject(name)!, read, limit))));
   // A card or place offers better search words first; once any of its names has a photo it needs no search.

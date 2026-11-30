@@ -56,3 +56,16 @@ test('a model is never shown with a page about its plainer version or a file abo
   assert.equal(result.pictures.length, 0);
   assert.equal((await addSubjectPictures('```cards\n# Tecno Spark 20\nx\n```', [], read)).pictures.length, 1);
 });
+
+test('the product page photo wins, and an offer graphic is never a photo', async () => {
+  const { ownPagePicture } = await import('./answerPictures.js');
+  const list = [picture('https://a.example.com/offer.jpg', 'Itel A300 offer'), { url: 'https://shop.example.com/p.jpg', about: 'Cover picture: Buy online', page: 'https://shop.example.com/products/itel-a300' }];
+  assert.equal(ownPagePicture('Itel A300', list)!.url, 'https://shop.example.com/p.jpg');
+  assert.equal(namedPagePicture('Itel A300', [list[0]!]), undefined);
+});
+
+test('a question about searching is answered by the writer, and an unsearchable request says what to name', async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('./universal/semanticRequestPlanner.ts', import.meta.url), 'utf8'), /answered without searching are those[^]*questions about what you are able to do/);
+  assert.match(readFileSync(new URL('./pipeline.ts', import.meta.url), 'utf8'), /Yes, Xroga can search the web\. Which public topic/);
+});
