@@ -25,6 +25,8 @@ export type AnswerBlock =
   | { kind: 'places'; items: PlaceItem[] }
   | { kind: 'stats'; items: StatItem[] }
   | { kind: 'bars'; items: BarItem[] }
+  | { kind: 'progress'; items: BarItem[] }
+  | { kind: 'checklist'; items: Array<AnswerMark & { label: string; note: string }> }
   | { kind: 'cards'; cards: CardItem[] }
   | { kind: 'timeline'; items: TimelineItem[] };
 
@@ -66,6 +68,29 @@ function stats(code: string): StatItem[] | undefined {
   return items.length ? items : undefined;
 }
 
+/** How full a bar is: a percentage, "a of b" or "a/b". A word such as a status fills it, shown in its colour. */
+function filled(value: string): number {
+  const percent = /(\d+(?:\.\d+)?)\s*%/.exec(value);
+  const part = /^\D{0,6}(\d+(?:\.\d+)?)\s*(?:\/|of|out of)\s*(\d+(?:\.\d+)?)/i.exec(value);
+  const share = percent ? Number(percent[1]) / 100 : part && Number(part[2]) > 0 ? Number(part[1]) / Number(part[2]) : 1;
+  return Math.min(1, Math.max(0, share));
+}
+
+function progress(code: string): BarItem[] | undefined {
+  const items = stats(code);
+  return items?.length ? items.map(item => ({ ...item, share: filled(item.value) })) : undefined;
+}
+
+/** Things to gather or do, one per line as "Item | note". Written tick boxes are accepted and drawn as real ones. */
+function checklist(code: string) {
+  const items = lines(code).map(line => {
+    const { text, ...mark } = takeMark(line.replace(/^\[[ xX✓]?\]\s*|^[☐☑✅]\s*/u, ''));
+    const [label, note] = piped(text);
+    return { ...mark, label, note };
+  }).filter(item => item.label);
+  return items.length ? items : undefined;
+}
+
 function bars(code: string): BarItem[] | undefined {
   const items = stats(code);
   if (!items || items.length < 2 || new Set(items.map(item => scale(item.value))).size > 1) return;
@@ -73,7 +98,9 @@ function bars(code: string): BarItem[] | undefined {
   if (amounts.some(amount => amount === undefined)) return;
   const largest = Math.max(...amounts as number[]);
   if (largest <= 0) return;
-  return items.map((item, i) => ({ ...item, share: amounts[i]! / largest }));
+  // Percentages are measured against the whole, other amounts against the largest.
+  const whole = scale(items[0]!.value) === '%' && largest <= 100 ? 100 : largest;
+  return items.map((item, i) => ({ ...item, share: amounts[i]! / whole }));
 }
 
 function cards(code: string): CardItem[] | undefined {
@@ -223,7 +250,7 @@ export function readableBlockLines(code: string): string[] {
 }
 
 /** Block names the Workspace draws. A block with one of these names is never shown to the reader as code. */
-export const DRAWN_BLOCKS: ReadonlySet<string> = new Set(['calculator', 'chart', 'flow', 'cards', 'places', 'pictures', 'stats', 'bars', 'timeline']);
+export const DRAWN_BLOCKS: ReadonlySet<string> = new Set(['calculator', 'chart', 'flow', 'cards', 'places', 'pictures', 'stats', 'bars', 'progress', 'checklist', 'timeline']);
 
 /** Every result in order, each able to use the inputs and the results before it. Undefined when any is not a finite number. */
 export function calculatorValues(inputs: readonly CalculatorInput[], results: readonly CalculatorResult[], entered: Record<string, number>): Record<string, number> | undefined {
@@ -263,6 +290,8 @@ export function answerBlock(language: string | undefined, code: string): AnswerB
   if (kind === 'chart') { const found = chart(code); return found && { kind, ...found }; }
   if (kind === 'stats') { const items = stats(code); return items && { kind, items }; }
   if (kind === 'bars') { const items = bars(code); return items && { kind, items }; }
+  if (kind === 'progress') { const items = progress(code); return items && { kind, items }; }
+  if (kind === 'checklist') { const items = checklist(code); return items && { kind, items }; }
   if (kind === 'cards') { const found = cards(code); return found && { kind, cards: found }; }
   if (kind === 'timeline') { const items = timeline(code); return items && { kind, items }; }
 }

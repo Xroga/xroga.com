@@ -5,6 +5,7 @@ import { withBrandMarks } from "@/lib/brandMarks";
 import React, { useState } from "react";
 import { AnswerIcon } from "./answer-icon";
 import { ItemCards } from "./item-cards";
+import { AnswerChecklist } from "./answer-checklist";
 import { AnswerChart } from "./answer-chart";
 import { SourceLogo } from "@/components/terminal/SourceLogo";
 import { Globe, MapPin, Navigation, RotateCcw, Star, X } from "lucide-react";
@@ -45,6 +46,16 @@ export function AnswerBlockView({ block }: { block: AnswerBlock }) {
       </li>)}
     </ul>
   );
+  if (block.kind === "progress") return (
+    <ul className="xv-progress">
+      {block.items.map((item, i) => <li key={i} dir="auto" data-tone={item.tone}>
+        <span className="xv-progress-head"><strong><AnswerIcon icon={item.icon} tone={item.tone} size={15} />{named(item.label)}</strong><b data-tone={item.tone}>{item.value}</b></span>
+        <span className="xv-progress-track" role="progressbar" aria-label={item.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(item.share * 100)} aria-valuetext={item.value}><span style={{ width: (item.share * 100).toFixed(1) + "%" }} /></span>
+        {item.note ? <small>{item.note}</small> : null}
+      </li>)}
+    </ul>
+  );
+  if (block.kind === "checklist") return <AnswerChecklist items={block.items} />;
   if (block.kind === "cards") return <ItemCards cards={block.cards} />;
   return (
     <ol className="xv-timeline">

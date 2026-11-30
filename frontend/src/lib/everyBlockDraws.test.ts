@@ -53,6 +53,8 @@ test('a fence with no name is drawn from its notation, and unnamed code stays co
 });
 
 test('every drawn block kind has a sample', () => {
+  written.progress ??= 'Done: 40% | note';
+  written.checklist ??= 'CNIC | original and copy';
   assert.deepEqual([...DRAWN_BLOCKS].sort(), Object.keys(written).sort());
 });
 
@@ -83,4 +85,22 @@ test('no striped overlay is drawn over answers, pictures or calculators', () => 
 test('a three picture gallery outranks the rules that capped picture height, so no tile is left empty', () => {
   const styles = readFileSync(new URL('../styles/answerExperience.css', import.meta.url), 'utf8');
   assert.match(styles, /\.xv-block\.xv-block\.xv-block \.xv-pictures\.xv-pictures\[data-count="3"\] > a > img \{ height: 100%; min-height: 0; max-height: none; \}/);
+});
+
+test('progress bars show percentages, parts of a whole and states, in any language', () => {
+  const html = renderToStaticMarkup(React.createElement(CodePanel, { language: 'progress', code: 'OpenAI: 95% | estimate\nلاہور: 3 of 4\n{green} Gemini: Operational' }));
+  assert.match(html, /aria-valuenow="95"[\s\S]*width:95\.0%/);
+  assert.match(html, /aria-valuenow="75"/);
+  assert.match(html, /data-tone="green"[\s\S]*aria-valuenow="100"[\s\S]*|aria-valuenow="100"/);
+  assert.doesNotMatch(html, /<pre|\{green\}/);
+  const bars = renderToStaticMarkup(React.createElement(CodePanel, { language: 'bars', code: 'A: 50%\nB: 25%' }));
+  assert.match(bars, /width:50\.0%[\s\S]*width:25\.0%/);
+});
+
+test('a checklist is drawn as boxes to tick, with its notes, in any language', () => {
+  const html = renderToStaticMarkup(React.createElement(CodePanel, { language: 'checklist', code: '[ ] CNIC | original and copy\nتصاویر | دو عدد\n- [x] Form P' }));
+  assert.equal(html.match(/role="checkbox"/g)?.length, 3);
+  assert.match(html, /original and copy/);
+  assert.match(html, /0 \/ 3/);
+  assert.doesNotMatch(html, /\[ \]|\[x\]|<pre/);
 });

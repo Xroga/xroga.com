@@ -9,7 +9,7 @@
     {
       "path": "backend/src/ai/pipeline.ts",
       "historicalSha256": "cd1ad9e6411d48c6b209bbfebf1cc9af56651f96b55132801a7d500b2c1a3477",
-      "currentSha256": "2e516e3ec475e2cfe4eddeb0c181ce385267a4ee1bac94b9a2c0f52535db3069",
+      "currentSha256": "01c475423924f44d4c9ed139e3bc96b74bed7b3d602049f0d2b219f7e929afb7",
       "genericSdkPreviousCurrentBinding": {
         "reference": "2dc69b2b3df123f30e7e6b493266b10b7e2acad8",
         "sha256": "2d10ab54d808d260e209ad391c4d9ae83f2e9f386acbac6111815152b463e1bc",
@@ -24,8 +24,8 @@
         "944a58bb15dca85b3ddd"
       ],
       "afterIds": [
-        "ffd7d5732b4755f378fc",
-        "b3c8de93102e15c32203"
+        "2f5f6b8a594fb5e28abb",
+        "b53c6ffd300ae632c838"
       ],
       "unchangedNearestBlockSha256": [
         "121ecd46287fd271b61cc97e84d2b17dce2570e8b82f7a6bdf77a6e4b7133436",
@@ -4546,6 +4546,18 @@
         "previousSha256": "0e3e6c54a2f8002eed19cc1d18cce528d10fde85bd129075d80f3dd611c29b0e",
         "ownerApproval": "On 2026-11-30 the repository owner sent recordings asking for product links, buy buttons that open the seller's own site and a details panel, with full authority to complete and release. The owner has not separately reviewed these pinned records.",
         "finding": "Adds server-chosen item links and a bounded search for an item own site. No payment or action is performed."
+      },
+      "guideCompleteCallPositions": {
+        "previousAfterIds": [
+          "ffd7d5732b4755f378fc",
+          "b3c8de93102e15c32203"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "guideCompleteRebinding": {
+        "previousSha256": "2e516e3ec475e2cfe4eddeb0c181ce385267a4ee1bac94b9a2c0f52535db3069",
+        "ownerApproval": "On 2026-12-01 the repository owner sent recordings showing an unsearched, incomplete official-process answer and asked for it to be fixed end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "Draws a tickable checklist block. Presentation only."
       }
     },
     {

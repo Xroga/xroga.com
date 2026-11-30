@@ -1191,7 +1191,7 @@ export async function runChatPipeline(opts: {
     )
   ) {
     const unavailableMessage = publicQueryUnverified
-      ? 'I couldn’t identify a public topic to search. Send the topic or official domain you want me to look up.'
+      ? 'Yes, Xroga can search the web. Which public topic should it look up? Name the subject, product, place or official website.'
       : researchProviderFailed
         ? 'Current public-web evidence is temporarily unavailable. No unsourced current answer was generated.'
         : 'No qualifying current sources were returned. No unsourced current answer was generated.';
@@ -1277,13 +1277,16 @@ export async function runChatPipeline(opts: {
   let itemLinks: string[] = [];
   /** Photos first, then a real link for each item from the same searched pages. */
   const withItems = async (text: string) => {
-    const shown = await withSubjectPictures(text);
+    // Photos and item pages are looked for at the same time, so the reader waits only for the slower one.
+    const unfound = mayShowPictures && opts.tenantContext && opts.workspaceSearch?.prompt && !searchWithFiles && process.env.NODE_ENV !== 'test'
+      ? namesNeedingOwnSite(text, linkPages) : [];
+    const itemPages = unfound.length
+      ? pictureSearch(requireTenantContext(opts.tenantContext), opts.userId, found => linkPages.push(...found))(
+        unfound.map(name => `buy ${name}`), AbortSignal.timeout(3_500))
+      : Promise.resolve([]);
+    const [shown] = await Promise.all([withSubjectPictures(text), itemPages]);
+    timing.shown = Date.now() - startedAt;
     if (!mayShowPictures) return shown;
-    const unfound = namesNeedingOwnSite(shown.answer, linkPages);
-    if (unfound.length && opts.tenantContext && opts.workspaceSearch?.prompt && !searchWithFiles && process.env.NODE_ENV !== 'test') {
-      await pictureSearch(requireTenantContext(opts.tenantContext), opts.userId, found => linkPages.push(...found))(
-        unfound.map(name => `${name} official site`), AbortSignal.timeout(6_000));
-    }
     const linked = addItemLinks(shown.answer, linkPages);
     itemLinks = linked.urls;
     return { ...shown, answer: linked.answer };
@@ -1338,7 +1341,8 @@ export async function runChatPipeline(opts: {
   });
 
   timing.written = Date.now() - startedAt;
-  console.info('[answer-timing]', JSON.stringify({ ...timing, searchedWeb: publicWebRetrieved === true, files: prepared.documents.length }));
+  const logTiming = () => console.info('[answer-timing]', JSON.stringify({ ...timing, searchedWeb: publicWebRetrieved === true, files: prepared.documents.length }));
+  logTiming();
   const usage = await getUsage(opts.userId);
   if (!result || (publicWebRetrieved && (!result.text.trim()
     || /^(?:web\s+)?(?:search|research|retrieval)\s+(?:is\s+)?(?:complete[d]?|finished|done)[.!]?$/iu.test(result.text.trim())))) {
@@ -1401,6 +1405,7 @@ export async function runChatPipeline(opts: {
     const { completion } = researchPresentation ?? answer;
     const shown = await withItems((researchPresentation ?? answer).response);
     const response = resolvePictureBlocks(shown.answer, shown.pictures);
+    logTiming();
     opts.onDelta?.(response);
     const delivery = nativeDocumentDelivery(requestedDownload, missingDownloadSource, opts.prompt, response, completion);
     // Keep corrected prose canonical even when a verified download is available.
