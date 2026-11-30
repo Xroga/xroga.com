@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CodePanel } from '@/components/native-openui/upstream/components/code-panel';
@@ -12,7 +13,7 @@ test('web code can be run; code that needs a server or another language cannot',
   assert.equal(runnableKind('<!DOCTYPE html><p>x</p>'), 'page');
   assert.equal(runnableKind('console.log("<b>hi</b>", 1 < 2)', 'js'), 'script');
   assert.equal(runnableKind('.btn { color: red }', 'css'), 'style');
-  for (const [code, language] of [["const x = require('express')", 'js'], ["import axios from 'axios'", 'typescript'], ['fn main() {}', 'rust'], ['class A {}', 'java'], ['', 'html']] as const) {
+  for (const [code, language] of [["const x = require('express')", 'js'], ["import axios from 'axios'", 'typescript'], ['fn main() {}', 'rust'], ['class A {}', 'java'], ['int add(int a) { return a; }', 'cpp'], ['', 'html']] as const) {
     assert.equal(runnableKind(code, language), null, code);
   }
 });
@@ -36,10 +37,10 @@ test('the preview is isolated: scripts only, no own origin, no requests or outsi
 });
 
 test('other languages load only their pinned runtimes, and their code cannot break out of its place', () => {
-  for (const kind of ['python', 'typescript', 'sql', 'react'] as const) {
+  for (const kind of ['python', 'typescript', 'sql', 'react', 'java', 'cpp', 'c', 'ruby', 'lua'] as const) {
     const html = previewDocument('print("</script><p>escaped</p>")', kind);
     const allowed = /connect-src ([^;]+);/.exec(html)![1]!.split(' ');
-    assert.ok(allowed.every(from => /^https:\/\/cdn\.jsdelivr\.net\/(?:pyodide\/v[\d.]+|npm\/(?:typescript|sql\.js|react|react-dom)@[\d.]+)\/(?:[a-z]+\/)?$/.test(from)), kind);
+    assert.ok(allowed.every(from => /^https:\/\/cdn\.jsdelivr\.net\/(?:pyodide\/v[\d.]+\/(?:[a-z]+\/)?|npm\/(?:typescript|sql\.js|react|react-dom|wasmoon|@ruby\/(?:wasm-wasi|3\.4-wasm-wasi)|@yowasp\/clang|@bjorn3\/browser_wasi_shim|@live-codes\/java-wasm)@[\w.-]+\/(?:[a-z]+\/)?)$/.test(from)), kind);
     assert.doesNotMatch(html, /<\/script><p>escaped/);
   }
   assert.match(previewDocument('print(1)', 'python'), /new Worker\(/);
@@ -50,4 +51,24 @@ test('Run is offered beside Copy, and nothing runs before it is chosen', () => {
   assert.match(html, /aria-label="Run code"/);
   assert.doesNotMatch(html, /<iframe/);
   assert.doesNotMatch(renderToStaticMarkup(React.createElement(CodePanel, { code: 'fn main() {}', language: 'rust' })), /Run code/);
+});
+
+test('whole programs in compiled and scripting languages run on the reader computer', () => {
+  assert.equal(runnableKind('public class Main { public static void main(String[] a) { System.out.println(1); } }', 'java'), 'java');
+  assert.equal(runnableKind('#include <iostream>\nint main() { std::cout << 1; }', 'c++'), 'cpp');
+  assert.equal(runnableKind('int main(void) { return 0; }', 'c'), 'c');
+  assert.equal(runnableKind('puts 1', 'ruby'), 'ruby');
+  assert.equal(runnableKind('print(1)', 'lua'), 'lua');
+});
+
+test('only kinds that load an engine use the run frame, and its policy allows nothing but the engine source', async () => {
+  const { needsRunFrame, RUN_FRAME } = await import('./runPreview');
+  assert.equal(needsRunFrame('page'), false);
+  assert.equal(needsRunFrame('python'), true);
+  const config = readFileSync(new URL('../../next.config.mjs', import.meta.url), 'utf8');
+  const policy = /const RUN_FRAME_POLICY =([^;]*(?:;[^"]*"[^;]*)*?)\n\n/.exec(config)?.[0] ?? config;
+  assert.match(policy, /sandbox allow-scripts; default-src 'none'/);
+  assert.match(policy, /frame-ancestors 'self'/);
+  assert.doesNotMatch(policy, /allow-same-origin/);
+  assert.ok(config.includes(RUN_FRAME));
 });

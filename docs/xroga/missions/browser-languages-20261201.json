@@ -1,0 +1,102 @@
+{
+  "version": "1.0",
+  "missionId": "BROWSER-LANGUAGES-20261201",
+  "baseSha": "d281a3a6f42ebb8bd6276d42f65f37cf643d65ec",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "Run works on the live site and covers Java, C, C++, Ruby and Lua, all inside the reader browser, through a dedicated sandboxed run frame.",
+  "changedFiles": [
+    "docs/xroga/missions/browser-languages-20261201.json",
+    "frontend/next.config.mjs",
+    "frontend/public/run-frame.html",
+    "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
+    "frontend/src/lib/runPreview.test.ts",
+    "frontend/src/lib/runPreview.ts"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "The preference is read and written only for the server-verified user's own account."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": true,
+      "description": "When the reader presses Run, their browser loads pinned open engines from one public package source. The code stays in the browser. A new run-frame page carries a sandbox policy with no origin that allows only that source; the policy of every other page is unchanged."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No cost change."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test frontend/src/lib/runPreview.test.ts",
+      "scope": "Run kinds, pinned engine sources, isolated run frame policy.",
+      "negative": true,
+      "reference": "frontend/src/lib/runPreview.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "C++ exceptions cannot be used.",
+    "Go and Rust have no browser engine here.",
+    "First runs download the engine, C and C++ about 100 MB.",
+    "Not verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "frontend/src/lib/runPreview.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

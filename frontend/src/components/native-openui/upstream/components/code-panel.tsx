@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Code2, Copy, Download, PenLine, Play, Square } from "lucide-react";
-import { PREVIEW_SANDBOX, previewDocument, runnableKind } from "@/lib/runPreview";
+import { needsRunFrame, PREVIEW_SANDBOX, previewDocument, RUN_FRAME, runnableKind } from "@/lib/runPreview";
 import { codeFile } from "@/lib/codeFile";
 import { flowSteps } from "@/lib/flowSteps";
 import { answerBlock, DRAWN_BLOCKS, drawnFence, readableBlockLines } from "@/lib/answerBlocks";
@@ -106,7 +106,10 @@ export function CodePanel(written: { code: string; language?: string }) {
           } as CSSProperties}>{token.content}</span>)}{i < colored.length - 1 ? "\n" : null}</span>
         )) : code}</code>
       </pre>}
-      {runs && running ? <iframe className="xv-run-preview" title="Preview of this code" sandbox={PREVIEW_SANDBOX} referrerPolicy="no-referrer" srcDoc={previewDocument(code, runs)} /> : null}
+      {runs && running ? needsRunFrame(runs)
+        ? <iframe key={code} className="xv-run-preview" title="Preview of this code" sandbox={PREVIEW_SANDBOX} referrerPolicy="no-referrer" src={RUN_FRAME}
+            onLoad={event => event.currentTarget.contentWindow?.postMessage({ xrogaRun: previewDocument(code, runs) }, "*")} />
+        : <iframe className="xv-run-preview" title="Preview of this code" sandbox={PREVIEW_SANDBOX} referrerPolicy="no-referrer" srcDoc={previewDocument(code, runs)} /> : null}
     </div>
   );
 }
