@@ -88,12 +88,20 @@ export function pagePictures(html: string, pageUrl: string): PagePicture[] {
 type PageFetch = (url: string, signal?: AbortSignal) => Promise<PublicGetResult>;
 const fetchPage: PageFetch = (url, signal) => boundedPublicGet(url, { maxBytes: 3 * 1024 * 1024, timeoutMs: 3_500, maxRedirects: 3, signal, identify: true });
 
-export async function collectPictures(pageUrls: readonly string[], read: PageFetch = fetchPage, signal?: AbortSignal): Promise<AnswerPicture[]> {
+/** The answer starts writing after this long; pages read by then offer their pictures. */
+const PAGE_WAIT_MS = 2_500;
+
+export async function collectPictures(pageUrls: readonly string[], read: PageFetch = fetchPage, signal?: AbortSignal, waitMs = PAGE_WAIT_MS): Promise<AnswerPicture[]> {
   const pages = await Promise.all(pageUrls.slice(0, PAGES).map(async url => {
-    try {
-      const result = await read(url, signal);
-      return /^text\/html\b/i.test(result.contentType) ? pagePictures(result.bytes.toString('utf8'), result.finalUrl) : [];
-    } catch { return []; }
+    let timer: NodeJS.Timeout | undefined;
+    const found = (async () => {
+      try {
+        const result = await read(url, signal);
+        return /^text\/html\b/i.test(result.contentType) ? pagePictures(result.bytes.toString('utf8'), result.finalUrl) : [];
+      } catch { return []; }
+    })();
+    try { return await Promise.race([found, new Promise<[]>(resolve => { timer = setTimeout(() => resolve([]), waitMs); })]); }
+    finally { clearTimeout(timer); }
   }));
   const seen = new Set<string>();
   return pages.flat().filter(picture => !seen.has(picture.url) && seen.add(picture.url))

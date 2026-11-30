@@ -108,3 +108,10 @@ test('a failed reply is asked again only when nothing can happen twice', () => {
   }
   for (const error of [{ status: 402 }, { status: 401 }, new Error('stopped')]) assert.equal(worthAskingAgain(plan(['conversation.respond']), error), false);
 });
+
+test('a plan asking only for text, a table or steps keeps the answer already being written', () => {
+  const plan = (goal: Record<string, unknown>) => ({ dispatch: 'chat', blockers: [],
+    goalContract: goalContractSchema.parse({ ...provisionalGoal(turn.prompt), ...goal }) }) as unknown as Parameters<typeof plannedAsPlainAnswer>[0];
+  assert.equal(plannedAsPlainAnswer(plan({ presentation: [{ kind: 'table', heading: 'Costs', instruction: 'Compare.', covers: ['costs'] }] })), true);
+  assert.equal(plannedAsPlainAnswer(plan({ answerObligations: [{ id: 'steps', description: 'List the steps.', origin: 'requested', formats: ['steps', 'prose'] }] })), true);
+});

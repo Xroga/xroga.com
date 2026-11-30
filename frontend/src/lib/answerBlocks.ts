@@ -258,6 +258,28 @@ export function answerBlock(language: string | undefined, code: string): AnswerB
   if (kind === 'timeline') { const items = timeline(code); return items && { kind, items }; }
 }
 
+/** The block a fence with no name was written as, recognised only by notation that code and prose do not use. */
+function notationKind(code: string): string | undefined {
+  const rows = code.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  if (rows.length < 2 || rows.some(line => /[{};]$/.test(line) && !/^\{/.test(line))) return;
+  if (/^(?:bar|line|donut)\s*\|/i.test(rows[0]!) && rows.slice(1).every(line => /^[^|:]{1,90}:\s*\S*\d/.test(line))) return 'chart';
+  const result = rows.filter(line => /^=\s*[a-z_]\w*\s*\|[^|]+\|/i.test(line)).length;
+  if (result && rows.length > result && rows.every(line => /^=?\s*[a-z_]\w*\s*\|[^|]+\|/i.test(line))) return 'calculator';
+  if (rows.every(line => (line.match(/\|/g)?.length ?? 0) >= 2 && !line.startsWith('|')) && rows.some(line => /\|\s*[\u2605\u2b50]\s*\d/.test(line))) return 'places';
+  // A flow names its apps as "@ shopify.com", or sets side by side steps with "||" between titled parts.
+  const app = /\s@\s[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,10}(?:\s*,\s*[a-z0-9.-]+)*$/i;
+  const titled = rows.filter(line => /^(?:\{[a-z0-9 -]+\}\s*)?[^:|=()]{1,90}:\s+\S/i.test(line)).length;
+  if (titled >= Math.ceil(rows.length * 0.7) && rows.some(line => app.test(line) || /\S\s\|\|\s[^:|]{1,90}:\s/.test(line))) return 'flow';
+  if (rows.some(line => /[=<>$`\\]|\(\)|=>|^\s*(?:#!|\/\/|--)/.test(line.replace(/^=\s*/, '')))) {
+    // Cards write their figure as "= $9" under a "# Title" line; anything else with these signs is code.
+    return rows[0]!.startsWith('# ') && rows.some(line => /^=\s*\S/.test(line)) && rows.every(line => /^(?:#\s|=\s|[-*]\s)?[^{}<>`]*$/.test(line)) ? 'cards' : undefined;
+  }
+  if (rows.every(line => /^\p{L}{1,12}\.?\s?\d{1,3}[^:|]{0,20}:\s[^|]+\|\s*\S/u.test(line))) return 'timeline';
+  if (rows.every(line => /^[^:|]{1,60}:\s*[^|]*\d[^|]*\|\s*\S/.test(line))) return 'stats';
+  // Three or more titled sentences are steps. Settings files have short values, which stay code.
+  if (rows.length >= 3 && rows.every(line => /^(?:\{[a-z0-9 -]+\}\s*)?\p{L}[^:|]{1,70}:\s+(?:\S+\s+){3,}\S+$/u.test(line))) return 'flow';
+}
+
 /** A drawn block whose name was written as the first line instead of on the fence is still that block. */
 export function drawnFence(code: string, language?: string): { code: string; language?: string } {
   // "Calculator:", "calc", "profit-calculator" and "calculator PKR" all name the same block.
@@ -266,6 +288,8 @@ export function drawnFence(code: string, language?: string): { code: string; lan
     : /(?:^|[-_])chart$/.test(word) && /^\s*(?:bar|line|donut)\b/i.test(code) ? 'chart' : DRAWN_BLOCKS.has(word) ? word : undefined;
   if (same) return { code, language: same };
   if (!['', 'code', 'text', 'plaintext', 'txt'].includes((language ?? '').toLowerCase())) return { code, language };
+  const unnamed = notationKind(code);
+  if (unnamed) return { code, language: unnamed };
   const named = /^\s*([a-z]+)[ \t]*:?[ \t]*\r?\n([\s\S]*\S[\s\S]*)$/i.exec(code);
   const kind = named?.[1]!.toLowerCase();
   // Only lines in the block's own notation count, so ordinary text that opens with such a word stays as it is.

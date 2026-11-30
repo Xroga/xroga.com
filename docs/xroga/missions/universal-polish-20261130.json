@@ -1,0 +1,111 @@
+{
+  "version": "1.0",
+  "missionId": "UNIVERSAL-POLISH-20261130",
+  "baseSha": "f35372457123186be53c0d0d27a5b41190a1622d",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "Secret keys typed into a message are masked on arrival instead of failing the answer, each request is shaped on its own, and plans asking only for text, tables or steps keep the answer already being written. A fence with no name is drawn from its notation, a three picture gallery fills its space and table columns keep a gap. The striped overlay over answers is removed, more unnamed blocks are drawn, and searched answers and diagrams start writing sooner.",
+  "changedFiles": [
+    "backend/src/ai/answerPictures.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/safeContext.test.ts",
+    "backend/src/ai/universal/answerThinking.test.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "backend/src/index.ts",
+    "backend/src/routes/phase1HiddenKeys.test.ts",
+    "backend/src/routes/phase1HiddenKeys.ts",
+    "docs/xroga/missions/universal-polish-20261130.json",
+    "frontend/src/app/globals.css",
+    "frontend/src/lib/answerBlocks.ts",
+    "frontend/src/lib/everyBlockDraws.test.ts",
+    "frontend/src/lib/writeWhilePlanning.test.ts",
+    "frontend/src/lib/writeWhilePlanning.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes; masking runs after authentication."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "The preference is read and written only for the server-verified user's own account."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": true,
+      "description": "Key-shaped text in Workspace messages is replaced before any processing, so it is neither sent to a provider nor stored by later steps."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No new requests or destinations."
+    },
+    "cost": {
+      "changed": true,
+      "description": "Fewer answers are written twice. No new paid service."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/routes/phase1HiddenKeys.test.ts frontend/src/lib/writeWhilePlanning.test.ts",
+      "scope": "Key masking and which early answers are kept.",
+      "negative": true,
+      "reference": "backend/src/routes/phase1HiddenKeys.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "An answer kept this way is not checked against the plan outline.",
+    "Keys inside attached files are still refused by the egress check.",
+    "Pages slower than the wait offer no picture. Diagram quality without private reasoning is verified only on live questions."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/routes/phase1HiddenKeys.test.ts",
+    "frontend/src/lib/everyBlockDraws.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

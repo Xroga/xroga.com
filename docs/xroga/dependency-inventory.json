@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "be3eda478fe3294ba82b9d4ac6f9131e62737843",
+  "source_sha": "f35372457123186be53c0d0d27a5b41190a1622d",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17089,7 +17089,7 @@
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "sha256": "26d573662f143d9bbd472997902e8fe5efa9505517f01b0d3de12ad1e5bdb79f"
+      "sha256": "6aa2bbfb15d21bc2ed2b941d87d1a036b0b0d6545b2b1263ca326f11b3bebac0"
     },
     {
       "path": "backend/src/ai/answerReview.ts",
@@ -17381,7 +17381,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "151f5818d9178de2ef831089e61577cf6e7727062189d3cccd79b8a3ac4485c1"
+      "sha256": "7588118273243031cacb529870ac339c43b1fd3b55565bf960c005bba876e802"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -17793,7 +17793,7 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "d0e13fa1cab7b2af27c669e41a63289a639787e57e113cb41e61f06c6d65efb3"
+      "sha256": "b5905366f0d6dcd302a646ad4be16f1380dae6dc7944867fb545d95ebe4364ab"
     },
     {
       "path": "backend/src/ai/usageAccounting.ts",
@@ -18373,7 +18373,7 @@
     },
     {
       "path": "backend/src/index.ts",
-      "sha256": "24f60f51d782c4d3e8213817308a75e08b166739ed073074508785fa4034bcb9"
+      "sha256": "4600089032f23876d8f32cfac22e15bafcea841dcf37ebbacaa8c26c20e541a4"
     },
     {
       "path": "backend/src/lib/adaptiveOrchestrator.ts",
@@ -18942,6 +18942,10 @@
     {
       "path": "backend/src/routes/phase1ChatProgress.ts",
       "sha256": "85f137ebd79eeba386ffeb9fd24530eaa74fdef0a93bc3ae0331c4305a4b87b4"
+    },
+    {
+      "path": "backend/src/routes/phase1HiddenKeys.ts",
+      "sha256": "f6d77a96b6a4583e674458f62a68ed8eff363e8354998a0b4e84a2b9bf447400"
     },
     {
       "path": "backend/src/routes/profile.ts",
@@ -23805,7 +23809,7 @@
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "1fd2bd8891a046eba29c0a0d944095f14b458df13ccf1a1dc8bff05116587fad"
+      "sha256": "3d2ba6602cd4a0ced1c2f61d222c7a2673d11c9f1f968277592945d27f3f0e8a"
     },
     {
       "path": "frontend/src/lib/answerCallout.ts",
@@ -24965,7 +24969,7 @@
     },
     {
       "path": "frontend/src/lib/writeWhilePlanning.ts",
-      "sha256": "708f3117c007e1efe9950308b0f612ade6072653e1ef2d2c14933ceff8a5c486"
+      "sha256": "9accf501eb1f70c07cd218f2bbae1be39cab6bed203be7a729398df99db2e4f6"
     },
     {
       "path": "frontend/src/lib/xrogaA2uiAdapter.ts",
@@ -26251,14 +26255,14 @@
       "hostname": "en.wikipedia.org",
       "protocol": "https:",
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 134,
+      "line": 142,
       "credentialsInUrl": false
     },
     {
       "hostname": "en.wikipedia.org",
       "protocol": "https:",
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 165,
+      "line": 173,
       "credentialsInUrl": false
     },
     {
@@ -26552,42 +26556,42 @@
       "hostname": "localhost",
       "protocol": "http:",
       "path": "backend/src/index.ts",
-      "line": 120,
-      "credentialsInUrl": false
-    },
-    {
-      "hostname": "xroga.com",
-      "protocol": "https:",
-      "path": "backend/src/index.ts",
       "line": 121,
       "credentialsInUrl": false
     },
     {
-      "hostname": "www.xroga.com",
+      "hostname": "xroga.com",
       "protocol": "https:",
       "path": "backend/src/index.ts",
       "line": 122,
       "credentialsInUrl": false
     },
     {
-      "hostname": "xrogaaicom.vercel.app",
+      "hostname": "www.xroga.com",
       "protocol": "https:",
       "path": "backend/src/index.ts",
       "line": 123,
       "credentialsInUrl": false
     },
     {
-      "hostname": "xroga-api.fly.dev",
+      "hostname": "xrogaaicom.vercel.app",
       "protocol": "https:",
       "path": "backend/src/index.ts",
       "line": 124,
       "credentialsInUrl": false
     },
     {
+      "hostname": "xroga-api.fly.dev",
+      "protocol": "https:",
+      "path": "backend/src/index.ts",
+      "line": 125,
+      "credentialsInUrl": false
+    },
+    {
       "hostname": "xroga.com",
       "protocol": "https:",
       "path": "backend/src/index.ts",
-      "line": 216,
+      "line": 217,
       "credentialsInUrl": false
     },
     {
@@ -33069,77 +33073,77 @@
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 98,
+      "line": 106,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 117,
+      "line": 125,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 138,
+      "line": 146,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 138,
+      "line": 146,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 152,
+      "line": 160,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 201,
+      "line": 209,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 216,
+      "line": 224,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 225,
+      "line": 233,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 225,
+      "line": 233,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 316,
+      "line": 324,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 317,
+      "line": 325,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42010,6 +42014,13 @@
       "path": "frontend/src/lib/workspaceSearchQuery.ts",
       "line": 5,
       "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/writeWhilePlanning.ts",
+      "line": 75,
+      "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
