@@ -1603,6 +1603,7 @@ router.post(
             result.completion,
 
           ...(result.responseSource ? { responseSource: result.responseSource } : {}),
+          ...(result.pictureUrls?.length ? { pictureUrls: result.pictureUrls } : {}),
 
           intent:
             result.intent,

@@ -14,7 +14,7 @@ const named = (text: string) => withBrandMarks(text) ?? text;
 /** The one place every drawn answer block is laid out, for written and visual answers alike. */
 export function AnswerBlockView({ block }: { block: AnswerBlock }) {
   if (block.kind === "pictures") return (
-    <div className="xv-pictures" data-count={Math.min(block.items.length, 3)}>
+    <div className="xv-pictures" data-count={Math.min(block.items.length, 4)}>
       {block.items.map(item => <a key={item.url} href={item.page} target="_blank" rel="noopener noreferrer">
         {/* The reader's browser loads the picture from its own site, without saying where the reader is. A picture that fails to load is removed. */}
         <img src={item.url} alt={item.caption} loading="lazy" decoding="async" referrerPolicy="no-referrer"
@@ -76,7 +76,7 @@ function FlowBoxView({ step, icon }: { step: FlowBox; icon?: boolean }) {
   return (
     <div dir="auto" data-tone={step.tone}>
       {icon ? <AnswerIcon icon={step.icon} tone={step.tone} size={16} /> : null}
-      <p>{step.parts.map((part, j) => <span key={j}>{j ? <i aria-label="then">→</i> : null}<strong>{part}</strong></span>)}</p>
+      <p>{step.parts.map((part, j) => <span key={j}>{j ? <i aria-label="then">→</i> : null}<strong>{named(part)}</strong></span>)}</p>
       {step.detail ? <small>{step.detail}</small> : null}
     </div>
   );

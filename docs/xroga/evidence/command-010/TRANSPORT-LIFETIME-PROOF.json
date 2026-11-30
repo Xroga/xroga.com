@@ -344,7 +344,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "7fab2781340c66542446f25429a8a723d63c0a354c79fb882604f186c39b7a11",
+      "sha256": "12d41afd1f5c0454510a1993c21ea057c7e18688b78fc3951a8d50bf8065d29b",
       "previousGenericSdkBinding": {
         "sha256": "e5b3b4a3dc538e708fa8c005a8da6584db01b3dd425833373d59decbd2bfcb93",
         "scope": "PRESERVED_PREVIOUS_BINDING_NOT_CURRENT_EXECUTION_PROOF"
@@ -729,6 +729,11 @@
         "previousSha256": "6d4b1fb3702b25d244e4a6a3cdd6a3e1045f65bc2256a7f5ac38c0386c2317bb",
         "ownerApproval": "On 2026-11-30 the repository owner answered \"Yes, fix photos\". The owner has not separately reviewed these pinned records; production release needs the owner's approval.",
         "finding": "The skipped-push message now names the real blocker instead of always saying the compile failed. Push conditions and authority are unchanged."
+      },
+      "noRawBlocksRebinding": {
+        "previousSha256": "7fab2781340c66542446f25429a8a723d63c0a354c79fb882604f186c39b7a11",
+        "ownerApproval": "On 2026-11-30 the repository owner asked, in Hindi, to complete all remaining answer presentation failures end to end, including never showing raw code. The owner has not separately reviewed these pinned records.",
+        "finding": "Typed Workspace answers without a search may now look up photos by public name; answers carrying repository evidence, connected-app data or approved research, and attachment answers, do not. Calls, reservation and authority are unchanged."
       }
     },
     {
@@ -858,7 +863,7 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "c94e5d8bc0b196d7bb2440245524107028bc0c6c171247562e36108a2ddfe99a",
+      "sha256": "187c22c542166397883ebacdce48c0ffd8547010c4b72a184e5d4d746c1d7209",
       "beforeTxtDownloadRoutingSha256": "450d77c6f89e9334ef2345d316895580732bda5b614ad3d87d42f4d4643f75fa",
       "beforeInlineCalculatorRoutingSha256": "58e3fa0ea9ec46ed2aa0be0c7aa6ca0777c213059c12f3cd6ecf04a6a2ab6e29",
       "beforePlannerCompletionDiagnosticsSha256": "6ca81b0c9234195e6159d1e03735a21ce50d50cf1e8f71b53cb62199bf95cb26",
@@ -944,6 +949,11 @@
         "previousSha256": "187c22c542166397883ebacdce48c0ffd8547010c4b72a184e5d4d746c1d7209",
         "ownerApproval": "On 2026-11-30 the repository owner answered \"Yes, fix photos\". The owner has not separately reviewed these pinned records; production release needs the owner's approval.",
         "finding": "The planner is told that showing photos of a public thing is reason to search. Query rules, ceiling, reservations and authority are unchanged; private, personal, code, writing and calculation requests are excluded."
+      },
+      "noRawBlocksRebinding": {
+        "previousSha256": "c94e5d8bc0b196d7bb2440245524107028bc0c6c171247562e36108a2ddfe99a",
+        "ownerApproval": "On 2026-11-30 the repository owner asked, in Hindi, to complete all remaining answer presentation failures end to end, including never showing raw code. The owner has not separately reviewed these pinned records.",
+        "finding": "The earlier instruction to search for the sake of photos is removed. Query rules, ceiling and authority are unchanged."
       }
     },
     {

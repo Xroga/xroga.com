@@ -145,8 +145,9 @@ function places(code: string): PlaceItem[] | undefined {
   return items.length ? items : undefined;
 }
 
-/** "name | Label | starting number | unit" inputs, then "= name | Label | formula | unit" results. Every formula must
- * evaluate to a finite number with the starting values, or nothing is drawn and the written text stays. */
+/** "name | Label | starting number | unit" inputs, then "= name | Label | formula | unit" results. A line that cannot
+ * work is left out and the rest of the calculator is still drawn; a result is kept only when it evaluates to a finite
+ * number with the starting values. */
 export function calculator(code: string): { inputs: CalculatorInput[]; results: CalculatorResult[] } | undefined {
   const inputs: CalculatorInput[] = [], results: CalculatorResult[] = [];
   const names = new Set<string>();
@@ -154,18 +155,37 @@ export function calculator(code: string): { inputs: CalculatorInput[]; results: 
     const result = raw.startsWith('=');
     const [name = '', label = '', third = '', unit = ''] = (result ? raw.slice(1) : raw).split('|').map(part => part.trim());
     const key = name.toLowerCase();
-    if (!/^[a-z_][a-z0-9_]{0,30}$/.test(key) || names.has(key) || !label || label.length > 80 || unit.length > 12) return;
-    names.add(key);
-    if (result) results.push({ name: key, label: plain(label), formula: third, unit });
-    else {
-      const value = Number(third.replace(/,/g, ''));
-      if (!Number.isFinite(value)) return;
-      inputs.push({ name: key, label: plain(label), value, unit });
+    if (!/^[a-z_][a-z0-9_]{0,40}$/.test(key) || names.has(key) || !label) continue;
+    const shownUnit = unit.slice(0, 40);
+    if (result) {
+      const next = [...results, { name: key, label: plain(label).slice(0, 160), formula: third, unit: shownUnit }];
+      if (next.length > 40 || !calculatorValues(inputs, next, Object.fromEntries(inputs.map(input => [input.name, input.value])))) continue;
+      results.push(next[next.length - 1]!);
+    } else {
+      // "$25", "25%" and "10,000" are written numbers too.
+      const value = Number(third.replace(/[,\s%]|^[$€£₹]|^(?:rs\.?|pkr|usd)/gi, ''));
+      if (!third || !Number.isFinite(value) || inputs.length >= 40) continue;
+      inputs.push({ name: key, label: plain(label).slice(0, 160), value, unit: shownUnit });
     }
+    names.add(key);
   }
-  if (!inputs.length || !results.length || inputs.length > 12 || results.length > 8) return;
-  return calculatorValues(inputs, results, Object.fromEntries(inputs.map(input => [input.name, input.value]))) ? { inputs, results } : undefined;
+  return inputs.length && results.length ? { inputs, results } : undefined;
 }
+
+/** What the reader sees when a block cannot be drawn: its words as plain lines, never the block's own notation. */
+export function readableBlockLines(code: string): string[] {
+  return code.split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith('@') && !/^[-=|]+$/.test(line))
+    .map(line => {
+      const result = line.startsWith('=');
+      const parts = line.replace(/^(?:=|#+|->|→|[-*•])\s*/u, '').replace(/\{[a-z0-9-]+(?:\s+[a-z]+)?\}\s*/gi, '').split('|').map(part => part.trim()).filter(part => part && !/^https?:\/\//i.test(part));
+      // A calculator line's short internal name and its formula are not words for the reader.
+      if (parts.length >= 3 && /^[a-z_][a-z0-9_]*$/.test(parts[0]!)) return result ? parts[1]! : parts[1] + ': ' + parts.slice(2).join(' ');
+      return parts.join(' \u00b7 ');
+    }).filter(Boolean);
+}
+
+/** Block names the Workspace draws. A block with one of these names is never shown to the reader as code. */
+export const DRAWN_BLOCKS: ReadonlySet<string> = new Set(['calculator', 'chart', 'flow', 'cards', 'places', 'pictures', 'stats', 'bars', 'timeline']);
 
 /** Every result in order, each able to use the inputs and the results before it. Undefined when any is not a finite number. */
 export function calculatorValues(inputs: readonly CalculatorInput[], results: readonly CalculatorResult[], entered: Record<string, number>): Record<string, number> | undefined {

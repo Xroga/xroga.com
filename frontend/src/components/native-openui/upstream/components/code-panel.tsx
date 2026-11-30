@@ -3,7 +3,7 @@
 import { Check, Code2, Copy, Download, PenLine } from "lucide-react";
 import { codeFile } from "@/lib/codeFile";
 import { flowSteps } from "@/lib/flowSteps";
-import { answerBlock } from "@/lib/answerBlocks";
+import { answerBlock, DRAWN_BLOCKS, readableBlockLines } from "@/lib/answerBlocks";
 import { offeredOnly } from "@/lib/offeredPictures";
 import { AnswerBlockView, FlowRows } from "./answer-blocks";
 import React, { useEffect, useState, type CSSProperties } from "react";
@@ -59,7 +59,7 @@ export function CodePanel({ code, language }: { code: string; language?: string 
   const steps = key === "flow" ? flowSteps(code) : [];
   // Picture addresses are shown only when the server offered them outside the answer text.
   const block = offeredOnly(answerBlock(key, code));
-  const drawn = steps.length > 1 ? <FlowRows steps={steps} /> : block ? <AnswerBlockView block={block} /> : undefined;
+  const drawn = steps.length ? <FlowRows steps={steps} /> : block ? <AnswerBlockView block={block} /> : undefined;
   // Pictures not yet resolved by the server show nothing rather than their placeholder lines.
   if (key === "pictures" && !block) return null;
   if (drawn) return (
@@ -68,6 +68,8 @@ export function CodePanel({ code, language }: { code: string; language?: string 
       {key === "pictures" ? null : <button type="button" onClick={copy} aria-label={block ? "Copy block" : "Copy flow"}>{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? "Copied" : "Copy"}</button>}
     </figure>
   );
+  // A drawn block that cannot be drawn is read as plain lines. The reader never sees its notation.
+  if (DRAWN_BLOCKS.has(key)) return <ul className="xv-plain-block">{readableBlockLines(code).map((line, i) => <li key={i} dir="auto">{line}</li>)}</ul>;
   return (
     <div className={writing ? "iui-codeblock xv-writing" : "iui-codeblock"}>
       <div className="iui-codeblock-head">

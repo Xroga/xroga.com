@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { researchSynthesisPrompt } from './prompts.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -180,8 +179,10 @@ test('ratings and opening hours are shown only when the sources state them', () 
   assert.match(researchSynthesisPrompt('best places to visit', '[1] evidence'), /rating, opening hours or price, write it in that line.*never estimate or recall them/);
 });
 
-test('the planner is told that a public thing worth seeing is reason to search, and private work is not', () => {
-  const planner = readFileSync(new URL('./universal/semanticRequestPlanner.ts', import.meta.url), 'utf8');
-  assert.match(planner, /select the search so photos can be shown\. Private, personal, code, writing and calculation requests do not need it/);
+test('numbers that identify a person or account are never looked up', async () => {
+  const asked: string[] = [];
+  const read = async (url: string) => { asked.push(url); return { bytes: Buffer.from('{}'), contentType: 'application/json', finalUrl: url, statusCode: 200 }; };
+  await addSubjectPictures(['```cards', '# +92 300 1234567', '# Card 4111 1111 1111 1111', '```'].join(String.fromCharCode(10)), [], read);
+  assert.equal(asked.length, 0);
 });
 
