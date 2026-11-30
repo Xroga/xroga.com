@@ -64,8 +64,25 @@ export function ownPageAddresses(name: string, pages: readonly LinkPage[]): stri
   return [...found.filter(url => isOwnSite(name, url.hostname)), ...found.filter(url => !isOwnSite(name, url.hostname))].map(url => url.href);
 }
 
+/** Two-letter endings that are used worldwide, so they say nothing about a country. */
+const WORLDWIDE = new Set(['ai', 'co', 'io', 'me', 'tv', 'cc', 'gg', 'fm', 'to', 'ly', 'so', 'sh']);
+const country = (host: string) => { const end = host.split('.').pop()!.toLowerCase(); return end.length === 2 && !WORLDWIDE.has(end) ? end : ''; };
+
+/** The country the search found most of its pages in, when several agree: where this reader is buying. */
+export function searchedCountry(pages: readonly LinkPage[]): string {
+  const hosts = new Map<string, Set<string>>();
+  for (const page of pages) {
+    const url = secure(page.url), end = url && country(url.hostname);
+    if (end) hosts.set(end, (hosts.get(end) ?? new Set()).add(url!.hostname));
+  }
+  const [first, second] = [...hosts].sort((a, b) => b[1].size - a[1].size);
+  return first && first[1].size >= 3 && first[1].size > (second?.[1].size ?? 0) ? first[0] : '';
+}
+
 export function chooseLink(name: string, pages: readonly LinkPage[], wantsAction: boolean): { url: string; kind: LinkKind } | undefined {
-  const found = itemPages(name, pages);
+  const local = searchedCountry(pages);
+  // A shop of another country is never offered when the search shows where the reader is buying.
+  const found = itemPages(name, pages).filter(url => !local || !country(url.hostname) || country(url.hostname) === local);
   const official = found.find(url => isOwnSite(name, url.hostname));
   if (official) return { url: official.href, kind: 'official' };
   if (found[0]) return { url: found[0].href, kind: 'page' };

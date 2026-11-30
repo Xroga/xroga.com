@@ -99,3 +99,14 @@ test('more than eight missing items are searched in batches', async () => {
     { search: async names => { batches.push(names); return []; } });
   assert.deepEqual(batches.map(batch => batch.length), [8, 4]);
 });
+
+test('another country shop is not offered when the search shows the reader country', async () => {
+  const { chooseLink, searchedCountry } = await import('./itemLinks.js');
+  const local = ['https://a.pk/x', 'https://b.com.pk/y', 'https://c.pk/z'].map(url => ({ url, title: 'Shop' }));
+  const pages = [{ url: 'https://anker.com.bd/products/anker-space-a40', title: 'Anker Space A40' }, { url: 'https://shop.pk/anker-space-a40', title: 'Anker Space A40' }, ...local];
+  assert.equal(searchedCountry(pages), 'pk');
+  assert.equal(chooseLink('Anker Space A40', pages, true)!.url, 'https://shop.pk/anker-space-a40');
+  // Without enough agreement nothing is ruled out, and worldwide endings never count as a country.
+  assert.equal(searchedCountry(pages.slice(0, 1)), '');
+  assert.equal(chooseLink('Anker Space A40', pages.slice(0, 1), true)!.kind, 'official');
+});
