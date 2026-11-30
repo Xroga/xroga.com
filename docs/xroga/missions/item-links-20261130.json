@@ -1,0 +1,111 @@
+{
+  "version": "1.0",
+  "missionId": "ITEM-LINKS-20261130",
+  "baseSha": "f364c3471c66e2b4a751697d50c9bcc486953e91",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "Each shown item gets a clickable name and an action button that opens its own or product page, and a details panel with the searched pages that mention it and a button asking for reviews. Xroga takes no payment and performs no action on the other site.",
+  "changedFiles": [
+    "backend/src/ai/itemLinks.test.ts",
+    "backend/src/ai/itemLinks.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/pictureSearch.ts",
+    "backend/src/ai/pipeline.ts",
+    "docs/xroga/missions/item-links-20261130.json",
+    "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
+    "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
+    "frontend/src/components/terminal/SwarmMessageLog.tsx",
+    "frontend/src/components/terminal/TerminalChatBar.tsx",
+    "frontend/src/lib/answerBlocks.ts",
+    "frontend/src/lib/answerSources.ts",
+    "frontend/src/lib/itemCards.test.ts",
+    "frontend/src/lib/offeredPictures.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "The preference is read and written only for the server-verified user's own account."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": true,
+      "description": "Up to four item names may be sent to the existing web search provider to find their own sites, under the same admission and public-data checks. Link addresses are chosen only by the server from search results or a plain web search; addresses written in the answer are removed, and the page follows only offered addresses."
+    },
+    "cost": {
+      "changed": true,
+      "description": "Up to four more searches per answer with action buttons, each reserved and settled at the existing search price (750 micro-dollars)."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/itemLinks.test.ts frontend/src/lib/itemCards.test.ts",
+      "scope": "Server-chosen links, refusals and the page controls.",
+      "negative": true,
+      "reference": "backend/src/ai/itemLinks.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "A site is called official only when registered under the item name; otherwise the page host is shown.",
+    "The link goes to a page the search returned, which may be a general brand page rather than the exact product.",
+    "Not verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/itemLinks.test.ts",
+    "frontend/src/lib/itemCards.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

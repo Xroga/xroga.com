@@ -1170,9 +1170,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "0e3e6c54a2f8002eed19cc1d18cce528d10fde85bd129075d80f3dd611c29b0e",
+      "sourceSha256": "2e516e3ec475e2cfe4eddeb0c181ce385267a4ee1bac94b9a2c0f52535db3069",
       "callIds": [
-        "32d04c7b56ded5022dac"
+        "ffd7d5732b4755f378fc"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -2885,13 +2885,19 @@
           "dc056f689d156beae532"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "itemLinksCallRebinding": {
+        "previousCallIds": [
+          "32d04c7b56ded5022dac"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
       }
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "0e3e6c54a2f8002eed19cc1d18cce528d10fde85bd129075d80f3dd611c29b0e",
+      "sourceSha256": "2e516e3ec475e2cfe4eddeb0c181ce385267a4ee1bac94b9a2c0f52535db3069",
       "callIds": [
-        "89ab766b17131d5d72b6"
+        "b3c8de93102e15c32203"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -4602,6 +4608,12 @@
       "everyPhotoCallRebinding": {
         "previousCallIds": [
           "c134786630d2da2dfe2a"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "itemLinksCallRebinding": {
+        "previousCallIds": [
+          "89ab766b17131d5d72b6"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       }
@@ -28721,9 +28733,9 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sourceSha256": "f2402c8d52e887ee08989a41ae4ba12fe066ea9d6146328db5313b289675f876",
+      "sourceSha256": "8850f7d0715f65d27e010eef7faafe687f7b5da9dbdbdc31fa582ce1675222c9",
       "callIds": [
-        "e18b9720dbef792fa12a"
+        "2fef24b79881a3e7c86a"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
@@ -28762,6 +28774,12 @@
       "pastedWritingCallRebinding": {
         "previousCallIds": [
           "8e35e686f8e61e84f76b"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "itemLinksCallRebinding": {
+        "previousCallIds": [
+          "e18b9720dbef792fa12a"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       }

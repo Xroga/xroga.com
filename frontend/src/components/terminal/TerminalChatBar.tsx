@@ -239,9 +239,14 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     return () => window.removeEventListener('xroga-request-new-terminal', onNewTerminal);
   }, [incognito, triggerComposerSignal]);
 
+  const askRef = useRef(submit);
+  askRef.current = submit;
   useEffect(() => {
     const onCompanionAsk = (event: Event) => {
-      const text = (event as CustomEvent<{ text?: string }>).detail?.text?.trim() ?? '';
+      const detail = (event as CustomEvent<{ text?: string; send?: boolean }>).detail;
+      const text = detail?.text?.trim() ?? '';
+      // A button inside an answer, pressed by the reader, asks its question at once.
+      if (text && detail?.send && !incognito) { void askRef.current(text, false, false); return; }
       if (text) {
         setDraft(text);
         draftRef.current = text;
@@ -252,7 +257,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     };
     window.addEventListener('xroga:companion-ask', onCompanionAsk);
     return () => window.removeEventListener('xroga:companion-ask', onCompanionAsk);
-  }, [setPrompt]);
+  }, [incognito, setPrompt]);
 
   async function ensureRepoWorkspace(): Promise<boolean> {
     // GitHub is optional. For authorized repository operations, the individual

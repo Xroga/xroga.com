@@ -2,6 +2,7 @@
 
 import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState, useMemo, useCallback, lazy, Suspense } from 'react';
 import { useTerminalChat } from '@/context/TerminalChatContext';
+import { AnswerSourcesContext } from '@/lib/answerSources';
 import { useTerminalScroll } from '@/context/TerminalScrollContext';
 import { useThemeStore } from '@/store/useThemeStore';
 import { useAppStore } from '@/store/useAppStore';
@@ -547,7 +548,7 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
                 Web evidence · {webSourceCount} {webSourceCount === 1 ? 'source' : 'sources'} retrieved
               </p>
             ) : null;
-            const answer = nativeAnswer ? (
+            const answerBody = nativeAnswer ? (
               <ChatErrorBoundary>
                 <NativeWorkspaceAnswer answer={nativeAnswer} sources={msg.webSources} />
               </ChatErrorBoundary>
@@ -609,6 +610,8 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
                         </ResponseSourceScope>
                         </ResponseExperienceGate>
             );
+            // Item details can show the searched pages that mention the item.
+            const answer = <AnswerSourcesContext.Provider value={msg.webSources ?? []}>{answerBody}</AnswerSourcesContext.Provider>;
             const currentTurn = loading && msg.id === (buildPanelMessageId ?? animatingId);
             const operationRows = conversationActivityV2(currentTurn
               ? mergeActivitySnapshots(msg.executionActivity, coalesceActivity(terminalRun.events))

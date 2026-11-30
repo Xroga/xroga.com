@@ -7,7 +7,9 @@ import { compileFormula } from './answerFormula';
  */
 export interface StatItem extends AnswerMark { label: string; value: string; note: string }
 export interface BarItem extends StatItem { share: number }
-export interface CardItem extends AnswerMark { title: string; tag: string; figure: string; text: string[]; points: string[]; picture?: string; website?: string }
+export interface CardItem extends AnswerMark { title: string; tag: string; figure: string; text: string[]; points: string[]; picture?: string; website?: string; action?: CardAction }
+/** A link the server chose for this item. */
+export interface CardAction { url: string; label: string; kind: 'official' | 'page' | 'search' }
 export type ChartType = 'bar' | 'line' | 'donut';
 export interface ChartPoint { label: string; value: string; amount: number }
 export interface TimelineItem extends AnswerMark { when: string; title: string; detail: string }
@@ -87,6 +89,13 @@ function cards(code: string): CardItem[] | undefined {
     }
     const card = found[found.length - 1];
     if (!card) return;
+    // "> address | words | kind" is the server's link for this item; a line without a secure address is not shown.
+    if (line.startsWith('>')) {
+      const [address = '', label = '', kind = ''] = line.slice(1).split('|').map(part => part.trim());
+      const url = secure(address);
+      if (url) card.action = { url: url.href, label: plain(label), kind: kind === 'official' || kind === 'search' ? kind : 'page' };
+      continue;
+    }
     // A picture line is written by the server only; anything but a secure address is dropped.
     if (line.startsWith('@')) { const url = secure(line.slice(1).trim()); if (url) card.picture = url.href; }
     // Its own website: drawn as the real logo and an Official website link.

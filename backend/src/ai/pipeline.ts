@@ -34,6 +34,7 @@ import { nativeOpenUiPlainPrompt, nativeWrittenPrompt, shownThingsRule } from '.
 import { readerInstruction } from './readerContext.js';
 import { addSubjectPictures, collectPictures, pictureInstruction, resolvePictureBlocks, type PagePicture } from './answerPictures.js';
 import { pictureSearch } from './pictureSearch.js';
+import { addItemLinks, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS, type PresentationResponseFormat } from './responsePresentation.js';
 import { formatsAskedFor, prepareAnswerCoverage } from './answerCoverage.js';
 import { ANSWER_REVIEW_REQUEST, answerReviewEnabled, chooseReviewedAnswer } from './answerReview.js';
@@ -1272,11 +1273,26 @@ export async function runChatPipeline(opts: {
   // approved research, never do, so none of that can leave in a picture lookup.
   const mayShowPictures = native && !directPublicLookup && !opts.approvedResearch && !opts.projectEvidence
     && Boolean(publicWebRetrieved || opts.workspaceSearch?.prompt) && process.env.XROGA_ANSWER_PICTURES !== '0';
+  const linkPages: LinkPage[] = sources.map(source => ({ url: source.url, title: source.title }));
+  let itemLinks: string[] = [];
+  /** Photos first, then a real link for each item from the same searched pages. */
+  const withItems = async (text: string) => {
+    const shown = await withSubjectPictures(text);
+    if (!mayShowPictures) return shown;
+    const unfound = namesNeedingOwnSite(shown.answer, linkPages);
+    if (unfound.length && opts.tenantContext && opts.workspaceSearch?.prompt && !searchWithFiles && process.env.NODE_ENV !== 'test') {
+      await pictureSearch(requireTenantContext(opts.tenantContext), opts.userId, found => linkPages.push(...found))(
+        unfound.map(name => `${name} official site`), AbortSignal.timeout(6_000));
+    }
+    const linked = addItemLinks(shown.answer, linkPages);
+    itemLinks = linked.urls;
+    return { ...shown, answer: linked.answer };
+  };
   const withSubjectPictures = async (text: string) => mayShowPictures && process.env.NODE_ENV !== 'test'
     ? addSubjectPictures(text, pictures, undefined, opts.workspaceSearch?.signal, {
       candidates: everyPagePicture,
       // Only an answer that already searched the web searches again, for the things it shows without a photo.
-      search: publicWebRetrieved && opts.tenantContext && !searchWithFiles ? pictureSearch(requireTenantContext(opts.tenantContext), opts.userId) : undefined,
+      search: publicWebRetrieved && opts.tenantContext && !searchWithFiles ? pictureSearch(requireTenantContext(opts.tenantContext), opts.userId, found => linkPages.push(...found)) : undefined,
     }) : { answer: text, pictures };
   // The reader's lasting wish for how answers look. Only a typed question with no outside material may change it.
   const savedLook = await standingLook;
@@ -1383,7 +1399,7 @@ export async function runChatPipeline(opts: {
     const researchPresentation = publicWebRetrieved
       ? presentPublicResearchAnswer(answer.response, answer.completion, sources, opts.prompt) : undefined;
     const { completion } = researchPresentation ?? answer;
-    const shown = await withSubjectPictures((researchPresentation ?? answer).response);
+    const shown = await withItems((researchPresentation ?? answer).response);
     const response = resolvePictureBlocks(shown.answer, shown.pictures);
     opts.onDelta?.(response);
     const delivery = nativeDocumentDelivery(requestedDownload, missingDownloadSource, opts.prompt, response, completion);
@@ -1396,7 +1412,8 @@ export async function runChatPipeline(opts: {
       responseSource: delivery.downloadFormat ? { ...responseSource, downloadFormat: delivery.downloadFormat } : responseSource,
       intent: route.kind, usage: usageToTokenUsage(usage), webSources: research?.sources,
       ...(publicWebRetrieved ? { publicWebRetrieved } : {}),
-      ...(shown.pictures.length ? { pictureUrls: shown.pictures.filter(picture => response.includes(picture.url)).map(picture => picture.url) } : {}),
+      // The only addresses the reader's page may use: offered photos and the links the server chose.
+      ...(shown.pictures.length || itemLinks.length ? { pictureUrls: [...shown.pictures.map(picture => picture.url), ...itemLinks].filter(url => response.includes(url)) } : {}),
       modelId: result.modelId, route,
     };
   }
