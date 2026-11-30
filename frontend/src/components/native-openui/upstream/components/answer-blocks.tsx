@@ -1,7 +1,6 @@
 "use client";
 
 import { calculatorValues, type AnswerBlock, type CalculatorInput, type CalculatorResult } from "@/lib/answerBlocks";
-import type { FlowBox, FlowStep } from "@/lib/flowSteps";
 import { withBrandMarks } from "@/lib/brandMarks";
 import React, { useState } from "react";
 import { AnswerIcon } from "./answer-icon";
@@ -72,28 +71,7 @@ export function AnswerBlockView({ block }: { block: AnswerBlock }) {
   );
 }
 
-function FlowBoxView({ step, icon }: { step: FlowBox; icon?: boolean }) {
-  return (
-    <div dir="auto" data-tone={step.tone}>
-      {icon ? <AnswerIcon icon={step.icon} tone={step.tone} size={16} /> : null}
-      <p>{step.parts.map((part, j) => <span key={j}>{j ? <i aria-label="then">→</i> : null}<strong>{named(part)}</strong></span>)}</p>
-      {step.detail ? <small>{step.detail}</small> : null}
-    </div>
-  );
-}
-
-export function FlowRows({ steps }: { steps: FlowStep[] }) {
-  return (
-    <ol>
-      {steps.map((step, i) => <li key={i} data-branches={step.also ? step.also.length + 1 : undefined} data-tone={step.also ? undefined : step.tone}>
-        <AnswerIcon icon={step.also ? undefined : step.icon} tone={step.tone} fallback={<span className="xv-flow-number" aria-hidden="true">{i + 1}</span>} />
-        {step.also
-          ? <span className="xv-flow-branches">{[step, ...step.also].map((branch, j) => <FlowBoxView key={j} step={branch} icon />)}</span>
-          : <FlowBoxView step={step} />}
-      </li>)}
-    </ol>
-  );
-}
+export { FlowRows } from "./flow-canvas";
 
 type PlaceRow = Extract<AnswerBlock, { kind: "places" }>["items"][number];
 
