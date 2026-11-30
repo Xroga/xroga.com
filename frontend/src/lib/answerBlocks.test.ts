@@ -153,3 +153,11 @@ test('a block that cannot be drawn reads as plain lines without its notation', (
 test('arrows written before a flow step are not shown as text', () => {
   assert.deepEqual(flowSteps('- > Eligibility check: verify cover\n-> Claim scrub\n2. -> Submit: send it').map(step => step.parts[0]), ['Eligibility check', 'Claim scrub', 'Submit']);
 });
+
+test('a place keeps each published score with its source, apart from its note', () => {
+  const block = answerBlock('places', 'Hamdi Restaurant | Eminonu, Istanbul | Rooftop view over the Golden Horn | ★ 3.9 Google (8,277 reviews) | ★ 4.0/5 Tripadvisor | ★ great');
+  assert.ok(block?.kind === 'places');
+  assert.deepEqual([block.items[0]!.note, block.items[0]!.address, block.items[0]!.ratings], ['Rooftop view over the Golden Horn', 'Eminonu, Istanbul', [
+    { score: '3.9', source: 'Google (8,277 reviews)' }, { score: '4.0/5', source: 'Tripadvisor' },
+  ]]);
+});

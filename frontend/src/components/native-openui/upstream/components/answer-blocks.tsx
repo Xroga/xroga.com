@@ -6,7 +6,7 @@ import React, { useState } from "react";
 import { AnswerIcon } from "./answer-icon";
 import { AnswerChart } from "./answer-chart";
 import { SourceLogo } from "@/components/terminal/SourceLogo";
-import { Globe, MapPin, Navigation, RotateCcw, X } from "lucide-react";
+import { Globe, MapPin, Navigation, RotateCcw, Star, X } from "lucide-react";
 
 const named = (text: string) => withBrandMarks(text) ?? text;
 
@@ -75,11 +75,20 @@ export { FlowRows } from "./flow-canvas";
 
 type PlaceRow = Extract<AnswerBlock, { kind: "places" }>["items"][number];
 
+/** Published scores, each with the name of who gave it. */
+function Ratings({ place }: { place: PlaceRow }) {
+  if (!place.ratings) return null;
+  return <span className="xv-ratings">{place.ratings.map((rating, i) => <span key={i} className="xv-rating">
+    <Star size={13} aria-hidden="true" /><b>{rating.score}</b><span>{rating.source}</span>
+  </span>)}</span>;
+}
+
 /** A map of the chosen place with its details beside it, then every place with its photo. Choosing a place moves the
  * map and opens its details. The map loads only when it scrolls into view. */
 function PlacesMap({ items }: { items: PlaceRow[] }) {
   const [chosen, setChosen] = useState(0);
-  const [opened, setOpened] = useState(false);
+  // One place opens with its profile showing; a list opens a profile when a place is chosen.
+  const [opened, setOpened] = useState(items.length === 1);
   const at = Math.min(chosen, items.length - 1);
   const place = items[at]!;
   const query = place.address ? place.name + ", " + place.address : place.name;
@@ -96,6 +105,7 @@ function PlacesMap({ items }: { items: PlaceRow[] }) {
           {place.picture ? <img key={place.picture} src={place.picture} alt={place.name} decoding="async" referrerPolicy="no-referrer" onError={hide} /> : null}
           <div>
             <strong>{place.name}</strong>
+            <Ratings place={place} />
             {place.address ? <small className="xv-place-address"><MapPin size={13} aria-hidden="true" />{place.address}</small> : null}
             {place.note ? <p>{place.note}</p> : null}
             <span className="xv-place-links">
@@ -106,7 +116,8 @@ function PlacesMap({ items }: { items: PlaceRow[] }) {
           </div>
         </aside> : null}
       </div>
-      <ul className="xv-places">
+      {/* One place already shows everything in its profile, so it is not listed a second time. */}
+      {items.length === 1 && opened ? null : <ul className="xv-places">
         {items.map((item, i) => <li key={item.name + i} dir="auto" data-chosen={i === at ? true : undefined}>
           <button type="button" className="xv-place-pick" aria-pressed={i === at} onClick={event => {
             setChosen(i); setOpened(true);
@@ -117,12 +128,13 @@ function PlacesMap({ items }: { items: PlaceRow[] }) {
               : <AnswerIcon icon={item.icon} tone={item.tone} fallback={<span className="xv-icon" data-tone={item.tone} aria-hidden="true"><MapPin size={18} /></span>} />}
             <span>
               <strong>{item.name}</strong>
+              <Ratings place={item} />
               {item.note ? <small>{item.note}</small> : null}
               {item.address ? <small className="xv-place-address"><MapPin size={13} aria-hidden="true" />{item.address}</small> : null}
             </span>
           </button>
         </li>)}
-      </ul>
+      </ul>}
     </div>
   );
 }

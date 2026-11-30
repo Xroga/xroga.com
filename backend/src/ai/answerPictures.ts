@@ -109,8 +109,14 @@ const significant = (text: string) => text.toLowerCase().normalize('NFKD').repla
 const sameWord = (one: string, other: string) => one === other || one.length >= 5 && one.length === other.length && one.slice(0, -1) === other.slice(0, -1);
 
 type WikiPage = { title?: string; index?: number; fullurl?: string; description?: string; thumbnail?: { source?: string } };
-/** A drawn map, flag or logo is not a photo of the thing. */
-const notAPhoto = /\.svg|logo|locator|_map\b|flag_of/i;
+/** A drawn map, flag or logo is not a picture of the thing. A drawing is accepted only when its file is named after the thing, such as a product render. */
+const isNotThePicture = (path: string, title: string) => {
+  const file = decodeURIComponent(path.split('/').pop() ?? '');
+  if (/logo|wordmark|locator|location|_map\b|flag_of|\bicon\b/i.test(file)) return true;
+  if (!/\.svg/i.test(file)) return false;
+  const named = new Set(significant(file.replace(/_/g, ' ')));
+  return !significant(title.replace(/\([^)]*\)/g, ' ')).every(word => named.has(word));
+};
 /** How many words of a page's short description also appear in what the answer says about the thing. */
 const agreement = (description: string, context: ReadonlySet<string>) =>
   significant(description).filter(word => [...context].some(other => word === other || word.length >= 3 && other.length >= 3 && (word + 's' === other || word + 'es' === other || other + 's' === word || other + 'es' === word))).length;
@@ -151,9 +157,9 @@ async function subjectPicture(name: string, about: string, read: PageFetch, sign
     if (!best) return;
     let shown = best.thumbnail!.source!;
     // When the page's lead picture is a logo or drawing, its best free picture is usually the photo.
-    if (notAPhoto.test(new URL(shown).pathname)) {
+    if (isNotThePicture(new URL(shown).pathname, best.title!)) {
       const free = (await search('free')).find(page => page.title === best.title)?.thumbnail?.source;
-      if (!free || notAPhoto.test(new URL(free).pathname)) return;
+      if (!free || isNotThePicture(new URL(free).pathname, best.title!)) return;
       shown = free;
     }
     const picture = new URL(shown), source = new URL(best.fullurl ?? 'https://en.wikipedia.org/');

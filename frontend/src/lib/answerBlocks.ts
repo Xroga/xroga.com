@@ -12,7 +12,8 @@ export type ChartType = 'bar' | 'line' | 'donut';
 export interface ChartPoint { label: string; value: string; amount: number }
 export interface TimelineItem extends AnswerMark { when: string; title: string; detail: string }
 export interface PictureItem { url: string; caption: string; page: string; site: string }
-export interface PlaceItem extends AnswerMark { name: string; note: string; map: string; directions: string; address?: string; website?: string; picture?: string }
+export interface PlaceItem extends AnswerMark { name: string; note: string; map: string; directions: string; address?: string; website?: string; picture?: string; ratings?: PlaceRating[] }
+export interface PlaceRating { score: string; source: string }
 export interface CalculatorInput { name: string; label: string; value: number; unit: string }
 export interface CalculatorResult { name: string; label: string; formula: string; unit: string }
 export type AnswerBlock =
@@ -133,14 +134,19 @@ function places(code: string): PlaceItem[] | undefined {
     const website = link ? secure(link)?.href : undefined;
     const shown = parts.find(part => part.startsWith('@'));
     const picture = shown ? secure(shown.slice(1).trim())?.href : undefined;
-    const words = parts.filter(part => !/^(?:https?:\/\/|@)/i.test(part)).map(plain);
+    // "★ 3.9 Google (8,277 reviews)" is a published score and who gave it.
+    const ratings = parts.flatMap(part => {
+      const found = /^[★⭐]\s*(\d(?:[.,]\d{1,2})?(?:\s*\/\s*(?:5|10))?)\s+(.{1,60})$/u.exec(plain(part));
+      return found ? [{ score: found[1]!.replace(/\s+/g, ''), source: found[2]!.trim() }] : [];
+    }).slice(0, 6);
+    const words = parts.filter(part => !/^(?:https?:\/\/|@|[★⭐])/iu.test(part)).map(plain);
     // A line must start with the place's name; one that starts with an address is not a place.
     const [name = '', second = '', third = ''] = /^https?:/i.test(parts[0] ?? '') ? [] : words;
     const address = third ? second : undefined, note = third || second;
     const query = address ? name + ', ' + address : name;
     return { ...mark, name, note, map: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query),
       directions: 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(query),
-      ...(address ? { address } : {}), ...(website ? { website } : {}), ...(picture ? { picture } : {}) };
+      ...(address ? { address } : {}), ...(website ? { website } : {}), ...(picture ? { picture } : {}), ...(ratings.length ? { ratings } : {}) };
   }).filter(item => item.name && item.name.length <= 160 && !/https?:/i.test(item.name + (item.address ?? '')));
   return items.length ? items : undefined;
 }

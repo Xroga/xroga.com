@@ -186,3 +186,13 @@ test('numbers that identify a person or account are never looked up', async () =
   assert.equal(asked.length, 0);
 });
 
+test('a product render named after the product is shown, and a wordmark or unrelated drawing is not', async () => {
+  const files: Record<string, string> = { 'iPhone 17': 'e/e6/IPhone_17_Vector.svg/960px-IPhone_17_Vector.svg.png', 'Google Pixel': '8/88/Pixel_wordmark.svg/960px-Pixel_wordmark.svg.png', 'Menemen': '1/1a/Turkey_districts.svg/960px-Turkey_districts.svg.png' };
+  const read = async (url: string) => {
+    const query = new URL(url).searchParams.get('gsrsearch')!;
+    return { bytes: Buffer.from(JSON.stringify({ query: { pages: [{ title: query, thumbnail: { source: 'https://upload.wikimedia.org/' + files[query] } }] } })), contentType: 'application/json', finalUrl: url, statusCode: 200 };
+  };
+  const result = await addSubjectPictures(['```cards', '# iPhone 17', '# Google Pixel', '# Menemen', '```'].join(String.fromCharCode(10)), [], read);
+  assert.deepEqual(result.pictures.map(picture => picture.about), ['iPhone 17']);
+});
+

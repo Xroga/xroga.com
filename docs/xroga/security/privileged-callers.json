@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "611715af4866bfd8d2164f52cc0ed6b5890fc05b3fc0f55850c9f2bd92863fc2",
+  "reviewRegistrySha256": "2a12b459c309eb249fe452a475a20d40eb8682d4b34ebff06577373e3b1a2eb4",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -3836,7 +3836,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "744a624bed703192ceb8"
+        "id": "9c9d731d6e9657b4999b"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -3940,11 +3940,11 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "26357bcf549cc699cfbe"
+        "id": "5d26142d407d7b9cd6d1"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "258254f32fe209b70506"
+        "id": "4e000d684938d68f7010"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6800,7 +6800,7 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "744a624bed703192ceb8"
+        "id": "9c9d731d6e9657b4999b"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -7856,11 +7856,11 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "26357bcf549cc699cfbe"
+        "id": "5d26142d407d7b9cd6d1"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "258254f32fe209b70506"
+        "id": "4e000d684938d68f7010"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -10663,15 +10663,15 @@
   },
   "callers": [
     {
-      "id": "744a624bed703192ceb8",
+      "id": "9c9d731d6e9657b4999b",
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 212,
+      "line": 218,
       "enclosing": "addSubjectPictures",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "93a5b2df03bf9ff31eef5ee06c943604c1a87d9d868be3f65027083e4ae6669d"
+      "sourceSha256": "26d573662f143d9bbd472997902e8fe5efa9505517f01b0d3de12ad1e5bdb79f"
     },
     {
       "id": "097f3b056977288927ab",
@@ -11616,15 +11616,15 @@
       }
     },
     {
-      "id": "26357bcf549cc699cfbe",
+      "id": "5d26142d407d7b9cd6d1",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4031,
+      "line": 4051,
       "enclosing": "runBuildPipeline",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "12d41afd1f5c0454510a1993c21ea057c7e18688b78fc3951a8d50bf8065d29b",
+      "sourceSha256": "b468d3d56c10970f4dd3a40dde593cd1e716cf0c681816218ab05a72f8bd9e53",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Native reasoning alignment changes only answer options and their canonical output reservation. These two in-memory conversion expressions remain byte-identical. No new persistence call, authority or security certification is inferred. The tenant dispatch test verifies reservation and wire maxima match.",
@@ -11637,15 +11637,15 @@
       }
     },
     {
-      "id": "258254f32fe209b70506",
+      "id": "4e000d684938d68f7010",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4215,
+      "line": 4235,
       "enclosing": "runBuildPipeline",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "12d41afd1f5c0454510a1993c21ea057c7e18688b78fc3951a8d50bf8065d29b",
+      "sourceSha256": "b468d3d56c10970f4dd3a40dde593cd1e716cf0c681816218ab05a72f8bd9e53",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Native reasoning alignment changes only answer options and their canonical output reservation. These two in-memory conversion expressions remain byte-identical. No new persistence call, authority or security certification is inferred. The tenant dispatch test verifies reservation and wire maxima match.",

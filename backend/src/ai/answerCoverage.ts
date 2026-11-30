@@ -49,6 +49,18 @@ export function requiredNativeFormats(prompt: string): RequiredNativeFormat[] {
   return [...new Set(required)];
 }
 
+/** What the request's meaning asks to be drawn. Words such as "chart" or "calculator" alone no longer decide it: when
+ * the semantic planner confidently named the answer's forms, in any language, a keyword match it does not share is not
+ * required. Without that understanding the written request stands. */
+export function formatsAskedFor(prompt: string, goal?: { confidence?: number; presentation?: ReadonlyArray<{ kind: string }>;
+  answerObligations?: ReadonlyArray<{ formats?: readonly string[] }> }): RequiredNativeFormat[] {
+  const found = requiredNativeFormats(prompt);
+  if (!goal || (goal.confidence ?? 0) < 0.8) return found;
+  const planned = new Set([...(goal.presentation ?? []).map(item => item.kind), ...(goal.answerObligations ?? []).flatMap(item => item.formats ?? [])]);
+  if (!planned.size) return found;
+  return found.filter(kind => kind === 'checklist' || planned.has(kind) || (kind === 'graph' && planned.has('steps')));
+}
+
 /** Access-boundary architecture needs an explanation of both the ownership
  * records and the contrasting scopes. This is a reusable lower bound on system
  * explanations, not a provider/brand template or an invented deployed schema. */
