@@ -80,3 +80,7 @@ test('a requested look is followed across the conversation, and bold is the acce
   assert.doesNotMatch(styles, /#8ab4ff|:is\(p, li, dd, td\) strong \{/);
 });
 
+
+test('pictures the reader asks for are required, searched or not', () => {
+  assert.match(read('./nativeOpenUiPrompt.ts'), /the answer must have at least one pictures block/);
+});

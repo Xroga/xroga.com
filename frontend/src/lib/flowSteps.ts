@@ -1,4 +1,4 @@
-import { takeMark, type AnswerMark } from './answerMarks';
+import { plainOfMarks, takeMark, type AnswerMark } from './answerMarks';
 
 export interface FlowBox extends AnswerMark { parts: string[]; detail: string; apps?: string[] }
 
@@ -12,8 +12,11 @@ function box(raw: string): FlowBox {
   const apps = [...new Set((ending?.[1] ?? '').split(',').map(item => item.trim().toLowerCase().replace(/^www\./, '')).filter(item => appDomain.test(item)))].slice(0, 4);
   const { text, ...mark } = takeMark(ending ? raw.slice(0, ending.index).replace(/\s*\|\s*$/, '') : raw);
   const split = /^(.{1,90}?)(?::\s+|\s\|\s)(.*)$/u.exec(text);
-  const title = (split ? split[1]! : text).replace(/\*\*/g, '');
-  return { ...mark, parts: title.split(/\s*(?:->|→)\s*/u).filter(Boolean), detail: split ? split[2]!.replace(/\*\*/g, '').replace(/\s*->\s*/g, ' → ') : '', ...(apps.length ? { apps } : {}) };
+  const title = plainOfMarks((split ? split[1]! : text).replace(/\*\*/g, ''));
+  // A mark written after the title still gives its icon and colour to a box that has none, and is never shown.
+  const inner = split ? takeMark(split[2]!.replace(/\*\*/g, '')) : undefined;
+  return { ...(inner?.icon && !mark.icon ? { icon: inner.icon, ...(inner.tone ? { tone: inner.tone } : {}) } : {}), ...mark, parts: title.split(/\s*(?:->|→)\s*/u).filter(Boolean),
+    detail: split ? plainOfMarks(split[2]!.replace(/\*\*/g, '')).replace(/\s*->\s*/g, ' → ') : '', ...(apps.length ? { apps } : {}) };
 }
 
 /** A flow written one step per line, as "Title: detail"; "->" inside a title shows hand-offs and "||" separates

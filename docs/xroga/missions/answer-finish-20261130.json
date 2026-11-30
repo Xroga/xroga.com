@@ -1,0 +1,100 @@
+{
+  "version": "1.0",
+  "missionId": "ANSWER-FINISH-20261130",
+  "baseSha": "5d68dcff16dedcaa81b9b0da0f5af51f41e6a6a6",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "Written marks inside drawn blocks are never shown, and an answer asked for pictures must include them.",
+  "changedFiles": [
+    "backend/src/ai/buildOutputRoom.test.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "docs/xroga/missions/answer-finish-20261130.json",
+    "frontend/src/lib/answerBlocks.ts",
+    "frontend/src/lib/answerMarks.ts",
+    "frontend/src/lib/flowSteps.ts",
+    "frontend/src/lib/neverRaw.test.ts"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "The preference is read and written only for the server-verified user's own account."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No egress change."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No cost change."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test frontend/src/lib/neverRaw.test.ts backend/src/ai/buildOutputRoom.test.ts",
+      "scope": "Marks in blocks and the picture requirement.",
+      "negative": true,
+      "reference": "frontend/src/lib/neverRaw.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "Whether the model includes requested pictures is verified only on live questions."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "frontend/src/lib/neverRaw.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}
