@@ -104,13 +104,28 @@ const framableSecurityHeaders = [
   { key: 'Content-Security-Policy', value: csp("'self'") },
 ];
 
+/**
+ * The page that runs a reader's own code in their browser. The sandbox directive gives it no origin even if it is
+ * opened directly; it may load code engines from one public package source and can reach nothing else.
+ */
+const ENGINES = 'https://cdn.jsdelivr.net';
+const RUN_FRAME_POLICY = "sandbox allow-scripts; default-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; "
+  + `script-src 'unsafe-inline' 'unsafe-eval' blob: ${ENGINES}; worker-src blob:; connect-src ${ENGINES} blob: data:; `
+  + "style-src 'unsafe-inline' https:; img-src https: data: blob:; font-src https: data:; media-src https: data: blob:";
+const RUN_FRAME_SOURCE = '/run-frame.html';
+const runFrameHeaders = [
+  ...baseSecurityHeaders,
+  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  { key: 'Content-Security-Policy', value: RUN_FRAME_POLICY },
+];
+
 // Exactly one rule must match any given path, so the catch-all excludes the
 // preview paths rather than relying on header-override ordering.
 const PREVIEW_SOURCE = '/showcase/:slug/preview';
 const CRYPTO_SHOWCASE_SOURCE = '/showcase/black-hole-vinfinity-crypto';
 const CLARITY_DEMO_SOURCE = '/demos/xroga-clarity-workflow.html';
 const BROWSER_EMPLOYEES_DEMO_SOURCE = '/demos/xroga-browser-employees-exact.html';
-const NON_PREVIEW_SOURCE = '/((?!(?:$|about$|api/(?:browser-view|image-fetch)/?$|showcase/[^/]+/preview$|showcase/black-hole-vinfinity-crypto$|demos/xroga-clarity-workflow[.]html$|demos/xroga-browser-employees-exact[.]html$)).*)';
+const NON_PREVIEW_SOURCE = '/((?!(?:$|about$|api/(?:browser-view|image-fetch)/?$|showcase/[^/]+/preview$|showcase/black-hole-vinfinity-crypto$|demos/xroga-clarity-workflow[.]html$|demos/xroga-browser-employees-exact[.]html$|run-frame[.]html$)).*)';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -156,6 +171,7 @@ const nextConfig = {
       { source: CRYPTO_SHOWCASE_SOURCE, headers: framableSecurityHeaders },
       { source: CLARITY_DEMO_SOURCE, headers: framableSecurityHeaders },
       { source: BROWSER_EMPLOYEES_DEMO_SOURCE, headers: framableSecurityHeaders },
+      { source: RUN_FRAME_SOURCE, headers: runFrameHeaders },
       { source: NON_PREVIEW_SOURCE, headers: securityHeaders },
     ];
   },

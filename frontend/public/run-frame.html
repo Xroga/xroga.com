@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Xroga run frame</title>
+<script>
+  // Waits for the one document its own parent sends, then becomes it. The page is framed with scripts only, so it has
+  // no origin of its own and cannot reach Xroga's page, sign-in or storage.
+  addEventListener('message', function start(event) {
+    if (event.source !== parent || parent === window || !event.data || typeof event.data.xrogaRun !== 'string') return;
+    removeEventListener('message', start);
+    document.open();
+    document.write(event.data.xrogaRun);
+    document.close();
+  });
+</script>

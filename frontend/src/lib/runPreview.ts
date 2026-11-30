@@ -4,7 +4,12 @@
  * The page is shown in a frame with scripts only. It has its own empty origin, so it cannot reach Xroga's page,
  * sign-in or storage, and its policy allows no outside scripts and no requests. Nothing runs until the reader asks.
  */
-export type RunnableKind = 'page' | 'script' | 'style' | 'python' | 'typescript' | 'sql' | 'react';
+export type RunnableKind = 'page' | 'script' | 'style' | 'python' | 'typescript' | 'sql' | 'react' | 'java' | 'cpp' | 'c' | 'ruby' | 'lua';
+
+/** Pages and plain scripts need nothing outside. The other kinds load an engine, which only the run frame allows. */
+export const needsRunFrame = (kind: RunnableKind) => !['page', 'script', 'style'].includes(kind);
+/** A page of our own whose policy lets the pinned engines load. It is framed with scripts only, like every preview. */
+export const RUN_FRAME = '/run-frame.html';
 
 export const PREVIEW_SANDBOX = 'allow-scripts';
 
@@ -20,6 +25,13 @@ const TYPESCRIPT = 'https://cdn.jsdelivr.net/npm/typescript@5.9.3/lib/';
 const SQLITE = 'https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/';
 const REACT = 'https://cdn.jsdelivr.net/npm/react@18.3.1/umd/';
 const REACT_DOM = 'https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/';
+
+const JAVA = 'https://cdn.jsdelivr.net/npm/@live-codes/java-wasm@0.1.0/dist/';
+const CLANG = 'https://cdn.jsdelivr.net/npm/@yowasp/clang@22.0.0-git20695-13/gen/';
+const WASI = 'https://cdn.jsdelivr.net/npm/@bjorn3/browser_wasi_shim@0.4.2/dist/';
+const RUBY_VM = 'https://cdn.jsdelivr.net/npm/@ruby/wasm-wasi@2.10.1/';
+const RUBY = 'https://cdn.jsdelivr.net/npm/@ruby/3.4-wasm-wasi@2.10.1/dist/';
+const LUA = 'https://cdn.jsdelivr.net/npm/wasmoon@1.16.0/';
 
 /** Only the listed runtime folders may supply scripts or be requested. */
 const runtimePolicy = (...from: string[]) => `default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob: ${from.join(' ')}; worker-src blob:; `
@@ -39,6 +51,12 @@ export function runnableKind(code: string, language?: string): RunnableKind | nu
   if (key === 'css') return 'style';
   if (['py', 'python', 'python3'].includes(key)) return 'python';
   if (['sql', 'sqlite'].includes(key)) return 'sql';
+  // A whole program is needed: a fragment without its entry point cannot be started.
+  if (key === 'java') return /\bstatic\s+(?:public\s+)?void\s+main\s*\(|\bvoid\s+main\s*\(/.test(text) ? 'java' : null;
+  if (['cpp', 'c++', 'cc', 'cxx'].includes(key)) return /\bmain\s*\(/.test(text) ? 'cpp' : null;
+  if (key === 'c') return /\bmain\s*\(/.test(text) ? 'c' : null;
+  if (['ruby', 'rb'].includes(key)) return 'ruby';
+  if (key === 'lua') return 'lua';
   const script = ['js', 'javascript', 'mjs'].includes(key), typed = ['ts', 'typescript'].includes(key), view = ['jsx', 'tsx', 'react'].includes(key);
   if (!script && !typed && !view) return null;
   if (needsPackages(text)) return null;
@@ -123,6 +141,61 @@ onmessage = async function (event) {
   postMessage({ done: true });
 };`;
 
+/** Compiler messages and printed text arrive in pieces; they are shown as whole lines, and the last piece too. */
+const LINES = `const reader = () => { const decoder = new TextDecoder(); let held = ''; return { write(bytes) { if (!bytes) return; held += decoder.decode(bytes, { stream: true }); const parts = held.split('\\n'); held = parts.pop(); for (const part of parts) postMessage(part); }, end() { if (held) postMessage(held); held = ''; } }; };`;
+
+const clangWorker = (compiler: string, file: string, standard: string) => `${LINES}
+onmessage = async function (event) {
+  const out = reader(), problems = reader();
+  try {
+    const { runClang } = await import('${CLANG}bundle.js');
+    const { WASI, File, OpenFile, ConsoleStdout } = await import('${WASI}index.js');
+    const built = await runClang(['${compiler}', '-std=${standard}', ${compiler === 'clang++' ? "'-fno-exceptions', " : ''}'${file}', '-o', 'main.wasm'], { '${file}': event.data }, { stdout: problems.write, stderr: problems.write });
+    problems.end();
+    const system = new WASI(['main'], [], [new OpenFile(new File([])), new ConsoleStdout(out.write), new ConsoleStdout(out.write)]);
+    const { instance } = await WebAssembly.instantiate(built['main.wasm'], { wasi_snapshot_preview1: system.wasiImport });
+    postMessage({ ready: true });
+    const code = system.start(instance);
+    out.end();
+    if (code) postMessage('Exit code ' + code);
+  } catch (error) { problems.end(); out.end(); postMessage('Error: ' + (error && error.message || error) + (/\b(?:throw|try)\b/.test(event.data) ? ' (C++ exceptions cannot be used in the browser compiler.)' : '')); }
+  postMessage({ done: true });
+};`;
+
+const RUBY_WORKER = `console.log = console.info = console.warn = console.error = (...parts) => postMessage(parts.join(' ').replace(/\\n$/, ''));
+onmessage = async function (event) {
+  try {
+    importScripts('${RUBY_VM}dist/browser.umd.js');
+    const { DefaultRubyVM } = self['ruby-wasm-wasi'];
+    const module = await WebAssembly.compileStreaming(fetch('${RUBY}ruby+stdlib.wasm'));
+    const { vm } = await DefaultRubyVM(module, { consolePrint: true });
+    postMessage({ ready: true });
+    await vm.evalAsync(event.data);
+  } catch (error) { postMessage('Error: ' + (error && error.message || error)); }
+  postMessage({ done: true });
+};`;
+
+const LUA_WORKER = `onmessage = async function (event) {
+  try {
+    const { LuaFactory } = await import('${LUA}+esm');
+    const lua = await new LuaFactory('${LUA}dist/glue.wasm').createEngine();
+    lua.global.set('print', (...values) => postMessage(values.map(String).join('\\t')));
+    postMessage({ ready: true });
+    await lua.doString(event.data);
+  } catch (error) { postMessage('Error: ' + (error && error.message || error)); }
+  postMessage({ done: true });
+};`;
+
+/** The Java compiler brings its own background worker, so the page only hands it the program. */
+function javaDocument(code: string): string {
+  return shell('', '<p id="state">Starting Java. The first run downloads the compiler.</p><pre id="xroga-output" style="white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;margin:0"></pre>'
+    + `<script src="${JAVA}java-wasm.iife.js"></scr` + 'ipt><script>(async function(){var state=document.getElementById("state"),out=document.getElementById("xroga-output");try{'
+    + 'var java=await JavaWasm.createRuntime();state.textContent="Running";'
+    + `var result=await java.run(${data(code)});`
+    + 'out.textContent=[result.stdout,result.stderr].filter(Boolean).join("\\n");state.textContent=result.ok?(out.textContent?"Finished":"Finished with nothing printed"):"Stopped with an error";java.destroy()'
+    + '}catch(e){state.textContent="This could not be run: "+(e&&e.message||e)}})();</scr' + 'ipt>', runtimePolicy(JAVA));
+}
+
 function reactDocument(code: string): string {
   const script = (src: string) => `<script src="${src}"></scr` + 'ipt>';
   return shell('', '<div id="root"></div>' + OUTPUT + script(`${TYPESCRIPT}typescript.js`) + script(`${REACT}react.production.min.js`)
@@ -144,6 +217,11 @@ export function previewDocument(code: string, kind: RunnableKind): string {
   if (kind === 'typescript') return workerDocument(TYPESCRIPT_WORKER, code, 'Starting TypeScript. Types are not checked here.', runtimePolicy(TYPESCRIPT));
   if (kind === 'sql') return workerDocument(SQL_WORKER, code, 'Starting the database.', runtimePolicy(SQLITE));
   if (kind === 'react') return reactDocument(code);
+  if (kind === 'java') return javaDocument(code);
+  if (kind === 'cpp') return workerDocument(clangWorker('clang++', 'main.cpp', 'c++20'), code, 'Starting the C++ compiler. The first run downloads about 100 MB.', runtimePolicy(CLANG, WASI));
+  if (kind === 'c') return workerDocument(clangWorker('clang', 'main.c', 'c17'), code, 'Starting the C compiler. The first run downloads about 100 MB.', runtimePolicy(CLANG, WASI));
+  if (kind === 'ruby') return workerDocument(RUBY_WORKER, code, 'Starting Ruby. The first run downloads about 30 MB.', runtimePolicy(RUBY_VM, RUBY));
+  if (kind === 'lua') return workerDocument(LUA_WORKER, code, 'Starting Lua.', runtimePolicy(LUA));
   if (kind === 'script') return shell('', `${OUTPUT}<script>${code.replace(/<\/script/gi, '<\\/script')}</script>`);
   if (kind === 'style') {
     const classes = [...new Set([...code.matchAll(/\.([A-Za-z_][\w-]{0,40})/g)].map(found => found[1]!))].slice(0, 8);
