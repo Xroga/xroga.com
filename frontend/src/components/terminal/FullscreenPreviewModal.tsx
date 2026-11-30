@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import { buildInlinePreviewDocument } from '@/lib/landingPreview';
+import { buildInlinePreviewDocument, PREVIEW_FRAME_SANDBOX } from '@/lib/landingPreview';
 import { AnimatedIcon } from '@/components/icons/animated/AnimatedIcon';
 import { ExpandIcon } from '@/components/icons/animated/ExpandIcon';
 import { MinimizeIcon } from '@/components/icons/animated/MinimizeIcon';
@@ -88,7 +88,7 @@ export function FullscreenPreviewModal({
         srcDoc={srcDoc}
         title={title}
         className="flex-1 w-full border-0 bg-white relative z-[1]"
-        sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+        sandbox={PREVIEW_FRAME_SANDBOX}
       />
     </div>,
     document.body

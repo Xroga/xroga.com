@@ -5813,7 +5813,12 @@
     },
     {
       "path": "frontend/src/components/terminal/BuildCodeSandbox.tsx",
-      "sha256": "9effd874700e7acbc9d12195aa7c03dc0f2de37901b068606a5defc61aabcbfa"
+      "sha256": "2ed6777ca59525a686f4f9b7b4777aecf779cbd54b0421a00088e96136afdc84",
+      "previewSafeRebinding": {
+        "previousSha256": "9effd874700e7acbc9d12195aa7c03dc0f2de37901b068606a5defc61aabcbfa",
+        "ownerApproval": "On 2026-12-01 the repository owner gave full authority to find and fix faults and release them. The owner has not separately reviewed these pinned records.",
+        "finding": "Removes the shared origin from previews of generated code and keeps their storage in memory. Tightens isolation."
+      }
     },
     {
       "path": "frontend/src/components/terminal/BuildTodoList.tsx",
@@ -5881,7 +5886,12 @@
     },
     {
       "path": "frontend/src/components/terminal/FullscreenPreviewModal.tsx",
-      "sha256": "373b51cd2d5722779336a4e40be0a63022837c7c3a85228943cd5a24bfa62d5e"
+      "sha256": "fc87b36b2c5dea3efc40879b36ba976c4dd935b0198ebd6a7ac1427fd681a6be",
+      "previewSafeRebinding": {
+        "previousSha256": "373b51cd2d5722779336a4e40be0a63022837c7c3a85228943cd5a24bfa62d5e",
+        "ownerApproval": "On 2026-12-01 the repository owner gave full authority to find and fix faults and release them. The owner has not separately reviewed these pinned records.",
+        "finding": "Removes the shared origin from previews of generated code and keeps their storage in memory. Tightens isolation."
+      }
     },
     {
       "path": "frontend/src/components/terminal/GitHubActivationOverlay.tsx",
@@ -5945,7 +5955,12 @@
     },
     {
       "path": "frontend/src/components/terminal/ProjectPreviewDock.tsx",
-      "sha256": "446dd56a263e67a12d13cdb31e42ad5afef3bb4be0751f8804cd2121fcb6145d"
+      "sha256": "c203c9981b8cc6bd611edd0ecdac0e006dcc358419a4a5d050996f30a17da415",
+      "previewSafeRebinding": {
+        "previousSha256": "446dd56a263e67a12d13cdb31e42ad5afef3bb4be0751f8804cd2121fcb6145d",
+        "ownerApproval": "On 2026-12-01 the repository owner gave full authority to find and fix faults and release them. The owner has not separately reviewed these pinned records.",
+        "finding": "Removes the shared origin from previews of generated code and keeps their storage in memory. Tightens isolation."
+      }
     },
     {
       "path": "frontend/src/components/terminal/ProjectWorkspaceRail.tsx",
@@ -6765,7 +6780,12 @@
     },
     {
       "path": "frontend/src/lib/landingPreview.ts",
-      "sha256": "7348687a46466b0f0c44fb4f222128cf1914eb6ba4e7a3bb234659f7fd6a7add"
+      "sha256": "81499a7660934a28bcf4cd2b5037edc7befccca48cc2dbe7d6c6f918f7454a27",
+      "previewSafeRebinding": {
+        "previousSha256": "7348687a46466b0f0c44fb4f222128cf1914eb6ba4e7a3bb234659f7fd6a7add",
+        "ownerApproval": "On 2026-12-01 the repository owner gave full authority to find and fix faults and release them. The owner has not separately reviewed these pinned records.",
+        "finding": "Removes the shared origin from previews of generated code and keeps their storage in memory. Tightens isolation."
+      }
     },
     {
       "path": "frontend/src/lib/landingRecoveryRepo.test.ts",

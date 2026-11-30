@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { ExternalLink, X } from 'lucide-react';
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
-import { buildInlinePreviewDocument } from '@/lib/landingPreview';
+import { buildInlinePreviewDocument, PREVIEW_FRAME_SANDBOX } from '@/lib/landingPreview';
 import { api } from '@/lib/api';
 
 /** Single bottom/side preview — uses user's Vercel domain when live, else sandbox srcDoc. */
@@ -112,7 +112,7 @@ export function ProjectPreviewDock() {
           title="Xroga project preview"
           srcDoc={sandboxDoc}
           className="w-full h-[min(420px,50vh)] bg-white"
-          sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+          sandbox={PREVIEW_FRAME_SANDBOX}
         />
       )}
     </div>

@@ -27,7 +27,7 @@ import {
 import {
   useRuntimePreviewHydration,
 } from '@/hooks/useRuntimePreviewHydration';
-import { buildInlinePreviewDocument } from '@/lib/landingPreview';
+import { buildInlinePreviewDocument, PREVIEW_FRAME_SANDBOX } from '@/lib/landingPreview';
 import { CopyIcon } from '@/components/icons/animated/CopyIcon';
 import { cn } from '@/lib/utils';
 import { useHydrated } from '@/hooks/useHydrated';
@@ -229,7 +229,7 @@ function PreviewPane({
           title="Sandbox preview"
           srcDoc={sandboxDoc}
           className="h-full w-full min-h-[320px] border-0"
-          sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+          sandbox={PREVIEW_FRAME_SANDBOX}
         />
       ) : (
         <iframe

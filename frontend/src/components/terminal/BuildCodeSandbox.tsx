@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Monitor, Smartphone, Tablet, RefreshCw } from 'lucide-react';
-import { buildInlinePreviewDocument } from '@/lib/landingPreview';
+import { buildInlinePreviewDocument, PREVIEW_FRAME_SANDBOX } from '@/lib/landingPreview';
 import { normalizeBuildFiles } from '@/lib/normalizeBuildSource';
 import { cn } from '@/lib/utils';
 import { FullscreenPreviewModal } from './FullscreenPreviewModal';
@@ -153,7 +153,7 @@ export function BuildCodeSandbox({
                   maxWidth: '100%',
                   height: viewport === 'mobile' ? 640 : viewport === 'tablet' ? 620 : 560,
                 }}
-                sandbox="allow-scripts allow-same-origin"
+                sandbox={PREVIEW_FRAME_SANDBOX}
               />
             </div>
           </div>

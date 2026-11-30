@@ -1,0 +1,106 @@
+{
+  "version": "1.0",
+  "missionId": "PREVIEW-ISOLATION-20261201",
+  "baseSha": "43bedeed874db4611900c29445fe1eeedb7a5b4d",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "Built code previewed from its source no longer shares the site origin; saved data is kept in memory there. Video results prefer clips that review or show the thing and carry their own titles.",
+  "changedFiles": [
+    "backend/src/ai/answerVideos.test.ts",
+    "backend/src/ai/answerVideos.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "docs/xroga/missions/preview-isolation-20261201.json",
+    "frontend/src/components/terminal/BuildCodeSandbox.tsx",
+    "frontend/src/components/terminal/DevWorkspacePanel.tsx",
+    "frontend/src/components/terminal/FullscreenPreviewModal.tsx",
+    "frontend/src/components/terminal/ProjectPreviewDock.tsx",
+    "frontend/src/lib/builtPreviewIsolation.test.ts",
+    "frontend/src/lib/landingPreview.ts"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "The preference is read and written only for the server-verified user's own account."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No new destination. Frames built from source lose the site origin, which reduces what generated code can reach."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No cost change."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test frontend/src/lib/builtPreviewIsolation.test.ts backend/src/ai/answerVideos.test.ts",
+      "scope": "Preview isolation and video matching.",
+      "negative": true,
+      "reference": "frontend/src/lib/builtPreviewIsolation.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "Previews served from a runtime or deployment address are unchanged.",
+    "Video matching reads titles only.",
+    "Not verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "frontend/src/lib/builtPreviewIsolation.test.ts",
+    "backend/src/ai/answerVideos.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}
