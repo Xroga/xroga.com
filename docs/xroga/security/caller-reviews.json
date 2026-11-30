@@ -28937,9 +28937,9 @@
     },
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sourceSha256": "634e86ea334896abe22691467993de4d8bdce55853ebe5929fa0a60c2d6e0f65",
+      "sourceSha256": "b3bf24097cab985b39ee64acc9804f3ad818430f2bad7d1b8f8cbe72d541d164",
       "callIds": [
-        "c0b0abf37b392547e586"
+        "8345012b1cea0a43212d"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in decodeBase64UrlUtf8, with no database or Storage client receiver.",
@@ -29110,6 +29110,12 @@
         "previousSha256": "67d47eb709581ff2af06cf684c2a992ff4e301a9a38fa0d738ffa57089d851e9",
         "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to complete all remaining weak and missing things end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "Sortable table headers draw their icon marks. No data, link or authority handling changed."
+      },
+      "blueAccentCallRebinding": {
+        "previousCallIds": [
+          "c0b0abf37b392547e586"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
       }
     },
     {
