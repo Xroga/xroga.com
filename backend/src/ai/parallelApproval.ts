@@ -73,6 +73,8 @@ export function requireParallelAdmission(value:ParallelAdmission|undefined,scope
  * private research, backed by a distinct READ/PUBLIC audit decision. */
 export async function executeWorkspacePublicSearch(
  scope:TenantModelScope, prompt:string, officialOnly:boolean, signal?:AbortSignal, plannerQuery?:string, moreQueries:readonly string[]=[],
+ /** A search only for pages to take photos from is never used as answer evidence, so no evidence copy is kept. */
+ keepEvidence=true,
 ):Promise<{result:unknown;officialDomains:string[];officialLinkCoverage:boolean;primaryPageContentRequested:boolean;searches:number}|undefined>{
  const context=requireTenantContext(scope.context);requireResourceOwner(context,scope.userId);
  if(scope.projectId!==undefined||scope.repository!==undefined||scope.runAttempt||scope.authority
@@ -146,7 +148,7 @@ export async function executeWorkspacePublicSearch(
   const evidence={ok:true,operation:'search',result,trust:'UNTRUSTED_DATA'};
   // Link private evidence to the request's READ audit after verified provider
   // settlement. A failed write never enters synthesis or replays retrieval.
-  await saveResearchResult(context,context.correlationId,JSON.stringify(evidence),digest(evidence));
+  if(keepEvidence){requireResearchResultStorage();await saveResearchResult(context,context.correlationId,JSON.stringify(evidence),digest(evidence));}
   await check();
   return {result,officialDomains:request.officialDomains,officialLinkCoverage,primaryPageContentRequested:readPrimaryPage,searches:1+found.length};
 }

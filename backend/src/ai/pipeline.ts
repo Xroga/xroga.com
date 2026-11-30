@@ -32,7 +32,8 @@ import { presentPublicResearchAnswer } from './researchAnswer.js';
 import { explicitlyRequestsWorkspaceWebSearch } from './workspacePublicSearch.js';
 import { nativeOpenUiPlainPrompt, nativeWrittenPrompt, shownThingsRule } from './nativeOpenUiPrompt.js';
 import { readerInstruction } from './readerContext.js';
-import { addSubjectPictures, collectPictures, pictureInstruction, resolvePictureBlocks } from './answerPictures.js';
+import { addSubjectPictures, collectPictures, pictureInstruction, resolvePictureBlocks, type PagePicture } from './answerPictures.js';
+import { pictureSearch } from './pictureSearch.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS, type PresentationResponseFormat } from './responsePresentation.js';
 import { formatsAskedFor, prepareAnswerCoverage } from './answerCoverage.js';
 import { ANSWER_REVIEW_REQUEST, answerReviewEnabled, chooseReviewedAnswer } from './answerReview.js';
@@ -1262,16 +1263,21 @@ export async function runChatPipeline(opts: {
   const standingLook = native && opts.workspaceSearch?.prompt && !opts.approvedResearch && process.env.NODE_ENV !== 'test'
     ? readStandingLook(opts.userId) : Promise.resolve(null);
   // Pictures come only from pages this search returned. XROGA_ANSWER_PICTURES=0 switches them off.
+  let everyPagePicture: Promise<PagePicture[]> | undefined;
   const pictures = native && publicWebRetrieved && !directPublicLookup && !opts.approvedResearch
     && process.env.XROGA_ANSWER_PICTURES !== '0' && process.env.NODE_ENV !== 'test'
-    ? await collectPictures(sources.map(source => source.url), undefined, opts.workspaceSearch?.signal) : [];
+    ? await collectPictures(sources.map(source => source.url), undefined, opts.workspaceSearch?.signal, undefined, all => { everyPagePicture = all; }) : [];
   const pictureText = pictureInstruction(pictures);
   // Any typed Workspace answer may show photos, searched or not. Answers carrying repository or connected-app data, or
   // approved research, never do, so none of that can leave in a picture lookup.
   const mayShowPictures = native && !directPublicLookup && !opts.approvedResearch && !opts.projectEvidence
     && Boolean(publicWebRetrieved || opts.workspaceSearch?.prompt) && process.env.XROGA_ANSWER_PICTURES !== '0';
   const withSubjectPictures = async (text: string) => mayShowPictures && process.env.NODE_ENV !== 'test'
-    ? addSubjectPictures(text, pictures, undefined, opts.workspaceSearch?.signal) : { answer: text, pictures };
+    ? addSubjectPictures(text, pictures, undefined, opts.workspaceSearch?.signal, {
+      candidates: everyPagePicture,
+      // Only an answer that already searched the web searches again, for the things it shows without a photo.
+      search: publicWebRetrieved && opts.tenantContext && !searchWithFiles ? pictureSearch(requireTenantContext(opts.tenantContext), opts.userId) : undefined,
+    }) : { answer: text, pictures };
   // The reader's lasting wish for how answers look. Only a typed question with no outside material may change it.
   const savedLook = await standingLook;
   const mayKeepLook = native && Boolean(opts.workspaceSearch?.prompt) && !publicWebRetrieved && !researchBlock

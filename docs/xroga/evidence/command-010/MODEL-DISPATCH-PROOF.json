@@ -9,7 +9,7 @@
     {
       "path": "backend/src/ai/pipeline.ts",
       "historicalSha256": "cd1ad9e6411d48c6b209bbfebf1cc9af56651f96b55132801a7d500b2c1a3477",
-      "currentSha256": "1a0fb9e82ab5dbddec91b69aca7e6a5096154616916b47cfb4bc55ea3461f2b8",
+      "currentSha256": "0e3e6c54a2f8002eed19cc1d18cce528d10fde85bd129075d80f3dd611c29b0e",
       "genericSdkPreviousCurrentBinding": {
         "reference": "2dc69b2b3df123f30e7e6b493266b10b7e2acad8",
         "sha256": "2d10ab54d808d260e209ad391c4d9ae83f2e9f386acbac6111815152b463e1bc",
@@ -24,8 +24,8 @@
         "944a58bb15dca85b3ddd"
       ],
       "afterIds": [
-        "dc056f689d156beae532",
-        "c134786630d2da2dfe2a"
+        "32d04c7b56ded5022dac",
+        "89ab766b17131d5d72b6"
       ],
       "unchangedNearestBlockSha256": [
         "121ecd46287fd271b61cc97e84d2b17dce2570e8b82f7a6bdf77a6e4b7133436",
@@ -4522,6 +4522,18 @@
         "previousSha256": "20dd4b2ea845ea161d7f7d17360b99a55c2dcb5ba3eb589e5ade2c610b150c7f",
         "ownerApproval": "On 2026-11-30 the repository owner gave two hours of full authority to complete Workspace answers and release without asking. The owner has not separately reviewed these pinned records.",
         "finding": "Adds today's date and a reply-script hint to the instructions. No data source changes."
+      },
+      "everyPhotoCallPositions": {
+        "previousAfterIds": [
+          "dc056f689d156beae532",
+          "c134786630d2da2dfe2a"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "everyPhotoRebinding": {
+        "previousSha256": "1a0fb9e82ab5dbddec91b69aca7e6a5096154616916b47cfb4bc55ea3461f2b8",
+        "ownerApproval": "On 2026-11-30 the repository owner asked in this work that every item show a correct photo, taken by web search when needed, within the full authority given that day to complete and release without asking. The owner has not separately reviewed these pinned records.",
+        "finding": "Passes searched page pictures and the bounded photo search to the answer. Only answers that already searched the web search again."
       }
     },
     {

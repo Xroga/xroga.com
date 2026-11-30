@@ -914,11 +914,11 @@
     },
     {
       "path": "backend/src/ai/parallelApproval.ts",
-      "sourceSha256": "7426ede6532338a0d1870588335e7048cf4d7ac7eb2c5ae135f9f8e2d1bf225d",
+      "sourceSha256": "f2c0c8d93406cdb4c80ba56d60592a539ea902dcb83476246cc451fcae27fcb6",
       "callIds": [
-        "3241ab0841054f2c1bb5",
-        "c1b537d46d94ce55b9fc",
-        "b23a1d1040fb00d55def"
+        "cd5333b97002610dde22",
+        "220dc997ab19567be674",
+        "50b8f3bfc0fb4bd1e6f5"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "The original context comes only from the canonical native permit. Exact user_id predicates scope the executing grant and current run/worker generation. Grant, owner, immutable digest, expiry and effect receipt are rechecked before and after provider waits and immediately after DNS before any public connection.",
@@ -995,6 +995,14 @@
           "e4a9a8b78f7e7f9d8315",
           "fa1775440dfc8cc815c7",
           "c9d6856f1d74389902e9"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "everyPhotoCallRebinding": {
+        "previousCallIds": [
+          "3241ab0841054f2c1bb5",
+          "c1b537d46d94ce55b9fc",
+          "b23a1d1040fb00d55def"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       }
@@ -1162,9 +1170,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "1a0fb9e82ab5dbddec91b69aca7e6a5096154616916b47cfb4bc55ea3461f2b8",
+      "sourceSha256": "0e3e6c54a2f8002eed19cc1d18cce528d10fde85bd129075d80f3dd611c29b0e",
       "callIds": [
-        "dc056f689d156beae532"
+        "32d04c7b56ded5022dac"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -2871,13 +2879,19 @@
           "c1235f024fe8db953185"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "everyPhotoCallRebinding": {
+        "previousCallIds": [
+          "dc056f689d156beae532"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
       }
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "1a0fb9e82ab5dbddec91b69aca7e6a5096154616916b47cfb4bc55ea3461f2b8",
+      "sourceSha256": "0e3e6c54a2f8002eed19cc1d18cce528d10fde85bd129075d80f3dd611c29b0e",
       "callIds": [
-        "c134786630d2da2dfe2a"
+        "89ab766b17131d5d72b6"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -4582,6 +4596,12 @@
       "answerMomentCallRebinding": {
         "previousCallIds": [
           "960e31c8cc1c67ebfc2a"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "everyPhotoCallRebinding": {
+        "previousCallIds": [
+          "c134786630d2da2dfe2a"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       }
@@ -29828,9 +29848,9 @@
     },
     {
       "path": "backend/src/ai/parallelApproval.ts",
-      "sourceSha256": "7426ede6532338a0d1870588335e7048cf4d7ac7eb2c5ae135f9f8e2d1bf225d",
+      "sourceSha256": "f2c0c8d93406cdb4c80ba56d60592a539ea902dcb83476246cc451fcae27fcb6",
       "callIds": [
-        "d50a862338d3e7a1dc4e"
+        "ae1081217052fca79456"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in executeParallelNativeAction. This specific call uses the built-in Uint8Array.from conversion of already fetched public document bytes for the PDF parser, not the adjacent database, object storage or provider transport.",
@@ -29877,6 +29897,12 @@
       "multiSearchCallRebinding": {
         "previousCallIds": [
           "c4abf84689946c25e169"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "everyPhotoCallRebinding": {
+        "previousCallIds": [
+          "d50a862338d3e7a1dc4e"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       }

@@ -1,4 +1,5 @@
 import { containsCredentialSecretText } from '../security/egress/dataClassification.js';
+import { namesSubject, notAPhoto } from './pictureMatch.js';
 /**
  * Real pictures for searched answers. Pages the search returned are read through the canonical credential-free
  * fetcher, and the model may place only pictures offered here, by id. It never writes a picture address, so neither it
@@ -10,6 +11,8 @@ export interface PagePicture { url: string; about: string; page: string }
 export interface AnswerPicture extends PagePicture { id: string }
 
 const PAGES = 8, PER_PAGE = 8, TOTAL = 32;
+/** Matching by name reads further into more pages than the short list offered to the writer. */
+const MATCH_PAGES = 14, MATCH_PER_PAGE = 48;
 const decoration = /logo|wordmark|icon|avatar|sprite|pixel|badge|emoji|placeholder|spinner|tracking|advert|author|profile|captcha|flag/i;
 const entities: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
 const decode = (text: string) => text.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (all, name: string) => {
@@ -52,13 +55,13 @@ function articleBody(html: string): string {
 
 const teaser = /related|sidebar|widget|latest|recommend|popular|thumb|teaser|promo|newsletter|share/i;
 
-export function pagePictures(html: string, pageUrl: string): PagePicture[] {
+export function pagePictures(html: string, pageUrl: string, perPage = PER_PAGE): PagePicture[] {
   const page = new URL(pageUrl);
   const found = new Map<string, PagePicture>();
   const add = (raw: string | undefined, about: string) => {
     const url = address(raw, page), text = words(about);
     // A single word is usually a brand mark, not a description of what the picture shows.
-    if (url && text.length >= 8 && /\s/.test(text) && !decoration.test(text) && !found.has(url) && found.size < PER_PAGE) found.set(url, { url, about: text, page: page.href });
+    if (url && text.length >= 8 && /\s/.test(text) && !decoration.test(text) && !found.has(url) && found.size < perPage) found.set(url, { url, about: text, page: page.href });
   };
   const body = articleBody(html);
   let heading = '';
@@ -91,21 +94,58 @@ const fetchPage: PageFetch = (url, signal) => boundedPublicGet(url, { maxBytes: 
 /** The answer starts writing after this long; pages read by then offer their pictures. */
 const PAGE_WAIT_MS = 2_500;
 
-export async function collectPictures(pageUrls: readonly string[], read: PageFetch = fetchPage, signal?: AbortSignal, waitMs = PAGE_WAIT_MS): Promise<AnswerPicture[]> {
-  const pages = await Promise.all(pageUrls.slice(0, PAGES).map(async url => {
+export async function collectPictures(pageUrls: readonly string[], read: PageFetch = fetchPage, signal?: AbortSignal, waitMs = PAGE_WAIT_MS,
+  onAll?: (all: Promise<PagePicture[]>) => void): Promise<AnswerPicture[]> {
+  const reading = pageUrls.slice(0, onAll ? MATCH_PAGES : PAGES).map(async url => {
+    try {
+      const result = await read(url, signal);
+      return /^text\/html\b/i.test(result.contentType) ? pagePictures(result.bytes.toString('utf8'), result.finalUrl, onAll ? MATCH_PER_PAGE : PER_PAGE) : [];
+    } catch { return []; }
+  });
+  // Slower pages still serve matching after the answer is written.
+  onAll?.(Promise.all(reading).then(pages => pages.flat()));
+  const pages = await Promise.all(reading.slice(0, PAGES).map(async found => {
     let timer: NodeJS.Timeout | undefined;
-    const found = (async () => {
-      try {
-        const result = await read(url, signal);
-        return /^text\/html\b/i.test(result.contentType) ? pagePictures(result.bytes.toString('utf8'), result.finalUrl) : [];
-      } catch { return []; }
-    })();
-    try { return await Promise.race([found, new Promise<[]>(resolve => { timer = setTimeout(() => resolve([]), waitMs); })]); }
+    try { return await Promise.race([found, new Promise<PagePicture[]>(resolve => { timer = setTimeout(() => resolve([]), waitMs); })]); }
     finally { clearTimeout(timer); }
   }));
   const seen = new Set<string>();
-  return pages.flat().filter(picture => !seen.has(picture.url) && seen.add(picture.url))
+  return pages.flatMap(page => page.slice(0, PER_PAGE)).filter(picture => !seen.has(picture.url) && seen.add(picture.url))
     .slice(0, TOTAL).map((picture, i) => ({ ...picture, id: 'pic-' + (i + 1) }));
+}
+
+/** The words that say what a page picture shows: its description and its file name. */
+const shownWords = (picture: PagePicture) => {
+  let file = '';
+  try { file = decodeURIComponent(new URL(picture.url).pathname.split('/').pop() ?? ''); } catch { /* The description is enough. */ }
+  return [picture.about.replace(/^Cover picture:\s*/, ''), file.replace(/\.\w{2,5}$/, '').replace(/[_+-]+/g, ' ')];
+};
+
+/** A photo from the searched pages whose own words name this thing. A description counts before a cover picture. */
+export function namedPagePicture(name: string, candidates: readonly PagePicture[], used: ReadonlySet<string> = new Set()): PagePicture | undefined {
+  const subject = plainSubject(name);
+  if (!subject) return;
+  const fits = candidates.filter(picture => !used.has(picture.url) && !notAPhoto(shownWords(picture).join(' '))
+    && shownWords(picture).some(words => namesSubject(subject, words)));
+  return fits.find(picture => !picture.about.startsWith('Cover picture:')) ?? fits[0];
+}
+
+/** A freely licensed photo from Wikimedia Commons whose file is named after the thing. */
+async function commonsPicture(subject: string, read: PageFetch, signal?: AbortSignal): Promise<Omit<AnswerPicture, 'id'> | undefined> {
+  try {
+    const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url|mime&iiurlwidth=640&gsrsearch=' + encodeURIComponent(subject);
+    const pages = (JSON.parse((await read(url, signal)).bytes.toString('utf8')) as { query?: { pages?: Array<{ title?: string; index?: number; imageinfo?: Array<{ thumburl?: string; descriptionurl?: string; mime?: string }> }> } }).query?.pages ?? [];
+    for (const page of [...pages].sort((a, b) => (a.index ?? 0) - (b.index ?? 0))) {
+      const file = (page.title ?? '').replace(/^File:/, '').replace(/\.\w{2,5}$/, '').replace(/[_-]+/g, ' ');
+      const info = page.imageinfo?.[0];
+      if (!info?.thumburl || !/^image\/(?:jpeg|webp)$/.test(info.mime ?? '') || notAPhoto(file) || !namesSubject(subject, file)) continue;
+      const picture = new URL(info.thumburl), source = new URL(info.descriptionurl ?? 'https://commons.wikimedia.org/');
+      if (picture.protocol !== 'https:' || !/(?:^|\.)wikimedia\.org$/.test(picture.hostname) || source.hostname !== 'commons.wikimedia.org') continue;
+      picture.search = '';
+      return { url: picture.href, about: subject, page: source.href };
+    }
+  } catch { /* No photo is better than a wrong one. */ }
+  return;
 }
 
 /** Every thing an answer shows can get its photo; this only bounds a runaway answer. */
@@ -115,6 +155,12 @@ const significant = (text: string) => text.toLowerCase().normalize('NFKD').repla
 
 /** The same word, allowing a last-letter spelling difference as in kebab and kebap. */
 const sameWord = (one: string, other: string) => one === other || one.length >= 5 && one.length === other.length && one.slice(0, -1) === other.slice(0, -1);
+
+/** The name as it is looked up. Account, phone and card numbers, addresses and keys are never looked up. */
+function plainSubject(name: string): string | undefined {
+  const subject = name.replace(/\{[^}]*\}|\*\*/g, '').replace(/\([^)]*\)/g, ' ').trim().slice(0, 80);
+  return subject.length < 3 || containsCredentialSecretText(subject) || /@|https?:|\d[\d\s().-]{6,}\d/i.test(subject) ? undefined : subject;
+}
 
 type WikiPage = { title?: string; index?: number; fullurl?: string; description?: string; thumbnail?: { source?: string } };
 /** A drawn map, flag or logo is not a picture of the thing. A drawing is accepted only when its file is named after the thing, such as a product render. */
@@ -135,9 +181,8 @@ const agreement = (description: string, context: ReadonlySet<string>) =>
  * clearly matches the name.
  */
 async function subjectPicture(name: string, about: string, read: PageFetch, signal?: AbortSignal): Promise<Omit<AnswerPicture, 'id'> | undefined> {
-  const subject = name.replace(/\{[^}]*\}|\*\*/g, '').replace(/\([^)]*\)/g, ' ').trim().slice(0, 80);
-  // Account, phone and card numbers are never looked up.
-  if (subject.length < 3 || containsCredentialSecretText(subject) || /@|https?:|\d[\d\s().-]{6,}\d/i.test(subject)) return;
+  const subject = plainSubject(name);
+  if (!subject) return;
   const search = async (licence: 'any' | 'free'): Promise<WikiPage[]> => {
     const url = 'https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrlimit=5&prop=pageimages|info|description&inprop=url&piprop=thumbnail&pithumbsize=640&pilicense=' + licence + '&gsrsearch=' + encodeURIComponent(subject);
     return (JSON.parse((await read(url, signal)).bytes.toString('utf8')) as { query?: { pages?: WikiPage[] } }).query?.pages ?? [];
@@ -171,9 +216,9 @@ async function subjectPicture(name: string, about: string, read: PageFetch, sign
     if (sense && context.size && !named[0]!.agrees && !significant(sense).some(word => context.has(word) || asked.has(word))) return;
     let shown = best.thumbnail!.source!;
     // When the page's lead picture is a logo or drawing, its best free picture is usually the photo.
-    if (isNotThePicture(new URL(shown).pathname, best.title!)) {
+    if (isNotThePicture(new URL(shown).pathname, best.title!) || notAPhoto(decodeURIComponent(new URL(shown).pathname.split('/').pop() ?? ''))) {
       const free = (await search('free')).find(page => page.title === best.title)?.thumbnail?.source;
-      if (!free || isNotThePicture(new URL(free).pathname, best.title!)) return;
+      if (!free || isNotThePicture(new URL(free).pathname, best.title!) || notAPhoto(decodeURIComponent(new URL(free).pathname.split('/').pop() ?? ''))) return;
       shown = free;
     }
     const picture = new URL(shown), source = new URL(best.fullurl ?? 'https://en.wikipedia.org/');
@@ -210,7 +255,20 @@ const placeNames = (line: string): string[] => {
  * words as "@ find: words". A picture the answer picked from a searched page is kept only when no photo of that name is
  * found and no other card or place shows it. Names that match nothing are left out; nothing is invented.
  */
-export async function addSubjectPictures(answer: string, pictures: readonly AnswerPicture[], read: PageFetch = fetchPage, signal?: AbortSignal): Promise<{ answer: string; pictures: AnswerPicture[] }> {
+export interface PictureSources {
+  /** Every picture read from the searched pages. */
+  candidates?: Promise<PagePicture[]>;
+  /** One bounded web search for things that still have no photo, returning the pages to read. */
+  search?: (names: string[], signal: AbortSignal) => Promise<string[]>;
+}
+
+/** How many things may be searched for on the web in one answer, and how long that may take. */
+const SEARCHED_SUBJECTS = 6, SEARCHED_PAGES = 12, SEARCH_TIME_MS = 8_000;
+
+const within = <T>(work: Promise<T>, signal: AbortSignal, empty: T): Promise<T> => Promise.race([work.catch(() => empty),
+  new Promise<T>(resolve => { if (signal.aborted) resolve(empty); else signal.addEventListener('abort', () => resolve(empty), { once: true }); })]);
+
+export async function addSubjectPictures(answer: string, pictures: readonly AnswerPicture[], read: PageFetch = fetchPage, signal?: AbortSignal, sources: PictureSources = {}): Promise<{ answer: string; pictures: AnswerPicture[] }> {
   answer = fenceLoosePictures(answer);
   const wanted = new Map<string, string>();
   const want = (name: string, about: string) => { const key = name.trim(); if (key && !wanted.has(key) && wanted.size < SUBJECTS) wanted.set(key, about); };
@@ -235,12 +293,48 @@ export async function addSubjectPictures(answer: string, pictures: readonly Answ
       if (picture) found.set(next[0], picture);
     }
   }));
+  // Things Wikipedia does not show: first the searched pages, then free photo files, then one search for them by name.
+  const taken = new Set([...found.values()].map(picture => picture.url));
+  const take = (name: string, picture: Omit<AnswerPicture, 'id'> | undefined) => {
+    if (!picture || taken.has(picture.url)) return;
+    taken.add(picture.url);
+    found.set(name, { url: picture.url, about: picture.about, page: picture.page });
+  };
+  const missing = () => [...wanted.keys()].filter(name => !found.has(name) && plainSubject(name));
+  const candidates = sources.candidates ? await within(sources.candidates, limit, []) : [...pictures];
+  for (const name of missing()) take(name, namedPagePicture(name, candidates, taken));
+  await Promise.all(missing().slice(0, 12).map(async name => take(name, await commonsPicture(plainSubject(name)!, read, limit))));
+  // A card or place offers better search words first; once any of its names has a photo it needs no search.
+  const covered = new Set<string>();
+  for (const match of answer.matchAll(BLOCKS)) {
+    const lines = match[4]!.split('\n');
+    lines.forEach((line, i) => {
+      const names = match[3] === 'places' ? placeNames(line.trim()) : match[3] === 'cards' && line.trim().startsWith('#') ? cardNames(lines, i).names : [];
+      if (names.some(name => found.has(name.trim()))) for (const name of names) covered.add(name.trim());
+      // A thing with two names is searched once, by its better search words.
+      else for (const name of names.slice(1)) covered.add(name.trim());
+    });
+  }
+  const unseen = missing().filter(name => !covered.has(name)).slice(0, SEARCHED_SUBJECTS);
+  if (sources.search && unseen.length) {
+    const time = AbortSignal.timeout(SEARCH_TIME_MS);
+    const bound = signal ? AbortSignal.any([signal, time]) : time;
+    const pages = await within(sources.search(unseen.map(name => plainSubject(name)!), bound), bound, []);
+    const more: PagePicture[] = [];
+    await within(Promise.all(pages.slice(0, SEARCHED_PAGES).map(async url => {
+      try {
+        const result = await read(url, bound);
+        if (/^text\/html\b/i.test(result.contentType)) more.push(...pagePictures(result.bytes.toString('utf8'), result.finalUrl, MATCH_PER_PAGE));
+      } catch { /* That page offers nothing. */ }
+    })), bound, []);
+    for (const name of missing()) take(name, namedPagePicture(name, more, taken));
+  }
   const all = [...pictures];
   const used = new Set<string>(), usedIds = new Set<string>();
   /** The id of the first of these names whose photo is not shown yet. */
   const claim = (names: readonly string[]): string | undefined => {
     for (const name of names) {
-      const picture = found.get(name.trim());
+      const picture = found.get(name) ?? found.get(name.trim());
       if (!picture || used.has(picture.url)) continue;
       used.add(picture.url);
       const id = 'pic-' + (all.length + 1);
