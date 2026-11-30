@@ -17,6 +17,8 @@ test('long dashes leave sentences, tables and ranges readable', () => {
     ['Rs 100 \u2013 500', 'Rs 100-500'],
     ['Fast \u2013 and cheap', 'Fast, and cheap'],
     ['Lahore\u2013Islamabad road', 'Lahore-Islamabad road'],
+    ['- **{blue} Reuse the ad** \u2014 keep it', '- **{blue} Reuse the ad**: keep it'],
+    ['**Price** \u2013 Rs 500', '**Price**: Rs 500'],
   ]) assert.equal(withoutLongDashes(input), expected, JSON.stringify(input));
 });
 

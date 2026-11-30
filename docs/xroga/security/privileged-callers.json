@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "2a12b459c309eb249fe452a475a20d40eb8682d4b34ebff06577373e3b1a2eb4",
+  "reviewRegistrySha256": "d7409f7558e8d3876b8b6a74cc643e125bfc66e78e02e227dbfc30a78ca1ea7a",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -6644,7 +6644,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "c0b0abf37b392547e586"
+        "id": "8345012b1cea0a43212d"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -10636,7 +10636,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "c0b0abf37b392547e586"
+        "id": "8345012b1cea0a43212d"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -32788,7 +32788,7 @@
       }
     },
     {
-      "id": "c0b0abf37b392547e586",
+      "id": "8345012b1cea0a43212d",
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
       "line": 620,
       "enclosing": "decodeBase64UrlUtf8",
@@ -32796,7 +32796,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "634e86ea334896abe22691467993de4d8bdce55853ebe5929fa0a60c2d6e0f65",
+      "sourceSha256": "b3bf24097cab985b39ee64acc9804f3ad818430f2bad7d1b8f8cbe72d541d164",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in decodeBase64UrlUtf8, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh. Re-bound 2026-11-04: Diff from the reviewed source d80e1ce5489b is only `export` added to BusinessActionConfirmationInline so the V2 turn can render the existing confirmation review. The reviewed call (decodeBase64UrlUtf8 Array/Uint8Array conversion) is unchanged; no new call, receiver, persistence or egress was added. Re-bound 2026-11-15: reviewed diff adds keyboard focus, group semantics and focus outline only to the pre renderer. The Uint8Array.from call in decodeBase64UrlUtf8 and its source position are unchanged. No persistence, authentication or network behavior changed. This refresh does not certify production tenancy. Re-bound 2026-11-17: the research approval card presents the exact query and question as text and retains the full payload for inspection. The approval handler, network requests and the reviewed Uint8Array.from conversion are unchanged. The candidate ID moved because presentation lines precede that conversion. Re-bound 2026-11-18: removed the later automatic prose paragraph splitter. The entire reviewed in-memory Uint8Array conversion function and its call identity are unchanged, with no new persistence, authority or network operation. Re-bound 2026-11-18: removed the later synthesized introduction callout. The entire reviewed in-memory Uint8Array conversion function and its call identity are unchanged, with no new persistence, authority or network operation. Re-bound 2026-11-22: Marked retrieved citation evidence and made rendered table overflow keyboard-accessible. The complete decodeBase64UrlUtf8 function and its native Uint8Array.from candidate are byte-identical.",

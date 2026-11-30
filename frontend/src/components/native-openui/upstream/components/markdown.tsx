@@ -7,7 +7,7 @@ import { cx, isLongAnswerTable, webUrl } from "./style";
 import { staticChartTable } from "./chart";
 import { CodePanel } from "./code-panel";
 import { AnswerIcon, hasIcon } from "./answer-icon";
-import { takeMark, type AnswerMark } from "@/lib/answerMarks";
+import { takeAccent, takeMark, type AnswerMark } from "@/lib/answerMarks";
 import { calloutTone } from "@/lib/answerCallout";
 import type { RenderEvidenceCitation } from "../../evidence";
 import { nativeReadableTextKey } from "../../../../../../backend/src/ai/nativeOpenUi";
@@ -34,6 +34,9 @@ export function MathExpression({ tex, inline = false }: { tex: string; inline?: 
 }
 
 export function inline(text: string, key = "i", renderCitation?: RenderEvidenceCitation, cluster = new Set<string>()): ReactNode {
+  // A colour written just before the bold words belongs to them.
+  const early = takeAccent(text);
+  if (early.accent) return inline(early.text.startsWith("**") ? `**{${early.accent}} ${early.text.slice(2)}` : early.text, key, renderCitation, cluster);
   const marked = takeMark(text);
   if (hasIcon(marked.icon)) return <><AnswerIcon icon={marked.icon} tone={marked.tone} />{inline(marked.text, key, renderCitation, cluster)}</>;
   const out: ReactNode[] = [];
@@ -55,7 +58,10 @@ export function inline(text: string, key = "i", renderCitation?: RenderEvidenceC
     const k = `${key}-${n++}`;
     if (!m[5] && !m[6]) cluster.clear();
     if (m[1]) out.push(<code key={k} className="iui-code">{token.slice(1, -1)}</code>);
-    else if (m[2]) out.push(<strong key={k}>{withBrandMarks(token.slice(2, -2)) ?? inline(token.slice(2, -2), k, renderCitation)}</strong>);
+    else if (m[2]) {
+      const bold = takeAccent(token.slice(2, -2));
+      out.push(<strong key={k} data-accent={bold.accent}>{withBrandMarks(bold.text) ?? inline(bold.text, k, renderCitation)}</strong>);
+    }
     else if (m[3]) out.push(<s key={k}>{inline(token.slice(2, -2), k, renderCitation)}</s>);
     else if (m[4]) out.push(<em key={k}>{inline(token.slice(1, -1), k, renderCitation)}</em>);
     else if (m[6]) {
@@ -695,7 +701,7 @@ export function MarkdownBlocks({ text, renderCitation, deduplicateTables = false
                   </thead>
                   <tbody>
                     {b.rows.map((r, j) => (
-                      <tr key={j}>{r.map((c, m) => <td key={m}>{(/[[\]`<]/.test(c) ? undefined : withBrandMarks(c.replace(/^\*\*|\*\*$/g, ""))) ?? inline(c, `${k}-${j}-${m}`, renderCitation)}</td>)}</tr>
+                      <tr key={j}>{r.map((c, m) => <td key={m}>{(/[[\]`<{]/.test(c) ? undefined : withBrandMarks(c.replace(/^\*\*|\*\*$/g, ""))) ?? inline(c, `${k}-${j}-${m}`, renderCitation)}</td>)}</tr>
                     ))}
                   </tbody>
                 </table>

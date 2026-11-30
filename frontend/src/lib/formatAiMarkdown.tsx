@@ -10,7 +10,7 @@ import { Search } from 'lucide-react';
 import { CodePanel } from '@/components/native-openui/upstream/components/code-panel';
 import { SortableAnswerTable } from '@/components/terminal/SortableAnswerTable';
 import { withBrandMarks } from '@/lib/brandMarks';
-import { takeMark } from '@/lib/answerMarks';
+import { takeAccent, takeMark } from '@/lib/answerMarks';
 import { AnswerIcon, hasIcon } from '@/components/native-openui/upstream/components/answer-icon';
 import { SourceCitation } from '@/components/terminal/SourceCitation';
 import { PluginBrandLogo } from '@/components/integrations/PluginBrandLogo';
@@ -1394,6 +1394,8 @@ function XrogaConnectionCard({
 function headingContent(children: React.ReactNode): React.ReactNode {
   const parts = Array.isArray(children) ? children : [children];
   if (typeof parts[0] !== 'string') return children;
+  const early = takeAccent(parts[0]);
+  if (early.accent) return [early.text, ...parts.slice(1)];
   const { text, icon, tone } = takeMark(parts[0] + (parts.length > 1 ? '\u2060' : ''));
   return hasIcon(icon) ? <><AnswerIcon icon={icon} tone={tone} />{text.replace('\u2060', '')}{parts.slice(1)}</> : children;
 }
@@ -1443,11 +1445,16 @@ const components:
 
     strong: ({
       children,
-    }) => (
-      <strong className="font-semibold text-[var(--foreground)]">
-        {typeof children === 'string' ? withBrandMarks(children) ?? headingContent(children) : headingContent(children)}
-      </strong>
-    ),
+    }) => {
+      const parts = Array.isArray(children) ? children : [children];
+      const bold = typeof parts[0] === 'string' ? takeAccent(parts[0]) : { text: '', accent: undefined };
+      const words = !bold.accent ? children : parts.length > 1 ? [bold.text, ...parts.slice(1)] : bold.text;
+      return (
+        <strong data-accent={bold.accent} className="font-semibold text-[var(--foreground)]">
+          {typeof words === 'string' ? withBrandMarks(words) ?? headingContent(words) : headingContent(words)}
+        </strong>
+      );
+    },
 
     em: ({
       children,

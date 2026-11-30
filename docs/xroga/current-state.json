@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/compare-gaps-20261130",
-    "sha": "0812edb644cd931a9eba1a261444f2547c4fbe4c",
-    "sourceTimestampUtc": "2026-11-30T14:23:22+05:00",
-    "auditStartedUtc": "2026-11-30T11:01:32.403Z",
+    "branch": "claude/blue-accent-20261130",
+    "sha": "19de2b8aab47b6c30ff6493c9eb1e4a8d510a61b",
+    "sourceTimestampUtc": "2026-11-30T16:03:02+05:00",
+    "auditStartedUtc": "2026-11-30T11:40:05.706Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -6658,7 +6658,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "e3be516ffcfc3407b8a8dec64f4eb9bef522495a115b9cc150a0f0af68508cbf",
+      "sha256": "5f0bb61af9a41dcfdbcbf32655f470c4ceabf60f390ea6f249db27708a5242cc",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -91185,6 +91185,7 @@
       "callers": [
         "frontend/src/components/native-openui/upstream/components/extra.tsx:8",
         "frontend/src/components/native-openui/upstream/components/markdown.tsx:8",
+        "frontend/src/lib/everyBlockDraws.test.ts:5",
         "frontend/src/lib/formatAiMarkdown.tsx:10"
       ],
       "reachable": true,
@@ -91198,7 +91199,9 @@
       "approvalBoundary": [],
       "costBoundary": [],
       "evidenceBoundary": [],
-      "testCoverage": [],
+      "testCoverage": [
+        "frontend/src/lib/everyBlockDraws.test.ts"
+      ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
@@ -91599,7 +91602,7 @@
       "id": "surface:0fef6875af5860e2f4b4",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "sha256": "c6cfb73fb08af3b385d981bb286c8c6972894e45c218fa59164033530dd115b4",
+      "sha256": "f84d64b9a0c106d0411ebfa167192afd325d9ca6acc2bf030eff6a4168c0bdd9",
       "symbols": [
         "Block",
         "ChecklistItem",
@@ -91619,6 +91622,7 @@
         "block",
         "blocks",
         "body",
+        "bold",
         "checkboxes",
         "checkedItems",
         "checklistKey",
@@ -91640,6 +91644,7 @@
         "diagrams",
         "document",
         "documents",
+        "early",
         "elements",
         "end",
         "entries",
@@ -91785,7 +91790,8 @@
         "frontend/src/components/native-openui/upstream/components/layout.tsx:7",
         "frontend/src/components/native-openui/upstream/components/markdown.test.ts:10",
         "frontend/src/components/native-openui/upstream/components/table.tsx:7",
-        "frontend/src/components/native-openui/upstream/components/text.tsx:9"
+        "frontend/src/components/native-openui/upstream/components/text.tsx:9",
+        "frontend/src/lib/answerAccent.test.ts:5"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -91804,7 +91810,8 @@
       "testCoverage": [
         "frontend/src/components/native-openui/Diagram.test.ts",
         "frontend/src/components/native-openui/upstream/components/chart.test.ts",
-        "frontend/src/components/native-openui/upstream/components/markdown.test.ts"
+        "frontend/src/components/native-openui/upstream/components/markdown.test.ts",
+        "frontend/src/lib/answerAccent.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -109594,6 +109601,7 @@
         "frontend/src/lib/answerBlocks.test.ts:1",
         "frontend/src/lib/answerBlocks.test.ts:6",
         "frontend/src/lib/answerFormula.test.ts:4",
+        "frontend/src/lib/everyBlockDraws.test.ts:6",
         "frontend/src/lib/offeredPictures.test.ts:3"
       ],
       "reachable": true,
@@ -109609,6 +109617,7 @@
       "testCoverage": [
         "frontend/src/lib/answerBlocks.test.ts",
         "frontend/src/lib/answerFormula.test.ts",
+        "frontend/src/lib/everyBlockDraws.test.ts",
         "frontend/src/lib/offeredPictures.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -109779,11 +109788,13 @@
       "id": "surface:58cb81cc601f57b527bf",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/answerMarks.ts",
-      "sha256": "e4822045caf4b1a3b51314afbc803da700f0c453cc8af65fe3cda19507c4c11e",
+      "sha256": "09fc83626419ea43cfdfff773bdd6511f9781c86ed4479dcc365d339e7537562",
       "symbols": [
         "ANSWER_TONES",
         "AnswerMark",
         "AnswerTone",
+        "accent",
+        "accentAnywhere",
         "anywhere",
         "drawn",
         "edge",
@@ -109792,6 +109803,7 @@
         "literal",
         "mark",
         "markInLine",
+        "takeAccent",
         "takeMark",
         "withoutAnswerMarks"
       ],
@@ -109807,6 +109819,7 @@
         "frontend/src/components/native-openui/upstream/components/markdown.tsx:10",
         "frontend/src/components/terminal/SharedAnswerDownloads.tsx:5",
         "frontend/src/components/terminal/WorkspacePeopleControls.tsx:17",
+        "frontend/src/lib/answerAccent.test.ts:6",
         "frontend/src/lib/answerBlocks.ts:1",
         "frontend/src/lib/answerMarks.test.ts:3",
         "frontend/src/lib/assistantCopy.ts:3",
@@ -109822,6 +109835,7 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "frontend/src/lib/answerAccent.test.ts",
         "frontend/src/lib/answerMarks.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -113753,7 +113767,7 @@
       "id": "surface:015cc267f70323e72e46",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sha256": "634e86ea334896abe22691467993de4d8bdce55853ebe5929fa0a60c2d6e0f65",
+      "sha256": "b3bf24097cab985b39ee64acc9804f3ad818430f2bad7d1b8f8cbe72d541d164",
       "symbols": [
         "AppMark",
         "BusinessActionConfirmationInline",
@@ -113767,6 +113781,7 @@
         "approval",
         "availableSources",
         "binary",
+        "bold",
         "bytes",
         "cancel",
         "cancelled",
@@ -113784,6 +113799,7 @@
         "continueOriginalTask",
         "decodeBase64UrlUtf8",
         "descriptor",
+        "early",
         "encoded",
         "error",
         "external",
@@ -113828,7 +113844,8 @@
         "toolUiFromHref",
         "toolUiFromMarkdownContent",
         "toolkitLabel",
-        "value"
+        "value",
+        "words"
       ],
       "imports": [
         "./api",
@@ -113877,6 +113894,7 @@
         "frontend/src/components/terminal/ReasoningAndFollowUps.tsx:11",
         "frontend/src/components/terminal/RequiredInteractionCards.tsx:4",
         "frontend/src/components/terminal/XrogaBlockView.tsx:14",
+        "frontend/src/lib/answerAccent.test.ts:24",
         "frontend/src/lib/plainAiText.tsx:4"
       ],
       "reachable": true,
@@ -113907,7 +113925,9 @@
       "evidenceBoundary": [
         "frontend/src/lib/formatAiMarkdown.tsx#RESEARCH_RECEIPT_AVAILABLE"
       ],
-      "testCoverage": [],
+      "testCoverage": [
+        "frontend/src/lib/answerAccent.test.ts"
+      ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
@@ -115545,7 +115565,7 @@
       "id": "surface:41d22381093fbe84aec3",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/longDashes.ts",
-      "sha256": "55ea313d382f48cb0f95e7c026d1420a12dd97885b99d81ce03c425a4163cc3f",
+      "sha256": "6a71b72540de2712632ed848ac85d6199811a8de853e7c0a7f15704a77e66d52",
       "symbols": [
         "CODE",
         "DASH",
@@ -150844,7 +150864,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:b935e9651e715e116634",
+      "id": "finding:e387fcaade12c1789acf",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 99,
       "kind": "PLACEHOLDER",
@@ -154254,7 +154274,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:cd73c310fa2b0ff26105",
+      "id": "finding:8fdb7c2fc2b633909814",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
       "line": 1322,
       "kind": "PLACEHOLDER",
@@ -154264,7 +154284,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:8644367874bc37d0354b",
+      "id": "finding:f091c2558c623ecdc273",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
       "line": 1323,
       "kind": "PLACEHOLDER",
@@ -158067,14 +158087,14 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:d4968dbdb3660295e80b",
+      "id": "frontend-call:e013ece1374a71951912",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
       "line": 992,
       "callee": "api.phase1.plan",
       "reachable": true
     },
     {
-      "id": "frontend-call:6df945fca1085c67d771",
+      "id": "frontend-call:3c2efb73b89b62553134",
       "sourcePath": "frontend/src/lib/formatAiMarkdown.tsx",
       "line": 1028,
       "callee": "api.phase1.chat",
@@ -158792,7 +158812,7 @@
     {
       "id": "test-suite:fae25de964819b020a7c",
       "sourcePath": "backend/src/ai/buildOutputRoom.test.ts",
-      "declaredTests": 9,
+      "declaredTests": 10,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -164663,6 +164683,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:51c98fed86c2f54cd1bb",
+      "sourcePath": "frontend/src/lib/answerAccent.test.ts",
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:dc8f404adba2c6066163",
       "sourcePath": "frontend/src/lib/answerBlocks.test.ts",
       "declaredTests": 21,
@@ -164995,6 +165022,13 @@
       "id": "test-suite:6634e760ba1c74c38cc0",
       "sourcePath": "frontend/src/lib/engineeringArtifact.test.ts",
       "declaredTests": 27,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:f3ec4a2976aed3b87c4a",
+      "sourcePath": "frontend/src/lib/everyBlockDraws.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },

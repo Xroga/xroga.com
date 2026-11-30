@@ -71,3 +71,12 @@ test('any real place asked about is shown with its map profile and published sco
   assert.match(read('./nativeOpenUiPrompt.ts'), /even a single one the person asks about, put it in a places block/);
 });
 
+test('a requested look is followed across the conversation, and bold is the accent colour', () => {
+  const rules = read('./nativeOpenUiPrompt.ts');
+  assert.match(rules, /follow that over these defaults.*keep to it until they ask otherwise/);
+  assert.match(rules, /Colour at most a few lines, never every bold phrase/);
+  const styles = read('../../../frontend/src/styles/answerExperience.css');
+  assert.match(styles, /strong\[data-accent="blue"\] \* \{ color: #3d9bff !important/);
+  assert.doesNotMatch(styles, /#8ab4ff|:is\(p, li, dd, td\) strong \{/);
+});
+
