@@ -10,6 +10,12 @@ function realZone(value: unknown): string {
   try { new Intl.DateTimeFormat('en', { timeZone: value }); return value; } catch { return ''; }
 }
 
+/** The city named by the reader's time zone, used to find sellers near them. Empty when unknown. */
+export function readerCity(reader: unknown): string {
+  const zone = reader && typeof reader === 'object' ? realZone((reader as { timeZone?: unknown }).timeZone) : '';
+  return zone && zone.includes('/') && !zone.startsWith('Etc/') ? zone.split('/').pop()!.replace(/_/g, ' ') : '';
+}
+
 export function readerInstruction(reader: unknown): string {
   if (!reader || typeof reader !== 'object') return '';
   const { language, timeZone } = reader as { language?: unknown; timeZone?: unknown };

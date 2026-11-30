@@ -136,9 +136,9 @@ export function ownPagePicture(name: string, candidates: readonly PagePicture[],
   if (!subject) return;
   const address = (page: string) => { try { return decodeURIComponent(new URL(page).pathname).replace(/[/_.+-]+/g, ' '); } catch { return ''; } };
   const own = candidates.filter(picture => namesSubject(subject, address(picture.page)) && !/\/compare\b|price[-_]?list|[-_]under[-_]\d|[-_/](?:best|top)[-_]/i.test(picture.page));
-  return namedPagePicture(name, own, used)
-    // A product page's cover picture is the product even when its words say little.
-    ?? own.find(picture => !used.has(picture.url) && picture.about.startsWith('Cover picture:') && !notAPhoto(shownWords(picture).join(' ')));
+  // A product page's cover picture is the product itself; other pictures on the page may be badges or banners.
+  return own.find(picture => !used.has(picture.url) && picture.about.startsWith('Cover picture:') && !notAPhoto(shownWords(picture).join(' ')))
+    ?? namedPagePicture(name, own, used);
 }
 
 /** A freely licensed photo from Wikimedia Commons whose file is named after the thing. */

@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/items-early-20261201",
-    "sha": "03eadbabb572329c267dcce17931c8fa0f31d647",
-    "sourceTimestampUtc": "2026-12-01T01:47:37+05:00",
-    "auditStartedUtc": "2026-11-30T21:07:47.176Z",
+    "branch": "claude/panel-polish-20261201",
+    "sha": "c006ed99bf2193a12235d5b880987814b412f829",
+    "sourceTimestampUtc": "2026-12-01T02:10:38+05:00",
+    "auditStartedUtc": "2026-11-30T22:16:49.376Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -446,7 +446,7 @@
       "id": "surface:f6c9f3305db44bf8f87c",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/answerPictures.ts",
-      "sha256": "da30cb410f6e1ea66e35ac7a39acbadf0efe234743447cf8cd0223a554a937a6",
+      "sha256": "a523f07a8d0d61b55051ccb87b473870c62f8d6e07323cabf02fb6f1addbcdc3",
       "symbols": [
         "AnswerPicture",
         "BLOCKS",
@@ -8433,7 +8433,7 @@
       "id": "surface:90932fa247bf4ae28450",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pipeline.ts",
-      "sha256": "ad5cf057ed143d2d72321333429e860af034d8cbc9e15a5afb5aea1e04da3ea4",
+      "sha256": "d6603ec00545a65390dda57fdc946162ab8342f82d081a1dbb5d42522430be2d",
       "symbols": [
         "ARCHITECT_MS",
         "BUILDER_FALLBACKS",
@@ -8502,6 +8502,7 @@
         "chromeZipDownloadUrl",
         "chromeZipError",
         "chromeZipOk",
+        "city",
         "cleaned",
         "code",
         "commitSha",
@@ -8776,6 +8777,7 @@
         "scaffoldKind",
         "scaffoldKindEarly",
         "scaffoldMessage",
+        "search",
         "searchWithFiles",
         "secretDocs",
         "security",
@@ -10576,10 +10578,11 @@
       "id": "surface:32e4acaf37af015f1763",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/readerContext.ts",
-      "sha256": "32328a40b520bc1aa550cb01236aa8bf423729d329a368f386b0f0361c1b4c1a",
+      "sha256": "c8ab0dc428698c8abdfeddb5cecd076d323d584606b2df5e190e87d6eaedbfc4",
       "symbols": [
         "facts",
         "languageTag",
+        "readerCity",
         "readerInstruction",
         "realZone",
         "tag",
@@ -10594,6 +10597,7 @@
       ],
       "callers": [
         "backend/src/ai/pipeline.ts:34",
+        "backend/src/ai/readerContext.test.ts:18",
         "backend/src/ai/readerContext.test.ts:3"
       ],
       "reachable": true,
@@ -44591,8 +44595,8 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:4126",
-        "backend/src/ai/pipeline.ts:4129",
+        "backend/src/ai/pipeline.ts:4131",
+        "backend/src/ai/pipeline.ts:4134",
         "backend/src/ai/projectMemory.ts:7",
         "backend/src/ai/sessionMemory.ts:7",
         "backend/src/builder/providerTransports.ts:10",
@@ -44865,7 +44869,7 @@
       ],
       "callers": [
         "backend/src/ai/pipeline.ts:145",
-        "backend/src/ai/pipeline.ts:4125",
+        "backend/src/ai/pipeline.ts:4130",
         "backend/src/ai/tenantModelDispatch.ts:6",
         "backend/src/config/supabaseTransport.security.test.ts:6",
         "backend/src/routes/integrations.ts:19",
@@ -120511,12 +120515,13 @@
       "id": "surface:c44afe04e6cbeeb25ac5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/repairAnswer.ts",
-      "sha256": "3f69fe9c9c624b36e1f05b07c8e398143b01e6fff916af0bb90d504a0286ce8b",
+      "sha256": "eaf50682ca7524224bde7e96766e09ad3264980246f1c5a53255bcc996c4a9c9",
       "symbols": [
         "CHART_HEAD",
         "DIVIDER",
         "FENCE",
         "INPUT",
+        "MID_TONE",
         "NAME",
         "RESULT",
         "ROW",
@@ -120535,7 +120540,8 @@
         "out",
         "repairAnswerMarkup",
         "table",
-        "tidy"
+        "tidy",
+        "toneBadges"
       ],
       "imports": [],
       "runtimeImports": [],
@@ -120547,6 +120553,7 @@
       ],
       "callers": [
         "frontend/src/components/native-openui/upstream/components/markdown.tsx:12",
+        "frontend/src/lib/everyBlockDraws.test.ts:109",
         "frontend/src/lib/formatAiMarkdown.tsx:14",
         "frontend/src/lib/neverRaw.test.ts:9"
       ],
@@ -120559,6 +120566,7 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "frontend/src/lib/everyBlockDraws.test.ts",
         "frontend/src/lib/neverRaw.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -160876,7 +160884,7 @@
     {
       "id": "test-suite:ed81071920309469b799",
       "sourcePath": "backend/src/ai/readerContext.test.ts",
-      "declaredTests": 2,
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -166560,7 +166568,7 @@
     {
       "id": "test-suite:f3ec4a2976aed3b87c4a",
       "sourcePath": "frontend/src/lib/everyBlockDraws.test.ts",
-      "declaredTests": 9,
+      "declaredTests": 10,
       "skipLocations": [],
       "focusLocations": []
     },
