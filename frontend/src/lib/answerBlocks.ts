@@ -17,7 +17,7 @@ export interface PlaceRating { score: string; source: string }
 export interface CalculatorInput { name: string; label: string; value: number; unit: string }
 export interface CalculatorResult { name: string; label: string; formula: string; unit: string }
 export type AnswerBlock =
-  | { kind: 'calculator'; inputs: CalculatorInput[]; results: CalculatorResult[] }
+  | { kind: 'calculator'; inputs: CalculatorInput[]; results: CalculatorResult[]; notes?: string[] }
   | { kind: 'chart'; type: ChartType; title: string; points: ChartPoint[] }
   | { kind: 'pictures'; items: PictureItem[] }
   | { kind: 'places'; items: PlaceItem[] }
@@ -151,31 +151,54 @@ function places(code: string): PlaceItem[] | undefined {
   return items.length ? items : undefined;
 }
 
+/** Signs people write by hand, read as the formula's own: × ÷ − and a trailing percentage. */
+function writtenFormula(source: string): string {
+  const signs = source.replace(/[×✕]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/(\d+(?:\.\d+)?)\s*%(?!\s*[\w(.])/g, '($1/100)');
+  // Thousands separators, only where no function takes a list of values.
+  return /[a-z_]\s*\(/i.test(signs) ? signs : signs.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+}
+
 /** "name | Label | starting number | unit" inputs, then "= name | Label | formula | unit" results. A line that cannot
  * work is left out and the rest of the calculator is still drawn; a result is kept only when it evaluates to a finite
  * number with the starting values. */
-export function calculator(code: string): { inputs: CalculatorInput[]; results: CalculatorResult[] } | undefined {
+export function calculator(code: string): { inputs: CalculatorInput[]; results: CalculatorResult[]; notes?: string[] } | undefined {
   const inputs: CalculatorInput[] = [], results: CalculatorResult[] = [];
   const names = new Set<string>();
-  for (const raw of lines(code)) {
+  const written = lines(code);
+  // A result may use one written after it, so results wait until what they need is known.
+  const queue = [...written.filter(line => !line.startsWith('=')), ...written.filter(line => line.startsWith('='))];
+  let waiting = 0;
+  for (let at = 0; at < queue.length && at < 400; at++) {
+    const raw = queue[at]!;
     const result = raw.startsWith('=');
     const [name = '', label = '', third = '', unit = ''] = (result ? raw.slice(1) : raw).split('|').map(part => part.trim());
     const key = name.toLowerCase();
     if (!/^[a-z_][a-z0-9_]{0,40}$/.test(key) || names.has(key) || !label) continue;
     const shownUnit = unit.slice(0, 40);
     if (result) {
-      const next = [...results, { name: key, label: plain(label).slice(0, 160), formula: third, unit: shownUnit }];
-      if (next.length > 40 || !calculatorValues(inputs, next, Object.fromEntries(inputs.map(input => [input.name, input.value])))) continue;
+      const next = [...results, { name: key, label: plain(label).slice(0, 160), formula: writtenFormula(third), unit: shownUnit }];
+      if (next.length > 40) continue;
+      if (!calculatorValues(inputs, next, Object.fromEntries(inputs.map(input => [input.name, input.value])))) {
+        // Try again after the others, while the last pass still added something.
+        if (waiting++ <= queue.length - at) queue.push(raw);
+        continue;
+      }
+      waiting = 0;
       results.push(next[next.length - 1]!);
     } else {
       // "$25", "25%" and "10,000" are written numbers too.
-      const value = Number(third.replace(/[,\s%]|^[$€£₹]|^(?:rs\.?|pkr|usd)/gi, ''));
-      if (!third || !Number.isFinite(value) || inputs.length >= 40) continue;
+      // One number with any currency or unit words around it, such as "3,000 PKR" or "Rs. 1800".
+      const numbers = third.replace(/(\d)[, ](?=\d{2,3}(?!\d))/g, '$1').match(/-?\d+(?:\.\d+)?/g);
+      const value = numbers?.length === 1 ? Number(numbers[0]) : Number.NaN;
+      if (!Number.isFinite(value) || inputs.length >= 40) continue;
       inputs.push({ name: key, label: plain(label).slice(0, 160), value, unit: shownUnit });
     }
     names.add(key);
   }
-  return inputs.length && results.length ? { inputs, results } : undefined;
+  // Lines that could not be calculated are still shown, as the words they say.
+  const left = written.filter(line => { const name = line.replace(/^=/, '').split('|')[0]!.trim().toLowerCase(); return line.includes('|') && !names.has(name); });
+  const notes = readableBlockLines(left.join('\n'));
+  return inputs.length && results.length ? { inputs, results, ...(notes.length ? { notes } : {}) } : undefined;
 }
 
 /** What the reader sees when a block cannot be drawn: its words as plain lines, never the block's own notation. */
@@ -233,4 +256,18 @@ export function answerBlock(language: string | undefined, code: string): AnswerB
   if (kind === 'bars') { const items = bars(code); return items && { kind, items }; }
   if (kind === 'cards') { const found = cards(code); return found && { kind, cards: found }; }
   if (kind === 'timeline') { const items = timeline(code); return items && { kind, items }; }
+}
+
+/** A drawn block whose name was written as the first line instead of on the fence is still that block. */
+export function drawnFence(code: string, language?: string): { code: string; language?: string } {
+  // "Calculator:", "calc", "profit-calculator" and "calculator PKR" all name the same block.
+  const word = (language ?? '').trim().toLowerCase().split(/[\s{]/)[0]!.replace(/:+$/, '');
+  const same = word === 'calc' || /(?:^|[-_])calculator$/.test(word) ? 'calculator'
+    : /(?:^|[-_])chart$/.test(word) && /^\s*(?:bar|line|donut)\b/i.test(code) ? 'chart' : DRAWN_BLOCKS.has(word) ? word : undefined;
+  if (same) return { code, language: same };
+  if (!['', 'code', 'text', 'plaintext', 'txt'].includes((language ?? '').toLowerCase())) return { code, language };
+  const named = /^\s*([a-z]+)[ \t]*:?[ \t]*\r?\n([\s\S]*\S[\s\S]*)$/i.exec(code);
+  const kind = named?.[1]!.toLowerCase();
+  // Only lines in the block's own notation count, so ordinary text that opens with such a word stays as it is.
+  return kind && DRAWN_BLOCKS.has(kind) && /\||->|\u2192|:\s*-?\d/.test(named![2]!) ? { code: named![2]!, language: kind } : { code, language };
 }

@@ -9,7 +9,7 @@
     {
       "path": "backend/src/ai/pipeline.ts",
       "historicalSha256": "cd1ad9e6411d48c6b209bbfebf1cc9af56651f96b55132801a7d500b2c1a3477",
-      "currentSha256": "b468d3d56c10970f4dd3a40dde593cd1e716cf0c681816218ab05a72f8bd9e53",
+      "currentSha256": "ac954acc8ac5b03895aa6f8a86ff56544af9040aa51065fa5ab167088ccf7e9e",
       "genericSdkPreviousCurrentBinding": {
         "reference": "2dc69b2b3df123f30e7e6b493266b10b7e2acad8",
         "sha256": "2d10ab54d808d260e209ad391c4d9ae83f2e9f386acbac6111815152b463e1bc",
@@ -24,8 +24,8 @@
         "944a58bb15dca85b3ddd"
       ],
       "afterIds": [
-        "5d26142d407d7b9cd6d1",
-        "4e000d684938d68f7010"
+        "97bd72a78713131f1837",
+        "ae183a241926e25ce88b"
       ],
       "unchangedNearestBlockSha256": [
         "121ecd46287fd271b61cc97e84d2b17dce2570e8b82f7a6bdf77a6e4b7133436",
@@ -4486,6 +4486,18 @@
         "previousSha256": "12d41afd1f5c0454510a1993c21ea057c7e18688b78fc3951a8d50bf8065d29b",
         "ownerApproval": "On 2026-11-30 the repository owner answered \"Yes, fix and test\". The owner has not separately reviewed these pinned records; production release needs the owner's approval.",
         "finding": "Uses that narrowed requirement list, and adds an optional second answer check for listed accounts only (off by default): one more builder call under the same reservation, settlement and authority, logging only timing and token counts."
+      },
+      "styleMemoryCallPositions": {
+        "previousAfterIds": [
+          "5d26142d407d7b9cd6d1",
+          "4e000d684938d68f7010"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "styleMemoryRebinding": {
+        "previousSha256": "b468d3d56c10970f4dd3a40dde593cd1e716cf0c681816218ab05a72f8bd9e53",
+        "ownerApproval": "On 2026-11-30 the repository owner gave full release approval and, shown that the secret-protection rule refused questions containing words like 'Bearer token' and that loosening it needed approval, answered 'complete and fix all things so no error or restrictions errors' quoting that item. The owner has not separately reviewed these pinned records.",
+        "finding": "Reads and saves the verified user's answer style, and removes credential-looking sentences from search results, page captions and earlier turns before the unchanged egress check."
       }
     },
     {

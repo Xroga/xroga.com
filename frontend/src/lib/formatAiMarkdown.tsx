@@ -10,7 +10,8 @@ import { Search } from 'lucide-react';
 import { CodePanel } from '@/components/native-openui/upstream/components/code-panel';
 import { SortableAnswerTable } from '@/components/terminal/SortableAnswerTable';
 import { withBrandMarks } from '@/lib/brandMarks';
-import { takeAccent, takeMark } from '@/lib/answerMarks';
+import { splitBadges, takeAccent, takeMark } from '@/lib/answerMarks';
+import { repairAnswerMarkup } from '@/lib/repairAnswer';
 import { AnswerIcon, hasIcon } from '@/components/native-openui/upstream/components/answer-icon';
 import { SourceCitation } from '@/components/terminal/SourceCitation';
 import { PluginBrandLogo } from '@/components/integrations/PluginBrandLogo';
@@ -1390,14 +1391,28 @@ function XrogaConnectionCard({
   );
 }
 
+/** Written badge marks become badges wherever they stand in the words. */
+function withBadges(children: React.ReactNode): React.ReactNode {
+  if (typeof children === 'string') {
+    if (!children.includes('{=')) return children;
+    return splitBadges(children).map((part, at) => typeof part === 'string' ? part : <span key={at} className="xv-badge" data-tone={part.tone}>{part.badge}</span>);
+  }
+  return Array.isArray(children) ? children.map((child, at) => <React.Fragment key={at}>{withBadges(child)}</React.Fragment>) : children;
+}
+
 /** A heading may open with its icon mark; the icon replaces the mark. */
-function headingContent(children: React.ReactNode): React.ReactNode {
+function headingContent(written: React.ReactNode): React.ReactNode {
+  return withBadges(markedContent(written));
+}
+
+function markedContent(children: React.ReactNode): React.ReactNode {
   const parts = Array.isArray(children) ? children : [children];
   if (typeof parts[0] !== 'string') return children;
   const early = takeAccent(parts[0]);
   if (early.accent) return [early.text, ...parts.slice(1)];
   const { text, icon, tone } = takeMark(parts[0] + (parts.length > 1 ? '\u2060' : ''));
-  return hasIcon(icon) ? <><AnswerIcon icon={icon} tone={tone} />{text.replace('\u2060', '')}{parts.slice(1)}</> : children;
+  if (hasIcon(icon)) return <><AnswerIcon icon={icon} tone={tone} />{text.replace('\u2060', '')}{parts.slice(1)}</>;
+  return icon && (tone || String(icon).includes('-')) ? [text.replace('\u2060', ''), ...parts.slice(1)] : children;
 }
 
 const components:
@@ -1438,7 +1453,7 @@ const components:
       node,
       children,
     }) => (
-      <p data-callout={calloutTone(nodeText(node).trim())} className="xv-answer-paragraph text-[var(--foreground)]/90">
+      <p data-callout={calloutTone(nodeText(node).trim())} className={`xv-answer-paragraph text-[var(--foreground)]/90${(node?.children?.length ?? 0) > 1 && (node!.children[0] as { tagName?: string }).tagName === 'strong' ? ' xv-lead' : ''}`}>
         {headingContent(children)}
       </p>
     ),
@@ -1677,7 +1692,7 @@ export function FormattedAiMarkdown({
   sources?: CitationSource[];
   afterIntro?: React.ReactNode;
 }) {
-  const prepared = keepTitleLines(content.replace(/\r\n/g, '\n'));
+  const prepared = repairAnswerMarkup(keepTitleLines(content.replace(/\r\n/g, '\n')));
   // Preserve the model's paragraph boundaries, including a requested single
   // paragraph. Only split blocks when placing an existing action after the intro.
   const normalized = streaming ? prepared : compactConnectedAppConfirmationMarkdown(prepared);

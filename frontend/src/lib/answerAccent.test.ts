@@ -19,6 +19,14 @@ test('ordinary bold has no colour; only a marked line takes one, and the mark is
   assert.deepEqual(takeAccent('{circle-check green} Done'), { text: '{circle-check green} Done' });
 });
 
+test('an icon mark written after words is never shown as text, and placeholders are kept', () => {
+  const html = drawn('3300 {check green}');
+  assert.match(html, /^3300 <span class="xv-icon" data-tone="green"/);
+  assert.doesNotMatch(html, /\{check/);
+  assert.match(drawn('Hello {name}, your code `{check green}` stays'), /Hello \{name\}/);
+  assert.equal(withoutAnswerMarks('| 3300 {check green} |'), '| 3300 |');
+});
+
 test('the older text renderer colours the same marks', async () => {
   require.extensions['.css'] = () => {};
   const { FormattedAiMarkdown } = await import('./formatAiMarkdown');

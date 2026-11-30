@@ -103,6 +103,11 @@ export function publicRuntimeFailure(error: unknown): {
       },
     };
   }
+  // The reader is told what to change, rather than that something inside Xroga broke.
+  if (error && typeof error === 'object' && (error as { code?: unknown }).code === 'MODEL_CREDENTIAL_EGRESS_DENIED') {
+    return { status: 422, body: { error: 'Your message looks like it holds a password or secret key, so it was not sent to the AI. Remove it, or describe it in other words, and send again.',
+      code: 'SAFETY_BLOCKED', retryable: false } };
+  }
   if (isRuntimeFailure(error)) {
     return {
       status: error.status,

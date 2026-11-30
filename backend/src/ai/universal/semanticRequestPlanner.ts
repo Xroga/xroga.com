@@ -370,8 +370,8 @@ export const SEMANTIC_PLANNER_MAX_TOTAL_TIMEOUT_MS =
 /** The reader waits for this decision before any answer, so an ordinary turn must stay small. */
 const PLANNER_SPEED_RULES = 'Answer quickly. When the whole answer is ordinary writing, including a comparison or a table, return only the required JSON fields plus confidence and contextComplexity, and omit every other field. When the answer has to be something the reader operates or sees drawn (an adjustable calculator or tool, a fillable form, a chart, a diagram or flow, or a downloadable file), it is not ordinary writing: include the presentation outline and answerObligations for it exactly as described above, using only the listed formats (a form uses prose), and rate it at least medium. Making such a thing inside the answer is not a request for source code. contextComplexity: low = greeting, simple fact or short rewrite; medium = ordinary explanation, advice, writing, summary, comparison, outline or personal plan; high = only genuinely hard work, such as multi-step mathematics, difficult debugging, deep analysis or a large multi-part deliverable.';
 
-/** Outline parts that only a program can show. Without private reasoning the model left them unbuilt. */
-const REASONED_PRESENTATION_KINDS: readonly string[] = ['calculator', 'chart', 'graph', 'metrics', 'cards', 'tabs'];
+/** Outline parts that need working out first, such as formulas and relationships. Other visuals are plain written blocks. */
+const REASONED_PRESENTATION_KINDS: readonly string[] = ['calculator', 'graph'];
 
 /**
  * Text and table answers start writing at once. Work the planner rates as hard, and answers that must

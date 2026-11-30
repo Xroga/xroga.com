@@ -21,6 +21,41 @@ export function takeAccent(text: string): { text: string; accent?: AnswerTone } 
 
 const accentAnywhere = new RegExp(`(\\*\\*)\\{\\s*(?:${ANSWER_TONES.join('|')})\\s*\\}[ \\t]*|\\{\\s*(?:${ANSWER_TONES.join('|')})\\s*\\}[ \\t]*(?=\\*\\*)`, 'g');
 
+const later = new RegExp(`^([^\\x60]*?\\S[ \\t]+)\\{\\s*([a-z][a-z0-9-]{1,40})[\\s,]+(${ANSWER_TONES.join('|')})\\s*\\}([\\s\\S]*)$`);
+
+/** A mark written after words. It needs its colour, so placeholders such as "{user}" stay as written. */
+export function splitLaterMark(text: string): { before: string; icon: string; tone: AnswerTone; after: string } | null {
+  const found = later.exec(text);
+  return found ? { before: found[1]!, icon: found[2]!, tone: found[3] as AnswerTone, after: found[4]! } : null;
+}
+
+const laterAnywhere = new RegExp(`[ \\t]+\\{\\s*[a-z][a-z0-9-]{1,40}[\\s,]+(?:${ANSWER_TONES.join('|')})\\s*\\}`, 'g');
+
+/** A paragraph that opens with a bold name and goes on: one item of several, shown as a point. */
+export const leadParagraph = (text: string): boolean => /^\s*(?:\{[a-z0-9 -]+\}\s*)?\*\*[^*\n]{2,90}\*\*(?![\s:]*$)/.test(text);
+
+/** "Day 1: Old City" or "Week 2-3: Launch": one word and a number before a colon, in any script, shown as a badge.
+ * Names written with capitals inside, such as product names, are not periods. */
+export function periodLead(text: string): { badge: string; rest: string } | null {
+  const found = /^\s*((?!\p{L}*\p{Ll}\p{Lu})\p{L}[\p{L}\p{M}]{0,11}\.?\s?\d{1,3}(?:\s?(?:-|\u2013|to|&)\s?\d{1,3})?)\s*(?::\s*|\u00b7\s*|$)([\s\S]*)$/u.exec(text);
+  return found && /:|\u00b7/.test(text) ? { badge: found[1]!, rest: found[2]!.trim() } : null;
+}
+
+/** "{=Beginner}" or "{=High risk red}": any short value the answer sets apart, on any subject, shown as a badge. */
+export const BADGE = new RegExp(`\\{=\\s*([^{}=|\\x60\\n]{1,48}?)(?:\\s+(${ANSWER_TONES.join('|')}))?\\s*\\}`, 'g');
+
+export function splitBadges(text: string): Array<string | { badge: string; tone?: AnswerTone }> {
+  const out: Array<string | { badge: string; tone?: AnswerTone }> = [];
+  let from = 0;
+  for (const found of text.matchAll(BADGE)) {
+    if (found.index > from) out.push(text.slice(from, found.index));
+    out.push({ badge: found[1]!, ...(found[2] ? { tone: found[2] as AnswerTone } : {}) });
+    from = found.index + found[0].length;
+  }
+  if (from < text.length) out.push(text.slice(from));
+  return out;
+}
+
 const anywhere = `\\{\\s*[a-z][a-z0-9-]{1,40}(?:[\\s,]+(?:${ANSWER_TONES.join('|')}))?\\s*\\}[ \\t]*`;
 // At the start of a line, heading, list item, table cell, side-by-side step or bold lead.
 const markInLine = new RegExp(`(^[ \\t]*(?:#{1,6}[ \\t]+|(?:[-*]|\\d{1,3}[.)])[ \\t]+)?(?:\\*\\*)?|\\|{1,2}[ \\t]*(?:\\*\\*)?)${anywhere}(?=[^\\s*|])`, 'g');
@@ -33,6 +68,6 @@ export function withoutAnswerMarks(text: string): string {
     const edge = /^[ \t]*(`{3,}|~{3,})[ \t]*([\w-]*)/.exec(line);
     if (edge && !fence) { fence = edge[1]!; literal = !drawn.has(edge[2]!.toLowerCase()); return line; }
     if (edge && edge[1]!.startsWith(fence) && !edge[2]) { fence = ''; return line; }
-    return fence && literal ? line : line.replace(accentAnywhere, '$1').replace(markInLine, '$1');
+    return fence && literal ? line : line.replace(BADGE, '$1').replace(accentAnywhere, '$1').replace(markInLine, '$1').replace(laterAnywhere, '');
   }).join('\n');
 }

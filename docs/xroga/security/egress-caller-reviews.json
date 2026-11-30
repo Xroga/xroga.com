@@ -4434,7 +4434,12 @@
         {
           "path": "docs/xroga/evidence/command-010/SUPABASE-PROVISION-AUTHORITY-20261028.json",
           "marker": "15dcdf4bce3cfa3abf94",
-          "sha256": "5ad4fe1c36b97cfe69e49e22c01791745a582ee248cc1e50097c05e000f17a28"
+          "sha256": "cc01ddcf9c909db7f7a354e679f0c94d1356ac46a265898aff974278a6da7eb0",
+          "styleMemoryRebinding": {
+            "previousSha256": "5ad4fe1c36b97cfe69e49e22c01791745a582ee248cc1e50097c05e000f17a28",
+            "ownerApproval": "On 2026-11-30 the repository owner gave full release approval and, shown that the secret-protection rule refused questions containing words like 'Bearer token' and that loosening it needed approval, answered 'complete and fix all things so no error or restrictions errors' quoting that item. The owner has not separately reviewed these pinned records.",
+            "finding": "A pinned record (docs/xroga/evidence/command-010/SUPABASE-PROVISION-AUTHORITY-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+          }
         },
         {
           "path": "backend/src/services/integrations/supabaseProvision.authority.test.ts",

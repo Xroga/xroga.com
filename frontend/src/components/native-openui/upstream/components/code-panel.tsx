@@ -1,9 +1,10 @@
 "use client";
 
-import { Check, Code2, Copy, Download, PenLine } from "lucide-react";
+import { Check, Code2, Copy, Download, PenLine, Play, Square } from "lucide-react";
+import { PREVIEW_SANDBOX, previewDocument, runnableKind } from "@/lib/runPreview";
 import { codeFile } from "@/lib/codeFile";
 import { flowSteps } from "@/lib/flowSteps";
-import { answerBlock, DRAWN_BLOCKS, readableBlockLines } from "@/lib/answerBlocks";
+import { answerBlock, DRAWN_BLOCKS, drawnFence, readableBlockLines } from "@/lib/answerBlocks";
 import { offeredOnly } from "@/lib/offeredPictures";
 import { AnswerBlockView, FlowRows } from "./answer-blocks";
 import React, { useEffect, useState, type CSSProperties } from "react";
@@ -21,8 +22,10 @@ const languageLabels: Record<string, string> = {
   text: "Plain text", plaintext: "Plain text", txt: "Plain text",
 };
 
-export function CodePanel({ code, language }: { code: string; language?: string }) {
+export function CodePanel(written: { code: string; language?: string }) {
+  const { code, language } = drawnFence(written.code, written.language);
   const [copied, setCopied] = useState(false);
+  const [running, setRunning] = useState(false);
   const key = language?.toLowerCase() ?? "";
   // Several lines of plain writing, such as a message to send, read as writing rather than code.
   const writing = ["text", "plaintext", "txt", "message", "email"].includes(key) && code.trim().includes("\n");
@@ -70,11 +73,16 @@ export function CodePanel({ code, language }: { code: string; language?: string 
   );
   // A drawn block that cannot be drawn is read as plain lines. The reader never sees its notation.
   if (DRAWN_BLOCKS.has(key)) return <ul className="xv-plain-block">{readableBlockLines(code).map((line, i) => <li key={i} dir="auto">{line}</li>)}</ul>;
+  const runs = writing ? null : runnableKind(code, language);
   return (
     <div className={writing ? "iui-codeblock xv-writing" : "iui-codeblock"}>
       <div className="iui-codeblock-head">
         <span className="iui-codeblock-language">{writing ? <PenLine size={15} aria-hidden="true" /> : <Code2 size={15} aria-hidden="true" />}{label}</span>
         <span className="iui-codeblock-actions">
+          {runs ? <button type="button" onClick={() => setRunning(value => !value)} aria-label={running ? "Close preview" : "Run code"} aria-expanded={running}>
+            {running ? <Square size={14} /> : <Play size={14} />}
+            {running ? "Close" : "Run"}
+          </button> : null}
           <button type="button" onClick={download} aria-label="Download file">
             <Download size={14} />
             Download
@@ -92,6 +100,7 @@ export function CodePanel({ code, language }: { code: string; language?: string 
           } as CSSProperties}>{token.content}</span>)}{i < colored.length - 1 ? "\n" : null}</span>
         )) : code}</code>
       </pre>
+      {runs && running ? <iframe className="xv-run-preview" title="Preview of this code" sandbox={PREVIEW_SANDBOX} referrerPolicy="no-referrer" srcDoc={previewDocument(code, runs)} /> : null}
     </div>
   );
 }
