@@ -186,12 +186,28 @@ const LUA_WORKER = `onmessage = async function (event) {
   postMessage({ done: true });
 };`;
 
+/** The compiler saves every program as Main.java, so a public type of another name is declared without "public", and
+ * the class that holds main is the one started. */
+export function javaProgram(code: string): { source: string; mainClass: string } {
+  const entry = code.search(/\bvoid\s+main\s*\(/);
+  let depth = 0, mainClass = '';
+  for (const found of code.slice(0, Math.max(0, entry)).matchAll(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\/[^\n]*|\/\*[\s\S]*?\*\/|[{}]|\b(?:class|record|enum|interface)\s+([A-Za-z_$][\w$]*)/g)) {
+    if (found[0] === '{') depth++;
+    else if (found[0] === '}') depth--;
+    else if (found[1] && depth === 0) mainClass = found[1];
+  }
+  const source = code.replace(/^[ \t]*package\s+[\w.]+\s*;/m, '')
+    .replace(/^([ \t]*)public\s+(?=(?:(?:final|abstract|sealed|non-sealed|strictfp)\s+)*(?:class|record|enum|interface)\b)/gm, '$1');
+  return { source, mainClass: mainClass || 'Main' };
+}
+
 /** The Java compiler brings its own background worker, so the page only hands it the program. */
 function javaDocument(code: string): string {
+  const program = javaProgram(code);
   return shell('', '<p id="state">Starting Java. The first run downloads the compiler.</p><pre id="xroga-output" style="white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;margin:0"></pre>'
     + `<script src="${JAVA}java-wasm.iife.js"></scr` + 'ipt><script>(async function(){var state=document.getElementById("state"),out=document.getElementById("xroga-output");try{'
     + 'var java=await JavaWasm.createRuntime();state.textContent="Running";'
-    + `var result=await java.run(${data(code)});`
+    + `var result=await java.run(${data(program.source)},{mainClass:${data(program.mainClass)}});`
     + 'out.textContent=[result.stdout,result.stderr].filter(Boolean).join("\\n");state.textContent=result.ok?(out.textContent?"Finished":"Finished with nothing printed"):"Stopped with an error";java.destroy()'
     + '}catch(e){state.textContent="This could not be run: "+(e&&e.message||e)}})();</scr' + 'ipt>', runtimePolicy(JAVA));
 }

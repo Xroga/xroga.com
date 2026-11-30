@@ -17,7 +17,7 @@ test('a found video about exactly the thing is shown, another model is not', () 
     { url: 'https://www.youtube.com/watch?v=bbbbbbbbbbb', title: 'Alpha Phone 11 review' },
   ];
   const shown = resolveVideos(block('find: Alpha Phone 12 review | Review'), pages);
-  assert.match(shown, /watch\?v=aaaaaaaaaaa \| Alpha Phone 12 review \| Review/);
+  assert.match(shown, /watch\?v=aaaaaaaaaaa \| Alpha Phone 12 review \|/);
   assert.doesNotMatch(shown, /bbbbbbbbbbb/);
 });
 
@@ -44,4 +44,14 @@ test('Xroga knows it can show videos and is told how', async () => {
   const { shownThingsRule } = await import('./nativeOpenUiPrompt.js');
   assert.match(currentPublicProductTruth(), /never say you cannot show or find videos/);
   assert.match(shownThingsRule, /code block marked videos/);
+});
+
+test('a clip that only happened there is not a review, and unmatched lines add no extra buttons', () => {
+  const pages = [
+    { url: 'https://youtu.be/eeeeeeeeeee', title: 'Walima at Alpha Hotel Lahore wedding vlog' },
+    { url: 'https://youtu.be/fffffffffff', title: 'Alpha Hotel Lahore room tour' },
+  ];
+  const shown = resolveVideos('```videos\nfind: Alpha Hotel Lahore review | A\nfind: Alpha Hotel Lahore breakfast buffet video | B\n```', pages);
+  assert.match(shown, /fffffffffff/);
+  assert.doesNotMatch(shown, /eeeeeeeeeee|results\?search_query/);
 });

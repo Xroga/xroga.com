@@ -8426,7 +8426,12 @@
     },
     {
       "path": "frontend/src/lib/landingPreview.ts",
-      "sha256": "7348687a46466b0f0c44fb4f222128cf1914eb6ba4e7a3bb234659f7fd6a7add"
+      "sha256": "ba80a9d52bb87f3969ff32ee9854dab3b42e2ef6197a44cef1e21073f84a6380",
+      "previewSafeRebinding": {
+        "previousSha256": "7348687a46466b0f0c44fb4f222128cf1914eb6ba4e7a3bb234659f7fd6a7add",
+        "ownerApproval": "On 2026-12-01 the repository owner gave full authority to find and fix faults and release them. The owner has not separately reviewed these pinned records.",
+        "finding": "Removes the shared origin from previews of generated code and keeps their storage in memory. Tightens isolation."
+      }
     },
     {
       "path": "frontend/src/lib/landingRecoveryRepo.test.ts",

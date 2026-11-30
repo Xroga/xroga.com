@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "d281a3a6f42ebb8bd6276d42f65f37cf643d65ec",
+  "source_sha": "43bedeed874db4611900c29445fe1eeedb7a5b4d",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17207,7 +17207,7 @@
     },
     {
       "path": "backend/src/ai/answerVideos.ts",
-      "sha256": "e9830924f40156ca659f7ce5930f36d6887dfefe191709134081f844f04ac8d3"
+      "sha256": "24c4354dd0ac396d3e56ccbf7c6fe42ae594d85a5e23753538baa8741d50d823"
     },
     {
       "path": "backend/src/ai/architect.ts",
@@ -17503,7 +17503,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "fd76b6d6c599fce888736918d7146a72ebc354a336b7c554da1f2f1944051ca7"
+      "sha256": "6ca1084e62007787daf9051fa9f0ff3a7f9bb081bea5377563959a74a399b0ac"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -24359,7 +24359,7 @@
     },
     {
       "path": "frontend/src/lib/landingPreview.ts",
-      "sha256": "7348687a46466b0f0c44fb4f222128cf1914eb6ba4e7a3bb234659f7fd6a7add"
+      "sha256": "ba80a9d52bb87f3969ff32ee9854dab3b42e2ef6197a44cef1e21073f84a6380"
     },
     {
       "path": "frontend/src/lib/landingRecoveryRepo.ts",
@@ -24711,7 +24711,7 @@
     },
     {
       "path": "frontend/src/lib/runPreview.ts",
-      "sha256": "30b05f7c61dbcfb0d5eefc6208730f8ece894f115fd0a4ba96993ae8028fa547"
+      "sha256": "2b163a9b3b3c4a8c721f90a4dd389238b2c7b8dec193d5d78c60daa020953a05"
     },
     {
       "path": "frontend/src/lib/safeDates.ts",
@@ -26445,21 +26445,21 @@
       "hostname": "www.youtube.com",
       "protocol": "https:",
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 64,
+      "line": 73,
       "credentialsInUrl": false
     },
     {
       "hostname": "www.youtube.com",
       "protocol": "https:",
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 69,
+      "line": 79,
       "credentialsInUrl": false
     },
     {
       "hostname": "www.youtube.com",
       "protocol": "https:",
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 71,
+      "line": 81,
       "credentialsInUrl": false
     },
     {
@@ -33480,28 +33480,35 @@
     },
     {
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 43,
+      "line": 42,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/answerVideos.ts",
+      "line": 47,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 53,
+      "line": 61,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 55,
+      "line": 63,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 79,
+      "line": 92,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42160,7 +42167,7 @@
     },
     {
       "path": "frontend/src/lib/runPreview.ts",
-      "line": 227,
+      "line": 243,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/browser-languages-20261201",
-    "sha": "d281a3a6f42ebb8bd6276d42f65f37cf643d65ec",
-    "sourceTimestampUtc": "2026-12-01T03:33:38+05:00",
-    "auditStartedUtc": "2026-11-30T22:53:00.339Z",
+    "branch": "claude/safe-preview-20261201",
+    "sha": "43bedeed874db4611900c29445fe1eeedb7a5b4d",
+    "sourceTimestampUtc": "2026-12-01T03:56:20+05:00",
+    "auditStartedUtc": "2026-11-30T23:39:30.479Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -677,7 +677,7 @@
       "id": "surface:797691fc0a7259399e74",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/answerVideos.ts",
-      "sha256": "e9830924f40156ca659f7ce5930f36d6887dfefe191709134081f844f04ac8d3",
+      "sha256": "24c4354dd0ac396d3e56ccbf7c6fe42ae594d85a5e23753538baa8741d50d823",
       "symbols": [
         "ASKED",
         "BLOCK",
@@ -685,6 +685,7 @@
         "PER_LINE",
         "SEARCH_MS",
         "SHOWN",
+        "SHOWS",
         "VideoPage",
         "all",
         "answerVideos",
@@ -706,7 +707,9 @@
         "resolveVideos",
         "safe",
         "searched",
+        "searches",
         "share",
+        "shows",
         "url",
         "used",
         "video",
@@ -6981,7 +6984,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "fd76b6d6c599fce888736918d7146a72ebc354a336b7c554da1f2f1944051ca7",
+      "sha256": "6ca1084e62007787daf9051fa9f0ff3a7f9bb081bea5377563959a74a399b0ac",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -116509,13 +116512,17 @@
       "id": "surface:1b00c08f748c6406a0e3",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/landingPreview.ts",
-      "sha256": "7348687a46466b0f0c44fb4f222128cf1914eb6ba4e7a3bb234659f7fd6a7add",
+      "sha256": "ba80a9d52bb87f3969ff32ee9854dab3b42e2ef6197a44cef1e21073f84a6380",
       "symbols": [
+        "MEMORY_STORAGE",
+        "PREVIEW_FRAME_SANDBOX",
+        "attribute",
         "bodyHtml",
         "bodyMatch",
         "buildInlinePreviewDocument",
         "inlineCss",
         "inlineJs",
+        "isolated",
         "normalized"
       ],
       "imports": [
@@ -116531,7 +116538,8 @@
         "frontend/src/components/terminal/BuildCodeSandbox.tsx:5",
         "frontend/src/components/terminal/DevWorkspacePanel.tsx:30",
         "frontend/src/components/terminal/FullscreenPreviewModal.tsx:6",
-        "frontend/src/components/terminal/ProjectPreviewDock.tsx:6"
+        "frontend/src/components/terminal/ProjectPreviewDock.tsx:6",
+        "frontend/src/lib/builtPreviewIsolation.test.ts:4"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -116541,7 +116549,9 @@
       "approvalBoundary": [],
       "costBoundary": [],
       "evidenceBoundary": [],
-      "testCoverage": [],
+      "testCoverage": [
+        "frontend/src/lib/builtPreviewIsolation.test.ts"
+      ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
@@ -121450,7 +121460,7 @@
       "id": "surface:0abe14b8f303e6e0b662",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/runPreview.ts",
-      "sha256": "30b05f7c61dbcfb0d5eefc6208730f8ece894f115fd0a4ba96993ae8028fa547",
+      "sha256": "2b163a9b3b3c4a8c721f90a4dd389238b2c7b8dec193d5d78c60daa020953a05",
       "symbols": [
         "CLANG",
         "JAVA",
@@ -121477,18 +121487,25 @@
         "clangWorker",
         "classes",
         "data",
+        "depth",
+        "entry",
+        "found",
         "hasMarkup",
         "javaDocument",
+        "javaProgram",
         "key",
+        "mainClass",
         "needsPackages",
         "needsRunFrame",
         "previewDocument",
+        "program",
         "reactDocument",
         "runnableKind",
         "runtimePolicy",
         "samples",
         "script",
         "shell",
+        "source",
         "text",
         "typed",
         "view",
@@ -121505,7 +121522,8 @@
       "callers": [
         "frontend/src/components/native-openui/upstream/components/code-panel.tsx:4",
         "frontend/src/lib/runPreview.test.ts:65",
-        "frontend/src/lib/runPreview.test.ts:7"
+        "frontend/src/lib/runPreview.test.ts:7",
+        "frontend/src/lib/runPreview.test.ts:77"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -152509,7 +152527,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:9b9fb67a2ad325a3a1e0",
+      "id": "finding:7211cbc346118075e248",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 102,
       "kind": "PLACEHOLDER",
@@ -160191,7 +160209,7 @@
     {
       "id": "test-suite:2bb7ffbea2433dd412e2",
       "sourcePath": "backend/src/ai/answerVideos.test.ts",
-      "declaredTests": 5,
+      "declaredTests": 6,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -166538,6 +166556,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:588ea463e70c8a77b798",
+      "sourcePath": "frontend/src/lib/builtPreviewIsolation.test.ts",
+      "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:619ed06814bf409e073a",
       "sourcePath": "frontend/src/lib/capacityMessage.test.ts",
       "declaredTests": 8,
@@ -167310,7 +167335,7 @@
     {
       "id": "test-suite:dc3cfed49205a3dd3fc8",
       "sourcePath": "frontend/src/lib/runPreview.test.ts",
-      "declaredTests": 7,
+      "declaredTests": 8,
       "skipLocations": [],
       "focusLocations": []
     },
