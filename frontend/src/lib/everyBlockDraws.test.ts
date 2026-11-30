@@ -18,6 +18,7 @@ const written: Record<string, string> = {
   places: 'Galata Tower | Beyoglu, Istanbul | City view | ★ 4.5 Google',
   pictures: 'https://upload.wikimedia.org/a.jpg | A view | https://en.wikipedia.org/wiki/A',
   stats: 'Users: 10,000 | this month\nRevenue: $7,500',
+  videos: 'https://www.youtube.com/watch?v=abcdefghijk | A tour | Rooms',
   bars: 'Rent: 40000\nFood: 35000',
   timeline: 'Day 1: Old City | mosques\nDay 2: Bazaars | food',
 };
@@ -111,4 +112,22 @@ test('a colour mark in the middle of a line becomes a badge, and code keeps its 
   for (const kept of ['{green} Ready', '**{orange} Careful** step', '1. {green} Ready', '- {green} Ready', 'const a = { green }', 'use `x {red} y`', '```js\nconst c = {red} here\n```']) {
     assert.equal(repairAnswerMarkup(kept), kept);
   }
+});
+
+test('the same drawn block is shown once, and repeated code stays', async () => {
+  const { repairAnswerMarkup } = await import('./repairAnswer');
+  const bar = '```chart\nbar | Price\nA: 1\nB: 2\n```', donut = '```chart\ndonut | Price share\nA: 1\nB: 2\n```';
+  assert.equal(repairAnswerMarkup(`${bar}\ntext\n${donut}`), `${bar}\ntext`);
+  const other = '```chart\nbar | Weight\nA: 3\nB: 4\n```';
+  assert.equal(repairAnswerMarkup(`${bar}\n${other}`), `${bar}\n${other}`);
+  const code = '```js\nrun();\n```';
+  assert.equal(repairAnswerMarkup(`${code}\n${code}`), `${code}\n${code}`);
+});
+
+test('videos are drawn only from the video site, and unresolved lines stay readable', async () => {
+  const { answerBlock, readableBlockLines } = await import('./answerBlocks');
+  const found = answerBlock('videos', 'https://www.youtube.com/watch?v=abcdefghijk | A tour | Rooms\nhttps://evil.example/watch?v=abcdefghijk | Other\nhttps://www.youtube.com/results?search_query=tour | tour');
+  assert.ok(found?.kind === 'videos');
+  assert.deepEqual(found.items.map(item => item.id), ['abcdefghijk', undefined]);
+  assert.deepEqual(readableBlockLines('find: Alpha Hotel tour | Rooms'), ['Rooms']);
 });

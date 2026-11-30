@@ -60,14 +60,34 @@ const tidy = (lines: string[]) => completeTables(fenceLooseBlocks(lines.map(tone
     .replace(/<\/?(?:b|i|u|em|strong|span|p|div|sup|sub|font|mark)(?:\s[^<>]*)?>/gi, '')
   : line)));
 
+const DRAWN = /^[ \t]{0,3}(?:`{3,}|~{3,})[ \t]*(chart|calculator|flow|cards|places|pictures|videos|stats|bars|progress|checklist|timeline)\b/;
+/** What a drawn block shows. A chart's first line only says how it is drawn, so the same figures are the same chart. */
+const shownKey = (lines: string[]) => {
+  const kind = DRAWN.exec(lines[0]!)?.[1];
+  const body = lines.slice(kind === 'chart' ? 2 : 1, -1).map(line => line.trim()).filter(Boolean).join('\n');
+  return kind && body ? kind + '\n' + body : '';
+};
+
 export function repairAnswerMarkup(text: string): string {
-  if (!/[|<{]/.test(text)) return text;
+  if (!/[|<{]|```|~~~/.test(text)) return text;
+  const shown = new Set<string>();
+  let opened = 0;
   const out: string[] = [];
   let loose: string[] = [], fence = '';
   for (const line of text.split('\n')) {
     const edge = FENCE.exec(line)?.[1];
-    if (!fence && edge) { out.push(...tidy(loose)); loose = []; fence = edge; out.push(line); continue; }
-    if (fence) { out.push(line); if (edge && edge[0] === fence[0] && edge.length >= fence.length && line.trim() === edge) fence = ''; continue; }
+    if (!fence && edge) { out.push(...tidy(loose)); loose = []; fence = edge; opened = out.length; out.push(line); continue; }
+    if (fence) {
+      out.push(line);
+      if (edge && edge[0] === fence[0] && edge.length >= fence.length && line.trim() === edge) {
+        fence = '';
+        // The same block drawn twice is shown once.
+        const key = shownKey(out.slice(opened));
+        if (key && shown.has(key)) out.length = opened;
+        else if (key) shown.add(key);
+      }
+      continue;
+    }
     loose.push(line);
   }
   out.push(...tidy(loose));

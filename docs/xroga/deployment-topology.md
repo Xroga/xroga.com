@@ -1,6 +1,6 @@
 # Deployment topology, source and dated evidence
 
-Source SHA: `c006ed99bf2193a12235d5b880987814b412f829`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
+Source SHA: `0cdb7a2b5351b374f08128bd0a98c54cd454e25f`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
 
 | Dependency | Provider | State | Host/resource | Verification |
 | --- | --- | --- | --- | --- |
@@ -121,6 +121,7 @@ Source SHA: `c006ed99bf2193a12235d5b880987814b412f829`; exact current source/con
 | endpoint-hardhat-org | Source-defined endpoint hardhat.org | CONFIGURED_BUT_UNVERIFIED | hardhat.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-huggingface-co | Source-defined endpoint huggingface.co | CONFIGURED_BUT_UNVERIFIED | huggingface.co | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-i-postimg-cc | Source-defined endpoint i.postimg.cc | CONFIGURED_BUT_UNVERIFIED | i.postimg.cc | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-i-ytimg-com | Source-defined endpoint i.ytimg.com | CONFIGURED_BUT_UNVERIFIED | i.ytimg.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-iamcredentials-googleapis-com | Source-defined endpoint iamcredentials.googleapis.com | CONFIGURED_BUT_UNVERIFIED | iamcredentials.googleapis.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-islamic-relief-org | Source-defined endpoint islamic-relief.org | CONFIGURED_BUT_UNVERIFIED | islamic-relief.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-jobs-example-com | Source-defined endpoint jobs.example.com | CONFIGURED_BUT_UNVERIFIED | jobs.example.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -210,6 +211,7 @@ Source SHA: `c006ed99bf2193a12235d5b880987814b412f829`; exact current source/con
 | endpoint-www-unrwa-org | Source-defined endpoint www.unrwa.org | CONFIGURED_BUT_UNVERIFIED | www.unrwa.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-www-w3-org | Source-defined endpoint www.w3.org | CONFIGURED_BUT_UNVERIFIED | www.w3.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-www-xero-com | Source-defined endpoint www.xero.com | CONFIGURED_BUT_UNVERIFIED | www.xero.com | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-www-youtube-nocookie-com | Source-defined endpoint www.youtube-nocookie.com | CONFIGURED_BUT_UNVERIFIED | www.youtube-nocookie.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-www-youtube-com | Source-defined endpoint www.youtube.com | CONFIGURED_BUT_UNVERIFIED | www.youtube.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-x-com | Source-defined endpoint x.com | CONFIGURED_BUT_UNVERIFIED | x.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-xroga-api-fly-dev | Source-defined endpoint xroga-api.fly.dev | CONFIGURED_BUT_UNVERIFIED | xroga-api.fly.dev | NOT_INDEPENDENTLY_VERIFIED |
@@ -250,4 +252,4 @@ Historical findings below remain as review obligations, not fresh observations. 
 - P1 RELEASE_CONTROLS_UNENFORCED: Observed main and Production/Preview lack platform protection/restrictions; mandatory user release gates still apply. Owner command: 010; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 - P2 HOST_TOOLCHAIN_DRIFT: Vercel project configured Node 24.x; canonical CI/API image is 22.21.1; Fly host test workflow has no explicit setup-node. Owner command: 006; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 
-1323 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.
+1334 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.

@@ -58,6 +58,12 @@ function itemPages(name: string, pages: readonly LinkPage[]): URL[] {
   return [...byAddress, ...byTitle].map(page => page.url);
 }
 
+/** Found pages of exactly this item, the item's own site first. */
+export function ownPageAddresses(name: string, pages: readonly LinkPage[]): string[] {
+  const found = itemPages(name, pages);
+  return [...found.filter(url => isOwnSite(name, url.hostname)), ...found.filter(url => !isOwnSite(name, url.hostname))].map(url => url.href);
+}
+
 export function chooseLink(name: string, pages: readonly LinkPage[], wantsAction: boolean): { url: string; kind: LinkKind } | undefined {
   const found = itemPages(name, pages);
   const official = found.find(url => isOwnSite(name, url.hostname));

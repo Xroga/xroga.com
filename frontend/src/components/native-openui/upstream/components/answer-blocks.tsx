@@ -7,6 +7,7 @@ import { AnswerIcon } from "./answer-icon";
 import { ItemCards } from "./item-cards";
 import { AnswerChecklist } from "./answer-checklist";
 import { AnswerChart } from "./answer-chart";
+import { AnswerVideos } from "./answer-videos";
 import { SourceLogo } from "@/components/terminal/SourceLogo";
 import { Globe, MapPin, Navigation, RotateCcw, Star, X } from "lucide-react";
 
@@ -25,6 +26,7 @@ export function AnswerBlockView({ block }: { block: AnswerBlock }) {
     </div>
   );
   if (block.kind === "places") return <PlacesMap items={block.items} />;
+  if (block.kind === "videos") return <AnswerVideos items={block.items} />;
   if (block.kind === "calculator") return <Calculator inputs={block.inputs} results={block.results} />;
   if (block.kind === "chart") return <AnswerChart type={block.type} title={block.title} points={block.points} />;
   if (block.kind === "stats") return (

@@ -5,7 +5,7 @@
  */
 const CODE = /((?:^|\n)[ \t]*(?:```|~~~)[\s\S]*?(?:\n[ \t]*(?:```|~~~)[ \t]*(?=\n|$)|$)|`[^`\n]*`)/;
 const DASH = /[\u2013\u2014\u2015]/;
-const WRITTEN = /^\s*(?:```|~~~)[ \t]*(?:flow|stats|bars|cards|timeline|places|pictures|chart|text|markdown|md)?[ \t]*(?:\n|$)/i;
+const WRITTEN = /^\s*(?:```|~~~)[ \t]*(?:flow|stats|bars|cards|timeline|places|pictures|videos|chart|text|markdown|md)?[ \t]*(?:\n|$)/i;
 
 function prose(text: string): string {
   return text
