@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "3ea6e5c81dd80db4a1091dc22377e555889dcb83",
+  "source_sha": "a314cf4f69526fa49bc88a13bd46c4548eaeb82c",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17353,7 +17353,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "d5828e5d92e5fa84f66a18a14f41f598629130a2a4ae7c2812bc1763154c06c3"
+      "sha256": "7f7f8a41a88bc799d9019fcef76ca6c5a7ee9936680319da68dffcca5a76f942"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -22601,7 +22601,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "ebb8f2ca145c3b6d83b6bca5209f4b8ea058094c1999898c182a3eb72c531db0"
+      "sha256": "4fc4b2cdee03de5b7fd92b5fe65008a0509b0f6ccb3983faa0d370df6bd8659d"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-chart.tsx",
@@ -22626,6 +22626,10 @@
     {
       "path": "frontend/src/components/native-openui/upstream/components/extra.tsx",
       "sha256": "b091dc5f794d010995a05f792cf34b9e086b776582fce6ae4b28578a400cb9a6"
+    },
+    {
+      "path": "frontend/src/components/native-openui/upstream/components/flow-canvas.tsx",
+      "sha256": "53ef3ed854efb3855d0642ea3f53c33219eb5f538645af83a52c0582b7769cce"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/glyph.tsx",
@@ -23353,7 +23357,7 @@
     },
     {
       "path": "frontend/src/components/terminal/SourceLogo.tsx",
-      "sha256": "e1bd467b8ba7a957a55d4d5a04e4141024e65fc994ad4c4decae6136ea2d97db"
+      "sha256": "69a7f577adee6ae00595d13558155c83ed06718f58cbd339b1195687f4defdc5"
     },
     {
       "path": "frontend/src/components/terminal/StoppedBuildResumeCard.tsx",
@@ -23788,6 +23792,10 @@
       "sha256": "6b0f28859f3f07fe84283a428ed4860cfe7604d79a4e152b4465ad2de87b8c8f"
     },
     {
+      "path": "frontend/src/lib/appLogos.ts",
+      "sha256": "61e7680d7a8868b1aa3446ea518f455b97d74c4860309ee26cd6c0169ae9a33c"
+    },
+    {
       "path": "frontend/src/lib/assistantCopy.ts",
       "sha256": "be8487caa8a32e84fdebfa5dd50c639f4d497e9932fa65d3e37d121466e526cd"
     },
@@ -24032,8 +24040,12 @@
       "sha256": "c9451abb660e977c92a451c65b5984345c49674790013808f0943b4af1b09e86"
     },
     {
+      "path": "frontend/src/lib/flowLinks.ts",
+      "sha256": "0a9508d5d9e543c67634ff125ffb74aa422be140fb37bf711b40015b1690d8fb"
+    },
+    {
       "path": "frontend/src/lib/flowSteps.ts",
-      "sha256": "5f50a9e2edd419ae3ae9d7bcaec89ce2317690c83654b08e056c3b0423cf8a73"
+      "sha256": "affcb350245d25d9f32062f31f038e520b338e6de377691fb332add87233d93c"
     },
     {
       "path": "frontend/src/lib/fonts.ts",
@@ -30472,7 +30484,7 @@
       "hostname": "maps.google.com",
       "protocol": "https:",
       "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "line": 113,
+      "line": 91,
       "credentialsInUrl": false
     },
     {
@@ -41337,6 +41349,13 @@
     {
       "path": "frontend/src/lib/engineeringArtifact.ts",
       "line": 1171,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/flowSteps.ts",
+      "line": 12,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

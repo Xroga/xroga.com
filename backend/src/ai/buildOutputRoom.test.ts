@@ -35,3 +35,10 @@ test('no answer instruction asks for unrequested warnings, routine icons or a cl
   assert.match(read('./nativeOpenUiPrompt.ts'), /never add a section nobody asked for/);
 });
 
+test('a gallery leads with the subject itself and an answer ends with what was asked', () => {
+  const rules = read('./nativeOpenUiPrompt.ts');
+  assert.match(rules, /The first line is that subject itself, under its own name, because it is shown largest/);
+  assert.match(rules, /Each find name is exactly the thing its caption describes/);
+  assert.match(rules, /The answer ends with the last thing that was asked for/);
+});
+
