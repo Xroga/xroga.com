@@ -1154,9 +1154,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "7fab2781340c66542446f25429a8a723d63c0a354c79fb882604f186c39b7a11",
+      "sourceSha256": "12d41afd1f5c0454510a1993c21ea057c7e18688b78fc3951a8d50bf8065d29b",
       "callIds": [
-        "26c38bd9532b8b2247b4"
+        "26357bcf549cc699cfbe"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -2833,13 +2833,19 @@
           "cbeab32fbfb5c04c8ba1"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "noRawBlocksCallRebinding": {
+        "previousCallIds": [
+          "26c38bd9532b8b2247b4"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
       }
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "7fab2781340c66542446f25429a8a723d63c0a354c79fb882604f186c39b7a11",
+      "sourceSha256": "12d41afd1f5c0454510a1993c21ea057c7e18688b78fc3951a8d50bf8065d29b",
       "callIds": [
-        "d1707434fe8a4e75173a"
+        "258254f32fe209b70506"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -4514,6 +4520,12 @@
       "buildAdmissionCallRebinding": {
         "previousCallIds": [
           "539d9a399db44bcb307c"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "noRawBlocksCallRebinding": {
+        "previousCallIds": [
+          "d1707434fe8a4e75173a"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       }
@@ -16096,7 +16108,7 @@
     },
     {
       "path": "backend/src/routes/phase1.ts",
-      "sourceSha256": "6a5466592e02b33e26190f9303931e90f822aeee8f1ed8b519a4a43622b7e8dd",
+      "sourceSha256": "08102d60187bb53c1fc8ed9c470d3de5f42557b6a1d19ab37ce62b0ca993a1d8",
       "callIds": [
         "dbf2b5a720f5ae54b672"
       ],

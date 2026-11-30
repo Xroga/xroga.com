@@ -9,7 +9,7 @@
     {
       "path": "backend/src/ai/pipeline.ts",
       "historicalSha256": "cd1ad9e6411d48c6b209bbfebf1cc9af56651f96b55132801a7d500b2c1a3477",
-      "currentSha256": "7fab2781340c66542446f25429a8a723d63c0a354c79fb882604f186c39b7a11",
+      "currentSha256": "12d41afd1f5c0454510a1993c21ea057c7e18688b78fc3951a8d50bf8065d29b",
       "genericSdkPreviousCurrentBinding": {
         "reference": "2dc69b2b3df123f30e7e6b493266b10b7e2acad8",
         "sha256": "2d10ab54d808d260e209ad391c4d9ae83f2e9f386acbac6111815152b463e1bc",
@@ -24,8 +24,8 @@
         "944a58bb15dca85b3ddd"
       ],
       "afterIds": [
-        "26c38bd9532b8b2247b4",
-        "d1707434fe8a4e75173a"
+        "26357bcf549cc699cfbe",
+        "258254f32fe209b70506"
       ],
       "unchangedNearestBlockSha256": [
         "121ecd46287fd271b61cc97e84d2b17dce2570e8b82f7a6bdf77a6e4b7133436",
@@ -4462,12 +4462,24 @@
         "previousSha256": "6d4b1fb3702b25d244e4a6a3cdd6a3e1045f65bc2256a7f5ac38c0386c2317bb",
         "ownerApproval": "On 2026-11-30 the repository owner answered \"Yes, fix photos\". The owner has not separately reviewed these pinned records; production release needs the owner's approval.",
         "finding": "The skipped-push message now names the real blocker instead of always saying the compile failed. Push conditions and authority are unchanged."
+      },
+      "noRawBlocksCallPositions": {
+        "previousAfterIds": [
+          "26c38bd9532b8b2247b4",
+          "d1707434fe8a4e75173a"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "noRawBlocksRebinding": {
+        "previousSha256": "7fab2781340c66542446f25429a8a723d63c0a354c79fb882604f186c39b7a11",
+        "ownerApproval": "On 2026-11-30 the repository owner asked, in Hindi, to complete all remaining answer presentation failures end to end, including never showing raw code. The owner has not separately reviewed these pinned records.",
+        "finding": "Typed Workspace answers without a search may now look up photos by public name; answers carrying repository evidence, connected-app data or approved research, and attachment answers, do not. Calls, reservation and authority are unchanged."
       }
     },
     {
       "path": "backend/src/routes/phase1.ts",
       "historicalSha256": "ff58f5c490ec150132c684e66ff60cfb2e63196cfc7144ce6938a8705f9b196b",
-      "currentSha256": "6a5466592e02b33e26190f9303931e90f822aeee8f1ed8b519a4a43622b7e8dd",
+      "currentSha256": "08102d60187bb53c1fc8ed9c470d3de5f42557b6a1d19ab37ce62b0ca993a1d8",
       "businessModelContinuationBinding": {
         "reference": "b183079ec8a00cb4d7a29a95e8cdfb517da81acb",
         "previousCurrentSha256": "7ad7b1f7dde453a4065e15ba260998fe5841c6992724d03ee299b71c8380c0f5",
@@ -4708,6 +4720,11 @@
         "previousSha256": "6f3c8a5367b3c97fc86685492ba3fc7e0b1424f1b61bec8cfd7d453711c01bfe",
         "ownerApproval": "On 2026-11-29 the repository owner was told in chat that pipeline.ts, phase1.ts and api.ts changed, that their pinned review records would be updated, and that no separate person reviewed the code, and replied \"Yes, update them\". Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "The chat route passes the untrusted reader value from the request body to the chat pipeline, where only a well-formed language tag and a real time zone are used. Identity, tenant, quota and approval handling are unchanged."
+      },
+      "noRawBlocksRebinding": {
+        "previousSha256": "6a5466592e02b33e26190f9303931e90f822aeee8f1ed8b519a4a43622b7e8dd",
+        "ownerApproval": "On 2026-11-30 the repository owner asked, in Hindi, to complete all remaining answer presentation failures end to end, including never showing raw code. The owner has not separately reviewed these pinned records.",
+        "finding": "The ordinary chat reply returns the server-offered picture list, as the research reply already does. No authority change."
       }
     },
     {

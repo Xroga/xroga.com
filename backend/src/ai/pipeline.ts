@@ -30,7 +30,7 @@ import { nativeDocumentDelivery, nativeDocumentPrompt, nativeDocumentRequiresAtt
 import { UNREADABLE_NATIVE_ANSWER, completeNativeWorkspaceAnswer, usesNativeWorkspacePresentation } from './nativeOpenUiWorkspace.js';
 import { presentPublicResearchAnswer } from './researchAnswer.js';
 import { explicitlyRequestsWorkspaceWebSearch } from './workspacePublicSearch.js';
-import { nativeOpenUiPlainPrompt, nativeWrittenPrompt } from './nativeOpenUiPrompt.js';
+import { nativeOpenUiPlainPrompt, nativeWrittenPrompt, shownThingsRule } from './nativeOpenUiPrompt.js';
 import { readerInstruction } from './readerContext.js';
 import { addSubjectPictures, collectPictures, pictureInstruction, resolvePictureBlocks } from './answerPictures.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS, type PresentationResponseFormat } from './responsePresentation.js';
@@ -1243,11 +1243,14 @@ export async function runChatPipeline(opts: {
     && process.env.XROGA_ANSWER_PICTURES !== '0' && process.env.NODE_ENV !== 'test'
     ? await collectPictures(sources.map(source => source.url), undefined, opts.workspaceSearch?.signal) : [];
   const pictureText = pictureInstruction(pictures);
-  // Photos by name only for answers made from public search, so no private words leave in a picture lookup.
-  const withSubjectPictures = async (text: string) => publicWebRetrieved && process.env.XROGA_ANSWER_PICTURES !== '0' && process.env.NODE_ENV !== 'test'
+  // Any typed Workspace answer may show photos, searched or not. Answers carrying repository or connected-app data, or
+  // approved research, never do, so none of that can leave in a picture lookup.
+  const mayShowPictures = native && !directPublicLookup && !opts.approvedResearch && !opts.projectEvidence
+    && Boolean(publicWebRetrieved || opts.workspaceSearch?.prompt) && process.env.XROGA_ANSWER_PICTURES !== '0';
+  const withSubjectPictures = async (text: string) => mayShowPictures && process.env.NODE_ENV !== 'test'
     ? addSubjectPictures(text, pictures, undefined, opts.workspaceSearch?.signal) : { answer: text, pictures };
   const system = currentPublicProductTruth(truthAuthorities) + '\n\n' + instructions
-    + (native ? downloadInstruction : '') + readerHint + (pictureText && '\n\n' + pictureText);
+    + (native ? downloadInstruction : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + pictureText);
   const nativeAnswerBudget = plainNative || directPublicLookup
     ? Math.max(NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentedAnswerMaxTokens(answerContract.plan))
     : nativePresentedAnswerMaxTokens(answerContract.plan);

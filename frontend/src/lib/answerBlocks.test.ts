@@ -1,3 +1,5 @@
+import { DRAWN_BLOCKS, readableBlockLines } from './answerBlocks';
+import { flowSteps } from './flowSteps';
 import { citationMetadata } from './xrogaCitations';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -134,4 +136,20 @@ test('a page title sent as a site name is not used as the chip label', () => {
 test('evidence numbers are not shown as bare text inside a block', () => {
   const block = answerBlock('places', 'Hagia Sophia | Sultanahmet, Istanbul | Go early [1][3].');
   assert.equal(block?.kind === 'places' && block.items[0]!.note, 'Go early.');
+});
+
+test('a calculator with long units is drawn, and one bad line does not break it', () => {
+  const block = answerBlock('calculator', 'users | Total users | 10,000 | users\nconv | Free-to-paid conversion | 3% | %\nprice | Price per paying user | $20 | USD per month\nbroken | No number | soon | x\n= paying | Paying customers | users * conv / 100 | customers\n= bad | Unknown | missing * 2 | USD\n= arr | ARR | paying * price * 12 | USD');
+  assert.ok(block?.kind === 'calculator');
+  assert.deepEqual(block.inputs.map(input => [input.name, input.value, input.unit]), [['users', 10000, 'users'], ['conv', 3, '%'], ['price', 20, 'USD per month']]);
+  assert.deepEqual(block.results.map(result => result.name), ['paying', 'arr']);
+});
+
+test('a block that cannot be drawn reads as plain lines without its notation', () => {
+  assert.deepEqual(readableBlockLines('users | Total users | many | people\n= x | Result | y * 2 | USD\n# {star} Name | tag\n@ pic-1'), ['Total users: many people', 'Result', 'Name · tag']);
+  assert.ok(DRAWN_BLOCKS.has('calculator') && !DRAWN_BLOCKS.has('python'));
+});
+
+test('arrows written before a flow step are not shown as text', () => {
+  assert.deepEqual(flowSteps('- > Eligibility check: verify cover\n-> Claim scrub\n2. -> Submit: send it').map(step => step.parts[0]), ['Eligibility check', 'Claim scrub', 'Submit']);
 });

@@ -27,3 +27,11 @@ test('a skipped push names the real reason, never a compile failure that did not
   assert.doesNotMatch(pipeline, /compile failed\. Fix TypeScript/);
   assert.match(pipeline, /message: `Push skipped\. \$\{compileBlockerMessage\}`/);
 });
+
+test('no answer instruction asks for unrequested warnings, routine icons or a closing next step', () => {
+  for (const file of ['./nativeOpenUiPrompt.ts', './prompts.ts']) {
+    assert.doesNotMatch(read(file), /common mistakes and an example|end with the most useful first step|suggesting the most useful next step|give each section heading one fitting icon/, file);
+  }
+  assert.match(read('./nativeOpenUiPrompt.ts'), /never add a section nobody asked for/);
+});
+
