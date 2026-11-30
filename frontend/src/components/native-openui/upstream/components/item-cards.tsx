@@ -1,7 +1,7 @@
 "use client";
 
 import type { CardAction, CardItem } from "@/lib/answerBlocks";
-import { AnswerSourcesContext, sourcesAbout } from "@/lib/answerSources";
+import { AnswerSourcesContext, plainExcerpt, sourcesAbout } from "@/lib/answerSources";
 import { withBrandMarks } from "@/lib/brandMarks";
 import { SourceLogo } from "@/components/terminal/SourceLogo";
 import React, { useContext, useEffect, useState } from "react";
@@ -53,7 +53,7 @@ function Details({ card, close }: { card: CardItem; close: () => void }) {
           {sources.map(source => <a key={source.url} href={source.url} {...outside} className="xv-item-source">
             <span><SourceLogo domain={host(source.url)} size={16} />{host(source.url)}</span>
             <b>{source.title}</b>
-            {source.snippet ? <small>{source.snippet.slice(0, 220)}</small> : null}
+            {source.snippet ? <small>{plainExcerpt(source.snippet).slice(0, 220)}</small> : null}
           </a>)}
         </section> : null}
       </aside>

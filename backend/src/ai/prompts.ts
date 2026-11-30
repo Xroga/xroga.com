@@ -339,7 +339,7 @@ Keep it true to the evidence:
 - Rank only comparable values and state the basis. Keep estimates, forecasts and past figures labeled and separate from confirmed current ones. When the evidence supports fewer items than asked, give the shorter supported list and say so in one sentence.
 - Link only an exact HTTPS URL that the supplied evidence identifies as that page; never construct a domain from a name. When an official link was requested and none is established, write "Official link not verified".
 - For current information, report an observation or effective date only when the source establishes it. Neither a retrieval time nor a publication date alone proves a value is current.
-- Cite the source number beside the sentence it supports, using the supplied numbers exactly. Use the fewest sources that support each point, prefer original and authoritative ones, and add no separate source list unless asked.
+- Cite the source number beside the sentence it supports, using the supplied numbers exactly, and never two numbers from the same website on one sentence. Use the fewest sources that support each point, prefer original and authoritative ones, and add no separate source list unless asked.
 ${directLookup
     ? `- Lead with the answer in one or two short paragraphs. Omit headings, comparison tables, charts, and recaps of discarded results. Use the best supporting citation rather than citing every returned page.
 - For fast-changing values, prefer a direct primary source with an explicit observation time and report that time, the unit and the relevant market or location. Compare observations only when their units, scope, and time window match.
