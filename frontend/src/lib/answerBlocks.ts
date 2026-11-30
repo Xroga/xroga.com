@@ -1,4 +1,4 @@
-import { takeMark, type AnswerMark } from './answerMarks';
+import { plainOfMarks, takeMark, type AnswerMark } from './answerMarks';
 import { compileFormula } from './answerFormula';
 
 /**
@@ -27,7 +27,7 @@ export type AnswerBlock =
   | { kind: 'timeline'; items: TimelineItem[] };
 
 // An evidence number such as [3] cannot be a link inside a drawn block, so it is not shown there as bare text.
-const plain = (text: string) => text.replace(/\*\*/g, '').replace(/\s*\[\d{1,3}\](?:\[\d{1,3}\])*/g, '').trim();
+const plain = (text: string) => plainOfMarks(text.replace(/\*\*/g, '').replace(/\s*\[\d{1,3}\](?:\[\d{1,3}\])*/g, '')).trim();
 const bullet = /^\s*(?:[-*•]|\d{1,3}[.)])\s+/u;
 const lines = (code: string) => code.split(/\r?\n/).map(line => line.replace(bullet, '').trim()).filter(Boolean);
 /** "First: rest", where a colon inside a time such as 6:00 does not split. */

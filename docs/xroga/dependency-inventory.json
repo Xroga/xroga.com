@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "f35372457123186be53c0d0d27a5b41190a1622d",
+  "source_sha": "5d68dcff16dedcaa81b9b0da0f5af51f41e6a6a6",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17381,7 +17381,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "7588118273243031cacb529870ac339c43b1fd3b55565bf960c005bba876e802"
+      "sha256": "546da4bc28c91d5841f8e874d5d599215ab237c6d0faff0f4ea907eb760aefc5"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -23809,7 +23809,7 @@
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "3d2ba6602cd4a0ced1c2f61d222c7a2673d11c9f1f968277592945d27f3f0e8a"
+      "sha256": "97dc2b244289f33fdc43e5493e9ca26d7e42545a15029c35e2590a9299984224"
     },
     {
       "path": "frontend/src/lib/answerCallout.ts",
@@ -23825,7 +23825,7 @@
     },
     {
       "path": "frontend/src/lib/answerMarks.ts",
-      "sha256": "3002284bf57800d51c76be8c0db067ba8afbd7ffede560d68553398c78bc72f1"
+      "sha256": "df4f19f8d1d6076aa6719bf45514cd47217dbe14a9facd42592fbcc6c63412e9"
     },
     {
       "path": "frontend/src/lib/api.ts",
@@ -24085,7 +24085,7 @@
     },
     {
       "path": "frontend/src/lib/flowSteps.ts",
-      "sha256": "affcb350245d25d9f32062f31f038e520b338e6de377691fb332add87233d93c"
+      "sha256": "959d100979a6cc3694edd756e7dbbb2e96bddc7d1cc6ffefe9c83d8296609214"
     },
     {
       "path": "frontend/src/lib/fonts.ts",
@@ -41326,7 +41326,7 @@
     },
     {
       "path": "frontend/src/lib/answerMarks.ts",
-      "line": 62,
+      "line": 69,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

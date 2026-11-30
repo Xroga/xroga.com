@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/universal-polish-20261130",
-    "sha": "f35372457123186be53c0d0d27a5b41190a1622d",
-    "sourceTimestampUtc": "2026-11-30T17:44:31+05:00",
-    "auditStartedUtc": "2026-11-30T13:27:48.289Z",
+    "branch": "claude/answer-finish-20261130",
+    "sha": "5d68dcff16dedcaa81b9b0da0f5af51f41e6a6a6",
+    "sourceTimestampUtc": "2026-11-30T18:29:35+05:00",
+    "auditStartedUtc": "2026-11-30T15:07:22.296Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -6661,7 +6661,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "7588118273243031cacb529870ac339c43b1fd3b55565bf960c005bba876e802",
+      "sha256": "546da4bc28c91d5841f8e874d5d599215ab237c6d0faff0f4ea907eb760aefc5",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -109695,7 +109695,7 @@
       "id": "surface:eadab31203ff63a7425f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "3d2ba6602cd4a0ced1c2f61d222c7a2673d11c9f1f968277592945d27f3f0e8a",
+      "sha256": "97dc2b244289f33fdc43e5493e9ca26d7e42545a15029c35e2590a9299984224",
       "symbols": [
         "AnswerBlock",
         "BarItem",
@@ -109995,7 +109995,7 @@
       "id": "surface:58cb81cc601f57b527bf",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/answerMarks.ts",
-      "sha256": "3002284bf57800d51c76be8c0db067ba8afbd7ffede560d68553398c78bc72f1",
+      "sha256": "df4f19f8d1d6076aa6719bf45514cd47217dbe14a9facd42592fbcc6c63412e9",
       "symbols": [
         "ANSWER_TONES",
         "AnswerMark",
@@ -110017,6 +110017,7 @@
         "markInLine",
         "out",
         "periodLead",
+        "plainOfMarks",
         "splitBadges",
         "splitLaterMark",
         "takeAccent",
@@ -113888,7 +113889,7 @@
       "id": "surface:42eb9c689e6105ecdab1",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/flowSteps.ts",
-      "sha256": "affcb350245d25d9f32062f31f038e520b338e6de377691fb332add87233d93c",
+      "sha256": "959d100979a6cc3694edd756e7dbbb2e96bddc7d1cc6ffefe9c83d8296609214",
       "symbols": [
         "FlowBox",
         "FlowStep",
@@ -113897,6 +113898,7 @@
         "box",
         "ending",
         "flowSteps",
+        "inner",
         "split",
         "title"
       ],
@@ -113915,7 +113917,8 @@
       "callers": [
         "frontend/src/components/native-openui/upstream/components/code-panel.tsx:6",
         "frontend/src/lib/answerBlocks.test.ts:2",
-        "frontend/src/lib/flowSteps.test.ts:5"
+        "frontend/src/lib/flowSteps.test.ts:5",
+        "frontend/src/lib/neverRaw.test.ts:10"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -113927,7 +113930,8 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "frontend/src/lib/answerBlocks.test.ts",
-        "frontend/src/lib/flowSteps.test.ts"
+        "frontend/src/lib/flowSteps.test.ts",
+        "frontend/src/lib/neverRaw.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -151249,7 +151253,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:bccb1e319689b90d3259",
+      "id": "finding:c478aa4f577477542e72",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 99,
       "kind": "PLACEHOLDER",
@@ -159197,7 +159201,7 @@
     {
       "id": "test-suite:fae25de964819b020a7c",
       "sourcePath": "backend/src/ai/buildOutputRoom.test.ts",
-      "declaredTests": 10,
+      "declaredTests": 11,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -165749,7 +165753,7 @@
     {
       "id": "test-suite:a1f381c2321560ae9e2b",
       "sourcePath": "frontend/src/lib/neverRaw.test.ts",
-      "declaredTests": 4,
+      "declaredTests": 5,
       "skipLocations": [],
       "focusLocations": []
     },
