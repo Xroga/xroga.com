@@ -33,7 +33,8 @@ export function CodePanel(written: { code: string; language?: string }) {
   const prose = ["text", "plaintext", "txt", "message", "email"].includes(key) && (code.trim().includes("\n") || code.trim().length > 90);
   const writing = sendable || prose;
   // A document with headings, tables or code inside is shown formatted; it is still copied exactly as written.
-  const formatted = (sendable || key === "message" || key === "email") && /^(?:#{1,4} |\|.+\|\s*$|\x60{3})/m.test(code);
+  const formatted = (sendable || key === "message" || key === "email") && /^(?:#{1,4} |\|.+\|\s*$|\x60{3})/m.test(code)
+    || prose && /^#{2,4} /m.test(code);
   const label = writing ? "Writing" : Object.hasOwn(languageLabels, key) ? languageLabels[key] : language || "Code";
   const copyLabel = label === "Plain text" || writing ? "Copy text" : "Copy code";
   const internal = isPresentationLanguage(language);

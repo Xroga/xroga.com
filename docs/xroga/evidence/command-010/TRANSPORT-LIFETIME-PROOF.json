@@ -344,7 +344,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "20dd4b2ea845ea161d7f7d17360b99a55c2dcb5ba3eb589e5ade2c610b150c7f",
+      "sha256": "1a0fb9e82ab5dbddec91b69aca7e6a5096154616916b47cfb4bc55ea3461f2b8",
       "previousGenericSdkBinding": {
         "sha256": "e5b3b4a3dc538e708fa8c005a8da6584db01b3dd425833373d59decbd2bfcb93",
         "scope": "PRESERVED_PREVIOUS_BINDING_NOT_CURRENT_EXECUTION_PROOF"
@@ -749,6 +749,11 @@
         "previousSha256": "ac954acc8ac5b03895aa6f8a86ff56544af9040aa51065fa5ab167088ccf7e9e",
         "ownerApproval": "On 2026-11-30 the repository owner sent a screen recording asking for the same long paste handling and send-ready document answers, within the full authority given that day to complete answer presentation and release it without asking. The owner has not separately reviewed these pinned records.",
         "finding": "Documents that need a public search take the ordinary answer route; their text is added with keys hidden and never forms the search query."
+      },
+      "answerMomentRebinding": {
+        "previousSha256": "20dd4b2ea845ea161d7f7d17360b99a55c2dcb5ba3eb589e5ade2c610b150c7f",
+        "ownerApproval": "On 2026-11-30 the repository owner gave two hours of full authority to complete Workspace answers and release without asking. The owner has not separately reviewed these pinned records.",
+        "finding": "Adds today's date and a reply-script hint to the instructions. No data source changes."
       }
     },
     {
@@ -878,7 +883,7 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "9de6ffa762cf68ffc3ab22b04f9dab8d21401588d2cf6a9985dfd94dbfba5479",
+      "sha256": "312744d8226bab487642a71455b152c4f6b2cfad4766fb698bc83fe838dc11ed",
       "beforeTxtDownloadRoutingSha256": "450d77c6f89e9334ef2345d316895580732bda5b614ad3d87d42f4d4643f75fa",
       "beforeInlineCalculatorRoutingSha256": "58e3fa0ea9ec46ed2aa0be0c7aa6ca0777c213059c12f3cd6ecf04a6a2ab6e29",
       "beforePlannerCompletionDiagnosticsSha256": "6ca81b0c9234195e6159d1e03735a21ce50d50cf1e8f71b53cb62199bf95cb26",
@@ -989,6 +994,11 @@
         "previousSha256": "b5905366f0d6dcd302a646ad4be16f1380dae6dc7944867fb545d95ebe4364ab",
         "ownerApproval": "On 2026-11-30 the repository owner sent a screen recording asking for the same long paste handling and send-ready document answers, within the full authority given that day to complete answer presentation and release it without asking. The owner has not separately reviewed these pinned records.",
         "finding": "The planner reads long earlier turns in brief and is asked for a shorter decision. Routing authority is unchanged."
+      },
+      "answerMomentRebinding": {
+        "previousSha256": "9de6ffa762cf68ffc3ab22b04f9dab8d21401588d2cf6a9985dfd94dbfba5479",
+        "ownerApproval": "On 2026-11-30 the repository owner gave two hours of full authority to complete Workspace answers and release without asking. The owner has not separately reviewed these pinned records.",
+        "finding": "The planner is told today's date. Routing authority is unchanged."
       }
     },
     {

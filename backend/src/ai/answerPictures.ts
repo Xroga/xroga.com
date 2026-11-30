@@ -148,6 +148,9 @@ async function subjectPicture(name: string, about: string, read: PageFetch, sign
     // Only pages about the named thing: a loose search hit is refused.
     const named = (await search('any')).filter(page => {
       if (!page.title || !page.thumbnail?.source) return false;
+      // A model number must match: a page about "Hot 9" never illustrates "Hot 50".
+      const titled = new Set(page.title.match(/\d+/g) ?? []);
+      if ((subject.match(/\d+/g) ?? []).some(number => !titled.has(number))) return false;
       // "Balat, Fatih" is about Balat: the part before a comma or bracket is the thing's own name.
       const title = significant(page.title.replace(/\([^)]*\)/g, ' ').split(',')[0]!);
       // A name written as one word or as two ("Hünkar beğendi") is the same name.

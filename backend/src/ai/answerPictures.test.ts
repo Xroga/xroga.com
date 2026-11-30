@@ -204,3 +204,9 @@ test('a page filed under another meaning is not used for a thing the answer desc
   const wanted = '```pictures\nfind: Memory cell | The computing circuit that stores one bit\n```';
   assert.equal((await addSubjectPictures(wanted, [], read('Circuit that stores one bit'))).pictures.length, 1);
 });
+
+test('a page about another model number is never used', async () => {
+  const read = async () => ({ bytes: Buffer.from(JSON.stringify({ query: { pages: [{ title: 'Infinix Hot 9 Pro', thumbnail: { source: 'https://upload.wikimedia.org/hot9.png' } }] } })), contentType: 'application/json', finalUrl: 'https://en.wikipedia.org/', statusCode: 200 });
+  assert.equal((await addSubjectPictures('```cards\n# Infinix Hot 50\nx\n```', [], read)).pictures.length, 0);
+  assert.equal((await addSubjectPictures('```cards\n# Infinix Hot 9 Pro\nx\n```', [], read)).pictures.length, 1);
+});
