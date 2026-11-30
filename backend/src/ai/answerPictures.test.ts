@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { researchSynthesisPrompt } from './prompts.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -139,5 +140,48 @@ test('near spellings match their page, and a logo is never a photo of the thing'
 test('a researched answer is told to show real things with photos, and a single-fact lookup is not', () => {
   assert.match(researchSynthesisPrompt('best places to visit', '[1] evidence'), /do not write them as a bullet list or a table/);
   assert.doesNotMatch(researchSynthesisPrompt('price now', '[1] evidence', true), /do not write them as a bullet list/);
+});
+
+test('a shared name is settled by what the answer says, and a logo lead picture gives way to a free photo', async () => {
+  const read = async (url: string) => {
+    const params = new URL(url).searchParams, query = params.get('gsrsearch')!;
+    const page = (index: number, title: string, description: string, file: string) => ({ index, title, description, thumbnail: { source: 'https://upload.wikimedia.org/' + file } });
+    const pages = query === 'Menemen'
+      ? [page(1, 'Menemen', 'District and municipality in Izmir, Turkey', 'town.jpg'), page(2, 'Menemen (food)', 'Turkish tomato and egg dish', 'dish.jpg')]
+      : [page(1, 'Galata Tower', 'Tower in Istanbul', params.get('pilicense') === 'free' ? 'tower.jpg' : 'Galata_Tower_logo.png')];
+    return { bytes: Buffer.from(JSON.stringify({ query: { pages } })), contentType: 'application/json', finalUrl: url, statusCode: 200 };
+  };
+  const result = await addSubjectPictures('```cards\n# Menemen | breakfast\n- Eggs scrambled with tomatoes\n```\n\n```places\nGalata Tower | Istanbul | View\n```', [], read);
+  assert.deepEqual(result.pictures.map(picture => picture.url.split('/').pop()), ['dish.jpg', 'tower.jpg']);
+});
+
+test('a named photo replaces a page picture, and one page picture is never shown twice', async () => {
+  const offered = [{ id: 'pic-1', url: 'https://site.example.com/huge.jpg', about: 'A breakfast table', page: 'https://site.example.com/a' }];
+  const read = async (url: string) => {
+    const query = new URL(url).searchParams.get('gsrsearch')!;
+    const pages = query === 'Baklava' ? [{ title: 'Baklava', thumbnail: { source: 'https://upload.wikimedia.org/baklava.jpg' } }] : [];
+    return { bytes: Buffer.from(JSON.stringify({ query: { pages } })), contentType: 'application/json', finalUrl: url, statusCode: 200 };
+  };
+  const text = '```cards\n# Local Fish Roll\n@ pic-1\n- fish\n# Special Kebab Plate\n- meat\n@ pic-1\n# Baklava\n@ pic-1\n- sweet\n```';
+  const result = await addSubjectPictures(text, offered, read);
+  const shown = resolvePictureBlocks(result.answer, result.pictures);
+  assert.equal(shown.split('huge.jpg').length - 1, 1);
+  assert.match(shown, /# Local Fish Roll\n@ https:\/\/site\.example\.com\/huge\.jpg\n- fish\n# Special Kebab Plate\n- meat\n# Baklava\n@ https:\/\/upload\.wikimedia\.org\/baklava\.jpg\n- sweet/);
+});
+
+test('a general one-word page never illustrates a more specific name', async () => {
+  const read = async (url: string) => ({ bytes: Buffer.from(JSON.stringify({ query: { pages: [{ title: 'Ferry', description: 'Ship to carry people on water', thumbnail: { source: 'https://upload.wikimedia.org/newhaven.jpg' } }] } })), contentType: 'application/json', finalUrl: url, statusCode: 200 });
+  const shown = async (kind: string, line: string) => (await addSubjectPictures(['```' + kind, line, '```'].join(String.fromCharCode(10)), [], read)).pictures.length;
+  assert.equal(await shown('places', 'Bosphorus ferry | Istanbul | Crossing'), 0);
+  assert.equal(await shown('cards', '# Ferry'), 1);
+});
+
+test('ratings and opening hours are shown only when the sources state them', () => {
+  assert.match(researchSynthesisPrompt('best places to visit', '[1] evidence'), /rating, opening hours or price, write it in that line.*never estimate or recall them/);
+});
+
+test('the planner is told that a public thing worth seeing is reason to search, and private work is not', () => {
+  const planner = readFileSync(new URL('./universal/semanticRequestPlanner.ts', import.meta.url), 'utf8');
+  assert.match(planner, /select the search so photos can be shown\. Private, personal, code, writing and calculation requests do not need it/);
 });
 

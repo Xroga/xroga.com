@@ -9,7 +9,7 @@
     {
       "path": "backend/src/ai/pipeline.ts",
       "historicalSha256": "cd1ad9e6411d48c6b209bbfebf1cc9af56651f96b55132801a7d500b2c1a3477",
-      "currentSha256": "6d4b1fb3702b25d244e4a6a3cdd6a3e1045f65bc2256a7f5ac38c0386c2317bb",
+      "currentSha256": "7fab2781340c66542446f25429a8a723d63c0a354c79fb882604f186c39b7a11",
       "genericSdkPreviousCurrentBinding": {
         "reference": "2dc69b2b3df123f30e7e6b493266b10b7e2acad8",
         "sha256": "2d10ab54d808d260e209ad391c4d9ae83f2e9f386acbac6111815152b463e1bc",
@@ -4457,6 +4457,11 @@
         "previousSha256": "f93b5663ac3e221d1ae1661c72b0186710ade9ccaa7a4c372a7e8dee01d68b92",
         "ownerApproval": "On 2026-11-30 the repository owner asked for the task \"Fix app builds failing with 503 on live Xroga\" to be done. The owner has not separately reviewed these pinned records; production release of this change still needs the owner's approval.",
         "finding": "Build code-writing, retry, repair and image-reading calls now ask for the model's output room instead of small fixed limits, and the shorter static-page time budget is gone. Calls, reservation, settlement and authority are unchanged."
+      },
+      "photoChoiceRebinding": {
+        "previousSha256": "6d4b1fb3702b25d244e4a6a3cdd6a3e1045f65bc2256a7f5ac38c0386c2317bb",
+        "ownerApproval": "On 2026-11-30 the repository owner answered \"Yes, fix photos\". The owner has not separately reviewed these pinned records; production release needs the owner's approval.",
+        "finding": "The skipped-push message now names the real blocker instead of always saying the compile failed. Push conditions and authority are unchanged."
       }
     },
     {

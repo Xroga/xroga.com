@@ -4344,13 +4344,14 @@ publicationReason:
     });
   }
 
-  if (compileBlocksShip && !patchAborted) {
+  // The real reason is named: a review finding is not a compile failure, and a skipped compile never failed.
+  if (compileBlockerMessage && !patchAborted) {
     emit({
       agent: 'deploy',
       status: 'push_skipped',
-      message: 'Push skipped — compile failed. Fix TypeScript/install errors first.',
-      swarmStatusLabel: 'Compile block',
-      swarmActivity: compile.issues.slice(0, 2).join('; ') || 'tsc failed',
+      message: `Push skipped. ${compileBlockerMessage}`,
+      swarmStatusLabel: compile.ok || compile.skipped ? 'Review block' : 'Compile block',
+      swarmActivity: (compile.ok || compile.skipped ? qa.issues : compile.issues).slice(0, 2).join('; ') || 'Checks did not pass',
       swarmTodos: todos('push'),
     });
   }

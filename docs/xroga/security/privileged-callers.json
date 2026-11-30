@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "051dfeefb146fbafdc7bd702e089877f8201252b2c4e0991e60d789ed43960a7",
+  "reviewRegistrySha256": "f7ad3a1a093e0a82b00da2db0b19addd36d64c6562a632aa715129b6c0a0c564",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -3836,7 +3836,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "c16f04b8f429e418e265"
+        "id": "993664250ed0417e6c17"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6800,7 +6800,7 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "c16f04b8f429e418e265"
+        "id": "993664250ed0417e6c17"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10663,15 +10663,15 @@
   },
   "callers": [
     {
-      "id": "c16f04b8f429e418e265",
+      "id": "993664250ed0417e6c17",
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 182,
+      "line": 211,
       "enclosing": "addSubjectPictures",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "c4267f231608af09a8a433156422b72520269a04c9d03d3abbd6715751d125cf"
+      "sourceSha256": "9c0b564170edc3d740fc9a1cff7ada17a9b3e75297c18aec3aa981a88eb70278"
     },
     {
       "id": "097f3b056977288927ab",
@@ -11624,7 +11624,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "6d4b1fb3702b25d244e4a6a3cdd6a3e1045f65bc2256a7f5ac38c0386c2317bb",
+      "sourceSha256": "7fab2781340c66542446f25429a8a723d63c0a354c79fb882604f186c39b7a11",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Native reasoning alignment changes only answer options and their canonical output reservation. These two in-memory conversion expressions remain byte-identical. No new persistence call, authority or security certification is inferred. The tenant dispatch test verifies reservation and wire maxima match.",
@@ -11645,7 +11645,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "6d4b1fb3702b25d244e4a6a3cdd6a3e1045f65bc2256a7f5ac38c0386c2317bb",
+      "sourceSha256": "7fab2781340c66542446f25429a8a723d63c0a354c79fb882604f186c39b7a11",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Native reasoning alignment changes only answer options and their canonical output reservation. These two in-memory conversion expressions remain byte-identical. No new persistence call, authority or security certification is inferred. The tenant dispatch test verifies reservation and wire maxima match.",

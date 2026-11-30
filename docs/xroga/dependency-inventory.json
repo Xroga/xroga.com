@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "efa65c1dd67e5e2f8668b3a4037bab55075cfe9b",
+  "source_sha": "372d4477958a664e0221e3a22087f0a83f17dc8d",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17065,7 +17065,7 @@
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "sha256": "c4267f231608af09a8a433156422b72520269a04c9d03d3abbd6715751d125cf"
+      "sha256": "9c0b564170edc3d740fc9a1cff7ada17a9b3e75297c18aec3aa981a88eb70278"
     },
     {
       "path": "backend/src/ai/architect.ts",
@@ -17353,7 +17353,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "b80265221955fe057e30396d7148156a5c7411b06dc3fd32b1c29f67e73c7c4c"
+      "sha256": "61383977a459cf86ac6f3d13c826560b23e01cdc2ffbe7ea2cdc6d553c482c47"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -17405,7 +17405,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "6d4b1fb3702b25d244e4a6a3cdd6a3e1045f65bc2256a7f5ac38c0386c2317bb"
+      "sha256": "7fab2781340c66542446f25429a8a723d63c0a354c79fb882604f186c39b7a11"
     },
     {
       "path": "backend/src/ai/postCompletionAccounting.ts",
@@ -17757,7 +17757,7 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "187c22c542166397883ebacdce48c0ffd8547010c4b72a184e5d4d746c1d7209"
+      "sha256": "c94e5d8bc0b196d7bb2440245524107028bc0c6c171247562e36108a2ddfe99a"
     },
     {
       "path": "backend/src/ai/usageAccounting.ts",
@@ -26195,14 +26195,14 @@
       "hostname": "en.wikipedia.org",
       "protocol": "https:",
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 115,
+      "line": 127,
       "credentialsInUrl": false
     },
     {
       "hostname": "en.wikipedia.org",
       "protocol": "https:",
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 128,
+      "line": 158,
       "credentialsInUrl": false
     },
     {
@@ -32978,35 +32978,63 @@
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 119,
+      "line": 131,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 180,
+      "line": 131,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 190,
+      "line": 145,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 269,
+      "line": 194,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "line": 270,
+      "line": 209,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/answerPictures.ts",
+      "line": 218,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/answerPictures.ts",
+      "line": 218,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/answerPictures.ts",
+      "line": 309,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/answerPictures.ts",
+      "line": 310,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -34343,7 +34371,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4989,
+      "line": 4990,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

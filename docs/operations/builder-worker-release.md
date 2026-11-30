@@ -11,6 +11,8 @@ App builds run in the Cloud Run Job `xroga-canonical-production`, not in the API
 
 `xroga_release_fence` is not created by any migration in this repository.
 
+The Job also needs the API's private storage settings (`STORAGE_WRITE_MODE`, `STORAGE_QUOTA_BYTES`, `XROGA_DRIVE_R2_ACCOUNT_ID`, `XROGA_DRIVE_R2_BUCKET` and the two `XROGA_DRIVE_R2_*_KEY*` secret references). A build that searches the web saves its evidence there first.
+
 ## Order (changes production; needs the owner's approval)
 
 1. Build the image for `S` and note its digest `D`. Create the API revision with no traffic and `XROGA_GOOGLE_WORKER_IMAGE=...@D`.
