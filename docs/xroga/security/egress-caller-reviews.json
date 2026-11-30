@@ -5207,7 +5207,7 @@
     {
       "id": "b63cd2fbebbd56d79acd",
       "callSha256": "c4a946621110758ad503ae0a7655c9e466b7cdc2009d568ebf29df79872bc5ad",
-      "sourceFileSha256": "93a5b2df03bf9ff31eef5ee06c943604c1a87d9d868be3f65027083e4ae6669d",
+      "sourceFileSha256": "26d573662f143d9bbd472997902e8fe5efa9505517f01b0d3de12ad1e5bdb79f",
       "disposition": "VERIFIED_GUARD",
       "trust": "CANONICAL_CREDENTIAL_FREE_PUBLIC_GET_OF_SEARCH_RESULT_PAGES_BOUNDED_BYTES_TIME_AND_REDIRECTS",
       "tenantAuthority": "NO_USER_CREDENTIAL_OR_PRIVATE_DATA_SENT._PAGES_COME_FROM_THE_SAME_REQUEST_PUBLIC_SEARCH.",
@@ -5215,7 +5215,7 @@
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "private and insecure page addresses are refused before any connection",
-          "sha256": "1ec06019d22f0a9d02d88584b39673bc27ecbf1ce211c08db6afe6fdf29abca7",
+          "sha256": "6a51f7a3d15a3b05ec100841dd7b2b9b6fd84757df893d9ee1f48352159ec9ea",
           "pagePhotoRebinding": {
             "previousSha256": "ae56bb035be5a6c6fd36027e5c9ee4c174abe857680f8c83633d19695eeb3ded",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
@@ -5232,13 +5232,13 @@
             "finding": "Adds the plain-text picture line test; the earlier refusal tests are unchanged."
           },
           "photoAnswerEvidence": {
-            "previousSha256": "42057565288968db6cd4354227c921f401713ee9b2fc9ed1c5acb17e2ea52593"
+            "previousSha256": "1ec06019d22f0a9d02d88584b39673bc27ecbf1ce211c08db6afe6fdf29abca7"
           }
         },
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "only offered ids become pictures; typed addresses never survive",
-          "sha256": "1ec06019d22f0a9d02d88584b39673bc27ecbf1ce211c08db6afe6fdf29abca7",
+          "sha256": "6a51f7a3d15a3b05ec100841dd7b2b9b6fd84757df893d9ee1f48352159ec9ea",
           "pagePhotoRebinding": {
             "previousSha256": "ae56bb035be5a6c6fd36027e5c9ee4c174abe857680f8c83633d19695eeb3ded",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
@@ -5255,7 +5255,7 @@
             "finding": "Adds the plain-text picture line test; the earlier refusal tests are unchanged."
           },
           "photoAnswerEvidence": {
-            "previousSha256": "42057565288968db6cd4354227c921f401713ee9b2fc9ed1c5acb17e2ea52593"
+            "previousSha256": "1ec06019d22f0a9d02d88584b39673bc27ecbf1ce211c08db6afe6fdf29abca7"
           }
         }
       ],
@@ -5313,6 +5313,11 @@
         "previousSha256": "9c0b564170edc3d740fc9a1cff7ada17a9b3e75297c18aec3aa981a88eb70278",
         "ownerApproval": "On 2026-11-30 the repository owner asked, in Hindi, to complete all remaining answer presentation failures end to end, including never showing raw code. The owner has not separately reviewed these pinned records.",
         "finding": "The gallery instruction is added and names containing long number sequences are refused before lookup. Same destination, allow list and address checks."
+      },
+      "compareGapsRebinding": {
+        "previousSha256": "93a5b2df03bf9ff31eef5ee06c943604c1a87d9d868be3f65027083e4ae6669d",
+        "ownerApproval": "On 2026-11-30 the repository owner answered \"Yes, fix and test\". The owner has not separately reviewed these pinned records; production release needs the owner's approval.",
+        "finding": "A drawing whose file is named after the thing is accepted; logos, wordmarks, maps and other drawings stay refused. Same destination and address checks."
       }
     }
   ]

@@ -9,7 +9,8 @@ const colours = ["#5b8def", "#5fb38a", "#d19a62", "#a493d6", "#62aab0", "#c98ba6
 export function AnswerChart({ type, title, points }: { type: ChartType; title: string; points: ChartPoint[] }) {
   const largest = Math.max(...points.map(point => point.amount));
   const total = points.reduce((sum, point) => sum + point.amount, 0);
-  const x = (i: number) => (points.length > 1 ? (i / (points.length - 1)) * 580 : 290) + 10;
+  // Each point sits above the middle of its own label.
+  const x = (i: number) => ((i + 0.5) / points.length) * 600;
   const y = (amount: number) => 170 - (amount / largest) * 150;
   let turned = 0;
   // The point under the pointer, or the one chosen by a click, tap or key press.
@@ -30,7 +31,7 @@ export function AnswerChart({ type, title, points }: { type: ChartType; title: s
           <polygon points={`${x(0)},170 ${points.map((point, i) => `${x(i)},${y(point.amount)}`).join(" ")} ${x(points.length - 1)},170`} className="xv-area" />
           <polyline points={points.map((point, i) => `${x(i)},${y(point.amount)}`).join(" ")} className="xv-line" />
           {points.map((point, i) => <g key={i} {...choose(i)}>
-            <rect x={x(i) - 290 / points.length} y="0" width={580 / points.length} height="190" className="xv-hit" />
+            <rect x={x(i) - 300 / points.length} y="0" width={600 / points.length} height="190" className="xv-hit" />
             <circle cx={x(i)} cy={y(point.amount)} r="4" className="xv-dot" data-on={on === i ? true : undefined}><title>{point.label + ": " + point.value}</title></circle>
           </g>)}
         </svg>

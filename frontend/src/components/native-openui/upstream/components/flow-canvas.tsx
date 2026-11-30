@@ -6,7 +6,7 @@ import { appLogo, appName } from "@/lib/appLogos";
 import { connectorPath, type Box } from "@/lib/flowLinks";
 import { SourceLogo } from "@/components/terminal/SourceLogo";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { RotateCcw } from "lucide-react";
+import { GitBranch, RotateCcw } from "lucide-react";
 import { AnswerIcon } from "./answer-icon";
 
 type Offset = { x: number; y: number };
@@ -85,7 +85,7 @@ export function FlowRows({ steps }: { steps: FlowStep[] }) {
         onPointerDown={start(key)} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onKeyDown={nudge(key)}>
         <span className="xv-node-mark" data-handle>
           {box.apps?.length ? box.apps.map(domain => <AppLogo key={domain} domain={domain} />)
-            : <AnswerIcon icon={box.icon} tone={box.tone} size={16} fallback={icon ? undefined : <span className="xv-flow-number" aria-hidden="true">{level + 1}</span>} />}
+            : <AnswerIcon icon={box.icon} tone={box.tone} size={16} fallback={icon ? <span className="xv-flow-number" aria-hidden="true"><GitBranch size={14} /></span> : <span className="xv-flow-number" aria-hidden="true">{level + 1}</span>} />}
         </span>
         <p>{box.parts.map((part, j) => <span key={j}>{j ? <i aria-label="then">→</i> : null}<strong>{box.apps ? part : withBrandMarks(part) ?? part}</strong></span>)}</p>
         {box.detail ? <small>{box.detail}</small> : null}

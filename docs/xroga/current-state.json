@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/gallery-lead-20261130",
-    "sha": "a314cf4f69526fa49bc88a13bd46c4548eaeb82c",
-    "sourceTimestampUtc": "2026-11-30T13:23:50+05:00",
-    "auditStartedUtc": "2026-11-30T09:21:06.574Z",
+    "branch": "claude/compare-gaps-20261130",
+    "sha": "0812edb644cd931a9eba1a261444f2547c4fbe4c",
+    "sourceTimestampUtc": "2026-11-30T14:23:22+05:00",
+    "auditStartedUtc": "2026-11-30T11:01:32.403Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -306,7 +306,7 @@
       "id": "surface:65cb0aba3b036f66089f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/answerCoverage.ts",
-      "sha256": "219c8d8ac5184fc2f7e9a8dfa2c19b28d1597878585bd5cc0b7d43f6ca268c42",
+      "sha256": "1950df3e0dda785b55e908f5fd0c7eea65681983c4e8ca91d072df3ff7ceed9c",
       "symbols": [
         "boundary",
         "branching",
@@ -319,6 +319,8 @@
         "existing",
         "figures",
         "formats",
+        "formatsAskedFor",
+        "found",
         "item",
         "items",
         "kept",
@@ -329,6 +331,7 @@
         "original",
         "persistent",
         "plan",
+        "planned",
         "prepareAnswerCoverage",
         "quantitativeScenarioSupport",
         "quoteIssues",
@@ -365,6 +368,7 @@
       ],
       "callers": [
         "backend/src/ai/answerCoverage.test.ts:3",
+        "backend/src/ai/buildOutputRoom.test.ts:1",
         "backend/src/ai/nativeOpenUi.test.ts:9",
         "backend/src/ai/pipeline.ts:37",
         "backend/src/ai/presentationRelevance.test.ts:4",
@@ -382,6 +386,7 @@
       ],
       "testCoverage": [
         "backend/src/ai/answerCoverage.test.ts",
+        "backend/src/ai/buildOutputRoom.test.ts",
         "backend/src/ai/nativeOpenUi.test.ts",
         "backend/src/ai/presentationRelevance.test.ts",
         "backend/src/ai/tenantModelDispatch.test.ts"
@@ -397,7 +402,7 @@
       "id": "surface:f6c9f3305db44bf8f87c",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/answerPictures.ts",
-      "sha256": "93a5b2df03bf9ff31eef5ee06c943604c1a87d9d868be3f65027083e4ae6669d",
+      "sha256": "26d573662f143d9bbd472997902e8fe5efa9505517f01b0d3de12ad1e5bdb79f",
       "symbols": [
         "AnswerPicture",
         "BLOCKS",
@@ -440,11 +445,13 @@
         "fence",
         "fenceLoosePictures",
         "fetchPage",
+        "file",
         "found",
         "free",
         "heading",
         "hint",
         "id",
+        "isNotThePicture",
         "j",
         "joined",
         "keep",
@@ -459,7 +466,6 @@
         "name",
         "named",
         "next",
-        "notAPhoto",
         "offered",
         "out",
         "page",
@@ -536,6 +542,47 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:85cb5c61c22eab669b4a",
+      "subsystem": "ai_execution",
+      "sourcePath": "backend/src/ai/answerReview.ts",
+      "sha256": "772072deeb2867028c1bf987bf6c1df3f8ce8b790814163b25df4ed88a2badee",
+      "symbols": [
+        "ANSWER_REVIEW_REQUEST",
+        "allowed",
+        "answerReviewEnabled",
+        "chooseReviewedAnswer",
+        "fences",
+        "revised"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "backend/src/index.ts",
+        "scripts/security/verify-oci-federation.ts"
+      ],
+      "callers": [
+        "backend/src/ai/answerReview.test.ts:3",
+        "backend/src/ai/pipeline.ts:38"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "backend/src/ai/answerReview.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:c39fb9c6a55c0f97c1ff",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/architect.ts",
@@ -578,7 +625,7 @@
       ],
       "callers": [
         "backend/src/ai/compileValidate.test.ts:9",
-        "backend/src/ai/pipeline.ts:222",
+        "backend/src/ai/pipeline.ts:223",
         "backend/src/ai/tenantModelDispatch.test.ts:12"
       ],
       "reachable": true,
@@ -677,7 +724,7 @@
         "backend/src/ai/attachments.docx.test.ts:6",
         "backend/src/ai/attachments.test.ts:7",
         "backend/src/ai/attachmentsPdf.test.ts:3",
-        "backend/src/ai/pipeline.ts:75"
+        "backend/src/ai/pipeline.ts:76"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -2458,7 +2505,7 @@
       ],
       "callers": [
         "backend/src/ai/buildImprovementMemory.test.ts:12",
-        "backend/src/ai/pipeline.ts:248",
+        "backend/src/ai/pipeline.ts:249",
         "backend/src/security/learningOwnerReads.local.integration.ts:5",
         "backend/src/synthesis/reliability/step7cReliability.test.ts:34",
         "backend/src/synthesis/universalEntrypoint.ts:89"
@@ -2750,7 +2797,7 @@
       ],
       "callers": [
         "backend/src/ai/buildOutcomeRoutingMemory.test.ts:8",
-        "backend/src/ai/pipeline.ts:247",
+        "backend/src/ai/pipeline.ts:248",
         "backend/src/security/learningOwnerReads.local.integration.ts:6",
         "backend/src/synthesis/reliability/step7cReliability.test.ts:29",
         "backend/src/synthesis/universalEntrypoint.ts:84"
@@ -2804,7 +2851,7 @@
       ],
       "callers": [
         "backend/src/ai/buildOutputValidation.test.ts:3",
-        "backend/src/ai/pipeline.ts:48"
+        "backend/src/ai/pipeline.ts:49"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -2898,7 +2945,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:249",
+        "backend/src/ai/pipeline.ts:250",
         "backend/src/ai/step7LearningStrategy.test.ts:21",
         "backend/src/security/learningOwnerReads.local.integration.ts:7",
         "backend/src/synthesis/productIntelligence.ts:18",
@@ -2957,7 +3004,7 @@
       ],
       "callers": [
         "backend/src/ai/buildStreamNarrator.test.ts:3",
-        "backend/src/ai/pipeline.ts:120"
+        "backend/src/ai/pipeline.ts:121"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -3030,7 +3077,7 @@
         "backend/src/ai/builderAttempt.test.ts:3",
         "backend/src/ai/openaiCompat.egress.test.ts:7",
         "backend/src/ai/openaiCompat.ts:19",
-        "backend/src/ai/pipeline.ts:56",
+        "backend/src/ai/pipeline.ts:57",
         "backend/src/ai/tenantModelDispatch.test.ts:19",
         "backend/src/synthesis/coherentImplementation.ts:6"
       ],
@@ -3247,7 +3294,7 @@
       ],
       "callers": [
         "backend/src/ai/compileBlockerMessage.test.ts:4",
-        "backend/src/ai/pipeline.ts:49",
+        "backend/src/ai/pipeline.ts:50",
         "backend/src/ai/validationVerdict.ts:2"
       ],
       "reachable": true,
@@ -3406,7 +3453,7 @@
       "callers": [
         "backend/src/ai/compileBlockerMessage.ts:3",
         "backend/src/ai/compileValidate.test.ts:3",
-        "backend/src/ai/pipeline.ts:217",
+        "backend/src/ai/pipeline.ts:218",
         "backend/src/ai/validationVerdict.ts:3",
         "backend/src/sandbox/sandboxIsolation.test.ts:11"
       ],
@@ -3555,7 +3602,7 @@
       ],
       "callers": [
         "backend/src/ai/contextPreparation.test.ts:3",
-        "backend/src/ai/pipeline.ts:251",
+        "backend/src/ai/pipeline.ts:252",
         "backend/src/ai/repositoryTools.ts:23",
         "backend/src/existingSource/change/delivery.ts:15",
         "backend/src/existingSource/change/testRunner.ts:12",
@@ -3881,7 +3928,7 @@
       ],
       "callers": [
         "backend/src/ai/engineeringTasks.test.ts:3",
-        "backend/src/ai/pipeline.ts:264"
+        "backend/src/ai/pipeline.ts:265"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -4087,7 +4134,7 @@
         "backend/src/ai/executionRuntime.owner.test.ts:3",
         "backend/src/ai/executionRuntime.sandboxAdmission.test.ts:3",
         "backend/src/ai/executionRuntime.test.ts:3",
-        "backend/src/ai/pipeline.ts:252",
+        "backend/src/ai/pipeline.ts:253",
         "backend/src/ai/universal/resumeProjectContext.test.ts:5",
         "backend/src/existingSource/change/canonical.ts:51",
         "backend/src/existingSource/change/canonical.ts:67",
@@ -4211,7 +4258,7 @@
       ],
       "callers": [
         "backend/src/ai/fileSelector.test.ts:3",
-        "backend/src/ai/pipeline.ts:202"
+        "backend/src/ai/pipeline.ts:203"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -4252,7 +4299,7 @@
       ],
       "callers": [
         "backend/src/ai/githubShippingPlan.test.ts:3",
-        "backend/src/ai/pipeline.ts:232"
+        "backend/src/ai/pipeline.ts:233"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -4567,7 +4614,7 @@
         "backend/src/ai/executionRuntime.owner.test.ts:4",
         "backend/src/ai/executionRuntime.test.ts:13",
         "backend/src/ai/intelligentRouter.test.ts:3",
-        "backend/src/ai/pipeline.ts:238",
+        "backend/src/ai/pipeline.ts:239",
         "backend/src/routes/capabilities.ts:22"
       ],
       "reachable": true,
@@ -4822,7 +4869,7 @@
       ],
       "callers": [
         "backend/src/ai/legacyBuilderAdapter.test.ts:3",
-        "backend/src/ai/pipeline.ts:112"
+        "backend/src/ai/pipeline.ts:113"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -5121,7 +5168,7 @@
         "backend/src/ai/executionRuntime.test.ts:14",
         "backend/src/ai/intelligentRouter.test.ts:10",
         "backend/src/ai/intelligentRouter.ts:3",
-        "backend/src/ai/pipeline.ts:250",
+        "backend/src/ai/pipeline.ts:251",
         "backend/src/ai/providerPolicy.test.ts:6",
         "backend/src/routes/capabilities.ts:26",
         "backend/src/synthesis/universalEntrypoint.ts:67"
@@ -6611,7 +6658,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "7f7f8a41a88bc799d9019fcef76ca6c5a7ee9936680319da68dffcca5a76f942",
+      "sha256": "e3be516ffcfc3407b8a8dec64f4eb9bef522495a115b9cc150a0f0af68508cbf",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -7294,7 +7341,7 @@
         "backend/src/ai/openaiCompat.egress.test.ts:6",
         "backend/src/ai/openaiCompat.test.ts:3",
         "backend/src/ai/operationsSdkAdmission.test.ts:5",
-        "backend/src/ai/pipeline.ts:39",
+        "backend/src/ai/pipeline.ts:40",
         "backend/src/ai/providerPacingTransport.test.ts:3",
         "backend/src/ai/qa.ts:1",
         "backend/src/ai/repoSummarize.ts:8",
@@ -7992,7 +8039,7 @@
         "backend/src/ai/fileSelector.test.ts:4",
         "backend/src/ai/patchSafety.test.ts:3",
         "backend/src/ai/patches.test.ts:3",
-        "backend/src/ai/pipeline.ts:95",
+        "backend/src/ai/pipeline.ts:96",
         "backend/src/builder/canonical.ts:1",
         "backend/src/synthesis/universalExecution.ts:32"
       ],
@@ -8054,7 +8101,7 @@
       "id": "surface:90932fa247bf4ae28450",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pipeline.ts",
-      "sha256": "12d41afd1f5c0454510a1993c21ea057c7e18688b78fc3951a8d50bf8065d29b",
+      "sha256": "b468d3d56c10970f4dd3a40dde593cd1e716cf0c681816218ab05a72f8bd9e53",
       "symbols": [
         "ARCHITECT_MS",
         "BUILDER_FALLBACKS",
@@ -8365,6 +8412,7 @@
         "result",
         "resumeContext",
         "retry",
+        "review",
         "reviewerModel",
         "reviewerTask",
         "route",
@@ -8405,6 +8453,7 @@
         "slug",
         "softwareProject",
         "sources",
+        "started",
         "staticPre",
         "status",
         "statusMessage",
@@ -8460,6 +8509,7 @@
         "web",
         "withSubjectPictures",
         "words",
+        "written",
         "zipped"
       ],
       "imports": [
@@ -8501,6 +8551,7 @@
         "../synthesis/universalShadow.js",
         "./answerCoverage.js",
         "./answerPictures.js",
+        "./answerReview.js",
         "./architect.js",
         "./attachments.js",
         "./black-hole/complexity.js",
@@ -8576,6 +8627,7 @@
       "runtimeImports": [
         "backend/src/ai/answerCoverage.ts",
         "backend/src/ai/answerPictures.ts",
+        "backend/src/ai/answerReview.ts",
         "backend/src/ai/architect.ts",
         "backend/src/ai/attachments.ts",
         "backend/src/ai/black-hole/complexity.ts",
@@ -8992,7 +9044,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:125",
+        "backend/src/ai/pipeline.ts:126",
         "backend/src/ai/progressHeartbeat.test.ts:3"
       ],
       "reachable": true,
@@ -9084,7 +9136,7 @@
       "callers": [
         "backend/src/ai/memoryReadAuthority.test.ts:4",
         "backend/src/ai/modelContext.security.test.ts:6",
-        "backend/src/ai/pipeline.ts:203",
+        "backend/src/ai/pipeline.ts:204",
         "backend/src/ai/projectMemoryCommit.test.ts:4",
         "backend/src/ai/repoSummarize.ts:26",
         "backend/src/security/connectedMemoryConsumer.local.integration.ts:7",
@@ -9173,7 +9225,7 @@
       "callers": [
         "backend/src/ai/answerPictures.test.ts:1",
         "backend/src/ai/converter.ts:4",
-        "backend/src/ai/pipeline.ts:64",
+        "backend/src/ai/pipeline.ts:65",
         "backend/src/ai/prompts.test.ts:4",
         "backend/src/ai/richResponsePrompt.test.ts:4",
         "backend/src/routes/guestChat.ts:20"
@@ -9817,7 +9869,7 @@
         "backend/src/ai/modelRedirectFallback.security.test.ts:8",
         "backend/src/ai/openaiCompat.ts:13",
         "backend/src/ai/parallelWeb.security.test.ts:10",
-        "backend/src/ai/pipeline.ts:243",
+        "backend/src/ai/pipeline.ts:244",
         "backend/src/ai/postCompletionAccounting.test.ts:4",
         "backend/src/ai/providerBudget.settlement.test.ts:5",
         "backend/src/ai/providerBudget.ts:6",
@@ -9978,7 +10030,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:103",
+        "backend/src/ai/pipeline.ts:104",
         "backend/src/ai/qa.test.ts:3",
         "backend/src/ai/reviewerRouting.test.ts:3",
         "backend/src/synthesis/productionAdapters.ts:25"
@@ -10095,7 +10147,7 @@
       ],
       "callers": [
         "backend/src/ai/budgetOwnerBoundary.test.ts:5",
-        "backend/src/ai/pipeline.ts:81",
+        "backend/src/ai/pipeline.ts:82",
         "backend/src/ai/postCompletionAccounting.ts:2",
         "backend/src/ai/quota.failure.test.ts:3",
         "backend/src/ai/quota.test.ts:18",
@@ -10289,7 +10341,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:210",
+        "backend/src/ai/pipeline.ts:211",
         "backend/src/ai/repoSummarize.security.test.ts:5"
       ],
       "reachable": true,
@@ -11399,7 +11451,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:89",
+        "backend/src/ai/pipeline.ts:90",
         "backend/src/ai/router.test.ts:7",
         "backend/src/lib/adaptiveOrchestrator.ts:10"
       ],
@@ -11536,7 +11588,7 @@
         "backend/src/ai/black-hole/router.ts:47",
         "backend/src/ai/buildOutcomeMemory.ts:5",
         "backend/src/ai/intelligentRouter.ts:11",
-        "backend/src/ai/pipeline.ts:246",
+        "backend/src/ai/pipeline.ts:247",
         "backend/src/ai/routingOutcomes.receipt.test.ts:5",
         "backend/src/ai/routingPersistence.test.ts:3",
         "backend/src/security/buildOutcomeAttempt.local.integration.ts:9"
@@ -11789,7 +11841,7 @@
         "backend/src/ai/parallelApproval.ts:16",
         "backend/src/ai/parallelDispatch.ts:9",
         "backend/src/ai/parallelWeb.security.test.ts:20",
-        "backend/src/ai/pipeline.ts:104",
+        "backend/src/ai/pipeline.ts:105",
         "backend/src/ai/repoSummarize.security.test.ts:8",
         "backend/src/ai/runReconciler.test.ts:12",
         "backend/src/ai/runStore.authority.test.ts:5",
@@ -11953,7 +12005,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:228",
+        "backend/src/ai/pipeline.ts:229",
         "backend/src/ai/runTrace.attempt.test.ts:4",
         "backend/src/security/runTraceAttempt.local.integration.ts:8"
       ],
@@ -12005,7 +12057,7 @@
       ],
       "callers": [
         "backend/src/ai/benchmarkExecutor.ts:29",
-        "backend/src/ai/pipeline.ts:211",
+        "backend/src/ai/pipeline.ts:212",
         "backend/src/ai/securityScan.test.ts:3",
         "backend/src/existingSource/change/delivery.ts:16",
         "backend/src/synthesis/coherentImplementation.ts:12"
@@ -12069,7 +12121,7 @@
       "callers": [
         "backend/src/ai/memoryReadAuthority.test.ts:5",
         "backend/src/ai/modelContext.security.test.ts:7",
-        "backend/src/ai/pipeline.ts:223",
+        "backend/src/ai/pipeline.ts:224",
         "backend/src/security/connectedMemoryConsumer.local.integration.ts:8",
         "backend/src/security/recoveryMemoryRead.local.integration.ts:8"
       ],
@@ -12129,7 +12181,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:231",
+        "backend/src/ai/pipeline.ts:232",
         "backend/src/ai/shipOutcome.test.ts:3"
       ],
       "reachable": true,
@@ -12198,7 +12250,7 @@
         "backend/src/ai/buildOutputValidation.ts:5",
         "backend/src/ai/buildStreamNarrator.test.ts:8",
         "backend/src/ai/patches.test.ts:10",
-        "backend/src/ai/pipeline.ts:90"
+        "backend/src/ai/pipeline.ts:91"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -13695,7 +13747,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:273",
+        "backend/src/ai/pipeline.ts:274",
         "backend/src/ai/softwareAgent/swarmRunSoftwareEventSink.test.ts:19",
         "backend/src/synthesis/softwareAgentImplementationAdapter.ts:50"
       ],
@@ -14264,7 +14316,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:38",
+        "backend/src/ai/pipeline.ts:39",
         "backend/src/ai/sonnetApproval.test.ts:4",
         "backend/src/ai/universal/semanticRequestPlanner.ts:17",
         "backend/src/services/integrations/businessAction.ts:1451"
@@ -14331,7 +14383,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:113",
+        "backend/src/ai/pipeline.ts:114",
         "backend/src/ai/startupProgress.test.ts:107",
         "backend/src/ai/startupProgress.test.ts:3",
         "backend/src/routes/swarm.ts:19"
@@ -14403,7 +14455,7 @@
       ],
       "callers": [
         "backend/src/ai/htmlTruncation.test.ts:4",
-        "backend/src/ai/pipeline.ts:212",
+        "backend/src/ai/pipeline.ts:213",
         "backend/src/ai/qa.ts:5",
         "backend/src/ai/securityScan.test.ts:4"
       ],
@@ -15002,7 +15054,7 @@
       ],
       "callers": [
         "backend/src/ai/black-hole/webIntelligence.test.ts:6",
-        "backend/src/ai/pipeline.ts:176",
+        "backend/src/ai/pipeline.ts:177",
         "backend/src/ai/researchAnswer.test.ts:172",
         "backend/src/ai/researchAnswer.ts:2",
         "backend/src/ai/responseCoverage.test.ts:4",
@@ -15214,7 +15266,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:177",
+        "backend/src/ai/pipeline.ts:178",
         "backend/src/ai/universal/capabilityReadiness.test.ts:4",
         "backend/src/ai/universal/semanticRequestPlanner.ts:58",
         "backend/src/lib/xrogaCapabilities.ts:1"
@@ -15266,7 +15318,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:174",
+        "backend/src/ai/pipeline.ts:175",
         "backend/src/ai/universal/resumeProjectContext.test.ts:4",
         "backend/src/ai/universal/universalContracts.test.ts:7",
         "backend/src/synthesis/universalEntrypoint.ts:107"
@@ -15375,7 +15427,7 @@
       ],
       "callers": [
         "backend/src/ai/black-hole/gateway.test.ts:16",
-        "backend/src/ai/pipeline.ts:178",
+        "backend/src/ai/pipeline.ts:179",
         "backend/src/ai/providerRuntime.ts:12",
         "backend/src/ai/universal/runtimeFailure.test.ts:3",
         "backend/src/ai/universal/semanticRequestPlanner.test.ts:33",
@@ -15498,7 +15550,7 @@
       "id": "surface:2caccad5e3c57290edad",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "187c22c542166397883ebacdce48c0ffd8547010c4b72a184e5d4d746c1d7209",
+      "sha256": "edcd3d36835e208fe001ad8e8a365cadff069652b1ebd054d381bbaabd6f8efe",
       "symbols": [
         "GREETINGS",
         "PLANNER_SPEED_RULES",
@@ -15655,7 +15707,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:179",
+        "backend/src/ai/pipeline.ts:180",
         "backend/src/ai/postCompletionAccounting.test.ts:5",
         "backend/src/ai/sonnetApproval.test.ts:10",
         "backend/src/ai/universal/answerThinking.test.ts:3",
@@ -15783,7 +15835,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:51",
+        "backend/src/ai/pipeline.ts:52",
         "backend/src/ai/validationVerdict.test.ts:4",
         "backend/src/sandbox/sandboxIsolation.test.ts:12"
       ],
@@ -15902,7 +15954,7 @@
       ],
       "callers": [
         "backend/src/ai/intentReasoning.ts:25",
-        "backend/src/ai/pipeline.ts:263",
+        "backend/src/ai/pipeline.ts:264",
         "backend/src/ai/previewNotVerified.test.ts:21",
         "backend/src/ai/verificationLifecycle.test.ts:12"
       ],
@@ -21474,7 +21526,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:175",
+        "backend/src/ai/pipeline.ts:176",
         "backend/src/ai/softwareAgent/agentV2LaunchGate.test.ts:9",
         "backend/src/config/universalAgentFlags.test.ts:12",
         "backend/src/synthesis/browserGateVerification.test.ts:18",
@@ -26917,7 +26969,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:244",
+        "backend/src/ai/pipeline.ts:245",
         "backend/src/lib/adaptiveEngine.test.ts:7"
       ],
       "reachable": true,
@@ -27340,7 +27392,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:229"
+        "backend/src/ai/pipeline.ts:230"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -27603,7 +27655,7 @@
         "backend/src/ai/black-hole/webIntelligence.ts:3",
         "backend/src/ai/blackBoxExecution.test.ts:3",
         "backend/src/ai/intelligentRouter.ts:9",
-        "backend/src/ai/pipeline.ts:245",
+        "backend/src/ai/pipeline.ts:246",
         "backend/src/ai/router.ts:5",
         "backend/src/ai/universal/semanticRequestPlanner.ts:16",
         "backend/src/ai/workspacePublicSearch.ts:1",
@@ -27669,7 +27721,7 @@
         "backend/src/ai/executionRuntime.ts:2",
         "backend/src/ai/parallelApproval.ts:19",
         "backend/src/ai/parallelWeb.ts:3",
-        "backend/src/ai/pipeline.ts:233",
+        "backend/src/ai/pipeline.ts:234",
         "backend/src/ai/research.ts:5",
         "backend/src/ai/runTrace.ts:7",
         "backend/src/ai/softwareAgent/softwareAgentProductionInfrastructure.ts:47",
@@ -27805,7 +27857,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:50",
+        "backend/src/ai/pipeline.ts:51",
         "backend/src/lib/vercelAuthError.test.ts:3"
       ],
       "reachable": true,
@@ -41596,7 +41648,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:182",
+        "backend/src/ai/pipeline.ts:183",
         "backend/src/ai/softwareAgent/softwareAgentGitHubPersistence.ts:13",
         "backend/src/ai/universal/semanticRequestPlanner.ts:66",
         "backend/src/builder/providerTransports.ts:6",
@@ -42038,7 +42090,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:126",
+        "backend/src/ai/pipeline.ts:127",
         "backend/src/ai/softwareAgent/softwareAgentGitHubPersistence.ts:17",
         "backend/src/ai/softwareAgent/xrogaProductionAdapters.ts:2",
         "backend/src/builder/github/restPort.ts:7",
@@ -44001,8 +44053,8 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:4040",
-        "backend/src/ai/pipeline.ts:4043",
+        "backend/src/ai/pipeline.ts:4060",
+        "backend/src/ai/pipeline.ts:4063",
         "backend/src/ai/projectMemory.ts:7",
         "backend/src/ai/sessionMemory.ts:7",
         "backend/src/builder/providerTransports.ts:10",
@@ -44274,8 +44326,8 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:138",
-        "backend/src/ai/pipeline.ts:4039",
+        "backend/src/ai/pipeline.ts:139",
+        "backend/src/ai/pipeline.ts:4059",
         "backend/src/ai/tenantModelDispatch.ts:6",
         "backend/src/config/supabaseTransport.security.test.ts:6",
         "backend/src/routes/integrations.ts:19",
@@ -44506,7 +44558,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:137",
+        "backend/src/ai/pipeline.ts:138",
         "backend/src/builder/hosting/authority.ts:5",
         "backend/src/lib/platformReady.ts:7",
         "backend/src/routes/integrations.ts:30",
@@ -44925,7 +44977,7 @@
       ],
       "callers": [
         "backend/src/ai/builderScaffoldFallback.test.ts:3",
-        "backend/src/ai/pipeline.ts:143",
+        "backend/src/ai/pipeline.ts:144",
         "backend/src/builder/starters.ts:2",
         "backend/src/routes/github.ts:628",
         "backend/src/routes/swarm.ts:14",
@@ -45160,7 +45212,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:199",
+        "backend/src/ai/pipeline.ts:200",
         "backend/src/routes/publish.ts:224",
         "backend/src/routes/publish.ts:268",
         "backend/src/routes/publish.ts:305",
@@ -45648,7 +45700,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:194",
+        "backend/src/ai/pipeline.ts:195",
         "backend/src/routes/publish.ts:12",
         "backend/src/routes/publish.ts:70",
         "backend/src/services/integrations/businessAction.ts:1509",
@@ -45789,7 +45841,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:200",
+        "backend/src/ai/pipeline.ts:201",
         "backend/src/routes/publish.ts:382",
         "backend/src/services/integrations/businessAction.ts:1463",
         "backend/src/services/publish/electronSecrets.authority.test.ts:4",
@@ -46700,7 +46752,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:188",
+        "backend/src/ai/pipeline.ts:189",
         "backend/src/services/integrations/businessAction.ts:1478",
         "backend/src/services/publish/desktopWorkflow.security.test.ts:3",
         "backend/src/services/publish/desktopWorkflow.security.test.ts:4",
@@ -47034,7 +47086,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:183",
+        "backend/src/ai/pipeline.ts:184",
         "backend/src/builder/spec.ts:3",
         "backend/src/services/projectScaffold.ts:11",
         "backend/src/services/projectScaffold.ts:5",
@@ -47419,7 +47471,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:201",
+        "backend/src/ai/pipeline.ts:202",
         "backend/src/services/scaffolds/scaffoldIntegrity.test.ts:3"
       ],
       "reachable": true,
@@ -51460,7 +51512,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:167",
+        "backend/src/ai/pipeline.ts:168",
         "backend/src/routes/delivery.ts:17",
         "backend/src/synthesis/delivery/projectDelivery.test.ts:25",
         "backend/src/synthesis/delivery/projectDeliveryService.ts:27"
@@ -51859,7 +51911,7 @@
       ],
       "callers": [
         "backend/src/ai/executionRuntime.attempt.test.ts:6",
-        "backend/src/ai/pipeline.ts:265",
+        "backend/src/ai/pipeline.ts:266",
         "backend/src/synthesis/foundation.fixture.test.ts:4"
       ],
       "reachable": true,
@@ -52853,7 +52905,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:170",
+        "backend/src/ai/pipeline.ts:171",
         "backend/src/builder/canonical.ts:5",
         "backend/src/builder/phase2Bridge.ts:7",
         "backend/src/routes/projectRuntime.ts:18",
@@ -53582,7 +53634,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:114",
+        "backend/src/ai/pipeline.ts:115",
         "backend/src/synthesis/productBlueprints.test.ts:3"
       ],
       "reachable": true,
@@ -53975,7 +54027,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:155",
+        "backend/src/ai/pipeline.ts:156",
         "backend/src/builder/canonical.ts:4",
         "backend/src/security/deliveryEvidenceRead.local.integration.ts:7",
         "backend/src/synthesis/canonicalFoundation.test.ts:13",
@@ -54925,7 +54977,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:163",
+        "backend/src/ai/pipeline.ts:164",
         "backend/src/sandbox/google/googleSandbox.test.ts:4",
         "backend/src/sandbox/google/googleSandbox.ts:5",
         "backend/src/sandbox/registryNetwork.test.ts:9",
@@ -55143,7 +55195,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:259",
+        "backend/src/ai/pipeline.ts:260",
         "backend/src/synthesis/reliability/canonicalResume.test.ts:9",
         "backend/src/synthesis/universalCanonicalTasks.ts:47",
         "backend/src/workers/resumeRecovery.ts:14"
@@ -56566,7 +56618,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:160",
+        "backend/src/ai/pipeline.ts:161",
         "backend/src/builder/canonical.ts:3",
         "backend/src/builder/phase2Bridge.ts:9",
         "backend/src/security/deliveryEvidenceRead.local.integration.ts:8",
@@ -56805,7 +56857,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:180",
+        "backend/src/ai/pipeline.ts:181",
         "backend/src/synthesis/universalCommit.test.ts:3"
       ],
       "reachable": true,
@@ -56924,7 +56976,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:154",
+        "backend/src/ai/pipeline.ts:155",
         "backend/src/ai/providerPolicy.test.ts:5",
         "backend/src/builder/canonical.ts:2",
         "backend/src/existingSource/change/production.ts:41",
@@ -57466,7 +57518,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:150",
+        "backend/src/ai/pipeline.ts:151",
         "backend/src/synthesis/universalShadow.test.ts:13"
       ],
       "reachable": true,
@@ -90764,12 +90816,13 @@
       "id": "surface:b8341a7509d16a1adbb5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "4fc4b2cdee03de5b7fd92b5fe65008a0509b0f6ccb3983faa0d370df6bd8659d",
+      "sha256": "4444216f1ed3bccdba59013dddd6e65d17b66c5e585458610f49e8feb062a21c",
       "symbols": [
         "AnswerBlockView",
         "Calculator",
         "PlaceRow",
         "PlacesMap",
+        "Ratings",
         "at",
         "hide",
         "named",
@@ -90834,7 +90887,7 @@
       "id": "surface:f458a5c3097e1e71e787",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/answer-chart.tsx",
-      "sha256": "a03042a3b369685a678910e85988596597572e137ff241d337f6fd9448d0948c",
+      "sha256": "4825bd3ecc7e22ec9f21671eab680d13df1060fb3b76f75e181dfedc61c208d4",
       "symbols": [
         "AnswerChart",
         "choose",
@@ -91337,7 +91390,7 @@
       "id": "surface:a48db3fcfadfbbdd72bf",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/flow-canvas.tsx",
-      "sha256": "53ef3ed854efb3855d0642ea3f53c33219eb5f538645af83a52c0582b7769cce",
+      "sha256": "33d7219e343587f2765f3fd8ffd430cc0ebe06a7fbbbdfd4346088f2e1b2692d",
       "symbols": [
         "AppLogo",
         "FlowRows",
@@ -109449,7 +109502,7 @@
       "id": "surface:eadab31203ff63a7425f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "5324dd4036e0eafd93d54dd8d1da6d63f5f64e4d592a750844268d58504a067a",
+      "sha256": "828114b48f1c5469e8cde677ccee6562a23838dadef151a56fdc5ad6d516aa2a",
       "symbols": [
         "AnswerBlock",
         "BarItem",
@@ -109461,6 +109514,7 @@
         "DRAWN_BLOCKS",
         "PictureItem",
         "PlaceItem",
+        "PlaceRating",
         "StatItem",
         "TimelineItem",
         "address",
@@ -109502,6 +109556,7 @@
         "places",
         "plain",
         "query",
+        "ratings",
         "raw",
         "readableBlockLines",
         "result",
@@ -150789,7 +150844,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:cdcaf21e2d2ced3bd217",
+      "id": "finding:b935e9651e715e116634",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 99,
       "kind": "PLACEHOLDER",
@@ -158450,7 +158505,14 @@
     {
       "id": "test-suite:c3bf562427e6dfb43729",
       "sourcePath": "backend/src/ai/answerPictures.test.ts",
-      "declaredTests": 17,
+      "declaredTests": 18,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:538158bff3ccb38b33fb",
+      "sourcePath": "backend/src/ai/answerReview.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -158730,7 +158792,7 @@
     {
       "id": "test-suite:fae25de964819b020a7c",
       "sourcePath": "backend/src/ai/buildOutputRoom.test.ts",
-      "declaredTests": 5,
+      "declaredTests": 9,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -164603,7 +164665,7 @@
     {
       "id": "test-suite:dc8f404adba2c6066163",
       "sourcePath": "frontend/src/lib/answerBlocks.test.ts",
-      "declaredTests": 20,
+      "declaredTests": 21,
       "skipLocations": [],
       "focusLocations": []
     },

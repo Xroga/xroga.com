@@ -1,3 +1,4 @@
+import { formatsAskedFor, requiredNativeFormats } from './answerCoverage.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -40,5 +41,33 @@ test('a gallery leads with the subject itself and an answer ends with what was a
   assert.match(rules, /The first line is that subject itself, under its own name, because it is shown largest/);
   assert.match(rules, /Each find name is exactly the thing its caption describes/);
   assert.match(rules, /The answer ends with the last thing that was asked for/);
+});
+
+test('a word in the request does not demand a drawing the planned answer does not have', () => {
+  const prompt = 'Show me what the word calculator means and give a chart of its history.';
+  assert.ok(requiredNativeFormats(prompt).length > 0);
+  assert.deepEqual(formatsAskedFor(prompt, { confidence: 0.95, presentation: [{ kind: 'prose' }] }), []);
+  assert.deepEqual(formatsAskedFor(prompt, { confidence: 0.95, presentation: [{ kind: 'chart' }] }), ['chart']);
+  // Without a confident plan the written request still stands.
+  assert.deepEqual(formatsAskedFor(prompt, { confidence: 0.4, presentation: [{ kind: 'prose' }] }), requiredNativeFormats(prompt));
+  assert.deepEqual(formatsAskedFor(prompt, { confidence: 0.95 }), requiredNativeFormats(prompt));
+  assert.deepEqual(formatsAskedFor(prompt), requiredNativeFormats(prompt));
+});
+
+test('rating questions search review sources, and every score names the site that published it', () => {
+  assert.match(read('./universal/semanticRequestPlanner.ts'), /search public review sources for it, and use publicWebQueries to cover more than one of them/);
+  assert.match(read('./nativeOpenUiPrompt.ts'), /give each score found with the name of the site that published it.*without averaging them/);
+  assert.match(read('./nativeOpenUiPrompt.ts'), /never estimate or recall them/);
+});
+
+test('answers are asked to look designed, with scores drawn as figures rather than a plain table', () => {
+  const rules = read('./nativeOpenUiPrompt.ts');
+  assert.match(rules, /Make the answer look designed rather than like a plain document/);
+  assert.match(rules, /Scores, ratings and headline figures are shown as a stats block/);
+  assert.match(rules, /A short or single-thought answer needs no decoration/);
+});
+
+test('any real place asked about is shown with its map profile and published scores', () => {
+  assert.match(read('./nativeOpenUiPrompt.ts'), /even a single one the person asks about, put it in a places block/);
 });
 

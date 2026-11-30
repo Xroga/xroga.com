@@ -34,7 +34,8 @@ import { nativeOpenUiPlainPrompt, nativeWrittenPrompt, shownThingsRule } from '.
 import { readerInstruction } from './readerContext.js';
 import { addSubjectPictures, collectPictures, pictureInstruction, resolvePictureBlocks } from './answerPictures.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS, type PresentationResponseFormat } from './responsePresentation.js';
-import { prepareAnswerCoverage, requiredNativeFormats } from './answerCoverage.js';
+import { formatsAskedFor, prepareAnswerCoverage } from './answerCoverage.js';
+import { ANSWER_REVIEW_REQUEST, answerReviewEnabled, chooseReviewedAnswer } from './answerReview.js';
 import {prepareSonnetConversation,requestedSonnetReason} from './sonnetApproval.js';
 import {
   buildVisionUserContent,
@@ -1030,7 +1031,7 @@ export async function runChatPipeline(opts: {
     const native = usesNativeWorkspacePresentation(pick.modelId);
     const attachmentSystem = prepared.hasImages ? VISION_SYSTEM : DOC_SYSTEM;
     const attachmentPlan = native ? prepareAnswerCoverage(opts.prompt, opts.goalContract?.presentation, opts.goalContract?.answerObligations).plan : [];
-    const formats = native ? requiredNativeFormats(opts.prompt) : [];
+    const formats = native ? formatsAskedFor(opts.prompt, opts.goalContract) : [];
     const videoInstruction = hasVideoIndex(opts.attachments) ? videoInspectionSkill : '';
     const system = (native ? attachmentSystem + '\n\n' + nativeWrittenPrompt(false)
       + downloadInstruction : attachmentSystem) + videoInstruction + readerHint;
@@ -1204,7 +1205,7 @@ export async function runChatPipeline(opts: {
     : opts.prompt;
   const answerContract = prepareAnswerCoverage(opts.prompt, opts.goalContract?.presentation, opts.goalContract?.answerObligations);
   const native = usesNativeWorkspacePresentation(route.builder);
-  const formats = native ? requiredNativeFormats(opts.prompt) : [];
+  const formats = native ? formatsAskedFor(opts.prompt, opts.goalContract) : [];
   // An already authorized, single-fact public lookup needs only citation-ready
   // prose. Keep the same model and its default reasoning mode.
   const directPublicLookup = native && publicWebRetrieved === true
@@ -1305,8 +1306,27 @@ export async function runChatPipeline(opts: {
     };
   }
 
+  // The optional second check of the finished answer, under the same reservation and settlement rules as the answer.
+  // Its added time and token counts are logged, never any of the request or answer.
+  let written = result.text;
+  if (native && !directPublicLookup && !opts.approvedResearch && result.finishReason === 'stop' && result.text.trim() && answerReviewEnabled(opts.userId)) {
+    const started = Date.now();
+    const review = await callBuilderStream(route.builder,
+      [{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: userContent }, { role: 'assistant', content: result.text },
+        { role: 'user', content: ANSWER_REVIEW_REQUEST }],
+      { userId: opts.userId, maxTokens: nativeAnswerBudget, reasoningMode: 'none', tenantContext: opts.tenantContext,
+        databaseProjectId: opts.modelScope?.projectId, modelRunAttempt: opts.modelScope?.runAttempt, modelRepository: opts.modelScope?.repository,
+        modelConnectedAccountId: publicWebRetrieved ? 'platform' : opts.modelScope?.connectedAccountId, modelMaximumCostMicroUsd: opts.modelScope?.maximumCostMicroUsd,
+        modelRevalidateBeforeDispatch: opts.modelScope?.revalidateBeforeDispatch, conservativeInputReservation: publicWebRetrieved,
+        signal: publicWebRetrieved ? opts.workspaceSearch?.signal : undefined, temperature: 0.2 },
+    ).catch(error => { if (isTerminalModelFailure(error)) throw error; return null; });
+    written = chooseReviewedAnswer(result.text, review?.text, review?.finishReason);
+    console.log('[answer-review]', { milliseconds: Date.now() - started, completed: Boolean(review), changed: written !== result.text,
+      inputTokens: review?.inputTokens, outputTokens: review?.outputTokens, answerOutputTokens: result.outputTokens });
+  }
+
   if (native) {
-    let answer = completeNativeWorkspaceAnswer(result.text, result.finishReason, evidenceIds,
+    let answer = completeNativeWorkspaceAnswer(written, result.finishReason, evidenceIds,
       route.kind !== 'research' && !researchBlock && !opts.projectEvidence ? opts.prompt : undefined,
       diagnostic => console.warn('[native-openui-validation]', diagnostic), formats);
     // The visual reply could not be read at all: ask once more for the same answer as ordinary text.
