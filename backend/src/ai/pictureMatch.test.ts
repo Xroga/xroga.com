@@ -47,3 +47,12 @@ test('a failed or slow search leaves the answer as it is, and private numbers ar
   assert.deepEqual(asked, ['Poco C85']);
   assert.match(result.answer, /# Poco C85\ny/);
 });
+
+test('a model is never shown with a page about its plainer version or a file about its parts', async () => {
+  const wiki = { query: { pages: [{ title: 'Tecno Spark 20', thumbnail: { source: 'https://upload.wikimedia.org/spark20.jpg' } }] } };
+  const commons = { query: { pages: [{ title: 'File:Baterai Vivo Y28 (2014) matot.jpg', index: 1, imageinfo: [{ thumburl: 'https://upload.wikimedia.org/battery.jpg', mime: 'image/jpeg' }] }] } };
+  const read = async (url: string) => ({ bytes: Buffer.from(JSON.stringify(url.includes('commons') ? commons : wiki)), contentType: 'application/json', finalUrl: url, statusCode: 200 });
+  const result = await addSubjectPictures('```cards\n# Tecno Spark 20 Pro\nx\n# Vivo Y28\ny\n```', [], read);
+  assert.equal(result.pictures.length, 0);
+  assert.equal((await addSubjectPictures('```cards\n# Tecno Spark 20\nx\n```', [], read)).pictures.length, 1);
+});
