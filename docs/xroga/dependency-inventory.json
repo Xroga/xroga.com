@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "283f193d836069a8cd63d094a23bcdffe95096e6",
+  "source_sha": "b60a791a9ea47c23f5e6a4e88d4c0c424e9ea379",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -24293,7 +24293,7 @@
     },
     {
       "path": "frontend/src/lib/flowSteps.ts",
-      "sha256": "24b8ce2f03aea722ae65d3ff17b78efc67750c08800bf3206b25e1bf5f7240e8"
+      "sha256": "5b258569ef21f642d0a1c3b85742b9e632d57a83a76d90f7c2428b6932fee575"
     },
     {
       "path": "frontend/src/lib/fonts.ts",

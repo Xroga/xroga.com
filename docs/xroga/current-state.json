@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/shopping-quality-20261201",
-    "sha": "283f193d836069a8cd63d094a23bcdffe95096e6",
-    "sourceTimestampUtc": "2026-12-01T16:41:23+05:00",
-    "auditStartedUtc": "2026-12-01T11:56:25.247Z",
+    "sha": "b60a791a9ea47c23f5e6a4e88d4c0c424e9ea379",
+    "sourceTimestampUtc": "2026-12-01T16:57:45+05:00",
+    "auditStartedUtc": "2026-12-01T12:07:15.810Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -115372,7 +115372,7 @@
       "id": "surface:42eb9c689e6105ecdab1",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/flowSteps.ts",
-      "sha256": "24b8ce2f03aea722ae65d3ff17b78efc67750c08800bf3206b25e1bf5f7240e8",
+      "sha256": "5b258569ef21f642d0a1c3b85742b9e632d57a83a76d90f7c2428b6932fee575",
       "symbols": [
         "FlowBox",
         "FlowStep",
@@ -115383,6 +115383,7 @@
         "ending",
         "flowSteps",
         "inner",
+        "note",
         "split",
         "title"
       ],
@@ -167680,7 +167681,7 @@
     {
       "id": "test-suite:0cb5422ac0a96a2d4e98",
       "sourcePath": "frontend/src/lib/flowSteps.test.ts",
-      "declaredTests": 6,
+      "declaredTests": 7,
       "skipLocations": [],
       "focusLocations": []
     },

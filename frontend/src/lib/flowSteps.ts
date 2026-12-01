@@ -10,7 +10,9 @@ function box(raw: string): FlowBox {
   // "... @ shopify.com, supabase.com" names the apps of a step, so their real logos are shown.
   const ending = /\s@\s*((?:[\w-]+(?:\.[\w-]+)+)(?:\s*,\s*[\w-]+(?:\.[\w-]+)+)*)\s*$/u.exec(raw);
   const apps = [...new Set((ending?.[1] ?? '').split(',').map(item => item.trim().toLowerCase().replace(/^www\./, '')).filter(item => appDomain.test(item)))].slice(0, 4);
-  const { text, ...mark } = takeMark(ending ? raw.slice(0, ending.index).replace(/\s*\|\s*$/, '') : raw);
+  // A short "@ words" ending that names no website is a stray picture note. It is never shown.
+  const note = ending ?? /\s@\s+(?:find:\s*)?\p{L}[\p{L}\p{N}'&.-]*(?:\s+[\p{L}\p{N}'&.-]+){0,3}\s*$/u.exec(raw);
+  const { text, ...mark } = takeMark(note ? raw.slice(0, note.index).replace(/\s*\|\s*$/, '') : raw);
   const split = /^(.{1,90}?)(?::\s+|\s\|\s)(.*)$/u.exec(text);
   const title = plainOfMarks((split ? split[1]! : text).replace(/\*\*/g, ''));
   // A mark written after the title still gives its icon and colour to a box that has none, and is never shown.
