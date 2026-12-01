@@ -8,8 +8,12 @@ const article = '<html><nav>Menu Home</nav><script>steal()</script><article><h1>
 
 test('only the readable words of a page are kept', () => {
   const text = readableText(article);
-  assert.match(text, /^Alpha report\nThe river rose/);
+  assert.match(text, /^# Alpha report\nThe river rose/);
   assert.doesNotMatch(text, /Menu|steal|Contact|</);
+});
+
+test('lists and table rows keep their shape', () => {
+  assert.equal(readableText('<ul><li>One</li><li>Two</li></ul><table><tr><th>Item</th> <th>Price</th></tr><tr><td>Lamp</td><td>12</td></tr></table>'), '- One\n- Two\nItem | Price\nLamp | 12');
 });
 
 test('only safe addresses the person wrote are opened', () => {

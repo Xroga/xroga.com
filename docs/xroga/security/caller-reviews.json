@@ -2945,6 +2945,11 @@
           "fcc853a7fcf7bfbb1289"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "pagePassagesRebinding": {
+        "previousSha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that page reading should be fast, deep and without tight limits. The owner has not separately reviewed these pinned records.",
+        "finding": "Reads long pages whole, keeps their structure and picks the relevant passages; the one page request now allows 8 MB, 8 seconds and 5 redirects."
       }
     },
     {
@@ -4724,6 +4729,11 @@
           "0654799aefb46213347f"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "pagePassagesRebinding": {
+        "previousSha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that page reading should be fast, deep and without tight limits. The owner has not separately reviewed these pinned records.",
+        "finding": "Reads long pages whole, keeps their structure and picks the relevant passages; the one page request now allows 8 MB, 8 seconds and 5 redirects."
       }
     },
     {

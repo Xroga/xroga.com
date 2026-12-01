@@ -814,6 +814,11 @@
         "previousSha256": "bd3074272f8bdf146b2809c64ce7814674ee6dc67aa4270a2cb90b13fa651ac2",
         "ownerApproval": "On 2026-12-01 the repository owner decided that searches and linked pages must be read for every kind of question. The owner has not separately reviewed these pinned records.",
         "finding": "Reads linked and found pages as untrusted information for the answer."
+      },
+      "pagePassagesRebinding": {
+        "previousSha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that page reading should be fast, deep and without tight limits. The owner has not separately reviewed these pinned records.",
+        "finding": "Reads long pages whole, keeps their structure and picks the relevant passages; the one page request now allows 8 MB, 8 seconds and 5 redirects."
       }
     },
     {

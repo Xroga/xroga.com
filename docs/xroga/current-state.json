@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/page-reading-20261201",
-    "sha": "11f9fd7b5356653722e365e9ce378d7e1e828456",
-    "sourceTimestampUtc": "2026-12-01T15:10:26+05:00",
-    "auditStartedUtc": "2026-12-01T10:21:28.853Z",
+    "sha": "e729dfd15b4b2ab19b9f2b1317d063234032e890",
+    "sourceTimestampUtc": "2026-12-01T15:23:29+05:00",
+    "auditStartedUtc": "2026-12-01T10:55:14.229Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -446,7 +446,7 @@
       "id": "surface:f6c9f3305db44bf8f87c",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/answerPictures.ts",
-      "sha256": "9363f7fc9472a1e4d3a38fcce888f2592244b3a08acd16f07815af90eb7d2261",
+      "sha256": "18351b098f98975131054db6b6e63c82e1a04ddac4ff20dc4fe5db184991ad7a",
       "symbols": [
         "AnswerPicture",
         "BLOCKS",
@@ -601,7 +601,7 @@
       "callers": [
         "backend/src/ai/answerPictures.test.ts:4",
         "backend/src/ai/itemPrefetch.ts:6",
-        "backend/src/ai/pageText.ts:8",
+        "backend/src/ai/pageText.ts:9",
         "backend/src/ai/pictureMatch.test.ts:4",
         "backend/src/ai/pictureMatch.test.ts:61",
         "backend/src/ai/pictureMatch.test.ts:82",
@@ -7905,53 +7905,42 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
-      "id": "surface:62af793d5adba2b66094",
+      "id": "surface:266a45263f96d2e9ee92",
       "subsystem": "ai_execution",
-      "sourcePath": "backend/src/ai/pageText.ts",
-      "sha256": "0bf0be58f27c3e3158cd34f8e8a3f6d8cde3077494ed320996333805564be85b",
+      "sourcePath": "backend/src/ai/pagePassages.ts",
+      "sha256": "8bc4269c4c802046314babba8be76707cf1067fd8caad20898dd3bba849522d4",
       "symbols": [
-        "LINKED",
-        "LINKED_CHARACTERS",
-        "READ_MS",
-        "RESULTS",
-        "RESULT_CHARACTERS",
-        "clean",
-        "code",
-        "entities",
+        "CHUNK",
+        "asked",
+        "average",
+        "chosen",
+        "counts",
         "found",
-        "length",
-        "limit",
-        "linked",
-        "linkedAddresses",
-        "main",
-        "page",
-        "pages",
-        "passage",
-        "raw",
-        "readPageNotes",
-        "readableText",
-        "reading",
-        "sharedPageRead",
-        "text",
-        "written"
+        "held",
+        "holding",
+        "index",
+        "line",
+        "ordered",
+        "part",
+        "parts",
+        "passages",
+        "ranked",
+        "rarity",
+        "relevantPassages",
+        "times",
+        "tokens",
+        "used",
+        "words"
       ],
-      "imports": [
-        "../security/egress/dataClassification.js",
-        "./answerPictures.js",
-        "./researchSearchProvider.js"
-      ],
-      "runtimeImports": [
-        "backend/src/ai/answerPictures.ts",
-        "backend/src/ai/researchSearchProvider.ts",
-        "backend/src/security/egress/dataClassification.ts"
-      ],
+      "imports": [],
+      "runtimeImports": [],
       "entryPoints": [
         "backend/src/index.ts",
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pageText.test.ts:4",
-        "backend/src/ai/pipeline.ts:42"
+        "backend/src/ai/pagePassages.test.ts:3",
+        "backend/src/ai/pageText.ts:10"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -7962,6 +7951,91 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "backend/src/ai/pagePassages.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:62af793d5adba2b66094",
+      "subsystem": "ai_execution",
+      "sourcePath": "backend/src/ai/pageText.ts",
+      "sha256": "e2b4289c54f86c5065298fc72d3308927c5aad816f2c262c6b74d1d8f5905a56",
+      "symbols": [
+        "ENOUGH",
+        "GRACE_MS",
+        "LINKED",
+        "LINKED_CHARACTERS",
+        "LINKED_MS",
+        "PDF",
+        "PDF_PAGES",
+        "READ_MS",
+        "RESULTS",
+        "RESULT_CHARACTERS",
+        "arrived",
+        "clean",
+        "code",
+        "enough",
+        "entities",
+        "found",
+        "grace",
+        "limit",
+        "linked",
+        "linkedAddresses",
+        "linkedLimit",
+        "main",
+        "outer",
+        "page",
+        "pageWords",
+        "pages",
+        "passage",
+        "pdfParse",
+        "raw",
+        "readPageNotes",
+        "readableText",
+        "reading",
+        "resultLimit",
+        "sharedPageRead",
+        "text",
+        "within",
+        "written"
+      ],
+      "imports": [
+        "../security/egress/dataClassification.js",
+        "./answerPictures.js",
+        "./pagePassages.js",
+        "node:module"
+      ],
+      "runtimeImports": [
+        "backend/src/ai/answerPictures.ts",
+        "backend/src/ai/pagePassages.ts",
+        "backend/src/security/egress/dataClassification.ts"
+      ],
+      "entryPoints": [
+        "backend/src/index.ts",
+        "scripts/security/verify-oci-federation.ts"
+      ],
+      "callers": [
+        "backend/src/ai/pagePassages.test.ts:4",
+        "backend/src/ai/pageText.test.ts:4",
+        "backend/src/ai/pipeline.ts:42"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "node:module"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "backend/src/ai/pagePassages.test.ts",
         "backend/src/ai/pageText.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -11715,7 +11789,6 @@
       ],
       "callers": [
         "backend/src/ai/black-hole/webIntelligence.ts:18",
-        "backend/src/ai/pageText.ts:9",
         "backend/src/ai/parallelApproval.ts:23",
         "backend/src/ai/parallelDispatch.ts:15",
         "backend/src/ai/researchAnswer.ts:7",
@@ -38230,7 +38303,7 @@
         "backend/src/ai/answerVideos.ts:6",
         "backend/src/ai/itemLinks.ts:7",
         "backend/src/ai/openaiCompat.ts:15",
-        "backend/src/ai/pageText.ts:7",
+        "backend/src/ai/pageText.ts:8",
         "backend/src/ai/parallelApproval.ts:8",
         "backend/src/ai/parallelDispatch.ts:8",
         "backend/src/ai/parallelWeb.ts:6",
@@ -161427,9 +161500,16 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:2733acb95af1e39a444b",
+      "sourcePath": "backend/src/ai/pagePassages.test.ts",
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:85e72f9ea0fca004776f",
       "sourcePath": "backend/src/ai/pageText.test.ts",
-      "declaredTests": 5,
+      "declaredTests": 6,
       "skipLocations": [],
       "focusLocations": []
     },

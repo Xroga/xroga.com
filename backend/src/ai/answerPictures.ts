@@ -89,7 +89,7 @@ export function pagePictures(html: string, pageUrl: string, perPage = PER_PAGE):
 }
 
 export type PageFetch = (url: string, signal?: AbortSignal) => Promise<PublicGetResult>;
-export const fetchPage: PageFetch = (url, signal) => boundedPublicGet(url, { maxBytes: 3 * 1024 * 1024, timeoutMs: 3_500, maxRedirects: 3, signal, identify: true });
+export const fetchPage: PageFetch = (url, signal) => boundedPublicGet(url, { maxBytes: 8 * 1024 * 1024, timeoutMs: 8_000, maxRedirects: 5, signal, identify: true });
 
 /** The answer starts writing after this long; pages read by then offer their pictures. */
 const PAGE_WAIT_MS = 900;

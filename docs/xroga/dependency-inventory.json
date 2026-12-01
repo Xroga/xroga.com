@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "11f9fd7b5356653722e365e9ce378d7e1e828456",
+  "source_sha": "e729dfd15b4b2ab19b9f2b1317d063234032e890",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17219,7 +17219,7 @@
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "sha256": "9363f7fc9472a1e4d3a38fcce888f2592244b3a08acd16f07815af90eb7d2261"
+      "sha256": "18351b098f98975131054db6b6e63c82e1a04ddac4ff20dc4fe5db184991ad7a"
     },
     {
       "path": "backend/src/ai/answerReview.ts",
@@ -17558,8 +17558,12 @@
       "sha256": "b057d72d22bfa2dd6f74a9b8dcffcdb85343f821090714007f95316dc3c1695f"
     },
     {
+      "path": "backend/src/ai/pagePassages.ts",
+      "sha256": "8bc4269c4c802046314babba8be76707cf1067fd8caad20898dd3bba849522d4"
+    },
+    {
       "path": "backend/src/ai/pageText.ts",
-      "sha256": "0bf0be58f27c3e3158cd34f8e8a3f6d8cde3077494ed320996333805564be85b"
+      "sha256": "e2b4289c54f86c5065298fc72d3308927c5aad816f2c262c6b74d1d8f5905a56"
     },
     {
       "path": "backend/src/ai/parallelApproval.ts",
@@ -34742,22 +34746,50 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
-      "path": "backend/src/ai/pageText.ts",
-      "line": 32,
+      "path": "backend/src/ai/pagePassages.ts",
+      "line": 29,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/pagePassages.ts",
+      "line": 30,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/pagePassages.ts",
+      "line": 31,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/pagePassages.ts",
+      "line": 39,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pageText.ts",
-      "line": 47,
+      "line": 34,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pageText.ts",
-      "line": 54,
+      "line": 49,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/pageText.ts",
+      "line": 76,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
