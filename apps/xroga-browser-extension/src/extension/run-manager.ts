@@ -32,6 +32,8 @@ import { EXPORT_WORKFLOW_TOOL } from '@src/agent/export-workflow-tool';
 import { MCP_TOOL } from '@src/agent/mcp-client';
 import { KNOWN_SITES_KEY, KNOWN_SITES_TOOL } from '@src/agent/known-sites';
 import { KNOWLEDGE_KEY, KNOWLEDGE_TOOL } from '@src/agent/knowledge-store';
+import { embedOnDevice } from './embed';
+import { officeMedia } from './office-media';
 import { removeAllTables, removeTables, tablePersistence } from './table-persist';
 import { DOCUMENT_MIME, MAKE_DOCUMENT_TOOL, bytesToBase64, describeDocument, makeDocumentBytes, normalizeDocument } from '@src/agent/document-tool';
 import { FREE_TIMES_TOOL } from '@src/agent/free-times';
@@ -1397,7 +1399,7 @@ export class RunManager {
       if (!(await canSave())) return { text: "error SAVE_FAILED (not saved)\nSaving files needs Chrome's downloads permission, which the user has not allowed.", isError: true };
       let bytes: Uint8Array;
       try {
-        bytes = await makeDocumentBytes(wanted);
+        bytes = await makeDocumentBytes(wanted, officeMedia);
       } catch (error) {
         return { text: `error MAKE_FAILED (nothing saved)\n${(error instanceof Error ? error.message : String(error)).slice(0, 300)}`, isError: true };
       }
@@ -2030,6 +2032,7 @@ export class RunManager {
           runId,
           startedAt: record.startedAt,
           tables: tablePersistence(conversationId),
+          embed: embedOnDevice,
           model,
           system:
             agentSystemPrompt({

@@ -21,7 +21,7 @@ export const MACRO_TOOL = {
   source: 'agent' as const,
   group: 'acting' as const,
   description:
-    'Keep a batch that worked as a named routine for this site and run it again later with new values. A routine of public reads only, with steps like {"http_get":"https://host/path?q=${term}"}, is replayed over plain HTTP with no page opened (much faster; values are URL-encoded). action save: name and steps (a batch\'s steps, with ${name} placeholders where the values change; never secrets). action run: name and vars ({name: value}). action list shows this site\'s routines; action delete removes one. A run is a batch: the same checks and approvals apply, and you verify the result after it.',
+    'Keep a batch that worked as a named routine for this site and run it again later with new values. A routine of reads that need the person\'s session, with steps like {"session_get":"/api/items?q=${term}","expect":["items"]}, is replayed as one same-site GET each from the open page of the site, with no clicking, and says so when the answer no longer has the expected keys. A routine of public reads only, with steps like {"http_get":"https://host/path?q=${term}"}, is replayed over plain HTTP with no page opened (much faster; values are URL-encoded). action save: name and steps (a batch\'s steps, with ${name} placeholders where the values change; never secrets). action run: name and vars ({name: value}). action list shows this site\'s routines; action delete removes one. A run is a batch: the same checks and approvals apply, and you verify the result after it.',
   parameters: {
     type: 'object',
     properties: {
@@ -68,6 +68,55 @@ export function httpUrlsOf(steps: unknown[]): string[] | null {
     urls.push(u);
   }
   return urls;
+}
+
+/**
+ * A routine made of reads that need the person's own session, each step {"session_get": "/api/items?q=${term}", "expect": ["items", "total"]}: it is replayed as one GET from inside the
+ * page of the site (the page's cookies are the person's, so no key is kept), far faster than driving the screen again. "expect" names the top-level or dotted keys the answer must still
+ * have: when the site changes its API the answer no longer fits and the routine says so instead of passing a different answer on as the old one (the rot check of FSB's learned recipes,
+ * MIT; written here). Null when the steps are not all of this form.
+ */
+export function sessionGetsOf(steps: unknown[]): Array<{ path: string; expect: string[] }> | null {
+  const out: Array<{ path: string; expect: string[] }> = [];
+  for (const s of steps) {
+    if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
+    const o = s as Record<string, unknown>;
+    const keys = Object.keys(o).filter(k => k !== 'expect');
+    if (keys.length !== 1 || keys[0] !== 'session_get' || typeof o.session_get !== 'string') return null;
+    const expect = Array.isArray(o.expect) ? o.expect.filter((e): e is string => typeof e === 'string' && /^[A-Za-z0-9_.$-]{1,80}$/.test(e)).slice(0, 40) : [];
+    out.push({ path: o.session_get, expect });
+  }
+  return out;
+}
+
+/** Why session_get steps cannot be kept: not a path on the site itself, or a credential in the address. */
+export function sessionRefusalFor(gets: Array<{ path: string }>, origin: string): string | null {
+  for (const g of gets) {
+    let u: URL;
+    try { u = new URL(g.path, origin); } catch { return `a session_get step must be a path on the site (got "${g.path.slice(0, 60)}")`; }
+    if (u.origin !== new URL(origin).origin) return `a session_get step stays on the site of the routine (${origin}); "${g.path.slice(0, 60)}" leaves it`;
+    if (SECRET_QUERY.test(u.search) || u.username || u.password) return 'an address with a key, token, password or login in it is never kept in a routine: the person\'s session is used instead';
+  }
+  return null;
+}
+
+/** The JSON of a same-site fetch answer (diagnostics kind fetch prints the body after a marker line, inside the page-content boundary), or undefined when it is not JSON. */
+export function jsonOfFetchText(text: string): unknown {
+  const body = /body \(secrets hidden\):\r?\n([\s\S]*)$/.exec(text)?.[1] ?? '';
+  const cut = body.replace(/\r?\n?<<<end-page-content[\s\S]*$/, '').trim();
+  try { return JSON.parse(cut); } catch { return undefined; }
+}
+
+/** The expected keys that the answer lacks (a dotted path is followed through objects, and through the first item of a list). */
+export function missingShape(body: unknown, expect: string[]): string[] {
+  const has = (node: unknown, path: string[]): boolean => {
+    if (!path.length) return true;
+    const n = Array.isArray(node) ? node[0] : node;
+    if (!n || typeof n !== 'object') return false;
+    const [head, ...rest] = path;
+    return head! in (n as Record<string, unknown>) && has((n as Record<string, unknown>)[head!], rest);
+  };
+  return expect.filter(e => !has(body, e.split('.')));
 }
 
 const SECRET_QUERY = /[?&;](?:[a-z_]*(?:key|token|secret|password|passwd|auth|session|sig|signature)[a-z_]*)=/i;

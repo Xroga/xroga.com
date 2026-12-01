@@ -210,12 +210,13 @@ async function work(source: ImageBitmap, request: ImageRequest, width: number | 
     cur = next;
   }
   if (request.grade) gradeSurface(cur, request.grade);
-  if (request.median || request.gamma || request.normalise || request.threshold !== undefined || request.tint || request.negate || request.unflatten || request.channel) {
+  if (request.convolve || request.median || request.gamma || request.normalise || request.threshold !== undefined || request.tint || request.negate || request.unflatten || request.channel) {
     const data = cur.ctx.getImageData(0, 0, cur.canvas.width, cur.canvas.height);
     const w = cur.canvas.width;
     const h = cur.canvas.height;
     if (request.unflatten) ops.unflatten(data.data, request.unflatten);
     if (request.median) ops.median(data.data, w, h, request.median);
+    if (request.convolve) ops.convolve(data.data, w, h, request.convolve.kernel, request.convolve.scale, request.convolve.offset);
     if (request.normalise) ops.normalise(data.data, request.normalise.lower, request.normalise.upper);
     if (request.gamma) ops.gamma(data.data, request.gamma);
     if (request.negate) ops.negate(data.data);

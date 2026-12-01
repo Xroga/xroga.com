@@ -191,7 +191,18 @@ export interface Run {
   color?: string;
   link?: string;
 }
+/** A picture ready to embed: PNG or JPEG bytes and their size in pixels. */
+export interface Picture {
+  data: Uint8Array;
+  format: 'png' | 'jpeg';
+  width: number;
+  height: number;
+  alt?: string;
+}
 export type Block =
+  | { type: 'picture'; picture: Picture; caption?: string; /** Width in centimetres (the height follows the proportions); the page width at most. */ widthCm?: number; align?: 'left' | 'center' | 'right' }
+  | { type: 'image'; url: string; alt?: string; caption?: string; widthCm?: number; align?: 'left' | 'center' | 'right' }
+  | { type: 'chart'; chart: Record<string, unknown>; caption?: string; widthCm?: number }
   | { type: 'title'; text: string }
   | { type: 'heading'; text: string; level?: number }
   | { type: 'paragraph'; text?: string; runs?: Run[]; align?: 'left' | 'center' | 'right' | 'justify' }
@@ -222,6 +233,15 @@ export function inlineRuns(text: string): Run[] {
 
 class Rels {
   items: Array<{ id: string; target: string }> = [];
+  media: Array<{ id: string; name: string; data: Uint8Array; ext: string }> = [];
+  /** Registers a picture part and gives the id a drawing refers to. */
+  image(p: Picture): string {
+    const n = this.media.length + 1;
+    const ext = p.format === 'jpeg' ? 'jpg' : 'png';
+    const id = `rIdI${n}`;
+    this.media.push({ id, name: `image${n}.${ext}`, data: p.data, ext });
+    return id;
+  }
   link(target: string): string {
     const found = this.items.find(i => i.target === target);
     if (found) return found.id;
@@ -276,6 +296,18 @@ export function docxBody(blocks: readonly Block[], rels: Rels): string {
     else if (b.type === 'quote') out.push(paragraph(inlineRuns(b.text), rels, '<w:pStyle w:val="Quote"/>'));
     else if (b.type === 'code') for (const line of b.text.split('\n')) out.push(paragraph([{ text: line, code: true }], rels, '<w:pStyle w:val="Code"/>'));
     else if (b.type === 'pageBreak') out.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
+    else if (b.type === 'picture') {
+      const id = rels.image(b.picture);
+      const n = rels.media.length;
+      // the page text width is about 15.9 cm (A4 with 2.5 cm margins); a picture is never wider, and keeps its proportions
+      const maxCm = 15.9;
+      const wantCm = Math.min(maxCm, b.widthCm && b.widthCm > 0 ? b.widthCm : Math.min(maxCm, (b.picture.width / 96) * 2.54));
+      const cx = Math.round(wantCm * 360000);
+      const cy = Math.round((cx * b.picture.height) / Math.max(1, b.picture.width));
+      const alt = xmlEscape(b.picture.alt ?? b.caption ?? '');
+      out.push(`<w:p><w:pPr><w:jc w:val="${b.align ?? 'center'}"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="Picture ${n}" descr="${alt}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${n}" name="image${n}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`);
+      if (b.caption) out.push(paragraph([{ text: b.caption, italic: true }], rels, '<w:jc w:val="center"/><w:spacing w:after="240"/>'));
+    } else if (b.type === 'image' || b.type === 'chart') throw new Error('a picture in the document was not prepared: fetch or draw it first');
   }
   return out.join('');
 }
@@ -299,16 +331,17 @@ export async function docxBytes(blocks: readonly Block[], options: { title?: str
   const size = options.landscape ? `<w:pgSz w:w="${h}" w:h="${w}" w:orient="landscape"/>` : `<w:pgSz w:w="${w}" w:h="${h}"/>`;
   const sect = `<w:sectPr>${size}<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>`;
   const entries: ZipEntry[] = [
-    { name: '[Content_Types].xml', data: enc(`${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`) },
+    { name: '[Content_Types].xml', data: enc(`${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${rels.media.some(m => m.ext === 'png') ? '<Default Extension="png" ContentType="image/png"/>' : ''}${rels.media.some(m => m.ext === 'jpg') ? '<Default Extension="jpg" ContentType="image/jpeg"/>' : ''}<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`) },
     { name: '_rels/.rels', data: enc(`${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`) },
     { name: 'docProps/core.xml', data: enc(coreXml(options.title)) },
-    { name: 'word/document.xml', data: enc(`${XML}<w:document ${W_NS}><w:body>${body}${sect}</w:body></w:document>`) },
+    { name: 'word/document.xml', data: enc(`${XML}<w:document ${W_NS} xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${body}${sect}</w:body></w:document>`) },
     { name: 'word/styles.xml', data: enc(stylesDocx()) },
     { name: 'word/numbering.xml', data: enc(numberingDocx()) },
     {
       name: 'word/_rels/document.xml.rels',
-      data: enc(`${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdN" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>${rels.items.map(i => `<Relationship Id="${i.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${xmlEscape(i.target)}" TargetMode="External"/>`).join('')}</Relationships>`),
+      data: enc(`${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdN" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>${rels.items.map(i => `<Relationship Id="${i.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${xmlEscape(i.target)}" TargetMode="External"/>`).join('')}${rels.media.map(m => `<Relationship Id="${m.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${m.name}"/>`).join('')}</Relationships>`),
     },
+    ...rels.media.map(m => ({ name: `word/media/${m.name}`, data: m.data })),
   ];
   return buildZip(entries, { deflate: deflateRaw });
 }
@@ -327,6 +360,10 @@ export interface SlideSpec {
   footer?: string;
   /** A background colour (6 hex digits) for a title or section slide. */
   background?: string;
+  /** Pictures (resolved) or their sources (an address, or a chart to draw), up to three side by side. */
+  pictures?: Picture[];
+  image?: { url: string; alt?: string };
+  chart?: Record<string, unknown>;
 }
 
 const EMU = 12700;
@@ -351,12 +388,31 @@ function tableFrame(id: number, x: number, y: number, w: number, table: { header
   return `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Table ${id}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${colW * cols}" cy="${rowH * rows.length}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1" bandRow="1"/><a:tblGrid>${Array.from({ length: cols }, () => `<a:gridCol w="${colW}"/>`).join('')}</a:tblGrid>${rows.join('')}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`;
 }
 
-export function slideXml(slide: SlideSpec, index: number): string {
+function pictureShape(id: number, rid: string, alt: string, x: number, y: number, w: number, h: number): string {
+  return `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Picture ${id}" descr="${xmlEscape(alt)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+}
+
+/** Where the pictures of a slide go: the whole content area when the slide has nothing else, else the right-hand part beside the text; each fitted with its proportions kept. */
+export function pictureBoxes(slide: SlideSpec, top: number): Array<{ x: number; y: number; w: number; h: number }> {
+  const pics = slide.pictures ?? [];
+  if (!pics.length) return [];
+  const withText = !!(slide.bullets?.length || slide.text || slide.table);
+  const area = withText ? { x: Math.round(SW * 0.56), y: top, w: Math.round(SW * 0.40), h: SH - top - 700000 } : { x: 609600, y: top, w: SW - 1219200, h: SH - top - 700000 };
+  const cell = Math.floor((area.w - (pics.length - 1) * 182880) / pics.length);
+  return pics.map((p, i) => {
+    const scale = Math.min(cell / p.width, area.h / p.height);
+    const w = Math.round(p.width * scale);
+    const h = Math.round(p.height * scale);
+    return { x: area.x + i * (cell + 182880) + Math.round((cell - w) / 2), y: area.y + Math.round((area.h - h) / 2), w, h };
+  });
+}
+
+export function slideXml(slide: SlideSpec, index: number, imageIds: string[] = []): string {
   const shapes: string[] = [];
   let id = 2;
   const dark = !!slide.background && /^[0-9a-f]{6}$/i.test(slide.background);
   const ink = dark ? 'FFFFFF' : '262626';
-  const titleOnly = !slide.bullets?.length && !slide.text && !slide.table;
+  const titleOnly = !slide.bullets?.length && !slide.text && !slide.table && !slide.pictures?.length;
   if (slide.title) {
     if (titleOnly && index === 0) {
       shapes.push(textBox(id++, 'Title', 914400, 2100000, SW - 1828800, 1500000, para(slide.title, 44, { bold: true, color: ink, align: 'l' }), 'b'));
@@ -369,10 +425,11 @@ export function slideXml(slide: SlideSpec, index: number): string {
   const top = slide.subtitle ? 1800000 : 1400000;
   if (slide.bullets?.length) {
     const paras = slide.bullets.slice(0, 14).map(b => (typeof b === 'string' ? para(b, 22, { bullet: true, color: ink }) : para(b.text, b.level ? 18 : 22, { bullet: true, level: Math.min(4, Math.max(0, b.level ?? 0)), color: ink }))).join('');
-    shapes.push(textBox(id++, 'Body', 609600, top, SW - 1219200, SH - top - 700000, paras));
+    shapes.push(textBox(id++, 'Body', 609600, top, slide.pictures?.length ? Math.round(SW * 0.5) : SW - 1219200, SH - top - 700000, paras));
   } else if (slide.text) {
-    shapes.push(textBox(id++, 'Body', 609600, top, SW - 1219200, SH - top - 700000, slide.text.split('\n').map(l => para(l, 20, { color: ink })).join('')));
+    shapes.push(textBox(id++, 'Body', 609600, top, slide.pictures?.length ? Math.round(SW * 0.5) : SW - 1219200, SH - top - 700000, slide.text.split('\n').map(l => para(l, 20, { color: ink })).join('')));
   }
+  pictureBoxes(slide, top).forEach((b, i) => shapes.push(pictureShape(id++, imageIds[i] ?? 'rIdMissing', slide.pictures![i]!.alt ?? '', b.x, b.y, b.w, b.h)));
   if (slide.table) shapes.push(tableFrame(id++, 609600, top, SW - 1219200, slide.table));
   if (slide.footer) shapes.push(textBox(id++, 'Footer', 609600, SH - 560000, SW - 1219200, 380000, para(slide.footer, 12, { color: dark ? 'BFBFBF' : '7F7F7F' })));
   const bg = dark ? `<p:bg><p:bgPr><a:solidFill><a:srgbClr val="${slide.background!.toUpperCase()}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>` : '';
@@ -384,10 +441,11 @@ const THEME = `${XML}<a:theme xmlns:a="http://schemas.openxmlformats.org/drawing
 export async function pptxBytes(slides: readonly SlideSpec[], options: { title?: string } = {}): Promise<Uint8Array> {
   if (!slides.length) throw new Error('a presentation needs at least one slide');
   const n = slides.length;
+  let mediaCount = 0;
   const NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
   const group = '<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree>';
   const entries: ZipEntry[] = [
-    { name: '[Content_Types].xml', data: enc(`${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>${slides.map((_, i) => `<Override PartName="/ppt/slides/slide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join('')}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`) },
+    { name: '[Content_Types].xml', data: enc(`${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${slides.some(sl => sl.pictures?.length) ? '<Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/>' : ''}<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>${slides.map((_, i) => `<Override PartName="/ppt/slides/slide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join('')}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`) },
     { name: '_rels/.rels', data: enc(`${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`) },
     { name: 'docProps/core.xml', data: enc(coreXml(options.title)) },
     { name: 'ppt/presentation.xml', data: enc(`${XML}<p:presentation ${NS}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>${slides.map((_, i) => `<p:sldId id="${256 + i}" r:id="rId${i + 2}"/>`).join('')}</p:sldIdLst><p:sldSz cx="${SW}" cy="${SH}"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`) },
@@ -397,10 +455,18 @@ export async function pptxBytes(slides: readonly SlideSpec[], options: { title?:
     { name: 'ppt/slideLayouts/slideLayout1.xml', data: enc(`${XML}<p:sldLayout ${NS} type="blank" preserve="1"><p:cSld name="Blank">${group}</p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`) },
     { name: 'ppt/slideLayouts/_rels/slideLayout1.xml.rels', data: enc(`${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/></Relationships>`) },
     { name: 'ppt/theme/theme1.xml', data: enc(THEME) },
-    ...slides.flatMap((s, i) => [
-      { name: `ppt/slides/slide${i + 1}.xml`, data: enc(slideXml(s, i)) },
-      { name: `ppt/slides/_rels/slide${i + 1}.xml.rels`, data: enc(`${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/></Relationships>`) },
-    ]),
+    ...slides.flatMap((s, i) => {
+      const pics = (s.pictures ?? []).map((p, k) => {
+        mediaCount++;
+        const ext = p.format === 'jpeg' ? 'jpg' : 'png';
+        return { id: `rIdP${k + 1}`, name: `image${mediaCount}.${ext}`, data: p.data };
+      });
+      return [
+        { name: `ppt/slides/slide${i + 1}.xml`, data: enc(slideXml(s, i, pics.map(p => p.id))) },
+        { name: `ppt/slides/_rels/slide${i + 1}.xml.rels`, data: enc(`${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>${pics.map(p => `<Relationship Id="${p.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${p.name}"/>`).join('')}</Relationships>`) },
+        ...pics.map(p => ({ name: `ppt/media/${p.name}`, data: p.data })),
+      ];
+    }),
   ];
   void EMU;
   return buildZip(entries, { deflate: deflateRaw });

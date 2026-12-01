@@ -1792,12 +1792,14 @@
       "new_tests": [
         "apps/xroga-browser-extension/src/agent/__tests__/image-spec.test.ts",
         "apps/xroga-browser-extension/src/background/scenarios/convert-image.ts",
-        "apps/xroga-browser-extension/src/agent/__tests__/image-ops.test.ts"
+        "apps/xroga-browser-extension/src/agent/__tests__/image-ops.test.ts",
+        "apps/xroga-browser-extension/src/agent/__tests__/convolve.test.ts",
+        "apps/xroga-browser-extension/src/background/scenarios/convolve-real.ts"
       ],
-      "chrome_check": "S6-convert-image on a real CC0 photograph and the W3C logo: cover to 200×200, a circle with transparent corners, black and white (no colour left), WebP smaller than JPEG and than the original (27.6 KB against 38.2 and 39.7), a crop, padding in red, three sizes in a ZIP, a favicon set of 11 PNGs plus favicon.ico and a note, a watermark, and an SVG trace",
+      "chrome_check": "S6-convert-image on a real CC0 photograph and the W3C logo: cover to 200×200, a circle with transparent corners, black and white (no colour left), WebP smaller than JPEG and than the original (27.6 KB against 38.2 and 39.7), a crop, padding in red, three sizes in a ZIP, a favicon set of 11 PNGs plus favicon.ico and a note, a watermark, and an SVG trace; S8-convolve-real on a real photograph: an edge kernel gives dark outlines with bright borders, a zero-sum kernel with an offset gives a grey relief",
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": "Ideas only, code written fresh over the browser canvas: the new tool convert_image takes crop, trim of a plain border, rotate, flip and flop, resize with cover, contain, fill, inside and outside and a position, no enlargement, colour work through the grade controls of compose_video, blur and sharpen, rounded corners or a circle, padding and a background, a watermark, several widths in one ZIP, a favicon and app-icon set with an .ico, and PNG, JPEG, WebP, ICO or SVG output; the person agrees before it is saved. Not taken: libvips and its native addon (no extension can run it), AVIF, TIFF and HEIF encoding (the browser has no encoder), ICC profiles and EXIF editing (the canvas drops metadata, which is said), animated pictures and raw pixel pipelines. / Third pass (2026-11-27, source read, not only the documents): median, gamma, normalise, threshold, tint, negate, unflatten, extractChannel and the blend modes of composite were added to convert_image (image-ops.ts). Not taken from lib/operation: affine, convolve, recomb, boolean, linear, clahe, dilate and erode (specialist maths with no ask behind them yet).",
+      "adoption_or_rejection_reason": "Ideas only, code written fresh over the browser canvas: the new tool convert_image takes crop, trim of a plain border, rotate, flip and flop, resize with cover, contain, fill, inside and outside and a position, no enlargement, colour work through the grade controls of compose_video, blur and sharpen, rounded corners or a circle, padding and a background, a watermark, several widths in one ZIP, a favicon and app-icon set with an .ico, and PNG, JPEG, WebP, ICO or SVG output; the person agrees before it is saved. Not taken: libvips and its native addon (no extension can run it), AVIF, TIFF and HEIF encoding (the browser has no encoder), ICC profiles and EXIF editing (the canvas drops metadata, which is said), animated pictures and raw pixel pipelines. / Third pass (2026-11-27, source read, not only the documents): median, gamma, normalise, threshold, tint, negate, unflatten, extractChannel and the blend modes of composite were added to convert_image (image-ops.ts). Not taken from lib/operation: affine, convolve, recomb, boolean, linear, clahe, dilate and erode (specialist maths with no ask behind them yet). / Completion pass (2026-12-02): convolve added to convert_image (named edge, outline, emboss, sharpen, box, gaussian, or an odd square kernel of 3 to 7 with scale and offset), from sharp's convolve. Still not built: affine, recomb, boolean, clahe, dilate, erode (no ask behind them).",
       "classification": "INVOKE ON DEMAND",
       "rights_note": null
     },
@@ -1867,10 +1869,10 @@
       "new_tests": [
         "apps/xroga-browser-extension/src/background/scenarios/upscale-image.ts"
       ],
-      "chrome_check": "S6-upscale-image: a 120×90 piece of a real photograph became 240×180 by the model, with edge detail 4.81 against 1.80 for the canvas stretch (the first use included the download of the model: 75 s for one tile); S6-upscale-factor-alpha on real pictures: factor 3 gives exactly 360x270 and a transparent PNG keeps its transparency after the model",
+      "chrome_check": "S6-upscale-image: a 120×90 piece of a real photograph became 240×180 by the model, with edge detail 4.81 against 1.80 for the canvas stretch (the first use included the download of the model: 75 s for one tile); S6-upscale-factor-alpha on real pictures: factor 3 gives exactly 360x270 and a transparent PNG keeps its transparency after the model; S6-upscale-factor-alpha (earlier pass): any factor and transparency kept",
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": "The capability was built with another model, said plainly. Real-ESRGAN itself is PyTorch weights with no browser build, so it was not used. convert_image upscale 2 or 4 runs Swin2SR (Apache-2.0, an 8-bit ONNX export of about 21 MB for transformers.js) on this device, in tiles with a margin as Real-ESRGAN does, downloaded on first use. Its output is a different model's: it was checked on one photograph, not benchmarked against Real-ESRGAN, and it is slow (seconds per megapixel on one thread). Not built: face enhancement, anime models, denoise strength control. / Fifth pass (2026-11-27, whole-source read): found and fixed a real bug: the tile merge wrote opaque pixels, so a transparent picture lost its alpha; the alpha is now stretched apart and put back (as enhance does). Upscale now takes any factor from 1.25 to 8 (doublings, then an exact resize, as outscale). Not built: Real-ESRGAN weights (PyTorch, no browser build), denoise strength by interpolating two networks, face enhancement, anime models.",
+      "adoption_or_rejection_reason": "The capability was built with another model, said plainly. Real-ESRGAN itself is PyTorch weights with no browser build, so it was not used. convert_image upscale 2 or 4 runs Swin2SR (Apache-2.0, an 8-bit ONNX export of about 21 MB for transformers.js) on this device, in tiles with a margin as Real-ESRGAN does, downloaded on first use. Its output is a different model's: it was checked on one photograph, not benchmarked against Real-ESRGAN, and it is slow (seconds per megapixel on one thread). Not built: face enhancement, anime models, denoise strength control. / Fifth pass (2026-11-27, whole-source read): found and fixed a real bug: the tile merge wrote opaque pixels, so a transparent picture lost its alpha; the alpha is now stretched apart and put back (as enhance does). Upscale now takes any factor from 1.25 to 8 (doublings, then an exact resize, as outscale). Not built: Real-ESRGAN weights (PyTorch, no browser build), denoise strength by interpolating two networks, face enhancement, anime models. / Completion pass (2026-12-02): nothing new in this pass; the model stays Swin2SR (Real-ESRGAN has no browser build).",
       "classification": "INVOKE ON DEMAND",
       "rights_note": null
     },
@@ -2099,19 +2101,24 @@
         "apps/xroga-browser-extension/src/browser-control/protocol/schemas.ts",
         "apps/xroga-browser-extension/src/browser-control/core/page-images.ts",
         "apps/xroga-browser-extension/src/browser-control/core/tools/observe.ts",
-        "apps/xroga-browser-extension/src/background/scenarios/page-images.ts"
+        "apps/xroga-browser-extension/src/background/scenarios/page-images.ts",
+        "apps/xroga-browser-extension/src/extension/office-media.ts",
+        "apps/xroga-browser-extension/src/agent/browser-data.ts"
       ],
       "new_tests": [
         "apps/xroga-browser-extension/src/agent/__tests__/office-write.test.ts",
         "apps/xroga-browser-extension/src/background/scenarios/make-document.ts",
         "apps/xroga-browser-extension/src/agent/__tests__/table-store.test.ts",
         "apps/xroga-browser-extension/src/background/scenarios/tables.ts",
-        "apps/xroga-browser-extension/src/browser-control/core/__tests__/page-images.test.ts"
+        "apps/xroga-browser-extension/src/browser-control/core/__tests__/page-images.test.ts",
+        "apps/xroga-browser-extension/src/agent/__tests__/office-pictures.test.ts",
+        "apps/xroga-browser-extension/src/background/scenarios/document-pictures.ts",
+        "apps/xroga-browser-extension/src/background/scenarios/downloads-list.ts"
       ],
-      "chrome_check": "S6-make-document in the real extension: 12 live Wikipedia search rows became a spreadsheet (4.4 KB), a Word document (4.0 KB) and a deck (8.0 KB) in the service worker, each read back with the extension's own readers, and the spreadsheet was saved through chrome.downloads and found again with the same size (4426 bytes); the files also open in openpyxl, python-docx and python-pptx (checked once, in a temporary environment that was then removed); S6-tables in the real extension: three live Wikipedia result pages that overlap were added to one keyed table without duplicates, saved in chrome.storage.local, reloaded by a fresh store, updated (revision 2), queried, filtered, turned into a spreadsheet and removed; S6-page-images on a real Wikipedia article: 34 pictures with best address, sizes, captions, largest first",
+      "chrome_check": "S6-make-document in the real extension: 12 live Wikipedia search rows became a spreadsheet (4.4 KB), a Word document (4.0 KB) and a deck (8.0 KB) in the service worker, each read back with the extension's own readers, and the spreadsheet was saved through chrome.downloads and found again with the same size (4426 bytes); the files also open in openpyxl, python-docx and python-pptx (checked once, in a temporary environment that was then removed); S6-tables in the real extension: three live Wikipedia result pages that overlap were added to one keyed table without duplicates, saved in chrome.storage.local, reloaded by a fresh store, updated (revision 2), queried, filtered, turned into a spreadsheet and removed; S6-page-images on a real Wikipedia article: 34 pictures with best address, sizes, captions, largest first; S8-document-pictures: a real web photograph (kept as the original JPEG) and a drawn chart (PNG) in a Word document and a deck, checked afterwards with python-docx and python-pptx (2 pictures of 12 and 15.9 cm; slides with the pictures placed beside text or centred); S8-downloads-list: a real download listed by name, state, size and source site without its folder",
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": "Rule matching is dot-boundary strict (look-alike hosts never match); skills never limit the model. / Second pass (2026-11-27): its tool list was compared with Xroga's. Built: make_document, real .xlsx (typed cells, dates, formats, formulas, frozen header, filter, widths), .docx (markdown or blocks: headings, lists, tables, links, quotes, code) and .pptx (cover, bullets with levels, tables) written on the device, and the save_file limit raised from 5 MB to 100 MB. Already present in Xroga: tabs, waits, network and console reads, data operations, sub-agents, skills, bookmarks. Not built, with the reason: scheduled automations with their own panel (a product feature), an ask-the-model helper tool, browser history search, location, an MCP client, the side-panel data grid, the Firefox package, and the Chinese-market model providers. / Third pass (2026-11-27, source read, not only the documents): a durable table store (the table tool): named tables kept on this device outside the conversation, add with a key so a row seen twice is one row, list in pages, get, update with a revision, delete, query with the data_ops steps, CSV, and make_document sheets with fromTable, so a collection over many pages never passes through the model; it is removed with the conversation. This fixed a real gap: the rows of an extraction were replaced by the next one. Also from this read: waits can now last up to an hour (the limit was one minute) and tool timeouts up to an hour. Not built: goal tracking as a separate tool (the plan and progress tracker serve), queued follow-ups with reordering, and editing a sent message to re-run it (panel features). / Fifth pass (2026-11-27, whole-source read): the one real gap found was an image inventory: read format images lists every picture (srcset best candidate, lazy and background images, share and icon images) with natural and shown size, alt, link, caption and heading, largest first. Already present: network idle wait, article reading, tables. Not built: location, list_downloads, MCP client, session management.",
+      "adoption_or_rejection_reason": "Rule matching is dot-boundary strict (look-alike hosts never match); skills never limit the model. / Second pass (2026-11-27): its tool list was compared with Xroga's. Built: make_document, real .xlsx (typed cells, dates, formats, formulas, frozen header, filter, widths), .docx (markdown or blocks: headings, lists, tables, links, quotes, code) and .pptx (cover, bullets with levels, tables) written on the device, and the save_file limit raised from 5 MB to 100 MB. Already present in Xroga: tabs, waits, network and console reads, data operations, sub-agents, skills, bookmarks. Not built, with the reason: scheduled automations with their own panel (a product feature), an ask-the-model helper tool, browser history search, location, an MCP client, the side-panel data grid, the Firefox package, and the Chinese-market model providers. / Third pass (2026-11-27, source read, not only the documents): a durable table store (the table tool): named tables kept on this device outside the conversation, add with a key so a row seen twice is one row, list in pages, get, update with a revision, delete, query with the data_ops steps, CSV, and make_document sheets with fromTable, so a collection over many pages never passes through the model; it is removed with the conversation. This fixed a real gap: the rows of an extraction were replaced by the next one. Also from this read: waits can now last up to an hour (the limit was one minute) and tool timeouts up to an hour. Not built: goal tracking as a separate tool (the plan and progress tracker serve), queued follow-ups with reordering, and editing a sent message to re-run it (panel features). / Fifth pass (2026-11-27, whole-source read): the one real gap found was an image inventory: read format images lists every picture (srcset best candidate, lazy and background images, share and icon images) with natural and shown size, alt, link, caption and heading, largest first. Already present: network idle wait, article reading, tables. Not built: location, list_downloads, MCP client, session management. / Completion pass (2026-12-02): make_document now embeds pictures: { type: image, url } and { type: chart } blocks in Word and image or chart on a slide (pictures sit beside the text or alone, always inside the slide), the chart drawn with the same plot code as the video layers (axis labels read 400k, 1.5M). browser_data gained downloads_list (qz list_downloads). Still not built: charts and pictures inside .xlsx, speaker notes, footnotes.",
       "classification": "ADAPT CODE",
       "rights_note": null
     },
@@ -2283,18 +2290,22 @@
         "apps/xroga-browser-extension/src/agent/knowledge-store.ts",
         "apps/xroga-browser-extension/src/agent/known-sites.ts",
         "apps/xroga-browser-extension/src/agent/mcp-client.ts",
-        "apps/xroga-browser-extension/src/browser-control/core/maps-batch.ts"
+        "apps/xroga-browser-extension/src/browser-control/core/maps-batch.ts",
+        "apps/xroga-browser-extension/src/extension/embed.ts",
+        "apps/xroga-browser-extension/src/extension/embed-render.ts"
       ],
       "new_tests": [
         "apps/xroga-browser-extension/src/agent/__tests__/knowledge-store.test.ts",
         "apps/xroga-browser-extension/src/agent/__tests__/known-sites.test.ts",
         "apps/xroga-browser-extension/src/background/scenarios/knowledge.ts",
-        "apps/xroga-browser-extension/src/background/scenarios/known-sites.ts"
+        "apps/xroga-browser-extension/src/background/scenarios/known-sites.ts",
+        "apps/xroga-browser-extension/src/agent/__tests__/knowledge-meaning.test.ts",
+        "apps/xroga-browser-extension/src/background/scenarios/knowledge-meaning.ts"
       ],
-      "chrome_check": "S7-knowledge: two live Wikipedia articles kept as passages and found again by their words; S7-known-sites: a known site with a search address took a real tab to live results",
+      "chrome_check": "S7-knowledge: two live Wikipedia articles kept as passages and found again by their words; S7-known-sites: a known site with a search address took a real tab to live results; S8-knowledge-meaning with the real MiniLM model on two live Wikipedia articles: a paraphrased question (\"how high does the tallest land animal grow\", \"enormous front teeth that stick out of the mouth\") found the right article and passage, with meaning in the ranking",
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": "built: named on-device knowledge repositories (passage chunking with overlap, BM25 ranking, replace by address, persists in chrome.storage, removed with \"Delete everything\"), and a known-sites address book with {query} search addresses (reaches results in one step) plus 39 built-in careers pages. Not built, on purpose: scheduled tasks, event triggers and workflows (a scheduler is server-owned in Xroga: INV-02), SharePoint and Microsoft Graph mail and calendar (credential-bound), the Word add-in, and embeddings (BM25 needs no model or key).",
+      "adoption_or_rejection_reason": "built: named on-device knowledge repositories (passage chunking with overlap, BM25 ranking, replace by address, persists in chrome.storage, removed with \"Delete everything\"), and a known-sites address book with {query} search addresses (reaches results in one step) plus 39 built-in careers pages. Not built, on purpose: scheduled tasks, event triggers and workflows (a scheduler is server-owned in Xroga: INV-02), SharePoint and Microsoft Graph mail and calendar (credential-bound), the Word add-in, and embeddings (BM25 needs no model or key). / Completion pass (2026-12-02): the \"words only\" limit is gone: each passage kept gets a meaning vector from the on-device MiniLM model (Apache-2.0, 23 MB, downloaded once, int8 vectors kept with the text) and search fuses the word ranking with the meaning ranking (reciprocal rank fusion); without the model it falls back to words.",
       "classification": "REJECT",
       "rights_note": null
     },
@@ -2411,19 +2422,23 @@
         "apps/xroga-browser-extension/scripts/build-siteops-index.mjs",
         "apps/xroga-browser-extension/scripts/build-careers-index.mjs",
         "apps/xroga-browser-extension/src/agent/known-sites.ts",
-        "apps/xroga-browser-extension/src/browser-control/core/tools/diagnostics.ts"
+        "apps/xroga-browser-extension/src/browser-control/core/tools/diagnostics.ts",
+        "apps/xroga-browser-extension/src/agent/macro-tool.ts",
+        "apps/xroga-browser-extension/src/agent/loop.ts"
       ],
       "new_tests": [
         "src/browser-control/core/__tests__/reading.test.ts",
         "scenario S3-wait-reading (real Chromium)",
         "eval tasks reading-job, reading-stock",
         "apps/xroga-browser-extension/src/agent/__tests__/site-ops.test.ts",
-        "apps/xroga-browser-extension/src/background/scenarios/site-ops.ts"
+        "apps/xroga-browser-extension/src/background/scenarios/site-ops.ts",
+        "apps/xroga-browser-extension/src/agent/__tests__/session-get.test.ts",
+        "apps/xroga-browser-extension/src/background/scenarios/session-get.ts"
       ],
-      "chrome_check": "S7-site-ops on live Wikipedia: the roadmap names its API base /w/api.php and reads, and one same-site fetch of a search through that path returned real results",
+      "chrome_check": "S7-site-ops on live Wikipedia: the roadmap names its API base /w/api.php and reads, and one same-site fetch of a search through that path returned real results; S8-session-get on live Wikipedia: a saved session_get routine read search results from the page with one same-site GET, the expected keys were checked, and a missing key was named",
       "deepseek_check": "reading-job and reading-stock: 4/4 with the new code and 4/4 with the previous code (n=4 each): the model already waits correctly on these two pages, so no measured improvement",
       "performance_before_after": null,
-      "adoption_or_rejection_reason": "built: a roadmap of the in-session API of 129 web apps (2,319 operations, 1,116 with a path hint, 42 with an API base path): find_skill prints the reads of the site the page is on, and the agent confirms the real path in the page traffic and reads it with one same-site fetch; changes are listed by name only and are done on the screen with approval. diagnostics fetch no longer needs a first call that only starts recording. Careers pages of 39 employers are built into known_sites. Not built: the handlers, the learned-recipe store, the Mind2Web harness, the MCP bridge and native host.",
+      "adoption_or_rejection_reason": "built: a roadmap of the in-session API of 129 web apps (2,319 operations, 1,116 with a path hint, 42 with an API base path): find_skill prints the reads of the site the page is on, and the agent confirms the real path in the page traffic and reads it with one same-site fetch; changes are listed by name only and are done on the screen with approval. diagnostics fetch no longer needs a first call that only starts recording. Careers pages of 39 employers are built into known_sites. Not built: the handlers, the learned-recipe store, the Mind2Web harness, the MCP bridge and native host. / Completion pass (2026-12-02): the learned-recipe idea (a saved request with its expected answer shape) is built as macro session_get steps: one same-site GET each, from the open page, no key kept, and the answer is checked against the keys the routine expects, so a changed API is reported instead of passed on.",
       "classification": "REJECT",
       "rights_note": null,
       "donor_status": "LIVE_DEEPSEEK_VERIFIED",

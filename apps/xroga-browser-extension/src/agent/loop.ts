@@ -8,7 +8,7 @@ import { judgeTask } from './task-judge';
 import { Coach } from './coach';
 import { SKILLS, skillsFor } from './skills';
 import { runBrowserData } from './browser-data';
-import { countRun, deleteMacro, describeMacro, expandVars, httpRefusalFor, httpUrlsOf, macrosFor, placeholdersOf, refusalFor, saveMacro } from './macro-tool';
+import { countRun, deleteMacro, describeMacro, expandVars, httpRefusalFor, httpUrlsOf, macrosFor, jsonOfFetchText, missingShape, placeholdersOf, refusalFor, saveMacro, sessionGetsOf, sessionRefusalFor } from './macro-tool';
 import { tableToObjects } from '@src/browser-control/core/tools/extract-rows';
 import type { ExtractedTable } from '@src/browser-control/probe/source';
 import { describePoolHit, poolCandidate, poolSuggestions, relatedNote, searchPool, searchWorkflows } from './aas-skills';
@@ -146,6 +146,8 @@ export const NO_PROGRESS_STALLS = 4;
 export interface LoopOptions {
   /** Where the run's named tables are kept (the table tool); without it they live only for the run. */
   tables?: { load(): Promise<TableMap>; save(tables: TableMap): Promise<void> };
+  /** Meaning vectors for texts, computed on the device (knowledge search by meaning). */
+  embed?: (texts: string[]) => Promise<string[]>;
   /** How hard the model is asked to think: told, after every tool call, whether the run stalled. The server decides what is allowed. */
   effort?: { noteTurn(stalled: boolean, signal?: { error?: boolean; uncertain?: boolean; verify?: boolean }): void };
   /** Where the run's time goes; measured only, never used to decide anything. */
@@ -2033,6 +2035,9 @@ ${storage.text.slice(0, 1200)}`);
       const steps = args.steps as unknown[];
       const httpWhy = httpUrlsOf(steps) ? httpRefusalFor(httpUrlsOf(steps)!) : null;
       if (httpWhy) return fail(httpWhy);
+      const sessionGets = sessionGetsOf(steps);
+      const sessionWhy = sessionGets ? sessionRefusalFor(sessionGets, origin) : null;
+      if (sessionWhy) return fail(sessionWhy);
       const vars = placeholdersOf(steps);
       await saveMacro({ origin, name, savedAt: Date.now(), vars, steps });
       return { call, kind, isError: false, text: `Saved "${name}" for ${origin} (${steps.length} steps${vars.length ? `; values to give when running it: ${vars.join(', ')}` : ''}). A later run goes through the same checks and approvals as batch; the page may have changed, so verify the result.` };
@@ -2042,9 +2047,26 @@ ${storage.text.slice(0, 1200)}`);
     if (!found) return fail(`no routine named "${name}" for ${origin}; macro action list shows what is kept`);
     const runVars = args.vars && typeof args.vars === 'object' ? (args.vars as Record<string, unknown>) : {};
     const viaHttp = httpUrlsOf(found.steps) !== null;
-    const expanded = expandVars(found.steps, runVars, viaHttp);
+    const viaSession = sessionGetsOf(found.steps) !== null;
+    const expanded = expandVars(found.steps, runVars, viaHttp || viaSession);
     if (!expanded.ok) return fail(`"${name}" needs values for: ${expanded.missing.join(', ')}; pass them in vars`);
     await countRun(origin, name);
+    if (viaSession) {
+      // A routine of reads that need the person's session: one same-site GET each, from inside the page; the answer must still have the keys the routine expects.
+      const parts: string[] = [];
+      let failed = false;
+      for (const g of sessionGetsOf(expanded.steps)!) {
+        const r = await this.options.layer.call('diagnostics', { kind: 'fetch', urlPattern: g.path }, this.options.signal).catch((e: unknown) => ({ ok: false as const, text: String(e) }));
+        parts.push(`GET ${g.path.replace(/\?.*/, '?…')}\n${r.text}`);
+        if (!r.ok || /fetch · not done|→ [45]\d\d/.test(r.text)) { failed = true; parts.push('The read did not go through: open the site in the tab first and make sure the person is signed in.'); break; }
+        if (g.expect.length) {
+          const json = jsonOfFetchText(r.text);
+          const missing = json === undefined ? g.expect : missingShape(json, g.expect);
+          if (missing.length) { failed = true; parts.push(`The answer no longer has: ${missing.join(', ')}. The site's API has probably changed: read the data on the screen instead and save the routine again.`); break; }
+        }
+      }
+      return { call, kind: 'read', isError: failed, text: `Routine "${name}" replayed with the person's session (${parts.length ? 'same-site reads, no clicking' : 'nothing ran'}):\n${parts.join('\n\n')}` };
+    }
     if (viaHttp && this.options.agentTool) {
       // A routine of public reads is replayed over plain HTTP: no page is opened.
       const parts: string[] = [];
@@ -2945,6 +2967,7 @@ ${renderSkill(top)}`);
         const map = await loadKnowledge();
         const r = await runKnowledge(args, {
           map,
+          embed: this.options.embed,
           page: async () => {
             const tabs = await this.options.layer.tabs().catch(() => undefined);
             const active = tabs?.tabs.find(t => t.tabId === (this.#boundTab ?? tabs.activeTabId));

@@ -50,7 +50,32 @@ async function startWorker(lang: string): Promise<OcrWorker> {
   });
 }
 
-async function recognize(base64: string, mimeType: string, lang: string) {
+/** The picture drawn `scale` times as large, for small or faint text the engine reads badly at its own size. */
+async function enlarge(base64: string, mimeType: string, scale: number): Promise<string> {
+  const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+  const bitmap = await createImageBitmap(new Blob([bytes], { type: mimeType }));
+  const canvas = new OffscreenCanvas(Math.round(bitmap.width * scale), Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext('2d')!;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const blob = await canvas.convertToBlob({ type: 'image/png' });
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  let bin = '';
+  for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+async function recognize(base64: string, mimeType: string, lang: string, options: { fresh?: boolean; scale?: number } = {}) {
+  if (options.fresh) {
+    // a worker that came back empty may be stuck: let it go and start a new one
+    const old = [...workers.values()];
+    workers.clear();
+    for (const w of old) void w.then(x => x.terminate()).catch(() => undefined);
+  }
+  const scale = options.scale && options.scale > 1 ? Math.min(options.scale, 4) : 1;
+  if (scale > 1) {
+    try { base64 = await enlarge(base64, mimeType, scale); mimeType = 'image/png'; } catch { /* read it at its own size */ }
+  }
   if (!workers.has(lang)) {
     workers.set(
       lang,
@@ -68,7 +93,9 @@ async function recognize(base64: string, mimeType: string, lang: string) {
     const read = async (image: string) => {
       const { data } = await Promise.race([w.recognize(image), timeout]);
       const lines: OcrLine[] = data.lines ?? (data.blocks ?? []).flatMap(b => b.paragraphs.flatMap(p => p.lines));
-      return { text: data.text, lines: lines.map(l => ({ text: l.text.trim(), confidence: l.confidence, bbox: l.bbox, words: (l.words ?? []).map(x => ({ text: x.text, confidence: x.confidence, bbox: x.bbox })) })) };
+      // boxes are given in the original picture's pixels
+      const back = (b: { x0: number; y0: number; x1: number; y1: number }) => (scale > 1 ? { x0: Math.round(b.x0 / scale), y0: Math.round(b.y0 / scale), x1: Math.round(b.x1 / scale), y1: Math.round(b.y1 / scale) } : b);
+      return { text: data.text, lines: lines.map(l => ({ text: l.text.trim(), confidence: l.confidence, bbox: back(l.bbox), words: (l.words ?? []).map(x => ({ text: x.text, confidence: x.confidence, bbox: back(x.bbox) })) })) };
     };
     const first = await read(`data:${mimeType};base64,${base64}`);
     return first;
@@ -574,6 +601,16 @@ chrome.runtime.onMessage.addListener((message, _sender, reply) => {
     );
     return true;
   }
+  if (message.type === 'embed') {
+    Promise.race([
+      import('@src/extension/embed-render').then(m => m.embedTexts(Array.isArray(message.texts) ? message.texts.map(String).slice(0, 64) : [])),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('the meaning model did not answer in 5 minutes')), 300_000)),
+    ]).then(
+      result => reply({ ok: true, ...result }),
+      error => reply({ ok: false, error: error instanceof Error ? error.message : String(error) }),
+    );
+    return true;
+  }
   if (message.type === 'convert-image') {
     Promise.race([
       import('@src/extension/image-render').then(m =>
@@ -687,7 +724,7 @@ chrome.runtime.onMessage.addListener((message, _sender, reply) => {
     );
     return true;
   } else if (message.type === 'ocr') {
-    recognize(String(message.base64), String(message.mimeType ?? 'image/png'), /^[a-z_]{3,8}$/.test(String(message.lang)) ? String(message.lang) : 'eng').then(
+    recognize(String(message.base64), String(message.mimeType ?? 'image/png'), /^[a-z_]{3,8}$/.test(String(message.lang)) ? String(message.lang) : 'eng', { fresh: message.fresh === true, scale: typeof message.scale === 'number' ? message.scale : 1 }).then(
       result => reply({ ok: true, ...result }),
       error => reply({ ok: false, error: error instanceof Error ? error.message : String(error) }),
     );

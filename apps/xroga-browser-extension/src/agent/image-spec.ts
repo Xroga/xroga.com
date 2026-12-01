@@ -2,6 +2,7 @@
 // graded, blurred or sharpened, with rounded corners, padding, a watermark, several sizes at once, or a favicon set. This file is the part that needs no browser: the request, the sizing
 // geometry, border trimming, and the .ico container. The operations follow what sharp (Apache-2.0) offers for a picture (resize with cover, contain, fill, inside and outside, extract,
 // trim, rotate, flip, flop, grayscale, negate, blur, sharpen, extend, composite, several outputs); written fresh over the canvas the browser has.
+import { KERNELS } from './image-ops';
 import { normalizeGrade, type Grade } from './grade';
 import type { AgentTool } from './tools';
 
@@ -15,7 +16,7 @@ export const CONVERT_IMAGE_TOOL: AgentTool = {
   source: 'agent',
   group: 'files',
   description:
-    'Change a picture at a web address into another format or shape on this device and save it in Downloads (asks first in Ask mode, never overwrites). format: png, jpeg, webp, ico (a favicon file), svg (traces a picture into vector shapes: colors up to 32 or a fixed palette of "#rrggbb" colours; trace: bw for line art, a signature or a scan (black ink on transparent, adaptive threshold copes with uneven light), poster for flat colour, photo for a coarse poster of a photograph; precision: decimals in the paths). quality 1 to 100 for jpeg and webp. Order of work: crop { left, top, width, height } then trim (cut away a plain border) then rotate (degrees) and flip/flop then upscale 1.25 to 8, any factor (a small super-resolution model, run in doublings and then resized to exactly the factor; transparency is kept, about 21 MB, downloaded on first use and run on this device: it adds detail to a small or soft picture, takes some seconds per megapixel) then width and/or height with fit cover|contain|fill|inside|outside and position (default center; contain fills the rest with background), noEnlarge, then grade (the same colour controls as compose_video: brightness, contrast, saturation, grayscale via saturation -1, preset, auto balance…), blur (px), sharpen (0 to 1), median (3 to 9: removes speckle noise), gamma (0.1 to 3), normalise (true, or { lower, upper } percentiles: stretches a hazy picture to full contrast), threshold (0 to 255: black and white by a level), tint ("#rrggbb": the picture in the tones of one colour), negate, unflatten (true or a tolerance: a plain background becomes transparent), channel (red, green, blue or alpha as a grey picture), round (0 to 0.5 of the short side, or "circle"), padding (px or { top, right, bottom, left }) with background, and watermark { url, position, scale (share of the width), opacity }. sizes: [widths] makes one file per width in a ZIP; favicons: true makes the usual set of favicon and app-icon sizes (16 to 512) and an .ico in a ZIP. Metadata such as location in the original is not kept. Only when the person asked for a changed picture.',
+    'Change a picture at a web address into another format or shape on this device and save it in Downloads (asks first in Ask mode, never overwrites). format: png, jpeg, webp, ico (a favicon file), svg (traces a picture into vector shapes: colors up to 32 or a fixed palette of "#rrggbb" colours; trace: bw for line art, a signature or a scan (black ink on transparent, adaptive threshold copes with uneven light), poster for flat colour, photo for a coarse poster of a photograph; precision: decimals in the paths). quality 1 to 100 for jpeg and webp. Order of work: crop { left, top, width, height } then trim (cut away a plain border) then rotate (degrees) and flip/flop then upscale 1.25 to 8, any factor (a small super-resolution model, run in doublings and then resized to exactly the factor; transparency is kept, about 21 MB, downloaded on first use and run on this device: it adds detail to a small or soft picture, takes some seconds per megapixel) then width and/or height with fit cover|contain|fill|inside|outside and position (default center; contain fills the rest with background), noEnlarge, then grade (the same colour controls as compose_video: brightness, contrast, saturation, grayscale via saturation -1, preset, auto balance…), blur (px), sharpen (0 to 1), median (3 to 9: removes speckle noise), convolve (edge, outline, emboss, sharpen, box, gaussian, or a kernel of numbers: odd square, 3 to 7), gamma (0.1 to 3), normalise (true, or { lower, upper } percentiles: stretches a hazy picture to full contrast), threshold (0 to 255: black and white by a level), tint ("#rrggbb": the picture in the tones of one colour), negate, unflatten (true or a tolerance: a plain background becomes transparent), channel (red, green, blue or alpha as a grey picture), round (0 to 0.5 of the short side, or "circle"), padding (px or { top, right, bottom, left }) with background, and watermark { url, position, scale (share of the width), opacity }. sizes: [widths] makes one file per width in a ZIP; favicons: true makes the usual set of favicon and app-icon sizes (16 to 512) and an .ico in a ZIP. Metadata such as location in the original is not kept. Only when the person asked for a changed picture.',
   parameters: {
     type: 'object',
     properties: {
@@ -37,6 +38,7 @@ export const CONVERT_IMAGE_TOOL: AgentTool = {
       sharpen: { type: 'number' },
       upscale: { type: 'number' },
       median: { type: 'number' },
+      convolve: {},
       gamma: { type: 'number' },
       normalise: {},
       threshold: { type: 'number' },
@@ -81,6 +83,7 @@ export interface ImageRequest {
   blur: number;
   sharpen: number;
   median: number;
+  convolve?: { kernel: number[][]; scale?: number; offset: number };
   gamma: number;
   normalise?: { lower: number; upper: number };
   threshold?: number;
@@ -120,6 +123,20 @@ export function imageFilename(asked: unknown, format: ImageFormat, multiple: boo
 export function imageMime(request: ImageRequest): string {
   if (request.favicons || request.sizes.length > 1) return 'application/zip';
   return { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp', ico: 'image/x-icon', svg: 'image/svg+xml' }[request.format];
+}
+
+/** convolve: a name (edge, outline, emboss, sharpen, box, gaussian) or { kernel: [[…]…] (odd square, 3 to 7), scale?, offset? } or the kernel itself. */
+export function convolveOf(v: unknown): { kernel: number[][]; scale?: number; offset: number } | undefined {
+  const named = typeof v === 'string' ? KERNELS[v.trim().toLowerCase()] : undefined;
+  if (named) return { kernel: named, offset: 0 };
+  const o = (Array.isArray(v) ? { kernel: v } : v && typeof v === 'object' ? v : undefined) as { kernel?: unknown; scale?: unknown; offset?: unknown } | undefined;
+  const k = o?.kernel;
+  if (!Array.isArray(k) || k.length < 3 || k.length > 7 || k.length % 2 === 0) return undefined;
+  const rows = k.map(r => (Array.isArray(r) ? r.map(Number) : []));
+  if (!rows.every(r => r.length === k.length && r.every(Number.isFinite))) return undefined;
+  const scale = Number(o?.scale);
+  const offset = Number(o?.offset);
+  return { kernel: rows, ...(Number.isFinite(scale) && scale !== 0 ? { scale } : {}), offset: Number.isFinite(offset) ? Math.max(-255, Math.min(255, offset)) : 0 };
 }
 
 export function normalizeImage(args: Record<string, unknown>): Checked {
@@ -178,6 +195,7 @@ export function normalizeImage(args: Record<string, unknown>): Checked {
     blur: num(args.blur, 0, 200) ?? 0,
     sharpen: num(args.sharpen, 0, 1) ?? 0,
     median: num(args.median, 0, 9) ? Math.round(num(args.median, 0, 9)!) : 0,
+    ...(convolveOf(args.convolve) ? { convolve: convolveOf(args.convolve)! } : {}),
     gamma: num(args.gamma, 0.1, 3) ?? 0,
     ...(args.normalise === true || args.normalize === true ? { normalise: { lower: 1, upper: 99 } } : args.normalise && typeof args.normalise === 'object' ? { normalise: { lower: num((args.normalise as Record<string, unknown>).lower, 0, 49) ?? 1, upper: num((args.normalise as Record<string, unknown>).upper, 51, 100) ?? 99 } } : {}),
     ...(num(args.threshold, 0, 255) !== undefined ? { threshold: Math.round(num(args.threshold, 0, 255)!) } : {}),
@@ -211,6 +229,7 @@ export function describeImageRequest(r: ImageRequest): string {
   if (r.width || r.height) bits.push(`${r.width ?? 'auto'}×${r.height ?? 'auto'} (${r.fit})`);
   if (r.grade) bits.push('graded');
   if (r.blur) bits.push(`blur ${r.blur}`);
+  if (r.convolve) bits.push('convolved');
   if (r.median || r.gamma || r.normalise || r.threshold !== undefined || r.tint || r.negate || r.unflatten || r.channel) bits.push('tone and noise work');
   if (r.round) bits.push(r.round >= 0.5 ? 'round' : 'rounded corners');
   if (r.watermark) bits.push('watermarked');

@@ -232,7 +232,7 @@ export function kindOf(tool: string, args: Record<string, unknown>): ToolKind {
   if (tool === 'batch' || tool === 'run_script_console' || tool === 'menu_path' || tool === 'site_action') return 'mutate';
   if (tool === 'start_parallel_tasks') return 'mutate';
   if (tool === 'plan') return 'read';
-  if (tool === 'browser_data') return ['history_search', 'bookmarks_search', 'tabs_all', 'tabs_duplicates'].includes(String(args.action)) ? 'read' : 'mutate';
+  if (tool === 'browser_data') return ['history_search', 'bookmarks_search', 'tabs_all', 'tabs_duplicates', 'downloads_list'].includes(String(args.action)) ? 'read' : 'mutate';
   if (tool === 'save_file' || tool === 'save_page_pdf' || tool === 'convert_media') return 'state';
   // starting and stopping a recording changes no page; stopping saves a file, starting and status do not
   // the named tables are held on this device and touch no page

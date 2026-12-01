@@ -28,6 +28,50 @@ export function median(px: Pixels, width: number, height: number, size = 3): voi
 }
 
 /** Gamma: out = 255 × (in / 255) ^ (1 / gamma); a gamma above 1 brightens the middle, below 1 darkens it. */
+/** Named kernels for convolve. */
+export const KERNELS: Record<string, number[][]> = {
+  edge: [[-1, -1, -1], [-1, 8, -1], [-1, -1, -1]],
+  outline: [[0, -1, 0], [-1, 4, -1], [0, -1, 0]],
+  emboss: [[-2, -1, 0], [-1, 1, 1], [0, 1, 2]],
+  sharpen: [[0, -1, 0], [-1, 5, -1], [0, -1, 0]],
+  box: [[1, 1, 1], [1, 1, 1], [1, 1, 1]],
+  gaussian: [[1, 2, 1], [2, 4, 2], [1, 2, 1]],
+};
+
+/**
+ * Convolution with an odd square kernel (sharp's convolve): each colour channel becomes the sum of its neighbours times the kernel, divided by `scale` (the kernel's sum when it is not zero, else 1)
+ * plus `offset`; the edges repeat their last pixel; transparency is left as it is.
+ */
+export function convolve(px: Pixels, width: number, height: number, kernel: number[][], scale?: number, offset = 0): void {
+  const size = kernel.length;
+  const half = (size - 1) / 2;
+  const sum = kernel.flat().reduce((a, b) => a + b, 0);
+  const div = scale && scale !== 0 ? scale : sum !== 0 ? sum : 1;
+  const src = new Uint8ClampedArray(px);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      for (let ky = 0; ky < size; ky++) {
+        const yy = Math.min(height - 1, Math.max(0, y + ky - half));
+        for (let kx = 0; kx < size; kx++) {
+          const xx = Math.min(width - 1, Math.max(0, x + kx - half));
+          const k = kernel[ky]![kx]!;
+          const i = (yy * width + xx) * 4;
+          r += src[i]! * k;
+          g += src[i + 1]! * k;
+          b += src[i + 2]! * k;
+        }
+      }
+      const o = (y * width + x) * 4;
+      px[o] = r / div + offset;
+      px[o + 1] = g / div + offset;
+      px[o + 2] = b / div + offset;
+    }
+  }
+}
+
 export function gamma(px: Pixels, g: number): void {
   const gg = Math.min(3, Math.max(0.1, g));
   const table = new Uint8ClampedArray(256);

@@ -93,3 +93,8 @@ import './full-page-lazy';
 import './extract-rows';
 import './cookies-storage-pdf';
 import './web-search';
+import './downloads-list';
+import './session-get';
+import './knowledge-meaning';
+import './document-pictures';
+import './convolve-real';

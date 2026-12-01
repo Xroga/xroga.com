@@ -3,7 +3,15 @@ import { autoYRange, parseExpression, sampleFunction, ticks, type PlotSpec } fro
 
 const PALETTE = ['#38bdf8', '#f97316', '#a3e635', '#e879f9', '#facc15', '#fb7185'];
 const ease = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
-const fmt = (v: number): string => (Math.abs(v) >= 1000 || (Math.abs(v) < 0.01 && v !== 0) ? v.toExponential(0) : String(Math.round(v * 1e6) / 1e6));
+const compact = (v: number, unit: number, suffix: string): string => `${String(Math.round((v / unit) * 100) / 100)}${suffix}`;
+const fmt = (v: number): string => {
+  const a = Math.abs(v);
+  // thousands, millions and billions read as 400k, 1.5M, 2B; only very small numbers keep the exponent
+  if (a >= 1e9) return compact(v, 1e9, 'B');
+  if (a >= 1e6) return compact(v, 1e6, 'M');
+  if (a >= 1e3) return compact(v, 1e3, 'k');
+  return a < 0.01 && v !== 0 ? v.toExponential(0) : String(Math.round(v * 1e6) / 1e6);
+};
 
 export function drawPlot(ctx: OffscreenCanvasRenderingContext2D, plot: PlotSpec, box: { x: number; y: number; w: number; h: number }, seconds: number): void {
   const unit = Math.min(box.w, box.h);

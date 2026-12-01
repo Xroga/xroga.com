@@ -7,14 +7,18 @@ export async function recognizeImage(base64: string, mimeType: string, lang = 'e
   const first = await recognizeOnce(base64, mimeType, lang);
   if (first.lines.length) return first;
   await new Promise(resolve => setTimeout(resolve, 400));
-  return recognizeOnce(base64, mimeType, lang);
+  const second = await recognizeOnce(base64, mimeType, lang);
+  if (second.lines.length) return second;
+  // Still nothing: the worker may be stuck, or the text too small or faint at its own size. A new worker reads the picture drawn two and a half times as large (boxes come back in the
+  // original pixels). A picture with no text at all costs one more read and is still empty.
+  return recognizeOnce(base64, mimeType, lang, { fresh: true, scale: 2.5 });
 }
 
-async function recognizeOnce(base64: string, mimeType: string, lang: string): Promise<OcrResult> {
+async function recognizeOnce(base64: string, mimeType: string, lang: string, options: { fresh?: boolean; scale?: number } = {}): Promise<OcrResult> {
   offscreenBusy(1);
   try {
     await ensureOffscreen();
-    const answer = (await chrome.runtime.sendMessage({ target: 'offscreen', type: 'ocr', base64, mimeType, lang })) as ({ ok: true } & OcrResult) | { ok: false; error: string } | undefined;
+    const answer = (await chrome.runtime.sendMessage({ target: 'offscreen', type: 'ocr', base64, mimeType, lang, ...options })) as ({ ok: true } & OcrResult) | { ok: false; error: string } | undefined;
     if (!answer) throw new Error('the text recognition engine did not answer');
     if (!answer.ok) throw new Error(answer.error);
     return { text: answer.text, lines: answer.lines };
