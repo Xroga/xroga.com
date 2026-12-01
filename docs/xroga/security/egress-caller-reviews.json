@@ -195,7 +195,7 @@
     {
       "id": "038ced12b0f74e8d5e0f",
       "callSha256": "bbbf26a58be8e30ace8fcfaac921075adab2a85ca44b5d5b7c9f48a7ec48c8f3",
-      "sourceFileSha256": "5b645efbe99dbd704446c9a68e1799980d9b4f30c33d27e87c168a618bf10c14",
+      "sourceFileSha256": "5680ca744a5d0c5edd04e02ac36ae5b9cbc78b85ff2bef3030b6d33fc79e510f",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_PROVIDER_ENDPOINT_AND_NO_REDIRECT_ONLY_NOT_DNS_OR_FULL_EGRESS_CERTIFICATION",
       "tenantAuthority": "THREE_UPSTREAM_SDK_TENANT_ACCOUNT_AUTHORITY_AND_DATA_OBLIGATIONS_REMAIN_PENDING",
@@ -320,6 +320,11 @@
         "previousSha256": "27952d66e9864f2afb889000a8dfabb121d8ba4eea2a32c438c39ba83b88ccbf",
         "ownerApproval": "On 2026-11-29 the repository owner asked in chat, in Hindi, for 25 pictures to be attachable at once, for videos up to 512 MB to be read without being saved, and for attached files to be shown above the message, and to fix these end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "Only the number of pictures placed in one model message rose from 4 to 25. Credentials, destinations and request handling are unchanged."
+      },
+      "builderHighRebinding": {
+        "previousSha256": "5b645efbe99dbd704446c9a68e1799980d9b4f30c33d27e87c168a618bf10c14",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that building always runs on high effort and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "Runs building calls on high effort with limits that hold the thinking."
       }
     },
     {
@@ -610,8 +615,8 @@
     },
     {
       "id": "4c899876b9e3850af11b",
-      "callSha256": "1ba7ccd42498525ef3a4c149f12d7db2bddb245ea2c228dd11ec75a14011d9a6",
-      "sourceFileSha256": "5edc02b67fe3c307ef6138137c5b6a7719d63ea2d31be37acf1721d86cee7e02",
+      "callSha256": "f73b1e665829b2603dc2a44fbd587d72f327040376762250d78269cb2ac25daa",
+      "sourceFileSha256": "8258c7246cfb4e33097f653502c384076adf534c5722a5c6cb5db9a823303b84",
       "disposition": "VERIFIED_GUARD",
       "trust": "ACTUAL_SOFTWARE_AGENT_SDK_ISSUED_SCOPE_WIRE_AND_ATOMIC_RECEIPT_NOT_OTHER_SDK_OR_TOOL_EFFECT_CERTIFICATION",
       "tenantAuthority": "SOLE_TRACKED_PRODUCTION_IMPORTER_REQUIRES_ORIGINAL_ISSUED_OWNER_CONTEXT_CANONICAL_PROJECT_RUN_ACCOUNT_REVISION_AND_RESERVATION_RECHECK_BEFORE_EACH_WIRE_COMPLETION_EVENTS_REQUIRE_VERIFIED_ATOMIC_RECEIPT",
@@ -731,12 +736,22 @@
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousSourceFileSha256": "459e3b7fa76ff33e77c9968e628ddacbb4ae5dbcda77c9d8049492c665989b0f",
         "verification": "The reviewed egress call hash (callSha256) and id are byte-identical to the reviewed main version. Only other code in the file changed."
+      },
+      "builderHighRebinding": {
+        "previousSha256": "5edc02b67fe3c307ef6138137c5b6a7719d63ea2d31be37acf1721d86cee7e02",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that building always runs on high effort and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "Runs building calls on high effort with limits that hold the thinking."
+      },
+      "builderHighEgressRebinding": {
+        "previousCallSha256": "1ba7ccd42498525ef3a4c149f12d7db2bddb245ea2c228dd11ec75a14011d9a6",
+        "previousSourceSha256": "8258c7246cfb4e33097f653502c384076adf534c5722a5c6cb5db9a823303b84",
+        "finding": "Runs building calls on high effort with limits that hold the thinking."
       }
     },
     {
       "id": "31380a8d5b9454a98a98",
       "callSha256": "8e82b633686ef353d4c6db063a70a5772fcf9350245bec5da9d8d86dc9cc769a",
-      "sourceFileSha256": "5b645efbe99dbd704446c9a68e1799980d9b4f30c33d27e87c168a618bf10c14",
+      "sourceFileSha256": "5680ca744a5d0c5edd04e02ac36ae5b9cbc78b85ff2bef3030b6d33fc79e510f",
       "disposition": "VERIFIED_GUARD",
       "trust": "SHARED_JSON_SDK_DISPATCH_AND_ACCOUNTING_ONLY_NOT_UPSTREAM_PROVENANCE_OR_TOOL_CERTIFICATION",
       "tenantAuthority": "PRIVATE_REQUEST_ADMISSION_FROM_CANONICAL_TENANT_OR_OPERATIONS_RESERVATION_OR_EXISTING_BOUNDED_ANONYMOUS_GUEST_LEASE_EACH_WIRE_RECHECKS_CURRENT_BINDING_COMPLETION_REQUIRES_SETTLEMENT_AND_ATOMIC_RECEIPT_OR_VERIFIED_CONSERVATIVE_GUEST_BUDGET_NO_RAW_ID_OR_CALLBACK_AUTHORITY",
@@ -841,12 +856,17 @@
         "previousSha256": "27952d66e9864f2afb889000a8dfabb121d8ba4eea2a32c438c39ba83b88ccbf",
         "ownerApproval": "On 2026-11-29 the repository owner asked in chat, in Hindi, for 25 pictures to be attachable at once, for videos up to 512 MB to be read without being saved, and for attached files to be shown above the message, and to fix these end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "Only the number of pictures placed in one model message rose from 4 to 25. Credentials, destinations and request handling are unchanged."
+      },
+      "builderHighRebinding": {
+        "previousSha256": "5b645efbe99dbd704446c9a68e1799980d9b4f30c33d27e87c168a618bf10c14",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that building always runs on high effort and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "Runs building calls on high effort with limits that hold the thinking."
       }
     },
     {
       "id": "9c345e07b723c086440e",
       "callSha256": "6eb08ff947aaf655cbb9fac9f4af25c6e8fcb622517fc4343327edaf39a6eca9",
-      "sourceFileSha256": "5b645efbe99dbd704446c9a68e1799980d9b4f30c33d27e87c168a618bf10c14",
+      "sourceFileSha256": "5680ca744a5d0c5edd04e02ac36ae5b9cbc78b85ff2bef3030b6d33fc79e510f",
       "disposition": "VERIFIED_GUARD",
       "trust": "SHARED_SSE_SDK_DISPATCH_AND_DEFERRED_ACCOUNTED_PUBLICATION_ONLY_NOT_UPSTREAM_PROVENANCE_OR_TOOL_CERTIFICATION",
       "tenantAuthority": "PRIVATE_REQUEST_ADMISSION_FROM_CANONICAL_TENANT_OR_OPERATIONS_RESERVATION_EACH_WIRE_RECHECKS_CURRENT_OWNER_PROJECT_RUN_CREDENTIAL_AUTHORITY_BINDING_NO_PUBLIC_DELTAS_UNTIL_SETTLEMENT_AND_EXACT_ATOMIC_RECEIPT_CANCELLATION_REVOCATION_AND_PUBLICATION_FAILURE_CANNOT_RETRY_MODEL",
@@ -951,6 +971,11 @@
         "previousSha256": "27952d66e9864f2afb889000a8dfabb121d8ba4eea2a32c438c39ba83b88ccbf",
         "ownerApproval": "On 2026-11-29 the repository owner asked in chat, in Hindi, for 25 pictures to be attachable at once, for videos up to 512 MB to be read without being saved, and for attached files to be shown above the message, and to fix these end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "Only the number of pictures placed in one model message rose from 4 to 25. Credentials, destinations and request handling are unchanged."
+      },
+      "builderHighRebinding": {
+        "previousSha256": "5b645efbe99dbd704446c9a68e1799980d9b4f30c33d27e87c168a618bf10c14",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that building always runs on high effort and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "Runs building calls on high effort with limits that hold the thinking."
       }
     },
     {

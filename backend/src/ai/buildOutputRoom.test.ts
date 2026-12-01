@@ -84,3 +84,14 @@ test('a requested look is followed across the conversation, and bold is the acce
 test('pictures the reader asks for are required, searched or not', () => {
   assert.match(read('./nativeOpenUiPrompt.ts'), /the answer must have at least one pictures block/);
 });
+
+test('everything that builds runs on high effort, written explicitly', async () => {
+  const { providerReasoningControls } = await import('./openaiCompat.js');
+  assert.deepEqual(providerReasoningControls('zurelay', 'high', 'deepseek_v4_1_flash_1017'), { reasoning_effort: 'high' });
+  assert.deepEqual(providerReasoningControls('zurelay', 'high', 'claude_sonnet_5_5'), {});
+  const pipeline = read('./pipeline.ts');
+  assert.equal(pipeline.match(/maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,\s+reasoningMode: 'high',/g)?.length, 3);
+  assert.match(pipeline, /maxTokens: maximumOutputTokens,\s+reasoningMode: 'high',/);
+  assert.match(read('./qa.ts'), /maxTokens: REVIEW_MAX_TOKENS[^}]*reasoningMode: 'high'/);
+  assert.match(read('./softwareAgent/xrogaAgentModel.ts'), /providerReasoningControls\(\s+endpoint\.provider,\s+'high',/);
+});

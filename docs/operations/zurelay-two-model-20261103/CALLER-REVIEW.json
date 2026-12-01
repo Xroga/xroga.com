@@ -385,7 +385,7 @@
       "id": "4c899876b9e3850af11b",
       "file": "backend/src/ai/softwareAgent/xrogaAgentModel.ts",
       "entryPoint": "execute",
-      "sourceSha256": "5edc02b67fe3c307ef6138137c5b6a7719d63ea2d31be37acf1721d86cee7e02",
+      "sourceSha256": "8258c7246cfb4e33097f653502c384076adf534c5722a5c6cb5db9a823303b84",
       "callSha256": "1ba7ccd42498525ef3a4c149f12d7db2bddb245ea2c228dd11ec75a14011d9a6",
       "review": "Existing original actor/project/run scope reaches the same canonical reservation and SDK guard. Inclusive completion/cache counts price the usage receipt consistently with settlement. Returned tool events remain buffered until verified accounting. No model fallback is permitted.",
       "tests": [
@@ -505,6 +505,11 @@
             "scope": "HISTORICAL_REVIEW_SOURCE_NOT_CURRENT_EXECUTION_PROOF"
           }
         }
+      },
+      "builderHighRebinding": {
+        "previousSha256": "5edc02b67fe3c307ef6138137c5b6a7719d63ea2d31be37acf1721d86cee7e02",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that building always runs on high effort and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "Runs building calls on high effort with limits that hold the thinking."
       }
     },
     {

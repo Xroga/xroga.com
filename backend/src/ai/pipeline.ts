@@ -2060,7 +2060,8 @@ const universalRequestPrompt =
     },
     goalInterpreter: async ({ message, history, projectContext, attachments, projectState, availableCapabilityIds, modelId }) => {
       if (meta?.semanticGoalContract) return meta.semanticGoalContract;
-      const maximumOutputTokens = 2_500;
+      // Thinking shares this limit with the contract, so it holds both.
+      const maximumOutputTokens = 16_384;
       const messages: ChatMessage[] = [
         { role: 'system', content: `Translate the complete user request into one semantic GoalContract. Do not classify a product, framework, language, or file type. Select only capability IDs supplied below. Return strict JSON with exactly: version "1.0", goal, desiredOutcome, semanticIntent (ANSWER|INVESTIGATE|PROPOSE|MODIFY|EXTERNAL_ACTION|MIXED), constraints[], acceptance[], historyContext[], projectContext, deliverables[] (id, mediaType, description, required, acceptance[]), requiredCapabilities[], requiredAuthorities[], previewRequirement (NONE|PREFERRED|REQUIRED), publicationRequirement (NONE|REQUESTED), deploymentRequirement (NONE|REQUESTED), risks[], confidence 0..1, blockers[], contextComplexity (low|medium|high|unknown). Available capability IDs: ${availableCapabilityIds.join(', ')}` },
         { role: 'user', content: JSON.stringify({ message, history, projectContext, attachments, projectState }) },
@@ -2079,6 +2080,7 @@ const universalRequestPrompt =
           execute: dispatch => chatCompletion(modelId, dispatch.payload.messages as ChatMessage[], {
             beforeDispatch:dispatch.beforeDispatch,
             maxTokens: maximumOutputTokens,
+            reasoningMode: 'high',
             temperature: 0,
             json: true,
             signal: opts.signal,
@@ -3015,7 +3017,7 @@ publicationReason:
             ),
           },
         ],
-        { userId: opts.userId, tenantContext, databaseProjectId:admittedDatabaseProjectId, modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository, maxTokens: NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, temperature: 0.3, signal: opts.signal, onModelFallback: emitModelSwitch },
+        { userId: opts.userId, tenantContext, databaseProjectId:admittedDatabaseProjectId, modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository, maxTokens: NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, reasoningMode: 'high', temperature: 0.3, signal: opts.signal, onModelFallback: emitModelSwitch },
       );
       usage = await getUsage(opts.userId);
       designReference = `\n\nDESIGN / SCREENSHOT REFERENCE:\n${vision.text.slice(0, 6000)}`;
@@ -3323,6 +3325,7 @@ publicationReason:
         userId: opts.userId,
         // Private reasoning and the code share this limit, so the builder gets the model's whole room.
         maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,
+        reasoningMode: 'high',
         tenantContext,databaseProjectId:admittedDatabaseProjectId,modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository,
         temperature: isUpdate ? 0.3 : 0.45,
         onDelta: opts.onDelta,
@@ -3473,6 +3476,7 @@ publicationReason:
           {
             userId: opts.userId,
             maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,
+            reasoningMode: 'high',
             tenantContext,databaseProjectId:admittedDatabaseProjectId,modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository,
             temperature: 0.2,
             onDelta: opts.onDelta,
@@ -3916,6 +3920,7 @@ publicationReason:
         {
           userId: opts.userId,
           maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,
+          reasoningMode: 'high',
           tenantContext,databaseProjectId:admittedDatabaseProjectId,modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository,
           temperature: 0.25,
           onDelta: opts.onDelta,

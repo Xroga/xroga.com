@@ -77,16 +77,16 @@ export function modelTransportReceipt(endpoint: ResolvedEndpoint): {requestId:st
   return {...receipt};
 }
 
-export type ReasoningMode = 'default' | 'none';
+export type ReasoningMode = 'default' | 'none' | 'high';
 
-/** Documented Zurelay nonthinking mode for compact DeepSeek output. Sonnet
- * cannot disable thinking with `none`, so never send it for that model. */
+/** Documented Zurelay DeepSeek modes: `none` for compact output, `high` written explicitly for building so a
+ * changed provider default cannot lower it. Sonnet cannot disable thinking with `none`, so neither is sent for it. */
 export function providerReasoningControls(
   provider: string,
   mode: ReasoningMode = 'default',
   modelId?: ModelId,
 ): Record<string, unknown> {
-  if(provider==='zurelay' && mode==='none' && modelId==='deepseek_v4_1_flash_1017')return {reasoning_effort:'none'};
+  if(provider==='zurelay' && (mode==='none' || mode==='high') && modelId==='deepseek_v4_1_flash_1017')return {reasoning_effort:mode};
   return {};
 }
 

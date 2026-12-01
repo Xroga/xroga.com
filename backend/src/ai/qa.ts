@@ -241,6 +241,9 @@ export function buildReviewBatches(
   return { batches, omitted };
 }
 
+/** The reviewer thinks on high effort, and its thinking shares this limit with the verdict. */
+const REVIEW_MAX_TOKENS = 16_384;
+
 /**
  * QA: static structure checks + LLM review of all changed files.
  *
@@ -348,7 +351,7 @@ export async function reviewBuildOutput(
       const result = await completion(
         model,
         reviewMessages,
-        { maxTokens: 1024, temperature: 0.2, json: true, reasoningMode: 'none' },
+        { maxTokens: REVIEW_MAX_TOKENS, temperature: 0.2, json: true, reasoningMode: 'high' },
       );
       inputTokens += result.inputTokens;
       outputTokens += result.outputTokens;
@@ -369,7 +372,7 @@ export async function reviewBuildOutput(
               content: `${REVIEW_PROTOCOL_REPAIR}\nProtocol error: ${parsed.protocolIssue ?? 'invalid review response'}`,
             },
           ],
-          { maxTokens: 1024, temperature: 0, json: true, reasoningMode: 'none' },
+          { maxTokens: REVIEW_MAX_TOKENS, temperature: 0, json: true, reasoningMode: 'high' },
         );
         inputTokens += repair.inputTokens;
         outputTokens += repair.outputTokens;
