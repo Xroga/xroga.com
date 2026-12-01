@@ -77,6 +77,9 @@ export const SKILLS_SH: OnlineProvider = {
   async resolve(keywords, limit, fetchImpl) {
     if (!keywords || (cooldown.get('skillssh') ?? 0) > Date.now()) return [];
     let blocked: number | undefined;
+    const wanted = searchTerms(keywords);
+    // words of the task in a skill's name or repository count for two points and the installs for their order of magnitude: a niche skill that names the task is not buried under a popular one, and a skill with a few installs does not beat an established one only by its name
+    const nameHits = (name: string, source: string) => wanted.filter(w => `${name} ${source}`.toLowerCase().includes(w)).length;
     const one = async (q: string): Promise<SkillsShRow[] | undefined> => {
       const got = await getJson(fetchImpl, `https://skills.sh/api/search?q=${encodeURIComponent(q).slice(0, 200)}`);
       if (!got.ok) { if (refused(got.status)) blocked = got.status; return undefined; }
@@ -88,7 +91,7 @@ export const SKILLS_SH: OnlineProvider = {
         if (typeof r.id !== 'string' || typeof r.name !== 'string') continue;
         const [owner, repo, skill, ...rest] = r.id.split('/');
         if (rest.length || !owner || !repo || !skill || !OWNER.test(owner) || !OWNER.test(repo) || !SKILL_ID.test(skill)) continue;
-        out.push({ key: r.id, weight: typeof r.installs === 'number' ? r.installs : 0, id: r.id, name: r.name, installs: typeof r.installs === 'number' ? r.installs : 0, source: typeof r.source === 'string' ? r.source : `${owner}/${repo}` });
+        out.push({ key: r.id, weight: nameHits(r.name, typeof r.source === 'string' ? r.source : '') * 2 + Math.log10((typeof r.installs === 'number' ? r.installs : 0) + 1), id: r.id, name: r.name, installs: typeof r.installs === 'number' ? r.installs : 0, source: typeof r.source === 'string' ? r.source : `${owner}/${repo}` });
       }
       return out;
     };

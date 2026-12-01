@@ -35,6 +35,19 @@ describe('skills.sh provider', () => {
     expect(got[1]!.fetchUrl).toBe('https://skills.sh/api/download/a/b/small');
   });
 
+  it('puts a niche skill whose name carries the task words before a popular unrelated one', async () => {
+    const { f } = fakeFetch({
+      'https://skills.sh/api/search': () =>
+        json({
+          skills: [
+            { id: 'big/pack/react-tips', source: 'big/pack', name: 'react-tips', installs: 90000 },
+            { id: 'amzn/selling-partner-agentic-toolkit/fba-inbound-management', source: 'amzn/selling-partner-agentic-toolkit', name: 'fba-inbound-management', installs: 80 },
+          ],
+        }),
+    });
+    const got = await SKILLS_SH.resolve('fba inbound shipment', 3, f);
+    expect(got[0]!.id).toBe('online:skillssh:amzn/selling-partner-agentic-toolkit/fba-inbound-management');
+  });
   it('falls back to each word when the whole phrase finds little', async () => {
     const { f, calls } = fakeFetch({
       'https://skills.sh/api/search': u =>

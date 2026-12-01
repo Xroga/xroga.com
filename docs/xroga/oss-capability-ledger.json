@@ -2168,11 +2168,12 @@
       "pushed_at": "2026-06-24T14:07:19Z",
       "language": "Python",
       "stars": 67,
-      "inspected_level": "README API contract read; client implemented and unit tested",
+      "inspected_level": "README API contract and the repository layout read (apps/api, apps/web, packages/db, packages/shared; skills/ holds about 38,000 mirrored skill files)",
       "xroga_current_equivalent": "src/agent/online-skills.ts (opt in, off by default)",
       "chosen_reuse_method": "own client of the documented resolve endpoint; keyword-only query, 2.5 s bound, untrusted result",
       "xroga_file_paths": [
-        "apps/xroga-browser-extension/src/agent/online-skills.ts"
+        "apps/xroga-browser-extension/src/agent/online-skills.ts",
+        "apps/xroga-browser-extension/src/agent/skill-registries.ts"
       ],
       "new_tests": [
         "src/agent/__tests__/online-skills.test.ts",
@@ -2181,7 +2182,7 @@
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": "THIRD-PARTY: the live endpoint answered HTTP 402 DEPLOYMENT_DISABLED on 2026-11-20, so the real contract could not be verified. The client fails closed to no candidates; nothing depends on it.",
+      "adoption_or_rejection_reason": "THIRD-PARTY: the live endpoint still answers HTTP 402 DEPLOYMENT_DISABLED (re-checked 2026-12-02 on skillshub.wtf and www.skillshub.wtf), so the real contract cannot be verified; the client fails closed to no candidates and a 10-minute cooldown. Its catalog is reached through the skills.sh registry instead (see row 62), which is live and broader. The mirrored skill files are not copied: they are other authors' skills.",
       "classification": "REJECT",
       "rights_note": null
     },
@@ -2191,7 +2192,7 @@
       "priority": "P1",
       "default_treatment": "ADAPT REMOTE SKILL RESOLVER (NO NODE CLI IN EXTENSION)",
       "provenance": "N",
-      "status": "INSPECTED",
+      "status": "LIVE CHROMIUM VERIFIED",
       "canonical_url": "https://github.com/vercel-labs/skills",
       "resolved_slug": "vercel-labs/skills",
       "default_branch": "main",
@@ -2203,15 +2204,22 @@
       "pushed_at": "2026-11-17T00:58:04Z",
       "language": "TypeScript",
       "stars": 40191,
-      "inspected_level": "github-metadata-only",
+      "inspected_level": "src/find.ts (search and fallback), src/blob.ts (download API and snapshot), src/add.ts (source handling), src/providers (wellknown), src/skill-lock.ts, README and the skills.sh contract read; the CLI, lock files, agent folders and telemetry were looked at and not used",
       "xroga_current_equivalent": null,
-      "chosen_reuse_method": null,
-      "xroga_file_paths": [],
-      "new_tests": [],
-      "chrome_check": null,
+      "chosen_reuse_method": "idea and API contract (search with every-word matching, per-word fallback, installs ranking, download snapshot); code written fresh",
+      "xroga_file_paths": [
+        "apps/xroga-browser-extension/src/agent/skill-registries.ts",
+        "apps/xroga-browser-extension/src/agent/online-skills.ts",
+        "apps/xroga-browser-extension/src/agent/loop.ts"
+      ],
+      "new_tests": [
+        "apps/xroga-browser-extension/src/agent/__tests__/skill-registries.test.ts",
+        "apps/xroga-browser-extension/src/background/scenarios/skill-registries.ts"
+      ],
+      "chrome_check": "S7-skill-registries in the real extension: skills.sh answered a real search, a skill and a reference file were downloaded, a niche Amazon seller skill was found by name; browse.sh gave the flightaware skill",
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": null,
+      "adoption_or_rejection_reason": "one provider reaches every public skill repository: GET skills.sh/api/search?q= (every word must match, so each word is searched when the phrase finds few) ranked by installs and by task words in the skill name (two points a word), then GET skills.sh/api/download/<owner>/<repo>/<skill> for SKILL.md and its reference files. Optional like every online provider (only lower-case keywords leave the browser), fail-closed with a 10-minute cooldown after 402/403/429/5xx. Not built: installing skills into agent folders, lock files and update commands (the extension reads a skill when it needs it).",
       "classification": "ADAPT CODE",
       "rights_note": null
     },
@@ -2221,7 +2229,7 @@
       "priority": "P2",
       "default_treatment": "STUDY CATALOG AND DISCOVERY; NO CLOUD DEPENDENCY",
       "provenance": "N",
-      "status": "INSPECTED",
+      "status": "LIVE CHROMIUM VERIFIED",
       "canonical_url": "https://github.com/browserbase/browse-plugin",
       "resolved_slug": "browserbase/browse-plugin",
       "default_branch": "main",
@@ -2233,16 +2241,21 @@
       "pushed_at": "2026-11-06T01:31:50Z",
       "language": "JavaScript",
       "stars": 17,
-      "inspected_level": "github-metadata-only",
+      "inspected_level": "all 37 files: the plugin manifests for Claude, Codex, Cursor, Gemini, Antigravity, Grok and Muse, skills/browse/SKILL.md (18 KB: browser targets, sessions, snapshot refs, cloud APIs, functions, templates, the Browse.sh catalog and its search strategy), the opencode glue and the sync scripts. The browse.sh site was read live: /api/skills?q= and /api/skills/<host>/<task> return JSON with the SKILL.md.",
       "xroga_current_equivalent": null,
-      "chosen_reuse_method": null,
-      "xroga_file_paths": [],
-      "new_tests": [],
-      "chrome_check": null,
+      "chosen_reuse_method": "public JSON of browse.sh (the catalog the plugin points to); the plugin code itself is not used",
+      "xroga_file_paths": [
+        "apps/xroga-browser-extension/src/agent/skill-registries.ts"
+      ],
+      "new_tests": [
+        "apps/xroga-browser-extension/src/agent/__tests__/skill-registries.test.ts",
+        "apps/xroga-browser-extension/src/background/scenarios/skill-registries.ts"
+      ],
+      "chrome_check": "S7-skill-registries: browse.sh search for \"flightaware flight status\" returned the flightaware skill and its SKILL.md loaded (9,789 characters) in the real extension",
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": null,
-      "classification": "REJECT",
+      "adoption_or_rejection_reason": "the part worth taking is the catalog of per-site skills (each says its best method: api, fetch, browser or hybrid) and the habit of searching the domain before automating by hand: a browse.sh provider alongside skills.sh. The CLI, Browserbase cloud sessions, Functions and templates need a Browserbase key and are not used. The rule never to retry a failing command unchanged is already enforced by the loop guards.",
+      "classification": "ADAPT CODE",
       "rights_note": null
     },
     {
@@ -2251,7 +2264,7 @@
       "priority": "P1",
       "default_treatment": "IDEAS ONLY UNTIL CODE LICENSE CONFIRMED",
       "provenance": "N",
-      "status": "INSPECTED",
+      "status": "LIVE CHROMIUM VERIFIED",
       "canonical_url": "https://github.com/ScottSyms/Browser-Agent",
       "resolved_slug": "ScottSyms/Browser-Agent",
       "default_branch": "main",
@@ -2263,15 +2276,25 @@
       "pushed_at": "2026-08-01T10:35:43Z",
       "language": "TypeScript",
       "stars": 0,
-      "inspected_level": "github-metadata-only",
+      "inspected_level": "README in full (user manual), src/shared (66 files: repoChunk, keywordSearch, hybridSearch, vectorSearch, scheduledTasks, eventTriggers, workflows, jobs, memoryGraph, emailDrop, emlParse, graphMail, graphCalendar, microsoftSearch, policy, audit, checkpoint, recovery, slides), the tool table, known sites, skills and playbooks, backup format",
       "xroga_current_equivalent": null,
-      "chosen_reuse_method": null,
-      "xroga_file_paths": [],
-      "new_tests": [],
-      "chrome_check": null,
+      "chosen_reuse_method": "concepts only: the repository has no licence file, so no code was taken; the ideas (on-device repositories, an address book of sites with search templates, an MCP client) were written fresh",
+      "xroga_file_paths": [
+        "apps/xroga-browser-extension/src/agent/knowledge-store.ts",
+        "apps/xroga-browser-extension/src/agent/known-sites.ts",
+        "apps/xroga-browser-extension/src/agent/mcp-client.ts",
+        "apps/xroga-browser-extension/src/browser-control/core/maps-batch.ts"
+      ],
+      "new_tests": [
+        "apps/xroga-browser-extension/src/agent/__tests__/knowledge-store.test.ts",
+        "apps/xroga-browser-extension/src/agent/__tests__/known-sites.test.ts",
+        "apps/xroga-browser-extension/src/background/scenarios/knowledge.ts",
+        "apps/xroga-browser-extension/src/background/scenarios/known-sites.ts"
+      ],
+      "chrome_check": "S7-knowledge: two live Wikipedia articles kept as passages and found again by their words; S7-known-sites: a known site with a search address took a real tab to live results",
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": null,
+      "adoption_or_rejection_reason": "built: named on-device knowledge repositories (passage chunking with overlap, BM25 ranking, replace by address, persists in chrome.storage, removed with \"Delete everything\"), and a known-sites address book with {query} search addresses (reaches results in one step) plus 39 built-in careers pages. Not built, on purpose: scheduled tasks, event triggers and workflows (a scheduler is server-owned in Xroga: INV-02), SharePoint and Microsoft Graph mail and calendar (credential-bound), the Word add-in, and embeddings (BM25 needs no model or key).",
       "classification": "REJECT",
       "rights_note": null
     },
@@ -2281,7 +2304,7 @@
       "priority": "P1",
       "default_treatment": "EXPERIMENTAL OPT-IN WELL-KNOWN RESOLVER",
       "provenance": "N",
-      "status": "CODE INTEGRATED",
+      "status": "LIVE CHROMIUM VERIFIED",
       "canonical_url": "https://github.com/cloudflare/agent-skills-discovery-rfc",
       "resolved_slug": "cloudflare/agent-skills-discovery-rfc",
       "default_branch": "main",
@@ -2293,20 +2316,24 @@
       "pushed_at": "2026-04-23T21:02:00Z",
       "language": null,
       "stars": 382,
-      "inspected_level": "RFC read",
+      "inspected_level": "the whole RFC v0.2.0 read (URI structure, progressive disclosure, index format, URL resolution, integrity, archive safety) and the four example servers",
       "xroga_current_equivalent": "src/agent/well-known-skills.ts",
       "chosen_reuse_method": "implement the /.well-known/agent-skills index with digest verification",
       "xroga_file_paths": [
-        "apps/xroga-browser-extension/src/agent/well-known-skills.ts"
+        "apps/xroga-browser-extension/src/agent/well-known-skills.ts",
+        "apps/xroga-browser-extension/src/agent/archive-read.ts"
       ],
       "new_tests": [
         "src/agent/__tests__/well-known-skills.test.ts",
-        "src/agent/__tests__/site-tools.test.ts"
+        "src/agent/__tests__/site-tools.test.ts",
+        "apps/xroga-browser-extension/src/agent/__tests__/archive-read.test.ts",
+        "apps/xroga-browser-extension/src/agent/__tests__/well-known-skills.test.ts",
+        "apps/xroga-browser-extension/src/background/scenarios/well-known-archive.ts"
       ],
-      "chrome_check": null,
+      "chrome_check": "S7-wellknown-archive in the real extension: supabase.com, developers.cloudflare.com, vercel.com and agentskills.io published skills; the digests were verified and archive skills were unpacked in memory with their files listed",
       "deepseek_check": "live: find_skill then read_skill of a site-published skill in 3 of 3 runs (simulated page)",
       "performance_before_after": null,
-      "adoption_or_rejection_reason": "Same origin, no credentials, no redirects, size and time bounds, digest must match.",
+      "adoption_or_rejection_reason": "archive-type skills (.tar.gz and .zip) are now read: SHA-256 checked before unpacking, format by Content-Type then extension, unpacked in memory with refusal of path traversal, absolute paths, links, encrypted or zip64 archives and decompression bombs, SKILL.md at the root with a matching name, reference files readable and never run. An index with no $schema (v0.1, no digests) is refused as unverifiable. Limits raised (index 1 MB, 500 skills, archive 8 MB).",
       "classification": "REJECT",
       "rights_note": null
     },
@@ -2316,7 +2343,7 @@
       "priority": "P0",
       "default_treatment": "COMPARE CONTROL AND RECORDING FEATURES; ADAPT MISSING PRIMITIVES",
       "provenance": "N",
-      "status": "SOURCE REVIEWED",
+      "status": "LIVE CHROMIUM VERIFIED",
       "canonical_url": "https://github.com/esterhuizen/opensidekick",
       "resolved_slug": "esterhuizen/opensidekick",
       "default_branch": "main",
@@ -2328,24 +2355,27 @@
       "pushed_at": "2026-11-07T06:53:14Z",
       "language": "JavaScript",
       "stars": 19,
-      "inspected_level": "source read: src/background/tools.js (tool set), pinned 6f11eeea; its click, hover, double click, right click, drag, key and upload tools are already covered by Xroga click/hover/drag/press/upload",
+      "inspected_level": "all of src/background (service-worker, tools, mcp, safety, permissions, providers, sessions, external, plan, storage, migrations), src/common and the options page read; the injection phrases, sensitive-action labels and payment-step rule compared with the extension's classify.ts and injection patterns: no gap found",
       "xroga_current_equivalent": "backend authority and approval gates (INV-03, INV-06)",
-      "chosen_reuse_method": "adapt the idea (MIT): read_console and read_network as one read-only diagnostics tool; plus request status in action receipts (not in the donor)",
+      "chosen_reuse_method": "the Streamable HTTP transport of src/background/mcp.js (MIT) written fresh; the key and token fields were not taken",
       "xroga_file_paths": [
         "apps/xroga-browser-extension/src/browser-control/core/diagnostics.ts",
         "apps/xroga-browser-extension/src/browser-control/core/tools/diagnostics.ts",
         "apps/xroga-browser-extension/src/browser-control/core/interaction/evidence.ts (request status)",
-        "apps/xroga-browser-extension/src/browser-control/protocol/catalogue.ts"
+        "apps/xroga-browser-extension/src/browser-control/protocol/catalogue.ts",
+        "apps/xroga-browser-extension/src/agent/mcp-client.ts"
       ],
       "new_tests": [
         "src/browser-control/core/__tests__/diagnostics.test.ts",
         "scenarios S3-diagnostics and S3-request-status (real Chromium)",
-        "eval tasks diag-profile, diag-newsletter"
+        "eval tasks diag-profile, diag-newsletter",
+        "apps/xroga-browser-extension/src/agent/__tests__/mcp-client.test.ts",
+        "apps/xroga-browser-extension/src/background/scenarios/mcp-client.ts"
       ],
-      "chrome_check": "S3-diagnostics and S3-request-status PASS 2026-11-21: a \"Saved!\" page whose request answered 404 shows \"request: POST ... -> 404\" in the click receipt, and the diagnostics tool lists the 404 and the console error without the query string",
+      "chrome_check": "S7-mcp-client in the real extension against the real DeepWiki MCP server: add, list 3 tools, call read_wiki_structure for facebook/react, remove; plain http to a remote host refused",
       "deepseek_check": "diag-profile and diag-newsletter, answer must say the save failed: 6/6 with the new code, 5/6 with the previous code (n=6 each; not a significant difference). With only the diagnostics tool offered and no receipt status the model never called it (0/4 in the first run).",
       "performance_before_after": null,
-      "adoption_or_rejection_reason": "Finding: a tool the model has to decide to call was not called; the same evidence put in the receipt of the action was used. Recording keeps method, status, path without query, no bodies or headers.",
+      "adoption_or_rejection_reason": "an MCP client: servers are added by an approved action (https, or http for this computer, no key in the address), tools are listed and called over JSON or event-stream answers, no credentials sent, no token taken from the model; a call asks first and its result is shown inside the untrusted boundary. Not built: authenticated servers (a bearer token would pass through the model), the provider layer (the extension uses Xroga's own model route).",
       "classification": "REJECT",
       "rights_note": null,
       "donor_status": "LIVE_DEEPSEEK_VERIFIED",
@@ -2357,7 +2387,7 @@
       "priority": "P0",
       "default_treatment": "SELECTIVELY PORT MISSING PRIMITIVES",
       "provenance": "N",
-      "status": "SOURCE REVIEWED",
+      "status": "LIVE CHROMIUM VERIFIED",
       "canonical_url": "https://github.com/fullselfbrowsing/FSB",
       "resolved_slug": "fullselfbrowsing/FSB",
       "default_branch": "main",
@@ -2369,24 +2399,31 @@
       "pushed_at": "2026-11-18T21:35:14Z",
       "language": "JavaScript",
       "stars": 204,
-      "inspected_level": "source read: extension/ai/tool-definitions.js (trigger, stop_trigger, wait_for_element, wait_for_stable), pinned 28284b8c",
+      "inspected_level": "extension/ai (tool-definitions and the tool set), extension/content/actions.js (fill_sheet, read_sheet, drag), the catalog (2,329 descriptors, 124 handlers, 4 declarative recipes), vendor/opentabs-snapshot (129 plugin folders), the 142 site guides (46 careers, utilities, productivity, travel, e-commerce...), mcp/src. The tool names were compared one by one with the extension: no gap for the page tools",
       "xroga_current_equivalent": "src/agent/progress-tracker.ts (advisories, never a stop)",
-      "chosen_reuse_method": "adapt the idea (MIT): wait until an element READS something (equals, contains, regex, above, below, changed). Not ported: the persistent background trigger runtime, refresh-poll mode (a watch that outlives the run or reloads a tab is not wanted).",
+      "chosen_reuse_method": "catalog data (descriptors and OpenTabs plugin metadata, MIT) turned into a bundled roadmap; the handlers (about 2 MB of per-app JavaScript) are not used",
       "xroga_file_paths": [
         "apps/xroga-browser-extension/src/browser-control/core/reading.ts",
         "apps/xroga-browser-extension/src/browser-control/core/tools/wait.ts",
         "apps/xroga-browser-extension/src/browser-control/probe/source.ts (reading)",
-        "apps/xroga-browser-extension/src/browser-control/protocol/schemas.ts (wait.reading)"
+        "apps/xroga-browser-extension/src/browser-control/protocol/schemas.ts (wait.reading)",
+        "apps/xroga-browser-extension/src/agent/site-ops.ts",
+        "apps/xroga-browser-extension/scripts/build-siteops-index.mjs",
+        "apps/xroga-browser-extension/scripts/build-careers-index.mjs",
+        "apps/xroga-browser-extension/src/agent/known-sites.ts",
+        "apps/xroga-browser-extension/src/browser-control/core/tools/diagnostics.ts"
       ],
       "new_tests": [
         "src/browser-control/core/__tests__/reading.test.ts",
         "scenario S3-wait-reading (real Chromium)",
-        "eval tasks reading-job, reading-stock"
+        "eval tasks reading-job, reading-stock",
+        "apps/xroga-browser-extension/src/agent/__tests__/site-ops.test.ts",
+        "apps/xroga-browser-extension/src/background/scenarios/site-ops.ts"
       ],
-      "chrome_check": "S3-wait-reading PASS 2026-11-21: above 60 met, contains \"finish\" met, below 5 times out saying it reads 100",
+      "chrome_check": "S7-site-ops on live Wikipedia: the roadmap names its API base /w/api.php and reads, and one same-site fetch of a search through that path returned real results",
       "deepseek_check": "reading-job and reading-stock: 4/4 with the new code and 4/4 with the previous code (n=4 each): the model already waits correctly on these two pages, so no measured improvement",
       "performance_before_after": null,
-      "adoption_or_rejection_reason": "Limit: reading needs a target with a ref (controls, inputs, buttons, links); plain text counters have no ref. Use text for those.",
+      "adoption_or_rejection_reason": "built: a roadmap of the in-session API of 129 web apps (2,319 operations, 1,116 with a path hint, 42 with an API base path): find_skill prints the reads of the site the page is on, and the agent confirms the real path in the page traffic and reads it with one same-site fetch; changes are listed by name only and are done on the screen with approval. diagnostics fetch no longer needs a first call that only starts recording. Careers pages of 39 employers are built into known_sites. Not built: the handlers, the learned-recipe store, the Mind2Web harness, the MCP bridge and native host.",
       "classification": "REJECT",
       "rights_note": null,
       "donor_status": "LIVE_DEEPSEEK_VERIFIED",
@@ -2410,15 +2447,18 @@
       "pushed_at": "2026-11-20T17:31:22Z",
       "language": "Python",
       "stars": 50043,
-      "inspected_level": "github-metadata-only",
+      "inspected_level": "the pool index (2,800 skills at f6f68685) and bundle already integrated; the repository layout and the skills of the three pools it overlaps with checked",
       "xroga_current_equivalent": null,
       "chosen_reuse_method": null,
-      "xroga_file_paths": [],
+      "xroga_file_paths": [
+        "apps/xroga-browser-extension/src/agent/aas-skills.ts",
+        "apps/xroga-browser-extension/src/agent/skill-registries.ts"
+      ],
       "new_tests": [],
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": null,
+      "adoption_or_rejection_reason": "already integrated as the local ranked pool (index and offline bundle, text fetched from the pinned commit when a licence keeps it remote). In this batch the overlap with marketingskills, the Amazon toolkit and the Remotion skills was measured and only the skills the pool lacks were added (rows 69 to 71).",
       "classification": "REJECT",
       "rights_note": null
     },
@@ -2428,7 +2468,7 @@
       "priority": "P1",
       "default_treatment": "TASK-SCOPED PROFESSIONAL EXPERTISE ON DEMAND",
       "provenance": "N",
-      "status": "INSPECTED",
+      "status": "LIVE CHROMIUM VERIFIED",
       "canonical_url": "https://github.com/coreyhaines31/marketingskills",
       "resolved_slug": "coreyhaines31/marketingskills",
       "default_branch": "main",
@@ -2440,16 +2480,23 @@
       "pushed_at": "2026-11-20T02:15:08Z",
       "language": "JavaScript",
       "stars": 61675,
-      "inspected_level": "github-metadata-only",
+      "inspected_level": "all 53 skills and their references, tools and evals (462 files) listed; 27 of the skills were already in the AAS pool, 26 were not",
       "xroga_current_equivalent": null,
-      "chosen_reuse_method": null,
-      "xroga_file_paths": [],
-      "new_tests": [],
-      "chrome_check": null,
+      "chosen_reuse_method": "a pinned discovery index; the skill text is read from the pinned commit on request",
+      "xroga_file_paths": [
+        "apps/xroga-browser-extension/src/agent/extra-pool.ts",
+        "apps/xroga-browser-extension/scripts/build-extra-pool-index.mjs",
+        "apps/xroga-browser-extension/src/agent/skill-registries.ts"
+      ],
+      "new_tests": [
+        "apps/xroga-browser-extension/src/agent/__tests__/extra-pool.test.ts",
+        "apps/xroga-browser-extension/src/background/scenarios/extra-pool.ts"
+      ],
+      "chrome_check": "S7-extra-pool in the real extension: \"design a paywall and upgrade screen\" ranked mkt-paywalls on the device and its SKILL.md loaded from the pinned commit",
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": null,
-      "classification": "REJECT",
+      "adoption_or_rejection_reason": "26 marketing skills the main pool lacks (ads, attribution, paywalls, signup, popups, referrals, link building, social, video, SMS, schema...) are ranked locally and read on demand; the rest are in the AAS pool, and every skill is also reachable through skills.sh.",
+      "classification": "INVOKE ON DEMAND",
       "rights_note": null
     },
     {
@@ -2458,7 +2505,7 @@
       "priority": "P1",
       "default_treatment": "AUTHORIZED BACKEND WORKER; REAL SELLER SCOPES REQUIRED",
       "provenance": "N",
-      "status": "INSPECTED",
+      "status": "LIVE CHROMIUM VERIFIED",
       "canonical_url": "https://github.com/amzn/selling-partner-agentic-toolkit",
       "resolved_slug": "amzn/selling-partner-agentic-toolkit",
       "default_branch": "main",
@@ -2470,15 +2517,21 @@
       "pushed_at": "2026-11-11T21:22:57Z",
       "language": null,
       "stars": 47,
-      "inspected_level": "github-metadata-only",
+      "inspected_level": "all 12 skills with their references read (sp-api-knowledge, listing-issues, listing-compliance, listing-searchability, listing-buyability, listing-troubleshooter, fba-inbound-management, stockout-prevention, seller-analytics, finance-month-end-closer, invite-secondary-users, support-case-helper) and the repository layout",
       "xroga_current_equivalent": null,
-      "chosen_reuse_method": null,
-      "xroga_file_paths": [],
-      "new_tests": [],
-      "chrome_check": null,
+      "chosen_reuse_method": "Apache-2.0 skills, read on demand from the pinned commit (kept as text, not copied into Xroga)",
+      "xroga_file_paths": [
+        "apps/xroga-browser-extension/src/agent/extra-pool.ts",
+        "apps/xroga-browser-extension/scripts/build-extra-pool-index.mjs"
+      ],
+      "new_tests": [
+        "apps/xroga-browser-extension/src/agent/__tests__/extra-pool.test.ts",
+        "apps/xroga-browser-extension/src/background/scenarios/extra-pool.ts"
+      ],
+      "chrome_check": "S7-extra-pool: \"my amazon listing is suppressed because of an attribute issue\" ranked an Amazon listing skill and its SKILL.md and a reference file loaded from the pinned commit; skills.sh search \"fba inbound\" found the Amazon FBA skill",
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": null,
+      "adoption_or_rejection_reason": "the 12 Amazon seller skills are new to the pool and are offered when a request is about listings, FBA, stockouts, seller analytics or month-end. The toolkit's API access needs the seller's credentials and is not used: the skills guide Seller Central work in the browser.",
       "classification": "INVOKE ON DEMAND",
       "rights_note": null
     },
@@ -2488,7 +2541,7 @@
       "priority": "P1",
       "default_treatment": "MEDIA WORKER GUIDANCE ON DEMAND",
       "provenance": "N",
-      "status": "INSPECTED",
+      "status": "LIVE CHROMIUM VERIFIED",
       "canonical_url": "https://github.com/remotion-dev/skills",
       "resolved_slug": "remotion-dev/skills",
       "default_branch": "main",
@@ -2500,16 +2553,22 @@
       "pushed_at": "2026-11-18T10:18:33Z",
       "language": "TypeScript",
       "stars": 7630,
-      "inspected_level": "github-metadata-only",
+      "inspected_level": "all 13 skills and 265 files of the repository listed (remotion-best-practices with markup and maps techniques, captions, render, studio, saas, multimedia, interactivity, create, upgrade, docs, license)",
       "xroga_current_equivalent": null,
-      "chosen_reuse_method": null,
-      "xroga_file_paths": [],
-      "new_tests": [],
-      "chrome_check": null,
+      "chosen_reuse_method": "no licence file: only discovery data (names and descriptions) is kept; the text is read from the pinned commit when asked",
+      "xroga_file_paths": [
+        "apps/xroga-browser-extension/src/agent/extra-pool.ts",
+        "apps/xroga-browser-extension/scripts/build-extra-pool-index.mjs"
+      ],
+      "new_tests": [
+        "apps/xroga-browser-extension/src/agent/__tests__/extra-pool.test.ts",
+        "apps/xroga-browser-extension/src/background/scenarios/extra-pool.ts"
+      ],
+      "chrome_check": "S7-extra-pool: \"preview my remotion composition in the studio\" ranked a Remotion skill locally and its text loaded from the pinned commit",
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": null,
-      "classification": "REJECT",
+      "adoption_or_rejection_reason": "the 7 Remotion skills the pool lacks are indexed (6 were already in the AAS pool). Remotion is a React video framework with its own licence: Xroga's compose_video does not depend on it; the skills help when the person builds a Remotion project.",
+      "classification": "INVOKE ON DEMAND",
       "rights_note": null
     },
     {
@@ -2518,7 +2577,7 @@
       "priority": "P1",
       "default_treatment": "ADAPT CAPTURE TO SANITIZE TO VERIFY TO REPLAY IN EXPERIENCE ENGINE",
       "provenance": "N",
-      "status": "INSPECTED",
+      "status": "LIVE CHROMIUM VERIFIED",
       "canonical_url": "https://github.com/VelvetAbyss/browser-agent-recorder",
       "resolved_slug": "VelvetAbyss/browser-agent-recorder",
       "default_branch": "main",
@@ -2530,15 +2589,24 @@
       "pushed_at": "2026-06-09T09:37:15Z",
       "language": "TypeScript",
       "stars": 11,
-      "inspected_level": "github-metadata-only",
+      "inspected_level": "all 45 files: recorder.ts (capture), selector.ts (candidates and confidence), exporters.ts (SOP, Playwright, DevTools Recorder, skill pack), sanitize, actionIntegrity, inputDebounce, stepText, the service worker, the editor, tests and docs",
       "xroga_current_equivalent": null,
-      "chosen_reuse_method": null,
-      "xroga_file_paths": [],
-      "new_tests": [],
-      "chrome_check": null,
+      "chosen_reuse_method": "the export formats and the capture list of an MIT recorder; written fresh for role and name targets",
+      "xroga_file_paths": [
+        "apps/xroga-browser-extension/src/agent/workflow-export.ts",
+        "apps/xroga-browser-extension/src/agent/export-workflow-tool.ts",
+        "apps/xroga-browser-extension/src/agent/demo-tool.ts",
+        "apps/xroga-browser-extension/src/browser-control/probe/source.ts",
+        "apps/xroga-browser-extension/src/browser-control/core/tools/demo.ts"
+      ],
+      "new_tests": [
+        "apps/xroga-browser-extension/src/agent/__tests__/workflow-export.test.ts",
+        "apps/xroga-browser-extension/src/background/scenarios/export-workflow.ts"
+      ],
+      "chrome_check": "S7-export-workflow on the real httpbin order form: trusted typing, a double click, a right click and Escape were recorded with the page address at each step, then exported as a guide, a Playwright test, a DevTools Recorder file and a valid SKILL.md with the email as a variable",
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": null,
+      "adoption_or_rejection_reason": "record_demo now also captures double click, right click, file choice (names only), Escape and Control, Alt or Meta shortcuts, with the page address of each step, and the 300-step limit is gone; export_workflow turns a demonstration or a saved routine into a Markdown guide, a Playwright test with environment variables, a DevTools Recorder file or an Agent Skill. Not built: screenshots per step, the editor UI and the zipped skill pack (save_file and save_skill cover keeping the files).",
       "classification": "ADAPT CODE",
       "rights_note": null
     }

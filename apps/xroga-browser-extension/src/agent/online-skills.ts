@@ -8,6 +8,7 @@ import { skillNonce } from './well-known-skills';
 import { parseSkillMd } from './skill-md';
 import { POOL_HOST } from './aas-skills';
 import { loadRegistryCandidate } from './skill-registries';
+import { EXTRA_POOL_REPOS, extraFileUrl } from './extra-pool';
 import type { FetchLike } from './well-known-skills';
 
 export interface OnlineCandidate {
@@ -117,7 +118,7 @@ export async function loadSkillFile(c: OnlineCandidate, file: string, fetchImpl:
     if (!/^[A-Za-z0-9][A-Za-z0-9._/-]{0,160}$/.test(file) || file.includes('..') || file.includes('//')) return null;
     return (await loadRegistryCandidate(c, fetchImpl, file))?.text ?? null;
   }
-  const url = skillFileUrl(c, file);
+  const url = c.provider === 'xpool' ? await extraFileUrl(c, file) : skillFileUrl(c, file);
   if (!url) return null;
   const got = await getText(fetchImpl, url, 'text/plain');
   return got.ok && got.text.trim() ? got.text.slice(0, 60_000) : null;
@@ -138,10 +139,12 @@ export async function loadBundledCandidate(c: OnlineCandidate): Promise<OnlineCa
 export async function loadCandidate(c: OnlineCandidate, fetchImpl: FetchLike): Promise<OnlineCandidate | null> {
   if (c.provider === 'skillssh' || c.provider === 'browsesh') return loadRegistryCandidate(c, fetchImpl);
   const u = new URL(c.fetchUrl);
-  const hosts = c.provider === 'aas' || c.provider === 'harness' ? [POOL_HOST] : SKILLSHUB.hosts;
+  const hosts = c.provider === 'aas' || c.provider === 'harness' || c.provider === 'xpool' ? [POOL_HOST] : SKILLSHUB.hosts;
   // The pool's file must come from the pinned commit of its own repository (no redirect, no credentials).
   if (u.protocol !== 'https:' || !hosts.includes(u.hostname) || u.username || u.password) return null;
   if (c.provider === 'aas' && !/^\/sickn33\/agentic-awesome-skills\/[a-f0-9]{40}\/skills\/[A-Za-z0-9._-]+\/SKILL\.md$/.test(u.pathname)) return null;
+  // The extra pool's skills come from the three pinned repositories and their commits only.
+  if (c.provider === 'xpool' && !(EXTRA_POOL_REPOS.some(r => u.pathname.startsWith(`/${r}/`)) && /^\/[^/]+\/[^/]+\/[a-f0-9]{40}\/skills\/[A-Za-z0-9._-]+\/SKILL\.md$/.test(u.pathname))) return null;
   // Browser Harness's guides are plain Markdown from its pinned commit (no SKILL.md front matter).
   if (c.provider === 'harness' && !/^\/browser-use\/browser-harness\/[a-f0-9]{40}\/(?:agent-workspace\/domain-skills\/[A-Za-z0-9._%-]+\/[A-Za-z0-9._%-]+|interaction-skills\/[A-Za-z0-9._%-]+)\.md$/.test(u.pathname)) return null;
   const got = await getText(fetchImpl, c.fetchUrl, 'text/markdown, text/plain');

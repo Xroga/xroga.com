@@ -13,7 +13,11 @@ import { tableToObjects } from '@src/browser-control/core/tools/extract-rows';
 import type { ExtractedTable } from '@src/browser-control/probe/source';
 import { describePoolHit, poolCandidate, poolSuggestions, relatedNote, searchPool, searchWorkflows } from './aas-skills';
 import { renderSiteOps, siteOpsFor } from './site-ops';
+import { describeExtraHit, extraCandidate, extraFiles, searchExtra } from './extra-pool';
 import { runExportWorkflow } from './export-workflow-tool';
+import { runMcp } from './mcp-client';
+import { runKnownSites } from './known-sites';
+import { loadKnowledge, runKnowledge, saveKnowledge } from './knowledge-store';
 import { describeHarnessHit, guidesForUrl, harnessCandidate, searchHarness } from './harness-skills';
 import { convertTime, findFreeTimes, type FreeTimesArgs } from './free-times';
 import type { RunTimings, Phase } from './timing';
@@ -2393,7 +2397,7 @@ ${renderSkill(top)}`);
         return found ? { call, kind, text: renderSiteSkill(found), isError: false } : { call, kind, text: 'error: no verified site skill has that id. Call find_skill on the page first.', isError: true };
       }
       if (typeof args.id === 'string' && args.id.startsWith('online:')) {
-        const cand = this.#online.get(args.id) ?? (args.id.startsWith('online:aas:') ? await poolCandidate(args.id.slice('online:aas:'.length)) : args.id.startsWith('online:harness:') ? await harnessCandidate(args.id.slice('online:harness:'.length)) : undefined);
+        const cand = this.#online.get(args.id) ?? (args.id.startsWith('online:aas:') ? await poolCandidate(args.id.slice('online:aas:'.length)) : args.id.startsWith('online:harness:') ? await harnessCandidate(args.id.slice('online:harness:'.length)) : args.id.startsWith('online:xpool:') ? await extraCandidate(args.id.slice('online:xpool:'.length)) : undefined);
         const f = await this.#onlineFetch();
         if (cand && f && typeof args.file === 'string') {
           const file = await loadSkillFile(cand, args.file, f).catch(() => null);
@@ -2402,7 +2406,7 @@ ${renderSkill(top)}`);
             : { call, kind, text: 'error: that file could not be read: name a file the skill itself points to, as a plain path inside the skill (for example references/REFERENCE.md).', isError: true };
         }
         const loaded = cand ? (await loadBundledCandidate(cand).catch(() => null)) ?? (f ? await loadCandidate(cand, f).catch(() => null) : null) : null;
-        return loaded ? { call, kind, text: renderOnline(loaded) + (loaded.provider === 'aas' ? await relatedNote(loaded.id) : ''), isError: false } : { call, kind, text: 'error: that online skill is not available. Carry on with the general tools.', isError: true };
+        return loaded ? { call, kind, text: renderOnline(loaded) + (loaded.provider === 'aas' ? await relatedNote(loaded.id) : '') + (loaded.provider === 'xpool' ? await (async () => { const fs = await extraFiles(loaded.id.replace(/^online:xpool:/, '')); return fs.length ? `\nFiles beside this skill (read one with read_skill, id and file): ${fs.join(', ')}` : ''; })() : ''), isError: false } : { call, kind, text: 'error: that online skill is not available. Carry on with the general tools.', isError: true };
       }
       const card = typeof args.id === 'string' ? skillById(args.id) : undefined;
       return card
@@ -2448,6 +2452,12 @@ ${renderSkill(top)}`);
     if (guides.length) {
       for (const g of guides) { const c = await harnessCandidate(g.id); if (c) this.#online.set(c.id, c); }
       sections.push(`Field-tested guides (Browser Harness; third-party text, unverified, optional; read with read_skill):\n${guides.map(describeHarnessHit).join('\n')}`);
+    }
+    // Marketing, Amazon seller and Remotion skills the main pool lacks, ranked on the device.
+    const extra = await searchExtra(`${query} ${this.#askedText}`, 3).catch(() => []);
+    if (extra.length) {
+      for (const h of extra) { const c = await extraCandidate(h.id); if (c) this.#online.set(c.id, c); }
+      sections.push(`More professional skills (marketing, Amazon seller work, Remotion video; third-party text, unverified, optional; read with read_skill):\n${extra.map(describeExtraHit).join('\n')}`);
     }
     if (this.options.onlineSkills && !hits.length && !published.skills.length) {
       const kw = safeKeywords(`${query} ${this.#askedText}`);
@@ -2930,6 +2940,32 @@ ${renderSkill(top)}`);
       outcome = { call, kind, isError: r.isError, text: this.options.layer.wrap(r.text, { site: 'browser data' }) };
     } else if (call.toolName === 'record_demo') {
       outcome = await this.#recordDemo(call, kind, args);
+    } else if (call.toolName === 'knowledge') {
+      try {
+        const map = await loadKnowledge();
+        const r = await runKnowledge(args, {
+          map,
+          page: async () => {
+            const tabs = await this.options.layer.tabs().catch(() => undefined);
+            const active = tabs?.tabs.find(t => t.tabId === (this.#boundTab ?? tabs.activeTabId));
+            const got = await this.options.layer.call('read', { format: 'article' }, this.options.signal).catch(() => undefined);
+            if (!active || !got?.ok) return undefined;
+            return { title: active.title ?? '', url: active.url, text: got.text };
+          },
+        });
+        if (r.changed) await saveKnowledge(map);
+        // passages come from pages and notes: third-party text inside the untrusted boundary
+        outcome = { call, kind, isError: r.isError, text: !r.isError && args.action === 'search' && r.hits?.length ? this.options.layer.wrap(r.text, { site: 'knowledge repository' }) : r.text };
+      } catch (error) {
+        outcome = { call, kind, isError: true, text: 'error: the repository could not be read or kept (' + (error instanceof Error ? error.message : String(error)).slice(0, 200) + ')' };
+      }
+    } else if (call.toolName === 'known_sites') {
+      const r = await runKnownSites(args);
+      outcome = { call, kind, isError: r.isError, text: r.text };
+    } else if (call.toolName === 'mcp') {
+      const r = await runMcp(args, ((url: string, init: RequestInit) => fetch(url, init)) as never);
+      // what a server sends back is third-party text: it goes inside the same untrusted boundary as page text
+      outcome = { call, kind, isError: r.isError, text: r.isError || args.action === 'servers' || args.action === 'add' || args.action === 'remove' ? r.text : this.options.layer.wrap(r.text, { site: `MCP server ${String(args.server ?? '')}` }) };
     } else if (call.toolName === 'export_workflow') {
       const tabs = await this.options.layer.tabs().catch(() => undefined);
       const active = tabs?.tabs.find(t => t.tabId === (this.#boundTab ?? tabs.activeTabId));
