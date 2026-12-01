@@ -349,7 +349,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "ad4c879b6861e0c8f05ffc36f482e47efaaab5ca94b09cdfe23b671f60f16dba",
+      "sha256": "f3579e383ed028fe785c4f6b7c2b1801dd9dc26952a2c9c27c97f05335651b44",
       "previousGenericSdkBinding": {
         "sha256": "e5b3b4a3dc538e708fa8c005a8da6584db01b3dd425833373d59decbd2bfcb93",
         "scope": "PRESERVED_PREVIOUS_BINDING_NOT_CURRENT_EXECUTION_PROOF"
@@ -799,6 +799,11 @@
         "previousSha256": "30319a74dac794a20b3954ca40da6507687789afe2582817819a7a7b44d17c09",
         "ownerApproval": "On 2026-12-01 the repository owner decided that the builder must not stop halfway and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
         "finding": "Waits out rate limits and records why a build stopped."
+      },
+      "answerTimingRebinding": {
+        "previousSha256": "ad4c879b6861e0c8f05ffc36f482e47efaaab5ca94b09cdfe23b671f60f16dba",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that answers should be fast and asked to measure and improve the wait. The owner has not separately reviewed these pinned records.",
+        "finding": "Logs how long the plan and the first words take."
       }
     },
     {

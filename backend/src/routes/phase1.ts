@@ -513,6 +513,7 @@ router.post(
         );
       }
 
+      const planStarted = Date.now();
       const plan =
         await planSemanticRequest(
           {
@@ -573,6 +574,9 @@ router.post(
                 : undefined,
           },
         );
+
+      // Numbers only: how long a reader waits before the answer can be shown.
+      console.info('[plan-timing]', JSON.stringify({ ms: Date.now() - planStarted }));
 
       return res.json(
         enforceExplicitPublicResearchControls(

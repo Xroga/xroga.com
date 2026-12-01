@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "412c7b70769e9977fd5fba7997ba7b794e57c5b8",
+  "source_sha": "970eecf2f59a8f005b0d7e6f5baab2d7f7750548",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17567,7 +17567,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "ad4c879b6861e0c8f05ffc36f482e47efaaab5ca94b09cdfe23b671f60f16dba"
+      "sha256": "f3579e383ed028fe785c4f6b7c2b1801dd9dc26952a2c9c27c97f05335651b44"
     },
     {
       "path": "backend/src/ai/postCompletionAccounting.ts",
@@ -19071,7 +19071,7 @@
     },
     {
       "path": "backend/src/routes/phase1.ts",
-      "sha256": "744ad385797bf55f66dc287669a2d14c2a053387a39044811559b0a52470dab7"
+      "sha256": "d3376e30c3459f6130a95315bca9f0ee25ac083f628d95a4b0e051d67a915aa9"
     },
     {
       "path": "backend/src/routes/phase1BusinessPreflight.ts",
