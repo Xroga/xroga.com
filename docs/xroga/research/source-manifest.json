@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "1323fb2e6abfe9515e20300b7aa9ff5d42636eda",
+  "source_sha": "11f9fd7b5356653722e365e9ce378d7e1e828456",
   "hash_policy": "Exact preserved attachment bytes; repository text uses Git-canonical LF bytes for portable hashes and byte counts",
   "sources": [
     {
@@ -6429,9 +6429,9 @@
       "source_id": "SRC-3d3190a1571aa705",
       "filename": "current-state.json",
       "path_or_url": "docs/xroga/current-state.json",
-      "sha256": "ae2ec583814949c866449e9a9f2e58208806244a4c5a7933a76d9b2d1c09c2fa",
-      "byte_size": 6149945,
-      "modified_timestamp": "2026-12-01T10:08:59.185Z",
+      "sha256": "dbc5d05850d66c0a31b5a0685f842096e721ddf28bc36f18df786ecb5952da52",
+      "byte_size": 6152602,
+      "modified_timestamp": "2026-12-01T10:21:29.839Z",
       "parse_status": "PARSED_JSON",
       "category": "REPOSITORY_DOCUMENT",
       "authority": "ADVISORY",
@@ -7661,6 +7661,19 @@
       "notes": "Git-canonical LF source bytes and AST/import metadata, not manual behavioral verification"
     },
     {
+      "source_id": "SRC-62af793d5adba2b6",
+      "filename": "pageText.ts",
+      "path_or_url": "backend/src/ai/pageText.ts",
+      "sha256": "0bf0be58f27c3e3158cd34f8e8a3f6d8cde3077494ed320996333805564be85b",
+      "byte_size": 4907,
+      "modified_timestamp": "2026-12-01T10:10:33.010Z",
+      "parse_status": "AST_METADATA",
+      "category": "SOURCE_CODE",
+      "authority": "CURRENT_CODE",
+      "analyzed": true,
+      "notes": "Git-canonical LF source bytes and AST/import metadata, not manual behavioral verification"
+    },
+    {
       "source_id": "SRC-7d07dd00cd585337",
       "filename": "parallelApproval.ts",
       "path_or_url": "backend/src/ai/parallelApproval.ts",
@@ -7768,9 +7781,9 @@
       "source_id": "SRC-90932fa247bf4ae2",
       "filename": "pipeline.ts",
       "path_or_url": "backend/src/ai/pipeline.ts",
-      "sha256": "bd3074272f8bdf146b2809c64ce7814674ee6dc67aa4270a2cb90b13fa651ac2",
-      "byte_size": 222921,
-      "modified_timestamp": "2026-12-01T09:57:45.032Z",
+      "sha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230",
+      "byte_size": 223753,
+      "modified_timestamp": "2026-12-01T10:11:32.880Z",
       "parse_status": "AST_METADATA",
       "category": "SOURCE_CODE",
       "authority": "CURRENT_CODE",

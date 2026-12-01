@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "1323fb2e6abfe9515e20300b7aa9ff5d42636eda",
+  "source_sha": "11f9fd7b5356653722e365e9ce378d7e1e828456",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -4677,6 +4677,7 @@
         "NODE_ENV",
         "SUPABASE_SERVICE_ROLE_KEY",
         "XROGA_ANSWER_PICTURES",
+        "XROGA_PAGE_READING",
         "ZURELAY_JSON_SCHEMA_VERIFIED"
       ],
       "inbound_callers": [
@@ -15775,6 +15776,25 @@
       ]
     },
     {
+      "name": "XROGA_PAGE_READING",
+      "consuming_sources": [
+        "backend/src/ai/pipeline.ts"
+      ],
+      "environments": [
+        "backend/operator or inherited system context"
+      ],
+      "secret_class": "RUNTIME_CONFIGURATION",
+      "rotation_owner": "Xroga operations; user-owned integrations require account owner approval",
+      "requiredness": "OPTIONAL_OR_DEFAULTED",
+      "startup_validation": "Source-specific lazy/configuration checks; no secret-value presence or universal startup enforcement claimed",
+      "mechanisms": [
+        "STATIC_ENV_READER"
+      ],
+      "dependency_ids": [
+        "endpoint-github-com"
+      ]
+    },
+    {
       "name": "XROGA_PER_TASK_TOKEN_CAP",
       "consuming_sources": [
         "backend/src/ai/routerConfig.ts"
@@ -17538,6 +17558,10 @@
       "sha256": "b057d72d22bfa2dd6f74a9b8dcffcdb85343f821090714007f95316dc3c1695f"
     },
     {
+      "path": "backend/src/ai/pageText.ts",
+      "sha256": "0bf0be58f27c3e3158cd34f8e8a3f6d8cde3077494ed320996333805564be85b"
+    },
+    {
       "path": "backend/src/ai/parallelApproval.ts",
       "sha256": "f2c0c8d93406cdb4c80ba56d60592a539ea902dcb83476246cc451fcae27fcb6"
     },
@@ -17571,7 +17595,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "bd3074272f8bdf146b2809c64ce7814674ee6dc67aa4270a2cb90b13fa651ac2"
+      "sha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230"
     },
     {
       "path": "backend/src/ai/postCompletionAccounting.ts",
@@ -26536,7 +26560,7 @@
       "hostname": "github.com",
       "protocol": "https:",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4369,
+      "line": 4379,
       "credentialsInUrl": false
     },
     {
@@ -34718,6 +34742,27 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "backend/src/ai/pageText.ts",
+      "line": 32,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/pageText.ts",
+      "line": 47,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/pageText.ts",
+      "line": 54,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "backend/src/ai/parallelApproval.ts",
       "line": 115,
       "scope": "FUNCTION_LOCAL",
@@ -34901,70 +34946,70 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 561,
+      "line": 562,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 591,
+      "line": 592,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 789,
+      "line": 790,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1250,
+      "line": 1251,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1253,
+      "line": 1254,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1825,
+      "line": 1835,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 2579,
+      "line": 2589,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4135,
+      "line": 4145,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4319,
+      "line": 4329,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 5099,
+      "line": 5109,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

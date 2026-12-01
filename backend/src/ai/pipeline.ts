@@ -39,6 +39,7 @@ import { itemPrefetch } from './itemPrefetch.js';
 import { observePartial } from './progressChannel.js';
 import { ownPageAddresses, addItemLinks, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { addPagePrices } from './pageOffers.js';
+import { readPageNotes, sharedPageRead } from './pageText.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS, type PresentationResponseFormat } from './responsePresentation.js';
 import { formatsAskedFor, prepareAnswerCoverage } from './answerCoverage.js';
 import { ANSWER_REVIEW_REQUEST, answerReviewEnabled, chooseReviewedAnswer } from './answerReview.js';
@@ -1268,6 +1269,13 @@ export async function runChatPipeline(opts: {
   // The reader's saved style is fetched while the picture pages are read.
   const standingLook = native && opts.workspaceSearch?.prompt && !opts.approvedResearch && process.env.NODE_ENV !== 'test'
     ? readStandingLook(opts.userId) : Promise.resolve(null);
+  // The pages the person linked, and the first results of a search, are read alongside the pictures.
+  const mayReadPages = native && !directPublicLookup && !opts.approvedResearch && !opts.projectEvidence && !searchWithFiles
+    && Boolean(opts.workspaceSearch?.prompt) && process.env.XROGA_PAGE_READING !== '0' && process.env.NODE_ENV !== 'test';
+  const pageRead = sharedPageRead(opts.workspaceSearch?.signal);
+  const pageNotesReady = mayReadPages
+    ? readPageNotes(opts.workspaceSearch!.prompt!, publicWebRetrieved ? sources.map(source => source.url) : [], pageRead, opts.workspaceSearch?.signal).catch(() => '')
+    : Promise.resolve('');
   // Pictures come only from pages this search returned. XROGA_ANSWER_PICTURES=0 switches them off.
   let everyPagePicture: Promise<PagePicture[]> | undefined;
   const pictures = native && publicWebRetrieved && !directPublicLookup && !opts.approvedResearch
@@ -1317,14 +1325,16 @@ export async function runChatPipeline(opts: {
     }) : { answer: text, pictures };
   const videos = answerVideos(maySearchItems() ? (queries, signal, found) => pictureSearch(requireTenantContext(opts.tenantContext), opts.userId, found)(queries, signal) : undefined);
   // Items are looked up while the answer is written.
-  const prefetch = itemPrefetch({ known: () => linkPages, search: publicWebRetrieved ? findPages() : undefined });
+  const prefetch = itemPrefetch({ read: pageRead, known: () => linkPages, search: publicWebRetrieved ? findPages() : undefined });
   // The reader's lasting wish for how answers look. Only a typed question with no outside material may change it.
   const savedLook = await standingLook;
   const mayKeepLook = native && Boolean(opts.workspaceSearch?.prompt) && !publicWebRetrieved && !researchBlock
     && !opts.projectEvidence && !opts.approvedResearch && !searchWithFiles && process.env.NODE_ENV !== 'test';
+  const pageNotes = await pageNotesReady;
   const system = currentPublicProductTruth(truthAuthorities) + '\n\n' + instructions
     + (mayKeepLook ? '\n\n' + STANDING_LOOK_RULE : '') + (savedLook ? '\n\n' + savedLookRule(savedLook) : '')
-    + (native ? downloadInstruction : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + withoutCredentialLines(pictureText));
+    + (native ? downloadInstruction : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + withoutCredentialLines(pictureText))
+    + (pageNotes && '\n\n' + withoutCredentialLines(pageNotes));
   const nativeAnswerBudget = plainNative || directPublicLookup
     ? Math.max(NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentedAnswerMaxTokens(answerContract.plan))
     : nativePresentedAnswerMaxTokens(answerContract.plan);
