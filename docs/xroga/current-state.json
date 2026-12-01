@@ -5458,7 +5458,7 @@
       "id": "surface:0684b28fde93e166c7de",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeMarkdown.ts",
-      "sha256": "6bfcb686f22dff3860b2f037e65b666b4ac013c184275fb6d32c5828e9e14f5b",
+      "sha256": "4ed807ab1117189da8be8e29bb0641cd96aa15880fefb4571c83638ee699f72d",
       "symbols": [
         "NativeMarkdownTable",
         "NativeMarkdownTableBlock",
@@ -5476,6 +5476,7 @@
         "headings",
         "indentedCode",
         "index",
+        "inlineCodeOrCitationSuperscript",
         "level",
         "line",
         "lines",
@@ -5485,18 +5486,22 @@
         "nativeMarkdownTableRow",
         "nativeMarkdownTables",
         "nativeTableDecimalKey",
+        "normalizeCitationSuperscripts",
         "opening",
         "ordered",
         "orderedItems",
+        "output",
         "parsed",
         "paths",
+        "proseStart",
         "readNativeMarkdownTable",
         "readoutLines",
         "rows",
         "source",
         "startsNewBlock",
         "table",
-        "tables"
+        "tables",
+        "unwrap"
       ],
       "imports": [],
       "runtimeImports": [],
@@ -5527,6 +5532,7 @@
         "backend/src/ai/researchWebsiteEvidence.ts:2",
         "frontend/src/components/native-openui/upstream/components/markdown.tsx:11",
         "frontend/src/lib/assistantCopy.ts:5",
+        "frontend/src/lib/publicAnswerText.ts:2",
         "frontend/src/lib/xrogaFileExports.ts:7"
       ],
       "reachable": true,
@@ -8648,7 +8654,7 @@
         "backend/src/ai/projectName.test.ts:3",
         "backend/src/ai/repositoryHydrationAuthority.test.ts:3",
         "backend/src/ai/repositoryReadFailure.test.ts:3",
-        "backend/src/ai/researchAnswer.test.ts:203",
+        "backend/src/ai/researchAnswer.test.ts:224",
         "backend/src/ai/researchAnswer.ts:345",
         "backend/src/ai/tenantModelDispatch.test.ts:8",
         "backend/src/ai/universal/resumeProjectContext.test.ts:54",
@@ -9072,7 +9078,7 @@
       "id": "surface:087b17b9e17fc86ddade",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/prompts.ts",
-      "sha256": "4e04cab98ecf48276bd15ceefa0bb2ba051956d7f19875f2f160802e286dbf4a",
+      "sha256": "39d03234207a568c879a5202164a4e15e84c32d41e178e5de2222468c3d3e230",
       "symbols": [
         "BRIEF_RESEARCH_RESPONSE_RE",
         "BUILDER_SYSTEM",
@@ -10475,7 +10481,7 @@
       "id": "surface:794bcc5ea45ebaad109e",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/researchAnswer.ts",
-      "sha256": "fc90df1d94e45bdccf0c29bbdb995953344a471d1c5f7157ed45e43451d3a88c",
+      "sha256": "f83f2f5aacef156bee25db86b353291db61151a1c98bdc286b1b3578bbd0d0bc",
       "symbols": [
         "RESEARCH_ANSWER_MAXIMUM_MICRO_USD",
         "ResearchAnswerRequest",
@@ -15047,7 +15053,7 @@
       "callers": [
         "backend/src/ai/black-hole/webIntelligence.test.ts:6",
         "backend/src/ai/pipeline.ts:177",
-        "backend/src/ai/researchAnswer.test.ts:204",
+        "backend/src/ai/researchAnswer.test.ts:225",
         "backend/src/ai/researchAnswer.ts:2",
         "backend/src/ai/responseCoverage.test.ts:4",
         "backend/src/ai/tenantModelDispatch.test.ts:9",
@@ -16567,7 +16573,7 @@
       "callers": [
         "backend/src/ai/parallelApproval.ts:24",
         "backend/src/ai/pipeline.ts:33",
-        "backend/src/ai/researchAnswer.test.ts:212",
+        "backend/src/ai/researchAnswer.test.ts:233",
         "backend/src/ai/researchAnswer.ts:8",
         "backend/src/ai/researchPublicationEvidence.ts:3",
         "backend/src/ai/router.ts:11",
@@ -39373,7 +39379,7 @@
         "backend/src/ai/reasoningSummary.ts:3",
         "backend/src/ai/repoSummarize.security.test.ts:6",
         "backend/src/ai/repoSummarize.ts:19",
-        "backend/src/ai/researchAnswer.test.ts:208",
+        "backend/src/ai/researchAnswer.test.ts:229",
         "backend/src/ai/resourceLedger.test.ts:5",
         "backend/src/ai/resourceLedger.ts:10",
         "backend/src/ai/resourceMeter.ts:17",
@@ -40577,7 +40583,7 @@
       "callers": [
         "backend/src/ai/parallelApproval.ts:13",
         "backend/src/ai/parallelWeb.security.test.ts:16",
-        "backend/src/ai/researchAnswer.test.ts:211",
+        "backend/src/ai/researchAnswer.test.ts:232",
         "backend/src/ai/sonnetApproval.test.ts:9",
         "backend/src/ai/sonnetApproval.ts:10",
         "backend/src/e2e/xrogaGoldenJourneys.test.ts:11",
@@ -40749,7 +40755,7 @@
       "callers": [
         "backend/src/ai/parallelApproval.ts:12",
         "backend/src/ai/parallelWeb.security.test.ts:18",
-        "backend/src/ai/researchAnswer.test.ts:205",
+        "backend/src/ai/researchAnswer.test.ts:226",
         "backend/src/ai/sonnetApproval.test.ts:5",
         "backend/src/ai/sonnetApproval.ts:9",
         "backend/src/e2e/xrogaGoldenJourneys.test.ts:4",
@@ -44749,7 +44755,7 @@
       "callers": [
         "backend/src/ai/black-hole/webIntelligence.ts:20",
         "backend/src/ai/parallelApproval.ts:21",
-        "backend/src/ai/researchAnswer.test.ts:206",
+        "backend/src/ai/researchAnswer.test.ts:227",
         "backend/src/ai/researchAnswer.ts:4",
         "backend/src/routes/phase1.ts:1",
         "backend/src/services/integrations/businessActionConfirmations.ts:1",
@@ -46374,7 +46380,7 @@
       "callers": [
         "backend/src/ai/black-hole/webIntelligence.test.ts:8",
         "backend/src/ai/parallelWeb.security.test.ts:17",
-        "backend/src/ai/researchAnswer.test.ts:209",
+        "backend/src/ai/researchAnswer.test.ts:230",
         "backend/src/e2e/xrogaGoldenJourneys.test.ts:3",
         "backend/src/services/integrations/businessModelEgress.test.ts:5",
         "backend/src/services/integrations/composioAccountSelection.security.test.ts:4",
@@ -51001,7 +51007,7 @@
       ],
       "callers": [
         "backend/src/ai/parallelWeb.security.test.ts:13",
-        "backend/src/ai/researchAnswer.test.ts:207",
+        "backend/src/ai/researchAnswer.test.ts:228",
         "backend/src/ai/sonnetApproval.test.ts:7",
         "backend/src/index.ts:63",
         "backend/src/routes/browserRuns.ts:20",
@@ -51432,7 +51438,7 @@
       "entryPoints": [],
       "callers": [
         "backend/src/ai/parallelWeb.security.test.ts:12",
-        "backend/src/ai/researchAnswer.test.ts:210",
+        "backend/src/ai/researchAnswer.test.ts:231",
         "backend/src/routes/browserRunInternal.test.ts:6",
         "backend/src/routes/browserRuns.test.ts:11",
         "backend/src/routes/drive.test.ts:7",
@@ -92681,7 +92687,7 @@
       "id": "surface:0fef6875af5860e2f4b4",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "sha256": "7f8d2c1fce9277dd830771eb63a2e4f7c241aec426a9387d01226236264c14a1",
+      "sha256": "b39b68c12559c45932258918a7555ff44259a3a2ff1dd5049dae7dd6e8375b2f",
       "symbols": [
         "Block",
         "ChecklistItem",
@@ -93055,7 +93061,7 @@
       "id": "surface:cc2277541036ed041ef2",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/table-view.tsx",
-      "sha256": "570262bd04ef5299660fa93cbdfbea4c94b961fdbcfa029abdf2c5d94b5eb419",
+      "sha256": "81ad5b71ff0559eae3119083e689a7a1effd791687c4d3a1672cfcc43148f65b",
       "symbols": [
         "MAGNITUDE",
         "NUMERIC",
@@ -93064,6 +93070,7 @@
         "amount",
         "b",
         "cells",
+        "isLongAnswerTableCell",
         "isNumericColumn",
         "label",
         "leftNumber",
@@ -103575,21 +103582,24 @@
       "id": "surface:25011d252e1cd2cb8181",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/SharedAnswerDownloads.tsx",
-      "sha256": "9086fb9734e3af8d85d84587df14a3c66a034771439becc3a39c2d272949f953",
+      "sha256": "dbf596d91ac6995491b28df6b3cb71ec4569bfa01b6984e4a695bde2b02eb784",
       "symbols": [
         "AnswerDownloadProps",
         "SharedAnswerDownloads",
         "cause",
         "download",
-        "formats"
+        "formats",
+        "hydrated"
       ],
       "imports": [
         "../../../../backend/src/ai/nativeDocumentDownload",
+        "@/hooks/useHydrated",
         "@/lib/xrogaFileExports",
         "lucide-react",
         "react"
       ],
       "runtimeImports": [
+        "frontend/src/hooks/useHydrated.ts",
         "frontend/src/lib/xrogaFileExports.ts"
       ],
       "entryPoints": [
@@ -103861,7 +103871,7 @@
       "id": "surface:9c57a6290c71522141f5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/SwarmMessageLog.tsx",
-      "sha256": "8cf9454cc21ed5c6b8ef917f907552c8da1490e0b1b2c046ee045db56b5fcdbc",
+      "sha256": "26f72d05556eea191e883a808596f9dbdc39f108413dc0d66cb10032a2c8a1cc",
       "symbols": [
         "AGENT_STYLES",
         "SwarmMessageLog",
@@ -104158,7 +104168,7 @@
       "id": "surface:3a6e395bda32efc304e5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sha256": "c9012e95a471135020ab400e0b1bcbd28a6a4bf628d715b33599169df818006d",
+      "sha256": "971692b317bb237ab649f70450bbd12cfc5df9e231297f098e140d167f5b48c8",
       "symbols": [
         "COMPOSER_PLACEHOLDERS",
         "MIN_INPUT_H",
@@ -104177,6 +104187,7 @@
         "composerMaxHeight",
         "composerSignalTimer",
         "composingRef",
+        "contentHeight",
         "draftRef",
         "dt",
         "el",
@@ -110045,6 +110056,7 @@
         "frontend/src/components/library/LibraryWorkspace.tsx:9",
         "frontend/src/components/terminal/DevWorkspacePanel.tsx:33",
         "frontend/src/components/terminal/ProjectWorkspaceRail.tsx:6",
+        "frontend/src/components/terminal/SharedAnswerDownloads.tsx:5",
         "frontend/src/components/terminal/SwarmMessageLog.tsx:40",
         "frontend/src/components/terminal/TerminalChatBar.tsx:13",
         "frontend/src/components/terminal/TerminalDock.tsx:14",
@@ -112856,7 +112868,7 @@
         "frontend/src/lib/formatAiMarkdown.tsx:35",
         "frontend/src/lib/messageHelpers.test.ts:4",
         "frontend/src/lib/messageHelpers.ts:2",
-        "frontend/src/lib/publicAnswerText.ts:5"
+        "frontend/src/lib/publicAnswerText.ts:6"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -118872,7 +118884,7 @@
       "id": "surface:2f643a1aa432bf0f982e",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/publicAnswerText.ts",
-      "sha256": "1b9780fd88cbb3ba311afb505391f37892c2b27ba4986616152c979f71c80e35",
+      "sha256": "a12e8244927ab6994dcebc5b5d69d99dae2f80c83e7f397789db37450882a993",
       "symbols": [
         "body",
         "end",
@@ -118890,6 +118902,7 @@
         "visit"
       ],
       "imports": [
+        "../../../backend/src/ai/nativeMarkdown",
         "../../../backend/src/ai/nativeOpenUi",
         "./connectedAppResult",
         "mdast",
@@ -118897,6 +118910,7 @@
         "unified"
       ],
       "runtimeImports": [
+        "backend/src/ai/nativeMarkdown.ts",
         "backend/src/ai/nativeOpenUi.ts",
         "frontend/src/lib/connectedAppResult.ts"
       ],
@@ -123714,7 +123728,7 @@
       "id": "surface:f0b6514316e865a55dfb",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/terminal/clientSteps.ts",
-      "sha256": "13b3b035fe95ec9cb3347abc8629d736e16bee8b700f1017bc319e7409eadd0c",
+      "sha256": "74307f5f55ae12c587bfb54c11c99b9aa3fc17382edad66e6546700954f5a995",
       "symbols": [
         "CLIENT_READ",
         "CLIENT_THOUGHT",
@@ -123724,6 +123738,7 @@
         "count",
         "isClientStep",
         "listed",
+        "pages",
         "raw",
         "seconds",
         "short",
@@ -127434,7 +127449,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/SharedAnswerDownloads.tsx:5",
+        "frontend/src/components/terminal/SharedAnswerDownloads.tsx:6",
         "frontend/src/components/terminal/XrogaRichBlockView.tsx:16",
         "frontend/src/lib/xrogaFileExports.test.ts:7"
       ],
@@ -153760,9 +153775,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:b1773b6e96adf024e232",
+      "id": "finding:1387ff4d6f38cc5af1fd",
       "sourcePath": "frontend/src/components/terminal/SwarmMessageLog.tsx",
-      "line": 405,
+      "line": 407,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -153770,9 +153785,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:51230322aff841ca67d9",
+      "id": "finding:034d0498393d9d5a1b8a",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 779,
+      "line": 785,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -153780,9 +153795,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:38bbeae0c337d1413c74",
+      "id": "finding:c4264db140b9e6fd66af",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 787,
+      "line": 793,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -153790,9 +153805,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:2037236f1bcde2904c21",
+      "id": "finding:447948487edfc4005f46",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 787,
+      "line": 793,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -155079,198 +155094,198 @@
       "reachable": false
     },
     {
-      "id": "frontend-call:0e9dd761de76d01bff41",
+      "id": "frontend-call:c164a99fe22fb6b3bce2",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1067,
+      "line": 1102,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:bf5d7ba4345676dfffbb",
+      "id": "frontend-call:48f8af7a33feaa6519db",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1070,
+      "line": 1105,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:ce4ad258a182ab9ae409",
+      "id": "frontend-call:68843f7b408902859afd",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1840,
+      "line": 1875,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:a42818a5098deb5ab06e",
+      "id": "frontend-call:fe7046c99de7fc345f9d",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1841,
+      "line": 1876,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:9eb0ace7062dec36e9ab",
+      "id": "frontend-call:e9afa44bf68ebbd88ca9",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1846,
+      "line": 1881,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:26e1016e4848a6a95db5",
+      "id": "frontend-call:de0ce6f64079eb1892f9",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1847,
+      "line": 1882,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:317c9cc5c68211dbb056",
+      "id": "frontend-call:ece22b509b749ffc7bcf",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1853,
+      "line": 1888,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:a8d093f2e8701f89ac68",
+      "id": "frontend-call:c358ad57391cd46d789e",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1858,
+      "line": 1893,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:3b97d5caae685487dab3",
+      "id": "frontend-call:7edd6d9e315435fe84bc",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1915,
+      "line": 1950,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:bf87add0660037b13913",
+      "id": "frontend-call:e1353a0280a4a40370a6",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1916,
+      "line": 1951,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:bf510cb17837ebbadd3a",
+      "id": "frontend-call:b87b11a1b9c2d7c86de9",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1923,
+      "line": 1958,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:817513203b36d0df6594",
+      "id": "frontend-call:ac99f8669a4eec92dc9d",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1937,
+      "line": 1972,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:a83d22827f6431832661",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 106,
-      "callee": "api.listen",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:92de0bbb1c07d8786f59",
+      "id": "frontend-call:291fd2e585c6c72798f0",
       "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
       "line": 108,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:b15cba5d5da8b58a074c",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 113,
-      "callee": "api.closeAllConnections",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:f99ed58d832f683439fa",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 113,
-      "callee": "api.close",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:42db9d8efacc20abc3ee",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 125,
       "callee": "api.listen",
       "reachable": false
     },
     {
-      "id": "frontend-call:3d8aacc636655f543961",
+      "id": "frontend-call:81d7b77b91f910b163a5",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 110,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:f63e6b99530a15ff24f8",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 115,
+      "callee": "api.closeAllConnections",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:3e1bc9f4e3e58dca1d53",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 115,
+      "callee": "api.close",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:3d4c1010187a5400d5a9",
       "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
       "line": 127,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:e70e757257b1fe9a5fc1",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 135,
-      "callee": "api.closeAllConnections",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:2a52ca1668440fde6818",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 135,
-      "callee": "api.close",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:255a4c290560645c5fab",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 144,
       "callee": "api.listen",
       "reachable": false
     },
     {
-      "id": "frontend-call:00f69a3abd6dc098583c",
+      "id": "frontend-call:86f0c55b75f95f0c8e52",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 129,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:37f77420e64a0b370b1a",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 137,
+      "callee": "api.closeAllConnections",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:6752f54c031d0530f64d",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 137,
+      "callee": "api.close",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:a6745c93c5b388399a08",
       "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
       "line": 146,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:7bdd9448f147238d4ab0",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 166,
-      "callee": "api.closeAllConnections",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:deb77f8000fbf3ffe914",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 166,
-      "callee": "api.close",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:be705d87faac63c767e1",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 179,
       "callee": "api.listen",
       "reachable": false
     },
     {
-      "id": "frontend-call:2bde040183240dc5fd3a",
+      "id": "frontend-call:5be3c3e32edfc4805b47",
       "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 181,
+      "line": 148,
       "callee": "api.address",
       "reachable": false
     },
     {
-      "id": "frontend-call:4c00b04eabf89ad4cfff",
+      "id": "frontend-call:4902ff20cb99a5c083f7",
       "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 222,
+      "line": 168,
       "callee": "api.closeAllConnections",
       "reachable": false
     },
     {
-      "id": "frontend-call:e6951d5888ceeac6224e",
+      "id": "frontend-call:7277b797b402ab66865e",
       "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 222,
+      "line": 168,
+      "callee": "api.close",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:a02af4c4f621732959f8",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 181,
+      "callee": "api.listen",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:5940aa9634ea07fb93cc",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 183,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:d67769227afc9dd82dd3",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 224,
+      "callee": "api.closeAllConnections",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:fc1de1938ed4d75e2d70",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 224,
       "callee": "api.close",
       "reachable": false
     },
@@ -160725,7 +160740,7 @@
     {
       "id": "test-suite:d2498a6171b68795395c",
       "sourcePath": "backend/src/ai/researchAnswer.test.ts",
-      "declaredTests": 31,
+      "declaredTests": 32,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -165588,7 +165603,7 @@
     {
       "id": "test-suite:f9b95f863eb644ed88a9",
       "sourcePath": "frontend/e2e/chat-turn-rail.spec.ts",
-      "declaredTests": 3,
+      "declaredTests": 4,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -165940,7 +165955,7 @@
     {
       "id": "test-suite:4ce9d7bbf578638998f1",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/markdown.test.ts",
-      "declaredTests": 43,
+      "declaredTests": 44,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -167221,7 +167236,7 @@
     {
       "id": "test-suite:e4b27e6139d4bf048484",
       "sourcePath": "frontend/src/lib/terminal/clientSteps.test.ts",
-      "declaredTests": 6,
+      "declaredTests": 7,
       "skipLocations": [],
       "focusLocations": []
     },
