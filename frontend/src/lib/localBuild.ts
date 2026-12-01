@@ -68,11 +68,11 @@ export function staticPreview(project: readonly LocalFile[]): string {
     const path = address ? local(page, address) : undefined;
     if (path === undefined) return tag;
     const code = files.get(path);
-    const module = /^module$/i.test(attribute(tag, 'type') ?? '');
-    if (code === undefined || /\.(?:tsx?|jsx|vue|svelte)$/i.test(path) || module && /^\s*(?:import|export)\b[^\n]*['"]\.{0,2}\//m.test(code)) { needsBuild = true; return ''; }
-    const script = (module ? '<script type="module">' : '<script>') + code.replace(/<\/script/gi, '<\\/script') + '</script>';
+    const isModule = /^module$/i.test(attribute(tag, 'type') ?? '');
+    if (code === undefined || /\.(?:tsx?|jsx|vue|svelte)$/i.test(path) || isModule && /^\s*(?:import|export)\b[^\n]*['"]\.{0,2}\//m.test(code)) { needsBuild = true; return ''; }
+    const script = (isModule ? '<script type="module">' : '<script>') + code.replace(/<\/script/gi, '<\\/script') + '</script>';
     // An inline script cannot be deferred, so a deferred one is placed after the page it expects to find.
-    if (!module && /\sdefer\b/i.test(tag)) { atEnd.push(script); return ''; }
+    if (!isModule && /\sdefer\b/i.test(tag)) { atEnd.push(script); return ''; }
     return script;
   });
   if (needsBuild) return '';
