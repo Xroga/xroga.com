@@ -7,6 +7,7 @@ import { UserCacheScopeBootstrap } from '@/components/bootstrap/UserCacheScopeBo
 import { WorkspaceIdentityProvider } from '@/components/layout/WorkspaceIdentityContext';
 import { normalizeOnboarding, shouldRouteToOnboarding } from '@/lib/onboarding';
 import { resolveUserDisplayName } from '@/lib/userDisplayName';
+import { SIGN_IN_FOR_WORKSPACE, visitorMustSignIn } from '@/lib/workspaceAccess';
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -19,6 +20,7 @@ export default async function WorkspaceLayout({
 }) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
+  if (visitorMustSignIn(Boolean(user), process.env.VERCEL_ENV)) redirect(SIGN_IN_FOR_WORKSPACE);
 
   const setup = user ? await supabase.rpc('read_current_profile_setup') : { data: null, error: null };
   if (setup.error || (setup.data && setup.data.id !== user?.id)) throw new Error('Profile setup unavailable');

@@ -27737,9 +27737,9 @@
     },
     {
       "path": "frontend/src/app/(workspace)/layout.tsx",
-      "sourceSha256": "0c878ec62c92cb0529a52f985e39dfc50756ee0ad06f2dd4940c57724b46f8d0",
+      "sourceSha256": "4d459a766319845907513f7845ce76775523aa58e7b3c759f1d4a79de0b72d3f",
       "callIds": [
-        "5740af96dff28fda6f3f"
+        "1260635c1e51c204d6a6"
       ],
       "disposition": "REVIEWED_GAP",
       "authority": "These seven conservative inventory entries are genuine public-key server component or middleware queries, not service-role factories or false positives. The shared server creator uses only validated publishable configuration and verified Auth cookies. Three profile setup RPCs accept no owner argument, derive auth.uid() inside fixed SQL and return only that subject id/display name/onboarding. Pages check the returned subject and fail closed on query errors or mismatch. Public community profile column grants remain restrictive. Four current_community_role calls also take no owner argument and derive current identity from the validated JWT. Admin/community pages use current database role. Founder middleware and layout independently require configured founder identity, current role and real AAL2 before returning private HTML/RSC. Query owner/role fields grant nothing.",
@@ -27832,7 +27832,13 @@
         ],
         "disposition": "SCOPED_BOUNDARY"
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "signedInCallRebinding": {
+        "previousCallIds": [
+          "5740af96dff28fda6f3f"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      }
     },
     {
       "path": "frontend/src/app/admin/community/page.tsx",

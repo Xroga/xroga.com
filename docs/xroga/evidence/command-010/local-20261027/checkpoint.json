@@ -5559,7 +5559,12 @@
     },
     {
       "path": "frontend/src/components/dashboard/DashboardHomeView.tsx",
-      "sha256": "0bfd94e7efb2b1d3381db2048c98e5eb3ece917fbace1e82cf650212f1fc231e"
+      "sha256": "c5b57c725ae1d123efc4d0427f42448c52c010c8ec8a83993817adb162991ae6",
+      "signedInRebinding": {
+        "previousSha256": "0bfd94e7efb2b1d3381db2048c98e5eb3ece917fbace1e82cf650212f1fc231e",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner directed on 2026-12-01 that guest chat be removed and gave authority to release. The owner has not separately reviewed these pinned records.",
+        "finding": "Requires sign-in for the live Workspace, drops guest claiming and shows build steps."
+      }
     },
     {
       "path": "frontend/src/components/dashboard/DashboardView.tsx",

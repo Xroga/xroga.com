@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "5f36550e1c8dbacaa3ad52a67cdc779cdc28754b0526f3738a0ba464c87f3bf1",
+  "reviewRegistrySha256": "2062a4b4f6f1dc5890a5d64a187e0436d5aabeb12597780bf9695a6aa7b94064",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -6524,7 +6524,11 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "69f8238a08b53a415c89"
+        "id": "1260635c1e51c204d6a6"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "d598378375d4c4de19d5"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -7532,11 +7536,11 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "5740af96dff28fda6f3f"
+        "id": "1260635c1e51c204d6a6"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "69f8238a08b53a415c89"
+        "id": "d598378375d4c4de19d5"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -31442,15 +31446,15 @@
       "sourceSha256": "44577045e394eb2a8183474d4516c4be72464f50567a92622757fed257625597"
     },
     {
-      "id": "5740af96dff28fda6f3f",
+      "id": "1260635c1e51c204d6a6",
       "path": "frontend/src/app/(workspace)/layout.tsx",
-      "line": 23,
+      "line": 25,
       "enclosing": "WorkspaceLayout",
       "kind": "RPC_CANDIDATE",
       "target": "read_current_profile_setup",
       "ownerPredicateCandidate": false,
       "review": "REVIEWED_GAP",
-      "sourceSha256": "0c878ec62c92cb0529a52f985e39dfc50756ee0ad06f2dd4940c57724b46f8d0",
+      "sourceSha256": "4d459a766319845907513f7845ce76775523aa58e7b3c759f1d4a79de0b72d3f",
       "semanticReview": {
         "authority": "These seven conservative inventory entries are genuine public-key server component or middleware queries, not service-role factories or false positives. The shared server creator uses only validated publishable configuration and verified Auth cookies. Three profile setup RPCs accept no owner argument, derive auth.uid() inside fixed SQL and return only that subject id/display name/onboarding. Pages check the returned subject and fail closed on query errors or mismatch. Public community profile column grants remain restrictive. Four current_community_role calls also take no owner argument and derive current identity from the validated JWT. Admin/community pages use current database role. Founder middleware and layout independently require configured founder identity, current role and real AAL2 before returning private HTML/RSC. Query owner/role fields grant nothing.",
         "reason": "Exact original007 caller scope verified at a4bfaddfbc9f4824b8c310087eb1cb892e465c74, successful disposable39278200438/job118147489723 and repeated branch/integrated39278200442. One exact query per listed file. New actual Next HTTP fixture uses real local Auth-cookie issuance, distinct owner/member profiles and onboarding states, own dashboard/workspace metadata, completed versus pending onboarding, legitimate admin/community rendering and member denial despite forged query identity. Current role changes affect the same session. Real local TOTP admits the correct founder and demotion denies its still-AAL2 cookie, exercising both middleware and layout RPCs. Exact foreign profile remains unchanged. Installed Next streaming redirect markers are validated explicitly, while private founder denial remains strict403. No backend service-role or external account grant is inferred. Earlier review is retained in historicalReview. Independent authority, custody, provider-success, egress, lifecycle and reliability scope remains preserved, not silently certified. This disposition does not authorize live provider actions or blanket recipient factory access. The current source differs from this historical review; mapping by unchanged caller signature and ordinal only preserves identity. Current-source security proof remains required.",
@@ -31471,15 +31475,15 @@
       }
     },
     {
-      "id": "69f8238a08b53a415c89",
+      "id": "d598378375d4c4de19d5",
       "path": "frontend/src/app/(workspace)/layout.tsx",
-      "line": 28,
+      "line": 30,
       "enclosing": "WorkspaceLayout",
       "kind": "RPC_CANDIDATE",
       "target": "needs_current_contact_phone_prompt",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "0c878ec62c92cb0529a52f985e39dfc50756ee0ad06f2dd4940c57724b46f8d0"
+      "sourceSha256": "4d459a766319845907513f7845ce76775523aa58e7b3c759f1d4a79de0b72d3f"
     },
     {
       "id": "8241ecf3f1b730551013",

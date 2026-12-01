@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/shopping-quality-20261201",
-    "sha": "4214ac90d6c10bd39ddea668c80275551e0e433e",
-    "sourceTimestampUtc": "2026-12-01T17:20:56+05:00",
-    "auditStartedUtc": "2026-12-01T13:28:42.399Z",
+    "sha": "a151395b776989e4681314f1202951b8114bc60b",
+    "sourceTimestampUtc": "2026-12-01T18:31:24+05:00",
+    "auditStartedUtc": "2026-12-01T13:40:20.475Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -63644,7 +63644,7 @@
       "id": "surface:41f1a217bdd7df6425b2",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/app/(workspace)/layout.tsx",
-      "sha256": "0c878ec62c92cb0529a52f985e39dfc50756ee0ad06f2dd4940c57724b46f8d0",
+      "sha256": "4d459a766319845907513f7845ce76775523aa58e7b3c759f1d4a79de0b72d3f",
       "symbols": [
         "WorkspaceLayout",
         "displayName",
@@ -63663,6 +63663,7 @@
         "@/lib/onboarding",
         "@/lib/supabase/server",
         "@/lib/userDisplayName",
+        "@/lib/workspaceAccess",
         "next",
         "next/navigation"
       ],
@@ -63673,7 +63674,8 @@
         "frontend/src/components/providers/AppProviders.tsx",
         "frontend/src/lib/onboarding.ts",
         "frontend/src/lib/supabase/server.ts",
-        "frontend/src/lib/userDisplayName.ts"
+        "frontend/src/lib/userDisplayName.ts",
+        "frontend/src/lib/workspaceAccess.ts"
       ],
       "entryPoints": [
         "frontend/src/app/(workspace)/layout.tsx"
@@ -72693,7 +72695,7 @@
       "id": "surface:799005b0299556de1ff4",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/dashboard/DashboardHomeView.tsx",
-      "sha256": "0bfd94e7efb2b1d3381db2048c98e5eb3ece917fbace1e82cf650212f1fc231e",
+      "sha256": "c5b57c725ae1d123efc4d0427f42448c52c010c8ec8a83993817adb162991ae6",
       "symbols": [
         "ACTION_LABELS",
         "DashboardHomeView",
@@ -104978,7 +104980,7 @@
       "id": "surface:d57670e245a2278fa94d",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/TerminalLiveActivity.tsx",
-      "sha256": "f9e7360d991960182b6737b54bf5c4430012126f05f2cb00cc7fafd0e347ffec",
+      "sha256": "a2364a54c49d79cddd492b445d77c570ca761cb4838b7918ac1c5c77f380ab17",
       "symbols": [
         "TerminalLiveActivity",
         "TerminalLiveActivityProps",
@@ -109178,7 +109180,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/workspace/WorkspaceAuthGate.tsx:31"
+        "frontend/src/components/workspace/WorkspaceAuthGate.tsx:30"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -109668,31 +109670,24 @@
       "id": "surface:c00e4d07c1af6ef847a7",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/workspace/WorkspaceAuthGate.tsx",
-      "sha256": "8f41b33b057e3b90a8428eec2cef060b835481438d18fa1f7956d4b37a8bded1",
+      "sha256": "376adc570528a39311397d527d2d7682b5b62f0b164536119e1931648a97716c",
       "symbols": [
         "GATE_COPY",
         "GateCopy",
-        "RESUME_LABELS",
         "WorkspaceAuthGateContext",
         "WorkspaceAuthGateContextValue",
         "WorkspaceAuthGateProvider",
         "WorkspaceAuthGateReason",
-        "cancelled",
         "closeAuthGate",
-        "continueAfterAuth",
         "continueWithGitHub",
         "copy",
         "error",
         "identity",
         "loginHref",
-        "marker",
         "onKeyDown",
         "previousOverflow",
         "primaryRef",
-        "reason",
         "requestAuthGate",
-        "route",
-        "routeByReason",
         "signupHref",
         "supabase",
         "timer",
@@ -109702,7 +109697,6 @@
         "@/components/icons/GitHubIcon",
         "@/components/layout/WorkspaceIdentityContext",
         "@/components/ui/UiverseShineText",
-        "@/lib/api",
         "@/lib/guestWorkspace",
         "@/lib/supabase/authErrors",
         "@/lib/supabase/authProviders",
@@ -109715,7 +109709,6 @@
         "frontend/src/components/icons/GitHubIcon.tsx",
         "frontend/src/components/layout/WorkspaceIdentityContext.tsx",
         "frontend/src/components/ui/UiverseShineText.tsx",
-        "frontend/src/lib/api.ts",
         "frontend/src/lib/guestWorkspace.ts",
         "frontend/src/lib/supabase/authErrors.ts",
         "frontend/src/lib/supabase/authProviders.ts",
@@ -109754,7 +109747,6 @@
         "frontend/src/components/workspace/WorkspaceAuthGate.tsx#WorkspaceAuthGateProvider",
         "frontend/src/components/workspace/WorkspaceAuthGate.tsx#WorkspaceAuthGateReason",
         "frontend/src/components/workspace/WorkspaceAuthGate.tsx#closeAuthGate",
-        "frontend/src/components/workspace/WorkspaceAuthGate.tsx#continueAfterAuth",
         "frontend/src/components/workspace/WorkspaceAuthGate.tsx#identity",
         "frontend/src/components/workspace/WorkspaceAuthGate.tsx#rememberGuestAuthIntent",
         "frontend/src/components/workspace/WorkspaceAuthGate.tsx#requestAuthGate",
@@ -111806,7 +111798,6 @@
         "frontend/src/components/terminal/WorkspaceConversationMenu.tsx:15",
         "frontend/src/components/terminal/WorkspaceIdentityMenu.tsx:16",
         "frontend/src/components/terminal/XrogaVoiceControl.tsx:6",
-        "frontend/src/components/workspace/WorkspaceAuthGate.tsx:30",
         "frontend/src/context/TerminalChatContext.tsx:20",
         "frontend/src/hooks/useAvatarUpdate.ts:4",
         "frontend/src/hooks/useBackgroundBuildJobs.ts:4",
@@ -116168,7 +116159,7 @@
       ],
       "callers": [
         "frontend/src/components/layout/Sidebar.tsx:96",
-        "frontend/src/components/workspace/WorkspaceAuthGate.tsx:32",
+        "frontend/src/components/workspace/WorkspaceAuthGate.tsx:31",
         "frontend/src/lib/runGuestLaneChat.ts:3",
         "frontend/src/lib/userScopedCache.test.ts:11",
         "frontend/src/lib/userScopedCache.ts:1",
@@ -129517,6 +129508,42 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:93a4f2171b691386fdd0",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/workspaceAccess.ts",
+      "sha256": "31199e5210c26c720776ab5caa32fcadd3cce460a98c96efd18cdf7d577fc58f",
+      "symbols": [
+        "SIGN_IN_FOR_WORKSPACE",
+        "visitorMustSignIn"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/layout.tsx"
+      ],
+      "callers": [
+        "frontend/src/app/(workspace)/layout.tsx:10",
+        "frontend/src/lib/workspaceAccess.test.ts:4"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/workspaceAccess.test.ts"
+      ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
@@ -167301,6 +167328,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:313ef86a281301d8e697",
+      "sourcePath": "frontend/src/components/terminal/buildStepsOpen.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:365299b4ac71b627e87d",
       "sourcePath": "frontend/src/components/workspace/WorkspaceAuthGate.test.ts",
       "declaredTests": 4,
@@ -168991,6 +169025,13 @@
       "id": "test-suite:daae9b4c546d04ca5d13",
       "sourcePath": "frontend/src/lib/whopBilling.test.ts",
       "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:4a3c799eb2f91c631d5e",
+      "sourcePath": "frontend/src/lib/workspaceAccess.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
