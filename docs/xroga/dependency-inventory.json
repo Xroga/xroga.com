@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "851d47db9ad599baa3f0513d44da584aba6aaa5e",
+  "source_sha": "412c7b70769e9977fd5fba7997ba7b794e57c5b8",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17507,7 +17507,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "6ca1084e62007787daf9051fa9f0ff3a7f9bb081bea5377563959a74a399b0ac"
+      "sha256": "e04e17dca4ff6f022fc9ed601fa543bad4eedb0241846f1bc8f4f20117500ceb"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -22803,7 +22803,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
-      "sha256": "94e34c092a3aca0d53f75dc17a59a5e9e86f573437ef74f8de33b323bd9044eb"
+      "sha256": "de35e8c37d3a461ae112481df6392e3881cbbc400f23a47eb54814b1d22875e3"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/controls.tsx",
@@ -24731,7 +24731,7 @@
     },
     {
       "path": "frontend/src/lib/runPreview.ts",
-      "sha256": "2b163a9b3b3c4a8c721f90a4dd389238b2c7b8dec193d5d78c60daa020953a05"
+      "sha256": "263a36e53b9ac41244d14b5cbde58f6565a9bcea99ffa61d214b7bb345b90683"
     },
     {
       "path": "frontend/src/lib/safeDates.ts",
@@ -32538,27 +32538,6 @@
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/runPreview.ts",
-      "line": 23,
-      "credentialsInUrl": false
-    },
-    {
-      "hostname": "cdn.jsdelivr.net",
-      "protocol": "https:",
-      "path": "frontend/src/lib/runPreview.ts",
-      "line": 24,
-      "credentialsInUrl": false
-    },
-    {
-      "hostname": "cdn.jsdelivr.net",
-      "protocol": "https:",
-      "path": "frontend/src/lib/runPreview.ts",
-      "line": 25,
-      "credentialsInUrl": false
-    },
-    {
-      "hostname": "cdn.jsdelivr.net",
-      "protocol": "https:",
-      "path": "frontend/src/lib/runPreview.ts",
       "line": 26,
       "credentialsInUrl": false
     },
@@ -32573,6 +32552,13 @@
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/runPreview.ts",
+      "line": 28,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/runPreview.ts",
       "line": 29,
       "credentialsInUrl": false
     },
@@ -32581,13 +32567,6 @@
       "protocol": "https:",
       "path": "frontend/src/lib/runPreview.ts",
       "line": 30,
-      "credentialsInUrl": false
-    },
-    {
-      "hostname": "cdn.jsdelivr.net",
-      "protocol": "https:",
-      "path": "frontend/src/lib/runPreview.ts",
-      "line": 31,
       "credentialsInUrl": false
     },
     {
@@ -32609,6 +32588,27 @@
       "protocol": "https:",
       "path": "frontend/src/lib/runPreview.ts",
       "line": 34,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/runPreview.ts",
+      "line": 35,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/runPreview.ts",
+      "line": 36,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/runPreview.ts",
+      "line": 37,
       "credentialsInUrl": false
     },
     {
@@ -34582,21 +34582,21 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 135,
+      "line": 138,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 136,
+      "line": 139,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 165,
+      "line": 168,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42240,7 +42240,7 @@
     },
     {
       "path": "frontend/src/lib/runPreview.ts",
-      "line": 243,
+      "line": 251,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

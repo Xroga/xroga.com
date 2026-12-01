@@ -13,6 +13,9 @@ export const RUN_FRAME = '/run-frame.html';
 
 export const PREVIEW_SANDBOX = 'allow-scripts';
 
+/** Pages are looked at; every other kind prints what it did. */
+export const showsPage = (kind: RunnableKind) => kind === 'page' || kind === 'style' || kind === 'react';
+
 const POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https:; img-src https: data: blob:; "
   + "font-src https: data:; media-src https: data: blob:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
 
@@ -65,6 +68,8 @@ export function runnableKind(code: string, language?: string): RunnableKind | nu
   return /(?:^|\n)\s*(?:import|export)\s/.test(text) ? null : 'script';
 }
 
+const OUTPUT_LOOK = '<style>html{background:#0d1117;color:#e6edf3}</style>';
+
 const shell = (head: string, body: string, policy = POLICY) => '<!doctype html><html><head><meta charset="utf-8">'
   + `<meta http-equiv="Content-Security-Policy" content="${policy}">`
   + '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -82,7 +87,7 @@ const data = (value: string) => JSON.stringify(value).replace(/</g, '\\u003c');
 
 /** The program runs beside the page, so a long loop never freezes it and Close always stops it. */
 function workerDocument(source: string, code: string, starting: string, policy: string): string {
-  return shell('', `<p id="state">${starting}</p>`
+  return shell(OUTPUT_LOOK, `<p id="state">${starting}</p>`
     + '<pre id="xroga-output" style="white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;margin:0"></pre><script>'
     + '(function(){var out=document.getElementById("xroga-output"),state=document.getElementById("state"),printed=false;'
     + `try{var worker=new Worker(URL.createObjectURL(new Blob([${data(source)}],{type:"text/javascript"})));`
@@ -105,7 +110,10 @@ onmessage = async function (event) {
     postMessage({ done: true });
   } catch (error) {
     const text = String(error && error.message || error);
-    postMessage(text.indexOf('[Errno 29]') >= 0 ? 'This program waits for typed input, which this preview cannot give. Replace input() with a fixed value, then run it again.' : 'Error: ' + text);
+    const missing = /ModuleNotFoundError: No module named '([A-Za-z0-9_]+)/.exec(text);
+    postMessage(text.indexOf('[Errno 29]') >= 0 ? 'This program waits for typed input, which this preview cannot give. Replace input() with a fixed value, then run it again.'
+      : missing ? 'This program needs the package "' + missing[1] + '", which the preview in your browser does not include. Run it on your computer: install the package (usually pip install ' + missing[1] + '), then start the file with python.'
+      : 'Error: ' + text);
     postMessage({ done: true });
   }
 };`;
@@ -204,7 +212,7 @@ export function javaProgram(code: string): { source: string; mainClass: string }
 /** The Java compiler brings its own background worker, so the page only hands it the program. */
 function javaDocument(code: string): string {
   const program = javaProgram(code);
-  return shell('', '<p id="state">Starting Java. The first run downloads the compiler.</p><pre id="xroga-output" style="white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;margin:0"></pre>'
+  return shell(OUTPUT_LOOK, '<p id="state">Starting Java. The first run downloads the compiler.</p><pre id="xroga-output" style="white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;margin:0"></pre>'
     + `<script src="${JAVA}java-wasm.iife.js"></scr` + 'ipt><script>(async function(){var state=document.getElementById("state"),out=document.getElementById("xroga-output");try{'
     + 'var java=await JavaWasm.createRuntime();state.textContent="Running";'
     + `var result=await java.run(${data(program.source)},{mainClass:${data(program.mainClass)}});`
@@ -238,7 +246,7 @@ export function previewDocument(code: string, kind: RunnableKind): string {
   if (kind === 'c') return workerDocument(clangWorker('clang', 'main.c', 'c17'), code, 'Starting the C compiler. The first run downloads about 100 MB.', runtimePolicy(CLANG, WASI));
   if (kind === 'ruby') return workerDocument(RUBY_WORKER, code, 'Starting Ruby. The first run downloads about 30 MB.', runtimePolicy(RUBY_VM, RUBY));
   if (kind === 'lua') return workerDocument(LUA_WORKER, code, 'Starting Lua.', runtimePolicy(LUA));
-  if (kind === 'script') return shell('', `${OUTPUT}<script>${code.replace(/<\/script/gi, '<\\/script')}</script>`);
+  if (kind === 'script') return shell(OUTPUT_LOOK, `${OUTPUT}<script>${code.replace(/<\/script/gi, '<\\/script')}</script>`);
   if (kind === 'style') {
     const classes = [...new Set([...code.matchAll(/\.([A-Za-z_][\w-]{0,40})/g)].map(found => found[1]!))].slice(0, 8);
     const samples = classes.map(name => `<p><button class="${name}">${name}</button></p>`).join('');
