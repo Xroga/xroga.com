@@ -1170,9 +1170,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "7f703d823d52e104e7b45c867633e61b0687253ca6b6924a7cfd20b669138c48",
+      "sourceSha256": "2933078f6b25fb2236ce6fe0d29196612c4458e533191c7e437b74cb1a1951e7",
       "callIds": [
-        "7c40f2eeda49ba5565ec"
+        "8bfea78a99d62dd5cb4c"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -2968,13 +2968,19 @@
           "650a8faccbddeefcad23"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "fasterBuildsCallRebinding": {
+        "previousCallIds": [
+          "7c40f2eeda49ba5565ec"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
       }
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "7f703d823d52e104e7b45c867633e61b0687253ca6b6924a7cfd20b669138c48",
+      "sourceSha256": "2933078f6b25fb2236ce6fe0d29196612c4458e533191c7e437b74cb1a1951e7",
       "callIds": [
-        "f14719880c0846e59260"
+        "8d89e82275681d4459c6"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -4768,6 +4774,12 @@
       "previewFirstCallRebinding": {
         "previousCallIds": [
           "a7e84f774ef4bd68fcd1"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "fasterBuildsCallRebinding": {
+        "previousCallIds": [
+          "f14719880c0846e59260"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       }
@@ -19849,17 +19861,17 @@
     },
     {
       "path": "backend/src/services/integrations/githubAuth.ts",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "callIds": [
         "41ad1c8958ec765129f6",
         "9a10ce83e0cf8e6cb603",
         "b773575fb8907d472328",
-        "172a80ad86167a95659e",
-        "a856de9382efd69a1c5a",
-        "7bb4efe63cf777f33b7d",
-        "da6e22f8e6322292eefc",
-        "eae30167536fc558ce02",
-        "758a0cb15455f7b37584"
+        "e85244e367a3c88b456f",
+        "0a8754e0a77d13d7bebd",
+        "e4d6d7deced8fefe558e",
+        "bd4c825b38fd4fdd524e",
+        "d3930fe3e31793cced08",
+        "9e4bb6273ea993e00eb7"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "All immediate getGitHubToken consumers were traced. Auth-mounted GitHub, publish, showcase and phase1 use req.userId. Non-web release, signing, repository export, GitHub integration and deployment use the same captured authenticated/pipeline owner. Semantic planner passes original input.userId, not model output. Software-agent implementation binds requireUserId once in createXrogaSoftwareAgentBindings, ignores tool-supplied identity, and propagates that lexical actor through repository and production adapters to persistSoftwareReviewBranch. Primary and fixed-provider legacy reads filter this exact actor. Errors, revoked/empty primary and orphan mirrors deny fallback. Actual two-owner canonical and legacy positives, forged-query authenticated status, revocation/reconnect, private storage and canonical disappearance denial establish the selected token boundary.\nThe only production saveGitHubConnection consumer is auth-mounted GitHub connect. It verifies signed state for req.userId, requires original issued context, consumes exact owner one-use PKCE and carries its revision. Provider account comes from validated api.github.com/user using the newly exchanged token, never body owner or account. The existing atomic SQL saves matching owner/revision/provider account to both primary and legacy rows. The only production clearGitHubConnection consumer is authenticated disconnect with req.userId. Revoke atomically tombstones both connection rows and pending session before exact owner-namespace mirror cleanup. Actual two-owner wrapper, replay/replacement/rollback/expiry and disconnect/reconnect cases establish only these persistence primitives.\nAuthenticated settings route passes req.userId, not body userId, with parsed repository strategy/name. The other production consumer is setGithubDefaultRepo after githubDeploy selected or created a repository with the same original user integration token. Its parent entry points retain server owner from authenticated routes or admitted pipeline. saveGitHubSettings only updates two metadata columns on that exact owner active-token row and requires exactly one matching owner receipt. No access token, epoch or private mirror is rewritten. Actual HTTP foreign-body test, unchanged foreign row, concurrent canonical revoke and absent/revoked-row negatives prove this boundary. Remote repository permission and consequential publication remain separate.",
@@ -19955,7 +19967,7 @@
       },
       "beforeCurrentMainIntegration": {
         "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
-        "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+        "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
         "callIds": [
           "41ad1c8958ec765129f6",
           "9a10ce83e0cf8e6cb603",
@@ -19967,13 +19979,32 @@
           "eae30167536fc558ce02",
           "758a0cb15455f7b37584"
         ],
-        "disposition": "SCOPED_BOUNDARY"
+        "disposition": "SCOPED_BOUNDARY",
+        "fasterBuildsRebinding": {
+          "previousSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+          "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
+          "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
+        }
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "fasterBuildsCallRebinding": {
+        "previousCallIds": [
+          "41ad1c8958ec765129f6",
+          "9a10ce83e0cf8e6cb603",
+          "b773575fb8907d472328",
+          "172a80ad86167a95659e",
+          "a856de9382efd69a1c5a",
+          "7bb4efe63cf777f33b7d",
+          "da6e22f8e6322292eefc",
+          "eae30167536fc558ce02",
+          "758a0cb15455f7b37584"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      }
     },
     {
       "path": "backend/src/services/integrations/githubAuth.ts",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "callIds": [
         "7b7e6c777416feab8b85"
       ],
@@ -19993,17 +20024,22 @@
       ],
       "beforeCurrentMainIntegration": {
         "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
-        "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+        "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
         "callIds": [
           "7b7e6c777416feab8b85"
         ],
-        "disposition": "REVIEWED_GAP"
+        "disposition": "REVIEWED_GAP",
+        "fasterBuildsRebinding": {
+          "previousSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+          "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
+          "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
+        }
       },
       "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
     },
     {
       "path": "backend/src/services/integrations/githubAuth.ts",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "callIds": [
         "d7f4173efd2d4cc64e5b"
       ],
@@ -20023,17 +20059,22 @@
       ],
       "beforeCurrentMainIntegration": {
         "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
-        "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+        "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
         "callIds": [
           "d7f4173efd2d4cc64e5b"
         ],
-        "disposition": "REVIEWED_GAP"
+        "disposition": "REVIEWED_GAP",
+        "fasterBuildsRebinding": {
+          "previousSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+          "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
+          "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
+        }
       },
       "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
     },
     {
       "path": "backend/src/services/integrations/githubAuth.ts",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "callIds": [
         "d6cadca58e0d835e4511"
       ],
@@ -20053,17 +20094,22 @@
       ],
       "beforeCurrentMainIntegration": {
         "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
-        "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+        "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
         "callIds": [
           "d6cadca58e0d835e4511"
         ],
-        "disposition": "REVIEWED_GAP"
+        "disposition": "REVIEWED_GAP",
+        "fasterBuildsRebinding": {
+          "previousSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+          "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
+          "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
+        }
       },
       "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
     },
     {
       "path": "backend/src/services/integrations/githubAuth.ts",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "callIds": [
         "81994a30fad0ce915932"
       ],
@@ -20083,11 +20129,16 @@
       ],
       "beforeCurrentMainIntegration": {
         "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
-        "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+        "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
         "callIds": [
           "81994a30fad0ce915932"
         ],
-        "disposition": "REVIEWED_GAP"
+        "disposition": "REVIEWED_GAP",
+        "fasterBuildsRebinding": {
+          "previousSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+          "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
+          "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
+        }
       },
       "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
     },
@@ -29197,9 +29248,9 @@
     },
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sourceSha256": "91443cc8981eb6cf51316f962ad9e77de73d04eb0aedd544ed3887395d4853fe",
+      "sourceSha256": "cf482d9bacacbb9fb68fab6e83bac2e3907861195ca5100d1fdce4282337888b",
       "callIds": [
-        "ce4dd64476df9366069e"
+        "b00a380e1f8f07ff6221"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in decodeBase64UrlUtf8, with no database or Storage client receiver.",
@@ -29386,6 +29437,12 @@
       "savedAnswerCallRebinding": {
         "previousCallIds": [
           "fcd5b7c3a8379a8ec9ed"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "fasterBuildsCallRebinding": {
+        "previousCallIds": [
+          "ce4dd64476df9366069e"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       }

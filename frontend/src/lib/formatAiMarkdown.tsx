@@ -14,6 +14,7 @@ import { splitBadges, takeAccent, takeMark } from '@/lib/answerMarks';
 import { repairAnswerMarkup } from '@/lib/repairAnswer';
 import { usesWorkspaceMarks, withoutOrphanCitations } from '@/lib/savedNativeAnswer';
 import { MarkdownBlocks } from '@/components/native-openui/upstream/components/markdown';
+import { evidenceCitation } from '@/components/native-openui/evidence';
 import { AnswerIcon, hasIcon } from '@/components/native-openui/upstream/components/answer-icon';
 import { SourceCitation } from '@/components/terminal/SourceCitation';
 import { PluginBrandLogo } from '@/components/integrations/PluginBrandLogo';
@@ -1681,7 +1682,9 @@ const components:
 export function FormattedAiMarkdown(props: Parameters<typeof PlainAiMarkdown>[0]) {
   if (!props.streaming && !props.afterIntro && usesWorkspaceMarks(props.content)) {
     const text = props.sources?.length ? props.content : withoutOrphanCitations(props.content);
-    return <section className={'xroga-native-openui' + (props.className ? ' ' + props.className : '')} dir="auto"><div className="iui-markdown"><MarkdownBlocks text={text} /></div></section>;
+    // Numbered source marks become the same source chips the live answer drew.
+    const evidence = new Map((props.sources ?? []).map((source, index) => ['source-' + (index + 1), { ...source, id: 'source-' + (index + 1) }]));
+    return <section className={'xroga-native-openui' + (props.className ? ' ' + props.className : '')} dir="auto"><div className="iui-markdown"><MarkdownBlocks text={text} renderCitation={(number, href, cluster) => evidenceCitation(evidence, number, href, cluster)} /></div></section>;
   }
   return <PlainAiMarkdown {...props} />;
 }

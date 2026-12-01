@@ -1,8 +1,8 @@
 /**
- * How hard the builder thinks. Simple new work starts at once without private reasoning. Work the planner rates as
- * hard, and changes to an existing project (where most debugging happens), think on high effort. A step that already
- * failed is repeated on high effort by its caller.
+ * How hard the builder thinks. Every new build starts at once without private reasoning, however it is worded. When a
+ * step fails, its caller repeats it on high effort. Only a change to an existing project that the planner itself rates
+ * as genuinely hard, such as difficult debugging, starts on high.
  */
 export function buildEffort(request: { complexity?: string; isUpdate?: boolean }): 'none' | 'high' {
-  return request.isUpdate || request.complexity === 'high' ? 'high' : 'none';
+  return request.isUpdate && request.complexity === 'high' ? 'high' : 'none';
 }

@@ -3330,7 +3330,12 @@
     },
     {
       "path": "backend/src/services/integrations/githubAuth.ts",
-      "sha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29"
+      "sha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
+      "fasterBuildsRebinding": {
+        "previousSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
+        "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
+      }
     },
     {
       "path": "backend/src/services/integrations/githubBranchAuthorization.test.ts",

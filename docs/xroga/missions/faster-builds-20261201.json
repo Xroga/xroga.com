@@ -1,0 +1,112 @@
+{
+  "version": "1.0",
+  "missionId": "FASTER-BUILDS-20261201",
+  "baseSha": "4214ac90d6c10bd39ddea668c80275551e0e433e",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "Builds stop waiting on per-step record saves, start without long thinking and use high effort only after failures, fix the problems a review names, add no key files to static sites, read the saved GitHub username and repository from the right column, raise no running popups and show source chips in saved answers.",
+  "changedFiles": [
+    "backend/src/ai/buildEffort.ts",
+    "backend/src/ai/buildOutputRoom.test.ts",
+    "backend/src/ai/buildRepair.test.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/qa.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "backend/src/services/integrations/githubAuth.ts",
+    "docs/xroga/missions/faster-builds-20261201.json",
+    "frontend/src/context/TerminalChatContext.tsx",
+    "frontend/src/lib/formatAiMarkdown.tsx",
+    "frontend/src/lib/savedNativeAnswer.test.ts"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant change."
+    },
+    "approval": {
+      "changed": false,
+      "description": "The approval boundary is unchanged."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "Reads the stored GitHub username and repository settings from the correct column; no token handling changes."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No egress change."
+    },
+    "cost": {
+      "changed": true,
+      "description": "Simple reviews run without long thinking; a review that names problems now spends one repair and one re-review within the same plan budget."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/buildRepair.test.ts",
+      "scope": "Repair and speed.",
+      "negative": true,
+      "reference": "backend/src/ai/buildRepair.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/savedNativeAnswer.test.ts",
+      "scope": "Saved answers and no popups.",
+      "negative": true,
+      "reference": "frontend/src/lib/savedNativeAnswer.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "Not verified live.",
+    "Sub-agents, a build terminal and browser testing of built sites are not built."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/buildRepair.test.ts",
+    "frontend/src/lib/savedNativeAnswer.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

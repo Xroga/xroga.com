@@ -4504,7 +4504,7 @@
       "id": "B1-P2-d4787ea87132a6ed",
       "family": "credentials-oauth",
       "sourcePath": "backend/src/services/integrations/githubAuth.ts",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "baselineCallerIds": [
         "d5146ca43cf901817c09",
         "8bbc1aefc2e270847934",
@@ -4520,12 +4520,12 @@
         "41ad1c8958ec765129f6",
         "9a10ce83e0cf8e6cb603",
         "b773575fb8907d472328",
-        "172a80ad86167a95659e",
-        "a856de9382efd69a1c5a",
-        "7bb4efe63cf777f33b7d",
-        "da6e22f8e6322292eefc",
-        "eae30167536fc558ce02",
-        "758a0cb15455f7b37584"
+        "e85244e367a3c88b456f",
+        "0a8754e0a77d13d7bebd",
+        "e4d6d7deced8fefe558e",
+        "bd4c825b38fd4fdd524e",
+        "d3930fe3e31793cced08",
+        "9e4bb6273ea993e00eb7"
       ],
       "mapping": [
         {
@@ -4552,42 +4552,42 @@
         {
           "baselineCallerId": "7f998fefa7c4a4af4629",
           "currentCallerIds": [
-            "172a80ad86167a95659e"
+            "e85244e367a3c88b456f"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "4e72ed7e46664a864fcd",
           "currentCallerIds": [
-            "a856de9382efd69a1c5a"
+            "0a8754e0a77d13d7bebd"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "d8c7d0bde0dddf656d0c",
           "currentCallerIds": [
-            "7bb4efe63cf777f33b7d"
+            "e4d6d7deced8fefe558e"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "8a200819c73b59f40fe6",
           "currentCallerIds": [
-            "da6e22f8e6322292eefc"
+            "bd4c825b38fd4fdd524e"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "9cfcc5a519e6e0cda19a",
           "currentCallerIds": [
-            "eae30167536fc558ce02"
+            "d3930fe3e31793cced08"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "2c1e9775b28e4419ca8c",
           "currentCallerIds": [
-            "758a0cb15455f7b37584"
+            "9e4bb6273ea993e00eb7"
           ],
           "change": "RETAINED"
         }
@@ -6892,7 +6892,7 @@
         {
           "path": "backend/src/ai/pipeline.ts",
           "marker": "loadSessionHistory(opts.userId",
-          "sourceSha256": "7f703d823d52e104e7b45c867633e61b0687253ca6b6924a7cfd20b669138c48",
+          "sourceSha256": "2933078f6b25fb2236ce6fe0d29196612c4458e533191c7e437b74cb1a1951e7",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
@@ -7019,7 +7019,7 @@
         {
           "path": "backend/src/ai/pipeline.ts",
           "marker": "const saved = await setProjectMemoryDurable({",
-          "sourceSha256": "7f703d823d52e104e7b45c867633e61b0687253ca6b6924a7cfd20b669138c48",
+          "sourceSha256": "2933078f6b25fb2236ce6fe0d29196612c4458e533191c7e437b74cb1a1951e7",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
@@ -8555,7 +8555,7 @@
         "relatedSourceBindings": [
           {
             "path": "backend/src/ai/pipeline.ts",
-            "sha256": "7f703d823d52e104e7b45c867633e61b0687253ca6b6924a7cfd20b669138c48",
+            "sha256": "2933078f6b25fb2236ce6fe0d29196612c4458e533191c7e437b74cb1a1951e7",
             "plainReasoningSourceBinding": {
               "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
               "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
@@ -8807,6 +8807,11 @@
               "previousSha256": "b30b96b7c522bafd46dd7fe3a86a2a547395e25ba4d42539ff963163d37472c6",
               "ownerApproval": "On 2026-12-01 the repository owner decided that builds preview first and publish only when asked, and the builder shows its result like a normal answer. The owner has not separately reviewed these pinned records.",
               "finding": "Publishes a build only when asked and shows the result like an answer."
+            },
+            "fasterBuildsRebinding": {
+              "previousSha256": "7f703d823d52e104e7b45c867633e61b0687253ca6b6924a7cfd20b669138c48",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
+              "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
             }
           },
           {

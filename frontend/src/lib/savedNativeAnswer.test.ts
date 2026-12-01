@@ -18,7 +18,13 @@ test('a saved answer with Workspace marks never shows the marks or orphan source
   assert.match(html, /<table/);
   const wired = readFileSync(new URL('./formatAiMarkdown.tsx', import.meta.url), 'utf8');
   assert.match(wired, /usesWorkspaceMarks\(props\.content\)/);
-  assert.match(wired, /<MarkdownBlocks text=\{text\} \/>/);
+  assert.match(wired, /<MarkdownBlocks text=\{text\} renderCitation=/);
+});
+
+test('a saved answer with sources shows source chips, not bare numbers', () => {
+  const wired = readFileSync(new URL('./formatAiMarkdown.tsx', import.meta.url), 'utf8');
+  assert.match(wired, /'source-' \+ \(index \+ 1\)/);
+  assert.match(wired, /renderCitation=\{\(number, href, cluster\) => evidenceCitation\(evidence, number, href, cluster\)\}/);
 });
 
 test('ordinary text and code are left to the usual renderer', () => {
@@ -28,6 +34,6 @@ test('ordinary text and code are left to the usual renderer', () => {
   assert.equal(withoutOrphanCitations('Rows [2].\n```js\nconst a = list [1];\n```'), 'Rows.\n```js\nconst a = list [1];\n```');
 });
 
-test('leaving the tab during a build shows one notice, not a stack', () => {
-  assert.match(readFileSync(new URL('../context/TerminalChatContext.tsx', import.meta.url), 'utf8'), /id: 'xroga-build-background',/);
+test('a running build raises no popups; its progress is shown in the conversation', () => {
+  assert.doesNotMatch(readFileSync(new URL('../context/TerminalChatContext.tsx', import.meta.url), 'utf8'), /still building/i);
 });

@@ -1864,7 +1864,9 @@ if(opts.deliveryClaim){
   //
   // Nothing downstream reads `executionState` to gate the build, so correcting the record
   // changes evidence quality without changing what the user receives.
-  await new ExecutionScheduler(executionStore).run(
+  // These two tasks only read what is already in memory, so their record is saved once, just below, instead of
+  // after every step: saving each step made every build wait about twenty seconds.
+  await new ExecutionScheduler({ load: id => executionStore.load(id), save: async () => {} }).run(
     executionState,
     engineeringTaskHandlers({
       classification: intelligentPlan.classification,
@@ -3746,6 +3748,7 @@ publicationReason:
   });
   throwIfAborted();
   const siteForQa = filesToSite(nextFiles);
+  const reviewEffort = buildEffort({ complexity: meta?.semanticGoalContract?.contextComplexity, isUpdate });
   await assertCanUseModel(opts.userId, reviewerModel);
   emit({
     agent: 'reviewer',
@@ -3778,6 +3781,7 @@ publicationReason:
     changedFiles: buildFileTrail(previousFiles, nextFiles).map((entry) => entry.path),
     securitySensitiveContext: intelligentPlan.classification.requiredCapabilities.filter((capability) => /security|auth|payment|blockchain/i.test(capability)),
     commitSha: baseCommitSha,
+    effort: reviewEffort,
   });
   if (!staticPre.ok) {
     qa = {
@@ -3797,6 +3801,8 @@ publicationReason:
   // eventually discard a working product — which this pipeline has already done once,
   // over an npm timeout.
   const blueprintGaps = blueprint ? missingBlueprintSections(blueprint, nextFiles) : [];
+  // What the reviewer itself asked to change, before any section guess is added to the hints.
+  const reviewerHints = [...qa.fixHints];
   if (blueprint && blueprintGaps.length) {
     qa = {
       ...qa,
@@ -3853,7 +3859,7 @@ publicationReason:
       status: 'compile_failed',
       message: compile.issues.slice(0, 3).join('; ') || 'Compile failed',
       swarmStatusLabel: 'Compile failed',
-      swarmActivity: `${compile.durationMs}ms`,
+      swarmActivity: 'Production build',
       swarmTodos: todos('compile'),
     });
   } else {
@@ -3864,7 +3870,7 @@ publicationReason:
         ? 'Compile skipped (static site)'
         : `Compile OK · install ${compile.installOk ? '✓' : '✗'} · tsc ${compile.tscOk ? '✓' : '✗'}`,
       swarmStatusLabel: compile.skipped ? 'Compile skip' : 'Compiled',
-      swarmActivity: `${compile.durationMs}ms`,
+      swarmActivity: compile.skipped ? 'Static site' : 'Production build',
       swarmTodos: todos('compile'),
     });
   }
@@ -3884,14 +3890,18 @@ publicationReason:
   // fault with.
   const qaOutage = qaWasUnavailable(qa);
   let repairLoops = 0;
+  // A passing review that still names problems is fixed too, not only listed for the reader.
+  const polishing = qa.ok && qa.issues.length > 0 && !qaOutage;
+  const beforeFix = { files: nextFiles, qa, compile };
   if (
-    !qa.ok &&
-    qa.fixHints.length &&
+    (polishing || (!qa.ok && qa.fixHints.length > 0 && (qaHadFailuresBeforeCompile || compileNeedsCodeRepair))) &&
     !patchAborted &&
     !opts.signal?.aborted &&
-    !(qaOutage && !compileNeedsCodeRepair) &&
-    (qaHadFailuresBeforeCompile || compileNeedsCodeRepair)
+    !(qaOutage && !compileNeedsCodeRepair)
   ) {
+    const hints = polishing ? (reviewerHints.length ? reviewerHints : qa.issues) : qa.fixHints;
+    // The repair sees every file it may change, so it never rewrites a script it has not read.
+    const currentFiles = nextFiles.map((f) => `### ${f.path}\n\`\`\`\n${f.content}\n\`\`\``).join('\n\n').slice(0, 150_000);
     repairLoops += 1;
     emit({
       agent: 'builder',
@@ -3903,8 +3913,8 @@ publicationReason:
     });
     try {
       const fixPrompt = isUpdate
-        ? `${incrementalUpdateContext(nextFiles)}\n\nQA issues to fix with SEARCH/REPLACE:\n${qa.issues.map((i) => `- ${i}`).join('\n')}\nHints:\n${qa.fixHints.map((h) => `- ${h}`).join('\n')}`
-        : `Fix these QA issues in the project. Return full updated files with path fences.\nIssues:\n${qa.issues.map((i) => `- ${i}`).join('\n')}\nHints:\n${qa.fixHints.map((h) => `- ${h}`).join('\n')}\n\nCurrent index.html:\n\`\`\`html\n${siteForQa.html.slice(0, 40000)}\n\`\`\``;
+        ? `${incrementalUpdateContext(nextFiles)}\n\nQA issues to fix with SEARCH/REPLACE:\n${qa.issues.map((i) => `- ${i}`).join('\n')}\nHints:\n${hints.map((h) => `- ${h}`).join('\n')}`
+        : `Fix these QA issues in the project. Change only what they need and keep everything else. Return each changed file in full with path fences.\nIssues:\n${qa.issues.map((i) => `- ${i}`).join('\n')}\nHints:\n${hints.map((h) => `- ${h}`).join('\n')}\n\nCurrent files:\n${currentFiles}`;
 
       const failureText = [...qa.issues, ...compile.issues].join('\n');
       const repairCategory = classifyFailure(failureText);
@@ -3940,7 +3950,8 @@ publicationReason:
         {
           userId: opts.userId,
           maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,
-          reasoningMode: 'high',
+          // A failed check is repaired on high effort; polishing a build that passed stays quick.
+          reasoningMode: polishing ? 'none' : 'high',
           tenantContext,databaseProjectId:admittedDatabaseProjectId,modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository,
           temperature: 0.25,
           onDelta: opts.onDelta,
@@ -4006,6 +4017,8 @@ publicationReason:
         architectureSummary: cachedSummary || undefined,
         changedFiles: buildFileTrail(previousFiles, nextFiles).map((entry) => entry.path),
         validationResults: [{ kind: 'production_build', ok: compile.ok, command: compile.buildCommand, exitCode: compile.buildExitCode }],
+        // After a real failure the second look is the careful one.
+        effort: polishing ? reviewEffort : 'high',
       });
       if (qa.inputTokens || qa.outputTokens) {
         usage = await getUsage(opts.userId);
@@ -4024,7 +4037,10 @@ publicationReason:
       recordModelValidation(fixResult.modelId, qa.ok && (compile.ok || compile.skipped));
     } catch (err) {
       console.warn('[pipeline] QA fix pass failed:', normalizeProviderError(err).safeMessage);
+      if (polishing) ({ files: nextFiles, qa, compile } = beforeFix);
     }
+    // A build that already passed is never made worse: an improvement is kept only if it passes as well.
+    if (polishing && !(qa.ok && (compile.ok || compile.skipped))) ({ files: nextFiles, qa, compile } = beforeFix);
   } else if (!qa.ok && !opts.signal?.aborted && !compileNeedsCodeRepair) {
     emit({
       agent: 'compiler',
@@ -4145,7 +4161,9 @@ publicationReason:
   const executionEvidence: OperationEvidence[] = [];
 
   // Placeholders only (.env.example / SECRETS.md) — never plaintext vault secrets in Git
-  try {
+  // A plain static site reads no keys, so it gets no key files.
+  const hasAppRuntime = nextFiles.some((f) => f.path.endsWith('package.json'));
+  if (hasAppRuntime) try {
     const secretDocs = await buildProviderEnvFiles(opts.userId);
     if (secretDocs.length) {
       const byPath = new Map(nextFiles.map((f) => [f.path, f]));

@@ -7,6 +7,8 @@ import type { ModelId } from './models.js';
 import { extractJson } from './black-hole/structuredOutput.js';
 
 export interface ReviewBuildOutputOpts {
+  /** How hard the reviewer thinks. High unless the caller knows the work is simple. */
+  effort?: 'none' | 'high';
   prompt: string;
   html: string;
   css: string;
@@ -241,7 +243,7 @@ export function buildReviewBatches(
   return { batches, omitted };
 }
 
-/** The reviewer thinks on high effort, and its thinking shares this limit with the verdict. */
+/** On hard work the reviewer thinks on high effort, and its thinking shares this limit with the verdict. */
 const REVIEW_MAX_TOKENS = 16_384;
 
 /**
@@ -254,6 +256,7 @@ const REVIEW_MAX_TOKENS = 16_384;
 export async function reviewBuildOutput(
   opts: ReviewBuildOutputOpts,
 ): Promise<ReviewBuildOutputResult> {
+  const reasoningMode = opts.effort ?? 'high';
   const model = opts.reviewerModel ?? 'deepseek_v4_1_flash_1017';
   const emptyScope: ReviewScope = {
     examinedFiles: [],
@@ -351,7 +354,7 @@ export async function reviewBuildOutput(
       const result = await completion(
         model,
         reviewMessages,
-        { maxTokens: REVIEW_MAX_TOKENS, temperature: 0.2, json: true, reasoningMode: 'high' },
+        { maxTokens: REVIEW_MAX_TOKENS, temperature: 0.2, json: true, reasoningMode },
       );
       inputTokens += result.inputTokens;
       outputTokens += result.outputTokens;
@@ -372,7 +375,7 @@ export async function reviewBuildOutput(
               content: `${REVIEW_PROTOCOL_REPAIR}\nProtocol error: ${parsed.protocolIssue ?? 'invalid review response'}`,
             },
           ],
-          { maxTokens: REVIEW_MAX_TOKENS, temperature: 0, json: true, reasoningMode: 'high' },
+          { maxTokens: REVIEW_MAX_TOKENS, temperature: 0, json: true, reasoningMode },
         );
         inputTokens += repair.inputTokens;
         outputTokens += repair.outputTokens;
