@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "be352f5ee3285263a102d147f18fc16838ab7aac",
+  "source_sha": "1f13cca0f1891ea80596634292f85606c2e944d1",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17218,7 +17218,7 @@
     },
     {
       "path": "backend/src/ai/answerMoment.ts",
-      "sha256": "27a1753ab6a09c62301e289b461e509fc3d19138ef1edfea81af323dd37e9f94"
+      "sha256": "a02825215b1a11d99a444f656138fbc65d14f73de265dd1d740e8ef3b0cc8ed8"
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
@@ -17618,7 +17618,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "acba1c80bad40e91668369d4281d87c35c1ff81e9578a6365055876a1631ff9f"
+      "sha256": "939489ba4c15b59a32ec0d5b14192a539107e730a3f1f1ee0d07cd3e5c67e96d"
     },
     {
       "path": "backend/src/ai/postCompletionAccounting.ts",
@@ -21310,7 +21310,7 @@
     },
     {
       "path": "frontend/src/components/activity/ProcessingSurface.tsx",
-      "sha256": "a8b753fd5a8a2c7f605f6a8f43c306c00a40bbc25763548b5aa078128c510fb1"
+      "sha256": "b113097260a99d5c34b9fe7b5dc4d1a7f3ddb02c738e1077cb63516e76c6495a"
     },
     {
       "path": "frontend/src/components/analytics/GoogleTag.tsx",
@@ -23126,7 +23126,7 @@
     },
     {
       "path": "frontend/src/components/response-experience-v2/ResponseExperienceGate.tsx",
-      "sha256": "04e5d50ccf7a1277df6b40bbee7ba4a703984efe0bc3fd5cbc50fe5bc3dadb30"
+      "sha256": "da00dcfe323303bbcafe59e2d20e317870492e5dc973d030a6b504b68d2ef9b3"
     },
     {
       "path": "frontend/src/components/response-experience-v2/SharedResponseV2.tsx",
@@ -24086,7 +24086,7 @@
     },
     {
       "path": "frontend/src/lib/buildDefaultTodos.ts",
-      "sha256": "9d6d1a02ba20b6a72a676b9949a1d4f6222edfc9e0168f57308568274aa97262"
+      "sha256": "3a00d46370cc6e5c72fc6adfc9675ed6a24d0ac1c90735638bf5bba7b5774d33"
     },
     {
       "path": "frontend/src/lib/buildLiveStatus.ts",

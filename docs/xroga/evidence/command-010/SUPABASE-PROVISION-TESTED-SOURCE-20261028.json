@@ -8055,7 +8055,12 @@
     },
     {
       "path": "frontend/src/lib/buildDefaultTodos.ts",
-      "sha256": "9d6d1a02ba20b6a72a676b9949a1d4f6222edfc9e0168f57308568274aa97262"
+      "sha256": "3a00d46370cc6e5c72fc6adfc9675ed6a24d0ac1c90735638bf5bba7b5774d33",
+      "answerLanguageRebinding": {
+        "previousSha256": "9d6d1a02ba20b6a72a676b9949a1d4f6222edfc9e0168f57308568274aa97262",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner reported on 2026-12-01 raw marks, a wrong answer language and an unclear build plan, and asked for fixes. The owner has not separately reviewed these pinned records.",
+        "finding": "Keeps saved marks rendered, honours a requested language and tidies the build plan."
+      }
     },
     {
       "path": "frontend/src/lib/buildLiveStatus.ts",

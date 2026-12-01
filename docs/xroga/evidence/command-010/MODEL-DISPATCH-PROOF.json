@@ -9,7 +9,7 @@
     {
       "path": "backend/src/ai/pipeline.ts",
       "historicalSha256": "cd1ad9e6411d48c6b209bbfebf1cc9af56651f96b55132801a7d500b2c1a3477",
-      "currentSha256": "acba1c80bad40e91668369d4281d87c35c1ff81e9578a6365055876a1631ff9f",
+      "currentSha256": "939489ba4c15b59a32ec0d5b14192a539107e730a3f1f1ee0d07cd3e5c67e96d",
       "genericSdkPreviousCurrentBinding": {
         "reference": "2dc69b2b3df123f30e7e6b493266b10b7e2acad8",
         "sha256": "2d10ab54d808d260e209ad391c4d9ae83f2e9f386acbac6111815152b463e1bc",
@@ -24,8 +24,8 @@
         "944a58bb15dca85b3ddd"
       ],
       "afterIds": [
-        "59aa3c9f36b347ded7ce",
-        "e21e66dcac76cbae99ea"
+        "564709cc9b8c0582d62b",
+        "c96e9814c9d3e54db880"
       ],
       "unchangedNearestBlockSha256": [
         "121ecd46287fd271b61cc97e84d2b17dce2570e8b82f7a6bdf77a6e4b7133436",
@@ -4731,6 +4731,18 @@
         "previousSha256": "96b4b0026bf76deaabdf79e3137501705c760c78100770136861c8e0502f5b27",
         "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 to fix the builder first, including carried files, waiting time and button testing. The owner has not separately reviewed these pinned records.",
         "finding": "Starts new builds clean, saves once and tries built controls in the browser."
+      },
+      "answerLanguageCallPositions": {
+        "previousAfterIds": [
+          "59aa3c9f36b347ded7ce",
+          "e21e66dcac76cbae99ea"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "answerLanguageRebinding": {
+        "previousSha256": "acba1c80bad40e91668369d4281d87c35c1ff81e9578a6365055876a1631ff9f",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner reported on 2026-12-01 raw marks, a wrong answer language and an unclear build plan, and asked for fixes. The owner has not separately reviewed these pinned records.",
+        "finding": "Keeps saved marks rendered, honours a requested language and tidies the build plan."
       }
     },
     {

@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/shopping-quality-20261201",
-    "sha": "be352f5ee3285263a102d147f18fc16838ab7aac",
-    "sourceTimestampUtc": "2026-12-01T19:32:30+05:00",
-    "auditStartedUtc": "2026-12-01T15:29:21.299Z",
+    "sha": "1f13cca0f1891ea80596634292f85606c2e944d1",
+    "sourceTimestampUtc": "2026-12-01T20:31:37+05:00",
+    "auditStartedUtc": "2026-12-01T16:09:30.231Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -402,13 +402,17 @@
       "id": "surface:96631738cd9d96497846",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/answerMoment.ts",
-      "sha256": "27a1753ab6a09c62301e289b461e509fc3d19138ef1edfea81af323dd37e9f94",
+      "sha256": "a02825215b1a11d99a444f656138fbc65d14f73de265dd1d740e8ef3b0cc8ed8",
       "symbols": [
+        "LANGUAGES",
         "MATCHERS",
         "SCRIPTS",
         "SHARE",
+        "asked",
+        "asks",
         "found",
         "letters",
+        "requestedLanguage",
         "scriptRule",
         "todayRule",
         "typed"
@@ -422,6 +426,7 @@
       "callers": [
         "backend/src/ai/answerMoment.test.ts:4",
         "backend/src/ai/pipeline.ts:196",
+        "backend/src/ai/requestedLanguage.test.ts:3",
         "backend/src/ai/universal/semanticRequestPlanner.ts:14"
       ],
       "reachable": true,
@@ -433,7 +438,8 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
-        "backend/src/ai/answerMoment.test.ts"
+        "backend/src/ai/answerMoment.test.ts",
+        "backend/src/ai/requestedLanguage.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -9002,7 +9008,7 @@
       "id": "surface:90932fa247bf4ae28450",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pipeline.ts",
-      "sha256": "acba1c80bad40e91668369d4281d87c35c1ff81e9578a6365055876a1631ff9f",
+      "sha256": "939489ba4c15b59a32ec0d5b14192a539107e730a3f1f1ee0d07cd3e5c67e96d",
       "symbols": [
         "ARCHITECT_MS",
         "BUILDER_FALLBACKS",
@@ -69378,7 +69384,7 @@
       "id": "surface:837308a60584f4bf9784",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/activity/ProcessingSurface.tsx",
-      "sha256": "a8b753fd5a8a2c7f605f6a8f43c306c00a40bbc25763548b5aa078128c510fb1",
+      "sha256": "b113097260a99d5c34b9fe7b5dc4d1a7f3ddb02c738e1077cb63516e76c6495a",
       "symbols": [
         "DEFAULT_OPEN_MAX",
         "FAMILY_ICON",
@@ -96984,7 +96990,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/response-experience-v2/ResponseExperienceGate.tsx:6",
+        "frontend/src/components/response-experience-v2/ResponseExperienceGate.tsx:7",
         "frontend/src/components/response-experience-v2/SharedResponseV2.tsx:3",
         "frontend/src/components/response-experience-v2/review/LocalReview.tsx:3"
       ],
@@ -97013,7 +97019,7 @@
       "id": "surface:d248986bbaaa4bbc9efb",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/response-experience-v2/ResponseExperienceGate.tsx",
-      "sha256": "04e5d50ccf7a1277df6b40bbee7ba4a703984efe0bc3fd5cbc50fe5bc3dadb30",
+      "sha256": "da00dcfe323303bbcafe59e2d20e317870492e5dc973d030a6b504b68d2ef9b3",
       "symbols": [
         "Canvas",
         "PresentationAccessContext",
@@ -97030,6 +97036,7 @@
         "./ResponseCanvasV2",
         "./document",
         "./interactionContext",
+        "@/lib/savedNativeAnswer",
         "@/store/useAppStore",
         "react"
       ],
@@ -97037,6 +97044,7 @@
         "frontend/src/components/response-experience-v2/ResponseCanvasV2.tsx",
         "frontend/src/components/response-experience-v2/document.ts",
         "frontend/src/components/response-experience-v2/interactionContext.ts",
+        "frontend/src/lib/savedNativeAnswer.ts",
         "frontend/src/store/useAppStore.ts"
       ],
       "entryPoints": [
@@ -112441,7 +112449,7 @@
       "id": "surface:ebcad93933938a1e2039",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/buildDefaultTodos.ts",
-      "sha256": "9d6d1a02ba20b6a72a676b9949a1d4f6222edfc9e0168f57308568274aa97262",
+      "sha256": "3a00d46370cc6e5c72fc6adfc9675ed6a24d0ac1c90735638bf5bba7b5774d33",
       "symbols": [
         "BUILD_DEFAULT_TODO_DEFS",
         "BuildTodoDef",
@@ -112461,7 +112469,9 @@
         "frontend/src/lib/repoContext.ts"
       ],
       "entryPoints": [],
-      "callers": [],
+      "callers": [
+        "frontend/src/lib/buildPlanLabels.test.ts:4"
+      ],
       "reachable": false,
       "persistenceDependencies": [],
       "externalProviderDependencies": [],
@@ -112470,7 +112480,9 @@
       "approvalBoundary": [],
       "costBoundary": [],
       "evidenceBoundary": [],
-      "testCoverage": [],
+      "testCoverage": [
+        "frontend/src/lib/buildPlanLabels.test.ts"
+      ],
       "state": "DEAD_OR_UNREACHABLE",
       "confidence": "LOW",
       "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
@@ -122579,6 +122591,8 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
+        "frontend/src/components/response-experience-v2/ResponseExperienceGate.tsx:6",
+        "frontend/src/components/response-experience-v2/savedMarks.test.ts:4",
         "frontend/src/lib/formatAiMarkdown.tsx:15",
         "frontend/src/lib/savedNativeAnswer.test.ts:7"
       ],
@@ -122591,6 +122605,7 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "frontend/src/components/response-experience-v2/savedMarks.test.ts",
         "frontend/src/lib/savedNativeAnswer.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -162209,6 +162224,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:3ff0f0a63fab8d0728c5",
+      "sourcePath": "backend/src/ai/requestedLanguage.test.ts",
+      "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:9e0f2f9b62f2864c72f2",
       "sourcePath": "backend/src/ai/research.test.ts",
       "declaredTests": 3,
@@ -167410,6 +167432,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:c73a900407bd39a30b9c",
+      "sourcePath": "frontend/src/components/response-experience-v2/savedMarks.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:67a9ada9d82af2bb3cfe",
       "sourcePath": "frontend/src/components/response-experience-v2/shareSnapshot.test.ts",
       "declaredTests": 3,
@@ -167637,6 +167666,13 @@
       "id": "test-suite:ff0edb5c60accb1c6595",
       "sourcePath": "frontend/src/lib/brandMarks.test.ts",
       "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:36efe81f1731c716efc5",
+      "sourcePath": "frontend/src/lib/buildPlanLabels.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },

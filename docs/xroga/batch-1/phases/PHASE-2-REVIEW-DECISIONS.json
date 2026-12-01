@@ -2762,7 +2762,7 @@
       "relatedSourceBindings": [
         {
           "path": "backend/src/ai/pipeline.ts",
-          "sha256": "acba1c80bad40e91668369d4281d87c35c1ff81e9578a6365055876a1631ff9f",
+          "sha256": "939489ba4c15b59a32ec0d5b14192a539107e730a3f1f1ee0d07cd3e5c67e96d",
           "plainReasoningSourceBinding": {
             "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
             "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
@@ -3029,6 +3029,11 @@
             "previousSha256": "96b4b0026bf76deaabdf79e3137501705c760c78100770136861c8e0502f5b27",
             "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 to fix the builder first, including carried files, waiting time and button testing. The owner has not separately reviewed these pinned records.",
             "finding": "Starts new builds clean, saves once and tries built controls in the browser."
+          },
+          "answerLanguageRebinding": {
+            "previousSha256": "acba1c80bad40e91668369d4281d87c35c1ff81e9578a6365055876a1631ff9f",
+            "ownerApproval": "On 2026-12-01 the repository owner decided that the owner reported on 2026-12-01 raw marks, a wrong answer language and an unclear build plan, and asked for fixes. The owner has not separately reviewed these pinned records.",
+            "finding": "Keeps saved marks rendered, honours a requested language and tidies the build plan."
           }
         },
         {

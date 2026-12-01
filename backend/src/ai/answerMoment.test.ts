@@ -11,8 +11,8 @@ test('a question mostly in another script is answered in it, whatever English wo
   assert.match(scriptRule('अच्छा हमें और cities add करनी हैं कि नहीं ये बता दो, website का data भी देखो, Codex को instructions देनी हैं, end to end codex send this'), /Devanagari/);
   assert.match(scriptRule('مجھے اپنی دکان کے لیے ایک پلان بنا کر دیں'), /Arabic/);
   assert.match(scriptRule('Объясни, как работает Docker и зачем он нужен'), /Cyrillic/);
-  for (const message of ['how do I say नमस्ते politely in a long English business meeting with new people', 'mujhe ek plan bana do', 'price of £5 in €?', '',
-    'पुराना सवाल यहाँ था और लंबा था\n[Current message]\nnow answer in English please']) assert.equal(scriptRule(message), '', message);
+  for (const message of ['how do I say नमस्ते politely in a long English business meeting with new people', 'mujhe ek plan bana do', 'price of £5 in €?', '']) assert.equal(scriptRule(message), '', message);
+  assert.match(scriptRule('पुराना सवाल यहाँ था और लंबा था'+String.fromCharCode(10)+'[Current message]'+String.fromCharCode(10)+'now answer in English please'), /answered in English/);
 });
 
 test('both the answer and the plan are told the date', () => {

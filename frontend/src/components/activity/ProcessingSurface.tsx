@@ -21,8 +21,8 @@ const STATUS_WORD: Record<ProcessingChecklistItem['status'], string> = {
   pending: 'pending', active: 'in progress', done: 'done', failed: 'failed', skipped: 'skipped',
 };
 
-/** Largest list that opens by default. Longer ones start collapsed so the surface stays compact. */
-const DEFAULT_OPEN_MAX = 6;
+/** Largest list that opens by default, so a build's whole plan is seen with its ticks. Longer ones start collapsed. */
+const DEFAULT_OPEN_MAX = 12;
 
 function StepMark({ item, reduced }: { item: ProcessingChecklistItem; reduced: boolean }) {
   let mark;

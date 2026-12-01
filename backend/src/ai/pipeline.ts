@@ -913,15 +913,15 @@ function todosForBuild(
   researchState: ResearchTodoState = 'omit',
 ) {
   const all = [
-    { id: 'route', label: 'Request accepted' },
-    { id: 'research', label: 'Inspecting project' },
-    { id: 'convert', label: 'Reading files' },
-    { id: 'architect', label: 'Reading files' },
-    { id: 'build', label: 'Editing files' },
-    { id: 'qa', label: 'Validating' },
-    { id: 'compile', label: 'Validating' },
-    { id: 'push', label: 'Pushing' },
-    { id: 'deploy', label: 'Deploying' },
+    { id: 'route', label: 'Understand your request' },
+    { id: 'research', label: 'Check outside facts' },
+    { id: 'convert', label: 'Write the build brief' },
+    { id: 'architect', label: 'Design the pages and files' },
+    { id: 'build', label: 'Write the code' },
+    { id: 'qa', label: 'Review the result' },
+    { id: 'compile', label: 'Test that it builds' },
+    { id: 'push', label: 'Save to GitHub if asked' },
+    { id: 'deploy', label: 'Publish if asked' },
   ] as const;
 
   const steps =
