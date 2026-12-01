@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "",
-    "sha": "40819ffbd359e55e246f5ada35d60e481fce7c78",
-    "sourceTimestampUtc": "2026-12-01T22:57:50+05:00",
-    "auditStartedUtc": "2026-12-01T17:58:44.605Z",
+    "sha": "8699d9f99c66ccfe138425216c437e9a477ff208",
+    "sourceTimestampUtc": "2026-12-02T01:19:48+05:00",
+    "auditStartedUtc": "2026-12-01T20:20:52.184Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v24.18.0",
@@ -148127,6 +148127,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:a9036cf50aa12aa0b565",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/archive-read.test.ts",
+      "declaredTests": 16,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:b12f21352a0d0dff411e",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/attachments.test.ts",
       "declaredTests": 14,
@@ -148386,6 +148393,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:dc1976cffaa13289efc8",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/extra-pool.test.ts",
+      "declaredTests": 8,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:3a1c1500980226614115",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/failure-diagnosis.test.ts",
       "declaredTests": 10,
@@ -148477,6 +148491,20 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:d6c902d1dbcdc0517f5c",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/knowledge-store.test.ts",
+      "declaredTests": 10,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:ccc8d16ee012df700faa",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/known-sites.test.ts",
+      "declaredTests": 9,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:eeb6682b761db24a4729",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/layout-assemble.test.ts",
       "declaredTests": 9,
@@ -148501,6 +148529,13 @@
       "id": "test-suite:bbad2f6ea786cc9c6676",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/macro-tool.test.ts",
       "declaredTests": 9,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:8a1e8e61734a698cf9e0",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/mcp-client.test.ts",
+      "declaredTests": 8,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148834,6 +148869,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:c909d78dea8d5d8ff139",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/site-ops.test.ts",
+      "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:b6fcb5ee71c742b5d92f",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/site-scan.test.ts",
       "declaredTests": 12,
@@ -148858,6 +148900,13 @@
       "id": "test-suite:4d47d769b0b8e5bea7f3",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/skill-lenient-and-protected.test.ts",
       "declaredTests": 11,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:8f82ad7e4f8f6c1fb6ad",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/skill-registries.test.ts",
+      "declaredTests": 14,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -149012,6 +149061,13 @@
       "id": "test-suite:f17cf2acc87f3c17e321",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/well-known-skills.test.ts",
       "declaredTests": 9,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:af2c85733a2d3bb963fe",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/workflow-export.test.ts",
+      "declaredTests": 14,
       "skipLocations": [],
       "focusLocations": []
     },
