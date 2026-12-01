@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, Code2, Copy, Download, PenLine, Play, Square } from "lucide-react";
-import { needsRunFrame, PREVIEW_SANDBOX, previewDocument, RUN_FRAME, runnableKind } from "@/lib/runPreview";
+import { Check, Code2, Copy, Download, PenLine, Play } from "lucide-react";
+import { needsRunFrame, PREVIEW_SANDBOX, previewDocument, RUN_FRAME, runnableKind, showsPage } from "@/lib/runPreview";
 import { codeFile } from "@/lib/codeFile";
 import { flowSteps } from "@/lib/flowSteps";
 import { answerBlock, DRAWN_BLOCKS, drawnFence, readableBlockLines } from "@/lib/answerBlocks";
@@ -80,14 +80,16 @@ export function CodePanel(written: { code: string; language?: string }) {
   // A drawn block that cannot be drawn is read as plain lines. The reader never sees its notation.
   if (DRAWN_BLOCKS.has(key)) return <ul className="xv-plain-block">{readableBlockLines(code).map((line, i) => <li key={i} dir="auto">{line}</li>)}</ul>;
   const runs = writing ? null : runnableKind(code, language);
+  const open = Boolean(runs) && running;
+  const runLabel = runs && showsPage(runs) ? "Preview" : "Run";
   return (
     <div className={writing ? "iui-codeblock xv-writing" : "iui-codeblock"}>
       <div className="iui-codeblock-head">
         <span className="iui-codeblock-language">{writing ? <PenLine size={15} aria-hidden="true" /> : <Code2 size={15} aria-hidden="true" />}{label}</span>
         <span className="iui-codeblock-actions">
-          {runs ? <button type="button" onClick={() => setRunning(value => !value)} aria-label={running ? "Close preview" : "Run code"} aria-expanded={running}>
-            {running ? <Square size={14} /> : <Play size={14} />}
-            {running ? "Close" : "Run"}
+          {runs ? <button type="button" onClick={() => setRunning(value => !value)} aria-label={open ? "Show code" : "Run code"} aria-pressed={open}>
+            {open ? <Code2 size={14} /> : <Play size={14} />}
+            {open ? "Code" : runLabel}
           </button> : null}
           <button type="button" onClick={download} aria-label="Download file">
             <Download size={14} />
@@ -99,17 +101,17 @@ export function CodePanel(written: { code: string; language?: string }) {
           </button>
         </span>
       </div>
-      {formatted ? <div className="xv-writing-body" dir="auto"><MarkdownBlocks text={code} /></div> : <pre tabIndex={0} role="group" aria-label="Code block">
+      {open ? null : formatted ? <div className="xv-writing-body" dir="auto"><MarkdownBlocks text={code} /></div> : <pre tabIndex={0} role="group" aria-label="Code block">
         <code className={language && /^[\w+#.-]+$/.test(language) ? "language-" + language : undefined}>{colored ? colored.map((line, i) => (
           <span key={i}>{line.map((token, j) => <span key={j} className="iui-code-token" style={{
             "--iui-code-light": token.light, "--iui-code-dark": token.dark,
           } as CSSProperties}>{token.content}</span>)}{i < colored.length - 1 ? "\n" : null}</span>
         )) : code}</code>
       </pre>}
-      {runs && running ? needsRunFrame(runs)
-        ? <iframe key={code} className="xv-run-preview" title="Preview of this code" sandbox={PREVIEW_SANDBOX} referrerPolicy="no-referrer" src={RUN_FRAME}
+      {runs && open ? needsRunFrame(runs)
+        ? <iframe key={code} className="xv-run-preview" data-output={showsPage(runs) ? undefined : ""} title="Preview of this code" sandbox={PREVIEW_SANDBOX} referrerPolicy="no-referrer" src={RUN_FRAME}
             onLoad={event => event.currentTarget.contentWindow?.postMessage({ xrogaRun: previewDocument(code, runs) }, "*")} />
-        : <iframe className="xv-run-preview" title="Preview of this code" sandbox={PREVIEW_SANDBOX} referrerPolicy="no-referrer" srcDoc={previewDocument(code, runs)} /> : null}
+        : <iframe className="xv-run-preview" data-output={showsPage(runs) ? undefined : ""} title="Preview of this code" sandbox={PREVIEW_SANDBOX} referrerPolicy="no-referrer" srcDoc={previewDocument(code, runs)} /> : null}
     </div>
   );
 }

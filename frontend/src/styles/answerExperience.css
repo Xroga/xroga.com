@@ -215,13 +215,7 @@
 
 .iui-codeblock-actions { display: inline-flex; align-items: center; gap: .25rem; }
 
-/* Code in the blue theme, and copy boxes of plain writing that wrap like a page. */
-.iui-codeblock :is(pre, pre code, .iui-code-token) { color: #174ea6 !important; }
-.iui-codeblock .iui-code-token:nth-child(2n) { color: #1e40af !important; }
-:where([data-theme="dark"], [data-theme="black"], [data-theme="gray"], .theme-dark, .theme-black) .iui-codeblock:not(:where(.native-evaluation[data-theme="light"] *, :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar) *)) :is(pre, pre code, .iui-code-token),
-:where(.terminal-skin-dark, .terminal-skin-amoled, .terminal-skin-gray, .terminal-skin-midnight, .terminal-skin-forest, .terminal-skin-matrix, .terminal-skin-amber) .iui-codeblock :is(pre, pre code, .iui-code-token) { color: #a9c8ff !important; }
-:where([data-theme="dark"], [data-theme="black"], [data-theme="gray"], .theme-dark, .theme-black) .iui-codeblock:not(:where(.native-evaluation[data-theme="light"] *, :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar) *)) .iui-code-token:nth-child(2n),
-:where(.terminal-skin-dark, .terminal-skin-amoled, .terminal-skin-gray, .terminal-skin-midnight, .terminal-skin-forest, .terminal-skin-matrix, .terminal-skin-amber) .iui-codeblock .iui-code-token:nth-child(2n) { color: #7db3ff !important; }
+/* Code keeps the colours of its own language; boxes of plain writing wrap like a page. */
 .iui-codeblock:has(code:is(.language-text, .language-markdown, .language-md, .language-prompt)) pre, .iui-codeblock:has(code:is(.language-text, .language-markdown, .language-md, .language-prompt)) pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
 /* Files sit above the message they were sent with. */
 .xv-attached-files { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin: 0 0 .5rem; padding: 0; list-style: none; }
@@ -724,8 +718,9 @@
 :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="teal"], :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="teal"] * { color: #00695c !important; text-shadow: none !important; }
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="pink"], :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="pink"] * { color: #ff74bd !important; text-shadow: 0 0 1px rgba(255, 116, 189, .9), 0 0 15px rgba(255, 116, 189, .65) !important; }
 :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="pink"], :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="pink"] * { color: #a81e66 !important; text-shadow: none !important; }
-/* Web code the reader chose to run is shown under it. */
-:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-run-preview { display: block; width: 100%; height: 340px; border: 0; border-top: 1px solid rgba(255, 255, 255, .18); background: #fff; resize: vertical; }
+/* Code the reader chose to run is shown in the same box, in place of the code. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-run-preview { display: block; width: 100%; height: 360px; border: 0; background: #fff; resize: vertical; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-run-preview[data-output] { background: #0d1117; }
 
 /* Table words are never broken apart: a wide table scrolls sideways instead of crushing a column. */
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table :is(th, td), :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table :is(th, td) :is(strong, p, span, em) { overflow-wrap: normal !important; word-break: normal !important; hyphens: manual; }
