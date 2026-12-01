@@ -33,6 +33,7 @@ import simpleChatRouter from './routes/simpleChat.js';
 import v1Router from './routes/v1.js';
 import phase1Router from './routes/phase1.js';
 import nativeOpenUiEvaluationRouter from './routes/nativeOpenUiEvaluation.js';
+import browserBuilderRouter from './routes/browserBuilder.js';
 import guestChatRouter from './routes/guestChat.js';
 import phase1BusinessPreflightRouter from './routes/phase1BusinessPreflight.js';
 import phase1ChatProgressRouter from './routes/phase1ChatProgress.js';
@@ -235,6 +236,7 @@ app.use(
   phase1Router,
 );
 app.use('/api/native-openui', nativeOpenUiEvaluationRouter);
+app.use('/api/browser-builder', browserBuilderRouter);
 app.use('/api/dashboard', authMiddleware, dashboardRouter);
 app.use('/api/tasks', authMiddleware, tasksRouter);
 app.use('/api/referrals', authMiddleware, referralsRouter);

@@ -1,23 +1,23 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "0f2046d9c38df892071f4fd87cf22c2cbd74b34464b06ba5416ec8f827b3634e",
+  "reviewRegistrySha256": "f77925f4a330465f49198e62e2c60d342e391b75dd7898f81fad97fa6cd43d73",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 233,
-    "persistenceCandidates": 1045,
+    "persistenceCandidates": 1046,
     "ownerPredicateCandidates": 275,
-    "reviewRequired": 188,
+    "reviewRequired": 189,
     "reviewedCandidates": 857,
-    "unresolvedSafetyCandidates": 238,
+    "unresolvedSafetyCandidates": 239,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 23
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 188,
+    "REVIEW_REQUIRED": 189,
     "SCOPED_BOUNDARY": 547,
     "NARROW_EXCEPTION": 52,
     "NOT_PERSISTENCE": 208,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 77,
-    "unresolvedCandidateBoundaries": 968,
+    "unresolvedCandidateBoundaries": 969,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -4856,6 +4856,10 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
+        "id": "1206f42152532bd9eeba"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
         "id": "49d80835a4c3c34ee32b"
       },
       {
@@ -6616,15 +6620,15 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "1410a770303a0c8eb8f3"
+        "id": "afa945418e76cc978be6"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "aee44d92598bab6a5376"
+        "id": "87ac8a751d121aaf117e"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "e7271a1e21312c75b908"
+        "id": "1785da6a272287e16b2a"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -7009,6 +7013,10 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "936bc3ebf11071ceb84e"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "1206f42152532bd9eeba"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -7596,11 +7604,11 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "aee44d92598bab6a5376"
+        "id": "87ac8a751d121aaf117e"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "e7271a1e21312c75b908"
+        "id": "1785da6a272287e16b2a"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10664,7 +10672,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "1410a770303a0c8eb8f3"
+        "id": "afa945418e76cc978be6"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -10705,10 +10713,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1045,
+    "currentCallers": 1046,
     "structuredVerified": 77,
-    "structuredUnproven": 968,
-    "manualUnresolved": 238,
+    "structuredUnproven": 969,
+    "manualUnresolved": 239,
     "manualUnsupported": 730,
     "agreedVerified": 77,
     "proofAwaitingManualReconciliation": 0
@@ -19793,6 +19801,17 @@
           }
         ]
       }
+    },
+    {
+      "id": "1206f42152532bd9eeba",
+      "path": "backend/src/routes/browserBuilder.ts",
+      "line": 41,
+      "enclosing": "<module>",
+      "kind": "RPC_CANDIDATE",
+      "target": "current_community_role",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "583b46d39f4d8abd737ea4c93bfdcd1328e1f2d12b2e214e17a3b59db5b58489"
     },
     {
       "id": "49d80835a4c3c34ee32b",
@@ -32305,7 +32324,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "bdf84341e108be49d8d273c5f9ec653b417aab8894284904f7bfb23ca61cdcd2",
+      "sourceSha256": "574c55a3eedcea8576234783ca96f2cb37667d81f191e483921c3835f8bba135",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in SidebarProjectHistory, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior.",
@@ -32318,15 +32337,15 @@
       }
     },
     {
-      "id": "1410a770303a0c8eb8f3",
+      "id": "afa945418e76cc978be6",
       "path": "frontend/src/components/layout/SidebarProjectHistory.tsx",
-      "line": 843,
+      "line": 842,
       "enclosing": "SidebarProjectHistory",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "bdf84341e108be49d8d273c5f9ec653b417aab8894284904f7bfb23ca61cdcd2",
+      "sourceSha256": "574c55a3eedcea8576234783ca96f2cb37667d81f191e483921c3835f8bba135",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in SidebarProjectHistory, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior.",
@@ -32339,26 +32358,26 @@
       }
     },
     {
-      "id": "aee44d92598bab6a5376",
+      "id": "87ac8a751d121aaf117e",
       "path": "frontend/src/components/layout/SidebarProjectHistory.tsx",
-      "line": 1103,
+      "line": 1102,
       "enclosing": "saveEditor",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "projects",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "bdf84341e108be49d8d273c5f9ec653b417aab8894284904f7bfb23ca61cdcd2"
+      "sourceSha256": "574c55a3eedcea8576234783ca96f2cb37667d81f191e483921c3835f8bba135"
     },
     {
-      "id": "e7271a1e21312c75b908",
+      "id": "1785da6a272287e16b2a",
       "path": "frontend/src/components/layout/SidebarProjectHistory.tsx",
-      "line": 1123,
+      "line": 1122,
       "enclosing": "saveEditor",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_items",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "bdf84341e108be49d8d273c5f9ec653b417aab8894284904f7bfb23ca61cdcd2"
+      "sourceSha256": "574c55a3eedcea8576234783ca96f2cb37667d81f191e483921c3835f8bba135"
     },
     {
       "id": "dd1d78ed7de602caed33",

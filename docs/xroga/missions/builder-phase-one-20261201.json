@@ -1,0 +1,115 @@
+{
+  "version": "1.0",
+  "missionId": "BUILDER-PHASE-ONE-20261201",
+  "baseSha": "89075d63c03632aa4e462a986eab1cfc0e7bdd40",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "Phase 1 start of the browser builder (RFC-001): an unused, tested build-check-repair loop. Also the button check waits while moving, a saved build keeps its file list, and opening a chat raises no popup.",
+  "changedFiles": [
+    "docs/xroga/missions/builder-phase-one-20261201.json",
+    "docs/xroga/rfcs/RFC-001-browser-builder-phase-1.md",
+    "frontend/src/components/dashboard/SwarmRunHistory.tsx",
+    "frontend/src/components/layout/SidebarProjectHistory.tsx",
+    "frontend/src/components/terminal/PreviewCheck.tsx",
+    "frontend/src/components/terminal/TerminalBuildReport.tsx",
+    "frontend/src/lib/browserBuilder/loop.test.ts",
+    "frontend/src/lib/browserBuilder/loop.ts",
+    "frontend/src/lib/fileListOnly.ts",
+    "frontend/src/lib/previewCheck.ts",
+    "frontend/src/lib/savedBuild.test.ts",
+    "frontend/src/lib/storageSafe.ts",
+    "frontend/src/lib/workspacePersistence.ts"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant change."
+    },
+    "approval": {
+      "changed": false,
+      "description": "The approval boundary is unchanged."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No egress change."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No cost change."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test frontend/src/lib/browserBuilder/loop.test.ts",
+      "scope": "Loop stop conditions and resume.",
+      "negative": true,
+      "reference": "frontend/src/lib/browserBuilder/loop.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/savedBuild.test.ts",
+      "scope": "Saved file list and check progress.",
+      "negative": true,
+      "reference": "frontend/src/lib/savedBuild.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "The loop has no caller, model endpoint, browser runner or screen yet.",
+    "Not verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/rfcs/RFC-001-browser-builder-phase-1.md",
+    "frontend/src/lib/browserBuilder/loop.test.ts",
+    "frontend/src/lib/savedBuild.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

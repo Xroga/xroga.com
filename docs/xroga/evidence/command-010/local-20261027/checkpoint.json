@@ -5629,7 +5629,12 @@
     },
     {
       "path": "frontend/src/components/dashboard/SwarmRunHistory.tsx",
-      "sha256": "963902b792b7fe8a9ba3c5c979dad1a61d4363d7f9b617b99ada831d43c0cdf1"
+      "sha256": "da5ab7c5cb04bc4d44553b2317f358c1bff020f1daf3378b53e1cdd62b3f7311",
+      "builderPhaseOneRebinding": {
+        "previousSha256": "963902b792b7fe8a9ba3c5c979dad1a61d4363d7f9b617b99ada831d43c0cdf1",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner approved the new builder design and asked on 2026-12-01 to start phase 1. The owner has not separately reviewed these pinned records.",
+        "finding": "Starts the browser builder loop and fixes saved build display and check waiting."
+      }
     },
     {
       "path": "frontend/src/components/dashboard/TasksView.tsx",
@@ -7286,7 +7291,7 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalBuildReport.tsx",
-      "sha256": "e16e05e5a760b160232e68c9277de8b077523099e2fc500975a422d9c83779df",
+      "sha256": "2c4407c922d38a6236ae776b4bfcbc57bc453510f41a79ea7e97b01f72898aa4",
       "previewFirstRebinding": {
         "previousSha256": "d39562d9eb9d34dfc579c87e8591efca49e1dd51b63a7aaff90e779e737145b0",
         "ownerApproval": "On 2026-12-01 the repository owner decided that builds preview first and publish only when asked, and the builder shows its result like a normal answer. The owner has not separately reviewed these pinned records.",
@@ -7296,6 +7301,11 @@
         "previousSha256": "7eed0ffa2d2b5d3f7d35e68c63479658cea76f490cc42d386cdbccae9d541d87",
         "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 to fix the builder first, including carried files, waiting time and button testing. The owner has not separately reviewed these pinned records.",
         "finding": "Starts new builds clean, saves once and tries built controls in the browser."
+      },
+      "builderPhaseOneRebinding": {
+        "previousSha256": "e16e05e5a760b160232e68c9277de8b077523099e2fc500975a422d9c83779df",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner approved the new builder design and asked on 2026-12-01 to start phase 1. The owner has not separately reviewed these pinned records.",
+        "finding": "Starts the browser builder loop and fixes saved build display and check waiting."
       }
     },
     {
@@ -9043,11 +9053,16 @@
     },
     {
       "path": "frontend/src/lib/workspacePersistence.ts",
-      "sha256": "f72a867eeaefd4ce09a3de930331361ad2f8b4ebf30cf730a2acc5acd2094718",
+      "sha256": "7a8780ca91b6eee58ba1762b77ffb38d90f227e5889d57d3a3487cfd2db4427f",
       "buildStepsRebinding": {
         "previousSha256": "47be53b8b840452972df69c88d0b83c11ff9eaa51f84d6838d64d81374c1a8d2",
         "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 for live builder output and gave authority to release. The owner has not separately reviewed these pinned records.",
         "finding": "Shows build steps, keeps the preview-only state and reviews whole files."
+      },
+      "builderPhaseOneRebinding": {
+        "previousSha256": "f72a867eeaefd4ce09a3de930331361ad2f8b4ebf30cf730a2acc5acd2094718",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner approved the new builder design and asked on 2026-12-01 to start phase 1. The owner has not separately reviewed these pinned records.",
+        "finding": "Starts the browser builder loop and fixes saved build display and check waiting."
       }
     },
     {

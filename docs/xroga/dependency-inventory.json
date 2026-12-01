@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "fadbdaaff504f1df419c273b5cb62b29bd3dc2c5",
+  "source_sha": "1ce781de3de465d1e30352f210797e66547bf6f3",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -8608,6 +8608,7 @@
         "backend/src/lib/promptResponseCache.ts",
         "backend/src/lib/resilience/circuitBreaker.ts",
         "backend/src/organicIntelligence/intelligence.ts",
+        "backend/src/routes/browserBuilder.ts",
         "backend/src/routes/browserRuns.ts",
         "backend/src/routes/businessAutomationScheduler.ts",
         "backend/src/routes/businessAutomationWebhook.ts",
@@ -8747,6 +8748,7 @@
         "XROGA_AUTOMATION_SCHEDULER_SERVICE_ACCOUNT",
         "XROGA_BACKGROUND_EXECUTION_PROVIDER",
         "XROGA_BROWSER_AI_MODEL",
+        "XROGA_BROWSER_BUILDER_OWNER",
         "XROGA_BROWSER_COORDINATOR_SECRET",
         "XROGA_BROWSER_HOST_BIND",
         "XROGA_BROWSER_HOST_MAX_CONCURRENT",
@@ -8849,6 +8851,7 @@
         "backend/src/lib/promptResponseCache.ts",
         "backend/src/lib/resilience/circuitBreaker.ts",
         "backend/src/organicIntelligence/intelligence.ts",
+        "backend/src/routes/browserBuilder.ts",
         "backend/src/routes/browserRuns.ts",
         "backend/src/routes/businessAutomationScheduler.ts",
         "backend/src/routes/businessAutomationWebhook.ts",
@@ -14169,6 +14172,25 @@
       ]
     },
     {
+      "name": "XROGA_BROWSER_BUILDER_OWNER",
+      "consuming_sources": [
+        "backend/src/routes/browserBuilder.ts"
+      ],
+      "environments": [
+        "backend/operator or inherited system context"
+      ],
+      "secret_class": "RUNTIME_CONFIGURATION",
+      "rotation_owner": "Xroga operations; user-owned integrations require account owner approval",
+      "requiredness": "OPTIONAL_OR_DEFAULTED",
+      "startup_validation": "Source-specific lazy/configuration checks; no secret-value presence or universal startup enforcement claimed",
+      "mechanisms": [
+        "STATIC_ENV_READER"
+      ],
+      "dependency_ids": [
+        "runtime-controls-and-conditional-aliases"
+      ]
+    },
+    {
       "name": "XROGA_BROWSER_COORDINATOR_SECRET",
       "consuming_sources": [
         "backend/src/routes/browserRuns.ts",
@@ -17333,6 +17355,10 @@
       "sha256": "8359e9906c3328619cf5583cd9574c878f8e23c1ab9fe391e3eae5c5a6907647"
     },
     {
+      "path": "backend/src/ai/browserBuilderStep.ts",
+      "sha256": "cbad744b5bc2253d15e3108e16ff7b58113bf7531c2ad7d3b3c0d408bdfdce7e"
+    },
+    {
       "path": "backend/src/ai/buildEffort.ts",
       "sha256": "2eae8ed9dd4a79ffda774cfc59c8d54e8883f8caf3b6c2b2ac6db68109a2f3f4"
     },
@@ -18562,7 +18588,7 @@
     },
     {
       "path": "backend/src/index.ts",
-      "sha256": "4600089032f23876d8f32cfac22e15bafcea841dcf37ebbacaa8c26c20e541a4"
+      "sha256": "bfd12fe4f24c7e49db5ee7d6afc9dbe7f4a95b6c516883359015bdf3fbbfce9b"
     },
     {
       "path": "backend/src/lib/adaptiveOrchestrator.ts",
@@ -18999,6 +19025,10 @@
     {
       "path": "backend/src/routes/billingWebhook.ts",
       "sha256": "a7ab9896df1a729f603a742a1951fd81357562d86ed289bcce64deca45a75f15"
+    },
+    {
+      "path": "backend/src/routes/browserBuilder.ts",
+      "sha256": "583b46d39f4d8abd737ea4c93bfdcd1328e1f2d12b2e214e17a3b59db5b58489"
     },
     {
       "path": "backend/src/routes/browserDocuments.ts",
@@ -21622,7 +21652,7 @@
     },
     {
       "path": "frontend/src/components/dashboard/SwarmRunHistory.tsx",
-      "sha256": "963902b792b7fe8a9ba3c5c979dad1a61d4363d7f9b617b99ada831d43c0cdf1"
+      "sha256": "da5ab7c5cb04bc4d44553b2317f358c1bff020f1daf3378b53e1cdd62b3f7311"
     },
     {
       "path": "frontend/src/components/dashboard/TasksView.tsx",
@@ -22638,7 +22668,7 @@
     },
     {
       "path": "frontend/src/components/layout/SidebarProjectHistory.tsx",
-      "sha256": "bdf84341e108be49d8d273c5f9ec653b417aab8894284904f7bfb23ca61cdcd2"
+      "sha256": "574c55a3eedcea8576234783ca96f2cb37667d81f191e483921c3835f8bba135"
     },
     {
       "path": "frontend/src/components/layout/SidebarSearchModal.tsx",
@@ -23534,7 +23564,7 @@
     },
     {
       "path": "frontend/src/components/terminal/PreviewCheck.tsx",
-      "sha256": "025903d2abd105843f67037372e38a556df4dbb1a9e8a78cd25b36ef10ba491f"
+      "sha256": "064933e1e96cf2a1a055f24fcf795e92a5e63703f67e5a8d2c589d987d3b0b6e"
     },
     {
       "path": "frontend/src/components/terminal/ProductStartChips.tsx",
@@ -23618,7 +23648,7 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalBuildReport.tsx",
-      "sha256": "e16e05e5a760b160232e68c9277de8b077523099e2fc500975a422d9c83779df"
+      "sha256": "2c4407c922d38a6236ae776b4bfcbc57bc453510f41a79ea7e97b01f72898aa4"
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
@@ -24073,6 +24103,18 @@
       "sha256": "baae91692c0c5cf90a5e1119ab3c93feed80b9ee5791623c38f2aee19d350d35"
     },
     {
+      "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
+      "sha256": "54edee480f4d509f7bdc9d414a6243cc533250f6e2c724718b89dcebe9909ee3"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/loop.ts",
+      "sha256": "c7230b90e7f2b2641383244cd7bf6625c86348faf440f5f982bc45da305658e1"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/sessionStore.ts",
+      "sha256": "3091d49cf8e75f807a02e6bb2625681f9da6e39df780dc50fa81b01384d72ef6"
+    },
+    {
       "path": "frontend/src/lib/browserPush.ts",
       "sha256": "157fa536ba5285716a428c45314695422f456f2d38bc2466a2982c2b1643d095"
     },
@@ -24291,6 +24333,10 @@
     {
       "path": "frontend/src/lib/feedbackStorage.ts",
       "sha256": "c9451abb660e977c92a451c65b5984345c49674790013808f0943b4af1b09e86"
+    },
+    {
+      "path": "frontend/src/lib/fileListOnly.ts",
+      "sha256": "bc28938e1e00c034f7768e474fc61976f06cf2a7eef6460f6e3e814bf6d15a33"
     },
     {
       "path": "frontend/src/lib/fileMemory.ts",
@@ -24642,7 +24688,7 @@
     },
     {
       "path": "frontend/src/lib/previewCheck.ts",
-      "sha256": "26700a0814445da87427f3ceb122ee540cc95738818c68c6bbc4953178541f4a"
+      "sha256": "f94f3383d047573c18013f5821fbcfa65e5e8bc0800ce5ac13df69f37e32ce81"
     },
     {
       "path": "frontend/src/lib/privateFileUrl.ts",
@@ -24910,7 +24956,7 @@
     },
     {
       "path": "frontend/src/lib/storageSafe.ts",
-      "sha256": "b83401b842c1c5034d127c73df46e4915cfb6c0b9b193a0eac6ad1e3b502c55a"
+      "sha256": "55b252a4ed7718258a0b5b595213ad5d8df5f06d8b53f66734e8a1b5e7de712b"
     },
     {
       "path": "frontend/src/lib/streamText.ts",
@@ -25198,7 +25244,7 @@
     },
     {
       "path": "frontend/src/lib/workspacePersistence.ts",
-      "sha256": "f72a867eeaefd4ce09a3de930331361ad2f8b4ebf30cf730a2acc5acd2094718"
+      "sha256": "7a8780ca91b6eee58ba1762b77ffb38d90f227e5889d57d3a3487cfd2db4427f"
     },
     {
       "path": "frontend/src/lib/workspacePreviewStorage.ts",
@@ -26865,42 +26911,42 @@
       "hostname": "localhost",
       "protocol": "http:",
       "path": "backend/src/index.ts",
-      "line": 121,
-      "credentialsInUrl": false
-    },
-    {
-      "hostname": "xroga.com",
-      "protocol": "https:",
-      "path": "backend/src/index.ts",
       "line": 122,
       "credentialsInUrl": false
     },
     {
-      "hostname": "www.xroga.com",
+      "hostname": "xroga.com",
       "protocol": "https:",
       "path": "backend/src/index.ts",
       "line": 123,
       "credentialsInUrl": false
     },
     {
-      "hostname": "xrogaaicom.vercel.app",
+      "hostname": "www.xroga.com",
       "protocol": "https:",
       "path": "backend/src/index.ts",
       "line": 124,
       "credentialsInUrl": false
     },
     {
-      "hostname": "xroga-api.fly.dev",
+      "hostname": "xrogaaicom.vercel.app",
       "protocol": "https:",
       "path": "backend/src/index.ts",
       "line": 125,
       "credentialsInUrl": false
     },
     {
+      "hostname": "xroga-api.fly.dev",
+      "protocol": "https:",
+      "path": "backend/src/index.ts",
+      "line": 126,
+      "credentialsInUrl": false
+    },
+    {
       "hostname": "xroga.com",
       "protocol": "https:",
       "path": "backend/src/index.ts",
-      "line": 217,
+      "line": 218,
       "credentialsInUrl": false
     },
     {
@@ -40788,7 +40834,7 @@
     },
     {
       "path": "frontend/src/components/dashboard/SwarmRunHistory.tsx",
-      "line": 143,
+      "line": 142,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -41131,6 +41177,13 @@
     },
     {
       "path": "frontend/src/components/layout/SidebarProjectHistory.tsx",
+      "line": 804,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/layout/SidebarProjectHistory.tsx",
       "line": 805,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
@@ -41138,28 +41191,21 @@
     },
     {
       "path": "frontend/src/components/layout/SidebarProjectHistory.tsx",
-      "line": 806,
+      "line": 864,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/layout/SidebarProjectHistory.tsx",
-      "line": 865,
+      "line": 889,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/layout/SidebarProjectHistory.tsx",
-      "line": 890,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/components/layout/SidebarProjectHistory.tsx",
-      "line": 894,
+      "line": 893,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -41775,7 +41821,7 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalBuildReport.tsx",
-      "line": 85,
+      "line": 86,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
