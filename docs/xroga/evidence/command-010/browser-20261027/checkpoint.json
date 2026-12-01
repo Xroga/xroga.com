@@ -971,7 +971,12 @@
     },
     {
       "path": "backend/src/ai/siteBuilder.ts",
-      "sha256": "cfed692bad5483460e645cdc172ed6f6de019199a0db834c481faf5ae4d119e7"
+      "sha256": "0d9898fb5d9c66d2d2f92db3c93f809629b6e1a9dd2102d4094b1616901d0709",
+      "fileNameLineRebinding": {
+        "previousSha256": "cfed692bad5483460e645cdc172ed6f6de019199a0db834c481faf5ae4d119e7",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner reported on 2026-12-01 that nothing may break; a live build check found a broken generated script. The owner has not separately reviewed these pinned records.",
+        "finding": "Removes a stray file name line from generated files."
+      }
     },
     {
       "path": "backend/src/ai/skillRegistry.test.ts",

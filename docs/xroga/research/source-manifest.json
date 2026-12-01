@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "1f13cca0f1891ea80596634292f85606c2e944d1",
+  "source_sha": "fadbdaaff504f1df419c273b5cb62b29bd3dc2c5",
   "hash_policy": "Exact preserved attachment bytes; repository text uses Git-canonical LF bytes for portable hashes and byte counts",
   "sources": [
     {
@@ -6429,9 +6429,9 @@
       "source_id": "SRC-3d3190a1571aa705",
       "filename": "current-state.json",
       "path_or_url": "docs/xroga/current-state.json",
-      "sha256": "a9ae37373883719643cced1eb07e7cc2c90476688bb735122f3f3687865cc3e5",
-      "byte_size": 6174320,
-      "modified_timestamp": "2026-12-01T16:09:30.742Z",
+      "sha256": "9ff3d590c764fcf45ebc0d53ce281b8f712d4e2bd6676052fe08bb18e9d97b7e",
+      "byte_size": 6174674,
+      "modified_timestamp": "2026-12-01T16:20:58.057Z",
       "parse_status": "PARSED_JSON",
       "category": "REPOSITORY_DOCUMENT",
       "authority": "ADVISORY",
@@ -8366,9 +8366,9 @@
       "source_id": "SRC-d36b849638d62b62",
       "filename": "siteBuilder.ts",
       "path_or_url": "backend/src/ai/siteBuilder.ts",
-      "sha256": "cfed692bad5483460e645cdc172ed6f6de019199a0db834c481faf5ae4d119e7",
-      "byte_size": 3202,
-      "modified_timestamp": "2026-10-01T08:52:12.327Z",
+      "sha256": "0d9898fb5d9c66d2d2f92db3c93f809629b6e1a9dd2102d4094b1616901d0709",
+      "byte_size": 3727,
+      "modified_timestamp": "2026-12-01T16:13:08.761Z",
       "parse_status": "AST_METADATA",
       "category": "SOURCE_CODE",
       "authority": "CURRENT_CODE",

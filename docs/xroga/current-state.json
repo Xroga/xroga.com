@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/shopping-quality-20261201",
-    "sha": "1f13cca0f1891ea80596634292f85606c2e944d1",
-    "sourceTimestampUtc": "2026-12-01T20:31:37+05:00",
-    "auditStartedUtc": "2026-12-01T16:09:30.231Z",
+    "sha": "fadbdaaff504f1df419c273b5cb62b29bd3dc2c5",
+    "sourceTimestampUtc": "2026-12-01T21:11:28+05:00",
+    "auditStartedUtc": "2026-12-01T16:20:57.429Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -13296,7 +13296,7 @@
       "id": "surface:d36b849638d62b62ceca",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/siteBuilder.ts",
-      "sha256": "cfed692bad5483460e645cdc172ed6f6de019199a0db834c481faf5ae4d119e7",
+      "sha256": "0d9898fb5d9c66d2d2f92db3c93f809629b6e1a9dd2102d4094b1616901d0709",
       "symbols": [
         "CLASSIC_LANG_DEFAULTS",
         "CSS_FENCE",
@@ -13311,8 +13311,10 @@
         "css",
         "cssMatch",
         "defaultPath",
+        "end",
         "extractProjectFiles",
         "extractSiteFiles",
+        "first",
         "html",
         "htmlMatch",
         "js",
@@ -13323,7 +13325,8 @@
         "put",
         "raw",
         "siteLooksComplete",
-        "text"
+        "text",
+        "withoutNameLine"
       ],
       "imports": [
         "./patches.js"
@@ -13336,6 +13339,7 @@
       "callers": [
         "backend/src/ai/buildOutputValidation.ts:5",
         "backend/src/ai/buildStreamNarrator.test.ts:8",
+        "backend/src/ai/fileNameLine.test.ts:3",
         "backend/src/ai/patches.test.ts:10",
         "backend/src/ai/pipeline.ts:101"
       ],
@@ -13349,6 +13353,7 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "backend/src/ai/buildStreamNarrator.test.ts",
+        "backend/src/ai/fileNameLine.test.ts",
         "backend/src/ai/patches.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -161730,6 +161735,13 @@
       "id": "test-suite:a94da0b92fd7b68e46ae",
       "sourcePath": "backend/src/ai/failRun.test.ts",
       "declaredTests": 6,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:51fce75ca38cbe441ae5",
+      "sourcePath": "backend/src/ai/fileNameLine.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
