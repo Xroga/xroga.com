@@ -4017,8 +4017,8 @@ publicationReason:
         architectureSummary: cachedSummary || undefined,
         changedFiles: buildFileTrail(previousFiles, nextFiles).map((entry) => entry.path),
         validationResults: [{ kind: 'production_build', ok: compile.ok, command: compile.buildCommand, exitCode: compile.buildExitCode }],
-        // After a real failure the second look is the careful one.
-        effort: polishing ? reviewEffort : 'high',
+        // The second look stays quick: on high effort its thinking used the whole limit and returned no verdict.
+        effort: reviewEffort,
       });
       if (qa.inputTokens || qa.outputTokens) {
         usage = await getUsage(opts.userId);

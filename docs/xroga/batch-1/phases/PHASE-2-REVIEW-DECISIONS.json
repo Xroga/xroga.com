@@ -2762,7 +2762,7 @@
       "relatedSourceBindings": [
         {
           "path": "backend/src/ai/pipeline.ts",
-          "sha256": "2933078f6b25fb2236ce6fe0d29196612c4458e533191c7e437b74cb1a1951e7",
+          "sha256": "96b4b0026bf76deaabdf79e3137501705c760c78100770136861c8e0502f5b27",
           "plainReasoningSourceBinding": {
             "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
             "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
@@ -3019,6 +3019,11 @@
             "previousSha256": "7f703d823d52e104e7b45c867633e61b0687253ca6b6924a7cfd20b669138c48",
             "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
             "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
+          },
+          "buildStepsRebinding": {
+            "previousSha256": "2933078f6b25fb2236ce6fe0d29196612c4458e533191c7e437b74cb1a1951e7",
+            "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 for live builder output and gave authority to release. The owner has not separately reviewed these pinned records.",
+            "finding": "Shows build steps, keeps the preview-only state and reviews whole files."
           }
         },
         {

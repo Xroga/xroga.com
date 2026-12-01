@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "a151395b776989e4681314f1202951b8114bc60b",
+  "source_sha": "ee51ce63af4f99a3529079035a5f2c204ec03a4d",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17618,7 +17618,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "2933078f6b25fb2236ce6fe0d29196612c4458e533191c7e437b74cb1a1951e7"
+      "sha256": "96b4b0026bf76deaabdf79e3137501705c760c78100770136861c8e0502f5b27"
     },
     {
       "path": "backend/src/ai/postCompletionAccounting.ts",
@@ -17674,7 +17674,7 @@
     },
     {
       "path": "backend/src/ai/qa.ts",
-      "sha256": "38debf2280c40f61c45b8e3f9cfce2ed81b747302c920072b0e2896fe625712d"
+      "sha256": "d07b5eb94724b573b43e034eaf7d10e1d81009d1deb19b3bf6089e6cbd8b8fe4"
     },
     {
       "path": "backend/src/ai/quota.ts",
@@ -21298,7 +21298,7 @@
     },
     {
       "path": "frontend/src/components/activity/ActivityTimeline.tsx",
-      "sha256": "239333913e94b6e1f7999e711e91226cc531b022bb7ac7dc880f7ab7506a1eaf"
+      "sha256": "d37bbc8fc0abd22143cb709d521e1c24b2d36e041b817e8f15c672866b78b438"
     },
     {
       "path": "frontend/src/components/activity/BlackHoleIndicator.tsx",
@@ -24902,7 +24902,7 @@
     },
     {
       "path": "frontend/src/lib/storageSafe.ts",
-      "sha256": "37254c666b3a3db2f7ff3cc31a4666bcd0b2b506c0525521cb5b624b0e6ce6a6"
+      "sha256": "b83401b842c1c5034d127c73df46e4915cfb6c0b9b193a0eac6ad1e3b502c55a"
     },
     {
       "path": "frontend/src/lib/streamText.ts",
@@ -25190,7 +25190,7 @@
     },
     {
       "path": "frontend/src/lib/workspacePersistence.ts",
-      "sha256": "47be53b8b840452972df69c88d0b83c11ff9eaa51f84d6838d64d81374c1a8d2"
+      "sha256": "f72a867eeaefd4ce09a3de930331361ad2f8b4ebf30cf730a2acc5acd2094718"
     },
     {
       "path": "frontend/src/lib/workspacePreviewStorage.ts",
@@ -35208,42 +35208,42 @@
     },
     {
       "path": "backend/src/ai/qa.ts",
-      "line": 215,
+      "line": 216,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/qa.ts",
-      "line": 241,
+      "line": 242,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/qa.ts",
-      "line": 390,
+      "line": 388,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/qa.ts",
-      "line": 395,
+      "line": 393,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/qa.ts",
-      "line": 433,
+      "line": 431,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/qa.ts",
-      "line": 434,
+      "line": 432,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

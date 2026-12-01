@@ -70,6 +70,7 @@ export interface ReviewBuildOutputResult {
 const REVIEW_SYSTEM = `You are a strict QA reviewer for Xroga builds across arbitrary repositories, languages, and product types.
 Respond with JSON only: { "ok": boolean, "issues": string[], "fixHints": string[], "findings": [{ "severity": "low|medium|high|critical", "title": string, "evidence": string, "affectedFiles": string[] }] }.
 - ok=true when the build satisfies the user prompt with no critical defects.
+- A file named in truncatedInThisBatch was shortened only to fit this review. It is complete in the build, so never report the cut itself, or code you could not see, as a defect.
 - Judge the repository using its own manifests, source, tests, validation evidence, and requested outcome. Do not require browser or web entry files for non-web projects.
 - For web, Next, Expo, extension, and desktop projects: check their applicable entry files, env usage (no hardcoded secrets), and that the ask was met.
 - issues: concrete problems.
@@ -180,7 +181,7 @@ export const REVIEW_BATCH_BYTES = 64_000;
 /** How many reviewer calls a single review may make. Beyond this, files are omitted. */
 export const REVIEW_MAX_BATCHES = 8;
 /** No single file may consume the whole budget and starve the rest of the batch. */
-const PER_FILE_BYTES = 16_000;
+const PER_FILE_BYTES = 60_000;
 
 export interface ReviewBatch {
   sample: string;
@@ -317,11 +318,8 @@ export async function reviewBuildOutput(
       prompt: opts.prompt.slice(0, 4000),
       isUpdate: Boolean(opts.isUpdate),
       kind: staticResult.kind,
-      // The inline site bodies belong to the first call only; repeating them per batch
-      // would spend the batch budget re-sending content already reviewed.
-      html: index === 0 ? opts.html.slice(0, 8000) : undefined,
-      css: index === 0 ? opts.css.slice(0, 4000) : undefined,
-      js: index === 0 ? opts.js.slice(0, 4000) : undefined,
+      // Every file is sent once, whole, below. Shortened copies of the same site made the reviewer report
+      // complete scripts as cut off.
       files: batch.sample,
       staticIssues: staticResult.issues,
       acceptanceCriteria: opts.acceptanceCriteria,

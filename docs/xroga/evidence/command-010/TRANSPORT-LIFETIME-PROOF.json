@@ -349,7 +349,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "2933078f6b25fb2236ce6fe0d29196612c4458e533191c7e437b74cb1a1951e7",
+      "sha256": "96b4b0026bf76deaabdf79e3137501705c760c78100770136861c8e0502f5b27",
       "previousGenericSdkBinding": {
         "sha256": "e5b3b4a3dc538e708fa8c005a8da6584db01b3dd425833373d59decbd2bfcb93",
         "scope": "PRESERVED_PREVIOUS_BINDING_NOT_CURRENT_EXECUTION_PROOF"
@@ -839,6 +839,11 @@
         "previousSha256": "7f703d823d52e104e7b45c867633e61b0687253ca6b6924a7cfd20b669138c48",
         "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
         "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
+      },
+      "buildStepsRebinding": {
+        "previousSha256": "2933078f6b25fb2236ce6fe0d29196612c4458e533191c7e437b74cb1a1951e7",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 for live builder output and gave authority to release. The owner has not separately reviewed these pinned records.",
+        "finding": "Shows build steps, keeps the preview-only state and reviews whole files."
       }
     },
     {
@@ -865,7 +870,7 @@
     },
     {
       "path": "backend/src/ai/qa.ts",
-      "sha256": "38debf2280c40f61c45b8e3f9cfce2ed81b747302c920072b0e2896fe625712d",
+      "sha256": "d07b5eb94724b573b43e034eaf7d10e1d81009d1deb19b3bf6089e6cbd8b8fe4",
       "previousSha256": "435121475541eb442df584e1d2674b9abcbe863d4d41c8ba06fbaaa8098e5c92",
       "builderHighRebinding": {
         "previousSha256": "6be16c1286e79904fe91fbcda43630406d052f9e3465c27e63ce609983457e5d",
@@ -876,6 +881,11 @@
         "previousSha256": "bc86d7accd66bb723c1096471dc9db06053c51050794001f25a712cb4e734304",
         "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
         "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
+      },
+      "buildStepsRebinding": {
+        "previousSha256": "38debf2280c40f61c45b8e3f9cfce2ed81b747302c920072b0e2896fe625712d",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 for live builder output and gave authority to release. The owner has not separately reviewed these pinned records.",
+        "finding": "Shows build steps, keeps the preview-only state and reviews whole files."
       }
     },
     {

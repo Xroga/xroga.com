@@ -9395,7 +9395,12 @@
     },
     {
       "path": "frontend/src/lib/workspacePersistence.ts",
-      "sha256": "47be53b8b840452972df69c88d0b83c11ff9eaa51f84d6838d64d81374c1a8d2"
+      "sha256": "f72a867eeaefd4ce09a3de930331361ad2f8b4ebf30cf730a2acc5acd2094718",
+      "buildStepsRebinding": {
+        "previousSha256": "47be53b8b840452972df69c88d0b83c11ff9eaa51f84d6838d64d81374c1a8d2",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 for live builder output and gave authority to release. The owner has not separately reviewed these pinned records.",
+        "finding": "Shows build steps, keeps the preview-only state and reviews whole files."
+      }
     },
     {
       "path": "frontend/src/lib/workspacePreviewStorage.ts",

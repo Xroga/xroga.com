@@ -113,7 +113,9 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
   const open = chosenOpen ?? false;
   const openRows = useOpenRows();
   const [showAll, setShowAll] = useState(false);
-  const [liveOpen, setLiveOpen] = useState(startOpen);
+  // The plan of a build can arrive after the line is first drawn, so the default follows it until the reader chooses.
+  const [liveChoice, setLiveOpen] = useState<boolean | null>(null);
+  const liveOpen = liveChoice ?? startOpen;
   const [historyCount, setHistoryCount] = useState(HISTORY_PAGE_SIZE);
   const { state, active, settled, otherActive } = model;
   const running = state === 'working' || state === 'waiting';
@@ -177,7 +179,7 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
         {/* One thinking line. Pressing it shows the steps beneath it. */}
         <button type="button" className={`${styles.row} ${styles.liveLine}`} data-testid="live-line"
           aria-expanded={hasDetails ? liveOpen : undefined} data-static={hasDetails ? undefined : 'true'}
-          onClick={hasDetails ? () => setLiveOpen(value => !value) : undefined} tabIndex={hasDetails ? 0 : -1}>
+          onClick={hasDetails ? () => setLiveOpen(!liveOpen) : undefined} tabIndex={hasDetails ? 0 : -1}>
           {waiting ? <WaitingIcon className={styles.icon} aria-hidden="true" /> : <BlackHoleIndicator family={family} />}
           {waiting ? null : <span className={styles.sr}>Working</span>}
           <span className={styles.liveText} dir="auto" title={lineText}>{lineText}</span>

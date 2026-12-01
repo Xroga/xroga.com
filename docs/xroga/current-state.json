@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/shopping-quality-20261201",
-    "sha": "a151395b776989e4681314f1202951b8114bc60b",
-    "sourceTimestampUtc": "2026-12-01T18:31:24+05:00",
-    "auditStartedUtc": "2026-12-01T13:40:20.475Z",
+    "sha": "ee51ce63af4f99a3529079035a5f2c204ec03a4d",
+    "sourceTimestampUtc": "2026-12-01T18:41:58+05:00",
+    "auditStartedUtc": "2026-12-01T14:30:45.323Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -9002,7 +9002,7 @@
       "id": "surface:90932fa247bf4ae28450",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pipeline.ts",
-      "sha256": "2933078f6b25fb2236ce6fe0d29196612c4458e533191c7e437b74cb1a1951e7",
+      "sha256": "96b4b0026bf76deaabdf79e3137501705c760c78100770136861c8e0502f5b27",
       "symbols": [
         "ARCHITECT_MS",
         "BUILDER_FALLBACKS",
@@ -10985,7 +10985,7 @@
       "id": "surface:437b7eba56ef7c0d568e",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/qa.ts",
-      "sha256": "38debf2280c40f61c45b8e3f9cfce2ed81b747302c920072b0e2896fe625712d",
+      "sha256": "d07b5eb94724b573b43e034eaf7d10e1d81009d1deb19b3bf6089e6cbd8b8fe4",
       "symbols": [
         "PER_FILE_BYTES",
         "ParsedReviewVerdict",
@@ -11063,6 +11063,7 @@
       "callers": [
         "backend/src/ai/pipeline.ts:114",
         "backend/src/ai/qa.test.ts:3",
+        "backend/src/ai/reviewWholeFiles.test.ts:4",
         "backend/src/ai/reviewerRouting.test.ts:3",
         "backend/src/synthesis/productionAdapters.ts:25"
       ],
@@ -11079,6 +11080,7 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "backend/src/ai/qa.test.ts",
+        "backend/src/ai/reviewWholeFiles.test.ts",
         "backend/src/ai/reviewerRouting.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -69172,7 +69174,7 @@
       "id": "surface:1dacf962de020747d05b",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/activity/ActivityTimeline.tsx",
-      "sha256": "239333913e94b6e1f7999e711e91226cc531b022bb7ac7dc880f7ab7506a1eaf",
+      "sha256": "d37bbc8fc0abd22143cb709d521e1c24b2d36e041b817e8f15c672866b78b438",
       "symbols": [
         "ActivityTimeline",
         "ActivityTimelineProps",
@@ -69198,6 +69200,7 @@
         "isCommand",
         "label",
         "lineText",
+        "liveOpen",
         "open",
         "openRows",
         "repeatsHeader",
@@ -121370,7 +121373,7 @@
       ],
       "callers": [
         "frontend/src/context/TerminalChatContext.tsx:1380",
-        "frontend/src/lib/workspacePersistence.ts:148"
+        "frontend/src/lib/workspacePersistence.ts:149"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -124177,7 +124180,7 @@
       "id": "surface:a6e8e2c57b829f69fe03",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/storageSafe.ts",
-      "sha256": "37254c666b3a3db2f7ff3cc31a4666bcd0b2b506c0525521cb5b624b0e6ce6a6",
+      "sha256": "b83401b842c1c5034d127c73df46e4915cfb6c0b9b193a0eac6ad1e3b502c55a",
       "symbols": [
         "err",
         "isDataImageUrl",
@@ -129555,7 +129558,7 @@
       "id": "surface:4f3e24016951cc17523c",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/workspacePersistence.ts",
-      "sha256": "47be53b8b840452972df69c88d0b83c11ff9eaa51f84d6838d64d81374c1a8d2",
+      "sha256": "f72a867eeaefd4ce09a3de930331361ad2f8b4ebf30cf730a2acc5acd2094718",
       "symbols": [
         "KEY",
         "WorkspaceSession",
@@ -162162,6 +162165,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:78005b1fa3b1b6fddd0b",
+      "sourcePath": "backend/src/ai/reviewWholeFiles.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:29d787b61ac04237b0c4",
       "sourcePath": "backend/src/ai/reviewerRouting.test.ts",
       "declaredTests": 1,
@@ -167330,7 +167340,7 @@
     {
       "id": "test-suite:313ef86a281301d8e697",
       "sourcePath": "frontend/src/components/terminal/buildStepsOpen.test.ts",
-      "declaredTests": 1,
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
