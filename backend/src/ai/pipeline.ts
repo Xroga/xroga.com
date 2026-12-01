@@ -38,6 +38,7 @@ import { answerVideos } from './answerVideos.js';
 import { itemPrefetch } from './itemPrefetch.js';
 import { observePartial } from './progressChannel.js';
 import { ownPageAddresses, addItemLinks, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
+import { addPagePrices } from './pageOffers.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS, type PresentationResponseFormat } from './responsePresentation.js';
 import { formatsAskedFor, prepareAnswerCoverage } from './answerCoverage.js';
 import { ANSWER_REVIEW_REQUEST, answerReviewEnabled, chooseReviewedAnswer } from './answerReview.js';
@@ -1301,8 +1302,10 @@ export async function runChatPipeline(opts: {
     if (!mayShowPictures) return shown;
     const linked = addItemLinks(shown.answer, linkPages);
     itemLinks = linked.urls;
+    // Sellers show what their own pages publish; those pages are mostly read already for photos.
+    const priced = await addPagePrices(linked.answer, prefetch.read, opts.workspaceSearch?.signal);
     // Videos are found last, so their wait overlaps the photo and page lookups started above.
-    return { ...shown, answer: await videos.finish(linked.answer, linkPages) };
+    return { ...shown, answer: await videos.finish(priced, linkPages) };
   };
   const withSubjectPictures = async (text: string, itemSearches: Promise<unknown>) => mayShowPictures && process.env.NODE_ENV !== 'test'
     ? addSubjectPictures(text, pictures, prefetch.read, opts.workspaceSearch?.signal, {

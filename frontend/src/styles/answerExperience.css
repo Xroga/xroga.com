@@ -852,3 +852,8 @@
 /* One picture on its own stays a picture, never a whole screen. */
 .xv-pictures.xv-pictures[data-count="1"] { max-width: 520px; }
 .xv-pictures.xv-pictures[data-count="1"] img { max-height: 340px !important; object-fit: contain; }
+/* Sellers of one item: name, price and its link on one line. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-sellers { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .25rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-sellers li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .75rem; align-items: baseline; margin: 0; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-sellers li span { overflow-wrap: anywhere; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-sellers a { display: inline-flex; gap: .2rem; align-items: center; white-space: nowrap; }

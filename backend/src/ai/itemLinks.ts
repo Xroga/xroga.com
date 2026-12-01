@@ -109,6 +109,22 @@ const cleanName = (line: string) => line.replace(/^#+\s*/, '').split('|')[0]!.re
 const safeName = (name: string) => name.length >= 3 && !containsCredentialSecretText(name) && !/@|https?:|\d[\d\s().-]{6,}\d/i.test(name);
 const actionWords = (line: string) => line.replace(/^>\s*/, '').replace(/https?:\/\/\S+/gi, '').split('|')[0]!.replace(/\*\*|[<>]/g, '').trim().slice(0, 40);
 
+/** At most this many sellers are listed under one item. */
+const SELLERS = 6;
+const sellerWords = (text: string) => text.replace(/https?:\/\/\S+|\*\*|[<>|`]|\{[^}]*\}|\[\d{1,3}\]/gi, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+
+/** The found page of exactly this item on this seller's own site, if the search returned one. */
+export function sellerPage(item: string, seller: string, pages: readonly LinkPage[]): string | undefined {
+  const named = nameTokens(seller).join(''), first = nameTokens(seller)[0] ?? '';
+  if (named.length < 3) return;
+  const local = searchedCountry(pages);
+  return itemPages(item, pages).find(url => {
+    const site = siteName(url.hostname);
+    const same = site === named || site.length >= 4 && named.includes(site) || first.length >= 4 && site.includes(first);
+    return same && (!local || !country(url.hostname) || country(url.hostname) === local);
+  })?.href;
+}
+
 export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answer: string; urls: string[] } {
   const urls: string[] = [];
   const rewritten = answer.replace(CARDS, (_whole, lead: string, indent: string, body: string) => {
@@ -120,13 +136,26 @@ export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answ
       const head = lines[0];
       if (!head?.trim().startsWith('#')) return lines;
       let action: string | undefined;
+      const sellers: Array<{ store: string; price: string }> = [];
       // The writer's addresses and action lines are replaced by the server's own.
       const kept = lines.slice(1).filter(line => {
         const text = line.trim();
         if (text.startsWith('>')) { action ??= actionWords(text); return false; }
+        if (text.startsWith('~')) {
+          const [store = '', price = ''] = text.slice(1).split('|').map(sellerWords);
+          if (store && sellers.length < SELLERS) sellers.push({ store, price });
+          return false;
+        }
         return !/^https?:\/\/\S+$/i.test(text);
       });
       const name = cleanName(head.trim());
+      // Each seller is linked only to a page the search returned for this item on that seller's site.
+      const listed = sellers.map(({ store, price }) => {
+        const url = safeName(name) ? sellerPage(name, store, pages) : undefined;
+        if (url) urls.push(url);
+        return `${indent}~ ${store} | ${price} | ${url ?? ''}`;
+      });
+      kept.push(...listed);
       if (!safeName(name)) return [head, ...kept];
       const link = chooseLink(name, pages, Boolean(action));
       if (!link) return [head, ...kept];
