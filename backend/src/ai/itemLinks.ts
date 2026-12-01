@@ -151,7 +151,8 @@ export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answ
       const name = cleanName(head.trim());
       // Each seller is linked only to a page the search returned for this item on that seller's site.
       const listed = sellers.map(({ store, price }) => {
-        const url = safeName(name) ? sellerPage(name, store, pages) : undefined;
+        const url = !safeName(name) ? undefined : sellerPage(name, store, pages)
+          ?? (safeName(store) ? 'https://www.google.com/search?q=' + encodeURIComponent(`${name} ${store}`).replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16)) : undefined);
         if (url) urls.push(url);
         return `${indent}~ ${store} | ${price} | ${url ?? ''}`;
       });

@@ -39,6 +39,7 @@ import { itemPrefetch } from './itemPrefetch.js';
 import { observePartial } from './progressChannel.js';
 import { ownPageAddresses, addItemLinks, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { addPagePrices } from './pageOffers.js';
+import { realPhotos } from './photoCheck.js';
 import { readPageNotes, sharedPageRead } from './pageText.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS, type PresentationResponseFormat } from './responsePresentation.js';
 import { formatsAskedFor, prepareAnswerCoverage } from './answerCoverage.js';
@@ -1305,7 +1306,9 @@ export async function runChatPipeline(opts: {
       ? findPages()!(unfound.map(name => `buy ${name}`), AbortSignal.timeout(4_000))
       : Promise.resolve([])]);
     videos.follow(text);
-    const [shown] = await Promise.all([withSubjectPictures(text, itemPages), itemPages]);
+    const [found] = await Promise.all([withSubjectPictures(text, itemPages), itemPages]);
+    // Design files, swatches and icons are removed before anything is shown.
+    const shown = mayShowPictures && process.env.NODE_ENV !== 'test' ? { ...found, pictures: await realPhotos(found.pictures, pageRead, opts.workspaceSearch?.signal) } : found;
     timing.shown = Date.now() - startedAt;
     if (!mayShowPictures) return shown;
     const linked = addItemLinks(shown.answer, linkPages);
