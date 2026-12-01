@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "16adbf9c68f0b98396558ec47882cbea60a505bb",
+  "source_sha": "851d47db9ad599baa3f0513d44da584aba6aaa5e",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17326,6 +17326,10 @@
       "sha256": "d43976c821a1653eaff70766fc9b5fa3fc4648ce1e32ef69d7ba55b2cb8f7b8d"
     },
     {
+      "path": "backend/src/ai/buildStopReason.ts",
+      "sha256": "7cc459434a6cd257223f98dd49fdcd061eb9c3b86935223ad6399f5b30841598"
+    },
+    {
       "path": "backend/src/ai/buildStrategyMemory.ts",
       "sha256": "0ffbeb6fad6f53b8d7e956fce864d85c0453c1e28dd31c48a5968fa66b20ae56"
     },
@@ -17563,7 +17567,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "30319a74dac794a20b3954ca40da6507687789afe2582817819a7a7b44d17c09"
+      "sha256": "ad4c879b6861e0c8f05ffc36f482e47efaaab5ca94b09cdfe23b671f60f16dba"
     },
     {
       "path": "backend/src/ai/postCompletionAccounting.ts",
@@ -17608,6 +17612,10 @@
     {
       "path": "backend/src/ai/providerPolicy.ts",
       "sha256": "4438bad4524725c5afb48a9da2ea69d0b480465038551346ed4cf1433e9cae59"
+    },
+    {
+      "path": "backend/src/ai/providerRefusalRetry.ts",
+      "sha256": "8c7c3c8699b53c691eb25ad3e4c2e5a9f63cf35297d8f6d510b1cfd31abb7609"
     },
     {
       "path": "backend/src/ai/providerRuntime.ts",
@@ -17827,7 +17835,7 @@
     },
     {
       "path": "backend/src/ai/softwareAgent/xrogaAgentModel.ts",
-      "sha256": "8258c7246cfb4e33097f653502c384076adf534c5722a5c6cb5db9a823303b84"
+      "sha256": "5647a7cf8ffd58b0b39fcf8de82200b6dcd6c297ace07f82eb52256213f29cfa"
     },
     {
       "path": "backend/src/ai/softwareAgent/xrogaProductionAdapters.ts",
@@ -19227,7 +19235,7 @@
     },
     {
       "path": "backend/src/scripts/runCanonicalWorker.ts",
-      "sha256": "a545d2e45f2a5dbcf73036819535e2082160129456df1f52602329205b21b756"
+      "sha256": "54921a84a8f23d1a06bd9d8aea23cf0bcd14a65c2ab71b728da364031dcbe4ae"
     },
     {
       "path": "backend/src/scripts/verifyFlySandboxBrowser.ts",
@@ -26524,7 +26532,7 @@
       "hostname": "github.com",
       "protocol": "https:",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4365,
+      "line": 4366,
       "credentialsInUrl": false
     },
     {
@@ -34868,70 +34876,70 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 559,
+      "line": 560,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 589,
+      "line": 590,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 787,
+      "line": 788,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1248,
+      "line": 1249,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1251,
+      "line": 1252,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1821,
+      "line": 1822,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 2575,
+      "line": 2576,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4131,
+      "line": 4132,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4315,
+      "line": 4316,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 5095,
+      "line": 5096,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -35023,6 +35031,13 @@
     {
       "path": "backend/src/ai/providerPolicy.ts",
       "line": 57,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/providerRefusalRetry.ts",
+      "line": 8,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -35526,21 +35541,21 @@
     },
     {
       "path": "backend/src/ai/softwareAgent/xrogaAgentModel.ts",
-      "line": 660,
+      "line": 661,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/softwareAgent/xrogaAgentModel.ts",
-      "line": 836,
+      "line": 837,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/softwareAgent/xrogaAgentModel.ts",
-      "line": 1171,
+      "line": 1172,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "1545c56fc871bddd9a0076e9c014b17884483f77a77e52f7fb04c93054055a22",
+  "sourceTreeDigest": "61a13c8da8edbb963092a79e834463120d41d30f7bc48b94e8e0aca0c9506b4e",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -407,7 +407,7 @@
     {
       "id": "4c899876b9e3850af11b",
       "file": "backend/src/ai/softwareAgent/xrogaAgentModel.ts",
-      "line": 767,
+      "line": 768,
       "entryPoint": "execute",
       "transport": "provider-sdk",
       "callee": "client.chat.completions.create",

@@ -9,6 +9,7 @@ import {runBuildPipeline} from '../ai/pipeline.js';
 import {withRunAttempt,currentRunWorkerId,appendRunEvent,isRunCancellationRequested,getRun,
   failRun,persistTerminalRunAuthority,hasAdmittedRunAttempt,completeRun} from '../ai/runStore.js';
 import {failInFlightRuns} from '../ai/runReconciler.js';
+import {buildStopReason} from '../ai/buildStopReason.js';
 import {notifyBuildComplete,notifyBuildFailed} from '../services/notificationService.js';
 import {openBuilderRun,closeBuilderRun} from '../builder/swarmBridge.js';
 import type {BuilderRunBinding} from '../builder/service.js';
@@ -84,7 +85,10 @@ try{
       if(builderRun)await closeBuilderRun(context,builderRun,{ok:false,cancelled:code==='BUILD_CANCELLED'||controller.signal.aborted,
         blocked:code==='BUILDER_ENGINE_DISABLED',reason:error instanceof Error?error.message:'The build stopped.'});
       if(hasAdmittedRunAttempt(claim.runId)){
-        failRun(claim.runId,'The build worker stopped. Durable checkpoints are retained. Check connected providers before retrying.','error',{code:'BUILD_INTERRUPTED'});
+        const stopped=buildStopReason(error);
+        // Only the code reaches the Job log: enough to find the cause, never a raw message.
+        console.error(JSON.stringify({scope:'CANONICAL_GOOGLE_JOB',status:'STOPPED',runId:claim.runId,code:stopped.code}));
+        failRun(claim.runId,stopped.message,'error',{code:stopped.code});
         await persistTerminalRunAuthority(claim.runId,claim.userId);
       }
       throw error;

@@ -1,20 +1,20 @@
 # Xroga repository truth map
 
-Source SHA: `16adbf9c68f0b98396558ec47882cbea60a505bb`. Branch observed: `claude/builder-high-20261201`. Audit started: 2026-12-01T08:34:14.459Z.
+Source SHA: `851d47db9ad599baa3f0513d44da584aba6aaa5e`. Branch observed: `claude/builder-resilient-20261201`. Audit started: 2026-12-01T08:45:50.438Z.
 
 This inventory records static source and call-path evidence. A mounted endpoint is reachable in source; that does not certify live success, tenant safety, approval enforcement, or completion. All implementation surfaces retain an unverified/partial/placeholder state until their own acceptance tests establish behavior. No architecture was replaced and no production operations were performed.
 
 ## Counts
 
-- surfaces: 2053
+- surfaces: 2055
 - routeRegistrations: 411
 - routes: 346
 - reachableRoutes: 255
 - queues: 4
 - migrations: 164
 - workflows: 21
-- testSuites: 1196
-- declaredTests: 8126
+- testSuites: 1198
+- declaredTests: 8132
 - classifiedMarkers: 443
 - reachableMarkers: 377
 - absentRequiredPaths: 5

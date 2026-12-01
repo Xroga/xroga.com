@@ -4,6 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {withTenantModelReservation,type TenantModelScope,type BoundModelDispatch} from '../tenantModelDispatch.js';
 import {requireTenantContext,requireResourceOwner} from '../../security/tenantContext.js';
 import {persistUsageAccounting} from '../usageAccounting.js';
+import {retryProviderRefusal} from '../providerRefusalRetry.js';
 import {PostCompletionAccountingError} from '../postCompletionAccounting.js';
 
 import {
@@ -1081,7 +1082,7 @@ async function runBufferedTurn(
           modelId,
           signal,
         ) =>
-          runSingleModelTurn({
+          retryProviderRefusal(() => runSingleModelTurn({
             dispatchScope:input.dispatchScope,
             userId:
               input.userId,
@@ -1095,7 +1096,7 @@ async function runBufferedTurn(
               input.request,
 
             signal,
-          }),
+          }), { signal }),
     });
 
   const telemetry =
