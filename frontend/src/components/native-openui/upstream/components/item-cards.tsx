@@ -96,7 +96,7 @@ export function ItemCards({ cards }: { cards: CardItem[] }) {
             {card.sellers?.length ? <ul className="xv-sellers" aria-label={"Sellers of " + card.title}>
               {card.sellers.map((seller, j) => <li key={j}>
                 <span>{seller.name}</span><b>{seller.price}</b>
-                {seller.url ? <a href={seller.url} {...outside} aria-label={"Open " + card.title + " at " + seller.name}><ArrowUpRight size={13} aria-hidden="true" />Buy</a> : null}
+                {seller.url && !(card.action?.label && card.action.url === seller.url) ? <a href={seller.url} {...outside} aria-label={"Open " + card.title + " at " + seller.name}><ArrowUpRight size={13} aria-hidden="true" />{seller.url.startsWith("https://www.google.com/search?") ? "Find" : "Buy"}</a> : null}
               </li>)}
             </ul> : null}
             {card.action?.label ? <ActionButton action={card.action} /> : card.website ? <a className="xv-row-site" href={card.website} {...outside}><ArrowUpRight size={13} aria-hidden="true" />Official website</a> : null}

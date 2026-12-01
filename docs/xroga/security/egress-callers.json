@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "7cb86822971ef0d079fb6b78ee6e8a0ecde35ca562e4a949ad4225aa22a2d225",
+  "sourceTreeDigest": "b90219d483baee0dcd7d457db8221c0811d51d96c352874c29ca7c29935491ca",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -3120,7 +3120,12 @@
         {
           "path": "docs/xroga/evidence/command-010/NATIVE-SIGNING-MATERIAL-BOUNDARY-20261028.json",
           "marker": "cf71505267ebcf357a5c",
-          "sha256": "aa04a0c8bf823ff71b1f923043366d823d04a5a632be69caf3a25f8e1f02d3db"
+          "sha256": "c2853fa3263ae2fff6fc92e41a9ecbc24d869a9b532f51552ee6bf0b810e04ad",
+          "fasterBuildsRebinding": {
+            "previousSha256": "aa04a0c8bf823ff71b1f923043366d823d04a5a632be69caf3a25f8e1f02d3db",
+            "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
+            "finding": "A pinned record (docs/xroga/evidence/command-010/NATIVE-SIGNING-MATERIAL-BOUNDARY-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+          }
         },
         {
           "path": "backend/src/routes/electronSigning.security.test.ts",
@@ -3147,7 +3152,12 @@
         {
           "path": "docs/xroga/evidence/command-010/NATIVE-SIGNING-MATERIAL-BOUNDARY-20261028.json",
           "marker": "7cd9f7585381cfe94c57",
-          "sha256": "aa04a0c8bf823ff71b1f923043366d823d04a5a632be69caf3a25f8e1f02d3db"
+          "sha256": "c2853fa3263ae2fff6fc92e41a9ecbc24d869a9b532f51552ee6bf0b810e04ad",
+          "fasterBuildsRebinding": {
+            "previousSha256": "aa04a0c8bf823ff71b1f923043366d823d04a5a632be69caf3a25f8e1f02d3db",
+            "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
+            "finding": "A pinned record (docs/xroga/evidence/command-010/NATIVE-SIGNING-MATERIAL-BOUNDARY-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+          }
         },
         {
           "path": "backend/src/routes/electronSigning.security.test.ts",

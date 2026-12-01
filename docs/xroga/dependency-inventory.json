@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "e729dfd15b4b2ab19b9f2b1317d063234032e890",
+  "source_sha": "fadbdaaff504f1df419c273b5cb62b29bd3dc2c5",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -7269,6 +7269,7 @@
       "config_sources": [
         "backend/src/ai/itemLinks.ts",
         "frontend/src/components/layout/nav/MegaPreviews.tsx",
+        "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
         "frontend/src/lib/answerBlocks.ts"
       ],
       "hostnames": [
@@ -7292,6 +7293,7 @@
       "observability_source": [
         "backend/src/ai/itemLinks.ts",
         "frontend/src/components/layout/nav/MegaPreviews.tsx",
+        "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
         "frontend/src/lib/answerBlocks.ts"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
@@ -13403,6 +13405,7 @@
         "backend/src/services/integrations/credentialVaultRuntime.ts",
         "backend/src/services/integrations/cryptoProvider.ts",
         "backend/src/services/integrations/ociKmsCryptoProvider.ts",
+        "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/api/release/route.ts",
         "frontend/src/app/robots.ts",
@@ -17215,7 +17218,7 @@
     },
     {
       "path": "backend/src/ai/answerMoment.ts",
-      "sha256": "27a1753ab6a09c62301e289b461e509fc3d19138ef1edfea81af323dd37e9f94"
+      "sha256": "a02825215b1a11d99a444f656138fbc65d14f73de265dd1d740e8ef3b0cc8ed8"
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
@@ -17236,6 +17239,10 @@
     {
       "path": "backend/src/ai/attachments.ts",
       "sha256": "5d9e6d44811457552137fff355cce98535a7159e999270b826541cb6d4ec1cf9"
+    },
+    {
+      "path": "backend/src/ai/awaitingPublication.ts",
+      "sha256": "c1eb892421f4dcaf5e48f8b978625312a1460ec62fb0c38a5b7995d07d67011b"
     },
     {
       "path": "backend/src/ai/benchmarkExecutor.ts",
@@ -17326,6 +17333,10 @@
       "sha256": "8359e9906c3328619cf5583cd9574c878f8e23c1ab9fe391e3eae5c5a6907647"
     },
     {
+      "path": "backend/src/ai/buildEffort.ts",
+      "sha256": "2eae8ed9dd4a79ffda774cfc59c8d54e8883f8caf3b6c2b2ac6db68109a2f3f4"
+    },
+    {
       "path": "backend/src/ai/buildImprovementMemory.ts",
       "sha256": "4b3eaeec6a4c8d44dac64bf99e0335fe9a7bd588e74365060fcd1ef405cf86ec"
     },
@@ -17398,6 +17409,10 @@
       "sha256": "29696ef2716679b22f18610a7eea8e4c8f9c58f6e0a70c09a0e36f624ea3f014"
     },
     {
+      "path": "backend/src/ai/deliveryChoice.ts",
+      "sha256": "b5b66dea414eebbb110483205a1164f98b47b53d4cd638bc3f13aa5e24c607c8"
+    },
+    {
       "path": "backend/src/ai/engineeringArtifact.ts",
       "sha256": "b938ad5726b869ad1763fd12a01a789f59591cfe7db038d5e3a82681ba7b7a31"
     },
@@ -17451,7 +17466,7 @@
     },
     {
       "path": "backend/src/ai/itemLinks.ts",
-      "sha256": "979992308cb436ca5564668be1d3c7aa56f6efc9577e30e7dba2fde12146018b"
+      "sha256": "677aba204eddbf4169d71f610c0d192bee0386c64b584d1caeece1d0bb5a1d1e"
     },
     {
       "path": "backend/src/ai/itemPrefetch.ts",
@@ -17527,7 +17542,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "3962559bb385d284ef578c0bb9f0c50c91d4ea7ffc5b9c462e37a7fb418f443b"
+      "sha256": "32816d55f930aeb10b8c6179a94c32ca236bdfea6f6e6686fe6aa676e3843d1d"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -17590,6 +17605,10 @@
       "sha256": "e997beae021c267b1f88f1a3c6e3d0bc8ab95c7379239f83bf252d91b36fe7d2"
     },
     {
+      "path": "backend/src/ai/photoCheck.ts",
+      "sha256": "295607a044c2b3968edbdb47a69f25dee2a9a34d4d14907da6d6a7a190a647e0"
+    },
+    {
       "path": "backend/src/ai/pictureMatch.ts",
       "sha256": "6b0ce27a2f308b064b0af74697e4cb7a42ee407b84a715d3e8ea470c95ef5dab"
     },
@@ -17599,7 +17618,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230"
+      "sha256": "939489ba4c15b59a32ec0d5b14192a539107e730a3f1f1ee0d07cd3e5c67e96d"
     },
     {
       "path": "backend/src/ai/postCompletionAccounting.ts",
@@ -17655,7 +17674,7 @@
     },
     {
       "path": "backend/src/ai/qa.ts",
-      "sha256": "bc86d7accd66bb723c1096471dc9db06053c51050794001f25a712cb4e734304"
+      "sha256": "d07b5eb94724b573b43e034eaf7d10e1d81009d1deb19b3bf6089e6cbd8b8fe4"
     },
     {
       "path": "backend/src/ai/quota.ts",
@@ -17759,7 +17778,7 @@
     },
     {
       "path": "backend/src/ai/siteBuilder.ts",
-      "sha256": "cfed692bad5483460e645cdc172ed6f6de019199a0db834c481faf5ae4d119e7"
+      "sha256": "0d9898fb5d9c66d2d2f92db3c93f809629b6e1a9dd2102d4094b1616901d0709"
     },
     {
       "path": "backend/src/ai/skillRegistry.ts",
@@ -17963,7 +17982,7 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "5af9ad3881ee948208ab5690f6ea19cb56391432e6cc82d7ee20c26fcfa355ec"
+      "sha256": "986664824b451ef230a818964ca08d1c715ee40cf73c8efba72bc877bef57569"
     },
     {
       "path": "backend/src/ai/usageAccounting.ts",
@@ -19703,7 +19722,7 @@
     },
     {
       "path": "backend/src/services/integrations/githubAuth.ts",
-      "sha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29"
+      "sha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b"
     },
     {
       "path": "backend/src/services/integrations/githubBranchAuthorization.ts",
@@ -19823,7 +19842,7 @@
     },
     {
       "path": "backend/src/services/notificationService.ts",
-      "sha256": "823e0e647c547459ecd37560dee87b23d8d1fa0e28a85d5252870c65fccd69ec"
+      "sha256": "8212eaa93d5445481343a56a443f5fe82515797be2f81ef28dca3a8c73517ccf"
     },
     {
       "path": "backend/src/services/projectScaffold.ts",
@@ -20795,7 +20814,7 @@
     },
     {
       "path": "frontend/src/app/(workspace)/layout.tsx",
-      "sha256": "0c878ec62c92cb0529a52f985e39dfc50756ee0ad06f2dd4940c57724b46f8d0"
+      "sha256": "4d459a766319845907513f7845ce76775523aa58e7b3c759f1d4a79de0b72d3f"
     },
     {
       "path": "frontend/src/app/(workspace)/workspace/page.tsx",
@@ -21279,7 +21298,7 @@
     },
     {
       "path": "frontend/src/components/activity/ActivityTimeline.tsx",
-      "sha256": "239333913e94b6e1f7999e711e91226cc531b022bb7ac7dc880f7ab7506a1eaf"
+      "sha256": "d37bbc8fc0abd22143cb709d521e1c24b2d36e041b817e8f15c672866b78b438"
     },
     {
       "path": "frontend/src/components/activity/BlackHoleIndicator.tsx",
@@ -21291,7 +21310,7 @@
     },
     {
       "path": "frontend/src/components/activity/ProcessingSurface.tsx",
-      "sha256": "a8b753fd5a8a2c7f605f6a8f43c306c00a40bbc25763548b5aa078128c510fb1"
+      "sha256": "b113097260a99d5c34b9fe7b5dc4d1a7f3ddb02c738e1077cb63516e76c6495a"
     },
     {
       "path": "frontend/src/components/analytics/GoogleTag.tsx",
@@ -21543,7 +21562,7 @@
     },
     {
       "path": "frontend/src/components/dashboard/DashboardHomeView.tsx",
-      "sha256": "0bfd94e7efb2b1d3381db2048c98e5eb3ece917fbace1e82cf650212f1fc231e"
+      "sha256": "c5b57c725ae1d123efc4d0427f42448c52c010c8ec8a83993817adb162991ae6"
     },
     {
       "path": "frontend/src/components/dashboard/DashboardView.tsx",
@@ -22855,7 +22874,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
-      "sha256": "3a8ba8bf4cc57de9148dee668dd8851379b5a28e59fa48333b59f28452b8d9ae"
+      "sha256": "90073dbc63a6f051efad508d4563b6f6722a5abba2f2e49b5026021cd3eab893"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/item-reviews.tsx",
@@ -23107,7 +23126,7 @@
     },
     {
       "path": "frontend/src/components/response-experience-v2/ResponseExperienceGate.tsx",
-      "sha256": "04e5d50ccf7a1277df6b40bbee7ba4a703984efe0bc3fd5cbc50fe5bc3dadb30"
+      "sha256": "da00dcfe323303bbcafe59e2d20e317870492e5dc973d030a6b504b68d2ef9b3"
     },
     {
       "path": "frontend/src/components/response-experience-v2/SharedResponseV2.tsx",
@@ -23491,7 +23510,7 @@
     },
     {
       "path": "frontend/src/components/terminal/LegacyLandingOutputView.tsx",
-      "sha256": "3f2059df96cece4c91423d884de8b4831abac0577fc55e297f2a955381791642"
+      "sha256": "6320f8dfeac1fccb9a4fefe50412b09cfecd739b57f30b09615e8f3c914b4f99"
     },
     {
       "path": "frontend/src/components/terminal/LiveBuildTimeline.tsx",
@@ -23512,6 +23531,10 @@
     {
       "path": "frontend/src/components/terminal/ModelAppPermissions.tsx",
       "sha256": "982cd973fc45e7d3bd177526be63cdbdb76b108a267492503ec8c9bc2a771724"
+    },
+    {
+      "path": "frontend/src/components/terminal/PreviewCheck.tsx",
+      "sha256": "025903d2abd105843f67037372e38a556df4dbb1a9e8a78cd25b36ef10ba491f"
     },
     {
       "path": "frontend/src/components/terminal/ProductStartChips.tsx",
@@ -23595,7 +23618,7 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalBuildReport.tsx",
-      "sha256": "d39562d9eb9d34dfc579c87e8591efca49e1dd51b63a7aaff90e779e737145b0"
+      "sha256": "e16e05e5a760b160232e68c9277de8b077523099e2fc500975a422d9c83779df"
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
@@ -23607,7 +23630,7 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalLiveActivity.tsx",
-      "sha256": "f9e7360d991960182b6737b54bf5c4430012126f05f2cb00cc7fafd0e347ffec"
+      "sha256": "a2364a54c49d79cddd492b445d77c570ca761cb4838b7918ac1c5c77f380ab17"
     },
     {
       "path": "frontend/src/components/terminal/TerminalSearchBar.tsx",
@@ -23943,11 +23966,11 @@
     },
     {
       "path": "frontend/src/components/workspace/WorkspaceAuthGate.tsx",
-      "sha256": "8f41b33b057e3b90a8428eec2cef060b835481438d18fa1f7956d4b37a8bded1"
+      "sha256": "376adc570528a39311397d527d2d7682b5b62f0b164536119e1931648a97716c"
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "sha256": "b89255edcb94968bf8b9ec6bd725b47e40eb6b285d25e2c764fb42f9b21c4002"
+      "sha256": "94bcaff1ee077aae672ed228e3133ab7abecbf9f30ffa672f4469832ef3bf89e"
     },
     {
       "path": "frontend/src/context/TerminalScrollContext.tsx",
@@ -24063,7 +24086,7 @@
     },
     {
       "path": "frontend/src/lib/buildDefaultTodos.ts",
-      "sha256": "9d6d1a02ba20b6a72a676b9949a1d4f6222edfc9e0168f57308568274aa97262"
+      "sha256": "3a00d46370cc6e5c72fc6adfc9675ed6a24d0ac1c90735638bf5bba7b5774d33"
     },
     {
       "path": "frontend/src/lib/buildLiveStatus.ts",
@@ -24279,7 +24302,7 @@
     },
     {
       "path": "frontend/src/lib/flowSteps.ts",
-      "sha256": "24b8ce2f03aea722ae65d3ff17b78efc67750c08800bf3206b25e1bf5f7240e8"
+      "sha256": "5b258569ef21f642d0a1c3b85742b9e632d57a83a76d90f7c2428b6932fee575"
     },
     {
       "path": "frontend/src/lib/fonts.ts",
@@ -24287,7 +24310,7 @@
     },
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sha256": "eca1ac541051c6f3bbc2b362c0c0494d66566b401fceb54a330656348b90af52"
+      "sha256": "cf482d9bacacbb9fb68fab6e83bac2e3907861195ca5100d1fdce4282337888b"
     },
     {
       "path": "frontend/src/lib/gameBuilderContent.ts",
@@ -24395,7 +24418,7 @@
     },
     {
       "path": "frontend/src/lib/landingOutcome.ts",
-      "sha256": "209317a1d41675aea4d93e5e8a8e8481906892f05951edb4669e5ad927ade600"
+      "sha256": "20815a3be9aa1eb53f3a60a72ee327aa4a7a7798df893a904368eba926e4f5da"
     },
     {
       "path": "frontend/src/lib/landingPageOutput.ts",
@@ -24618,6 +24641,10 @@
       "sha256": "f33e313514deeaebbbb5c75f92b24a61a91ed86da9c55c823412e19686ae94fa"
     },
     {
+      "path": "frontend/src/lib/previewCheck.ts",
+      "sha256": "26700a0814445da87427f3ceb122ee540cc95738818c68c6bbc4953178541f4a"
+    },
+    {
       "path": "frontend/src/lib/privateFileUrl.ts",
       "sha256": "e2e5233e9ed0bee1edbba324ebb4ccf7f99e49bb613649e20f83ce7f46a7c72a"
     },
@@ -24774,6 +24801,10 @@
       "sha256": "f4c33f6f97f8b1543170197ab809c1f567f4e07ed0368cfbddc47d0e5cb72d79"
     },
     {
+      "path": "frontend/src/lib/savedNativeAnswer.ts",
+      "sha256": "df20e0ca5c5f2ad2a78f35f2ff4a840452e58d78f1caa3225a8d0d0ace916ced"
+    },
+    {
       "path": "frontend/src/lib/scheduledFeedback.ts",
       "sha256": "64681a881161723301bd14417210262dc72af9493f75f471b0f7c41883eebb2a"
     },
@@ -24879,7 +24910,7 @@
     },
     {
       "path": "frontend/src/lib/storageSafe.ts",
-      "sha256": "37254c666b3a3db2f7ff3cc31a4666bcd0b2b506c0525521cb5b624b0e6ce6a6"
+      "sha256": "b83401b842c1c5034d127c73df46e4915cfb6c0b9b193a0eac6ad1e3b502c55a"
     },
     {
       "path": "frontend/src/lib/streamText.ts",
@@ -24963,7 +24994,7 @@
     },
     {
       "path": "frontend/src/lib/terminal/activityTimeline.ts",
-      "sha256": "ff1a2394804a015930e38a804ea3b9b81d683ef40b7395c5f0a375de0b81e392"
+      "sha256": "4d6ad173984dc46f71142a11bf465cd818c7216e59bb7be4f2f79fcdf2edcf3b"
     },
     {
       "path": "frontend/src/lib/terminal/clientSteps.ts",
@@ -25162,8 +25193,12 @@
       "sha256": "e6705861448d58dece634d26e7e805036f6dd44ae590878d3155b5e39b5e7928"
     },
     {
+      "path": "frontend/src/lib/workspaceAccess.ts",
+      "sha256": "31199e5210c26c720776ab5caa32fcadd3cce460a98c96efd18cdf7d577fc58f"
+    },
+    {
       "path": "frontend/src/lib/workspacePersistence.ts",
-      "sha256": "47be53b8b840452972df69c88d0b83c11ff9eaa51f84d6838d64d81374c1a8d2"
+      "sha256": "f72a867eeaefd4ce09a3de930331361ad2f8b4ebf30cf730a2acc5acd2094718"
     },
     {
       "path": "frontend/src/lib/workspacePreviewStorage.ts",
@@ -26526,6 +26561,20 @@
       "credentialsInUrl": false
     },
     {
+      "hostname": "www.google.com",
+      "protocol": "https:",
+      "path": "backend/src/ai/itemLinks.ts",
+      "line": 155,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "www.google.com",
+      "protocol": "https:",
+      "path": "backend/src/ai/itemLinks.ts",
+      "line": 163,
+      "credentialsInUrl": false
+    },
+    {
       "hostname": "api.zurelay.com",
       "protocol": "https:",
       "path": "backend/src/ai/models.ts",
@@ -26564,7 +26613,7 @@
       "hostname": "github.com",
       "protocol": "https:",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4379,
+      "line": 4407,
       "credentialsInUrl": false
     },
     {
@@ -30810,6 +30859,13 @@
       "credentialsInUrl": false
     },
     {
+      "hostname": "www.google.com",
+      "protocol": "https:",
+      "path": "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
+      "line": 99,
+      "credentialsInUrl": false
+    },
+    {
       "hostname": "i.postimg.cc",
       "protocol": "https:",
       "path": "frontend/src/components/onboarding/artwork.ts",
@@ -31380,7 +31436,7 @@
       "hostname": "github.com",
       "protocol": "https:",
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4263,
+      "line": 4228,
       "credentialsInUrl": false
     },
     {
@@ -34614,21 +34670,21 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 138,
+      "line": 140,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 139,
+      "line": 141,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 168,
+      "line": 170,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -34978,70 +35034,70 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 562,
+      "line": 567,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 592,
+      "line": 597,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 790,
+      "line": 796,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1251,
+      "line": 1257,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1254,
+      "line": 1260,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1835,
+      "line": 1845,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 2589,
+      "line": 2601,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4145,
+      "line": 4173,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4329,
+      "line": 4357,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 5109,
+      "line": 5141,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -35160,35 +35216,28 @@
     },
     {
       "path": "backend/src/ai/qa.ts",
-      "line": 213,
+      "line": 216,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/qa.ts",
-      "line": 239,
+      "line": 242,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/qa.ts",
-      "line": 387,
+      "line": 388,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/qa.ts",
-      "line": 392,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "backend/src/ai/qa.ts",
-      "line": 430,
+      "line": 393,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -35196,6 +35245,13 @@
     {
       "path": "backend/src/ai/qa.ts",
       "line": 431,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/qa.ts",
+      "line": 432,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -35524,7 +35580,7 @@
     },
     {
       "path": "backend/src/ai/siteBuilder.ts",
-      "line": 89,
+      "line": 97,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -41718,6 +41774,13 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "frontend/src/components/terminal/TerminalBuildReport.tsx",
+      "line": 85,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
       "line": 305,
       "scope": "FUNCTION_LOCAL",
@@ -41810,14 +41873,14 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2221,
+      "line": 2186,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2254,
+      "line": 2219,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42042,6 +42105,13 @@
     {
       "path": "frontend/src/lib/flowSteps.ts",
       "line": 12,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/formatAiMarkdown.tsx",
+      "line": 1686,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

@@ -1103,19 +1103,8 @@ const stopRequestedRunIdRef =
       event.preventDefault();
       event.returnValue = '';
     };
-    const onVisibilityChange = () => {
-      if (document.visibilityState !== 'hidden') return;
-      toast('Xroga is still building safely in the background. Return anytime to reconnect.', {
-        icon: '↻',
-        duration: 5000,
-      });
-    };
     window.addEventListener('beforeunload', onBeforeUnload);
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => {
-      window.removeEventListener('beforeunload', onBeforeUnload);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-    };
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [heavyBuildActive]);
 
   useEffect(() => {
@@ -1577,30 +1566,6 @@ const stopRequestedRunIdRef =
     }, 500);
     return () => window.clearTimeout(timer);
   }, [sessionReady, prompt, messages, incognito, isGuest, workspaceIdentity.userId]);
-
-  /**
-   * Soft stall WARNING only — never abort mid-build.
-   * Aborting at 150s was cancelling real DeepSeek calls after credits were spent
-   * (HelpBee screenshot). Server budget ships early; client must not kill paid work.
-   */
-  useEffect(() => {
-    if (!loading || !heavyBuildActive) return;
-    const WARN_MS = 3 * 60_000;
-    const started = thinkingStartedAt ?? Date.now();
-    let warned = false;
-    const id = window.setInterval(() => {
-      if (!heavyBuildActiveRef.current) return;
-      const wall = Date.now() - started;
-      if (!warned && wall >= WARN_MS) {
-        warned = true;
-        toast('Still building — waiting on AI (do not stop unless you want to cancel)', {
-          icon: '⏳',
-          duration: 6000,
-        });
-      }
-    }, 10_000);
-    return () => window.clearInterval(id);
-  }, [loading, heavyBuildActive, thinkingStartedAt]);
 
 
   const cleanupInProgressAssistant = useCallback(() => {

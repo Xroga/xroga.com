@@ -39,6 +39,7 @@ import { itemPrefetch } from './itemPrefetch.js';
 import { observePartial } from './progressChannel.js';
 import { ownPageAddresses, addItemLinks, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { addPagePrices } from './pageOffers.js';
+import { realPhotos } from './photoCheck.js';
 import { readPageNotes, sharedPageRead } from './pageText.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS, type PresentationResponseFormat } from './responsePresentation.js';
 import { formatsAskedFor, prepareAnswerCoverage } from './answerCoverage.js';
@@ -112,6 +113,9 @@ import {
 } from './patches.js';
 import { reviewBuildOutput } from './qa.js';
 import { retryProviderRefusal } from './providerRefusalRetry.js';
+import { buildEffort } from './buildEffort.js';
+import { PREVIEW_READY, wantsPublishing } from './deliveryChoice.js';
+import { awaitingPublication } from './awaitingPublication.js';
 import {
   completeRun,
   createRunDurable,
@@ -267,6 +271,7 @@ import {
   ExecutionScheduler,
   InMemoryExecutionStateStore,
   SupabaseExecutionStateStore,
+  type ExecutionStateStore,
   executableTasksFromRoutePlan,
   transitionTask,
 } from './executionRuntime.js';
@@ -689,8 +694,9 @@ export async function hydratePriorFiles(
   }
 
   // Local-only products may use their durable snapshot because there is no remote
-  // source of truth to reconcile.
-  if (mem?.files?.length) {
+  // source of truth to reconcile. A new request with no selected project must not:
+  // every such build shares one snapshot, so it would start from someone's earlier site.
+  if (mem?.files?.length && (scope.projectId || meta?.buildUpdate || meta?.resumeRun)) {
     return {
       files: mem.files,
       projectName: mem.projectName || meta?.priorSite?.projectName,
@@ -907,15 +913,15 @@ function todosForBuild(
   researchState: ResearchTodoState = 'omit',
 ) {
   const all = [
-    { id: 'route', label: 'Request accepted' },
-    { id: 'research', label: 'Inspecting project' },
-    { id: 'convert', label: 'Reading files' },
-    { id: 'architect', label: 'Reading files' },
-    { id: 'build', label: 'Editing files' },
-    { id: 'qa', label: 'Validating' },
-    { id: 'compile', label: 'Validating' },
-    { id: 'push', label: 'Pushing' },
-    { id: 'deploy', label: 'Deploying' },
+    { id: 'route', label: 'Understand your request' },
+    { id: 'research', label: 'Check outside facts' },
+    { id: 'convert', label: 'Write the build brief' },
+    { id: 'architect', label: 'Design the pages and files' },
+    { id: 'build', label: 'Write the code' },
+    { id: 'qa', label: 'Review the result' },
+    { id: 'compile', label: 'Test that it builds' },
+    { id: 'push', label: 'Save to GitHub if asked' },
+    { id: 'deploy', label: 'Publish if asked' },
   ] as const;
 
   const steps =
@@ -1305,7 +1311,9 @@ export async function runChatPipeline(opts: {
       ? findPages()!(unfound.map(name => `buy ${name}`), AbortSignal.timeout(4_000))
       : Promise.resolve([])]);
     videos.follow(text);
-    const [shown] = await Promise.all([withSubjectPictures(text, itemPages), itemPages]);
+    const [found] = await Promise.all([withSubjectPictures(text, itemPages), itemPages]);
+    // Design files, swatches and icons are removed before anything is shown.
+    const shown = mayShowPictures && process.env.NODE_ENV !== 'test' ? { ...found, pictures: await realPhotos(found.pictures, pageRead, opts.workspaceSearch?.signal) } : found;
     timing.shown = Date.now() - startedAt;
     if (!mayShowPictures) return shown;
     const linked = addItemLinks(shown.answer, linkPages);
@@ -1799,12 +1807,14 @@ if(opts.deliveryClaim){
     });
   }
 
+  const savedOnce: ExecutionStateStore = { load: id => executionStore.load(id), save: async () => {} };
   const synthesis =
     canonicalRecovery && recoveredSynthesisArtifacts
       ? {
           state: canonicalRecovery.state,
           artifacts: recoveredSynthesisArtifacts,
         }
+      // Its stages only derive facts from memory. They are saved once, below, rather than after every step.
       : await runUniversalSynthesisFoundation({
           prompt: opts.prompt,
           projectId: canonicalProjectId,
@@ -1820,7 +1830,7 @@ if(opts.deliveryClaim){
             : null,
           selectedBranch: meta?.githubTargetBranch || 'main',
           files: canonicalFiles,
-          store: executionStore,
+          store: canonicalRecovery ? executionStore : savedOnce,
           ...(canonicalRecovery
             ? {
                 existingState: canonicalRecovery.state,
@@ -1858,7 +1868,9 @@ if(opts.deliveryClaim){
   //
   // Nothing downstream reads `executionState` to gate the build, so correcting the record
   // changes evidence quality without changing what the user receives.
-  await new ExecutionScheduler(executionStore).run(
+  // These two tasks only read what is already in memory, so their record is saved once, just below, instead of
+  // after every step: saving each step made every build wait about twenty seconds.
+  await new ExecutionScheduler(savedOnce).run(
     executionState,
     engineeringTaskHandlers({
       classification: intelligentPlan.classification,
@@ -3339,7 +3351,7 @@ publicationReason:
         userId: opts.userId,
         // Private reasoning and the code share this limit, so the builder gets the model's whole room.
         maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,
-        reasoningMode: 'high',
+        reasoningMode: buildEffort({ complexity: meta?.semanticGoalContract?.contextComplexity, isUpdate }),
         tenantContext,databaseProjectId:admittedDatabaseProjectId,modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository,
         temperature: isUpdate ? 0.3 : 0.45,
         onDelta: opts.onDelta,
@@ -3740,6 +3752,7 @@ publicationReason:
   });
   throwIfAborted();
   const siteForQa = filesToSite(nextFiles);
+  const reviewEffort = buildEffort({ complexity: meta?.semanticGoalContract?.contextComplexity, isUpdate });
   await assertCanUseModel(opts.userId, reviewerModel);
   emit({
     agent: 'reviewer',
@@ -3772,6 +3785,7 @@ publicationReason:
     changedFiles: buildFileTrail(previousFiles, nextFiles).map((entry) => entry.path),
     securitySensitiveContext: intelligentPlan.classification.requiredCapabilities.filter((capability) => /security|auth|payment|blockchain/i.test(capability)),
     commitSha: baseCommitSha,
+    effort: reviewEffort,
   });
   if (!staticPre.ok) {
     qa = {
@@ -3791,6 +3805,8 @@ publicationReason:
   // eventually discard a working product — which this pipeline has already done once,
   // over an npm timeout.
   const blueprintGaps = blueprint ? missingBlueprintSections(blueprint, nextFiles) : [];
+  // What the reviewer itself asked to change, before any section guess is added to the hints.
+  const reviewerHints = [...qa.fixHints];
   if (blueprint && blueprintGaps.length) {
     qa = {
       ...qa,
@@ -3847,7 +3863,7 @@ publicationReason:
       status: 'compile_failed',
       message: compile.issues.slice(0, 3).join('; ') || 'Compile failed',
       swarmStatusLabel: 'Compile failed',
-      swarmActivity: `${compile.durationMs}ms`,
+      swarmActivity: 'Production build',
       swarmTodos: todos('compile'),
     });
   } else {
@@ -3858,7 +3874,7 @@ publicationReason:
         ? 'Compile skipped (static site)'
         : `Compile OK · install ${compile.installOk ? '✓' : '✗'} · tsc ${compile.tscOk ? '✓' : '✗'}`,
       swarmStatusLabel: compile.skipped ? 'Compile skip' : 'Compiled',
-      swarmActivity: `${compile.durationMs}ms`,
+      swarmActivity: compile.skipped ? 'Static site' : 'Production build',
       swarmTodos: todos('compile'),
     });
   }
@@ -3878,14 +3894,18 @@ publicationReason:
   // fault with.
   const qaOutage = qaWasUnavailable(qa);
   let repairLoops = 0;
+  // A passing review that still names problems is fixed too, not only listed for the reader.
+  const polishing = qa.ok && qa.issues.length > 0 && !qaOutage;
+  const beforeFix = { files: nextFiles, qa, compile };
   if (
-    !qa.ok &&
-    qa.fixHints.length &&
+    (polishing || (!qa.ok && qa.fixHints.length > 0 && (qaHadFailuresBeforeCompile || compileNeedsCodeRepair))) &&
     !patchAborted &&
     !opts.signal?.aborted &&
-    !(qaOutage && !compileNeedsCodeRepair) &&
-    (qaHadFailuresBeforeCompile || compileNeedsCodeRepair)
+    !(qaOutage && !compileNeedsCodeRepair)
   ) {
+    const hints = polishing ? (reviewerHints.length ? reviewerHints : qa.issues) : qa.fixHints;
+    // The repair sees every file it may change, so it never rewrites a script it has not read.
+    const currentFiles = nextFiles.map((f) => `### ${f.path}\n\`\`\`\n${f.content}\n\`\`\``).join('\n\n').slice(0, 150_000);
     repairLoops += 1;
     emit({
       agent: 'builder',
@@ -3897,8 +3917,8 @@ publicationReason:
     });
     try {
       const fixPrompt = isUpdate
-        ? `${incrementalUpdateContext(nextFiles)}\n\nQA issues to fix with SEARCH/REPLACE:\n${qa.issues.map((i) => `- ${i}`).join('\n')}\nHints:\n${qa.fixHints.map((h) => `- ${h}`).join('\n')}`
-        : `Fix these QA issues in the project. Return full updated files with path fences.\nIssues:\n${qa.issues.map((i) => `- ${i}`).join('\n')}\nHints:\n${qa.fixHints.map((h) => `- ${h}`).join('\n')}\n\nCurrent index.html:\n\`\`\`html\n${siteForQa.html.slice(0, 40000)}\n\`\`\``;
+        ? `${incrementalUpdateContext(nextFiles)}\n\nQA issues to fix with SEARCH/REPLACE:\n${qa.issues.map((i) => `- ${i}`).join('\n')}\nHints:\n${hints.map((h) => `- ${h}`).join('\n')}`
+        : `Fix these QA issues in the project. Change only what they need and keep everything else. Return each changed file in full with path fences.\nIssues:\n${qa.issues.map((i) => `- ${i}`).join('\n')}\nHints:\n${hints.map((h) => `- ${h}`).join('\n')}\n\nCurrent files:\n${currentFiles}`;
 
       const failureText = [...qa.issues, ...compile.issues].join('\n');
       const repairCategory = classifyFailure(failureText);
@@ -3934,7 +3954,8 @@ publicationReason:
         {
           userId: opts.userId,
           maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,
-          reasoningMode: 'high',
+          // A failed check is repaired on high effort; polishing a build that passed stays quick.
+          reasoningMode: polishing ? 'none' : 'high',
           tenantContext,databaseProjectId:admittedDatabaseProjectId,modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository,
           temperature: 0.25,
           onDelta: opts.onDelta,
@@ -4000,6 +4021,8 @@ publicationReason:
         architectureSummary: cachedSummary || undefined,
         changedFiles: buildFileTrail(previousFiles, nextFiles).map((entry) => entry.path),
         validationResults: [{ kind: 'production_build', ok: compile.ok, command: compile.buildCommand, exitCode: compile.buildExitCode }],
+        // The second look stays quick: on high effort its thinking used the whole limit and returned no verdict.
+        effort: reviewEffort,
       });
       if (qa.inputTokens || qa.outputTokens) {
         usage = await getUsage(opts.userId);
@@ -4018,7 +4041,10 @@ publicationReason:
       recordModelValidation(fixResult.modelId, qa.ok && (compile.ok || compile.skipped));
     } catch (err) {
       console.warn('[pipeline] QA fix pass failed:', normalizeProviderError(err).safeMessage);
+      if (polishing) ({ files: nextFiles, qa, compile } = beforeFix);
     }
+    // A build that already passed is never made worse: an improvement is kept only if it passes as well.
+    if (polishing && !(qa.ok && (compile.ok || compile.skipped))) ({ files: nextFiles, qa, compile } = beforeFix);
   } else if (!qa.ok && !opts.signal?.aborted && !compileNeedsCodeRepair) {
     emit({
       agent: 'compiler',
@@ -4139,7 +4165,9 @@ publicationReason:
   const executionEvidence: OperationEvidence[] = [];
 
   // Placeholders only (.env.example / SECRETS.md) — never plaintext vault secrets in Git
-  try {
+  // A plain static site reads no keys, so it gets no key files.
+  const hasAppRuntime = nextFiles.some((f) => f.path.endsWith('package.json'));
+  if (hasAppRuntime) try {
     const secretDocs = await buildProviderEnvFiles(opts.userId);
     if (secretDocs.length) {
       const byPath = new Map(nextFiles.map((f) => [f.path, f]));
@@ -4442,7 +4470,10 @@ publicationReason:
 
   // Updates must target the same repo — never create a new repo for edit/delete
   // Abort push when patches failed or secrets still blocked
+  // A web build is previewed first. It is sent to GitHub or a host only when the person asked for that.
+  const previewOnly = !isNonWebProduct && !wantsPublishing({ prompt: userFacingPrompt, targetRepo: meta?.githubTargetRepo, hostingProject: meta?.preferredVercelProject });
   const shouldPush =
+    !previewOnly &&
     githubOk &&
     !patchAborted &&
     !security.blocked &&
@@ -4885,6 +4916,7 @@ publicationReason:
   const vercelToken = await getVercelToken(opts.userId);
   let vaultEnvSync: VercelEnvSyncResult | undefined;
   const canDeployVercel =
+    !previewOnly &&
     !isNonWebProduct &&
     !patchAborted &&
     !security.blocked &&
@@ -5002,7 +5034,7 @@ publicationReason:
         ...(reauth && !hasManagedVercelDeployment() ? { needsVercel: true } : {}),
       });
     }
-  } else if (!isNonWebProduct && !vercelOk && !patchAborted && !security.blocked) {
+  } else if (!previewOnly && !isNonWebProduct && !vercelOk && !patchAborted && !security.blocked) {
     shipBlockers.push('Vercel publishing is temporarily unavailable');
     emit({
       agent: 'deploy',
@@ -5106,17 +5138,22 @@ publicationReason:
 
   // Merge pre-push blockers (e.g. missing sticky repo) that outcome may not know
   // Preserve the specific runtime failure before the generic outcome category.
-  const finalBlockers = [...new Set([...shipBlockers, ...outcome.shipBlockers])];
+  const foundBlockers = [...new Set([...shipBlockers, ...outcome.shipBlockers])];
   const fullyShipped = outcome.fullyShipped;
-  const handoffReady = outcome.handoffReady;
   const buildOk = outcome.buildOk;
+  const waitsForApproval = awaitingPublication({ pending: nativePublicationPending, buildOk, liveVerified: Boolean(deployVerified), blockers: foundBlockers });
+  const previewReady = previewOnly && buildOk && shipBlockers.length === 0;
+  const finalBlockers = waitsForApproval || previewReady ? [] : foundBlockers;
+  const handoffReady = outcome.handoffReady || waitsForApproval || previewReady;
+  const nextSteps = previewReady ? PREVIEW_READY.nextSteps : outcome.nextSteps;
   // Honest API success: usable code is not enough when ship was required and blocked.
   // Soft "looks shipped" is forbidden — blockers mean the run did not succeed end-to-end.
   const shipUsable = fullyShipped || handoffReady;
   const overallSuccess =
     buildOk &&
     (shouldPush ? shipUsable && finalBlockers.length === 0 : finalBlockers.length === 0);
-  const statusMessage = outcome.statusMessage;
+  const statusMessage = previewReady ? PREVIEW_READY.statusMessage : waitsForApproval ? 'Built and live. The GitHub copy waits for your approval.' : outcome.statusMessage;
+  const statusLabel = previewReady ? PREVIEW_READY.statusLabel : waitsForApproval ? 'Live · approval needed' : outcome.statusLabel;
   const freePathDone = shipUsable;
 
   const shipOutcomeMeta = {
@@ -5131,7 +5168,7 @@ publicationReason:
     githubPushConfirmed,
     envSyncOk: vaultEnvSync ? vaultEnvSync.ok : undefined,
     storeSubmitted: outcome.storeSubmitted,
-    statusLabel: outcome.statusLabel,
+    statusLabel,
     evidence: executionEvidence,
   };
 
@@ -5164,11 +5201,11 @@ publicationReason:
     };
     emit({
       agent: 'verifier',
-      status: outcome.verifyPass ? 'verified' : 'verify_failed',
+      status: outcome.verifyPass || waitsForApproval ? 'verified' : 'verify_failed',
       message: summaryLines.join('\n'),
-      swarmStatusLabel: outcome.verifyPass ? outcome.statusLabel : 'Incomplete',
-      swarmActivity: outcome.verifyPass
-        ? outcome.statusLabel
+      swarmStatusLabel: outcome.verifyPass || waitsForApproval ? statusLabel : 'Incomplete',
+      swarmActivity: outcome.verifyPass || waitsForApproval
+        ? statusLabel
         : finalBlockers[0] || 'See ship blockers',
       swarmTodos: finalizeBuildTodos(researchState, {
         githubPushConfirmed,
@@ -5207,7 +5244,7 @@ publicationReason:
           : 'complete_with_errors',
     message: statusMessage,
     swarmStatusLabel: freePathDone
-      ? outcome.statusLabel
+      ? statusLabel
       : buildOk
         ? 'Built · incomplete'
         : 'Needs attention',
@@ -5217,7 +5254,8 @@ publicationReason:
         : githubPushConfirmed
           ? `Pushed to ${githubRepoName}`
           : finalBlockers[0] || 'Preview ready'),
-    swarmTodos: finalTodos,
+    // Publishing steps that were never asked for are not left on the list as unfinished work.
+    swarmTodos: previewReady ? finalTodos.filter(t => t.id !== 'push' && t.id !== 'deploy').map(t => ({ ...t, status: 'done' as const })) : finalTodos,
   });
 
   const verifyMarkdown = shipVerify?.summaryLines?.length
@@ -5226,8 +5264,8 @@ publicationReason:
   const blockersMarkdown = finalBlockers.length
     ? `\n\n### Ship blockers\n${finalBlockers.map((b) => `- ${b}`).join('\n')}`
     : '';
-  const nextStepsMarkdown = outcome.nextSteps.length
-    ? `\n\n### Next steps\n${outcome.nextSteps.map((s) => `- ${s}`).join('\n')}`
+  const nextStepsMarkdown = nextSteps.length
+    ? `\n\n### Next steps\n${nextSteps.map((s) => `- ${s}`).join('\n')}`
     : '';
   // When validation could not run, say so instead of printing a red cross next to a
   // product that was shipped anyway — a bare ❌ beside working code is what made the
@@ -5259,6 +5297,8 @@ publicationReason:
     message: (
       (patchAborted
         ? `⚠️ **Update aborted** for **${projectName}** — patches did not match safely. Your live site was **not** changed.`
+        : previewReady
+          ? `Built **${projectName}**. ${PREVIEW_READY.statusMessage}`
         : fullyShipped
           ? isUpdate
             ? `Updated **${projectName}** — pushed to GitHub and live on Vercel.`
@@ -5317,12 +5357,13 @@ publicationReason:
     githubPushConfirmed,
     fullyShipped,
     handoffReady,
+    previewOnly: previewReady,
     storeSubmitted: outcome.storeSubmitted,
     buildOk,
     shipped: fullyShipped,
     shipOutcome: shipOutcomeMeta,
     executionEvidence,
-    nextSteps: outcome.nextSteps,
+    nextSteps,
     scaffoldKind: productScaffoldKind,
     chromeZipDownloadUrl,
     chromeReleaseUrl,

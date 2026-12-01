@@ -1,0 +1,78 @@
+/**
+ * Tries a built site's controls in the reader's own browser, in the same sealed frame as the preview. Nothing is sent
+ * anywhere: the frame has no origin, links that leave the page and form submissions are stopped, and only the list of
+ * what happened comes back to the page that opened it.
+ */
+import { buildInlinePreviewDocument } from './landingPreview';
+import { withMemoryStorage } from './isolatedPreview';
+
+/** Scripts, and forms so that a form's own handler runs. The guard stops every submission; there is no origin or popup. */
+export const CHECK_SANDBOX = 'allow-scripts allow-forms';
+
+export interface PreviewCheckReport {
+  pressed: number;
+  /** Controls that raised a script error when used. */
+  failed: { name: string; error: string }[];
+  /** Controls that changed nothing that could be observed. */
+  quiet: string[];
+  /** Errors raised while the page was opening. */
+  loadErrors: string[];
+}
+
+const CONTROLS = 'button,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],input[type="checkbox"],input[type="radio"],select,summary,a[href^="#"]';
+
+const GUARD = `<script>(function(){var errors=window.__xrogaErrors=[];
+addEventListener('error',function(e){errors.push(String(e.message||'A file did not load'))});
+addEventListener('unhandledrejection',function(e){errors.push(String(e.reason&&e.reason.message||e.reason))});
+window.alert=function(){window.__xrogaSaid=true};window.confirm=function(){window.__xrogaSaid=true;return true};window.prompt=function(){window.__xrogaSaid=true;return ''};
+window.open=function(){return null};window.print=function(){window.__xrogaSaid=true};
+// A sealed page resolves every link, even "#section", against another address and would be replaced, so no link navigates.
+document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;var to=a.getAttribute('href');e.preventDefault();if(to.length>1&&to.charAt(0)==='#'){var mark=document.getElementById(to.slice(1));if(mark){mark.scrollIntoView();window.__xrogaSaid=true}}},true);
+document.addEventListener('submit',function(e){e.preventDefault()},true);})();</script>`;
+
+const runner = (nonce: string) => `<script>addEventListener('load',function(){setTimeout(async function(){
+var errors=window.__xrogaErrors||[],loadErrors=errors.slice(0,5),failed=[],quiet=[],pressed=0;
+var wait=function(){return new Promise(function(r){setTimeout(r,60)})};
+var shown=function(el){var s=getComputedStyle(el);return !el.disabled&&s.display!=='none'&&s.visibility!=='hidden'&&el.getClientRects().length>0};
+var name=function(el){return String(el.getAttribute('aria-label')||el.innerText||el.value||el.getAttribute('title')||el.id||el.tagName).replace(/\\s+/g,' ').trim().slice(0,40)||el.tagName};
+document.querySelectorAll('input:not([type]),input[type="text"],input[type="number"],textarea').forEach(function(el){if(!el.value){el.value=el.type==='number'?'5':'Test';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}});
+await wait();
+var list=Array.prototype.slice.call(document.querySelectorAll(${JSON.stringify(CONTROLS)})).slice(0,40);
+for(var i=0;i<list.length;i++){var el=list[i];if(!el.isConnected||!shown(el))continue;
+var before=errors.length,moved=0,place=scrollY+location.hash,state=String(el.checked)+el.value;window.__xrogaSaid=false;
+var watch=new MutationObserver(function(m){moved+=m.length});watch.observe(document.documentElement,{subtree:true,childList:true,attributes:true,characterData:true});
+try{if(el.tagName==='SELECT'){if(el.options.length>1){el.selectedIndex=(el.selectedIndex+1)%el.options.length;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}}else el.click()}catch(error){errors.push(String(error&&error.message||error))}
+await wait();watch.disconnect();pressed++;
+if(errors.length>before)failed.push({name:name(el),error:String(errors[before]).slice(0,160)});
+else if(!moved&&place===scrollY+location.hash&&state===String(el.checked)+el.value&&!window.__xrogaSaid)quiet.push(name(el));}
+parent.postMessage({xrogaCheck:${JSON.stringify(nonce)},report:{pressed:pressed,failed:failed,quiet:quiet,loadErrors:loadErrors}},'*');
+},300)});</script>`;
+
+export function previewCheckDocument(html: string, css: string, js: string, nonce: string): string {
+  const page = withMemoryStorage(buildInlinePreviewDocument(html, css, js));
+  const head = /<head[^>]*>/i.exec(page)!;
+  const body = page.indexOf('<body>');
+  // The guard listens before any of the site's own code runs; the runner is added ahead of it and waits for load.
+  return page.slice(0, head.index + head[0].length) + GUARD + page.slice(head.index + head[0].length, body + 6) + runner(nonce) + page.slice(body + 6);
+}
+
+const text = (value: unknown) => String(value ?? '').replace(/[\u0000-\u001f]/g, ' ').slice(0, 160);
+
+/** The frame runs untrusted code, so its report is read field by field. */
+export function readPreviewCheckReport(value: unknown): PreviewCheckReport | undefined {
+  const report = value as Partial<PreviewCheckReport> | undefined;
+  if (!report || typeof report.pressed !== 'number' || !Array.isArray(report.failed) || !Array.isArray(report.quiet) || !Array.isArray(report.loadErrors)) return;
+  return {
+    pressed: Math.max(0, Math.min(40, Math.floor(report.pressed))),
+    failed: report.failed.slice(0, 10).map(item => ({ name: text(item?.name), error: text(item?.error) })),
+    quiet: report.quiet.slice(0, 10).map(text),
+    loadErrors: report.loadErrors.slice(0, 5).map(text),
+  };
+}
+
+export function previewCheckHeadline(report: PreviewCheckReport): string {
+  const problems = report.failed.length + report.loadErrors.length;
+  const pressed = `${report.pressed} ${report.pressed === 1 ? 'control' : 'controls'}`;
+  if (problems) return `Tried ${pressed} in your browser: ${problems} script ${problems === 1 ? 'error' : 'errors'} found`;
+  return report.pressed ? `Tried ${pressed} in your browser: no script errors` : 'Opened in your browser: no script errors and no buttons to try';
+}

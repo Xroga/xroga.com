@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "baf31777ec01d8971756f22e3e6963ee015c728852b54e13753c4ff8c72f22e3",
+  "reviewRegistrySha256": "0f2046d9c38df892071f4fd87cf22c2cbd74b34464b06ba5416ec8f827b3634e",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -28,8 +28,8 @@
     "result": "BLOCKED",
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
-    "verifiedCandidateBoundaries": 78,
-    "unresolvedCandidateBoundaries": 967,
+    "verifiedCandidateBoundaries": 77,
+    "unresolvedCandidateBoundaries": 968,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -1617,6 +1617,18 @@
       {
         "code": "STALE_NON_PERSISTENCE_REVIEW",
         "id": "OB-fc10f05d3f3b6a53"
+      },
+      {
+        "code": "STALE_CALLER_BINDING",
+        "id": "OB-fc4642be72124449"
+      },
+      {
+        "code": "CHANGED_CALLER_SOURCE",
+        "id": "OB-fc4642be72124449"
+      },
+      {
+        "code": "STALE_NON_PERSISTENCE_REVIEW",
+        "id": "OB-fc4642be72124449"
       },
       {
         "code": "STALE_CALLER_BINDING",
@@ -3948,11 +3960,11 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "dac91ba7e2b1e0fc85b7"
+        "id": "564709cc9b8c0582d62b"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "55832b4350333081b1e9"
+        "id": "c96e9814c9d3e54db880"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -5520,27 +5532,27 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "172a80ad86167a95659e"
+        "id": "e85244e367a3c88b456f"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "a856de9382efd69a1c5a"
+        "id": "0a8754e0a77d13d7bebd"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "7bb4efe63cf777f33b7d"
+        "id": "e4d6d7deced8fefe558e"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "da6e22f8e6322292eefc"
+        "id": "bd4c825b38fd4fdd524e"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "eae30167536fc558ce02"
+        "id": "d3930fe3e31793cced08"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "758a0cb15455f7b37584"
+        "id": "9e4bb6273ea993e00eb7"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6020,11 +6032,11 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "0af8d7bbc823a95227af"
+        "id": "6027466816910f684bbf"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "2e83fbad1f1940ca3770"
+        "id": "33f0aee5cb9ef4f7951a"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6512,7 +6524,11 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "69f8238a08b53a415c89"
+        "id": "1260635c1e51c204d6a6"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "d598378375d4c4de19d5"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6660,7 +6676,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "fcd5b7c3a8379a8ec9ed"
+        "id": "b00a380e1f8f07ff6221"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -7520,11 +7536,11 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "5740af96dff28fda6f3f"
+        "id": "1260635c1e51c204d6a6"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "69f8238a08b53a415c89"
+        "id": "d598378375d4c4de19d5"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -7888,11 +7904,11 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "dac91ba7e2b1e0fc85b7"
+        "id": "564709cc9b8c0582d62b"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "55832b4350333081b1e9"
+        "id": "c96e9814c9d3e54db880"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -9628,27 +9644,27 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "172a80ad86167a95659e"
+        "id": "e85244e367a3c88b456f"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "a856de9382efd69a1c5a"
+        "id": "0a8754e0a77d13d7bebd"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "7bb4efe63cf777f33b7d"
+        "id": "e4d6d7deced8fefe558e"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "da6e22f8e6322292eefc"
+        "id": "bd4c825b38fd4fdd524e"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "eae30167536fc558ce02"
+        "id": "d3930fe3e31793cced08"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "758a0cb15455f7b37584"
+        "id": "9e4bb6273ea993e00eb7"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -10124,11 +10140,11 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "0af8d7bbc823a95227af"
+        "id": "6027466816910f684bbf"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "2e83fbad1f1940ca3770"
+        "id": "33f0aee5cb9ef4f7951a"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -10668,7 +10684,11 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "fcd5b7c3a8379a8ec9ed"
+        "id": "b00a380e1f8f07ff6221"
+      },
+      {
+        "code": "UNSUPPORTED_MANUAL_DISPOSITION",
+        "id": "252c1e3eea32c88fbad9"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -10686,11 +10706,11 @@
   },
   "reviewAgreement": {
     "currentCallers": 1045,
-    "structuredVerified": 78,
-    "structuredUnproven": 967,
+    "structuredVerified": 77,
+    "structuredUnproven": 968,
     "manualUnresolved": 238,
-    "manualUnsupported": 729,
-    "agreedVerified": 78,
+    "manualUnsupported": 730,
+    "agreedVerified": 77,
     "proofAwaitingManualReconciliation": 0
   },
   "callers": [
@@ -11670,15 +11690,15 @@
       }
     },
     {
-      "id": "dac91ba7e2b1e0fc85b7",
+      "id": "564709cc9b8c0582d62b",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4147,
+      "line": 4175,
       "enclosing": "runBuildPipeline",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230",
+      "sourceSha256": "939489ba4c15b59a32ec0d5b14192a539107e730a3f1f1ee0d07cd3e5c67e96d",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Native reasoning alignment changes only answer options and their canonical output reservation. These two in-memory conversion expressions remain byte-identical. No new persistence call, authority or security certification is inferred. The tenant dispatch test verifies reservation and wire maxima match.",
@@ -11691,15 +11711,15 @@
       }
     },
     {
-      "id": "55832b4350333081b1e9",
+      "id": "c96e9814c9d3e54db880",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4331,
+      "line": 4359,
       "enclosing": "runBuildPipeline",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230",
+      "sourceSha256": "939489ba4c15b59a32ec0d5b14192a539107e730a3f1f1ee0d07cd3e5c67e96d",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Native reasoning alignment changes only answer options and their canonical output reservation. These two in-memory conversion expressions remain byte-identical. No new persistence call, authority or security certification is inferred. The tenant dispatch test verifies reservation and wire maxima match.",
@@ -24105,7 +24125,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "semanticReview": {
         "authority": "All immediate getGitHubToken consumers were traced. Auth-mounted GitHub, publish, showcase and phase1 use req.userId. Non-web release, signing, repository export, GitHub integration and deployment use the same captured authenticated/pipeline owner. Semantic planner passes original input.userId, not model output. Software-agent implementation binds requireUserId once in createXrogaSoftwareAgentBindings, ignores tool-supplied identity, and propagates that lexical actor through repository and production adapters to persistSoftwareReviewBranch. Primary and fixed-provider legacy reads filter this exact actor. Errors, revoked/empty primary and orphan mirrors deny fallback. Actual two-owner canonical and legacy positives, forged-query authenticated status, revocation/reconnect, private storage and canonical disappearance denial establish the selected token boundary.\nThe only production saveGitHubConnection consumer is auth-mounted GitHub connect. It verifies signed state for req.userId, requires original issued context, consumes exact owner one-use PKCE and carries its revision. Provider account comes from validated api.github.com/user using the newly exchanged token, never body owner or account. The existing atomic SQL saves matching owner/revision/provider account to both primary and legacy rows. The only production clearGitHubConnection consumer is authenticated disconnect with req.userId. Revoke atomically tombstones both connection rows and pending session before exact owner-namespace mirror cleanup. Actual two-owner wrapper, replay/replacement/rollback/expiry and disconnect/reconnect cases establish only these persistence primitives.\nAuthenticated settings route passes req.userId, not body userId, with parsed repository strategy/name. The other production consumer is setGithubDefaultRepo after githubDeploy selected or created a repository with the same original user integration token. Its parent entry points retain server owner from authenticated routes or admitted pipeline. saveGitHubSettings only updates two metadata columns on that exact owner active-token row and requires exactly one matching owner receipt. No access token, epoch or private mirror is rewritten. Actual HTTP foreign-body test, unchanged foreign row, concurrent canonical revoke and absent/revoked-row negatives prove this boundary. Remote repository permission and consequential publication remain separate.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Only the remaining three token read/factory sites. No external repository permission, consequential publication authority, provider revocation or009 custody certificate.\nExact source-traced callback/revocation or metadata primitive only, with actual allowed/denied database and authenticated route proof. Three token-selection calls remain separately open. No complete009 vault, external GitHub revocation, provider effect or whole007.6 certificate. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -24126,7 +24146,7 @@
       "target": "github_integrations",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "semanticReview": {
         "authority": "All immediate getGitHubToken consumers were traced. Auth-mounted GitHub, publish, showcase and phase1 use req.userId. Non-web release, signing, repository export, GitHub integration and deployment use the same captured authenticated/pipeline owner. Semantic planner passes original input.userId, not model output. Software-agent implementation binds requireUserId once in createXrogaSoftwareAgentBindings, ignores tool-supplied identity, and propagates that lexical actor through repository and production adapters to persistSoftwareReviewBranch. Primary and fixed-provider legacy reads filter this exact actor. Errors, revoked/empty primary and orphan mirrors deny fallback. Actual two-owner canonical and legacy positives, forged-query authenticated status, revocation/reconnect, private storage and canonical disappearance denial establish the selected token boundary.\nThe only production saveGitHubConnection consumer is auth-mounted GitHub connect. It verifies signed state for req.userId, requires original issued context, consumes exact owner one-use PKCE and carries its revision. Provider account comes from validated api.github.com/user using the newly exchanged token, never body owner or account. The existing atomic SQL saves matching owner/revision/provider account to both primary and legacy rows. The only production clearGitHubConnection consumer is authenticated disconnect with req.userId. Revoke atomically tombstones both connection rows and pending session before exact owner-namespace mirror cleanup. Actual two-owner wrapper, replay/replacement/rollback/expiry and disconnect/reconnect cases establish only these persistence primitives.\nAuthenticated settings route passes req.userId, not body userId, with parsed repository strategy/name. The other production consumer is setGithubDefaultRepo after githubDeploy selected or created a repository with the same original user integration token. Its parent entry points retain server owner from authenticated routes or admitted pipeline. saveGitHubSettings only updates two metadata columns on that exact owner active-token row and requires exactly one matching owner receipt. No access token, epoch or private mirror is rewritten. Actual HTTP foreign-body test, unchanged foreign row, concurrent canonical revoke and absent/revoked-row negatives prove this boundary. Remote repository permission and consequential publication remain separate.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Only the remaining three token read/factory sites. No external repository permission, consequential publication authority, provider revocation or009 custody certificate.\nExact source-traced callback/revocation or metadata primitive only, with actual allowed/denied database and authenticated route proof. Three token-selection calls remain separately open. No complete009 vault, external GitHub revocation, provider effect or whole007.6 certificate. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -24147,7 +24167,7 @@
       "target": "user_integrations",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "semanticReview": {
         "authority": "All immediate getGitHubToken consumers were traced. Auth-mounted GitHub, publish, showcase and phase1 use req.userId. Non-web release, signing, repository export, GitHub integration and deployment use the same captured authenticated/pipeline owner. Semantic planner passes original input.userId, not model output. Software-agent implementation binds requireUserId once in createXrogaSoftwareAgentBindings, ignores tool-supplied identity, and propagates that lexical actor through repository and production adapters to persistSoftwareReviewBranch. Primary and fixed-provider legacy reads filter this exact actor. Errors, revoked/empty primary and orphan mirrors deny fallback. Actual two-owner canonical and legacy positives, forged-query authenticated status, revocation/reconnect, private storage and canonical disappearance denial establish the selected token boundary.\nThe only production saveGitHubConnection consumer is auth-mounted GitHub connect. It verifies signed state for req.userId, requires original issued context, consumes exact owner one-use PKCE and carries its revision. Provider account comes from validated api.github.com/user using the newly exchanged token, never body owner or account. The existing atomic SQL saves matching owner/revision/provider account to both primary and legacy rows. The only production clearGitHubConnection consumer is authenticated disconnect with req.userId. Revoke atomically tombstones both connection rows and pending session before exact owner-namespace mirror cleanup. Actual two-owner wrapper, replay/replacement/rollback/expiry and disconnect/reconnect cases establish only these persistence primitives.\nAuthenticated settings route passes req.userId, not body userId, with parsed repository strategy/name. The other production consumer is setGithubDefaultRepo after githubDeploy selected or created a repository with the same original user integration token. Its parent entry points retain server owner from authenticated routes or admitted pipeline. saveGitHubSettings only updates two metadata columns on that exact owner active-token row and requires exactly one matching owner receipt. No access token, epoch or private mirror is rewritten. Actual HTTP foreign-body test, unchanged foreign row, concurrent canonical revoke and absent/revoked-row negatives prove this boundary. Remote repository permission and consequential publication remain separate.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Only the remaining three token read/factory sites. No external repository permission, consequential publication authority, provider revocation or009 custody certificate.\nExact source-traced callback/revocation or metadata primitive only, with actual allowed/denied database and authenticated route proof. Three token-selection calls remain separately open. No complete009 vault, external GitHub revocation, provider effect or whole007.6 certificate. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -24168,7 +24188,7 @@
       "target": "github_integrations",
       "ownerPredicateCandidate": true,
       "review": "REVIEWED_GAP",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "semanticReview": {
         "authority": "This persistence expression belongs to the Phase3 authority or CredentialVault cutover. The exact caller remains bound to current source and retains its original actor, owner, project and parent checks. It receives no inherited Phase2 certification.",
         "reason": "Current-source Phase3 tests and source-bound CI are required for this added expression. Recording it prevents a stale or unexplained service-role boundary while keeping all original acceptance scopes unchanged.",
@@ -24189,7 +24209,7 @@
       "target": "user_integrations",
       "ownerPredicateCandidate": true,
       "review": "REVIEWED_GAP",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "semanticReview": {
         "authority": "This persistence expression belongs to the Phase3 authority or CredentialVault cutover. The exact caller remains bound to current source and retains its original actor, owner, project and parent checks. It receives no inherited Phase2 certification.",
         "reason": "Current-source Phase3 tests and source-bound CI are required for this added expression. Recording it prevents a stale or unexplained service-role boundary while keeping all original acceptance scopes unchanged.",
@@ -24210,7 +24230,7 @@
       "target": "github_integrations",
       "ownerPredicateCandidate": true,
       "review": "REVIEWED_GAP",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "semanticReview": {
         "authority": "This persistence expression belongs to the Phase3 authority or CredentialVault cutover. The exact caller remains bound to current source and retains its original actor, owner, project and parent checks. It receives no inherited Phase2 certification.",
         "reason": "Current-source Phase3 tests and source-bound CI are required for this added expression. Recording it prevents a stale or unexplained service-role boundary while keeping all original acceptance scopes unchanged.",
@@ -24231,7 +24251,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": true,
       "review": "REVIEWED_GAP",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "semanticReview": {
         "authority": "This persistence expression belongs to the Phase3 authority or CredentialVault cutover. The exact caller remains bound to current source and retains its original actor, owner, project and parent checks. It receives no inherited Phase2 certification.",
         "reason": "Current-source Phase3 tests and source-bound CI are required for this added expression. Recording it prevents a stale or unexplained service-role boundary while keeping all original acceptance scopes unchanged.",
@@ -24244,7 +24264,7 @@
       }
     },
     {
-      "id": "172a80ad86167a95659e",
+      "id": "e85244e367a3c88b456f",
       "path": "backend/src/services/integrations/githubAuth.ts",
       "line": 101,
       "enclosing": "saveGitHubConnection",
@@ -24252,7 +24272,7 @@
       "target": "save_github_oauth_connection",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "semanticReview": {
         "authority": "All immediate getGitHubToken consumers were traced. Auth-mounted GitHub, publish, showcase and phase1 use req.userId. Non-web release, signing, repository export, GitHub integration and deployment use the same captured authenticated/pipeline owner. Semantic planner passes original input.userId, not model output. Software-agent implementation binds requireUserId once in createXrogaSoftwareAgentBindings, ignores tool-supplied identity, and propagates that lexical actor through repository and production adapters to persistSoftwareReviewBranch. Primary and fixed-provider legacy reads filter this exact actor. Errors, revoked/empty primary and orphan mirrors deny fallback. Actual two-owner canonical and legacy positives, forged-query authenticated status, revocation/reconnect, private storage and canonical disappearance denial establish the selected token boundary.\nThe only production saveGitHubConnection consumer is auth-mounted GitHub connect. It verifies signed state for req.userId, requires original issued context, consumes exact owner one-use PKCE and carries its revision. Provider account comes from validated api.github.com/user using the newly exchanged token, never body owner or account. The existing atomic SQL saves matching owner/revision/provider account to both primary and legacy rows. The only production clearGitHubConnection consumer is authenticated disconnect with req.userId. Revoke atomically tombstones both connection rows and pending session before exact owner-namespace mirror cleanup. Actual two-owner wrapper, replay/replacement/rollback/expiry and disconnect/reconnect cases establish only these persistence primitives.\nAuthenticated settings route passes req.userId, not body userId, with parsed repository strategy/name. The other production consumer is setGithubDefaultRepo after githubDeploy selected or created a repository with the same original user integration token. Its parent entry points retain server owner from authenticated routes or admitted pipeline. saveGitHubSettings only updates two metadata columns on that exact owner active-token row and requires exactly one matching owner receipt. No access token, epoch or private mirror is rewritten. Actual HTTP foreign-body test, unchanged foreign row, concurrent canonical revoke and absent/revoked-row negatives prove this boundary. Remote repository permission and consequential publication remain separate.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Only the remaining three token read/factory sites. No external repository permission, consequential publication authority, provider revocation or009 custody certificate.\nExact source-traced callback/revocation or metadata primitive only, with actual allowed/denied database and authenticated route proof. Three token-selection calls remain separately open. No complete009 vault, external GitHub revocation, provider effect or whole007.6 certificate. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -24265,7 +24285,7 @@
       }
     },
     {
-      "id": "a856de9382efd69a1c5a",
+      "id": "0a8754e0a77d13d7bebd",
       "path": "backend/src/services/integrations/githubAuth.ts",
       "line": 101,
       "enclosing": "saveGitHubConnection",
@@ -24273,7 +24293,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "semanticReview": {
         "authority": "All immediate getGitHubToken consumers were traced. Auth-mounted GitHub, publish, showcase and phase1 use req.userId. Non-web release, signing, repository export, GitHub integration and deployment use the same captured authenticated/pipeline owner. Semantic planner passes original input.userId, not model output. Software-agent implementation binds requireUserId once in createXrogaSoftwareAgentBindings, ignores tool-supplied identity, and propagates that lexical actor through repository and production adapters to persistSoftwareReviewBranch. Primary and fixed-provider legacy reads filter this exact actor. Errors, revoked/empty primary and orphan mirrors deny fallback. Actual two-owner canonical and legacy positives, forged-query authenticated status, revocation/reconnect, private storage and canonical disappearance denial establish the selected token boundary.\nThe only production saveGitHubConnection consumer is auth-mounted GitHub connect. It verifies signed state for req.userId, requires original issued context, consumes exact owner one-use PKCE and carries its revision. Provider account comes from validated api.github.com/user using the newly exchanged token, never body owner or account. The existing atomic SQL saves matching owner/revision/provider account to both primary and legacy rows. The only production clearGitHubConnection consumer is authenticated disconnect with req.userId. Revoke atomically tombstones both connection rows and pending session before exact owner-namespace mirror cleanup. Actual two-owner wrapper, replay/replacement/rollback/expiry and disconnect/reconnect cases establish only these persistence primitives.\nAuthenticated settings route passes req.userId, not body userId, with parsed repository strategy/name. The other production consumer is setGithubDefaultRepo after githubDeploy selected or created a repository with the same original user integration token. Its parent entry points retain server owner from authenticated routes or admitted pipeline. saveGitHubSettings only updates two metadata columns on that exact owner active-token row and requires exactly one matching owner receipt. No access token, epoch or private mirror is rewritten. Actual HTTP foreign-body test, unchanged foreign row, concurrent canonical revoke and absent/revoked-row negatives prove this boundary. Remote repository permission and consequential publication remain separate.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Only the remaining three token read/factory sites. No external repository permission, consequential publication authority, provider revocation or009 custody certificate.\nExact source-traced callback/revocation or metadata primitive only, with actual allowed/denied database and authenticated route proof. Three token-selection calls remain separately open. No complete009 vault, external GitHub revocation, provider effect or whole007.6 certificate. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -24286,7 +24306,7 @@
       }
     },
     {
-      "id": "7bb4efe63cf777f33b7d",
+      "id": "e4d6d7deced8fefe558e",
       "path": "backend/src/services/integrations/githubAuth.ts",
       "line": 113,
       "enclosing": "clearGitHubConnection",
@@ -24294,7 +24314,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "semanticReview": {
         "authority": "All immediate getGitHubToken consumers were traced. Auth-mounted GitHub, publish, showcase and phase1 use req.userId. Non-web release, signing, repository export, GitHub integration and deployment use the same captured authenticated/pipeline owner. Semantic planner passes original input.userId, not model output. Software-agent implementation binds requireUserId once in createXrogaSoftwareAgentBindings, ignores tool-supplied identity, and propagates that lexical actor through repository and production adapters to persistSoftwareReviewBranch. Primary and fixed-provider legacy reads filter this exact actor. Errors, revoked/empty primary and orphan mirrors deny fallback. Actual two-owner canonical and legacy positives, forged-query authenticated status, revocation/reconnect, private storage and canonical disappearance denial establish the selected token boundary.\nThe only production saveGitHubConnection consumer is auth-mounted GitHub connect. It verifies signed state for req.userId, requires original issued context, consumes exact owner one-use PKCE and carries its revision. Provider account comes from validated api.github.com/user using the newly exchanged token, never body owner or account. The existing atomic SQL saves matching owner/revision/provider account to both primary and legacy rows. The only production clearGitHubConnection consumer is authenticated disconnect with req.userId. Revoke atomically tombstones both connection rows and pending session before exact owner-namespace mirror cleanup. Actual two-owner wrapper, replay/replacement/rollback/expiry and disconnect/reconnect cases establish only these persistence primitives.\nAuthenticated settings route passes req.userId, not body userId, with parsed repository strategy/name. The other production consumer is setGithubDefaultRepo after githubDeploy selected or created a repository with the same original user integration token. Its parent entry points retain server owner from authenticated routes or admitted pipeline. saveGitHubSettings only updates two metadata columns on that exact owner active-token row and requires exactly one matching owner receipt. No access token, epoch or private mirror is rewritten. Actual HTTP foreign-body test, unchanged foreign row, concurrent canonical revoke and absent/revoked-row negatives prove this boundary. Remote repository permission and consequential publication remain separate.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Only the remaining three token read/factory sites. No external repository permission, consequential publication authority, provider revocation or009 custody certificate.\nExact source-traced callback/revocation or metadata primitive only, with actual allowed/denied database and authenticated route proof. Three token-selection calls remain separately open. No complete009 vault, external GitHub revocation, provider effect or whole007.6 certificate. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -24307,7 +24327,7 @@
       }
     },
     {
-      "id": "da6e22f8e6322292eefc",
+      "id": "bd4c825b38fd4fdd524e",
       "path": "backend/src/services/integrations/githubAuth.ts",
       "line": 115,
       "enclosing": "clearGitHubConnection",
@@ -24315,7 +24335,7 @@
       "target": "revoke_github_oauth_connection",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "semanticReview": {
         "authority": "All immediate getGitHubToken consumers were traced. Auth-mounted GitHub, publish, showcase and phase1 use req.userId. Non-web release, signing, repository export, GitHub integration and deployment use the same captured authenticated/pipeline owner. Semantic planner passes original input.userId, not model output. Software-agent implementation binds requireUserId once in createXrogaSoftwareAgentBindings, ignores tool-supplied identity, and propagates that lexical actor through repository and production adapters to persistSoftwareReviewBranch. Primary and fixed-provider legacy reads filter this exact actor. Errors, revoked/empty primary and orphan mirrors deny fallback. Actual two-owner canonical and legacy positives, forged-query authenticated status, revocation/reconnect, private storage and canonical disappearance denial establish the selected token boundary.\nThe only production saveGitHubConnection consumer is auth-mounted GitHub connect. It verifies signed state for req.userId, requires original issued context, consumes exact owner one-use PKCE and carries its revision. Provider account comes from validated api.github.com/user using the newly exchanged token, never body owner or account. The existing atomic SQL saves matching owner/revision/provider account to both primary and legacy rows. The only production clearGitHubConnection consumer is authenticated disconnect with req.userId. Revoke atomically tombstones both connection rows and pending session before exact owner-namespace mirror cleanup. Actual two-owner wrapper, replay/replacement/rollback/expiry and disconnect/reconnect cases establish only these persistence primitives.\nAuthenticated settings route passes req.userId, not body userId, with parsed repository strategy/name. The other production consumer is setGithubDefaultRepo after githubDeploy selected or created a repository with the same original user integration token. Its parent entry points retain server owner from authenticated routes or admitted pipeline. saveGitHubSettings only updates two metadata columns on that exact owner active-token row and requires exactly one matching owner receipt. No access token, epoch or private mirror is rewritten. Actual HTTP foreign-body test, unchanged foreign row, concurrent canonical revoke and absent/revoked-row negatives prove this boundary. Remote repository permission and consequential publication remain separate.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Only the remaining three token read/factory sites. No external repository permission, consequential publication authority, provider revocation or009 custody certificate.\nExact source-traced callback/revocation or metadata primitive only, with actual allowed/denied database and authenticated route proof. Three token-selection calls remain separately open. No complete009 vault, external GitHub revocation, provider effect or whole007.6 certificate. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -24328,7 +24348,7 @@
       }
     },
     {
-      "id": "eae30167536fc558ce02",
+      "id": "d3930fe3e31793cced08",
       "path": "backend/src/services/integrations/githubAuth.ts",
       "line": 129,
       "enclosing": "saveGitHubSettings",
@@ -24336,7 +24356,7 @@
       "target": "github_integrations",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "semanticReview": {
         "authority": "All immediate getGitHubToken consumers were traced. Auth-mounted GitHub, publish, showcase and phase1 use req.userId. Non-web release, signing, repository export, GitHub integration and deployment use the same captured authenticated/pipeline owner. Semantic planner passes original input.userId, not model output. Software-agent implementation binds requireUserId once in createXrogaSoftwareAgentBindings, ignores tool-supplied identity, and propagates that lexical actor through repository and production adapters to persistSoftwareReviewBranch. Primary and fixed-provider legacy reads filter this exact actor. Errors, revoked/empty primary and orphan mirrors deny fallback. Actual two-owner canonical and legacy positives, forged-query authenticated status, revocation/reconnect, private storage and canonical disappearance denial establish the selected token boundary.\nThe only production saveGitHubConnection consumer is auth-mounted GitHub connect. It verifies signed state for req.userId, requires original issued context, consumes exact owner one-use PKCE and carries its revision. Provider account comes from validated api.github.com/user using the newly exchanged token, never body owner or account. The existing atomic SQL saves matching owner/revision/provider account to both primary and legacy rows. The only production clearGitHubConnection consumer is authenticated disconnect with req.userId. Revoke atomically tombstones both connection rows and pending session before exact owner-namespace mirror cleanup. Actual two-owner wrapper, replay/replacement/rollback/expiry and disconnect/reconnect cases establish only these persistence primitives.\nAuthenticated settings route passes req.userId, not body userId, with parsed repository strategy/name. The other production consumer is setGithubDefaultRepo after githubDeploy selected or created a repository with the same original user integration token. Its parent entry points retain server owner from authenticated routes or admitted pipeline. saveGitHubSettings only updates two metadata columns on that exact owner active-token row and requires exactly one matching owner receipt. No access token, epoch or private mirror is rewritten. Actual HTTP foreign-body test, unchanged foreign row, concurrent canonical revoke and absent/revoked-row negatives prove this boundary. Remote repository permission and consequential publication remain separate.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Only the remaining three token read/factory sites. No external repository permission, consequential publication authority, provider revocation or009 custody certificate.\nExact source-traced callback/revocation or metadata primitive only, with actual allowed/denied database and authenticated route proof. Three token-selection calls remain separately open. No complete009 vault, external GitHub revocation, provider effect or whole007.6 certificate. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -24349,7 +24369,7 @@
       }
     },
     {
-      "id": "758a0cb15455f7b37584",
+      "id": "9e4bb6273ea993e00eb7",
       "path": "backend/src/services/integrations/githubAuth.ts",
       "line": 129,
       "enclosing": "saveGitHubSettings",
@@ -24357,7 +24377,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "semanticReview": {
         "authority": "All immediate getGitHubToken consumers were traced. Auth-mounted GitHub, publish, showcase and phase1 use req.userId. Non-web release, signing, repository export, GitHub integration and deployment use the same captured authenticated/pipeline owner. Semantic planner passes original input.userId, not model output. Software-agent implementation binds requireUserId once in createXrogaSoftwareAgentBindings, ignores tool-supplied identity, and propagates that lexical actor through repository and production adapters to persistSoftwareReviewBranch. Primary and fixed-provider legacy reads filter this exact actor. Errors, revoked/empty primary and orphan mirrors deny fallback. Actual two-owner canonical and legacy positives, forged-query authenticated status, revocation/reconnect, private storage and canonical disappearance denial establish the selected token boundary.\nThe only production saveGitHubConnection consumer is auth-mounted GitHub connect. It verifies signed state for req.userId, requires original issued context, consumes exact owner one-use PKCE and carries its revision. Provider account comes from validated api.github.com/user using the newly exchanged token, never body owner or account. The existing atomic SQL saves matching owner/revision/provider account to both primary and legacy rows. The only production clearGitHubConnection consumer is authenticated disconnect with req.userId. Revoke atomically tombstones both connection rows and pending session before exact owner-namespace mirror cleanup. Actual two-owner wrapper, replay/replacement/rollback/expiry and disconnect/reconnect cases establish only these persistence primitives.\nAuthenticated settings route passes req.userId, not body userId, with parsed repository strategy/name. The other production consumer is setGithubDefaultRepo after githubDeploy selected or created a repository with the same original user integration token. Its parent entry points retain server owner from authenticated routes or admitted pipeline. saveGitHubSettings only updates two metadata columns on that exact owner active-token row and requires exactly one matching owner receipt. No access token, epoch or private mirror is rewritten. Actual HTTP foreign-body test, unchanged foreign row, concurrent canonical revoke and absent/revoked-row negatives prove this boundary. Remote repository permission and consequential publication remain separate.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Only the remaining three token read/factory sites. No external repository permission, consequential publication authority, provider revocation or009 custody certificate.\nExact source-traced callback/revocation or metadata primitive only, with actual allowed/denied database and authenticated route proof. Three token-selection calls remain separately open. No complete009 vault, external GitHub revocation, provider effect or whole007.6 certificate. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -27522,15 +27542,15 @@
       }
     },
     {
-      "id": "0af8d7bbc823a95227af",
+      "id": "6027466816910f684bbf",
       "path": "backend/src/services/notificationService.ts",
-      "line": 61,
+      "line": 65,
       "enclosing": "pushNotification",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "823e0e647c547459ecd37560dee87b23d8d1fa0e28a85d5252870c65fccd69ec",
+      "sourceSha256": "8212eaa93d5445481343a56a443f5fe82515797be2f81ef28dca3a8c73517ccf",
       "semanticReview": {
         "authority": "The only active production callers of the notification wrappers are authenticated swarm completion/failure handlers. They pass requireTenantContext(req.tenantContext), never a body owner or recipient. Video wrappers currently have no production consumer, but their primitive still requires that same original issued context. pushNotification validates the context before factory access, snapshots the bounded caller intent and writes only the context user_id. It checks returned owner and nonempty ID before acknowledging. There is no alternate owner argument or fallback identity.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Two exact factory/insert sites only. Actual existing wrapper persistence and own HTTP projection pass, and a cloned non-issued context is rejected before any count change. Safe failure copy does not expose raw backend diagnostics. The actor/owner proof comes from the issued-context guard and exact write, not dormancy. Delivery guarantees, notification content policy, all future consumers and Phase3 authority remain separate. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries.",
@@ -27547,15 +27567,15 @@
       }
     },
     {
-      "id": "2e83fbad1f1940ca3770",
+      "id": "33f0aee5cb9ef4f7951a",
       "path": "backend/src/services/notificationService.ts",
-      "line": 62,
+      "line": 66,
       "enclosing": "pushNotification",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "notifications",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "823e0e647c547459ecd37560dee87b23d8d1fa0e28a85d5252870c65fccd69ec",
+      "sourceSha256": "8212eaa93d5445481343a56a443f5fe82515797be2f81ef28dca3a8c73517ccf",
       "semanticReview": {
         "authority": "The only active production callers of the notification wrappers are authenticated swarm completion/failure handlers. They pass requireTenantContext(req.tenantContext), never a body owner or recipient. Video wrappers currently have no production consumer, but their primitive still requires that same original issued context. pushNotification validates the context before factory access, snapshots the bounded caller intent and writes only the context user_id. It checks returned owner and nonempty ID before acknowledging. There is no alternate owner argument or fallback identity.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Two exact factory/insert sites only. Actual existing wrapper persistence and own HTTP projection pass, and a cloned non-issued context is rejected before any count change. Safe failure copy does not expose raw backend diagnostics. The actor/owner proof comes from the issued-context guard and exact write, not dormancy. Delivery guarantees, notification content policy, all future consumers and Phase3 authority remain separate. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries.",
@@ -31426,15 +31446,15 @@
       "sourceSha256": "44577045e394eb2a8183474d4516c4be72464f50567a92622757fed257625597"
     },
     {
-      "id": "5740af96dff28fda6f3f",
+      "id": "1260635c1e51c204d6a6",
       "path": "frontend/src/app/(workspace)/layout.tsx",
-      "line": 23,
+      "line": 25,
       "enclosing": "WorkspaceLayout",
       "kind": "RPC_CANDIDATE",
       "target": "read_current_profile_setup",
       "ownerPredicateCandidate": false,
       "review": "REVIEWED_GAP",
-      "sourceSha256": "0c878ec62c92cb0529a52f985e39dfc50756ee0ad06f2dd4940c57724b46f8d0",
+      "sourceSha256": "4d459a766319845907513f7845ce76775523aa58e7b3c759f1d4a79de0b72d3f",
       "semanticReview": {
         "authority": "These seven conservative inventory entries are genuine public-key server component or middleware queries, not service-role factories or false positives. The shared server creator uses only validated publishable configuration and verified Auth cookies. Three profile setup RPCs accept no owner argument, derive auth.uid() inside fixed SQL and return only that subject id/display name/onboarding. Pages check the returned subject and fail closed on query errors or mismatch. Public community profile column grants remain restrictive. Four current_community_role calls also take no owner argument and derive current identity from the validated JWT. Admin/community pages use current database role. Founder middleware and layout independently require configured founder identity, current role and real AAL2 before returning private HTML/RSC. Query owner/role fields grant nothing.",
         "reason": "Exact original007 caller scope verified at a4bfaddfbc9f4824b8c310087eb1cb892e465c74, successful disposable39278200438/job118147489723 and repeated branch/integrated39278200442. One exact query per listed file. New actual Next HTTP fixture uses real local Auth-cookie issuance, distinct owner/member profiles and onboarding states, own dashboard/workspace metadata, completed versus pending onboarding, legitimate admin/community rendering and member denial despite forged query identity. Current role changes affect the same session. Real local TOTP admits the correct founder and demotion denies its still-AAL2 cookie, exercising both middleware and layout RPCs. Exact foreign profile remains unchanged. Installed Next streaming redirect markers are validated explicitly, while private founder denial remains strict403. No backend service-role or external account grant is inferred. Earlier review is retained in historicalReview. Independent authority, custody, provider-success, egress, lifecycle and reliability scope remains preserved, not silently certified. This disposition does not authorize live provider actions or blanket recipient factory access. The current source differs from this historical review; mapping by unchanged caller signature and ordinal only preserves identity. Current-source security proof remains required.",
@@ -31455,15 +31475,15 @@
       }
     },
     {
-      "id": "69f8238a08b53a415c89",
+      "id": "d598378375d4c4de19d5",
       "path": "frontend/src/app/(workspace)/layout.tsx",
-      "line": 28,
+      "line": 30,
       "enclosing": "WorkspaceLayout",
       "kind": "RPC_CANDIDATE",
       "target": "needs_current_contact_phone_prompt",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "0c878ec62c92cb0529a52f985e39dfc50756ee0ad06f2dd4940c57724b46f8d0"
+      "sourceSha256": "4d459a766319845907513f7845ce76775523aa58e7b3c759f1d4a79de0b72d3f"
     },
     {
       "id": "8241ecf3f1b730551013",
@@ -32864,15 +32884,15 @@
       }
     },
     {
-      "id": "fcd5b7c3a8379a8ec9ed",
+      "id": "b00a380e1f8f07ff6221",
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "line": 621,
+      "line": 624,
       "enclosing": "decodeBase64UrlUtf8",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "eca1ac541051c6f3bbc2b362c0c0494d66566b401fceb54a330656348b90af52",
+      "sourceSha256": "cf482d9bacacbb9fb68fab6e83bac2e3907861195ca5100d1fdce4282337888b",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in decodeBase64UrlUtf8, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh. Re-bound 2026-11-04: Diff from the reviewed source d80e1ce5489b is only `export` added to BusinessActionConfirmationInline so the V2 turn can render the existing confirmation review. The reviewed call (decodeBase64UrlUtf8 Array/Uint8Array conversion) is unchanged; no new call, receiver, persistence or egress was added. Re-bound 2026-11-15: reviewed diff adds keyboard focus, group semantics and focus outline only to the pre renderer. The Uint8Array.from call in decodeBase64UrlUtf8 and its source position are unchanged. No persistence, authentication or network behavior changed. This refresh does not certify production tenancy. Re-bound 2026-11-17: the research approval card presents the exact query and question as text and retains the full payload for inspection. The approval handler, network requests and the reviewed Uint8Array.from conversion are unchanged. The candidate ID moved because presentation lines precede that conversion. Re-bound 2026-11-18: removed the later automatic prose paragraph splitter. The entire reviewed in-memory Uint8Array conversion function and its call identity are unchanged, with no new persistence, authority or network operation. Re-bound 2026-11-18: removed the later synthesized introduction callout. The entire reviewed in-memory Uint8Array conversion function and its call identity are unchanged, with no new persistence, authority or network operation. Re-bound 2026-11-22: Marked retrieved citation evidence and made rendered table overflow keyboard-accessible. The complete decodeBase64UrlUtf8 function and its native Uint8Array.from candidate are byte-identical.",
@@ -32897,7 +32917,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "209317a1d41675aea4d93e5e8a8e8481906892f05951edb4669e5ad927ade600",
+      "sourceSha256": "20815a3be9aa1eb53f3a60a72ee327aa4a7a7798df893a904368eba926e4f5da",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in deriveLandingOutcome, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior.",

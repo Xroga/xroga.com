@@ -1,0 +1,108 @@
+{
+  "version": "1.0",
+  "missionId": "BUYING-SHAPE-20261201",
+  "baseSha": "8f3b5c8e42a192c8b3d127c50d22bc92719aca9a",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "Buying answers take a product shape with Buy buttons that go to the named seller; tables stay for comparisons without repeating prices; only junk pictures are removed.",
+  "changedFiles": [
+    "backend/src/ai/itemLinks.ts",
+    "backend/src/ai/itemSellers.test.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/photoCheck.test.ts",
+    "backend/src/ai/photoCheck.ts",
+    "docs/xroga/missions/buying-shape-20261201.json",
+    "frontend/src/components/native-openui/upstream/components/item-cards.tsx"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "The preference is read and written only for the server-verified user's own account."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": true,
+      "description": "The existing credential-free public request also reads the chosen answer pictures once, within 1.5 seconds, to check they are photographs."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No cost change."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/itemSellers.test.ts",
+      "scope": "Buy goes to the named seller.",
+      "negative": true,
+      "reference": "backend/src/ai/itemSellers.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/photoCheck.test.ts",
+      "scope": "Only junk pictures are removed.",
+      "negative": true,
+      "reference": "backend/src/ai/photoCheck.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "The model may still choose another shape sometimes.",
+    "Not verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/itemSellers.test.ts",
+    "backend/src/ai/photoCheck.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

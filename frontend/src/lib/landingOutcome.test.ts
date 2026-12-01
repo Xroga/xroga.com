@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it, it as test } from 'node:test';
 import { deriveLandingOutcome, isLegacyFabricatedLiveText } from './landingOutcome';
 
 describe('deriveLandingOutcome', () => {
@@ -110,4 +110,19 @@ describe('deriveLandingOutcome', () => {
     assert.notEqual(view.workspaceStatus, 'live');
     assert.doesNotMatch(view.terminalLine, /verified live/i);
   });
+});
+
+test('a verified live build that only waits for GitHub approval reads as live, not as unshipped', () => {
+  const view = deriveLandingOutcome({ buildOk: true, handoffReady: true, deployUrl: 'https://site.example.com', deployVerified: true }, { projectName: 'Todo', isUpdate: false });
+  assert.equal(view.headline, 'Todo is live');
+  assert.equal(view.workspaceStatus, 'live');
+  assert.match(view.completionNote, /Nothing has been written to GitHub/);
+  const unverified = deriveLandingOutcome({ buildOk: true, deployUrl: 'https://site.example.com' }, { projectName: 'Todo', isUpdate: false });
+  assert.notEqual(unverified.workspaceStatus, 'live');
+});
+
+test('a build that was not asked to publish reads as ready to preview', () => {
+  const view = deriveLandingOutcome({ buildOk: true, handoffReady: true, previewOnly: true }, { projectName: 'Todo', isUpdate: false });
+  assert.equal(view.headline, 'Todo is ready to preview');
+  assert.deepEqual(view.statusLines, ['Preview only · nothing was published']);
 });

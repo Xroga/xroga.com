@@ -4504,7 +4504,7 @@
       "id": "B1-P2-d4787ea87132a6ed",
       "family": "credentials-oauth",
       "sourcePath": "backend/src/services/integrations/githubAuth.ts",
-      "sourceSha256": "0d5941e1c14044be6b4bd69f6d15ee5815cb3e1cbd22842f33c08962bfb33d29",
+      "sourceSha256": "2ba8961b0ecc79ee92bfcbfc46b44482905ce4139c49838590fbe2ab18979e0b",
       "baselineCallerIds": [
         "d5146ca43cf901817c09",
         "8bbc1aefc2e270847934",
@@ -4520,12 +4520,12 @@
         "41ad1c8958ec765129f6",
         "9a10ce83e0cf8e6cb603",
         "b773575fb8907d472328",
-        "172a80ad86167a95659e",
-        "a856de9382efd69a1c5a",
-        "7bb4efe63cf777f33b7d",
-        "da6e22f8e6322292eefc",
-        "eae30167536fc558ce02",
-        "758a0cb15455f7b37584"
+        "e85244e367a3c88b456f",
+        "0a8754e0a77d13d7bebd",
+        "e4d6d7deced8fefe558e",
+        "bd4c825b38fd4fdd524e",
+        "d3930fe3e31793cced08",
+        "9e4bb6273ea993e00eb7"
       ],
       "mapping": [
         {
@@ -4552,42 +4552,42 @@
         {
           "baselineCallerId": "7f998fefa7c4a4af4629",
           "currentCallerIds": [
-            "172a80ad86167a95659e"
+            "e85244e367a3c88b456f"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "4e72ed7e46664a864fcd",
           "currentCallerIds": [
-            "a856de9382efd69a1c5a"
+            "0a8754e0a77d13d7bebd"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "d8c7d0bde0dddf656d0c",
           "currentCallerIds": [
-            "7bb4efe63cf777f33b7d"
+            "e4d6d7deced8fefe558e"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "8a200819c73b59f40fe6",
           "currentCallerIds": [
-            "da6e22f8e6322292eefc"
+            "bd4c825b38fd4fdd524e"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "9cfcc5a519e6e0cda19a",
           "currentCallerIds": [
-            "eae30167536fc558ce02"
+            "d3930fe3e31793cced08"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "2c1e9775b28e4419ca8c",
           "currentCallerIds": [
-            "758a0cb15455f7b37584"
+            "9e4bb6273ea993e00eb7"
           ],
           "change": "RETAINED"
         }
@@ -5703,27 +5703,27 @@
       "id": "B1-P2-86fddcd964290b98",
       "family": "other-source-bound-boundaries",
       "sourcePath": "backend/src/services/notificationService.ts",
-      "sourceSha256": "823e0e647c547459ecd37560dee87b23d8d1fa0e28a85d5252870c65fccd69ec",
+      "sourceSha256": "8212eaa93d5445481343a56a443f5fe82515797be2f81ef28dca3a8c73517ccf",
       "baselineCallerIds": [
         "988c4217a8b8b781b43c",
         "30281b1cf819bb604048"
       ],
       "currentCallerIds": [
-        "0af8d7bbc823a95227af",
-        "2e83fbad1f1940ca3770"
+        "6027466816910f684bbf",
+        "33f0aee5cb9ef4f7951a"
       ],
       "mapping": [
         {
           "baselineCallerId": "988c4217a8b8b781b43c",
           "currentCallerIds": [
-            "0af8d7bbc823a95227af"
+            "6027466816910f684bbf"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "30281b1cf819bb604048",
           "currentCallerIds": [
-            "2e83fbad1f1940ca3770"
+            "33f0aee5cb9ef4f7951a"
           ],
           "change": "RETAINED"
         }
@@ -6892,7 +6892,7 @@
         {
           "path": "backend/src/ai/pipeline.ts",
           "marker": "loadSessionHistory(opts.userId",
-          "sourceSha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230",
+          "sourceSha256": "939489ba4c15b59a32ec0d5b14192a539107e730a3f1f1ee0d07cd3e5c67e96d",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
@@ -7019,7 +7019,7 @@
         {
           "path": "backend/src/ai/pipeline.ts",
           "marker": "const saved = await setProjectMemoryDurable({",
-          "sourceSha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230",
+          "sourceSha256": "939489ba4c15b59a32ec0d5b14192a539107e730a3f1f1ee0d07cd3e5c67e96d",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
@@ -8555,7 +8555,7 @@
         "relatedSourceBindings": [
           {
             "path": "backend/src/ai/pipeline.ts",
-            "sha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230",
+            "sha256": "939489ba4c15b59a32ec0d5b14192a539107e730a3f1f1ee0d07cd3e5c67e96d",
             "plainReasoningSourceBinding": {
               "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
               "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
@@ -8792,6 +8792,41 @@
               "previousSha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230",
               "ownerApproval": "On 2026-12-01 the repository owner decided that page reading should be fast, deep and without tight limits. The owner has not separately reviewed these pinned records.",
               "finding": "Reads long pages whole, keeps their structure and picks the relevant passages; the one page request now allows 8 MB, 8 seconds and 5 redirects."
+            },
+            "shopQualityRebinding": {
+              "previousSha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that shopping answers showed wrong pictures and no links, and asked to fix them. The owner has not separately reviewed these pinned records.",
+              "finding": "Checks pictures, links every seller and shows buying answers as cards."
+            },
+            "buildVerdictRebinding": {
+              "previousSha256": "0727f95199748086f5e056e4bb44cebdabea5212e6c0c0c6590685bb1eeb3798",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that builds must finish fast, honestly and end to end; default effort none for simple builds and high for complex ones. The owner has not separately reviewed these pinned records.",
+              "finding": "Reports live builds honestly, sets building effort and tidies status text and the phone header."
+            },
+            "previewFirstRebinding": {
+              "previousSha256": "b30b96b7c522bafd46dd7fe3a86a2a547395e25ba4d42539ff963163d37472c6",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that builds preview first and publish only when asked, and the builder shows its result like a normal answer. The owner has not separately reviewed these pinned records.",
+              "finding": "Publishes a build only when asked and shows the result like an answer."
+            },
+            "fasterBuildsRebinding": {
+              "previousSha256": "7f703d823d52e104e7b45c867633e61b0687253ca6b6924a7cfd20b669138c48",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
+              "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
+            },
+            "buildStepsRebinding": {
+              "previousSha256": "2933078f6b25fb2236ce6fe0d29196612c4458e533191c7e437b74cb1a1951e7",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 for live builder output and gave authority to release. The owner has not separately reviewed these pinned records.",
+              "finding": "Shows build steps, keeps the preview-only state and reviews whole files."
+            },
+            "builderCheckRebinding": {
+              "previousSha256": "96b4b0026bf76deaabdf79e3137501705c760c78100770136861c8e0502f5b27",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 to fix the builder first, including carried files, waiting time and button testing. The owner has not separately reviewed these pinned records.",
+              "finding": "Starts new builds clean, saves once and tries built controls in the browser."
+            },
+            "answerLanguageRebinding": {
+              "previousSha256": "acba1c80bad40e91668369d4281d87c35c1ff81e9578a6365055876a1631ff9f",
+              "ownerApproval": "On 2026-12-01 the repository owner decided that the owner reported on 2026-12-01 raw marks, a wrong answer language and an unclear build plan, and asked for fixes. The owner has not separately reviewed these pinned records.",
+              "finding": "Keeps saved marks rendered, honours a requested language and tidies the build plan."
             }
           },
           {

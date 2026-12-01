@@ -84,7 +84,8 @@ export function TerminalLiveActivity({
       data-testid="terminal-live-activity"
       data-state={shell ? 'pending' : active ? 'active' : 'settled'}
     >
-      <ActivityTimeline model={model} now={now} runStartedAt={run?.startedAt ?? mountedAt} pendingLabel={label} processing={processing} stream={stream} />
+      {/* A build shows each thing it reads, writes and checks as it happens; the line above folds it away. */}
+      <ActivityTimeline model={model} now={now} runStartedAt={run?.startedAt ?? mountedAt} pendingLabel={label} processing={processing} stream={stream} startOpen={Boolean(todos?.length)} />
     </div>
   );
 }

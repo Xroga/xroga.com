@@ -45,3 +45,9 @@ test('well known products show their own logo, product subdomains are kept, and 
   assert.equal(appName('shop.co.uk'), 'Shop');
 });
 
+test('a stray picture note on a step is never shown', () => {
+  const [first, second, third] = flowSteps('Inverter: also charges the battery @ solis inverter\nPanels: catch light @ find: roof solar panels\nCall: ring us @ 9 in the morning every single working day');
+  assert.deepEqual([first!.detail, first!.apps], ['also charges the battery', undefined]);
+  assert.equal(second!.detail, 'catch light');
+  assert.equal(third!.detail, 'ring us @ 9 in the morning every single working day');
+});

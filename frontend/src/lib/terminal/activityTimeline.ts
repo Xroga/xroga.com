@@ -196,5 +196,7 @@ export function formatElapsed(ms: number): string {
 
 /** The label the live line shows. Generic words are used only until the row supplies its own description. */
 export function liveLabel(row: XrogaActivityPresentation, otherActive: number): string {
-  return otherActive > 0 ? `${row.label} +${otherActive} more` : row.label;
+  // A link written for the saved record is read as its words on the one-line status.
+  const label = row.label.replace(/\[([^\]]+)\]\([^)\s]*\)/g, '$1');
+  return otherActive > 0 ? `${label} +${otherActive} more` : label;
 }

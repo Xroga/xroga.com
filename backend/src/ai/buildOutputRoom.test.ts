@@ -85,13 +85,23 @@ test('pictures the reader asks for are required, searched or not', () => {
   assert.match(read('./nativeOpenUiPrompt.ts'), /the answer must have at least one pictures block/);
 });
 
-test('everything that builds runs on high effort, written explicitly', async () => {
+test('simple new builds start without reasoning; hard work, changes and repairs run on high effort', async () => {
+  const { buildEffort } = await import('./buildEffort.js');
+  assert.equal(buildEffort({ complexity: 'low' }), 'none');
+  assert.equal(buildEffort({ complexity: 'medium' }), 'none');
+  assert.equal(buildEffort({}), 'none');
+  assert.equal(buildEffort({ complexity: 'high' }), 'none');
+  assert.equal(buildEffort({ complexity: 'low', isUpdate: true }), 'none');
+  assert.equal(buildEffort({ complexity: 'high', isUpdate: true }), 'high');
   const { providerReasoningControls } = await import('./openaiCompat.js');
   assert.deepEqual(providerReasoningControls('zurelay', 'high', 'deepseek_v4_1_flash_1017'), { reasoning_effort: 'high' });
   assert.deepEqual(providerReasoningControls('zurelay', 'high', 'claude_sonnet_5_5'), {});
   const pipeline = read('./pipeline.ts');
-  assert.equal(pipeline.match(/maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,\s+reasoningMode: 'high',/g)?.length, 3);
+  // The retry follows a failure, so it stays on high effort; the repair is high whenever a check failed.
+  assert.equal(pipeline.match(/maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,\s+reasoningMode: 'high',/g)?.length, 1);
+  assert.match(pipeline, /reasoningMode: buildEffort\(\{ complexity: meta\?\.semanticGoalContract\?\.contextComplexity, isUpdate \}\),/);
   assert.match(pipeline, /maxTokens: maximumOutputTokens,\s+reasoningMode: 'high',/);
-  assert.match(read('./qa.ts'), /maxTokens: REVIEW_MAX_TOKENS[^}]*reasoningMode: 'high'/);
+  assert.match(read('./qa.ts'), /const reasoningMode = opts\.effort \?\? 'high';/);
+  assert.equal(read('./qa.ts').match(/maxTokens: REVIEW_MAX_TOKENS[^}]*json: true, reasoningMode \}/g)?.length, 2);
   assert.match(read('./softwareAgent/xrogaAgentModel.ts'), /providerReasoningControls\(\s+endpoint\.provider,\s+'high',/);
 });

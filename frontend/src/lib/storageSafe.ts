@@ -35,6 +35,7 @@ function slimLandingOutput(output: unknown): unknown {
     shipped: o.shipped,
     fullyShipped: o.fullyShipped,
     handoffReady: o.handoffReady,
+    previewOnly: o.previewOnly,
     shipBlockers: o.shipBlockers,
     shipOutcome: o.shipOutcome,
     changesSummary: o.changesSummary,

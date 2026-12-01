@@ -84,6 +84,14 @@ const CLASSIC_LANG_DEFAULTS: Record<string, string> = {
 /**
  * Extract multi-file project output from model markdown/code fences.
  */
+/** A model sometimes writes the file's own name as its first line. In code that line breaks the whole file. */
+function withoutNameLine(path: string, content: string): string {
+  if (!/\.(?:[cm]?[jt]sx?|css|html?|json)$/i.test(path)) return content;
+  const end = content.indexOf('\n');
+  const first = (end < 0 ? content : content.slice(0, end)).trim().replace(/^\.\//, '');
+  return end >= 0 && (first === path || first === path.split('/').pop()) ? content.slice(end + 1).trim() : content;
+}
+
 export function extractProjectFiles(modelText: string): ProjectFile[] {
   const text = modelText || '';
   const byPath = new Map<string, string>();
@@ -91,7 +99,7 @@ export function extractProjectFiles(modelText: string): ProjectFile[] {
   const put = (path: string, content: string) => {
     const normalized = path.replace(/^\.\//, '').trim();
     if (!normalized) return;
-    byPath.set(normalized, content.trim());
+    byPath.set(normalized, withoutNameLine(normalized, content.trim()));
   };
 
   for (const match of text.matchAll(PATH_FENCE_RE)) {

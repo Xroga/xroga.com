@@ -151,13 +151,17 @@ export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answ
       const name = cleanName(head.trim());
       // Each seller is linked only to a page the search returned for this item on that seller's site.
       const listed = sellers.map(({ store, price }) => {
-        const url = safeName(name) ? sellerPage(name, store, pages) : undefined;
+        const url = !safeName(name) ? undefined : sellerPage(name, store, pages)
+          ?? (safeName(store) ? 'https://www.google.com/search?q=' + encodeURIComponent(`${name} ${store}`).replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16)) : undefined);
         if (url) urls.push(url);
         return `${indent}~ ${store} | ${price} | ${url ?? ''}`;
       });
       kept.push(...listed);
       if (!safeName(name)) return [head, ...kept];
-      const link = chooseLink(name, pages, Boolean(action));
+      // A card that names its sellers sends Buy to the first of them, never to some other store.
+      const first = listed.map(line => line.split('|')[2]?.trim()).find(Boolean);
+      const link = action && first ? { url: first, kind: first.startsWith('https://www.google.com/search?') ? 'search' as const : 'page' as const }
+        : chooseLink(name, pages, Boolean(action));
       if (!link) return [head, ...kept];
       urls.push(link.url);
       return [head, `${indent}> ${link.url} | ${action ?? ''} | ${link.kind}`, ...kept];

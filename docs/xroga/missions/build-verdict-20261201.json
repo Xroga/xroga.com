@@ -1,0 +1,113 @@
+{
+  "version": "1.0",
+  "missionId": "BUILD-VERDICT-20261201",
+  "baseSha": "283f193d836069a8cd63d094a23bcdffe95096e6",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "A live build waiting only for GitHub approval is reported finished; simple new builds run without private reasoning while hard work, updates and repairs stay on high; the status line shows links as words; the phone header keeps the title.",
+  "changedFiles": [
+    "backend/src/ai/awaitingPublication.test.ts",
+    "backend/src/ai/awaitingPublication.ts",
+    "backend/src/ai/buildEffort.ts",
+    "backend/src/ai/buildOutputRoom.test.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "docs/xroga/missions/build-verdict-20261201.json",
+    "frontend/src/components/dashboard/WorkspaceScrollPolish.module.css",
+    "frontend/src/lib/landingOutcome.test.ts",
+    "frontend/src/lib/landingOutcome.ts",
+    "frontend/src/lib/terminal/activityTimeline.ts",
+    "frontend/src/lib/terminal/liveLabel.test.ts"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "The preference is read and written only for the server-verified user's own account."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No egress change."
+    },
+    "cost": {
+      "changed": true,
+      "description": "Simple new builds use fewer output tokens because they run without private reasoning."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/awaitingPublication.test.ts",
+      "scope": "Honest build verdict.",
+      "negative": true,
+      "reference": "backend/src/ai/awaitingPublication.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/buildOutputRoom.test.ts",
+      "scope": "Building effort.",
+      "negative": true,
+      "reference": "backend/src/ai/buildOutputRoom.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "A GitHub copy still needs the owner approval.",
+    "Not verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/awaitingPublication.test.ts",
+    "backend/src/ai/buildOutputRoom.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}
