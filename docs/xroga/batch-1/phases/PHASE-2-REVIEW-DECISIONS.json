@@ -2762,7 +2762,7 @@
       "relatedSourceBindings": [
         {
           "path": "backend/src/ai/pipeline.ts",
-          "sha256": "b30b96b7c522bafd46dd7fe3a86a2a547395e25ba4d42539ff963163d37472c6",
+          "sha256": "7f703d823d52e104e7b45c867633e61b0687253ca6b6924a7cfd20b669138c48",
           "plainReasoningSourceBinding": {
             "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
             "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
@@ -3009,6 +3009,11 @@
             "previousSha256": "0727f95199748086f5e056e4bb44cebdabea5212e6c0c0c6590685bb1eeb3798",
             "ownerApproval": "On 2026-12-01 the repository owner decided that builds must finish fast, honestly and end to end; default effort none for simple builds and high for complex ones. The owner has not separately reviewed these pinned records.",
             "finding": "Reports live builds honestly, sets building effort and tidies status text and the phone header."
+          },
+          "previewFirstRebinding": {
+            "previousSha256": "b30b96b7c522bafd46dd7fe3a86a2a547395e25ba4d42539ff963163d37472c6",
+            "ownerApproval": "On 2026-12-01 the repository owner decided that builds preview first and publish only when asked, and the builder shows its result like a normal answer. The owner has not separately reviewed these pinned records.",
+            "finding": "Publishes a build only when asked and shows the result like an answer."
           }
         },
         {

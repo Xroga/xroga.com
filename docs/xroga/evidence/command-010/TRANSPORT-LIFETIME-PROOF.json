@@ -349,7 +349,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "b30b96b7c522bafd46dd7fe3a86a2a547395e25ba4d42539ff963163d37472c6",
+      "sha256": "7f703d823d52e104e7b45c867633e61b0687253ca6b6924a7cfd20b669138c48",
       "previousGenericSdkBinding": {
         "sha256": "e5b3b4a3dc538e708fa8c005a8da6584db01b3dd425833373d59decbd2bfcb93",
         "scope": "PRESERVED_PREVIOUS_BINDING_NOT_CURRENT_EXECUTION_PROOF"
@@ -829,6 +829,11 @@
         "previousSha256": "0727f95199748086f5e056e4bb44cebdabea5212e6c0c0c6590685bb1eeb3798",
         "ownerApproval": "On 2026-12-01 the repository owner decided that builds must finish fast, honestly and end to end; default effort none for simple builds and high for complex ones. The owner has not separately reviewed these pinned records.",
         "finding": "Reports live builds honestly, sets building effort and tidies status text and the phone header."
+      },
+      "previewFirstRebinding": {
+        "previousSha256": "b30b96b7c522bafd46dd7fe3a86a2a547395e25ba4d42539ff963163d37472c6",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that builds preview first and publish only when asked, and the builder shows its result like a normal answer. The owner has not separately reviewed these pinned records.",
+        "finding": "Publishes a build only when asked and shows the result like an answer."
       }
     },
     {

@@ -1,0 +1,112 @@
+{
+  "version": "1.0",
+  "missionId": "PREVIEW-FIRST-20261201",
+  "baseSha": "882799ccadd5d6e3a2cb84447f4c2a6cf3aeee0d",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "A web build is previewed first and is sent to GitHub or a host only when asked or when a destination was chosen; the build result reads like a chat answer.",
+  "changedFiles": [
+    "backend/src/ai/awaitingPublication.test.ts",
+    "backend/src/ai/deliveryChoice.test.ts",
+    "backend/src/ai/deliveryChoice.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/services/notificationService.ts",
+    "docs/xroga/missions/preview-first-20261201.json",
+    "frontend/src/components/terminal/TerminalBuildReport.test.ts",
+    "frontend/src/components/terminal/TerminalBuildReport.tsx",
+    "frontend/src/lib/landingOutcome.test.ts",
+    "frontend/src/lib/landingOutcome.ts"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant change."
+    },
+    "approval": {
+      "changed": false,
+      "description": "The approval boundary is unchanged; no publication approval is requested for a build that was not asked to publish."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": true,
+      "description": "Less leaves the service: web builds no longer write to GitHub or a host unless asked."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No cost change."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/deliveryChoice.test.ts",
+      "scope": "Nothing is published unasked.",
+      "negative": true,
+      "reference": "backend/src/ai/deliveryChoice.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/components/terminal/TerminalBuildReport.test.ts",
+      "scope": "Build result presentation.",
+      "negative": true,
+      "reference": "frontend/src/components/terminal/TerminalBuildReport.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "The publish request is read from words in a few languages; an unread request stays preview only.",
+    "A pinned plan, a local terminal, sub-agents and browser testing in builds are not built.",
+    "Not verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/deliveryChoice.test.ts",
+    "frontend/src/components/terminal/TerminalBuildReport.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

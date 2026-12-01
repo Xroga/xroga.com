@@ -12,5 +12,5 @@ test('a live build waiting only for the GitHub approval is finished, not failed'
 test('anything else that is wrong keeps its honest verdict', () => {
   for (const change of [{ pending: false }, { buildOk: false }, { liveVerified: false }, { blockers: [GITHUB_PENDING, 'Compile failed'] }])
     assert.equal(awaitingPublication({ ...ready, ...change }), false);
-  assert.match(readFileSync(new URL('./pipeline.ts', import.meta.url), 'utf8'), /const finalBlockers = waitsForApproval \? \[\] : foundBlockers;/);
+  assert.match(readFileSync(new URL('./pipeline.ts', import.meta.url), 'utf8'), /const finalBlockers = waitsForApproval \|\| previewReady \? \[\] : foundBlockers;/);
 });

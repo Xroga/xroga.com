@@ -121,3 +121,8 @@ test('a verified live build that only waits for GitHub approval reads as live, n
   assert.notEqual(unverified.workspaceStatus, 'live');
 });
 
+test('a build that was not asked to publish reads as ready to preview', () => {
+  const view = deriveLandingOutcome({ buildOk: true, handoffReady: true, previewOnly: true }, { projectName: 'Todo', isUpdate: false });
+  assert.equal(view.headline, 'Todo is ready to preview');
+  assert.deepEqual(view.statusLines, ['Preview only · nothing was published']);
+});

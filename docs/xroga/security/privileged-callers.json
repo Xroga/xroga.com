@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "9241e71710a0f7c96de8b0013d114255e0e2e9249185551de401bc86175869e8",
+  "reviewRegistrySha256": "5292ddbfbb36b975ad5f4ba6b5883d523d7184069cf8bec90da883963d31c823",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -3960,11 +3960,11 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "650a8faccbddeefcad23"
+        "id": "7c40f2eeda49ba5565ec"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "a7e84f774ef4bd68fcd1"
+        "id": "f14719880c0846e59260"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6032,11 +6032,11 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "0af8d7bbc823a95227af"
+        "id": "6027466816910f684bbf"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "2e83fbad1f1940ca3770"
+        "id": "33f0aee5cb9ef4f7951a"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -7900,11 +7900,11 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "650a8faccbddeefcad23"
+        "id": "7c40f2eeda49ba5565ec"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "a7e84f774ef4bd68fcd1"
+        "id": "f14719880c0846e59260"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -10136,11 +10136,11 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "0af8d7bbc823a95227af"
+        "id": "6027466816910f684bbf"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "2e83fbad1f1940ca3770"
+        "id": "33f0aee5cb9ef4f7951a"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -11686,15 +11686,15 @@
       }
     },
     {
-      "id": "650a8faccbddeefcad23",
+      "id": "7c40f2eeda49ba5565ec",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4152,
+      "line": 4153,
       "enclosing": "runBuildPipeline",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "b30b96b7c522bafd46dd7fe3a86a2a547395e25ba4d42539ff963163d37472c6",
+      "sourceSha256": "7f703d823d52e104e7b45c867633e61b0687253ca6b6924a7cfd20b669138c48",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Native reasoning alignment changes only answer options and their canonical output reservation. These two in-memory conversion expressions remain byte-identical. No new persistence call, authority or security certification is inferred. The tenant dispatch test verifies reservation and wire maxima match.",
@@ -11707,15 +11707,15 @@
       }
     },
     {
-      "id": "a7e84f774ef4bd68fcd1",
+      "id": "f14719880c0846e59260",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4336,
+      "line": 4337,
       "enclosing": "runBuildPipeline",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "b30b96b7c522bafd46dd7fe3a86a2a547395e25ba4d42539ff963163d37472c6",
+      "sourceSha256": "7f703d823d52e104e7b45c867633e61b0687253ca6b6924a7cfd20b669138c48",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Native reasoning alignment changes only answer options and their canonical output reservation. These two in-memory conversion expressions remain byte-identical. No new persistence call, authority or security certification is inferred. The tenant dispatch test verifies reservation and wire maxima match.",
@@ -27538,15 +27538,15 @@
       }
     },
     {
-      "id": "0af8d7bbc823a95227af",
+      "id": "6027466816910f684bbf",
       "path": "backend/src/services/notificationService.ts",
-      "line": 61,
+      "line": 65,
       "enclosing": "pushNotification",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "823e0e647c547459ecd37560dee87b23d8d1fa0e28a85d5252870c65fccd69ec",
+      "sourceSha256": "8212eaa93d5445481343a56a443f5fe82515797be2f81ef28dca3a8c73517ccf",
       "semanticReview": {
         "authority": "The only active production callers of the notification wrappers are authenticated swarm completion/failure handlers. They pass requireTenantContext(req.tenantContext), never a body owner or recipient. Video wrappers currently have no production consumer, but their primitive still requires that same original issued context. pushNotification validates the context before factory access, snapshots the bounded caller intent and writes only the context user_id. It checks returned owner and nonempty ID before acknowledging. There is no alternate owner argument or fallback identity.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Two exact factory/insert sites only. Actual existing wrapper persistence and own HTTP projection pass, and a cloned non-issued context is rejected before any count change. Safe failure copy does not expose raw backend diagnostics. The actor/owner proof comes from the issued-context guard and exact write, not dormancy. Delivery guarantees, notification content policy, all future consumers and Phase3 authority remain separate. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries.",
@@ -27563,15 +27563,15 @@
       }
     },
     {
-      "id": "2e83fbad1f1940ca3770",
+      "id": "33f0aee5cb9ef4f7951a",
       "path": "backend/src/services/notificationService.ts",
-      "line": 62,
+      "line": 66,
       "enclosing": "pushNotification",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "notifications",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "823e0e647c547459ecd37560dee87b23d8d1fa0e28a85d5252870c65fccd69ec",
+      "sourceSha256": "8212eaa93d5445481343a56a443f5fe82515797be2f81ef28dca3a8c73517ccf",
       "semanticReview": {
         "authority": "The only active production callers of the notification wrappers are authenticated swarm completion/failure handlers. They pass requireTenantContext(req.tenantContext), never a body owner or recipient. Video wrappers currently have no production consumer, but their primitive still requires that same original issued context. pushNotification validates the context before factory access, snapshots the bounded caller intent and writes only the context user_id. It checks returned owner and nonempty ID before acknowledging. There is no alternate owner argument or fallback identity.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Two exact factory/insert sites only. Actual existing wrapper persistence and own HTTP projection pass, and a cloned non-issued context is rejected before any count change. Safe failure copy does not expose raw backend diagnostics. The actor/owner proof comes from the issued-context guard and exact write, not dormancy. Delivery guarantees, notification content policy, all future consumers and Phase3 authority remain separate. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries.",
@@ -32913,7 +32913,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "4c5452243d2850f47fff9f4e630a3f879621b5cc3c9f924e5216d3484dcc1bbd",
+      "sourceSha256": "20815a3be9aa1eb53f3a60a72ee327aa4a7a7798df893a904368eba926e4f5da",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in deriveLandingOutcome, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior.",

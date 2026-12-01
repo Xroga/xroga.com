@@ -37,6 +37,10 @@ export function buildCompletionNotification(params: BuildCompleteNotificationPar
 } {
   const verifiedLive = params.fullyShipped && params.githubPushConfirmed && params.deployVerified && Boolean(params.deployUrl);
   const verifiedHandoff = params.handoffReady && params.githubPushConfirmed;
+  // A finished build that was not asked to publish is ready, not a problem.
+  if (params.handoffReady && !params.githubPushConfirmed && !params.deployUrl) {
+    return { title: 'Your XROGA build is ready', message: `${params.projectName} — open Workspace to preview it.`, type: 'success' };
+  }
   return {
     title: verifiedLive
       ? 'Your XROGA project is shipped'

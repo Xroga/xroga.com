@@ -114,6 +114,7 @@ import {
 import { reviewBuildOutput } from './qa.js';
 import { retryProviderRefusal } from './providerRefusalRetry.js';
 import { buildEffort } from './buildEffort.js';
+import { PREVIEW_READY, wantsPublishing } from './deliveryChoice.js';
 import { awaitingPublication } from './awaitingPublication.js';
 import {
   completeRun,
@@ -4447,7 +4448,10 @@ publicationReason:
 
   // Updates must target the same repo — never create a new repo for edit/delete
   // Abort push when patches failed or secrets still blocked
+  // A web build is previewed first. It is sent to GitHub or a host only when the person asked for that.
+  const previewOnly = !isNonWebProduct && !wantsPublishing({ prompt: userFacingPrompt, targetRepo: meta?.githubTargetRepo, hostingProject: meta?.preferredVercelProject });
   const shouldPush =
+    !previewOnly &&
     githubOk &&
     !patchAborted &&
     !security.blocked &&
@@ -4890,6 +4894,7 @@ publicationReason:
   const vercelToken = await getVercelToken(opts.userId);
   let vaultEnvSync: VercelEnvSyncResult | undefined;
   const canDeployVercel =
+    !previewOnly &&
     !isNonWebProduct &&
     !patchAborted &&
     !security.blocked &&
@@ -5007,7 +5012,7 @@ publicationReason:
         ...(reauth && !hasManagedVercelDeployment() ? { needsVercel: true } : {}),
       });
     }
-  } else if (!isNonWebProduct && !vercelOk && !patchAborted && !security.blocked) {
+  } else if (!previewOnly && !isNonWebProduct && !vercelOk && !patchAborted && !security.blocked) {
     shipBlockers.push('Vercel publishing is temporarily unavailable');
     emit({
       agent: 'deploy',
@@ -5115,16 +5120,18 @@ publicationReason:
   const fullyShipped = outcome.fullyShipped;
   const buildOk = outcome.buildOk;
   const waitsForApproval = awaitingPublication({ pending: nativePublicationPending, buildOk, liveVerified: Boolean(deployVerified), blockers: foundBlockers });
-  const finalBlockers = waitsForApproval ? [] : foundBlockers;
-  const handoffReady = outcome.handoffReady || waitsForApproval;
+  const previewReady = previewOnly && buildOk && shipBlockers.length === 0;
+  const finalBlockers = waitsForApproval || previewReady ? [] : foundBlockers;
+  const handoffReady = outcome.handoffReady || waitsForApproval || previewReady;
+  const nextSteps = previewReady ? PREVIEW_READY.nextSteps : outcome.nextSteps;
   // Honest API success: usable code is not enough when ship was required and blocked.
   // Soft "looks shipped" is forbidden — blockers mean the run did not succeed end-to-end.
   const shipUsable = fullyShipped || handoffReady;
   const overallSuccess =
     buildOk &&
     (shouldPush ? shipUsable && finalBlockers.length === 0 : finalBlockers.length === 0);
-  const statusMessage = waitsForApproval ? 'Built and live. The GitHub copy waits for your approval.' : outcome.statusMessage;
-  const statusLabel = waitsForApproval ? 'Live · approval needed' : outcome.statusLabel;
+  const statusMessage = previewReady ? PREVIEW_READY.statusMessage : waitsForApproval ? 'Built and live. The GitHub copy waits for your approval.' : outcome.statusMessage;
+  const statusLabel = previewReady ? PREVIEW_READY.statusLabel : waitsForApproval ? 'Live · approval needed' : outcome.statusLabel;
   const freePathDone = shipUsable;
 
   const shipOutcomeMeta = {
@@ -5225,7 +5232,8 @@ publicationReason:
         : githubPushConfirmed
           ? `Pushed to ${githubRepoName}`
           : finalBlockers[0] || 'Preview ready'),
-    swarmTodos: finalTodos,
+    // Publishing steps that were never asked for are not left on the list as unfinished work.
+    swarmTodos: previewReady ? finalTodos.filter(t => t.id !== 'push' && t.id !== 'deploy').map(t => ({ ...t, status: 'done' as const })) : finalTodos,
   });
 
   const verifyMarkdown = shipVerify?.summaryLines?.length
@@ -5234,8 +5242,8 @@ publicationReason:
   const blockersMarkdown = finalBlockers.length
     ? `\n\n### Ship blockers\n${finalBlockers.map((b) => `- ${b}`).join('\n')}`
     : '';
-  const nextStepsMarkdown = outcome.nextSteps.length
-    ? `\n\n### Next steps\n${outcome.nextSteps.map((s) => `- ${s}`).join('\n')}`
+  const nextStepsMarkdown = nextSteps.length
+    ? `\n\n### Next steps\n${nextSteps.map((s) => `- ${s}`).join('\n')}`
     : '';
   // When validation could not run, say so instead of printing a red cross next to a
   // product that was shipped anyway — a bare ❌ beside working code is what made the
@@ -5267,6 +5275,8 @@ publicationReason:
     message: (
       (patchAborted
         ? `⚠️ **Update aborted** for **${projectName}** — patches did not match safely. Your live site was **not** changed.`
+        : previewReady
+          ? `Built **${projectName}**. ${PREVIEW_READY.statusMessage}`
         : fullyShipped
           ? isUpdate
             ? `Updated **${projectName}** — pushed to GitHub and live on Vercel.`
@@ -5325,12 +5335,13 @@ publicationReason:
     githubPushConfirmed,
     fullyShipped,
     handoffReady,
+    previewOnly: previewReady,
     storeSubmitted: outcome.storeSubmitted,
     buildOk,
     shipped: fullyShipped,
     shipOutcome: shipOutcomeMeta,
     executionEvidence,
-    nextSteps: outcome.nextSteps,
+    nextSteps,
     scaffoldKind: productScaffoldKind,
     chromeZipDownloadUrl,
     chromeReleaseUrl,

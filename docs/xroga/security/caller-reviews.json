@@ -1170,9 +1170,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "b30b96b7c522bafd46dd7fe3a86a2a547395e25ba4d42539ff963163d37472c6",
+      "sourceSha256": "7f703d823d52e104e7b45c867633e61b0687253ca6b6924a7cfd20b669138c48",
       "callIds": [
-        "650a8faccbddeefcad23"
+        "7c40f2eeda49ba5565ec"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -2962,13 +2962,19 @@
           "6dd57d344b342cc4ce4c"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "previewFirstCallRebinding": {
+        "previousCallIds": [
+          "650a8faccbddeefcad23"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
       }
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "b30b96b7c522bafd46dd7fe3a86a2a547395e25ba4d42539ff963163d37472c6",
+      "sourceSha256": "7f703d823d52e104e7b45c867633e61b0687253ca6b6924a7cfd20b669138c48",
       "callIds": [
-        "a7e84f774ef4bd68fcd1"
+        "f14719880c0846e59260"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -4756,6 +4762,12 @@
       "buildVerdictCallRebinding": {
         "previousCallIds": [
           "2583ad1df5390064a197"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "previewFirstCallRebinding": {
+        "previousCallIds": [
+          "a7e84f774ef4bd68fcd1"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       }
@@ -24521,10 +24533,10 @@
     },
     {
       "path": "backend/src/services/notificationService.ts",
-      "sourceSha256": "823e0e647c547459ecd37560dee87b23d8d1fa0e28a85d5252870c65fccd69ec",
+      "sourceSha256": "8212eaa93d5445481343a56a443f5fe82515797be2f81ef28dca3a8c73517ccf",
       "callIds": [
-        "0af8d7bbc823a95227af",
-        "2e83fbad1f1940ca3770"
+        "6027466816910f684bbf",
+        "33f0aee5cb9ef4f7951a"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "The only active production callers of the notification wrappers are authenticated swarm completion/failure handlers. They pass requireTenantContext(req.tenantContext), never a body owner or recipient. Video wrappers currently have no production consumer, but their primitive still requires that same original issued context. pushNotification validates the context before factory access, snapshots the bounded caller intent and writes only the context user_id. It checks returned owner and nonempty ID before acknowledging. There is no alternate owner argument or fallback identity.",
@@ -24600,7 +24612,14 @@
         ],
         "disposition": "SCOPED_BOUNDARY"
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "previewFirstCallRebinding": {
+        "previousCallIds": [
+          "0af8d7bbc823a95227af",
+          "2e83fbad1f1940ca3770"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      }
     },
     {
       "path": "backend/src/services/publish/cwsAdmission.ts",
@@ -29373,7 +29392,7 @@
     },
     {
       "path": "frontend/src/lib/landingOutcome.ts",
-      "sourceSha256": "4c5452243d2850f47fff9f4e630a3f879621b5cc3c9f924e5216d3484dcc1bbd",
+      "sourceSha256": "20815a3be9aa1eb53f3a60a72ee327aa4a7a7798df893a904368eba926e4f5da",
       "callIds": [
         "252c1e3eea32c88fbad9"
       ],
@@ -29388,7 +29407,7 @@
       ],
       "beforeCurrentMainIntegration": {
         "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
-        "sourceSha256": "4c5452243d2850f47fff9f4e630a3f879621b5cc3c9f924e5216d3484dcc1bbd",
+        "sourceSha256": "20815a3be9aa1eb53f3a60a72ee327aa4a7a7798df893a904368eba926e4f5da",
         "callIds": [
           "252c1e3eea32c88fbad9"
         ],
@@ -29397,6 +29416,11 @@
           "previousSha256": "209317a1d41675aea4d93e5e8a8e8481906892f05951edb4669e5ad927ade600",
           "ownerApproval": "On 2026-12-01 the repository owner decided that builds must finish fast, honestly and end to end; default effort none for simple builds and high for complex ones. The owner has not separately reviewed these pinned records.",
           "finding": "Reports live builds honestly, sets building effort and tidies status text and the phone header."
+        },
+        "previewFirstRebinding": {
+          "previousSha256": "4c5452243d2850f47fff9f4e630a3f879621b5cc3c9f924e5216d3484dcc1bbd",
+          "ownerApproval": "On 2026-12-01 the repository owner decided that builds preview first and publish only when asked, and the builder shows its result like a normal answer. The owner has not separately reviewed these pinned records.",
+          "finding": "Publishes a build only when asked and shows the result like an answer."
         }
       },
       "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
