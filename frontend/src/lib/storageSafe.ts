@@ -1,3 +1,4 @@
+import { fileListOnly } from './fileListOnly';
 import type { ChatMessage } from '@/context/TerminalChatContext';
 
 export function isDataImageUrl(url: unknown): url is string {
@@ -36,6 +37,7 @@ function slimLandingOutput(output: unknown): unknown {
     fullyShipped: o.fullyShipped,
     handoffReady: o.handoffReady,
     previewOnly: o.previewOnly,
+    fileTrail: fileListOnly(o.fileTrail),
     shipBlockers: o.shipBlockers,
     shipOutcome: o.shipOutcome,
     changesSummary: o.changesSummary,

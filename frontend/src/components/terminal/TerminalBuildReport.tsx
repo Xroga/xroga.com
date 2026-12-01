@@ -37,13 +37,14 @@ function DiffBlock({ item }: { item: FileTrailItem }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
+        disabled={!item.before && !item.after}
         className="w-full flex items-center gap-2 py-1 text-left hover:text-[var(--accent)]"
       >
         <FileCode2 className="h-3 w-3 text-[var(--accent)] shrink-0" />
         <span className="truncate flex-1">{item.path}</span>
         <span className="text-emerald-500 tabular-nums shrink-0">+{item.added ?? 0}</span>
         <span className="text-rose-400 tabular-nums shrink-0">−{item.removed ?? 0}</span>
-        <ChevronDown className={cn('h-3 w-3 text-[var(--muted)]', open && 'rotate-180')} />
+        {item.before || item.after ? <ChevronDown className={cn('h-3 w-3 text-[var(--muted)]', open && 'rotate-180')} /> : null}
       </button>
       {open && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pl-5 pb-2 text-[10px]">

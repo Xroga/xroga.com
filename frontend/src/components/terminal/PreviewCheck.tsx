@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react';
 import { CHECK_SANDBOX, previewCheckDocument, previewCheckHeadline, readPreviewCheckReport, type PreviewCheckReport } from '@/lib/previewCheck';
 
-/** Longer than forty controls take, so a page that never answers is reported rather than waited on. */
-const GIVE_UP_MS = 15_000;
+/** Silence this long means the page stopped answering. A hidden tab runs slowly, so every step starts the wait again. */
+const GIVE_UP_MS = 20_000;
 
 export function PreviewCheck({ html, css, js }: { html: string; css: string; js: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -17,13 +17,24 @@ export function PreviewCheck({ html, css, js }: { html: string; css: string; js:
   useEffect(() => {
     setReport(null);
     setGaveUp(false);
+    let timer = window.setTimeout(() => setGaveUp(true), GIVE_UP_MS);
+    let steps = 0;
     const heard = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow || event.data?.xrogaCheck !== nonce) return;
       const read = readPreviewCheckReport(event.data.report);
-      if (read) setReport(read);
+      if (read) {
+        window.clearTimeout(timer);
+        setReport(read);
+        return;
+      }
+      // Only real progress, at most one step for each of the forty controls, extends the wait.
+      if (typeof event.data.step === 'number' && event.data.step > steps && event.data.step <= 40) {
+        steps = event.data.step;
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => setGaveUp(true), GIVE_UP_MS);
+      }
     };
     window.addEventListener('message', heard);
-    const timer = window.setTimeout(() => setGaveUp(true), GIVE_UP_MS);
     return () => {
       window.removeEventListener('message', heard);
       window.clearTimeout(timer);

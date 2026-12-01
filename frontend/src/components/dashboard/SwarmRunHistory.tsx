@@ -80,7 +80,6 @@ export function SwarmRunHistory({ search = '' }: { search?: string }) {
         source: 'chats',
       });
       router.push('/workspace');
-      toast.success('Conversation restored');
     } finally {
       setOpeningId(null);
     }

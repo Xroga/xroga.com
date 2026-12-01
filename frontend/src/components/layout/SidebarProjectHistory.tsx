@@ -699,7 +699,6 @@ export function SidebarProjectHistory({ expanded }: { expanded: boolean }) {
       githubRepoName: entry.githubRepoName,
     });
     if(pathname!=='/workspace')router.push('/workspace');
-    toast.success('Conversation restored');
   }
 
   async function openSession(session: RepoSession) {

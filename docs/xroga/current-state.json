@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/shopping-quality-20261201",
-    "sha": "fadbdaaff504f1df419c273b5cb62b29bd3dc2c5",
-    "sourceTimestampUtc": "2026-12-01T21:11:28+05:00",
-    "auditStartedUtc": "2026-12-01T16:20:57.429Z",
+    "branch": "claude/new-builder-phase1-20261201",
+    "sha": "89075d63c03632aa4e462a986eab1cfc0e7bdd40",
+    "sourceTimestampUtc": "2026-12-01T21:24:52+05:00",
+    "auditStartedUtc": "2026-12-01T17:08:16.326Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -73551,7 +73551,7 @@
       "id": "surface:77df26c79150f13367e3",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/dashboard/SwarmRunHistory.tsx",
-      "sha256": "963902b792b7fe8a9ba3c5c979dad1a61d4363d7f9b617b99ada831d43c0cdf1",
+      "sha256": "da5ab7c5cb04bc4d44553b2317f358c1bff020f1daf3378b53e1cdd62b3f7311",
       "symbols": [
         "SwarmRunHistory",
         "filtered",
@@ -88651,7 +88651,7 @@
       "id": "surface:dae82b1420f0fd73a0bb",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/layout/SidebarProjectHistory.tsx",
-      "sha256": "bdf84341e108be49d8d273c5f9ec653b417aab8894284904f7bfb23ca61cdcd2",
+      "sha256": "574c55a3eedcea8576234783ca96f2cb37667d81f191e483921c3835f8bba135",
       "symbols": [
         "REPO_FILTERS",
         "RepoFilter",
@@ -88905,8 +88905,8 @@
         "frontend/src/components/layout/SidebarProjectHistory.tsx#workspaceIdentity"
       ],
       "tenantBoundary": [
-        "frontend/src/components/layout/SidebarProjectHistory.tsx:1103 (user_id)",
-        "frontend/src/components/layout/SidebarProjectHistory.tsx:1123 (user_id)"
+        "frontend/src/components/layout/SidebarProjectHistory.tsx:1102 (user_id)",
+        "frontend/src/components/layout/SidebarProjectHistory.tsx:1122 (user_id)"
       ],
       "approvalBoundary": [],
       "costBoundary": [],
@@ -103232,7 +103232,7 @@
       "id": "surface:d5a3d185b1b3556a08b8",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/PreviewCheck.tsx",
-      "sha256": "025903d2abd105843f67037372e38a556df4dbb1a9e8a78cd25b36ef10ba491f",
+      "sha256": "064933e1e96cf2a1a055f24fcf795e92a5e63703f67e5a8d2c589d987d3b0b6e",
       "symbols": [
         "GIVE_UP_MS",
         "Icon",
@@ -103242,6 +103242,7 @@
         "page",
         "problems",
         "read",
+        "steps",
         "timer"
       ],
       "imports": [
@@ -104699,7 +104700,7 @@
       "id": "surface:c9f2a70a76185a12dd68",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/TerminalBuildReport.tsx",
-      "sha256": "e16e05e5a760b160232e68c9277de8b077523099e2fc500975a422d9c83779df",
+      "sha256": "2c4407c922d38a6236ae776b4bfcbc57bc453510f41a79ea7e97b01f72898aa4",
       "symbols": [
         "DiffBlock",
         "TerminalBuildReport",
@@ -112295,6 +112296,66 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:9d078d6ec4efbfbce191",
+      "subsystem": "browser_sandbox",
+      "sourcePath": "frontend/src/lib/browserBuilder/loop.ts",
+      "sha256": "c7230b90e7f2b2641383244cd7bf6625c86348faf440f5f982bc45da305658e1",
+      "symbols": [
+        "BuildFiles",
+        "BuildSession",
+        "BuildStatus",
+        "BuilderDeps",
+        "CHECK_STEP",
+        "CheckResult",
+        "Effort",
+        "PlanStep",
+        "StepStatus",
+        "changed",
+        "check",
+        "error",
+        "files",
+        "fingerprint",
+        "hash",
+        "i",
+        "keep",
+        "mark",
+        "met",
+        "newBuildSession",
+        "plan",
+        "reason",
+        "resumeAt",
+        "runBuild",
+        "session",
+        "sorted",
+        "stopped",
+        "text",
+        "titles"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [],
+      "callers": [
+        "frontend/src/lib/browserBuilder/loop.test.ts:3"
+      ],
+      "reachable": false,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/browserBuilder/loop.test.ts"
+      ],
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:b4fbe01a2005710dc422",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserPush.ts",
@@ -115390,6 +115451,53 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:e877647fe7be1728c4b3",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/fileListOnly.ts",
+      "sha256": "bc28938e1e00c034f7768e474fc61976f06cf2a7eef6460f6e3e814bf6d15a33",
+      "symbols": [
+        "fileListOnly"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(shell)/dashboard/automations/page.tsx",
+        "frontend/src/app/(shell)/dashboard/error.tsx",
+        "frontend/src/app/(shell)/dashboard/projects/page.tsx",
+        "frontend/src/app/(shell)/error.tsx",
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(shell)/settings/page.tsx",
+        "frontend/src/app/(workspace)/dashboard/page.tsx",
+        "frontend/src/app/(workspace)/layout.tsx",
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/lib/savedBuild.test.ts:4",
+        "frontend/src/lib/storageSafe.ts:1",
+        "frontend/src/lib/workspacePersistence.ts:1"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/savedBuild.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:14777470805ed97ae975",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/fileMemory.ts",
@@ -116236,7 +116344,7 @@
         "frontend/src/lib/runGuestLaneChat.ts:3",
         "frontend/src/lib/userScopedCache.test.ts:11",
         "frontend/src/lib/userScopedCache.ts:1",
-        "frontend/src/lib/workspacePersistence.ts:14"
+        "frontend/src/lib/workspacePersistence.ts:15"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -117168,7 +117276,7 @@
         "frontend/src/lib/recoveredBuildOutput.ts:2",
         "frontend/src/lib/rehydratePersistedMessages.ts:5",
         "frontend/src/lib/terminalHistory.ts:8",
-        "frontend/src/lib/workspacePersistence.ts:10"
+        "frontend/src/lib/workspacePersistence.ts:11"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -118060,7 +118168,7 @@
       ],
       "callers": [
         "frontend/src/lib/rehydratePersistedMessages.ts:4",
-        "frontend/src/lib/workspacePersistence.ts:2"
+        "frontend/src/lib/workspacePersistence.ts:3"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -120186,7 +120294,7 @@
       "id": "surface:5db0c7634debe4a23416",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/previewCheck.ts",
-      "sha256": "26700a0814445da87427f3ceb122ee540cc95738818c68c6bbc4953178541f4a",
+      "sha256": "f94f3383d047573c18013f5821fbcfa65e5e8bc0800ce5ac13df69f37e32ce81",
       "symbols": [
         "CHECK_SANDBOX",
         "CONTROLS",
@@ -120435,7 +120543,7 @@
         "frontend/src/lib/projectResume.ts:9",
         "frontend/src/lib/terminal/freshProductIsolation.test.ts:4",
         "frontend/src/lib/terminalHistory.ts:3",
-        "frontend/src/lib/workspacePersistence.ts:12",
+        "frontend/src/lib/workspacePersistence.ts:13",
         "frontend/src/store/useProjectWorkspaceStore.ts:9"
       ],
       "reachable": true,
@@ -121504,7 +121612,7 @@
       ],
       "callers": [
         "frontend/src/context/TerminalChatContext.tsx:1380",
-        "frontend/src/lib/workspacePersistence.ts:149"
+        "frontend/src/lib/workspacePersistence.ts:151"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -121740,7 +121848,7 @@
         "frontend/src/lib/repoWorkspaceGate.ts:11",
         "frontend/src/lib/syncRepoTerminalSessions.ts:7",
         "frontend/src/lib/terminalHistory.ts:2",
-        "frontend/src/lib/workspacePersistence.ts:11"
+        "frontend/src/lib/workspacePersistence.ts:12"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -122551,7 +122659,7 @@
         "frontend/src/lib/researchHandoff.test.ts:4",
         "frontend/src/lib/savedProcessingActivity.test.ts:4",
         "frontend/src/lib/terminal/planTicks.test.ts:8",
-        "frontend/src/lib/workspacePersistence.ts:3"
+        "frontend/src/lib/workspacePersistence.ts:4"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -124314,7 +124422,7 @@
       "id": "surface:a6e8e2c57b829f69fe03",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/storageSafe.ts",
-      "sha256": "b83401b842c1c5034d127c73df46e4915cfb6c0b9b193a0eac6ad1e3b502c55a",
+      "sha256": "55b252a4ed7718258a0b5b595213ad5d8df5f06d8b53f66734e8a1b5e7de712b",
       "symbols": [
         "err",
         "isDataImageUrl",
@@ -124331,9 +124439,12 @@
         "url"
       ],
       "imports": [
+        "./fileListOnly",
         "@/context/TerminalChatContext"
       ],
-      "runtimeImports": [],
+      "runtimeImports": [
+        "frontend/src/lib/fileListOnly.ts"
+      ],
       "entryPoints": [
         "frontend/src/app/(shell)/dashboard/automations/page.tsx",
         "frontend/src/app/(shell)/dashboard/error.tsx",
@@ -124358,7 +124469,7 @@
         "frontend/src/lib/syncRepoTerminalSessions.ts:15",
         "frontend/src/lib/terminalHistory.ts:6",
         "frontend/src/lib/terminalSessionStorage.ts:2",
-        "frontend/src/lib/workspacePersistence.ts:4"
+        "frontend/src/lib/workspacePersistence.ts:5"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -129692,7 +129803,7 @@
       "id": "surface:4f3e24016951cc17523c",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/workspacePersistence.ts",
-      "sha256": "f72a867eeaefd4ce09a3de930331361ad2f8b4ebf30cf730a2acc5acd2094718",
+      "sha256": "7a8780ca91b6eee58ba1762b77ffb38d90f227e5889d57d3a3487cfd2db4427f",
       "symbols": [
         "KEY",
         "WorkspaceSession",
@@ -129727,6 +129838,7 @@
         "summaryText"
       ],
       "imports": [
+        "./fileListOnly",
         "@/context/TerminalChatContext",
         "@/lib/guestWorkspace",
         "@/lib/landingOutcome",
@@ -129740,6 +129852,7 @@
         "@/store/useProjectWorkspaceStore"
       ],
       "runtimeImports": [
+        "frontend/src/lib/fileListOnly.ts",
         "frontend/src/lib/guestWorkspace.ts",
         "frontend/src/lib/landingOutcome.ts",
         "frontend/src/lib/messageRehydration.ts",
@@ -130069,7 +130182,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/workspacePersistence.ts:5"
+        "frontend/src/lib/workspacePersistence.ts:6"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -132234,7 +132347,7 @@
         "frontend/src/lib/rollbackProjectUpdate.ts:2",
         "frontend/src/lib/showLocalBuild.ts:8",
         "frontend/src/lib/terminalHistory.ts:5",
-        "frontend/src/lib/workspacePersistence.ts:13",
+        "frontend/src/lib/workspacePersistence.ts:14",
         "frontend/src/store/projectWorkspaceSnapshot.test.ts:4"
       ],
       "reachable": true,
@@ -155448,9 +155561,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:559286a8c3d6624d32b5",
+      "id": "finding:c025435a1f791f0db7ad",
       "sourcePath": "frontend/src/components/layout/SidebarProjectHistory.tsx",
-      "line": 1250,
+      "line": 1249,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -155458,9 +155571,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:14114aef605e68d64664",
+      "id": "finding:6da5325fc79d9c8e186e",
       "sourcePath": "frontend/src/components/layout/SidebarProjectHistory.tsx",
-      "line": 1277,
+      "line": 1276,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -159343,30 +159456,30 @@
       "reachable": false
     },
     {
-      "id": "frontend-call:6162dffc29c102865986",
+      "id": "frontend-call:b16f64d87dd06ec63348",
       "sourcePath": "frontend/src/components/layout/SidebarProjectHistory.tsx",
-      "line": 975,
+      "line": 974,
       "callee": "api.projects.get",
       "reachable": true
     },
     {
-      "id": "frontend-call:c4cca2af48882cab3bce",
+      "id": "frontend-call:271438090a45180512a4",
       "sourcePath": "frontend/src/components/layout/SidebarProjectHistory.tsx",
-      "line": 1108,
+      "line": 1107,
       "callee": "api.projects.create",
       "reachable": true
     },
     {
-      "id": "frontend-call:282b4f175b0e08df3929",
+      "id": "frontend-call:8d4a6444c1dda273cf8f",
       "sourcePath": "frontend/src/components/layout/SidebarProjectHistory.tsx",
-      "line": 1116,
+      "line": 1115,
       "callee": "api.projects.delete",
       "reachable": true
     },
     {
-      "id": "frontend-call:1e7216218ce88ee7622d",
+      "id": "frontend-call:4aba0945ca6a7d5b719f",
       "sourcePath": "frontend/src/components/layout/SidebarProjectHistory.tsx",
-      "line": 1119,
+      "line": 1118,
       "callee": "api.terminalSessions.delete",
       "reachable": true
     },
@@ -167682,6 +167795,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:696f2fdca6751d5ead21",
+      "sourcePath": "frontend/src/lib/browserBuilder/loop.test.ts",
+      "declaredTests": 6,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:36efe81f1731c716efc5",
       "sourcePath": "frontend/src/lib/buildPlanLabels.test.ts",
       "declaredTests": 1,
@@ -168525,6 +168645,13 @@
       "id": "test-suite:dc3cfed49205a3dd3fc8",
       "sourcePath": "frontend/src/lib/runPreview.test.ts",
       "declaredTests": 8,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:c16e0dd46fb78f147fea",
+      "sourcePath": "frontend/src/lib/savedBuild.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },

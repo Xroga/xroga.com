@@ -43,6 +43,7 @@ var before=errors.length,moved=0,place=scrollY+location.hash,state=String(el.che
 var watch=new MutationObserver(function(m){moved+=m.length});watch.observe(document.documentElement,{subtree:true,childList:true,attributes:true,characterData:true});
 try{if(el.tagName==='SELECT'){if(el.options.length>1){el.selectedIndex=(el.selectedIndex+1)%el.options.length;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}}else el.click()}catch(error){errors.push(String(error&&error.message||error))}
 await wait();watch.disconnect();pressed++;
+parent.postMessage({xrogaCheck:${JSON.stringify(nonce)},step:pressed},'*');
 if(errors.length>before)failed.push({name:name(el),error:String(errors[before]).slice(0,160)});
 else if(!moved&&place===scrollY+location.hash&&state===String(el.checked)+el.value&&!window.__xrogaSaid)quiet.push(name(el));}
 parent.postMessage({xrogaCheck:${JSON.stringify(nonce)},report:{pressed:pressed,failed:failed,quiet:quiet,loadErrors:loadErrors}},'*');

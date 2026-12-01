@@ -28662,7 +28662,7 @@
     },
     {
       "path": "frontend/src/components/layout/SidebarProjectHistory.tsx",
-      "sourceSha256": "bdf84341e108be49d8d273c5f9ec653b417aab8894284904f7bfb23ca61cdcd2",
+      "sourceSha256": "574c55a3eedcea8576234783ca96f2cb37667d81f191e483921c3835f8bba135",
       "callIds": [
         "9b5825294bbdeabe6b85"
       ],
@@ -28687,9 +28687,9 @@
     },
     {
       "path": "frontend/src/components/layout/SidebarProjectHistory.tsx",
-      "sourceSha256": "bdf84341e108be49d8d273c5f9ec653b417aab8894284904f7bfb23ca61cdcd2",
+      "sourceSha256": "574c55a3eedcea8576234783ca96f2cb37667d81f191e483921c3835f8bba135",
       "callIds": [
-        "1410a770303a0c8eb8f3"
+        "afa945418e76cc978be6"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in SidebarProjectHistory, with no database or Storage client receiver.",
@@ -28708,7 +28708,13 @@
         ],
         "disposition": "NOT_PERSISTENCE"
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "builderPhaseOneCallRebinding": {
+        "previousCallIds": [
+          "1410a770303a0c8eb8f3"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      }
     },
     {
       "path": "frontend/src/components/marketing/AiWebsiteBuilderAtmosphere.tsx",

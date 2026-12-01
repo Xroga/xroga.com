@@ -1,3 +1,4 @@
+import { fileListOnly } from './fileListOnly';
 import type { ChatMessage } from '@/context/TerminalChatContext';
 import { rehydrateMessagesWithMedia } from '@/lib/messageRehydration';
 import { sanitizeChatMessages } from '@/lib/sanitizeChatMessages';
@@ -40,6 +41,7 @@ function slimLandingForStorage(messages: ChatMessage[]): ChatMessage[] {
         fullyShipped: fo.fullyShipped,
         handoffReady: fo.handoffReady,
         previewOnly: fo.previewOnly,
+        fileTrail: fileListOnly(fo.fileTrail),
         buildOk: fo.buildOk,
         shipped: fo.shipped,
         shipBlockers: fo.shipBlockers,
