@@ -97,17 +97,6 @@ export async function diagnostics(ctx: ToolContext, args: DiagnosticsArgs): Prom
     try { summary = JSON.parse(got?.result?.value ?? '') as StorageSummary; } catch { /* the page held it back */ }
     return { data: { local: summary.local.length, session: summary.session.length }, pageText: formatStorage(summary).join('\n') };
   }
-  let log = LOGS.get(attachment);
-  if (!log) {
-    log = await start(attachment);
-    LOGS.set(attachment, log);
-    return {
-      data: { recording: true },
-      lines: [
-        'diagnostics · recording started for this tab: nothing earlier was kept. Repeat the action that failed (or reload the page), then call diagnostics again.',
-      ],
-    };
-  }
   // A same-site GET made from inside the page, so it carries the person's own session: the way to read a JSON list behind a login in one call instead of paging through the screen.
   // Only the page's own site, only GET, the answer shown with secrets hidden. Idea: webgenie fetch_json (Apache-2.0), written fresh.
   if (args.kind === 'fetch') {
@@ -119,6 +108,17 @@ export async function diagnostics(ctx: ToolContext, args: DiagnosticsArgs): Prom
     try { r = JSON.parse(got?.result?.value ?? '{}'); } catch { /* the page held it back */ }
     if (r.refused || r.error || r.status === undefined) return { data: { fetched: false }, pageText: `fetch · not done: ${r.refused ?? r.error ?? 'the page gave no answer'}` };
     return { data: { fetched: true, status: r.status }, pageText: [`fetch · GET ${stripUrl(new URL(target, 'http://x/').pathname)} → ${r.status} (${r.type || 'no type'}, ${r.length} characters)`, 'body (secrets hidden):', redactBody(r.body ?? '', r.type)].join(String.fromCharCode(10)) };
+  }
+  let log = LOGS.get(attachment);
+  if (!log) {
+    log = await start(attachment);
+    LOGS.set(attachment, log);
+    return {
+      data: { recording: true },
+      lines: [
+        'diagnostics · recording started for this tab: nothing earlier was kept. Repeat the action that failed (or reload the page), then call diagnostics again.',
+      ],
+    };
   }
   // Google Maps result batches: the page downloads each as a /search?tbm=map answer; read them all and return the businesses as clean rows instead of a nested-array dump.
   if (args.kind === 'places') {

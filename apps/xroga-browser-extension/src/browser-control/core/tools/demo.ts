@@ -13,11 +13,12 @@ export interface DemoStep {
   kind: 'mouse' | 'key';
   x?: number;
   y?: number;
-  step: 'click' | 'set' | 'press';
+  step: 'click' | 'dblclick' | 'rightclick' | 'set' | 'press' | 'upload';
   role: string;
   name: string;
   value?: string;
   row?: string;
+  url?: string;
 }
 
 const startedAt = new Map<number, number>();
@@ -28,6 +29,9 @@ export function demoLine(s: Pick<DemoStep, 'step' | 'role' | 'name' | 'value' | 
   const row = s.row ? ` (in ${JSON.stringify(s.row)})` : '';
   if (s.step === 'set') return `set ${target} = ${JSON.stringify(s.value ?? '')}${row}`;
   if (s.step === 'press') return `press ${s.value ?? 'Enter'} in ${target}`;
+  if (s.step === 'upload') return `choose file ${JSON.stringify(s.value ?? '')} in ${target}`;
+  if (s.step === 'dblclick') return `double-click ${target}${row}`;
+  if (s.step === 'rightclick') return `right-click ${target}${row}`;
   return `click ${target}${row}`;
 }
 
@@ -43,7 +47,7 @@ export async function demo(ctx: ToolContext, args: DemoArgs): Promise<ToolOutcom
       lines: ["demo · recording the user's clicks, field changes and Enter presses in this tab (passwords and card fields are never recorded)"],
     });
   }
-  const steps = ((await tab.probe!.callGlobal<DemoStep[]>(main, 'stopDemo')) ?? []).slice(0, 300);
+  const steps = ((await tab.probe!.callGlobal<DemoStep[]>(main, 'stopDemo')) ?? []).slice(0, 20000);
   const since = startedAt.get(tab.tabId) ?? Date.now() - 60 * 60_000;
   startedAt.delete(tab.tabId);
   // The layer's own inputs during the recording are not the person's.

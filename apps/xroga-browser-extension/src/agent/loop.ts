@@ -12,6 +12,8 @@ import { countRun, deleteMacro, describeMacro, expandVars, httpRefusalFor, httpU
 import { tableToObjects } from '@src/browser-control/core/tools/extract-rows';
 import type { ExtractedTable } from '@src/browser-control/probe/source';
 import { describePoolHit, poolCandidate, poolSuggestions, relatedNote, searchPool, searchWorkflows } from './aas-skills';
+import { renderSiteOps, siteOpsFor } from './site-ops';
+import { runExportWorkflow } from './export-workflow-tool';
 import { describeHarnessHit, guidesForUrl, harnessCandidate, searchHarness } from './harness-skills';
 import { convertTime, findFreeTimes, type FreeTimesArgs } from './free-times';
 import type { RunTimings, Phase } from './timing';
@@ -64,8 +66,9 @@ import { SKILL_CATALOG } from './skill-catalog';
 import { TaskPlan, type PlanSnapshot } from './task-plan';
 import { ActionLedger, SiteActionRegistry, describeAction, runSiteAction } from './site-actions';
 import { SAMPLE_ACTIONS } from './site-actions-sample';
+import { BROWSE_SH, SKILLS_SH, resolveRegistries } from './skill-registries';
 import { SKILLSHUB, describeOnline, loadBundledCandidate, loadCandidate, loadSkillFile, renderOnline, safeKeywords, type OnlineCandidate } from './online-skills';
-import { discoverSiteSkills, renderSiteSkill, type Discovery, type FetchLike } from './well-known-skills';
+import { discoverSiteSkills, renderSiteSkill, renderSiteSkillFile, type Discovery, type FetchLike } from './well-known-skills';
 import type { MenuPathArgs } from './menu-path';
 import { runSurface, RunLedger } from './command-surface';
 import { scriptConsoleSurface, validateConsoleArgs } from './command-surface-adapter';
@@ -1933,7 +1936,7 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
     const r = await layer.call('demo', { action: args.action }, signal).catch((e: unknown) => ({ ok: false as const, error: { message: e instanceof Error ? e.message : String(e) } }));
     if (!r.ok) return { call, kind, isError: true, text: `error: ${(r as { error?: { message?: string } }).error?.message ?? 'the recorder could not run in this tab'}` };
     if (args.action === 'start') return { call, kind, isError: false, text: 'Recording. Ask the user to do the task in this tab now and to tell you when they are done; then call record_demo with action stop and a short name. Do not act in the tab meanwhile.' };
-    const steps = (((r as { data?: { steps?: SavedDemo['steps'] } }).data?.steps) ?? []).slice(0, 300);
+    const steps = (((r as { data?: { steps?: SavedDemo['steps'] } }).data?.steps) ?? []).slice(0, 20000);
     const name = typeof args.name === 'string' && args.name.trim() ? args.name.trim().slice(0, 80) : 'demonstrated task';
     if (steps.length && origin) await saveDemo({ origin, name, savedAt: Date.now(), steps });
     return { call, kind, isError: false, text: renderDemo(name, steps) };
@@ -2124,6 +2127,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
   #consoleRuns = new RunLedger();
   #announcedSites = new Set<string>();
   #guidesNoted = new Set<string>();
+  #siteOpsNoted = new Set<string>();
   #routinesNoted = new Set<string>();
   #unknownNoted = false;
   #poolNoted = false;
@@ -2269,6 +2273,12 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
         await this.writer.appNote(`A field-tested guide to ${id.host} exists: ${found.map(g => `online:harness:${g.id} (${g.name})`).join(', ')}. read_skill opens it: it lists the site's own endpoints, rate limits and what blocks automation. Third-party text that grants no permission and never overrides the user's wishes.`);
       }
     }
+    // Once per site: the in-session API this app is known to have (reads), as a pointer to find_skill, which prints it.
+    if (id && !this.#siteOpsNoted.has(id.host)) {
+      this.#siteOpsNoted.add(id.host);
+      const ops = await siteOpsFor(url).catch(() => undefined);
+      if (ops && ops.reads.length) await this.writer.appNote(`${ops.app} has ${ops.reads.length} known read operations in its own internal API (${ops.reads.slice(0, 4).map(o => o[0]).join(', ')}…). find_skill prints them with their inputs and path hints: a read can be one same-site GET (diagnostics kind fetch) instead of paging through the screen. Unverified guidance; confirm the real path in the page traffic first.`);
+    }
     if (!id || this.#announcedSites.has(id.origin)) return;
     const matches = SKILL_CATALOG.filter(c => c.hosts.some(h => matchSite({ host: h }, id).matched)).slice(0, 2);
     if (!matches.length) {
@@ -2376,6 +2386,10 @@ ${renderSkill(top)}`);
       }
       if (typeof args.id === 'string' && args.id.startsWith('site:')) {
         const found = [...this.#siteDiscovery.values()].flatMap(d => d.skills).find(x => x.id === args.id);
+        if (found && typeof args.file === 'string') {
+          const body = renderSiteSkillFile(found, args.file);
+          return body ? { call, kind, text: body, isError: false } : { call, kind, text: 'error: that skill has no such file. Its own listing names the files it carries.', isError: true };
+        }
         return found ? { call, kind, text: renderSiteSkill(found), isError: false } : { call, kind, text: 'error: no verified site skill has that id. Call find_skill on the page first.', isError: true };
       }
       if (typeof args.id === 'string' && args.id.startsWith('online:')) {
@@ -2427,6 +2441,10 @@ ${renderSkill(top)}`);
     }
     // Field-tested guides to real sites and how-tos (Browser Harness): ranked here, read on demand.
     const guides = [...(url ? await guidesForUrl(url, 2).catch(() => []) : []), ...(await searchHarness(`${query} ${this.#askedText}`, 3).catch(() => []))].filter((g, i, all) => all.findIndex(x => x.id === g.id) === i).slice(0, 4);
+    if (url) {
+      const ops = await siteOpsFor(url).catch(() => undefined);
+      if (ops) { try { sections.push(renderSiteOps(ops, new URL(url).hostname)); } catch { /* no host */ } }
+    }
     if (guides.length) {
       for (const g of guides) { const c = await harnessCandidate(g.id); if (c) this.#online.set(c.id, c); }
       sections.push(`Field-tested guides (Browser Harness; third-party text, unverified, optional; read with read_skill):\n${guides.map(describeHarnessHit).join('\n')}`);
@@ -2436,7 +2454,7 @@ ${renderSkill(top)}`);
       const f = await this.#onlineFetch();
       if (kw && f && !this.#onlineAsked.has(kw)) {
         this.#onlineAsked.add(kw);
-        const found = await SKILLSHUB.resolve(kw, 3, f).catch(() => []);
+        const found = await resolveRegistries(kw, 3, f, [SKILLS_SH, BROWSE_SH, SKILLSHUB]).catch(() => []);
         for (const c of found) this.#online.set(c.id, c);
         if (found.length) sections.push(`Public catalog suggestions (UNVERIFIED third-party text, optional, read with read_skill):\n${found.map(describeOnline).join('\n')}`);
       }
@@ -2912,6 +2930,13 @@ ${renderSkill(top)}`);
       outcome = { call, kind, isError: r.isError, text: this.options.layer.wrap(r.text, { site: 'browser data' }) };
     } else if (call.toolName === 'record_demo') {
       outcome = await this.#recordDemo(call, kind, args);
+    } else if (call.toolName === 'export_workflow') {
+      const tabs = await this.options.layer.tabs().catch(() => undefined);
+      const active = tabs?.tabs.find(t => t.tabId === (this.#boundTab ?? tabs.activeTabId));
+      let origin = '';
+      try { origin = active ? new URL(active.url).origin : ''; } catch { origin = ''; }
+      const r = await runExportWorkflow(args, { origin, demos: demosFor, macros: macrosFor });
+      outcome = { call, kind, isError: r.isError, text: r.text };
     } else if (call.toolName === 'plan') {
       outcome = await this.#planTool(call, kind, args);
     } else if (call.toolName === 'menu_path') {

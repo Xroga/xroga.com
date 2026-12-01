@@ -237,6 +237,8 @@ export function kindOf(tool: string, args: Record<string, unknown>): ToolKind {
   // starting and stopping a recording changes no page; stopping saves a file, starting and status do not
   // the named tables are held on this device and touch no page
   if (tool === 'table') return 'read';
+  // an export only reads what is kept on this device and returns text; saving a file is save_file
+  if (tool === 'export_workflow') return 'read';
   // making a document writes a file in Downloads, after the person agrees
   if (tool === 'make_document' || tool === 'convert_image') return 'state';
   if (tool === 'record_screen') return args.action === 'stop' ? 'state' : 'read';
