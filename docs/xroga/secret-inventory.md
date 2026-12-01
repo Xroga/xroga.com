@@ -1,6 +1,6 @@
 # Secret and environment name inventory
 
-Values are forbidden. Source SHA: `1323fb2e6abfe9515e20300b7aa9ff5d42636eda`. Names and source discovery do not prove that a capability is configured or accepted.
+Values are forbidden. Source SHA: `e729dfd15b4b2ab19b9f2b1317d063234032e890`. Names and source discovery do not prove that a capability is configured or accepted.
 
 | Name | Classification | Requirement | Dependency |
 | --- | --- | --- | --- |
@@ -313,6 +313,7 @@ Values are forbidden. Source SHA: `1323fb2e6abfe9515e20300b7aa9ff5d42636eda`. Na
 | XROGA_OCI_KMS_KEY_ID | SERVER_CREDENTIAL | CONDITIONAL_ON_CAPABILITY | runtime-controls-and-conditional-aliases |
 | XROGA_OCI_KMS_KEY_VERSION | SERVER_CREDENTIAL | CONDITIONAL_ON_CAPABILITY | runtime-controls-and-conditional-aliases |
 | XROGA_OCI_KMS_PRINCIPAL_ID | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | runtime-controls-and-conditional-aliases |
+| XROGA_PAGE_READING | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | endpoint-github-com |
 | XROGA_PER_TASK_TOKEN_CAP | SERVER_CREDENTIAL | CONDITIONAL_ON_CAPABILITY | runtime-controls-and-conditional-aliases |
 | XROGA_PLAN_ROUTING_MODES_JSON | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | runtime-controls-and-conditional-aliases |
 | XROGA_PLATFORM_CONFIG_FILE | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | api, credential-store |

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "c9dfbed48394ff01f2e7522f65a4338fc2c2d36cd477bcaa1d0c663158dbac0c",
+  "sourceTreeDigest": "7cb86822971ef0d079fb6b78ee6e8a0ecde35ca562e4a949ad4225aa22a2d225",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -15,7 +15,7 @@
       "entryPoint": "fetchPage",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
-      "callSha256": "c4a946621110758ad503ae0a7655c9e466b7cdc2009d568ebf29df79872bc5ad",
+      "callSha256": "cc7e8077036b19e9bbaa88f2cd2923445a28777bb27b6139afda17b7693bd095",
       "destination": "DYNAMIC_OR_SDK_INTERNAL",
       "trust": "CANONICAL_CREDENTIAL_FREE_PUBLIC_GET_OF_SEARCH_RESULT_PAGES_BOUNDED_BYTES_TIME_AND_REDIRECTS",
       "tenantAuthority": "NO_USER_CREDENTIAL_OR_PRIVATE_DATA_SENT._PAGES_COME_FROM_THE_SAME_REQUEST_PUBLIC_SEARCH.",

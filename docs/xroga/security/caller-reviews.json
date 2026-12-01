@@ -1170,9 +1170,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "bd3074272f8bdf146b2809c64ce7814674ee6dc67aa4270a2cb90b13fa651ac2",
+      "sourceSha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230",
       "callIds": [
-        "fcc853a7fcf7bfbb1289"
+        "dac91ba7e2b1e0fc85b7"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -2939,13 +2939,24 @@
           "7813252dc48cc35a7e0f"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "pageReadingCallRebinding": {
+        "previousCallIds": [
+          "fcc853a7fcf7bfbb1289"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "pagePassagesRebinding": {
+        "previousSha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that page reading should be fast, deep and without tight limits. The owner has not separately reviewed these pinned records.",
+        "finding": "Reads long pages whole, keeps their structure and picks the relevant passages; the one page request now allows 8 MB, 8 seconds and 5 redirects."
       }
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "bd3074272f8bdf146b2809c64ce7814674ee6dc67aa4270a2cb90b13fa651ac2",
+      "sourceSha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230",
       "callIds": [
-        "0654799aefb46213347f"
+        "55832b4350333081b1e9"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -4712,6 +4723,17 @@
           "d728868451c5d6b62070"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "pageReadingCallRebinding": {
+        "previousCallIds": [
+          "0654799aefb46213347f"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "pagePassagesRebinding": {
+        "previousSha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that page reading should be fast, deep and without tight limits. The owner has not separately reviewed these pinned records.",
+        "finding": "Reads long pages whole, keeps their structure and picks the relevant passages; the one page request now allows 8 MB, 8 seconds and 5 redirects."
       }
     },
     {
