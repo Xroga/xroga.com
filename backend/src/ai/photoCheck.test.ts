@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { looksLikePhoto, pictureSize, realPhotos } from './photoCheck.js';
+import { pictureSize, realPhotos, worthShowing } from './photoCheck.js';
 import { resolvePictureBlocks } from './answerPictures.js';
 
 const png = (width: number, height: number, length: number) => {
@@ -10,13 +10,19 @@ const png = (width: number, height: number, length: number) => {
   return bytes;
 };
 
-test('icons, swatches, banners and non-pictures are not photographs', () => {
-  assert.equal(looksLikePhoto(png(3840, 3840, 1262), 'image/png'), false);
-  assert.equal(looksLikePhoto(png(120, 120, 20_000), 'image/png'), false);
-  assert.equal(looksLikePhoto(png(1800, 200, 20_000), 'image/png'), false);
-  assert.equal(looksLikePhoto(Buffer.alloc(20_000), 'text/html'), false);
-  assert.equal(looksLikePhoto(png(800, 800, 40_000), 'image/png'), true);
-  assert.equal(looksLikePhoto(Buffer.alloc(40_000, 1), 'image/webp'), true);
+test('only junk is removed: tiny swatches, empty files and non-pictures', () => {
+  assert.equal(worthShowing(png(80, 80, 942), 'image/png'), false);
+  assert.equal(worthShowing(png(60, 60, 1262), 'image/png'), false);
+  assert.equal(worthShowing(Buffer.alloc(300, 1), 'image/webp'), false);
+  assert.equal(worthShowing(Buffer.alloc(20_000), 'text/html'), false);
+});
+
+test('pictures of every kind and shape are shown', () => {
+  assert.equal(worthShowing(png(120, 120, 900), 'image/png'), true);
+  assert.equal(worthShowing(png(1800, 200, 20_000), 'image/png'), true);
+  assert.equal(worthShowing(png(400, 400, 1_200), 'image/png'), true);
+  assert.equal(worthShowing(Buffer.alloc(40_000, 1), 'image/gif'), true);
+  assert.equal(worthShowing(Buffer.alloc(4_000, 1), 'image/svg+xml'), true);
 });
 
 test('a jpeg size is read from its frame', () => {
@@ -32,7 +38,7 @@ test('only the proven bad picture is removed, and the answer drops its line', as
   ];
   const kept = await realPhotos(pictures, async url => {
     if (url.includes('unreachable')) throw new Error('refused');
-    return { statusCode: 200, bytes: png(900, 900, url.includes('black') ? 942 : 50_000), contentType: 'image/png', finalUrl: url };
+    return { statusCode: 200, bytes: url.includes('black') ? png(80, 80, 942) : png(900, 900, 50_000), contentType: 'image/png', finalUrl: url };
   });
   assert.deepEqual(kept.map(picture => picture.id), ['pic-2', 'pic-3']);
   const shown = resolvePictureBlocks('```pictures\npic-1 | Swatch\npic-2 | Real\n```', kept);

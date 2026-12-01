@@ -1,11 +1,11 @@
 /**
- * A chosen picture is looked at before it is shown. Shop and article pages carry design files, colour swatches and
- * icons whose addresses say nothing; a real photograph of a thing is never only a few kilobytes or a few pixels. A
- * picture that cannot be checked in time is left as it was.
+ * A chosen picture is read once before it is shown, and nothing is stored. Only junk is removed: a file that is not a
+ * picture, or a thumbnail so small (shop swatches and badges are 60 to 80 pixels) that enlarging it shows a broken
+ * blob. Every other picture of any kind or shape is shown, and one that cannot be checked in time is left as it was.
  */
 import type { PageFetch } from './answerPictures.js';
 
-const SMALLEST_BYTES = 6_000, SMALLEST_SIDE = 200, WIDEST = 4, CHECK_MS = 1_500, CHECKED = 40;
+const SMALLEST_SIDE = 100, EMPTY_BYTES = 1_500, CHECK_MS = 1_500, CHECKED = 40;
 
 /** Width and height from the file's own header, for the common formats; undefined when they are not written there. */
 export function pictureSize(bytes: Buffer): { width: number; height: number } | undefined {
@@ -21,11 +21,11 @@ export function pictureSize(bytes: Buffer): { width: number; height: number } | 
   return;
 }
 
-/** False only when the file shows it is not a photograph worth showing. */
-export function looksLikePhoto(bytes: Buffer, contentType: string): boolean {
-  if (!/^image\/(?:jpe?g|png|webp|avif)\b/i.test(contentType) || bytes.length < SMALLEST_BYTES) return false;
+/** False only for junk. */
+export function worthShowing(bytes: Buffer, contentType: string): boolean {
+  if (!/^image\//i.test(contentType)) return false;
   const size = pictureSize(bytes);
-  return !size || Math.min(size.width, size.height) >= SMALLEST_SIDE && Math.max(size.width, size.height) / Math.min(size.width, size.height) <= WIDEST;
+  return size ? Math.min(size.width, size.height) >= SMALLEST_SIDE : bytes.length >= EMPTY_BYTES;
 }
 
 export async function realPhotos<T extends { url: string }>(pictures: readonly T[], read: PageFetch, signal?: AbortSignal): Promise<T[]> {
@@ -35,7 +35,7 @@ export async function realPhotos<T extends { url: string }>(pictures: readonly T
     if (index >= CHECKED) return true;
     try {
       const file = await Promise.race([read(picture.url, limit), late]);
-      return !file || looksLikePhoto(file.bytes, file.contentType);
+      return !file || worthShowing(file.bytes, file.contentType);
     } catch { return true; }
   }));
   return pictures.filter((_, index) => kept[index]);

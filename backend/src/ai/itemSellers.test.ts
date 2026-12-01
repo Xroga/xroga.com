@@ -23,3 +23,12 @@ test('written addresses are dropped, unfound sellers get a search for the item a
   assert.doesNotMatch(answer, /evil\.example/);
   assert.ok(urls.includes('https://www.shopalpha.pk/zed-phone-9'));
 });
+
+test('a card Buy button goes to the seller that card names', async () => {
+  const { answer } = addItemLinks('```cards\n# Zed Phone 9 | cheapest\n~ BetaMart | Rs. 49,000\n> Buy\n# Zed Phone 9 | nearby\n~ Corner Store | price not shown\n> Buy\n```', pages);
+  assert.match(answer, /> https:\/\/betamart\.com\.pk\/p\/zed-phone-9 \| Buy \| page/);
+  assert.match(answer, /> https:\/\/www\.google\.com\/search\?q=Zed%20Phone%209%20Corner%20Store \| Buy \| search/);
+  const { buyingRule, nativeWrittenPrompt } = await import('./nativeOpenUiPrompt.js');
+  assert.match(buyingRule, /so nothing is said twice/);
+  assert.ok(nativeWrittenPrompt(true).includes(buyingRule));
+});

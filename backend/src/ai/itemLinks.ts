@@ -158,7 +158,10 @@ export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answ
       });
       kept.push(...listed);
       if (!safeName(name)) return [head, ...kept];
-      const link = chooseLink(name, pages, Boolean(action));
+      // A card that names its sellers sends Buy to the first of them, never to some other store.
+      const first = listed.map(line => line.split('|')[2]?.trim()).find(Boolean);
+      const link = action && first ? { url: first, kind: first.startsWith('https://www.google.com/search?') ? 'search' as const : 'page' as const }
+        : chooseLink(name, pages, Boolean(action));
       if (!link) return [head, ...kept];
       urls.push(link.url);
       return [head, `${indent}> ${link.url} | ${action ?? ''} | ${link.kind}`, ...kept];
