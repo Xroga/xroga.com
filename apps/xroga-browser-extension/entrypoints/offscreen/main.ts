@@ -1,6 +1,7 @@
 // The offscreen document: it does the things the worker cannot.
 import type { OutlineEntry, PdfTextItem } from '@src/agent/pdf-structure';
 import { fetchRetry, recordings, resolveAddress } from '@src/extension/net';
+import { trackProp } from '@src/agent/track-props';
 import { loadTransformers, transcribeUrl, type OrtSession } from '@src/extension/speech';
 //  - Turn text into a Blob and a URL for chrome.downloads, and revoke the URL when the worker says the download ended (uses only the runtime API).
 //  - Recognise text in a picture (the `ocr` tool): the Tesseract engine and its English model are vendored in public/ocr and run in a Web Worker started from here,
@@ -465,7 +466,7 @@ async function mediaWork(url: string, action: string, o: { from: number; seconds
         // a stream's packets are many small downloads: its bitrate is taken from the playlist, not measured
         const stats = stream ? undefined : await t.computePacketStats(120).catch(() => undefined);
         const declared = stream ? ((await t.getAverageBitrate?.().catch(() => null)) ?? (await t.getBitrate?.().catch(() => null))) : null;
-        tracks.push({ type: t.type, codec: t.codec, language: t.languageCode, width: (await t.getDisplayWidth?.().catch(() => undefined)) ?? t.codedWidth, height: (await t.getDisplayHeight?.().catch(() => undefined)) ?? t.codedHeight, rotation: t.rotation, channels: t.numberOfChannels, sampleRate: t.sampleRate, fps: t.type === 'video' && stats ? Math.round(stats.averagePacketRate * 100) / 100 : undefined, bitrate: stats ? Math.round(stats.averageBitrate) : declared ? Math.round(declared) : undefined });
+        tracks.push({ type: t.type, codec: (await trackProp<string | null>(t, 'codec')) ?? null, language: await trackProp<string>(t, 'languageCode'), width: (await t.getDisplayWidth?.().catch(() => undefined)) ?? (await trackProp<number>(t, 'codedWidth')), height: (await t.getDisplayHeight?.().catch(() => undefined)) ?? (await trackProp<number>(t, 'codedHeight')), rotation: await trackProp<number>(t, 'rotation'), channels: await trackProp<number>(t, 'numberOfChannels'), sampleRate: await trackProp<number>(t, 'sampleRate'), fps: t.type === 'video' && stats ? Math.round(stats.averagePacketRate * 100) / 100 : undefined, bitrate: stats ? Math.round(stats.averageBitrate) : declared ? Math.round(declared) : undefined });
       }
       const format = await input.getFormat();
       return { kind: 'info', format: format.name, mime: format.mimeType, duration: Number.isFinite(duration) ? duration : 0, ...(Number.isFinite(duration) ? {} : { live: true }), tags: clean, tracks, bytes, ...(cover ? { cover: true } : {}) };
@@ -523,8 +524,8 @@ async function mediaWork(url: string, action: string, o: { from: number; seconds
     if (action === 'frames') {
       const stamps = o.times?.length ? o.times : Array.from({ length: o.count }, (_, i) => (duration * (i + 0.5)) / o.count);
       const w = o.width;
-      const dw = (await video.getDisplayWidth?.().catch(() => undefined)) ?? video.codedWidth ?? 16;
-      const dh = (await video.getDisplayHeight?.().catch(() => undefined)) ?? video.codedHeight ?? 9;
+      const dw = (await video.getDisplayWidth?.().catch(() => undefined)) ?? (await trackProp<number>(video, 'codedWidth')) ?? 16;
+      const dh = (await video.getDisplayHeight?.().catch(() => undefined)) ?? (await trackProp<number>(video, 'codedHeight')) ?? 9;
       const ratio = dh / (dw || 16);
       const h = Math.max(1, Math.round(w * ratio));
       const sink = new mb.CanvasSink(video, { width: w, height: h, fit: 'fill' });

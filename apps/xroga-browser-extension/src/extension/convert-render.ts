@@ -2,6 +2,7 @@
 // allows it, converted over WebCodecs, and held as a blob URL for the worker to save. See src/agent/convert-spec.ts for the request.
 import type { ConvertRequest } from '@src/agent/convert-spec';
 import { fetchRetry, resolveAddress } from './net';
+import { trackProp } from '@src/agent/track-props';
 
 interface Track {
   type: string;
@@ -66,8 +67,8 @@ async function convertToGif(mb: Mb, input: Input, request: ConvertRequest, makeU
   const withTracks = input as unknown as { getPrimaryVideoTrack(): Promise<{ getDisplayWidth?: () => Promise<number>; getDisplayHeight?: () => Promise<number>; codedWidth?: number; codedHeight?: number } | null> };
   const track = await withTracks.getPrimaryVideoTrack();
   if (!track) throw new Error('the file has no picture to make a GIF from');
-  const dw = (await track.getDisplayWidth?.().catch(() => undefined)) ?? track.codedWidth ?? 16;
-  const dh = (await track.getDisplayHeight?.().catch(() => undefined)) ?? track.codedHeight ?? 9;
+  const dw = (await track.getDisplayWidth?.().catch(() => undefined)) ?? (await trackProp<number>(track, 'codedWidth')) ?? 16;
+  const dh = (await track.getDisplayHeight?.().catch(() => undefined)) ?? (await trackProp<number>(track, 'codedHeight')) ?? 9;
   const total = await input.computeDuration().catch(() => 0);
   const start = Math.max(0, request.trim?.start ?? 0);
   const end = Math.min(total || Infinity, request.trim?.end ?? Math.min(total || 15, start + 15));

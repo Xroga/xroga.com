@@ -3,6 +3,7 @@
 // tables) comes from the document tool of qz-browser-agent (Apache-2.0); the writers are written fresh against the ECMA-376 part names and checked by opening the results with independent
 // libraries in the tests' companion script.
 import { buildZip, deflateRaw, type ZipEntry } from './zip-write';
+import { chartPlan, chartXml, drawingXml, type ChartPlan } from './xlsx-chart';
 
 const xmlEscape = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g, '');
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
@@ -25,6 +26,9 @@ export interface SheetSpec {
   formulas?: boolean;
   freeze?: boolean;
   filter?: boolean;
+  /** A live Excel chart beside the data: the first column is the categories, every other column of numbers a series (a pie takes the first only). */
+  chart?: 'column' | 'bar' | 'line' | 'pie';
+  chartTitle?: string;
 }
 
 export const colName = (i: number): string => {
@@ -80,7 +84,7 @@ function styleFor(format: string | undefined, formats: string[]): number {
   return 8 + at;
 }
 
-function sheetXml(sheet: SheetSpec, customFormats: string[]): string {
+function sheetXml(sheet: SheetSpec, customFormats: string[], withDrawing = false): string {
   const header = sheet.columns && sheet.columns.length ? [sheet.columns as Cell[]] : [];
   const all: Cell[][] = [...header, ...sheet.rows];
   const cols = Math.max(0, ...all.map(r => r.length));
@@ -94,7 +98,7 @@ function sheetXml(sheet: SheetSpec, customFormats: string[]): string {
       widths.push(w);
     }
   }
-  const out: string[] = [XML, '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'];
+  const out: string[] = [XML, `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"${withDrawing ? ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"' : ''}>`];
   const freeze = sheet.freeze ?? header.length > 0;
   out.push(`<sheetViews><sheetView workbookViewId="0">${freeze && header.length ? '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/>' : ''}</sheetView></sheetViews>`);
   out.push('<sheetFormatPr defaultRowHeight="15"/>');
@@ -131,6 +135,7 @@ function sheetXml(sheet: SheetSpec, customFormats: string[]): string {
   out.push('</sheetData>');
   if (sheet.filter ?? (header.length > 0 && sheet.rows.length > 0)) out.push(`<autoFilter ref="A1:${colName(Math.max(0, cols - 1))}${all.length}"/>`);
   out.push('<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>');
+  if (withDrawing) out.push('<drawing r:id="rId1"/>');
   out.push('</worksheet>');
   return out.join('');
 }
@@ -158,11 +163,25 @@ export async function xlsxBytes(sheetsIn: readonly SheetSpec[], options: { title
   if (!sheetsIn.length) throw new Error('a workbook needs at least one sheet');
   const names = sheetNames(sheetsIn.map(s => s.name));
   const custom: string[] = [];
-  const sheetFiles = sheetsIn.map(s => sheetXml(s, custom));
+  // a sheet that asks for a chart and has something to plot gets a chart part, the drawing that places it and the relationships that tie them to the sheet
+  const plans = sheetsIn.map((s, i) => {
+    if (!s.chart) return undefined;
+    const made = chartPlan({ ...s, name: names[i]! });
+    return 'plan' in made ? made.plan : undefined;
+  });
+  const sheetFiles = sheetsIn.map((s, i) => sheetXml(s, custom, !!plans[i]));
+  const charted = plans.map((p, i) => (p ? { plan: p, sheet: i + 1, n: 0 } : undefined)).filter((x): x is { plan: ChartPlan; sheet: number; n: number } => !!x).map((x, k) => ({ ...x, n: k + 1 }));
+  const chartEntries: ZipEntry[] = charted.flatMap(c => [
+    { name: `xl/charts/chart${c.n}.xml`, data: enc(chartXml(c.plan, names[c.sheet - 1]!)) },
+    { name: `xl/drawings/drawing${c.n}.xml`, data: enc(drawingXml(c.plan)) },
+    { name: `xl/drawings/_rels/drawing${c.n}.xml.rels`, data: enc(`${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart${c.n}.xml"/></Relationships>`) },
+    { name: `xl/worksheets/_rels/sheet${c.sheet}.xml.rels`, data: enc(`${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing${c.n}.xml"/></Relationships>`) },
+  ]);
+  const chartTypes = charted.map(c => `<Override PartName="/xl/drawings/drawing${c.n}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/><Override PartName="/xl/charts/chart${c.n}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`).join('');
   const entries: ZipEntry[] = [
     {
       name: '[Content_Types].xml',
-      data: enc(`${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheetFiles.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`),
+      data: enc(`${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${chartTypes}${sheetFiles.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`),
     },
     { name: '_rels/.rels', data: enc(`${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`) },
     { name: 'docProps/core.xml', data: enc(coreXml(options.title)) },
@@ -170,6 +189,7 @@ export async function xlsxBytes(sheetsIn: readonly SheetSpec[], options: { title
     { name: 'xl/_rels/workbook.xml.rels', data: enc(`${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${names.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${names.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`) },
     { name: 'xl/styles.xml', data: enc(stylesXml(custom)) },
     ...sheetFiles.map((xml, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: enc(xml) })),
+    ...chartEntries,
   ];
   return buildZip(entries, { deflate: deflateRaw });
 }

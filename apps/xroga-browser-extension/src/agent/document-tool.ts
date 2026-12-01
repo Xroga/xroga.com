@@ -1,6 +1,7 @@
 // `make_document`: a real spreadsheet (.xlsx), Word document (.docx) or presentation (.pptx) written on the device from data the agent gives, saved in Downloads after the person agrees. This file
 // is the part that needs no browser: the tool definition, checking the request (including turning markdown and CSV text into blocks and sheets, which is what a model writes most readily),
 // naming the file and describing it. The bytes come from office-write.ts. The idea of a document tool with sheets and blocks comes from qz-browser-agent (Apache-2.0); written fresh.
+import { chartPlan, XLSX_CHART_KINDS } from './xlsx-chart';
 import { docxBytes, pptxBytes, xlsxBytes, type Block, type Cell, type Picture, type SheetSpec, type SlideSpec } from './office-write';
 import type { AgentTool } from './tools';
 
@@ -12,7 +13,7 @@ export const MAKE_DOCUMENT_TOOL: AgentTool = {
   source: 'agent',
   group: 'files',
   description:
-    'Make a real Office file on this device and save it in Downloads (asks first in Ask mode, never overwrites): format xlsx (a spreadsheet), docx (a Word document) or pptx (a presentation). xlsx: sheets [{ name, columns: [header…], rows: [[cell…]…] (or fromTable: "name", the rows of a table kept by the table tool, with fields: [columns to take]), formats?: { columnIndex: "date"|"datetime"|"percent"|"currency"|"integer"|"decimal"|"0.000" }, widths?, formulas? (strings starting = become formulas), freeze?, filter? }], or csv: "text" for one sheet. docx: markdown: "# Title\\n## Heading\\ntext with **bold**, *italic*, `code` and [links](https://…)\\n- bullets\\n1. numbers\\n| a | b |\\n|---|---|\\n| 1 | 2 |" or blocks [{ type: title|heading|paragraph|bullets|numbered|table|quote|code|pageBreak, … }]; also { type: image, url, alt?, caption?, widthCm? } (a picture from an https address) and { type: chart, chart: { kind: bar|line|function, labels?, values, title?, expr? }, caption? } (a drawn chart); page: a4|letter, landscape. pptx: slides [{ title, subtitle?, bullets: [text or { text, level }], text?, table: { header, rows }?, footer?, background?: "1F3864", image?: { url }, chart?: { kind, labels, values, title }, pictures beside the text }] (the first slide with only a title is a cover). Use it when the person asked for a file in that format, for tables, reports and decks that should open in Excel, Word or PowerPoint.',
+    'Make a real Office file on this device and save it in Downloads (asks first in Ask mode, never overwrites): format xlsx (a spreadsheet), docx (a Word document) or pptx (a presentation). xlsx: sheets [{ name, columns: [header…], rows: [[cell…]…] (or fromTable: "name", the rows of a table kept by the table tool, with fields: [columns to take]), formats?: { columnIndex: "date"|"datetime"|"percent"|"currency"|"integer"|"decimal"|"0.000" }, widths?, formulas? (strings starting = become formulas), freeze?, filter?, chart?: column|bar|line|pie (a live Excel chart of the number columns by the first column), chartTitle? }], or csv: "text" for one sheet. docx: markdown: "# Title\\n## Heading\\ntext with **bold**, *italic*, `code` and [links](https://…)\\n- bullets\\n1. numbers\\n| a | b |\\n|---|---|\\n| 1 | 2 |" or blocks [{ type: title|heading|paragraph|bullets|numbered|table|quote|code|pageBreak, … }]; also { type: image, url, alt?, caption?, widthCm? } (a picture from an https address) and { type: chart, chart: { kind: bar|line|function, labels?, values, title?, expr? }, caption? } (a drawn chart); page: a4|letter, landscape. pptx: slides [{ title, subtitle?, bullets: [text or { text, level }], text?, table: { header, rows }?, footer?, background?: "1F3864", image?: { url }, chart?: { kind, labels, values, title }, pictures beside the text }] (the first slide with only a title is a cover). Use it when the person asked for a file in that format, for tables, reports and decks that should open in Excel, Word or PowerPoint.',
   parameters: {
     type: 'object',
     properties: {
@@ -196,6 +197,17 @@ export function normalizeDocument(args: Record<string, unknown>): Checked {
       if (o.formulas === true) sheet.formulas = true;
       if (typeof o.freeze === 'boolean') sheet.freeze = o.freeze;
       if (typeof o.filter === 'boolean') sheet.filter = o.filter;
+      if (o.chart !== undefined && o.chart !== null && o.chart !== '') {
+        const kind = String(o.chart).toLowerCase();
+        if (!(XLSX_CHART_KINDS as readonly string[]).includes(kind)) errors.push(`sheet ${i + 1}: chart must be one of ${XLSX_CHART_KINDS.join(', ')}.`);
+        else {
+          sheet.chart = kind as SheetSpec['chart'];
+          if (typeof o.chartTitle === 'string' && o.chartTitle.trim()) sheet.chartTitle = o.chartTitle.trim().slice(0, 200);
+          const made = chartPlan(sheet);
+          if ('reason' in made) notes.push(`sheet ${i + 1} has no chart: ${made.reason}`);
+          else notes.push(`sheet ${i + 1} has a live ${kind} chart of ${made.plan.series.map(s => s.name).join(', ')} by the first column`);
+        }
+      }
       sheets.push(sheet);
     });
     if (typeof args.csv === 'string' && args.csv.trim()) {

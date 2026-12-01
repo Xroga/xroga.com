@@ -1,17 +1,21 @@
 // Text recognition on the device: a picture goes to the offscreen document, where the vendored Tesseract engine reads it (public/ocr, Apache-2.0). Nothing leaves the browser.
 import { ensureOffscreen, offscreenBusy } from './downloads';
+import { bestRead, readIsUsable } from '@src/agent/ocr-quality';
 import type { OcrResult } from '@src/agent/ocr-format';
 
-/** Reads a picture. A read that finds no line at all is tried once more: a worker that has only just started, or one the machine is too busy to serve in time, can come back empty once. */
+/**
+ * Reads a picture. A read that is empty, or whose lines are all too unsure to use (a worker that is worn out or has only just started returns junk with low confidence), is tried again:
+ * once as it is, then on a new worker with the picture drawn two and a half times as large (boxes come back in the original pixels). The best of the reads is returned, so a picture
+ * with no text at all costs the extra reads and is still empty.
+ */
 export async function recognizeImage(base64: string, mimeType: string, lang = 'eng'): Promise<OcrResult> {
   const first = await recognizeOnce(base64, mimeType, lang);
-  if (first.lines.length) return first;
+  if (readIsUsable(first)) return first;
   await new Promise(resolve => setTimeout(resolve, 400));
-  const second = await recognizeOnce(base64, mimeType, lang);
-  if (second.lines.length) return second;
-  // Still nothing: the worker may be stuck, or the text too small or faint at its own size. A new worker reads the picture drawn two and a half times as large (boxes come back in the
-  // original pixels). A picture with no text at all costs one more read and is still empty.
-  return recognizeOnce(base64, mimeType, lang, { fresh: true, scale: 2.5 });
+  const second = await recognizeOnce(base64, mimeType, lang, first.lines.length ? { fresh: true } : {});
+  if (readIsUsable(second)) return bestRead([first, second]);
+  const third = await recognizeOnce(base64, mimeType, lang, { fresh: true, scale: 2.5 });
+  return bestRead([first, second, third]);
 }
 
 async function recognizeOnce(base64: string, mimeType: string, lang: string, options: { fresh?: boolean; scale?: number } = {}): Promise<OcrResult> {

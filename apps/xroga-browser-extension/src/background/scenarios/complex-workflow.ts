@@ -46,7 +46,7 @@ defineScenario({
       const read = await recognizeImage(p!.base64!, p!.mimeType ?? 'image/png', 'eng');
       const entries = parseScreen(m?.marks ?? [], read.lines, { width: p!.width!, height: p!.height! }, region);
       listing = describeScreen(entries).slice(0, 400);
-      shotInfo = `picture ${p!.width}x${p!.height}, ${read.lines.length} lines read, ${(m?.marks ?? []).length} marks`;
+      shotInfo = `picture ${p!.width}x${p!.height}, ${read.lines.length} lines read (${read.lines.map(l => `${Math.round(l.confidence)}:${l.text.slice(0, 12)}`).join(' | ').slice(0, 300)}), ${(m?.marks ?? []).length} marks`;
       // White words on a dark blue card are what text recognition reads worst, so the card is picked the way a model that sees the marked picture would: the numbered region in the Pending column below its heading.
       const heading = entries.find(e => /pending/i.test(e.text));
       const card = entries.find(e => e.kind === 'mark' && !/pending|approved/i.test(e.text) && e.at[0] < 0.4 && (heading ? e.at[1] > heading.at[1] + 0.06 : e.at[1] > 0.4));

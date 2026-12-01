@@ -125,6 +125,8 @@ export async function readDocx(zip: ZipFile): Promise<string> {
       if (c.name === 't') out += textOf(c);
       else if (c.name === 'tab') out += '\t';
       else if (c.name === 'br' || c.name === 'cr') out += '\n';
+      else if (c.name === 'footnoteReference' && c.attrs.id) out += `[^${c.attrs.id}]`;
+      else if (c.name === 'endnoteReference' && c.attrs.id) out += `[^e${c.attrs.id}]`;
       else if (c.name === 'hyperlink') {
         const text = runText(c);
         const target = c.attrs.id ? rels.get(c.attrs.id) : undefined;
@@ -185,6 +187,16 @@ export async function readDocx(zip: ZipFile): Promise<string> {
     const prevListy = i > 0 && /^\s*(?:[-]|\d+\.)\s/.test(out[i - 1]);
     text += i === 0 ? line : listy && prevListy ? `\n${line}` : `\n\n${line}`;
   });
+  // Footnotes and endnotes hold sources and caveats that the body only points at: each is listed under the same marker the body shows. Separator notes (no text) are skipped.
+  for (const [file, node, label, prefix] of [['word/footnotes.xml', 'footnote', 'Footnotes', ''], ['word/endnotes.xml', 'endnote', 'Endnotes', 'e']] as const) {
+    const xml = await zip.text(file);
+    if (!xml) continue;
+    const lines = descendants(parseXml(xml), node)
+      .filter(f => !f.attrs.type || f.attrs.type === 'normal')
+      .map(f => `[^${prefix}${f.attrs.id ?? ''}]: ${kids(f, 'p').map(p => runText(p).replace(/\s+/g, ' ').trim()).filter(Boolean).join(' ')}`)
+      .filter(l => !/:\s*$/.test(l));
+    if (lines.length) text += `\n\n## ${label}\n${lines.join('\n')}`;
+  }
   const notes = await zip.text('word/comments.xml');
   if (notes) {
     const comments = descendants(parseXml(notes), 'comment').map(c => `- ${c.attrs.author ?? 'someone'}: ${textOf(c).replace(/\s+/g, ' ').trim()}`).filter(l => l.length > 4);

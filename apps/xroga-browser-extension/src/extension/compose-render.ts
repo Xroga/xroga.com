@@ -10,6 +10,7 @@ import { parseCube, type Lut3D } from '@src/agent/grade';
 import { applyFx } from './audio-fx-render';
 import { cuesToWords, parseSubtitles } from '@src/agent/subtitle-format';
 import { fetchRetry, resolveAddress } from './net';
+import { trackProp } from '@src/agent/track-props';
 import { buildPlayback, layerTimeOf } from '@src/agent/compose-playback';
 import { duckCurve, speechRanges, wordsOnClipTime } from '@src/agent/compose-extras';
 import { computeEnvelope } from '@src/agent/media-analysis';
@@ -206,8 +207,8 @@ async function prepare(raw: unknown, loadMb: () => Promise<unknown>): Promise<Pr
       const key = `${url}|${mode}`;
       let sink = sinks.get(key);
       if (!sink) {
-        const dw = (await v.track.getDisplayWidth?.().catch(() => undefined)) ?? v.track.codedWidth ?? 16;
-        const dh = (await v.track.getDisplayHeight?.().catch(() => undefined)) ?? v.track.codedHeight ?? 9;
+        const dw = (await v.track.getDisplayWidth?.().catch(() => undefined)) ?? (await trackProp<number>(v.track, 'codedWidth')) ?? 16;
+        const dh = (await v.track.getDisplayHeight?.().catch(() => undefined)) ?? (await trackProp<number>(v.track, 'codedHeight')) ?? 9;
         const aspect = dw / dh;
         const width = Math.min(1920, mode === 'cover' ? Math.max(spec.width, Math.ceil(spec.height * aspect)) : spec.width);
         sink = new mb.CanvasSink(v.track, { width, height: Math.max(2, Math.round(width / aspect)), fit: 'fill', alpha: true });

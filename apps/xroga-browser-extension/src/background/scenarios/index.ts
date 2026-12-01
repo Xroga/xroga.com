@@ -38,6 +38,8 @@ import './canvas-libraries';
 import './find-by-query';
 import './article-data-hold';
 import './read-file';
+import './read-docx-notes';
+import './make-xlsx-chart';
 import './pdf-structure';
 import './read-file-real';
 import './site-map';
