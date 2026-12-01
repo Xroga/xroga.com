@@ -7,6 +7,7 @@ import {persistUsageAccounting} from '../usageAccounting.js';
 import {PostCompletionAccountingError} from '../postCompletionAccounting.js';
 
 import {
+  providerReasoningControls,
   resolveEndpoint,
   snapshotModelEgressPayload,
   createModelProviderClient,
@@ -100,11 +101,12 @@ type FinishEvent =
     }
   >;
 
+/* High-effort thinking shares this limit with the code, so it holds both. */
 const DEFAULT_MAXIMUM_OUTPUT_TOKENS =
-  8_192;
+  32_768;
 
 const MAXIMUM_AGENT_OUTPUT_TOKENS =
-  16_384;
+  65_536;
 
 interface BufferedAgentTurn
   extends ProviderUsageResult {
@@ -772,6 +774,12 @@ async function runSingleModelTurn(
                 max_tokens:
                   input.maximumOutputTokens,
 
+                ...providerReasoningControls(
+                  endpoint.provider,
+                  'high',
+                  input.modelId,
+                ),
+
                 stream:
                   true,
 
@@ -1056,7 +1064,7 @@ async function runBufferedTurn(
         1,
 
       timeoutMs:
-        180_000,
+        300_000,
 
       /*
        * runSingleModelTurn records the underlying provider request itself,

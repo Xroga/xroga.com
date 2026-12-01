@@ -318,7 +318,7 @@
     },
     {
       "path": "backend/src/ai/openaiCompat.ts",
-      "sha256": "5b645efbe99dbd704446c9a68e1799980d9b4f30c33d27e87c168a618bf10c14",
+      "sha256": "5680ca744a5d0c5edd04e02ac36ae5b9cbc78b85ff2bef3030b6d33fc79e510f",
       "previousGenericSdkBinding": {
         "sha256": "0a418cef1bdbdadb77f14288c4298990900a111fbc0def0050756a9b146914ca",
         "scope": "PRESERVED_PREVIOUS_BINDING_NOT_CURRENT_EXECUTION_PROOF"
@@ -340,11 +340,16 @@
         "previousSha256": "27952d66e9864f2afb889000a8dfabb121d8ba4eea2a32c438c39ba83b88ccbf",
         "ownerApproval": "On 2026-11-29 the repository owner asked in chat, in Hindi, for 25 pictures to be attachable at once, for videos up to 512 MB to be read without being saved, and for attached files to be shown above the message, and to fix these end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "Only the number of pictures placed in one model message rose from 4 to 25. Credentials, destinations and request handling are unchanged."
+      },
+      "builderHighRebinding": {
+        "previousSha256": "5b645efbe99dbd704446c9a68e1799980d9b4f30c33d27e87c168a618bf10c14",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that building always runs on high effort and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "Runs building calls on high effort with limits that hold the thinking."
       }
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "f2554afaf21e9709cdf0bc595b164b80ee8bb5e2006aee03bd5279877aadaaa1",
+      "sha256": "30319a74dac794a20b3954ca40da6507687789afe2582817819a7a7b44d17c09",
       "previousGenericSdkBinding": {
         "sha256": "e5b3b4a3dc538e708fa8c005a8da6584db01b3dd425833373d59decbd2bfcb93",
         "scope": "PRESERVED_PREVIOUS_BINDING_NOT_CURRENT_EXECUTION_PROOF"
@@ -784,6 +789,11 @@
         "previousSha256": "d6603ec00545a65390dda57fdc946162ab8342f82d081a1dbb5d42522430be2d",
         "ownerApproval": "On 2026-12-01 the repository owner asked for videos and correct photos in answers and gave full authority to release. The owner has not separately reviewed these pinned records.",
         "finding": "Adds video lookup and item own-page photos through the same search and fetch checks."
+      },
+      "builderHighRebinding": {
+        "previousSha256": "f2554afaf21e9709cdf0bc595b164b80ee8bb5e2006aee03bd5279877aadaaa1",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that building always runs on high effort and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "Runs building calls on high effort with limits that hold the thinking."
       }
     },
     {
@@ -810,8 +820,13 @@
     },
     {
       "path": "backend/src/ai/qa.ts",
-      "sha256": "6be16c1286e79904fe91fbcda43630406d052f9e3465c27e63ce609983457e5d",
-      "previousSha256": "435121475541eb442df584e1d2674b9abcbe863d4d41c8ba06fbaaa8098e5c92"
+      "sha256": "bc86d7accd66bb723c1096471dc9db06053c51050794001f25a712cb4e734304",
+      "previousSha256": "435121475541eb442df584e1d2674b9abcbe863d4d41c8ba06fbaaa8098e5c92",
+      "builderHighRebinding": {
+        "previousSha256": "6be16c1286e79904fe91fbcda43630406d052f9e3465c27e63ce609983457e5d",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that building always runs on high effort and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "Runs building calls on high effort with limits that hold the thinking."
+      }
     },
     {
       "path": "backend/src/ai/repoSummarize.security.test.ts",
@@ -1521,11 +1536,16 @@
       {
         "path": "backend/src/ai/openaiCompat.ts",
         "previousSha256": "c68442eb8d29d7aaa6d1ccbbfbff9c33e3d40701cd2254e689fee0d40fee2d4d",
-        "currentSha256": "5b645efbe99dbd704446c9a68e1799980d9b4f30c33d27e87c168a618bf10c14",
+        "currentSha256": "5680ca744a5d0c5edd04e02ac36ae5b9cbc78b85ff2bef3030b6d33fc79e510f",
         "attachmentLimitRebinding": {
           "previousSha256": "27952d66e9864f2afb889000a8dfabb121d8ba4eea2a32c438c39ba83b88ccbf",
           "ownerApproval": "On 2026-11-29 the repository owner asked in chat, in Hindi, for 25 pictures to be attachable at once, for videos up to 512 MB to be read without being saved, and for attached files to be shown above the message, and to fix these end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
           "finding": "Only the number of pictures placed in one model message rose from 4 to 25. Credentials, destinations and request handling are unchanged."
+        },
+        "builderHighRebinding": {
+          "previousSha256": "5b645efbe99dbd704446c9a68e1799980d9b4f30c33d27e87c168a618bf10c14",
+          "ownerApproval": "On 2026-12-01 the repository owner decided that building always runs on high effort and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
+          "finding": "Runs building calls on high effort with limits that hold the thinking."
         }
       },
       {
