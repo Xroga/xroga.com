@@ -8,16 +8,16 @@
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 233,
-    "persistenceCandidates": 1045,
+    "persistenceCandidates": 1046,
     "ownerPredicateCandidates": 275,
-    "reviewRequired": 188,
+    "reviewRequired": 189,
     "reviewedCandidates": 857,
-    "unresolvedSafetyCandidates": 238,
+    "unresolvedSafetyCandidates": 239,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 23
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 188,
+    "REVIEW_REQUIRED": 189,
     "SCOPED_BOUNDARY": 547,
     "NARROW_EXCEPTION": 52,
     "NOT_PERSISTENCE": 208,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 77,
-    "unresolvedCandidateBoundaries": 968,
+    "unresolvedCandidateBoundaries": 969,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -4856,6 +4856,10 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
+        "id": "1206f42152532bd9eeba"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
         "id": "49d80835a4c3c34ee32b"
       },
       {
@@ -7009,6 +7013,10 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "936bc3ebf11071ceb84e"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "1206f42152532bd9eeba"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10705,10 +10713,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1045,
+    "currentCallers": 1046,
     "structuredVerified": 77,
-    "structuredUnproven": 968,
-    "manualUnresolved": 238,
+    "structuredUnproven": 969,
+    "manualUnresolved": 239,
     "manualUnsupported": 730,
     "agreedVerified": 77,
     "proofAwaitingManualReconciliation": 0
@@ -19793,6 +19801,17 @@
           }
         ]
       }
+    },
+    {
+      "id": "1206f42152532bd9eeba",
+      "path": "backend/src/routes/browserBuilder.ts",
+      "line": 41,
+      "enclosing": "<module>",
+      "kind": "RPC_CANDIDATE",
+      "target": "current_community_role",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "583b46d39f4d8abd737ea4c93bfdcd1328e1f2d12b2e214e17a3b59db5b58489"
     },
     {
       "id": "49d80835a4c3c34ee32b",

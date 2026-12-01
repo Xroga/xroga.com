@@ -1,0 +1,114 @@
+{
+  "version": "1.0",
+  "missionId": "BUILDER-ROUTE-20261201",
+  "baseSha": "1ce781de3de465d1e30352f210797e66547bf6f3",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "RFC-001 steps 2 and 3: a founder-only, switched-off model step route using the canonical reservation, and the browser runner and browser session storage for the unused loop.",
+  "changedFiles": [
+    "backend/src/ai/browserBuilderStep.ts",
+    "backend/src/index.ts",
+    "backend/src/routes/browserBuilder.test.ts",
+    "backend/src/routes/browserBuilder.ts",
+    "docs/xroga/missions/builder-route-20261201.json",
+    "docs/xroga/rfcs/RFC-001-browser-builder-phase-1.md",
+    "frontend/src/lib/browserBuilder/browserCheck.ts",
+    "frontend/src/lib/browserBuilder/parts.test.ts",
+    "frontend/src/lib/browserBuilder/sessionStore.ts"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": true,
+      "description": "New route, absent unless the server names one account; it also requires the confirmed founder, owner role and a second factor."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "The existing tenant context and reservation are used for the verified caller only."
+    },
+    "approval": {
+      "changed": false,
+      "description": "The approval boundary is unchanged."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": true,
+      "description": "A new caller of the existing model provider, only through the canonical tenant dispatch."
+    },
+    "cost": {
+      "changed": true,
+      "description": "Builder steps reserve and settle against the account plan balance; repairs use high effort."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/routes/browserBuilder.test.ts",
+      "scope": "Absent unless switched on; caller cannot choose effort, cost or identity.",
+      "negative": true,
+      "reference": "backend/src/routes/browserBuilder.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/browserBuilder/parts.test.ts",
+      "scope": "Runner and storage.",
+      "negative": true,
+      "reference": "frontend/src/lib/browserBuilder/parts.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "No screen calls the route or loop.",
+    "No browser code calls the route; that call and its network review belong to the screen step.",
+    "No screenshots.",
+    "The route has not made a real provider call.",
+    "Not verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/rfcs/RFC-001-browser-builder-phase-1.md",
+    "backend/src/routes/browserBuilder.test.ts",
+    "frontend/src/lib/browserBuilder/parts.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

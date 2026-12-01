@@ -31,18 +31,27 @@ Rules of the loop:
 
 ## Phase 1 scope and order
 
-1. Loop core with tests, using injected model, check and save functions. **Done in this change. Not reachable.**
-2. A server endpoint for builder model steps using the canonical tenant reservation, off behind a server flag.
-3. Browser runner: sealed frame, console and error capture, control checks, then screenshots.
-4. Workspace screen and durable saved sessions.
-5. Switch on for the owner account only; compare with the current builder on real requests.
+1. Loop core with tests, using injected model, check and save functions. Done.
+2. Server route for builder model steps using the canonical tenant reservation. Done, off unless the server names one
+   account in `XROGA_BROWSER_BUILDER_OWNER`; the caller must also pass the founder check (confirmed founder address,
+   owner role, second factor), before the call and again just before dispatch.
+3. Browser runner: sealed frame, error capture and control checks, with browser session storage. Done, without
+   screenshots.
+4. Workspace screen, the browser call to the model route (with its network caller review) and durable server
+   sessions. Not started.
+5. Switch on for the owner account only; compare with the current builder on real requests. Not started.
 
 Sub-agents, applications that need a server, WordPress, Shopify and connected apps are later phases.
 
-## Security impact of this change
+## Security impact
 
-None at run time: the added module has no caller, no network access and no credential access. Steps 2 and 4 need
-their own review of authentication, tenant scope, cost and data handling before they are enabled.
+- The loop, runner and browser storage have no screen that calls them, and no browser code calls the route.
+- The route is absent (404) until the server names an account. It takes no effort, spend limit, model or identity from
+  the request. Spending uses the existing reservation and settlement against the account's plan balance, and the
+  provider call is cancelled when the caller leaves.
+- Generated sites run in a sealed frame without an origin; their replies are read field by field.
+- Browser-stored sessions are a convenience, not durable evidence (INV-09); step 4 still needs its own review of
+  durable storage and tenant scope.
 
 ## Rollout and rollback
 
