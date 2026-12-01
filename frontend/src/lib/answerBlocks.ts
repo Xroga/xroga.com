@@ -7,7 +7,9 @@ import { compileFormula } from './answerFormula';
  */
 export interface StatItem extends AnswerMark { label: string; value: string; note: string }
 export interface BarItem extends StatItem { share: number }
-export interface CardItem extends AnswerMark { title: string; tag: string; figure: string; text: string[]; points: string[]; picture?: string; website?: string; action?: CardAction }
+export interface CardItem extends AnswerMark { title: string; tag: string; figure: string; text: string[]; points: string[]; picture?: string; website?: string; action?: CardAction; sellers?: CardSeller[] }
+/** Who sells the item, at what published price, with the server's link to that seller's page when one was found. */
+export interface CardSeller { name: string; price: string; url?: string }
 /** A link the server chose for this item. */
 export interface CardAction { url: string; label: string; kind: 'official' | 'page' | 'search' }
 export type ChartType = 'bar' | 'line' | 'donut';
@@ -124,6 +126,11 @@ function cards(code: string): CardItem[] | undefined {
       const [address = '', label = '', kind = ''] = line.slice(1).split('|').map(part => part.trim());
       const url = secure(address);
       if (url) card.action = { url: url.href, label: plain(label), kind: kind === 'official' || kind === 'search' ? kind : 'page' };
+      continue;
+    }
+    if (line.startsWith('~')) {
+      const [name = '', price = '', address = ''] = line.slice(1).split('|').map(part => part.trim());
+      if (plain(name)) (card.sellers ??= []).push({ name: plain(name), price: plain(price), url: secure(address)?.href });
       continue;
     }
     // A picture line is written by the server only; anything but a secure address is dropped.

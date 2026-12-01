@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/answer-timing-20261201",
-    "sha": "970eecf2f59a8f005b0d7e6f5baab2d7f7750548",
-    "sourceTimestampUtc": "2026-12-01T14:29:51+05:00",
-    "auditStartedUtc": "2026-12-01T09:38:16.146Z",
+    "branch": "claude/shopping-sellers-20261201",
+    "sha": "8f3bf0f18bc2b9ddf84d191b98311877679bdbb3",
+    "sourceTimestampUtc": "2026-12-01T14:39:56+05:00",
+    "auditStartedUtc": "2026-12-01T09:48:53.292Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -4986,7 +4986,7 @@
       "id": "surface:156a1bd566fe45ec2b00",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/itemLinks.ts",
-      "sha256": "fd0bf27bb1b36de34ba03f99ee56eed4cbf2b56d3db5ae5ac4fe2919e80ad24e",
+      "sha256": "979992308cb436ca5564668be1d3c7aa56f6efc9577e30e7dba2fde12146018b",
       "symbols": [
         "CARDS",
         "LinkKind",
@@ -4994,6 +4994,7 @@
         "NEVER_OFFICIAL",
         "OWN_PAGE_SEARCHES",
         "REFERENCE",
+        "SELLERS",
         "WORLDWIDE",
         "action",
         "actionWords",
@@ -5016,9 +5017,11 @@
         "known",
         "line",
         "link",
+        "listed",
         "local",
         "match",
         "name",
+        "named",
         "names",
         "namesNeedingOwnSite",
         "official",
@@ -5029,8 +5032,12 @@
         "parts",
         "rewritten",
         "safeName",
+        "same",
         "searchedCountry",
         "secure",
+        "sellerPage",
+        "sellerWords",
+        "sellers",
         "severalThings",
         "site",
         "siteName",
@@ -5056,6 +5063,7 @@
       "callers": [
         "backend/src/ai/itemLinks.test.ts:3",
         "backend/src/ai/itemPrefetch.ts:7",
+        "backend/src/ai/itemSellers.test.ts:3",
         "backend/src/ai/pictureMatch.test.ts:104",
         "backend/src/ai/pipeline.ts:40"
       ],
@@ -5071,6 +5079,7 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "backend/src/ai/itemLinks.test.ts",
+        "backend/src/ai/itemSellers.test.ts",
         "backend/src/ai/pictureMatch.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -7046,7 +7055,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "e04e17dca4ff6f022fc9ed601fa543bad4eedb0241846f1bc8f4f20117500ceb",
+      "sha256": "3962559bb385d284ef578c0bb9f0c50c91d4ea7ffc5b9c462e37a7fb418f443b",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -92087,6 +92096,7 @@
         "frontend/src/components/native-openui/upstream/components/markdown.tsx:8",
         "frontend/src/components/response-experience-v2/ProseV2.tsx:8",
         "frontend/src/lib/badgesAndShares.test.ts:6",
+        "frontend/src/lib/cardSellers.test.ts:6",
         "frontend/src/lib/everyBlockDraws.test.ts:6",
         "frontend/src/lib/formatAiMarkdown.tsx:10",
         "frontend/src/lib/itemCards.test.ts:6",
@@ -92108,6 +92118,7 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "frontend/src/lib/badgesAndShares.test.ts",
+        "frontend/src/lib/cardSellers.test.ts",
         "frontend/src/lib/everyBlockDraws.test.ts",
         "frontend/src/lib/itemCards.test.ts",
         "frontend/src/lib/neverRaw.test.ts",
@@ -92438,7 +92449,7 @@
       "id": "surface:276cdbfea161bb9f5ade",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
-      "sha256": "2ac36695ada86ea59203041cd211a4b5fd443bd15fbc70eacb9e1e2b69ac6817",
+      "sha256": "3a8ba8bf4cc57de9148dee668dd8851379b5a28e59fa48333b59f28452b8d9ae",
       "symbols": [
         "ActionButton",
         "Details",
@@ -110616,7 +110627,7 @@
       "id": "surface:eadab31203ff63a7425f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "1209c1d3e527ad95a45960811d84a7b2ee5d5fd49e3ef46ec26bf67a671f3811",
+      "sha256": "0d33c19442c17ac40bda1c406c1c6dc84e4dc01cd68d8967bef119bd178e96ed",
       "symbols": [
         "AnswerBlock",
         "BarItem",
@@ -110624,6 +110635,7 @@
         "CalculatorResult",
         "CardAction",
         "CardItem",
+        "CardSeller",
         "ChartPoint",
         "ChartType",
         "DRAWN_BLOCKS",
@@ -110737,6 +110749,7 @@
         "frontend/src/lib/answerBlocks.test.ts:6",
         "frontend/src/lib/answerFormula.test.ts:4",
         "frontend/src/lib/badgesAndShares.test.ts:8",
+        "frontend/src/lib/cardSellers.test.ts:5",
         "frontend/src/lib/everyBlockDraws.test.ts:128",
         "frontend/src/lib/everyBlockDraws.test.ts:7",
         "frontend/src/lib/itemCards.test.ts:7",
@@ -110757,6 +110770,7 @@
         "frontend/src/lib/answerBlocks.test.ts",
         "frontend/src/lib/answerFormula.test.ts",
         "frontend/src/lib/badgesAndShares.test.ts",
+        "frontend/src/lib/cardSellers.test.ts",
         "frontend/src/lib/everyBlockDraws.test.ts",
         "frontend/src/lib/itemCards.test.ts",
         "frontend/src/lib/neverRaw.test.ts",
@@ -152871,7 +152885,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:09e8a07fe53b3677baf2",
+      "id": "finding:c1fd2554a816334dc7b3",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 105,
       "kind": "PLACEHOLDER",
@@ -161104,6 +161118,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:c7c883b0c1d6cf583ff8",
+      "sourcePath": "backend/src/ai/itemSellers.test.ts",
+      "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:8455bb23831f7e5b45b3",
       "sourcePath": "backend/src/ai/learningData.test.ts",
       "declaredTests": 12,
@@ -166937,6 +166958,13 @@
     {
       "id": "test-suite:61b04608afa900dc41cf",
       "sourcePath": "frontend/src/lib/capacityPercent.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:bf29a13a3f4791f0b83f",
+      "sourcePath": "frontend/src/lib/cardSellers.test.ts",
       "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
