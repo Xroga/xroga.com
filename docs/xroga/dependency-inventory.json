@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "1a70331e8f35ad7868a03f189342c386300ad3bd",
+  "source_sha": "e2d30c14e3f92bc5c9578d7275690d321a59d1b0",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17207,7 +17207,7 @@
     },
     {
       "path": "backend/src/ai/answerVideos.ts",
-      "sha256": "24c4354dd0ac396d3e56ccbf7c6fe42ae594d85a5e23753538baa8741d50d823"
+      "sha256": "238023ac2e2bab3c9fae4550ad70e86d1e854e5f7eda520605d1c7d1ef01ffb1"
     },
     {
       "path": "backend/src/ai/architect.ts",
@@ -23399,7 +23399,7 @@
     },
     {
       "path": "frontend/src/components/terminal/DevWorkspacePanel.tsx",
-      "sha256": "3e00cc7abbd89582d0abfa22284fecf2dbf09916f8799f27dc3d515be7a61b40"
+      "sha256": "aba32a8d91b77eb8542a6d53a464d1a845cf492dffa0eda9a6c27d890bfb902f"
     },
     {
       "path": "frontend/src/components/terminal/EngineeringArtifactView.tsx",
@@ -23907,7 +23907,7 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "sha256": "73c26de54f3060095b4ca07cd1c05a933f109a960859ea6d0ee8e87547b7c8bf"
+      "sha256": "b89255edcb94968bf8b9ec6bd725b47e40eb6b285d25e2c764fb42f9b21c4002"
     },
     {
       "path": "frontend/src/context/TerminalScrollContext.tsx",
@@ -24382,6 +24382,10 @@
       "sha256": "fde037723c32672aa6e2e556f78d85cbc96a4bfc410986764eaa0737de49d1e6"
     },
     {
+      "path": "frontend/src/lib/localBuild.ts",
+      "sha256": "0376a8095d1de6d9339aa627d251c709569683304fe63d171f63b877e1ab9855"
+    },
+    {
       "path": "frontend/src/lib/longDashes.ts",
       "sha256": "72d3097aa9f82b011e893ea99bb8c0ea09d3eed5aa34ca2c0e04d96c0e8f9c68"
     },
@@ -24772,6 +24776,10 @@
     {
       "path": "frontend/src/lib/shareImage.ts",
       "sha256": "ffe68cad72424c837a1ea98e316990ccb1be0ca88b442150a90f7ef37620274d"
+    },
+    {
+      "path": "frontend/src/lib/showLocalBuild.ts",
+      "sha256": "1b07eaffb71b2276268ed785f63e91f719a49996b8472c2c05714a5f63ba3dd8"
     },
     {
       "path": "frontend/src/lib/showcase/auraGroq.ts",
@@ -26453,21 +26461,21 @@
       "hostname": "www.youtube.com",
       "protocol": "https:",
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 73,
+      "line": 91,
       "credentialsInUrl": false
     },
     {
       "hostname": "www.youtube.com",
       "protocol": "https:",
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 79,
+      "line": 100,
       "credentialsInUrl": false
     },
     {
       "hostname": "www.youtube.com",
       "protocol": "https:",
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 81,
+      "line": 102,
       "credentialsInUrl": false
     },
     {
@@ -31332,7 +31340,7 @@
       "hostname": "github.com",
       "protocol": "https:",
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4252,
+      "line": 4263,
       "credentialsInUrl": false
     },
     {
@@ -33474,49 +33482,63 @@
     },
     {
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 14,
+      "line": 16,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 38,
+      "line": 40,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 42,
+      "line": 44,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 47,
+      "line": 54,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 61,
+      "line": 54,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 63,
+      "line": 64,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 92,
+      "line": 79,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/answerVideos.ts",
+      "line": 81,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/answerVideos.ts",
+      "line": 113,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -41664,21 +41686,21 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 702,
+      "line": 708,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2215,
+      "line": 2221,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2248,
+      "line": 2254,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -41938,6 +41960,13 @@
     {
       "path": "frontend/src/lib/liveIntegrationDiscovery.ts",
       "line": 76,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/localBuild.ts",
+      "line": 57,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

@@ -30,6 +30,7 @@ import {
 import { buildInlinePreviewDocument } from '@/lib/landingPreview';
 import { PREVIEW_FRAME_SANDBOX, withMemoryStorage } from '@/lib/isolatedPreview';
 import { downloadProject } from '@/lib/projectZip';
+import { staticPreview } from '@/lib/localBuild';
 import { CopyIcon } from '@/components/icons/animated/CopyIcon';
 import { cn } from '@/lib/utils';
 import { useHydrated } from '@/hooks/useHydrated';
@@ -133,6 +134,22 @@ function PreviewPane({
         state.preview,
     );
 
+  const repo =
+    useProjectWorkspaceStore(
+      (
+        s,
+      ) =>
+        s.repo,
+    );
+
+  const projectFiles =
+    useProjectWorkspaceStore(
+      (
+        s,
+      ) =>
+        s.projectFiles,
+    );
+
   const sandboxDoc =
     useMemo(
       () =>
@@ -142,12 +159,14 @@ function PreviewPane({
               css,
               js,
             )
-          : '',
+          : repo ? '' : staticPreview(projectFiles),
 
       [
         html,
         css,
         js,
+        repo,
+        projectFiles,
       ],
     );
 

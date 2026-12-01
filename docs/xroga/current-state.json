@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/project-zip-20261201",
-    "sha": "1a70331e8f35ad7868a03f189342c386300ad3bd",
-    "sourceTimestampUtc": "2026-12-01T04:55:24+05:00",
-    "auditStartedUtc": "2026-12-01T00:00:26.096Z",
+    "branch": "claude/builder-local-20261201",
+    "sha": "e2d30c14e3f92bc5c9578d7275690d321a59d1b0",
+    "sourceTimestampUtc": "2026-12-01T10:49:03+05:00",
+    "auditStartedUtc": "2026-12-01T05:59:55.267Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -677,12 +677,14 @@
       "id": "surface:797691fc0a7259399e74",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/answerVideos.ts",
-      "sha256": "24c4354dd0ac396d3e56ccbf7c6fe42ae594d85a5e23753538baa8741d50d823",
+      "sha256": "238023ac2e2bab3c9fae4550ad70e86d1e854e5f7eda520605d1c7d1ef01ffb1",
       "symbols": [
         "ASKED",
         "BLOCK",
+        "GENERIC",
         "KIND",
         "PER_LINE",
+        "SCRIPTS",
         "SEARCH_MS",
         "SHOWN",
         "SHOWS",
@@ -691,25 +693,34 @@
         "answerVideos",
         "asked",
         "best",
+        "by",
         "fit",
         "follow",
         "found",
         "have",
         "host",
         "id",
+        "letters",
         "lines",
+        "matching",
         "named",
         "page",
         "pages",
         "pending",
+        "prose",
         "queries",
         "query",
+        "readable",
+        "reader",
         "resolveVideos",
         "safe",
+        "scripts",
         "searched",
         "searches",
         "share",
         "shows",
+        "specific",
+        "tokens",
         "url",
         "used",
         "video",
@@ -74016,7 +74027,7 @@
       ],
       "callers": [
         "frontend/src/app/(shell)/dashboard/existing-source/page.tsx:4",
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:40"
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:41"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -81438,7 +81449,7 @@
         "frontend/src/components/terminal/ChatBarParts.tsx:6",
         "frontend/src/components/terminal/ChatBarSendIcon.tsx:4",
         "frontend/src/components/terminal/ChatPromptQueue.tsx:6",
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:36",
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:37",
         "frontend/src/components/terminal/FullscreenPreviewModal.tsx:7",
         "frontend/src/components/terminal/MessageBubbleActions.tsx:9",
         "frontend/src/components/terminal/MessageShareModal.tsx:20",
@@ -82141,7 +82152,7 @@
       ],
       "callers": [
         "frontend/src/components/terminal/ChatPromptQueue.tsx:7",
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:33",
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:34",
         "frontend/src/components/terminal/MessageBubbleActions.tsx:12"
       ],
       "reachable": true,
@@ -82476,7 +82487,7 @@
         "frontend/src/components/dashboard/DashboardView.tsx:22",
         "frontend/src/components/layout/PageFullscreenFrame.tsx:6",
         "frontend/src/components/terminal/BuildCodeSandbox.tsx:10",
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:37",
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:38",
         "frontend/src/components/terminal/FullscreenPreviewModal.tsx:8",
         "frontend/src/components/terminal/SwarmMessageLog.tsx:61"
       ],
@@ -83454,7 +83465,7 @@
         "frontend/src/components/dashboard/DashboardView.tsx:23",
         "frontend/src/components/layout/PageFullscreenFrame.tsx:7",
         "frontend/src/components/terminal/BuildCodeSandbox.tsx:11",
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:38",
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:39",
         "frontend/src/components/terminal/FullscreenPreviewModal.tsx:9",
         "frontend/src/components/terminal/SwarmMessageLog.tsx:62"
       ],
@@ -100695,7 +100706,7 @@
         "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:47"
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:48"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -101427,7 +101438,7 @@
       "id": "surface:b8d1b0d4b81701631055",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/DevWorkspacePanel.tsx",
-      "sha256": "3e00cc7abbd89582d0abfa22284fecf2dbf09916f8799f27dc3d515be7a61b40",
+      "sha256": "aba32a8d91b77eb8542a6d53a464d1a845cf492dffa0eda9a6c27d890bfb902f",
       "symbols": [
         "DevWorkspacePanel",
         "PROJECT_TAB",
@@ -101459,6 +101470,7 @@
         "projectFiles",
         "projectName",
         "q",
+        "repo",
         "root",
         "runtimePreview",
         "runtimeUrl",
@@ -101492,6 +101504,7 @@
         "@/lib/existingSourceApi",
         "@/lib/isolatedPreview",
         "@/lib/landingPreview",
+        "@/lib/localBuild",
         "@/lib/projectZip",
         "@/lib/utils",
         "@/store/useBuilderProjectStore",
@@ -101516,6 +101529,7 @@
         "frontend/src/lib/existingSourceApi.ts",
         "frontend/src/lib/isolatedPreview.ts",
         "frontend/src/lib/landingPreview.ts",
+        "frontend/src/lib/localBuild.ts",
         "frontend/src/lib/projectZip.ts",
         "frontend/src/lib/utils.ts",
         "frontend/src/store/useBuilderProjectStore.ts",
@@ -102376,7 +102390,7 @@
         "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:42"
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:43"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -102716,7 +102730,7 @@
         "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:44"
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:45"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -103415,7 +103429,7 @@
         "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:43"
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:44"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -109199,7 +109213,7 @@
       "id": "surface:c5f31b4c34d87af3ac75",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "sha256": "73c26de54f3060095b4ca07cd1c05a933f109a960859ea6d0ee8e87547b7c8bf",
+      "sha256": "b89255edcb94968bf8b9ec6bd725b47e40eb6b285d25e2c764fb42f9b21c4002",
       "symbols": [
         "ChatMessage",
         "GENERIC_SWARM_FALLBACK",
@@ -109251,6 +109265,7 @@
         "buildSession",
         "buildTodosSeedRef",
         "builderProjectId",
+        "built",
         "cancelled",
         "candidates",
         "canonical",
@@ -109594,6 +109609,7 @@
         "@/lib/githubProjectEvents",
         "@/lib/landingBuildStorage",
         "@/lib/landingOutcome",
+        "@/lib/localBuild",
         "@/lib/mathDetect",
         "@/lib/mediaHelpers",
         "@/lib/mediaStorage",
@@ -109613,6 +109629,7 @@
         "@/lib/runGuestLaneChat",
         "@/lib/runLightLaneChat",
         "@/lib/semanticExecution",
+        "@/lib/showLocalBuild",
         "@/lib/sidebarProjectTask",
         "@/lib/supabase/client",
         "@/lib/swarm",
@@ -109670,6 +109687,7 @@
         "frontend/src/lib/githubProjectEvents.ts",
         "frontend/src/lib/landingBuildStorage.ts",
         "frontend/src/lib/landingOutcome.ts",
+        "frontend/src/lib/localBuild.ts",
         "frontend/src/lib/mathDetect.ts",
         "frontend/src/lib/mediaHelpers.ts",
         "frontend/src/lib/mediaStorage.ts",
@@ -109689,6 +109707,7 @@
         "frontend/src/lib/runGuestLaneChat.ts",
         "frontend/src/lib/runLightLaneChat.ts",
         "frontend/src/lib/semanticExecution.ts",
+        "frontend/src/lib/showLocalBuild.ts",
         "frontend/src/lib/sidebarProjectTask.ts",
         "frontend/src/lib/supabase/client.ts",
         "frontend/src/lib/swarm.ts",
@@ -110112,7 +110131,7 @@
         "frontend/src/components/layout/IncognitoModeButton.tsx:7",
         "frontend/src/components/layout/Sidebar.tsx:73",
         "frontend/src/components/library/LibraryWorkspace.tsx:9",
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:35",
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:36",
         "frontend/src/components/terminal/ProjectWorkspaceRail.tsx:6",
         "frontend/src/components/terminal/SwarmMessageLog.tsx:43",
         "frontend/src/components/terminal/TerminalChatBar.tsx:15",
@@ -112015,7 +112034,7 @@
       ],
       "callers": [
         "frontend/src/components/terminal/BuilderProjectPanel.tsx:6",
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:48",
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:49",
         "frontend/src/components/terminal/builder/BuilderDatabase.tsx:6",
         "frontend/src/components/terminal/builder/BuilderDelivery.tsx:6",
         "frontend/src/components/terminal/builder/BuilderHistory.tsx:8",
@@ -112957,7 +112976,7 @@
       "callers": [
         "frontend/src/components/layout/SidebarProjectHistory.tsx:46",
         "frontend/src/components/terminal/WorkspaceConversationMenu.tsx:13",
-        "frontend/src/context/TerminalChatContext.tsx:2162",
+        "frontend/src/context/TerminalChatContext.tsx:2168",
         "frontend/src/lib/restoreRepoTerminal.ts:10",
         "frontend/src/lib/syncRepoTerminalSessions.ts:17",
         "frontend/src/lib/terminalHistory.ts:15",
@@ -114413,7 +114432,8 @@
       ],
       "testCoverage": [
         "frontend/src/lib/artifactRecovery.test.ts",
-        "frontend/src/lib/engineeringArtifact.test.ts"
+        "frontend/src/lib/engineeringArtifact.test.ts",
+        "frontend/src/lib/localBuild.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -114510,7 +114530,7 @@
         "frontend/src/app/(shell)/dashboard/existing-source/page.tsx:5",
         "frontend/src/components/existing-source/ChangeWorkbench.tsx:7",
         "frontend/src/components/existing-source/ExistingSourcePanel.tsx:6",
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:41"
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:42"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -115416,9 +115436,9 @@
         "frontend/src/components/terminal/ProjectsQuickPopover.tsx:13",
         "frontend/src/components/terminal/RepoContextBar.tsx:21",
         "frontend/src/components/terminal/RepoWorkspaceGateModal.tsx:8",
-        "frontend/src/context/TerminalChatContext.tsx:1054",
-        "frontend/src/context/TerminalChatContext.tsx:2011",
-        "frontend/src/context/TerminalChatContext.tsx:3527",
+        "frontend/src/context/TerminalChatContext.tsx:1060",
+        "frontend/src/context/TerminalChatContext.tsx:2017",
+        "frontend/src/context/TerminalChatContext.tsx:3533",
         "frontend/src/context/TerminalChatContext.tsx:69",
         "frontend/src/lib/projectResume.ts:6"
       ],
@@ -116380,8 +116400,8 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/context/TerminalChatContext.tsx:1455",
-        "frontend/src/context/TerminalChatContext.tsx:4163",
+        "frontend/src/context/TerminalChatContext.tsx:1461",
+        "frontend/src/context/TerminalChatContext.tsx:4174",
         "frontend/src/lib/rehydratePersistedMessages.ts:3"
       ],
       "reachable": true,
@@ -116796,6 +116816,78 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "frontend/src/lib/liveIntegrationDiscovery.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:976d8c9e3642ea712f2d",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/localBuild.ts",
+      "sha256": "0376a8095d1de6d9339aa627d251c709569683304fe63d171f63b877e1ab9855",
+      "symbols": [
+        "LocalBuild",
+        "LocalFile",
+        "address",
+        "atEnd",
+        "attribute",
+        "clean",
+        "code",
+        "css",
+        "document",
+        "end",
+        "files",
+        "firstPage",
+        "found",
+        "isModule",
+        "local",
+        "localBuild",
+        "manifest",
+        "name",
+        "named",
+        "needsBuild",
+        "nested",
+        "page",
+        "pages",
+        "path",
+        "script",
+        "source",
+        "staticPreview"
+      ],
+      "imports": [
+        "./engineeringArtifact"
+      ],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(shell)/dashboard/automations/page.tsx",
+        "frontend/src/app/(shell)/dashboard/projects/page.tsx",
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(workspace)/layout.tsx",
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:33",
+        "frontend/src/context/TerminalChatContext.tsx:119",
+        "frontend/src/lib/localBuild.test.ts:5",
+        "frontend/src/lib/showLocalBuild.ts:1"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/localBuild.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -119637,7 +119729,7 @@
       "callers": [
         "frontend/src/components/layout/SidebarProjectHistory.tsx:60",
         "frontend/src/components/terminal/RepoContextBar.tsx:31",
-        "frontend/src/context/TerminalChatContext.tsx:119",
+        "frontend/src/context/TerminalChatContext.tsx:121",
         "frontend/src/lib/projectContext.test.ts:3",
         "frontend/src/lib/projectResume.ts:9",
         "frontend/src/lib/terminal/freshProductIsolation.test.ts:4",
@@ -120710,7 +120802,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/context/TerminalChatContext.tsx:1385",
+        "frontend/src/context/TerminalChatContext.tsx:1391",
         "frontend/src/lib/workspacePersistence.ts:148"
       ],
       "reachable": true,
@@ -120937,7 +121029,7 @@
         "frontend/src/components/terminal/RepoContextBar.tsx:216",
         "frontend/src/components/terminal/RepoWorkspaceGateModal.tsx:7",
         "frontend/src/components/terminal/TerminalChatBar.tsx:41",
-        "frontend/src/context/TerminalChatContext.tsx:2004",
+        "frontend/src/context/TerminalChatContext.tsx:2010",
         "frontend/src/context/TerminalChatContext.tsx:58",
         "frontend/src/lib/buildDefaultTodos.ts:2",
         "frontend/src/lib/chatArchive.ts:2",
@@ -122546,6 +122638,53 @@
         "declared-host:xroga.com",
         "react-hot-toast"
       ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:5f64b83cbfb52b260947",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/showLocalBuild.ts",
+      "sha256": "1b07eaffb71b2276268ed785f63e91f719a49996b8472c2c05714a5f63ba3dd8",
+      "symbols": [
+        "preview",
+        "showLocalBuild",
+        "workspace"
+      ],
+      "imports": [
+        "./localBuild",
+        "@/store/useProjectWorkspaceStore"
+      ],
+      "runtimeImports": [
+        "frontend/src/lib/localBuild.ts",
+        "frontend/src/store/useProjectWorkspaceStore.ts"
+      ],
+      "entryPoints": [
+        "frontend/src/app/(shell)/dashboard/automations/page.tsx",
+        "frontend/src/app/(shell)/dashboard/projects/page.tsx",
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(workspace)/layout.tsx",
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/context/TerminalChatContext.tsx:120"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
       "authBoundary": [],
       "tenantBoundary": [],
       "approvalBoundary": [],
@@ -124781,10 +124920,10 @@
       "callers": [
         "frontend/src/components/layout/SidebarProjectHistory.tsx:41",
         "frontend/src/components/terminal/RepoContextBar.tsx:356",
-        "frontend/src/context/TerminalChatContext.tsx:1159",
-        "frontend/src/context/TerminalChatContext.tsx:1559",
-        "frontend/src/context/TerminalChatContext.tsx:2592",
-        "frontend/src/context/TerminalChatContext.tsx:4173"
+        "frontend/src/context/TerminalChatContext.tsx:1165",
+        "frontend/src/context/TerminalChatContext.tsx:1565",
+        "frontend/src/context/TerminalChatContext.tsx:2598",
+        "frontend/src/context/TerminalChatContext.tsx:4184"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -126112,8 +126251,8 @@
         "frontend/src/components/layout/SidebarProjectHistory.tsx:24",
         "frontend/src/components/layout/SidebarProjectHistory.tsx:30",
         "frontend/src/components/terminal/WorkspaceConversationMenu.tsx:14",
-        "frontend/src/context/TerminalChatContext.tsx:2017",
-        "frontend/src/context/TerminalChatContext.tsx:2163",
+        "frontend/src/context/TerminalChatContext.tsx:2023",
+        "frontend/src/context/TerminalChatContext.tsx:2169",
         "frontend/src/context/TerminalChatContext.tsx:49",
         "frontend/src/lib/restoreRepoTerminal.ts:6",
         "frontend/src/lib/syncRepoTerminalSessions.ts:9",
@@ -126919,7 +127058,7 @@
         "frontend/src/components/terminal/ChatIntegrationsBar.tsx:15",
         "frontend/src/components/terminal/ChatPromptQueue.tsx:8",
         "frontend/src/components/terminal/ChatTurnRail.tsx:6",
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:34",
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:35",
         "frontend/src/components/terminal/ExecutionMotion.tsx:3",
         "frontend/src/components/terminal/GitHubActivationOverlay.tsx:5",
         "frontend/src/components/terminal/HomepageChatBar.tsx:7",
@@ -127960,7 +128099,7 @@
       "callers": [
         "frontend/src/components/terminal/TerminalChatBar.tsx:5",
         "frontend/src/components/terminal/VideoShelf.tsx:6",
-        "frontend/src/context/TerminalChatContext.tsx:3162"
+        "frontend/src/context/TerminalChatContext.tsx:3168"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -130831,7 +130970,7 @@
       ],
       "callers": [
         "frontend/src/components/terminal/BuilderProjectPanel.tsx:14",
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:49",
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:50",
         "frontend/src/lib/builderChat.ts:7"
       ],
       "reachable": true,
@@ -131059,7 +131198,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:39",
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:40",
         "frontend/src/components/terminal/LiveBuildTimeline.tsx:10",
         "frontend/src/components/terminal/ProjectDeliveryPanel.tsx:18",
         "frontend/src/components/terminal/ProjectWorkspaceRail.tsx:7",
@@ -131293,18 +131432,19 @@
         "frontend/src/components/terminal/WorkspaceIdentityMenu.tsx:18",
         "frontend/src/components/terminal/WorkspaceLauncher.tsx:6",
         "frontend/src/components/terminal/WorkspacePeopleControls.tsx:11",
-        "frontend/src/context/TerminalChatContext.tsx:174",
-        "frontend/src/context/TerminalChatContext.tsx:213",
-        "frontend/src/context/TerminalChatContext.tsx:2883",
-        "frontend/src/context/TerminalChatContext.tsx:353",
+        "frontend/src/context/TerminalChatContext.tsx:180",
+        "frontend/src/context/TerminalChatContext.tsx:219",
+        "frontend/src/context/TerminalChatContext.tsx:2889",
+        "frontend/src/context/TerminalChatContext.tsx:359",
         "frontend/src/context/TerminalChatContext.tsx:36",
-        "frontend/src/context/TerminalChatContext.tsx:3609",
-        "frontend/src/context/TerminalChatContext.tsx:3974",
-        "frontend/src/context/TerminalChatContext.tsx:929",
+        "frontend/src/context/TerminalChatContext.tsx:3615",
+        "frontend/src/context/TerminalChatContext.tsx:3985",
+        "frontend/src/context/TerminalChatContext.tsx:935",
         "frontend/src/hooks/useRuntimePreviewHydration.ts:16",
         "frontend/src/lib/projectResume.ts:8",
         "frontend/src/lib/repoContext.ts:1",
         "frontend/src/lib/rollbackProjectUpdate.ts:2",
+        "frontend/src/lib/showLocalBuild.ts:8",
         "frontend/src/lib/terminalHistory.ts:5",
         "frontend/src/lib/workspacePersistence.ts:13",
         "frontend/src/store/projectWorkspaceSnapshot.test.ts:4"
@@ -155630,9 +155770,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:33e195dacca8f7d24002",
+      "id": "finding:31370aa13a3c9ddb7225",
       "sourcePath": "frontend/src/components/terminal/DevWorkspacePanel.tsx",
-      "line": 420,
+      "line": 439,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -155880,9 +156020,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:5b0526a39dff985119be",
+      "id": "finding:a1e2f3cbddae436036c9",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 562,
+      "line": 568,
       "kind": "TODO",
       "reachable": true,
       "state": "PARTIAL",
@@ -155890,9 +156030,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:b4736f68eae2ab3f0c53",
+      "id": "finding:ba937f96093b5dcc2feb",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 873,
+      "line": 879,
       "kind": "TODO",
       "reachable": true,
       "state": "PARTIAL",
@@ -155900,9 +156040,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:3beea197c747309cb4a4",
+      "id": "finding:ab34eadaacdb96eddc58",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2077,
+      "line": 2083,
       "kind": "TODO",
       "reachable": true,
       "state": "PARTIAL",
@@ -155910,9 +156050,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:b8bd4d5d9ffecad90050",
+      "id": "finding:8ac497fe8b94fbf76e73",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2079,
+      "line": 2085,
       "kind": "TODO",
       "reachable": true,
       "state": "PARTIAL",
@@ -155920,9 +156060,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:9edea34f8d8a1957de06",
+      "id": "finding:1388333ebf06f9ea711f",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2079,
+      "line": 2085,
       "kind": "TODO",
       "reachable": true,
       "state": "PARTIAL",
@@ -155930,9 +156070,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:6d639df3403962fb5b41",
+      "id": "finding:97495959206f275ec0e3",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 3499,
+      "line": 3505,
       "kind": "TODO",
       "reachable": true,
       "state": "PARTIAL",
@@ -159430,240 +159570,240 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:225f7fa8c8502ccfeab9",
+      "id": "frontend-call:848a5c458865ffbd8e31",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 826,
+      "line": 832,
       "callee": "api.dashboard.summary().then().catch",
       "reachable": true
     },
     {
-      "id": "frontend-call:c187a1a5d986c754b37e",
+      "id": "frontend-call:68bd81c5437eabadbbb6",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 826,
+      "line": 832,
       "callee": "api.dashboard.summary().then",
       "reachable": true
     },
     {
-      "id": "frontend-call:5ee0c1c7d93467ca4d09",
+      "id": "frontend-call:b7be97ae07c2d844abef",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 826,
+      "line": 832,
       "callee": "api.dashboard.summary",
       "reachable": true
     },
     {
-      "id": "frontend-call:6e2955b1e89d02530035",
+      "id": "frontend-call:c8745fd249d415a69f6a",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 1187,
+      "line": 1193,
       "callee": "api.github.status().then",
       "reachable": true
     },
     {
-      "id": "frontend-call:860430b9ddcd37458616",
+      "id": "frontend-call:32fb2a26b8893c3bc2cb",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 1187,
+      "line": 1193,
       "callee": "api.github.status",
       "reachable": true
     },
     {
-      "id": "frontend-call:eb98eaca591ce3676d46",
+      "id": "frontend-call:4e77dd848a2bf3c4be17",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 1206,
+      "line": 1212,
       "callee": "api.github.status().then",
       "reachable": true
     },
     {
-      "id": "frontend-call:d5a3ff66624f23fb1bb3",
+      "id": "frontend-call:2085917303c7a24796ee",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 1206,
+      "line": 1212,
       "callee": "api.github.status",
       "reachable": true
     },
     {
-      "id": "frontend-call:32c8fa7bdabb1bccd534",
+      "id": "frontend-call:9912a94ae6ab7c3a6794",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 1247,
+      "line": 1253,
       "callee": "api.vercel.status().then().catch",
       "reachable": true
     },
     {
-      "id": "frontend-call:ac50d12badc6868ba6a7",
+      "id": "frontend-call:e2f2f3abacc5ce3666e9",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 1247,
+      "line": 1253,
       "callee": "api.vercel.status().then",
       "reachable": true
     },
     {
-      "id": "frontend-call:fe4eda3ce9cf28c8899c",
+      "id": "frontend-call:a97382e8705d3221a6e5",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 1247,
+      "line": 1253,
       "callee": "api.vercel.status",
       "reachable": true
     },
     {
-      "id": "frontend-call:3ac512850d4d608456a3",
+      "id": "frontend-call:20ec1200016f0ab6ccbd",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 1260,
+      "line": 1266,
       "callee": "api.github.status().then().catch",
       "reachable": true
     },
     {
-      "id": "frontend-call:a40d3ca3e9df233dc8f3",
+      "id": "frontend-call:fb9eff659040991cdfa4",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 1260,
+      "line": 1266,
       "callee": "api.github.status().then",
       "reachable": true
     },
     {
-      "id": "frontend-call:bea95b39d04f5a48cdfd",
+      "id": "frontend-call:9619358ec6fcc8f5a152",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 1260,
+      "line": 1266,
       "callee": "api.github.status",
       "reachable": true
     },
     {
-      "id": "frontend-call:85d545053992ade48a1a",
+      "id": "frontend-call:fb50787686232d235b73",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 1847,
+      "line": 1853,
       "callee": "api.swarm.cancelRun().then().catch",
       "reachable": true
     },
     {
-      "id": "frontend-call:979a7be4497e68fd76a3",
+      "id": "frontend-call:71af91f1bb894ea36616",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 1847,
+      "line": 1853,
       "callee": "api.swarm.cancelRun().then",
       "reachable": true
     },
     {
-      "id": "frontend-call:d31262636d597afb05b2",
+      "id": "frontend-call:a3d4c5201bade92be258",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 1847,
+      "line": 1853,
       "callee": "api.swarm.cancelRun",
       "reachable": true
     },
     {
-      "id": "frontend-call:e9914e6018a4a9195d4c",
+      "id": "frontend-call:edb3ed37fdf36b855d8c",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2130,
+      "line": 2136,
       "callee": "api.billing.setPacing",
       "reachable": true
     },
     {
-      "id": "frontend-call:230406edf09ffa8bd6f6",
+      "id": "frontend-call:c997a0b480d9859925f2",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2970,
+      "line": 2976,
       "callee": "api.phase1.plan",
       "reachable": true
     },
     {
-      "id": "frontend-call:96091fa0b9fca22c4d8e",
+      "id": "frontend-call:81ba5e2e0409e48a3563",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 3045,
+      "line": 3051,
       "callee": "api.github.status().then().catch",
       "reachable": true
     },
     {
-      "id": "frontend-call:8e6bb0cdfa1809b927a3",
+      "id": "frontend-call:26ad34e540b196094e8f",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 3045,
+      "line": 3051,
       "callee": "api.github.status().then",
       "reachable": true
     },
     {
-      "id": "frontend-call:28200cdd790587617c6e",
+      "id": "frontend-call:40edfa8f9c53332ac23a",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 3045,
+      "line": 3051,
       "callee": "api.github.status",
       "reachable": true
     },
     {
-      "id": "frontend-call:bf889d114a7d3bd685e7",
+      "id": "frontend-call:10685e0b3660a28629ab",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 3525,
+      "line": 3531,
       "callee": "api.github.status().then",
       "reachable": true
     },
     {
-      "id": "frontend-call:12170aab419c6828f9f4",
+      "id": "frontend-call:305f59857a19dfadf470",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 3525,
+      "line": 3531,
       "callee": "api.github.status",
       "reachable": true
     },
     {
-      "id": "frontend-call:12890f0239cceecec834",
+      "id": "frontend-call:f0fe8f1767c10492bbec",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4136,
+      "line": 4147,
       "callee": "api.swarm.saveConversation().catch",
       "reachable": true
     },
     {
-      "id": "frontend-call:2bbfded4bcb249ae0689",
+      "id": "frontend-call:abeb7d693eee913fd8d0",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4136,
+      "line": 4147,
       "callee": "api.swarm.saveConversation",
       "reachable": true
     },
     {
-      "id": "frontend-call:6a7b14db2349a79279c2",
+      "id": "frontend-call:6f565bca9bf6f58c5cc4",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4222,
+      "line": 4233,
       "callee": "api.swarm.saveConversation().catch",
       "reachable": true
     },
     {
-      "id": "frontend-call:b4f9a3c10e2f8074ae15",
+      "id": "frontend-call:afd32e8870e460e91605",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4222,
+      "line": 4233,
       "callee": "api.swarm.saveConversation",
       "reachable": true
     },
     {
-      "id": "frontend-call:f349f7ee150873775342",
+      "id": "frontend-call:7670ac062f062f526429",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4243,
+      "line": 4254,
       "callee": "api.github.updateSettings().catch",
       "reachable": true
     },
     {
-      "id": "frontend-call:6caeef8121369d1dc6e0",
+      "id": "frontend-call:f108c96745f9f3fb1eb9",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4243,
+      "line": 4254,
       "callee": "api.github.updateSettings",
       "reachable": true
     },
     {
-      "id": "frontend-call:158ddbcd3dddf4335258",
+      "id": "frontend-call:fdf9e4de0742f09e0ac2",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4245,
+      "line": 4256,
       "callee": "api.projects.create().then().catch",
       "reachable": true
     },
     {
-      "id": "frontend-call:88c98f6a3a089be2dcfe",
+      "id": "frontend-call:ccd787ef0ea0ee6c6c99",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4245,
+      "line": 4256,
       "callee": "api.projects.create().then",
       "reachable": true
     },
     {
-      "id": "frontend-call:605e98fd829cfd693086",
+      "id": "frontend-call:88a7e9c7251175720270",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4245,
+      "line": 4256,
       "callee": "api.projects.create",
       "reachable": true
     },
     {
-      "id": "frontend-call:80b2c9a7fe2755c7777f",
+      "id": "frontend-call:2e89029ae39125e8bf6c",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4980,
+      "line": 4991,
       "callee": "api.github.status().then",
       "reachable": true
     },
     {
-      "id": "frontend-call:4f999e56741aa87d8a42",
+      "id": "frontend-call:667965f4912e4003d270",
       "sourcePath": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4980,
+      "line": 4991,
       "callee": "api.github.status",
       "reachable": true
     },
@@ -160302,7 +160442,7 @@
     {
       "id": "test-suite:2bb7ffbea2433dd412e2",
       "sourcePath": "backend/src/ai/answerVideos.test.ts",
-      "declaredTests": 6,
+      "declaredTests": 8,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -167086,6 +167226,13 @@
       "id": "test-suite:1223df1b9043c7b64eef",
       "sourcePath": "frontend/src/lib/liveIntegrationDiscovery.test.ts",
       "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:b1d9884fe86b932c669c",
+      "sourcePath": "frontend/src/lib/localBuild.test.ts",
+      "declaredTests": 5,
       "skipLocations": [],
       "focusLocations": []
     },
