@@ -58,6 +58,7 @@ import './plot-video';
 import './tables';
 import './maps-places';
 import './shape-draw';
+import './page-images';
 import './convert';
 import './record-screen';
 import './infinite-scroll';

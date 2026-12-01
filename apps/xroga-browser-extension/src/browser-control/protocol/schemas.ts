@@ -95,7 +95,7 @@ export const FindArgsSchema = z.strictObject({
 export const ReadArgsSchema = z.strictObject({
   ...readCommon,
   ref: ref.optional().describe('Only the content of this element'),
-  format: z.enum(['markdown', 'text', 'html', 'links', 'article', 'data']).default('markdown').describe('html: markup; links: every link; article: main text only; data: JSON-LD, meta, contacts, socials'),
+  format: z.enum(['markdown', 'text', 'html', 'links', 'article', 'data', 'images']).default('markdown').describe('images: every picture with its best address, size, alt text, link, caption and heading (srcset, lazy and background images included), largest first; html: markup; links: every link; article: main text only; data: JSON-LD, meta, contacts, socials'),
   maxChars: z.number().int().min(100).max(200_000).optional(),
   offset: z.number().int().min(0).optional().describe('Character offset to continue from'),
   match: z.string().max(200).optional().describe('Only the lines matching this word or pattern, with context'),

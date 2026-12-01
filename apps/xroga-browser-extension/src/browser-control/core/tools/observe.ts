@@ -24,6 +24,7 @@ import type { FrameRecord } from '../ports';
 import { rememberSecret } from '../redact';
 import { quote } from '../text';
 import { cleanSource, linkLine } from '../page-source';
+import { formatImages, imagesExpression, type RawImages } from '../page-images';
 import { articleExpression, pageDataExpression, formatArticle, formatPageData, type RawArticle, type RawPageData } from '../page-data';
 
 /** A capture is reused by read-only helpers only right after it, with no action in between. */
@@ -309,6 +310,12 @@ export async function read(
       }
     }
     content = lines.length ? `${lines.length} links on this page:\n${lines.join('\n')}` : 'This page has no links with an address.';
+  } else if (args.format === 'images') {
+    const { cdp } = await ctx.attach();
+    const res = await cdp.send<{ result?: { value?: unknown }; exceptionDetails?: { text?: string } }>(undefined, 'Runtime.evaluate', { expression: imagesExpression(), returnByValue: true });
+    const value = res.result?.value;
+    if (!value || typeof value !== 'object') throw new LayerError('INTERNAL', `The page did not return its images${res.exceptionDetails?.text ? ` (${res.exceptionDetails.text})` : ''}.`);
+    content = formatImages(value as RawImages);
   } else if (args.format === 'article' || args.format === 'data') {
     const { cdp } = await ctx.attach();
     const res = await cdp.send<{ result?: { value?: unknown }; exceptionDetails?: { text?: string } }>(undefined, 'Runtime.evaluate', {
