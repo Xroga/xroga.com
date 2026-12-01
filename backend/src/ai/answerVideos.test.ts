@@ -55,3 +55,28 @@ test('a clip that only happened there is not a review, and unmatched lines add n
   assert.match(shown, /fffffffffff/);
   assert.doesNotMatch(shown, /eeeeeeeeeee|results\?search_query/);
 });
+
+test('a title that only says video is not a review, in any language', () => {
+  const shown = resolveVideos('```videos\nfind: Alpha Phone 12 review\n```', [
+    { url: 'https://youtu.be/ggggggggggg', title: 'Alpha Phone 12 新 video HD' },
+    { url: 'https://youtu.be/hhhhhhhhhhh', title: 'Alpha Phone 12 review' },
+  ]);
+  assert.match(shown, /hhhhhhhhhhh/);
+  assert.doesNotMatch(shown, /ggggggggggg/);
+});
+
+test('titles the reader can read come first, whatever their language', () => {
+  const pages = [
+    { url: 'https://youtu.be/iiiiiiiiiii', title: 'Alpha Phone 12 开箱 深度体验 review' },
+    { url: 'https://youtu.be/jjjjjjjjjjj', title: 'Alpha Phone 12 review recenze telefonu' },
+    { url: 'https://youtu.be/kkkkkkkkkkk', title: 'Alpha Phone 12 review after a month of use' },
+  ];
+  const ask = '```videos\nfind: Alpha Phone 12 review\n```';
+  const english = resolveVideos('Here is how it holds up after a month of use.\n\n' + ask, pages);
+  assert.doesNotMatch(english, /iiiiiiiiiii/);
+  assert.ok(english.indexOf('kkkkkkkkkkk') >= 0 && english.indexOf('kkkkkkkkkkk') < english.indexOf('jjjjjjjjjjj'));
+  const chinese = resolveVideos('这是这款手机的开箱和深度体验。\n\n' + ask, pages);
+  assert.ok(chinese.indexOf('iiiiiiiiiii') >= 0);
+  // With nothing else to show, a matching video in another script is still better than none.
+  assert.match(resolveVideos('Here it is.\n\n' + ask, pages.slice(0, 1)), /iiiiiiiiiii/);
+});

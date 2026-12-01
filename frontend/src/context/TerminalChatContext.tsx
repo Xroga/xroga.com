@@ -116,6 +116,8 @@ import {
   engineeringArtifactWorkspaceProjection,
   isRenderableArtifact,
 } from '@/lib/engineeringArtifact';
+import { localBuild } from '@/lib/localBuild';
+import { showLocalBuild } from '@/lib/showLocalBuild';
 import {
   projectContextForRequest,
   projectIdForRequest,
@@ -165,7 +167,11 @@ async function restoreProjectWorkspaceFromMessages(
     if (
       !projection
     ) {
-      if (
+      const built = localBuild(engineeringArtifact);
+
+      if (built) {
+        await showLocalBuild(built, deliveryProjectId, false);
+      } else if (
         deliveryProjectId
       ) {
         const {
@@ -3743,6 +3749,11 @@ githubTargetRepo:
 
               const projection =
                 engineeringArtifactWorkspaceProjection(output);
+
+              const built = localBuild(output);
+              if (built) {
+                void showLocalBuild(built, artifactProjectId(output), true);
+              }
 
               if (projection) {
                 const ws =

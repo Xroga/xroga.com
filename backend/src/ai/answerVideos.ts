@@ -10,8 +10,10 @@ export interface VideoPage { url: string; title: string }
 
 const BLOCK = /(^|\n)([ \t]{0,8})```videos[^\n]*\n([\s\S]*?)\n[ \t]{0,8}```/g;
 const ASKED = 8, PER_LINE = 2, SHOWN = 6, SEARCH_MS = 8_000;
+/** Words any video title may carry; they say nothing about what the video is. */
+const GENERIC = ['video', 'videos', 'youtube', 'watch', 'official', 'full', 'latest', 'new', 'hd', '4k'];
 /** Words that name a kind of video rather than the thing in it. */
-const KIND = new Set(['video', 'videos', 'youtube', 'review', 'reviews', 'tour', 'watch', 'official', 'full', 'latest', 'new', 'hd', '4k']);
+const KIND = new Set([...GENERIC, 'review', 'reviews', 'tour']);
 
 export function videoId(address: string): string | undefined {
   try {
@@ -39,7 +41,22 @@ export function videoQueries(answer: string): string[] {
 }
 
 /** Words in a title that show the video presents the thing, rather than only mentioning where something happened. */
-const SHOWS = new Set([...KIND, 'walkthrough', 'inside', 'unboxing', 'guide', 'tutorial', 'demo', 'test', 'overview', 'comparison', 'how']);
+const SHOWS = new Set(['review', 'reviews', 'tour', 'walkthrough', 'inside', 'unboxing', 'guide', 'tutorial', 'demo', 'test', 'overview', 'comparison', 'how']);
+
+const SCRIPTS = ['Latin', 'Cyrillic', 'Greek', 'Arabic', 'Hebrew', 'Devanagari', 'Bengali', 'Gurmukhi', 'Gujarati', 'Oriya', 'Tamil', 'Telugu', 'Kannada',
+  'Malayalam', 'Sinhala', 'Thai', 'Lao', 'Myanmar', 'Khmer', 'Georgian', 'Armenian', 'Ethiopic', 'Han', 'Hiragana', 'Katakana', 'Hangul']
+  .map(name => new RegExp('\\p{Script=' + name + '}', 'u'));
+const letters = (text: string) => (text.match(/\p{L}/gu) ?? []).map(letter => SCRIPTS.findIndex(script => script.test(letter)));
+
+/** What the answer itself shows about its reader: the writing systems and words it uses. Latin is read everywhere. */
+function reader(answer: string) {
+  const prose = answer.replace(BLOCK, ' ').replace(/https?:\S+/g, ' ');
+  const scripts = new Set([0, ...letters(prose)]), words = new Set(nameTokens(prose));
+  return {
+    reads: (title: string) => { const used = letters(title); return used.filter(script => !scripts.has(script)).length <= used.length / 10; },
+    familiar: (title: string) => { const tokens = nameTokens(title); return tokens.filter(token => words.has(token)).length / (tokens.length || 1); },
+  };
+}
 
 /** How well a video's title answers what was asked: every number, at least half the other words, and better when the
  * title says it reviews, tours or shows the thing. */
@@ -51,16 +68,17 @@ function fit(query: string, title: string): number {
   const share = wanted.filter(token => have.has(token)).length / wanted.length;
   if (share < 0.5) return 0;
   const shows = [...have].some(token => SHOWS.has(token));
-  const asked = all.filter(token => KIND.has(token));
-  // Someone who asked for a review or tour is not given an unrelated clip that merely happened there.
-  if (asked.length && !shows) return 0;
-  return share + asked.filter(token => have.has(token)).length / 5;
+  const asked = all.filter(token => KIND.has(token)), specific = asked.filter(token => !GENERIC.includes(token));
+  // Someone who asked for a review or tour is not given an unrelated clip that merely happened there. A title that only
+  // calls itself a video answers nothing more than a plain wish for a video.
+  if (asked.length && !shows && (specific.length || !GENERIC.some(token => have.has(token)))) return 0;
+  return share + specific.filter(token => have.has(token)).length / 5;
 }
 
 export function resolveVideos(answer: string, pages: readonly VideoPage[]): string {
   const videos = new Map<string, string>();
   for (const page of pages) { const id = videoId(page.url); if (id && !videos.has(id)) videos.set(id, words(page.title)); }
-  const used = new Set<string>();
+  const used = new Set<string>(), by = reader(answer);
   return answer.replace(BLOCK, (_whole, lead: string, indent: string, body: string) => {
     const searches: string[] = [];
     const lines = body.split('\n').flatMap(line => {
@@ -72,8 +90,11 @@ export function resolveVideos(answer: string, pages: readonly VideoPage[]): stri
         used.add(id);
         return [`https://www.youtube.com/watch?v=${id} | ${videos.get(id) || words(caption)} | ${words(caption)}`];
       }
-      const best = [...videos].map(([id, title]) => ({ id, title, score: fit(wanted.query, title) }))
-        .filter(video => video.score > 0 && !used.has(video.id)).sort((a, b) => b.score - a.score).slice(0, Math.min(PER_LINE, SHOWN - used.size));
+      const matching = [...videos].map(([id, title]) => ({ id, title, score: fit(wanted.query, title) })).filter(video => video.score > 0 && !used.has(video.id));
+      // A title in a writing system the reader has not used is shown only when nothing readable matches.
+      const readable = matching.filter(video => by.reads(video.title));
+      const best = (readable.length ? readable : matching).map(video => ({ ...video, score: video.score + by.familiar(video.title) / 2 }))
+        .sort((a, b) => b.score - a.score).slice(0, Math.min(PER_LINE, SHOWN - used.size));
       for (const video of best) used.add(video.id);
       // Each video is shown under its own title; words written before it was found could describe another video.
       if (best.length) return best.map(video => `https://www.youtube.com/watch?v=${video.id} | ${video.title} |`);
