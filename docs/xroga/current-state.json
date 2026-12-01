@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/code-run-20261201",
-    "sha": "412c7b70769e9977fd5fba7997ba7b794e57c5b8",
-    "sourceTimestampUtc": "2026-12-01T13:47:11+05:00",
-    "auditStartedUtc": "2026-12-01T09:28:30.929Z",
+    "branch": "claude/answer-timing-20261201",
+    "sha": "970eecf2f59a8f005b0d7e6f5baab2d7f7750548",
+    "sourceTimestampUtc": "2026-12-01T14:29:51+05:00",
+    "auditStartedUtc": "2026-12-01T09:38:16.146Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -8593,7 +8593,7 @@
       "id": "surface:90932fa247bf4ae28450",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pipeline.ts",
-      "sha256": "ad4c879b6861e0c8f05ffc36f482e47efaaab5ca94b09cdfe23b671f60f16dba",
+      "sha256": "f3579e383ed028fe785c4f6b7c2b1801dd9dc26952a2c9c27c97f05335651b44",
       "symbols": [
         "ARCHITECT_MS",
         "BUILDER_FALLBACKS",
@@ -34211,7 +34211,7 @@
       "id": "surface:ab58061e67cd2f877ad4",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "sha256": "744ad385797bf55f66dc287669a2d14c2a053387a39044811559b0a52470dab7",
+      "sha256": "d3376e30c3459f6130a95315bca9f0ee25ac083f628d95a4b0e051d67a915aa9",
       "symbols": [
         "ToolUiConnectionCandidate",
         "ToolUiDescriptor",
@@ -34256,6 +34256,7 @@
         "payload",
         "pending",
         "plan",
+        "planStarted",
         "prepared",
         "progress",
         "projectEvidence",
@@ -144106,7 +144107,7 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:fa090fd15a3c4b506e6d",
+      "id": "registration:b2d1aa08e4278ddbcb11",
       "sourcePath": "backend/src/routes/phase1.ts",
       "line": 398,
       "receiver": "router",
@@ -144118,9 +144119,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:68e288d3ad9f0a33f657",
+      "id": "registration:d0dcfd678dc8ed302d04",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 635,
+      "line": 639,
       "receiver": "router",
       "method": "post",
       "path": "/chat",
@@ -144130,9 +144131,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:73ab997b823449a093aa",
+      "id": "registration:7790e04fbe242f01ed40",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1732,
+      "line": 1736,
       "receiver": "router",
       "method": "post",
       "path": "/business-apps/:toolkit/connect-link",
@@ -144142,9 +144143,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:ab2dfc670d0dedc0591d",
+      "id": "registration:67c8b2c2a489a658542a",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1854,
+      "line": 1858,
       "receiver": "router",
       "method": "get",
       "path": "/business-workflows/:id",
@@ -144154,9 +144155,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:da479e29d711cb3626f7",
+      "id": "registration:b6178bf4ddb33786287d",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1864,
+      "line": 1868,
       "receiver": "router",
       "method": "post",
       "path": "/business-workflows/:id/resume",
@@ -144166,9 +144167,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:c98a15f8171f042f6268",
+      "id": "registration:e76380bedf604538ed9a",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1875,
+      "line": 1879,
       "receiver": "router",
       "method": "post",
       "path": "/business-workflows/:id/cancel",
@@ -144178,9 +144179,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:0c018679c252316f9c62",
+      "id": "registration:9c4e6eab70f97a9b67f9",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1892,
+      "line": 1896,
       "receiver": "router",
       "method": "get",
       "path": "/business-actions/confirmations/:id",
@@ -144190,9 +144191,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:56b8b01fe295963b3e07",
+      "id": "registration:c91087a589aaba55840e",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1976,
+      "line": 1980,
       "receiver": "router",
       "method": "post",
       "path": "/business-actions/confirmations/:id/confirm",
@@ -144202,9 +144203,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:d8d27882216b89935493",
+      "id": "registration:3d4a85fc0537756aa172",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2073,
+      "line": 2077,
       "receiver": "router",
       "method": "post",
       "path": "/business-actions/confirmations/:id/cancel",
@@ -144214,9 +144215,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:88be9b897bd0a968702a",
+      "id": "registration:90dc80e5eb3f729b9528",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2153,
+      "line": 2157,
       "receiver": "router",
       "method": "get",
       "path": "/usage",
@@ -144226,9 +144227,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:2521cf01504e074c7ac6",
+      "id": "registration:92c71e5c74484b4f2552",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2224,
+      "line": 2228,
       "receiver": "router",
       "method": "get",
       "path": "/economics",
@@ -144238,9 +144239,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:beb90be8e1d32e9e10c1",
+      "id": "registration:c573c595b4248aefd087",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2283,
+      "line": 2287,
       "receiver": "router",
       "method": "post",
       "path": "/emergency-tokens",
@@ -144250,9 +144251,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:29e24bb568808eff8429",
+      "id": "registration:6ea6a2a570bd8967b820",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2308,
+      "line": 2312,
       "receiver": "router",
       "method": "get",
       "path": "/health",
@@ -144262,9 +144263,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:1a9db52cd427e4fa30ed",
+      "id": "registration:4237a8c42179bd9d55ab",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2330,
+      "line": 2334,
       "receiver": "router",
       "method": "get",
       "path": "/quota-check",
@@ -146012,8 +146013,8 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:7ceefc14bf917030988f",
-      "registrationId": "registration:fa090fd15a3c4b506e6d",
+      "id": "route:7a5bb496805d6ae7d787",
+      "registrationId": "registration:b2d1aa08e4278ddbcb11",
       "sourcePath": "backend/src/routes/phase1.ts",
       "line": 398,
       "method": "POST",
@@ -146029,10 +146030,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:37035ab87e81c861e20f",
-      "registrationId": "registration:68e288d3ad9f0a33f657",
+      "id": "route:b37aecb2379e9d049064",
+      "registrationId": "registration:d0dcfd678dc8ed302d04",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 635,
+      "line": 639,
       "method": "POST",
       "path": "/api/phase1/chat",
       "mountChain": [
@@ -146046,10 +146047,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:765b621091fee2c53dcc",
-      "registrationId": "registration:73ab997b823449a093aa",
+      "id": "route:cb92625058a25a25e992",
+      "registrationId": "registration:7790e04fbe242f01ed40",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1732,
+      "line": 1736,
       "method": "POST",
       "path": "/api/phase1/business-apps/:toolkit/connect-link",
       "mountChain": [
@@ -146063,10 +146064,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:07e7f241fd357d7e2050",
-      "registrationId": "registration:ab2dfc670d0dedc0591d",
+      "id": "route:4f08960d973e03ea8886",
+      "registrationId": "registration:67c8b2c2a489a658542a",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1854,
+      "line": 1858,
       "method": "GET",
       "path": "/api/phase1/business-workflows/:id",
       "mountChain": [
@@ -146080,10 +146081,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:3aa7e7ce44ef0cd67ba0",
-      "registrationId": "registration:da479e29d711cb3626f7",
+      "id": "route:b2a19edfc642bb51f882",
+      "registrationId": "registration:b6178bf4ddb33786287d",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1864,
+      "line": 1868,
       "method": "POST",
       "path": "/api/phase1/business-workflows/:id/resume",
       "mountChain": [
@@ -146097,10 +146098,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:7e330e1439783b557bae",
-      "registrationId": "registration:c98a15f8171f042f6268",
+      "id": "route:7d917732f64360f8e63f",
+      "registrationId": "registration:e76380bedf604538ed9a",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1875,
+      "line": 1879,
       "method": "POST",
       "path": "/api/phase1/business-workflows/:id/cancel",
       "mountChain": [
@@ -146114,10 +146115,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:5910c386d67dad23e8d9",
-      "registrationId": "registration:0c018679c252316f9c62",
+      "id": "route:5bcf8f250168bbe024e7",
+      "registrationId": "registration:9c4e6eab70f97a9b67f9",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1892,
+      "line": 1896,
       "method": "GET",
       "path": "/api/phase1/business-actions/confirmations/:id",
       "mountChain": [
@@ -146131,10 +146132,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:a85a0226c60dab891855",
-      "registrationId": "registration:56b8b01fe295963b3e07",
+      "id": "route:86b2503c98361880bdd3",
+      "registrationId": "registration:c91087a589aaba55840e",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1976,
+      "line": 1980,
       "method": "POST",
       "path": "/api/phase1/business-actions/confirmations/:id/confirm",
       "mountChain": [
@@ -146148,10 +146149,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:1afb51ee21fb23923583",
-      "registrationId": "registration:d8d27882216b89935493",
+      "id": "route:6ad702b4059610213f7b",
+      "registrationId": "registration:3d4a85fc0537756aa172",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2073,
+      "line": 2077,
       "method": "POST",
       "path": "/api/phase1/business-actions/confirmations/:id/cancel",
       "mountChain": [
@@ -146165,10 +146166,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:117459bc6c7c3ef1acca",
-      "registrationId": "registration:88be9b897bd0a968702a",
+      "id": "route:a7e09fc6c847c3c774b1",
+      "registrationId": "registration:90dc80e5eb3f729b9528",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2153,
+      "line": 2157,
       "method": "GET",
       "path": "/api/phase1/usage",
       "mountChain": [
@@ -146182,10 +146183,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:86e386fef1764df7ab65",
-      "registrationId": "registration:2521cf01504e074c7ac6",
+      "id": "route:faf265efe8eaeaf0ae15",
+      "registrationId": "registration:92c71e5c74484b4f2552",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2224,
+      "line": 2228,
       "method": "GET",
       "path": "/api/phase1/economics",
       "mountChain": [
@@ -146199,10 +146200,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:4393b6be1503c2894d44",
-      "registrationId": "registration:beb90be8e1d32e9e10c1",
+      "id": "route:9aef625d8a86ac8cd26b",
+      "registrationId": "registration:c573c595b4248aefd087",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2283,
+      "line": 2287,
       "method": "POST",
       "path": "/api/phase1/emergency-tokens",
       "mountChain": [
@@ -146216,10 +146217,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:c6f7375e738380a3427e",
-      "registrationId": "registration:29e24bb568808eff8429",
+      "id": "route:fdf601673837abe43ade",
+      "registrationId": "registration:6ea6a2a570bd8967b820",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2308,
+      "line": 2312,
       "method": "GET",
       "path": "/api/phase1/health",
       "mountChain": [
@@ -146233,10 +146234,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:e8a1196a2a2d41b23da3",
-      "registrationId": "registration:1a9db52cd427e4fa30ed",
+      "id": "route:860c8ac06a68d0d1d96b",
+      "registrationId": "registration:4237a8c42179bd9d55ab",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2330,
+      "line": 2334,
       "method": "GET",
       "path": "/api/phase1/quota-check",
       "mountChain": [
@@ -160546,6 +160547,13 @@
       "id": "test-suite:538158bff3ccb38b33fb",
       "sourcePath": "backend/src/ai/answerReview.test.ts",
       "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:0fe18673201702b4876e",
+      "sourcePath": "backend/src/ai/answerTiming.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },

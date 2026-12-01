@@ -9,7 +9,7 @@
     {
       "path": "backend/src/ai/pipeline.ts",
       "historicalSha256": "cd1ad9e6411d48c6b209bbfebf1cc9af56651f96b55132801a7d500b2c1a3477",
-      "currentSha256": "ad4c879b6861e0c8f05ffc36f482e47efaaab5ca94b09cdfe23b671f60f16dba",
+      "currentSha256": "f3579e383ed028fe785c4f6b7c2b1801dd9dc26952a2c9c27c97f05335651b44",
       "genericSdkPreviousCurrentBinding": {
         "reference": "2dc69b2b3df123f30e7e6b493266b10b7e2acad8",
         "sha256": "2d10ab54d808d260e209ad391c4d9ae83f2e9f386acbac6111815152b463e1bc",
@@ -24,8 +24,8 @@
         "944a58bb15dca85b3ddd"
       ],
       "afterIds": [
-        "b57f489cd32d937e39df",
-        "d8ad6bddead59e732e56"
+        "7813252dc48cc35a7e0f",
+        "d728868451c5d6b62070"
       ],
       "unchangedNearestBlockSha256": [
         "121ecd46287fd271b61cc97e84d2b17dce2570e8b82f7a6bdf77a6e4b7133436",
@@ -4618,12 +4618,24 @@
         "previousSha256": "30319a74dac794a20b3954ca40da6507687789afe2582817819a7a7b44d17c09",
         "ownerApproval": "On 2026-12-01 the repository owner decided that the builder must not stop halfway and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
         "finding": "Waits out rate limits and records why a build stopped."
+      },
+      "answerTimingCallPositions": {
+        "previousAfterIds": [
+          "b57f489cd32d937e39df",
+          "d8ad6bddead59e732e56"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "answerTimingRebinding": {
+        "previousSha256": "ad4c879b6861e0c8f05ffc36f482e47efaaab5ca94b09cdfe23b671f60f16dba",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that answers should be fast and asked to measure and improve the wait. The owner has not separately reviewed these pinned records.",
+        "finding": "Logs how long the plan and the first words take."
       }
     },
     {
       "path": "backend/src/routes/phase1.ts",
       "historicalSha256": "ff58f5c490ec150132c684e66ff60cfb2e63196cfc7144ce6938a8705f9b196b",
-      "currentSha256": "744ad385797bf55f66dc287669a2d14c2a053387a39044811559b0a52470dab7",
+      "currentSha256": "d3376e30c3459f6130a95315bca9f0ee25ac083f628d95a4b0e051d67a915aa9",
       "businessModelContinuationBinding": {
         "reference": "b183079ec8a00cb4d7a29a95e8cdfb517da81acb",
         "previousCurrentSha256": "7ad7b1f7dde453a4065e15ba260998fe5841c6992724d03ee299b71c8380c0f5",
@@ -4874,6 +4886,11 @@
         "previousSha256": "08102d60187bb53c1fc8ed9c470d3de5f42557b6a1d19ab37ce62b0ca993a1d8",
         "ownerApproval": "On 2026-11-30 the repository owner sent a screen recording asking for the same long paste handling and send-ready document answers, within the full authority given that day to complete answer presentation and release it without asking. The owner has not separately reviewed these pinned records.",
         "finding": "Returns the words read from the reader's own attached files to that reader, with keys hidden. Nothing new is stored."
+      },
+      "answerTimingRebinding": {
+        "previousSha256": "744ad385797bf55f66dc287669a2d14c2a053387a39044811559b0a52470dab7",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that answers should be fast and asked to measure and improve the wait. The owner has not separately reviewed these pinned records.",
+        "finding": "Logs how long the plan and the first words take."
       }
     },
     {
