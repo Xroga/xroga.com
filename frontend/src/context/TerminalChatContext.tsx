@@ -1106,6 +1106,8 @@ const stopRequestedRunIdRef =
     const onVisibilityChange = () => {
       if (document.visibilityState !== 'hidden') return;
       toast('Xroga is still building safely in the background. Return anytime to reconnect.', {
+        // One notice however often the tab is left, never a stack of the same words.
+        id: 'xroga-build-background',
         icon: '↻',
         duration: 5000,
       });

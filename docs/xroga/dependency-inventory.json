@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "8f3b5c8e42a192c8b3d127c50d22bc92719aca9a",
+  "source_sha": "5e67c7a4aeaa17b5fc814447dca0067d8805c343",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -23953,7 +23953,7 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "sha256": "b89255edcb94968bf8b9ec6bd725b47e40eb6b285d25e2c764fb42f9b21c4002"
+      "sha256": "398f5e289393efeb9569c033073312b619df30ef9b6230a9b8a3c1314ddc7906"
     },
     {
       "path": "frontend/src/context/TerminalScrollContext.tsx",
@@ -24293,7 +24293,7 @@
     },
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sha256": "eca1ac541051c6f3bbc2b362c0c0494d66566b401fceb54a330656348b90af52"
+      "sha256": "91443cc8981eb6cf51316f962ad9e77de73d04eb0aedd544ed3887395d4853fe"
     },
     {
       "path": "frontend/src/lib/gameBuilderContent.ts",
@@ -24778,6 +24778,10 @@
     {
       "path": "frontend/src/lib/sanitizeChatMessages.ts",
       "sha256": "f4c33f6f97f8b1543170197ab809c1f567f4e07ed0368cfbddc47d0e5cb72d79"
+    },
+    {
+      "path": "frontend/src/lib/savedNativeAnswer.ts",
+      "sha256": "df20e0ca5c5f2ad2a78f35f2ff4a840452e58d78f1caa3225a8d0d0ace916ced"
     },
     {
       "path": "frontend/src/lib/scheduledFeedback.ts",
@@ -31407,7 +31411,7 @@
       "hostname": "github.com",
       "protocol": "https:",
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4263,
+      "line": 4265,
       "credentialsInUrl": false
     },
     {
@@ -41837,14 +41841,14 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2221,
+      "line": 2223,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2254,
+      "line": 2256,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

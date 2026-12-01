@@ -29166,9 +29166,9 @@
     },
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sourceSha256": "eca1ac541051c6f3bbc2b362c0c0494d66566b401fceb54a330656348b90af52",
+      "sourceSha256": "91443cc8981eb6cf51316f962ad9e77de73d04eb0aedd544ed3887395d4853fe",
       "callIds": [
-        "fcd5b7c3a8379a8ec9ed"
+        "ce4dd64476df9366069e"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in decodeBase64UrlUtf8, with no database or Storage client receiver.",
@@ -29349,6 +29349,12 @@
       "styleMemoryCallRebinding": {
         "previousCallIds": [
           "8345012b1cea0a43212d"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "savedAnswerCallRebinding": {
+        "previousCallIds": [
+          "fcd5b7c3a8379a8ec9ed"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       }

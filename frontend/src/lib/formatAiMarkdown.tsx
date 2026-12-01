@@ -12,6 +12,8 @@ import { SortableAnswerTable } from '@/components/terminal/SortableAnswerTable';
 import { withBrandMarks } from '@/lib/brandMarks';
 import { splitBadges, takeAccent, takeMark } from '@/lib/answerMarks';
 import { repairAnswerMarkup } from '@/lib/repairAnswer';
+import { usesWorkspaceMarks, withoutOrphanCitations } from '@/lib/savedNativeAnswer';
+import { MarkdownBlocks } from '@/components/native-openui/upstream/components/markdown';
 import { AnswerIcon, hasIcon } from '@/components/native-openui/upstream/components/answer-icon';
 import { SourceCitation } from '@/components/terminal/SourceCitation';
 import { PluginBrandLogo } from '@/components/integrations/PluginBrandLogo';
@@ -1676,7 +1678,15 @@ const components:
     ),
   };
 
-export function FormattedAiMarkdown({
+export function FormattedAiMarkdown(props: Parameters<typeof PlainAiMarkdown>[0]) {
+  if (!props.streaming && !props.afterIntro && usesWorkspaceMarks(props.content)) {
+    const text = props.sources?.length ? props.content : withoutOrphanCitations(props.content);
+    return <section className={'xroga-native-openui' + (props.className ? ' ' + props.className : '')} dir="auto"><div className="iui-markdown"><MarkdownBlocks text={text} /></div></section>;
+  }
+  return <PlainAiMarkdown {...props} />;
+}
+
+function PlainAiMarkdown({
   content,
   className,
   sources,
