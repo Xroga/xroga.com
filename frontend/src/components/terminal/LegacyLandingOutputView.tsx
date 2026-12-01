@@ -43,6 +43,9 @@ export function LegacyLandingOutputView({ output }: { output: Record<string, unk
       completionNote={outcome.completionNote}
       qaIssues={qa?.issues}
       isUpdate={isUpdate}
+      site={typeof output.html === 'string' && output.html.trim().length > 40
+        ? { html: output.html, css: typeof output.css === 'string' ? output.css : '', js: typeof output.js === 'string' ? output.js : '' }
+        : undefined}
     />
   );
 }

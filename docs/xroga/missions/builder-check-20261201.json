@@ -1,0 +1,110 @@
+{
+  "version": "1.0",
+  "missionId": "BUILDER-CHECK-20261201",
+  "baseSha": "be352f5ee3285263a102d147f18fc16838ab7aac",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "A new build with no selected project never starts from an earlier site, early build stages no longer save after every step, and a finished build has its controls tried in the reader browser in a sealed frame.",
+  "changedFiles": [
+    "backend/src/ai/buildRepair.test.ts",
+    "backend/src/ai/freshBuildFiles.test.ts",
+    "backend/src/ai/pipeline.ts",
+    "docs/xroga/missions/builder-check-20261201.json",
+    "frontend/src/components/terminal/LegacyLandingOutputView.tsx",
+    "frontend/src/components/terminal/PreviewCheck.tsx",
+    "frontend/src/components/terminal/TerminalBuildReport.tsx",
+    "frontend/src/lib/previewCheck.test.ts",
+    "frontend/src/lib/previewCheck.ts"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant change."
+    },
+    "approval": {
+      "changed": false,
+      "description": "The approval boundary is unchanged."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No egress change."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No cost change."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test frontend/src/lib/previewCheck.test.ts",
+      "scope": "Sealed button check.",
+      "negative": true,
+      "reference": "frontend/src/lib/previewCheck.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/freshBuildFiles.test.ts",
+      "scope": "No carried files.",
+      "negative": true,
+      "reference": "backend/src/ai/freshBuildFiles.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "The button check runs while the build result with its page is in the browser; it takes no screenshots.",
+    "Not verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "frontend/src/lib/previewCheck.test.ts",
+    "backend/src/ai/freshBuildFiles.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

@@ -1170,9 +1170,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "96b4b0026bf76deaabdf79e3137501705c760c78100770136861c8e0502f5b27",
+      "sourceSha256": "acba1c80bad40e91668369d4281d87c35c1ff81e9578a6365055876a1631ff9f",
       "callIds": [
-        "61e31daca64a2659066e"
+        "59aa3c9f36b347ded7ce"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -2980,13 +2980,19 @@
           "8bfea78a99d62dd5cb4c"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "builderCheckCallRebinding": {
+        "previousCallIds": [
+          "61e31daca64a2659066e"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
       }
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "96b4b0026bf76deaabdf79e3137501705c760c78100770136861c8e0502f5b27",
+      "sourceSha256": "acba1c80bad40e91668369d4281d87c35c1ff81e9578a6365055876a1631ff9f",
       "callIds": [
-        "f360dced2eda40fb6e4d"
+        "e21e66dcac76cbae99ea"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -4792,6 +4798,12 @@
       "buildStepsCallRebinding": {
         "previousCallIds": [
           "8d89e82275681d4459c6"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "builderCheckCallRebinding": {
+        "previousCallIds": [
+          "f360dced2eda40fb6e4d"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       }

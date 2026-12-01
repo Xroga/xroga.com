@@ -271,6 +271,7 @@ import {
   ExecutionScheduler,
   InMemoryExecutionStateStore,
   SupabaseExecutionStateStore,
+  type ExecutionStateStore,
   executableTasksFromRoutePlan,
   transitionTask,
 } from './executionRuntime.js';
@@ -693,8 +694,9 @@ export async function hydratePriorFiles(
   }
 
   // Local-only products may use their durable snapshot because there is no remote
-  // source of truth to reconcile.
-  if (mem?.files?.length) {
+  // source of truth to reconcile. A new request with no selected project must not:
+  // every such build shares one snapshot, so it would start from someone's earlier site.
+  if (mem?.files?.length && (scope.projectId || meta?.buildUpdate || meta?.resumeRun)) {
     return {
       files: mem.files,
       projectName: mem.projectName || meta?.priorSite?.projectName,
@@ -1805,12 +1807,14 @@ if(opts.deliveryClaim){
     });
   }
 
+  const savedOnce: ExecutionStateStore = { load: id => executionStore.load(id), save: async () => {} };
   const synthesis =
     canonicalRecovery && recoveredSynthesisArtifacts
       ? {
           state: canonicalRecovery.state,
           artifacts: recoveredSynthesisArtifacts,
         }
+      // Its stages only derive facts from memory. They are saved once, below, rather than after every step.
       : await runUniversalSynthesisFoundation({
           prompt: opts.prompt,
           projectId: canonicalProjectId,
@@ -1826,7 +1830,7 @@ if(opts.deliveryClaim){
             : null,
           selectedBranch: meta?.githubTargetBranch || 'main',
           files: canonicalFiles,
-          store: executionStore,
+          store: canonicalRecovery ? executionStore : savedOnce,
           ...(canonicalRecovery
             ? {
                 existingState: canonicalRecovery.state,
@@ -1866,7 +1870,7 @@ if(opts.deliveryClaim){
   // changes evidence quality without changing what the user receives.
   // These two tasks only read what is already in memory, so their record is saved once, just below, instead of
   // after every step: saving each step made every build wait about twenty seconds.
-  await new ExecutionScheduler({ load: id => executionStore.load(id), save: async () => {} }).run(
+  await new ExecutionScheduler(savedOnce).run(
     executionState,
     engineeringTaskHandlers({
       classification: intelligentPlan.classification,

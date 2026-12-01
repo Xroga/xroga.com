@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "ee51ce63af4f99a3529079035a5f2c204ec03a4d",
+  "source_sha": "be352f5ee3285263a102d147f18fc16838ab7aac",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17618,7 +17618,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "96b4b0026bf76deaabdf79e3137501705c760c78100770136861c8e0502f5b27"
+      "sha256": "acba1c80bad40e91668369d4281d87c35c1ff81e9578a6365055876a1631ff9f"
     },
     {
       "path": "backend/src/ai/postCompletionAccounting.ts",
@@ -23510,7 +23510,7 @@
     },
     {
       "path": "frontend/src/components/terminal/LegacyLandingOutputView.tsx",
-      "sha256": "3f2059df96cece4c91423d884de8b4831abac0577fc55e297f2a955381791642"
+      "sha256": "6320f8dfeac1fccb9a4fefe50412b09cfecd739b57f30b09615e8f3c914b4f99"
     },
     {
       "path": "frontend/src/components/terminal/LiveBuildTimeline.tsx",
@@ -23531,6 +23531,10 @@
     {
       "path": "frontend/src/components/terminal/ModelAppPermissions.tsx",
       "sha256": "982cd973fc45e7d3bd177526be63cdbdb76b108a267492503ec8c9bc2a771724"
+    },
+    {
+      "path": "frontend/src/components/terminal/PreviewCheck.tsx",
+      "sha256": "025903d2abd105843f67037372e38a556df4dbb1a9e8a78cd25b36ef10ba491f"
     },
     {
       "path": "frontend/src/components/terminal/ProductStartChips.tsx",
@@ -23614,7 +23618,7 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalBuildReport.tsx",
-      "sha256": "7eed0ffa2d2b5d3f7d35e68c63479658cea76f490cc42d386cdbccae9d541d87"
+      "sha256": "e16e05e5a760b160232e68c9277de8b077523099e2fc500975a422d9c83779df"
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
@@ -24635,6 +24639,10 @@
     {
       "path": "frontend/src/lib/premiumBlogs/turn-spreadsheet-into-web-app-with-ai.ts",
       "sha256": "f33e313514deeaebbbb5c75f92b24a61a91ed86da9c55c823412e19686ae94fa"
+    },
+    {
+      "path": "frontend/src/lib/previewCheck.ts",
+      "sha256": "26700a0814445da87427f3ceb122ee540cc95738818c68c6bbc4953178541f4a"
     },
     {
       "path": "frontend/src/lib/privateFileUrl.ts",
@@ -26605,7 +26613,7 @@
       "hostname": "github.com",
       "protocol": "https:",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4403,
+      "line": 4407,
       "credentialsInUrl": false
     },
     {
@@ -35026,70 +35034,70 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 566,
+      "line": 567,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 596,
+      "line": 597,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 794,
+      "line": 796,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1255,
+      "line": 1257,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1258,
+      "line": 1260,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1841,
+      "line": 1845,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 2597,
+      "line": 2601,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4169,
+      "line": 4173,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4353,
+      "line": 4357,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 5137,
+      "line": 5141,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -41767,7 +41775,7 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalBuildReport.tsx",
-      "line": 81,
+      "line": 85,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

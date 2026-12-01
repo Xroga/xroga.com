@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/shopping-quality-20261201",
-    "sha": "ee51ce63af4f99a3529079035a5f2c204ec03a4d",
-    "sourceTimestampUtc": "2026-12-01T18:41:58+05:00",
-    "auditStartedUtc": "2026-12-01T14:30:45.323Z",
+    "sha": "be352f5ee3285263a102d147f18fc16838ab7aac",
+    "sourceTimestampUtc": "2026-12-01T19:32:30+05:00",
+    "auditStartedUtc": "2026-12-01T15:29:21.299Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -4274,7 +4274,7 @@
       ],
       "callers": [
         "backend/src/ai/engineeringTasks.test.ts:3",
-        "backend/src/ai/pipeline.ts:282"
+        "backend/src/ai/pipeline.ts:283"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -9002,7 +9002,7 @@
       "id": "surface:90932fa247bf4ae28450",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pipeline.ts",
-      "sha256": "96b4b0026bf76deaabdf79e3137501705c760c78100770136861c8e0502f5b27",
+      "sha256": "acba1c80bad40e91668369d4281d87c35c1ff81e9578a6365055876a1631ff9f",
       "symbols": [
         "ARCHITECT_MS",
         "BUILDER_FALLBACKS",
@@ -9354,6 +9354,7 @@
         "safe",
         "saved",
         "savedLook",
+        "savedOnce",
         "sbDb",
         "sbPat",
         "sbService",
@@ -14827,7 +14828,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:291",
+        "backend/src/ai/pipeline.ts:292",
         "backend/src/ai/softwareAgent/swarmRunSoftwareEventSink.test.ts:19",
         "backend/src/synthesis/softwareAgentImplementationAdapter.ts:50"
       ],
@@ -17103,7 +17104,7 @@
       ],
       "callers": [
         "backend/src/ai/intentReasoning.ts:25",
-        "backend/src/ai/pipeline.ts:281",
+        "backend/src/ai/pipeline.ts:282",
         "backend/src/ai/previewNotVerified.test.ts:21",
         "backend/src/ai/verificationLifecycle.test.ts:12"
       ],
@@ -45265,8 +45266,8 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:4180",
-        "backend/src/ai/pipeline.ts:4183",
+        "backend/src/ai/pipeline.ts:4184",
+        "backend/src/ai/pipeline.ts:4187",
         "backend/src/ai/projectMemory.ts:7",
         "backend/src/ai/sessionMemory.ts:7",
         "backend/src/builder/providerTransports.ts:10",
@@ -45539,7 +45540,7 @@
       ],
       "callers": [
         "backend/src/ai/pipeline.ts:153",
-        "backend/src/ai/pipeline.ts:4179",
+        "backend/src/ai/pipeline.ts:4183",
         "backend/src/ai/tenantModelDispatch.ts:6",
         "backend/src/config/supabaseTransport.security.test.ts:6",
         "backend/src/routes/integrations.ts:19",
@@ -53123,7 +53124,7 @@
       ],
       "callers": [
         "backend/src/ai/executionRuntime.attempt.test.ts:6",
-        "backend/src/ai/pipeline.ts:283",
+        "backend/src/ai/pipeline.ts:284",
         "backend/src/synthesis/foundation.fixture.test.ts:4"
       ],
       "reachable": true,
@@ -56407,7 +56408,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:277",
+        "backend/src/ai/pipeline.ts:278",
         "backend/src/synthesis/reliability/canonicalResume.test.ts:9",
         "backend/src/synthesis/universalCanonicalTasks.ts:47",
         "backend/src/workers/resumeRecovery.ts:14"
@@ -102885,7 +102886,7 @@
       "id": "surface:f44a909374b43efdd949",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/LegacyLandingOutputView.tsx",
-      "sha256": "3f2059df96cece4c91423d884de8b4831abac0577fc55e297f2a955381791642",
+      "sha256": "6320f8dfeac1fccb9a4fefe50412b09cfecd739b57f30b09615e8f3c914b4f99",
       "symbols": [
         "LegacyLandingOutputView",
         "changes",
@@ -103204,6 +103205,56 @@
       "approvalBoundary": [
         "frontend/src/components/terminal/ModelAppPermissions.tsx#ModelAppPermissions"
       ],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:d5a3d185b1b3556a08b8",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/components/terminal/PreviewCheck.tsx",
+      "sha256": "025903d2abd105843f67037372e38a556df4dbb1a9e8a78cd25b36ef10ba491f",
+      "symbols": [
+        "GIVE_UP_MS",
+        "Icon",
+        "PreviewCheck",
+        "frame",
+        "heard",
+        "page",
+        "problems",
+        "read",
+        "timer"
+      ],
+      "imports": [
+        "@/lib/previewCheck",
+        "lucide-react",
+        "react"
+      ],
+      "runtimeImports": [
+        "frontend/src/lib/previewCheck.ts"
+      ],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/terminal/TerminalBuildReport.tsx:7"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "lucide-react",
+        "react"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [],
@@ -104635,7 +104686,7 @@
       "id": "surface:c9f2a70a76185a12dd68",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/TerminalBuildReport.tsx",
-      "sha256": "7eed0ffa2d2b5d3f7d35e68c63479658cea76f490cc42d386cdbccae9d541d87",
+      "sha256": "e16e05e5a760b160232e68c9277de8b077523099e2fc500975a422d9c83779df",
       "symbols": [
         "DiffBlock",
         "TerminalBuildReport",
@@ -104647,6 +104698,7 @@
         "reviewPoints"
       ],
       "imports": [
+        "./PreviewCheck",
         "@/components/native-openui/upstream/components/markdown",
         "@/lib/utils",
         "@/store/useProjectWorkspaceStore",
@@ -104655,6 +104707,7 @@
       ],
       "runtimeImports": [
         "frontend/src/components/native-openui/upstream/components/markdown.tsx",
+        "frontend/src/components/terminal/PreviewCheck.tsx",
         "frontend/src/lib/utils.ts"
       ],
       "entryPoints": [
@@ -116856,11 +116909,13 @@
       "imports": [],
       "runtimeImports": [],
       "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx"
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx"
       ],
       "callers": [
         "frontend/src/components/terminal/DevWorkspacePanel.tsx:31",
-        "frontend/src/lib/builtPreviewIsolation.test.ts:5"
+        "frontend/src/lib/builtPreviewIsolation.test.ts:5",
+        "frontend/src/lib/previewCheck.ts:7"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -117169,13 +117224,15 @@
         "frontend/src/lib/normalizeBuildSource.ts"
       ],
       "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx"
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx"
       ],
       "callers": [
         "frontend/src/components/terminal/BuildCodeSandbox.tsx:5",
         "frontend/src/components/terminal/DevWorkspacePanel.tsx:30",
         "frontend/src/components/terminal/FullscreenPreviewModal.tsx:6",
-        "frontend/src/components/terminal/ProjectPreviewDock.tsx:6"
+        "frontend/src/components/terminal/ProjectPreviewDock.tsx:6",
+        "frontend/src/lib/previewCheck.ts:6"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -118166,7 +118223,8 @@
       "imports": [],
       "runtimeImports": [],
       "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx"
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx"
       ],
       "callers": [
         "frontend/src/components/terminal/BuildCodeSandbox.tsx:6",
@@ -120104,6 +120162,62 @@
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
       "knownRisk": "Production source contains annotated mock/TODO/placeholder/simulation markers; individual findings classified separately.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:5db0c7634debe4a23416",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/previewCheck.ts",
+      "sha256": "26700a0814445da87427f3ceb122ee540cc95738818c68c6bbc4953178541f4a",
+      "symbols": [
+        "CHECK_SANDBOX",
+        "CONTROLS",
+        "GUARD",
+        "PreviewCheckReport",
+        "body",
+        "head",
+        "page",
+        "pressed",
+        "previewCheckDocument",
+        "previewCheckHeadline",
+        "problems",
+        "readPreviewCheckReport",
+        "report",
+        "runner",
+        "text"
+      ],
+      "imports": [
+        "./isolatedPreview",
+        "./landingPreview"
+      ],
+      "runtimeImports": [
+        "frontend/src/lib/isolatedPreview.ts",
+        "frontend/src/lib/landingPreview.ts"
+      ],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/terminal/PreviewCheck.tsx:5",
+        "frontend/src/lib/previewCheck.test.ts:4"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/previewCheck.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
       "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
@@ -161612,6 +161726,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:0744cec7f78550bdfeef",
+      "sourcePath": "backend/src/ai/freshBuildFiles.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:d4098e2e08885280c7dd",
       "sourcePath": "backend/src/ai/genericSdkAdmission.test.ts",
       "declaredTests": 2,
@@ -168209,6 +168330,13 @@
       "id": "test-suite:3db428563e6b391f0f8c",
       "sourcePath": "frontend/src/lib/pluginStep4.test.ts",
       "declaredTests": 8,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:48da0abba849b08cf855",
+      "sourcePath": "frontend/src/lib/previewCheck.test.ts",
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },

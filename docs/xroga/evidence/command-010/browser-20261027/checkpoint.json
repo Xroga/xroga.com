@@ -7301,7 +7301,12 @@
     },
     {
       "path": "frontend/src/components/terminal/LegacyLandingOutputView.tsx",
-      "sha256": "3f2059df96cece4c91423d884de8b4831abac0577fc55e297f2a955381791642"
+      "sha256": "6320f8dfeac1fccb9a4fefe50412b09cfecd739b57f30b09615e8f3c914b4f99",
+      "builderCheckRebinding": {
+        "previousSha256": "3f2059df96cece4c91423d884de8b4831abac0577fc55e297f2a955381791642",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 to fix the builder first, including carried files, waiting time and button testing. The owner has not separately reviewed these pinned records.",
+        "finding": "Starts new builds clean, saves once and tries built controls in the browser."
+      }
     },
     {
       "path": "frontend/src/components/terminal/LiveBuildTimeline.tsx",
@@ -7385,11 +7390,16 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalBuildReport.tsx",
-      "sha256": "7eed0ffa2d2b5d3f7d35e68c63479658cea76f490cc42d386cdbccae9d541d87",
+      "sha256": "e16e05e5a760b160232e68c9277de8b077523099e2fc500975a422d9c83779df",
       "previewFirstRebinding": {
         "previousSha256": "d39562d9eb9d34dfc579c87e8591efca49e1dd51b63a7aaff90e779e737145b0",
         "ownerApproval": "On 2026-12-01 the repository owner decided that builds preview first and publish only when asked, and the builder shows its result like a normal answer. The owner has not separately reviewed these pinned records.",
         "finding": "Publishes a build only when asked and shows the result like an answer."
+      },
+      "builderCheckRebinding": {
+        "previousSha256": "7eed0ffa2d2b5d3f7d35e68c63479658cea76f490cc42d386cdbccae9d541d87",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the owner asked on 2026-12-01 to fix the builder first, including carried files, waiting time and button testing. The owner has not separately reviewed these pinned records.",
+        "finding": "Starts new builds clean, saves once and tries built controls in the browser."
       }
     },
     {

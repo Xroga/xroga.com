@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ChevronDown, ExternalLink, FileCode2, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { MarkdownBlocks } from '@/components/native-openui/upstream/components/markdown';
+import { PreviewCheck } from './PreviewCheck';
 import type { FileTrailItem } from '@/store/useProjectWorkspaceStore';
 
 export interface TerminalBuildReportData {
@@ -22,6 +23,8 @@ export interface TerminalBuildReportData {
   isUpdate?: boolean;
   onRollback?: () => void;
   rollingBack?: boolean;
+  /** The built page itself, when this browser still has it, so its controls can be tried. */
+  site?: { html: string; css: string; js: string };
 }
 
 function DiffBlock({ item }: { item: FileTrailItem }) {
@@ -76,6 +79,7 @@ export function TerminalBuildReport({
   isUpdate,
   onRollback,
   rollingBack,
+  site,
 }: TerminalBuildReportData) {
   const note = completionNote || (deployUrl ? 'A deployment URL is available below.' : 'No verified live deployment was recorded.');
   const details = [...new Set([...(statusLines ?? []), ...(changes ?? []).filter((line) => !line.startsWith('QA notes:'))])];
@@ -94,6 +98,7 @@ export function TerminalBuildReport({
           ))}
         </div>
       ) : null}
+      {site ? <PreviewCheck html={site.html} css={site.css} js={site.js} /> : null}
       {qaIssues && qaIssues.length > 0 ? (
         <div className="iui-markdown">
           <MarkdownBlocks text={'### Still open after review\n\n' + reviewPoints(qaIssues)} />
