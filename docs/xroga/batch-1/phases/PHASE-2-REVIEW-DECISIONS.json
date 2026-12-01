@@ -2762,7 +2762,7 @@
       "relatedSourceBindings": [
         {
           "path": "backend/src/ai/pipeline.ts",
-          "sha256": "30319a74dac794a20b3954ca40da6507687789afe2582817819a7a7b44d17c09",
+          "sha256": "ad4c879b6861e0c8f05ffc36f482e47efaaab5ca94b09cdfe23b671f60f16dba",
           "plainReasoningSourceBinding": {
             "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
             "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
@@ -2974,6 +2974,11 @@
             "previousSha256": "f2554afaf21e9709cdf0bc595b164b80ee8bb5e2006aee03bd5279877aadaaa1",
             "ownerApproval": "On 2026-12-01 the repository owner decided that building always runs on high effort and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
             "finding": "Runs building calls on high effort with limits that hold the thinking."
+          },
+          "builderResilientRebinding": {
+            "previousSha256": "30319a74dac794a20b3954ca40da6507687789afe2582817819a7a7b44d17c09",
+            "ownerApproval": "On 2026-12-01 the repository owner decided that the builder must not stop halfway and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
+            "finding": "Waits out rate limits and records why a build stopped."
           }
         },
         {

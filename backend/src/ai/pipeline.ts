@@ -109,6 +109,7 @@ import {
   type ProjectFile,
 } from './patches.js';
 import { reviewBuildOutput } from './qa.js';
+import { retryProviderRefusal } from './providerRefusalRetry.js';
 import {
   completeRun,
   createRunDurable,
@@ -849,9 +850,9 @@ export async function callBuilderStream(
               everyMs: 12_000,
               emit: (elapsedMs) => opts.onWaiting?.({ elapsedMs, model: modelId }),
             },
-            runAttempt,
+            () => retryProviderRefusal(runAttempt, { signal: opts.signal }),
           )
-        : await runAttempt();
+        : await retryProviderRefusal(runAttempt, { signal: opts.signal });
     } catch (err) {
       lastErr = err as Error;
       const code = (lastErr as Error & { code?: string }).code;

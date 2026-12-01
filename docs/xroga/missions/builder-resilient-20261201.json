@@ -1,0 +1,110 @@
+{
+  "version": "1.0",
+  "missionId": "BUILDER-RESILIENT-20261201",
+  "baseSha": "851d47db9ad599baa3f0513d44da584aba6aaa5e",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "A rate-limited model step is asked again after a short wait, and a stopped build records its cause in plain words.",
+  "changedFiles": [
+    "backend/src/ai/buildStopReason.test.ts",
+    "backend/src/ai/buildStopReason.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/providerRefusalRetry.test.ts",
+    "backend/src/ai/providerRefusalRetry.ts",
+    "backend/src/ai/softwareAgent/xrogaAgentModel.ts",
+    "backend/src/scripts/runCanonicalWorker.ts",
+    "docs/xroga/missions/builder-resilient-20261201.json"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "The preference is read and written only for the server-verified user's own account."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No egress change."
+    },
+    "cost": {
+      "changed": true,
+      "description": "A rate-limited step is admitted and reserved again, at most three more times, through the same ledger."
+    },
+    "billing": {
+      "changed": true,
+      "description": "A rate-limited step is admitted and reserved again, at most three more times, through the same ledger."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/providerRefusalRetry.test.ts",
+      "scope": "Retry bounds and cancellation.",
+      "negative": true,
+      "reference": "backend/src/ai/providerRefusalRetry.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/buildStopReason.test.ts",
+      "scope": "Safe stop reasons.",
+      "negative": true,
+      "reference": "backend/src/ai/buildStopReason.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "Server errors other than rate limits are still not repeated.",
+    "A stopped build is not resumed automatically.",
+    "Not verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/providerRefusalRetry.test.ts",
+    "backend/src/ai/buildStopReason.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

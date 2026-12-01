@@ -385,7 +385,7 @@
       "id": "4c899876b9e3850af11b",
       "file": "backend/src/ai/softwareAgent/xrogaAgentModel.ts",
       "entryPoint": "execute",
-      "sourceSha256": "8258c7246cfb4e33097f653502c384076adf534c5722a5c6cb5db9a823303b84",
+      "sourceSha256": "5647a7cf8ffd58b0b39fcf8de82200b6dcd6c297ace07f82eb52256213f29cfa",
       "callSha256": "1ba7ccd42498525ef3a4c149f12d7db2bddb245ea2c228dd11ec75a14011d9a6",
       "review": "Existing original actor/project/run scope reaches the same canonical reservation and SDK guard. Inclusive completion/cache counts price the usage receipt consistently with settlement. Returned tool events remain buffered until verified accounting. No model fallback is permitted.",
       "tests": [
@@ -510,6 +510,11 @@
         "previousSha256": "5edc02b67fe3c307ef6138137c5b6a7719d63ea2d31be37acf1721d86cee7e02",
         "ownerApproval": "On 2026-12-01 the repository owner decided that building always runs on high effort and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
         "finding": "Runs building calls on high effort with limits that hold the thinking."
+      },
+      "builderResilientRebinding": {
+        "previousSha256": "8258c7246cfb4e33097f653502c384076adf534c5722a5c6cb5db9a823303b84",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that the builder must not stop halfway and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
+        "finding": "Waits out rate limits and records why a build stopped."
       }
     },
     {
