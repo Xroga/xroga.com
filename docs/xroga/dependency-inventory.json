@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "43bedeed874db4611900c29445fe1eeedb7a5b4d",
+  "source_sha": "1a70331e8f35ad7868a03f189342c386300ad3bd",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -23399,7 +23399,7 @@
     },
     {
       "path": "frontend/src/components/terminal/DevWorkspacePanel.tsx",
-      "sha256": "486717b6058ee6d92b2ddd1e26d3ecb920a649fd4d760b92ab4db8b87358f0bb"
+      "sha256": "3e00cc7abbd89582d0abfa22284fecf2dbf09916f8799f27dc3d515be7a61b40"
     },
     {
       "path": "frontend/src/components/terminal/EngineeringArtifactView.tsx",
@@ -24604,6 +24604,10 @@
     {
       "path": "frontend/src/lib/projectWorkspaceStorage.ts",
       "sha256": "7414b32d05b09b8343f519e11c18749f86dbb064bcbe3ed74e14416c69605ed2"
+    },
+    {
+      "path": "frontend/src/lib/projectZip.ts",
+      "sha256": "f5c1590c58786b9d86ec6610ed993725bf95eec4060a3023d1fe46d2e7d51833"
     },
     {
       "path": "frontend/src/lib/promoAccess.ts",

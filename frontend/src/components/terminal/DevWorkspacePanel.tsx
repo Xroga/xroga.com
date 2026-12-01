@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import {
+import { Download,
   ChevronRight,
   Code2,
   ExternalLink,
@@ -29,6 +29,7 @@ import {
 } from '@/hooks/useRuntimePreviewHydration';
 import { buildInlinePreviewDocument } from '@/lib/landingPreview';
 import { PREVIEW_FRAME_SANDBOX, withMemoryStorage } from '@/lib/isolatedPreview';
+import { downloadProject } from '@/lib/projectZip';
 import { CopyIcon } from '@/components/icons/animated/CopyIcon';
 import { cn } from '@/lib/utils';
 import { useHydrated } from '@/hooks/useHydrated';
@@ -375,6 +376,17 @@ export function DevWorkspacePanel({
           ))}
         </nav>
         <div className="xv-ws-tabs__actions">
+          {projectFiles.length ? (
+            <button
+              type="button"
+              onClick={() => void downloadProject(projectName || 'project', projectFiles)}
+              className="p-1.5 rounded-md text-[var(--muted)] hover:text-[var(--foreground)]"
+              aria-label="Download project as ZIP"
+              title="Download project (ZIP)"
+            >
+              <Download className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
