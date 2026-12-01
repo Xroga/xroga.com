@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/preview-fix-20261201",
-    "sha": "43bedeed874db4611900c29445fe1eeedb7a5b4d",
-    "sourceTimestampUtc": "2026-12-01T03:56:20+05:00",
-    "auditStartedUtc": "2026-11-30T23:53:07.888Z",
+    "branch": "claude/project-zip-20261201",
+    "sha": "1a70331e8f35ad7868a03f189342c386300ad3bd",
+    "sourceTimestampUtc": "2026-12-01T04:55:24+05:00",
+    "auditStartedUtc": "2026-12-01T00:00:26.096Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -74016,7 +74016,7 @@
       ],
       "callers": [
         "frontend/src/app/(shell)/dashboard/existing-source/page.tsx:4",
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:39"
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:40"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -81438,7 +81438,7 @@
         "frontend/src/components/terminal/ChatBarParts.tsx:6",
         "frontend/src/components/terminal/ChatBarSendIcon.tsx:4",
         "frontend/src/components/terminal/ChatPromptQueue.tsx:6",
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:35",
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:36",
         "frontend/src/components/terminal/FullscreenPreviewModal.tsx:7",
         "frontend/src/components/terminal/MessageBubbleActions.tsx:9",
         "frontend/src/components/terminal/MessageShareModal.tsx:20",
@@ -82141,7 +82141,7 @@
       ],
       "callers": [
         "frontend/src/components/terminal/ChatPromptQueue.tsx:7",
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:32",
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:33",
         "frontend/src/components/terminal/MessageBubbleActions.tsx:12"
       ],
       "reachable": true,
@@ -82476,7 +82476,7 @@
         "frontend/src/components/dashboard/DashboardView.tsx:22",
         "frontend/src/components/layout/PageFullscreenFrame.tsx:6",
         "frontend/src/components/terminal/BuildCodeSandbox.tsx:10",
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:36",
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:37",
         "frontend/src/components/terminal/FullscreenPreviewModal.tsx:8",
         "frontend/src/components/terminal/SwarmMessageLog.tsx:61"
       ],
@@ -83454,7 +83454,7 @@
         "frontend/src/components/dashboard/DashboardView.tsx:23",
         "frontend/src/components/layout/PageFullscreenFrame.tsx:7",
         "frontend/src/components/terminal/BuildCodeSandbox.tsx:11",
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:37",
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:38",
         "frontend/src/components/terminal/FullscreenPreviewModal.tsx:9",
         "frontend/src/components/terminal/SwarmMessageLog.tsx:62"
       ],
@@ -100695,7 +100695,7 @@
         "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:46"
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:47"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -101427,7 +101427,7 @@
       "id": "surface:b8d1b0d4b81701631055",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/DevWorkspacePanel.tsx",
-      "sha256": "486717b6058ee6d92b2ddd1e26d3ecb920a649fd4d760b92ab4db8b87358f0bb",
+      "sha256": "3e00cc7abbd89582d0abfa22284fecf2dbf09916f8799f27dc3d515be7a61b40",
       "symbols": [
         "DevWorkspacePanel",
         "PROJECT_TAB",
@@ -101492,6 +101492,7 @@
         "@/lib/existingSourceApi",
         "@/lib/isolatedPreview",
         "@/lib/landingPreview",
+        "@/lib/projectZip",
         "@/lib/utils",
         "@/store/useBuilderProjectStore",
         "@/store/useLiveBuildStore",
@@ -101515,6 +101516,7 @@
         "frontend/src/lib/existingSourceApi.ts",
         "frontend/src/lib/isolatedPreview.ts",
         "frontend/src/lib/landingPreview.ts",
+        "frontend/src/lib/projectZip.ts",
         "frontend/src/lib/utils.ts",
         "frontend/src/store/useBuilderProjectStore.ts",
         "frontend/src/store/useLiveBuildStore.ts",
@@ -102374,7 +102376,7 @@
         "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:41"
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:42"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -102714,7 +102716,7 @@
         "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:43"
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:44"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -103413,7 +103415,7 @@
         "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:42"
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:43"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -110110,7 +110112,7 @@
         "frontend/src/components/layout/IncognitoModeButton.tsx:7",
         "frontend/src/components/layout/Sidebar.tsx:73",
         "frontend/src/components/library/LibraryWorkspace.tsx:9",
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:34",
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:35",
         "frontend/src/components/terminal/ProjectWorkspaceRail.tsx:6",
         "frontend/src/components/terminal/SwarmMessageLog.tsx:43",
         "frontend/src/components/terminal/TerminalChatBar.tsx:15",
@@ -112013,7 +112015,7 @@
       ],
       "callers": [
         "frontend/src/components/terminal/BuilderProjectPanel.tsx:6",
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:47",
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:48",
         "frontend/src/components/terminal/builder/BuilderDatabase.tsx:6",
         "frontend/src/components/terminal/builder/BuilderDelivery.tsx:6",
         "frontend/src/components/terminal/builder/BuilderHistory.tsx:8",
@@ -114508,7 +114510,7 @@
         "frontend/src/app/(shell)/dashboard/existing-source/page.tsx:5",
         "frontend/src/components/existing-source/ChangeWorkbench.tsx:7",
         "frontend/src/components/existing-source/ExistingSourcePanel.tsx:6",
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:40"
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:41"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -119916,6 +119918,55 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "frontend/src/lib/projectWorkspaceStorage.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:a10cdae9dc3cb8afcbb0",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/projectZip.ts",
+      "sha256": "f5c1590c58786b9d86ec6610ed993725bf95eec4060a3023d1fe46d2e7d51833",
+      "symbols": [
+        "JSZip",
+        "ZipFile",
+        "archive",
+        "downloadProject",
+        "file",
+        "link",
+        "path",
+        "projectZip",
+        "url",
+        "zipName",
+        "zipPath"
+      ],
+      "imports": [
+        "jszip"
+      ],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:32",
+        "frontend/src/lib/projectZip.test.ts:4"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "jszip"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/projectZip.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -126868,7 +126919,7 @@
         "frontend/src/components/terminal/ChatIntegrationsBar.tsx:15",
         "frontend/src/components/terminal/ChatPromptQueue.tsx:8",
         "frontend/src/components/terminal/ChatTurnRail.tsx:6",
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:33",
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:34",
         "frontend/src/components/terminal/ExecutionMotion.tsx:3",
         "frontend/src/components/terminal/GitHubActivationOverlay.tsx:5",
         "frontend/src/components/terminal/HomepageChatBar.tsx:7",
@@ -130780,7 +130831,7 @@
       ],
       "callers": [
         "frontend/src/components/terminal/BuilderProjectPanel.tsx:14",
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:48",
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:49",
         "frontend/src/lib/builderChat.ts:7"
       ],
       "reachable": true,
@@ -131008,7 +131059,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/DevWorkspacePanel.tsx:38",
+        "frontend/src/components/terminal/DevWorkspacePanel.tsx:39",
         "frontend/src/components/terminal/LiveBuildTimeline.tsx:10",
         "frontend/src/components/terminal/ProjectDeliveryPanel.tsx:18",
         "frontend/src/components/terminal/ProjectWorkspaceRail.tsx:7",
@@ -155579,9 +155630,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:c253372a9eaa51709de2",
+      "id": "finding:33e195dacca8f7d24002",
       "sourcePath": "frontend/src/components/terminal/DevWorkspacePanel.tsx",
-      "line": 408,
+      "line": 420,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -167286,6 +167337,13 @@
     {
       "id": "test-suite:1bbc8798d3122bf9cc67",
       "sourcePath": "frontend/src/lib/projectWorkspaceStorage.test.ts",
+      "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:98fa707b5203f86376b5",
+      "sourcePath": "frontend/src/lib/projectZip.test.ts",
       "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
