@@ -349,7 +349,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "0727f95199748086f5e056e4bb44cebdabea5212e6c0c0c6590685bb1eeb3798",
+      "sha256": "b30b96b7c522bafd46dd7fe3a86a2a547395e25ba4d42539ff963163d37472c6",
       "previousGenericSdkBinding": {
         "sha256": "e5b3b4a3dc538e708fa8c005a8da6584db01b3dd425833373d59decbd2bfcb93",
         "scope": "PRESERVED_PREVIOUS_BINDING_NOT_CURRENT_EXECUTION_PROOF"
@@ -824,6 +824,11 @@
         "previousSha256": "c714c30a15cf2ffe102d444fa98bfe07cdcd77d1db0d7b98f9da9662d5f42230",
         "ownerApproval": "On 2026-12-01 the repository owner decided that shopping answers showed wrong pictures and no links, and asked to fix them. The owner has not separately reviewed these pinned records.",
         "finding": "Checks pictures, links every seller and shows buying answers as cards."
+      },
+      "buildVerdictRebinding": {
+        "previousSha256": "0727f95199748086f5e056e4bb44cebdabea5212e6c0c0c6590685bb1eeb3798",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that builds must finish fast, honestly and end to end; default effort none for simple builds and high for complex ones. The owner has not separately reviewed these pinned records.",
+        "finding": "Reports live builds honestly, sets building effort and tidies status text and the phone header."
       }
     },
     {
@@ -958,7 +963,7 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "5af9ad3881ee948208ab5690f6ea19cb56391432e6cc82d7ee20c26fcfa355ec",
+      "sha256": "76aed2c4c583c9bdc9e5fab73460b3fb6f5c56b4c5546667e99f5c32c397c432",
       "beforeTxtDownloadRoutingSha256": "450d77c6f89e9334ef2345d316895580732bda5b614ad3d87d42f4d4643f75fa",
       "beforeInlineCalculatorRoutingSha256": "58e3fa0ea9ec46ed2aa0be0c7aa6ca0777c213059c12f3cd6ecf04a6a2ab6e29",
       "beforePlannerCompletionDiagnosticsSha256": "6ca81b0c9234195e6159d1e03735a21ce50d50cf1e8f71b53cb62199bf95cb26",
@@ -1079,6 +1084,11 @@
         "previousSha256": "312744d8226bab487642a71455b152c4f6b2cfad4766fb698bc83fe838dc11ed",
         "ownerApproval": "On 2026-12-01 the repository owner sent recordings showing an unsearched, incomplete official-process answer and asked for it to be fixed end to end. The owner has not separately reviewed these pinned records.",
         "finding": "Real-world questions are searched by default. Routing authority and privacy checks are unchanged; more answers use the metered search."
+      },
+      "buildVerdictRebinding": {
+        "previousSha256": "5af9ad3881ee948208ab5690f6ea19cb56391432e6cc82d7ee20c26fcfa355ec",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that builds must finish fast, honestly and end to end; default effort none for simple builds and high for complex ones. The owner has not separately reviewed these pinned records.",
+        "finding": "Reports live builds honestly, sets building effort and tidies status text and the phone header."
       }
     },
     {

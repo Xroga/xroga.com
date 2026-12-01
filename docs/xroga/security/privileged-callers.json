@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "a2cc0b0278c50fadd6bbe687d449ab4b6f4c732e0f1593b1b52a4c317bafa606",
+  "reviewRegistrySha256": "9241e71710a0f7c96de8b0013d114255e0e2e9249185551de401bc86175869e8",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -28,8 +28,8 @@
     "result": "BLOCKED",
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
-    "verifiedCandidateBoundaries": 78,
-    "unresolvedCandidateBoundaries": 967,
+    "verifiedCandidateBoundaries": 77,
+    "unresolvedCandidateBoundaries": 968,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -1617,6 +1617,18 @@
       {
         "code": "STALE_NON_PERSISTENCE_REVIEW",
         "id": "OB-fc10f05d3f3b6a53"
+      },
+      {
+        "code": "STALE_CALLER_BINDING",
+        "id": "OB-fc4642be72124449"
+      },
+      {
+        "code": "CHANGED_CALLER_SOURCE",
+        "id": "OB-fc4642be72124449"
+      },
+      {
+        "code": "STALE_NON_PERSISTENCE_REVIEW",
+        "id": "OB-fc4642be72124449"
       },
       {
         "code": "STALE_CALLER_BINDING",
@@ -3948,11 +3960,11 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "6dd57d344b342cc4ce4c"
+        "id": "650a8faccbddeefcad23"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "2583ad1df5390064a197"
+        "id": "a7e84f774ef4bd68fcd1"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -7888,11 +7900,11 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "6dd57d344b342cc4ce4c"
+        "id": "650a8faccbddeefcad23"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "2583ad1df5390064a197"
+        "id": "a7e84f774ef4bd68fcd1"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -10672,6 +10684,10 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
+        "id": "252c1e3eea32c88fbad9"
+      },
+      {
+        "code": "UNSUPPORTED_MANUAL_DISPOSITION",
         "id": "664f0e94c6fd847fb7d1"
       },
       {
@@ -10686,11 +10702,11 @@
   },
   "reviewAgreement": {
     "currentCallers": 1045,
-    "structuredVerified": 78,
-    "structuredUnproven": 967,
+    "structuredVerified": 77,
+    "structuredUnproven": 968,
     "manualUnresolved": 238,
-    "manualUnsupported": 729,
-    "agreedVerified": 78,
+    "manualUnsupported": 730,
+    "agreedVerified": 77,
     "proofAwaitingManualReconciliation": 0
   },
   "callers": [
@@ -11670,15 +11686,15 @@
       }
     },
     {
-      "id": "6dd57d344b342cc4ce4c",
+      "id": "650a8faccbddeefcad23",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4150,
+      "line": 4152,
       "enclosing": "runBuildPipeline",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "0727f95199748086f5e056e4bb44cebdabea5212e6c0c0c6590685bb1eeb3798",
+      "sourceSha256": "b30b96b7c522bafd46dd7fe3a86a2a547395e25ba4d42539ff963163d37472c6",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Native reasoning alignment changes only answer options and their canonical output reservation. These two in-memory conversion expressions remain byte-identical. No new persistence call, authority or security certification is inferred. The tenant dispatch test verifies reservation and wire maxima match.",
@@ -11691,15 +11707,15 @@
       }
     },
     {
-      "id": "2583ad1df5390064a197",
+      "id": "a7e84f774ef4bd68fcd1",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4334,
+      "line": 4336,
       "enclosing": "runBuildPipeline",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "0727f95199748086f5e056e4bb44cebdabea5212e6c0c0c6590685bb1eeb3798",
+      "sourceSha256": "b30b96b7c522bafd46dd7fe3a86a2a547395e25ba4d42539ff963163d37472c6",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Native reasoning alignment changes only answer options and their canonical output reservation. These two in-memory conversion expressions remain byte-identical. No new persistence call, authority or security certification is inferred. The tenant dispatch test verifies reservation and wire maxima match.",
@@ -32897,7 +32913,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "209317a1d41675aea4d93e5e8a8e8481906892f05951edb4669e5ad927ade600",
+      "sourceSha256": "4c5452243d2850f47fff9f4e630a3f879621b5cc3c9f924e5216d3484dcc1bbd",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in deriveLandingOutcome, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior.",

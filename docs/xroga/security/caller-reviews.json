@@ -1170,9 +1170,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "0727f95199748086f5e056e4bb44cebdabea5212e6c0c0c6590685bb1eeb3798",
+      "sourceSha256": "b30b96b7c522bafd46dd7fe3a86a2a547395e25ba4d42539ff963163d37472c6",
       "callIds": [
-        "6dd57d344b342cc4ce4c"
+        "650a8faccbddeefcad23"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -2956,13 +2956,19 @@
           "dac91ba7e2b1e0fc85b7"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "buildVerdictCallRebinding": {
+        "previousCallIds": [
+          "6dd57d344b342cc4ce4c"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
       }
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "0727f95199748086f5e056e4bb44cebdabea5212e6c0c0c6590685bb1eeb3798",
+      "sourceSha256": "b30b96b7c522bafd46dd7fe3a86a2a547395e25ba4d42539ff963163d37472c6",
       "callIds": [
-        "2583ad1df5390064a197"
+        "a7e84f774ef4bd68fcd1"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -4744,6 +4750,12 @@
       "shopQualityCallRebinding": {
         "previousCallIds": [
           "55832b4350333081b1e9"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "buildVerdictCallRebinding": {
+        "previousCallIds": [
+          "2583ad1df5390064a197"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       }
@@ -29361,7 +29373,7 @@
     },
     {
       "path": "frontend/src/lib/landingOutcome.ts",
-      "sourceSha256": "209317a1d41675aea4d93e5e8a8e8481906892f05951edb4669e5ad927ade600",
+      "sourceSha256": "4c5452243d2850f47fff9f4e630a3f879621b5cc3c9f924e5216d3484dcc1bbd",
       "callIds": [
         "252c1e3eea32c88fbad9"
       ],
@@ -29376,11 +29388,16 @@
       ],
       "beforeCurrentMainIntegration": {
         "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
-        "sourceSha256": "209317a1d41675aea4d93e5e8a8e8481906892f05951edb4669e5ad927ade600",
+        "sourceSha256": "4c5452243d2850f47fff9f4e630a3f879621b5cc3c9f924e5216d3484dcc1bbd",
         "callIds": [
           "252c1e3eea32c88fbad9"
         ],
-        "disposition": "NOT_PERSISTENCE"
+        "disposition": "NOT_PERSISTENCE",
+        "buildVerdictRebinding": {
+          "previousSha256": "209317a1d41675aea4d93e5e8a8e8481906892f05951edb4669e5ad927ade600",
+          "ownerApproval": "On 2026-12-01 the repository owner decided that builds must finish fast, honestly and end to end; default effort none for simple builds and high for complex ones. The owner has not separately reviewed these pinned records.",
+          "finding": "Reports live builds honestly, sets building effort and tidies status text and the phone header."
+        }
       },
       "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
     },

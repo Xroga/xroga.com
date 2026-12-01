@@ -8418,7 +8418,12 @@
     },
     {
       "path": "frontend/src/lib/landingOutcome.ts",
-      "sha256": "209317a1d41675aea4d93e5e8a8e8481906892f05951edb4669e5ad927ade600"
+      "sha256": "4c5452243d2850f47fff9f4e630a3f879621b5cc3c9f924e5216d3484dcc1bbd",
+      "buildVerdictRebinding": {
+        "previousSha256": "209317a1d41675aea4d93e5e8a8e8481906892f05951edb4669e5ad927ade600",
+        "ownerApproval": "On 2026-12-01 the repository owner decided that builds must finish fast, honestly and end to end; default effort none for simple builds and high for complex ones. The owner has not separately reviewed these pinned records.",
+        "finding": "Reports live builds honestly, sets building effort and tidies status text and the phone header."
+      }
     },
     {
       "path": "frontend/src/lib/landingPageOutput.ts",

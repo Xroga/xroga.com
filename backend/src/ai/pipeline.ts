@@ -113,6 +113,8 @@ import {
 } from './patches.js';
 import { reviewBuildOutput } from './qa.js';
 import { retryProviderRefusal } from './providerRefusalRetry.js';
+import { buildEffort } from './buildEffort.js';
+import { awaitingPublication } from './awaitingPublication.js';
 import {
   completeRun,
   createRunDurable,
@@ -3342,7 +3344,7 @@ publicationReason:
         userId: opts.userId,
         // Private reasoning and the code share this limit, so the builder gets the model's whole room.
         maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,
-        reasoningMode: 'high',
+        reasoningMode: buildEffort({ complexity: meta?.semanticGoalContract?.contextComplexity, isUpdate }),
         tenantContext,databaseProjectId:admittedDatabaseProjectId,modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository,
         temperature: isUpdate ? 0.3 : 0.45,
         onDelta: opts.onDelta,
@@ -5109,17 +5111,20 @@ publicationReason:
 
   // Merge pre-push blockers (e.g. missing sticky repo) that outcome may not know
   // Preserve the specific runtime failure before the generic outcome category.
-  const finalBlockers = [...new Set([...shipBlockers, ...outcome.shipBlockers])];
+  const foundBlockers = [...new Set([...shipBlockers, ...outcome.shipBlockers])];
   const fullyShipped = outcome.fullyShipped;
-  const handoffReady = outcome.handoffReady;
   const buildOk = outcome.buildOk;
+  const waitsForApproval = awaitingPublication({ pending: nativePublicationPending, buildOk, liveVerified: Boolean(deployVerified), blockers: foundBlockers });
+  const finalBlockers = waitsForApproval ? [] : foundBlockers;
+  const handoffReady = outcome.handoffReady || waitsForApproval;
   // Honest API success: usable code is not enough when ship was required and blocked.
   // Soft "looks shipped" is forbidden — blockers mean the run did not succeed end-to-end.
   const shipUsable = fullyShipped || handoffReady;
   const overallSuccess =
     buildOk &&
     (shouldPush ? shipUsable && finalBlockers.length === 0 : finalBlockers.length === 0);
-  const statusMessage = outcome.statusMessage;
+  const statusMessage = waitsForApproval ? 'Built and live. The GitHub copy waits for your approval.' : outcome.statusMessage;
+  const statusLabel = waitsForApproval ? 'Live · approval needed' : outcome.statusLabel;
   const freePathDone = shipUsable;
 
   const shipOutcomeMeta = {
@@ -5134,7 +5139,7 @@ publicationReason:
     githubPushConfirmed,
     envSyncOk: vaultEnvSync ? vaultEnvSync.ok : undefined,
     storeSubmitted: outcome.storeSubmitted,
-    statusLabel: outcome.statusLabel,
+    statusLabel,
     evidence: executionEvidence,
   };
 
@@ -5167,11 +5172,11 @@ publicationReason:
     };
     emit({
       agent: 'verifier',
-      status: outcome.verifyPass ? 'verified' : 'verify_failed',
+      status: outcome.verifyPass || waitsForApproval ? 'verified' : 'verify_failed',
       message: summaryLines.join('\n'),
-      swarmStatusLabel: outcome.verifyPass ? outcome.statusLabel : 'Incomplete',
-      swarmActivity: outcome.verifyPass
-        ? outcome.statusLabel
+      swarmStatusLabel: outcome.verifyPass || waitsForApproval ? statusLabel : 'Incomplete',
+      swarmActivity: outcome.verifyPass || waitsForApproval
+        ? statusLabel
         : finalBlockers[0] || 'See ship blockers',
       swarmTodos: finalizeBuildTodos(researchState, {
         githubPushConfirmed,
@@ -5210,7 +5215,7 @@ publicationReason:
           : 'complete_with_errors',
     message: statusMessage,
     swarmStatusLabel: freePathDone
-      ? outcome.statusLabel
+      ? statusLabel
       : buildOk
         ? 'Built · incomplete'
         : 'Needs attention',
