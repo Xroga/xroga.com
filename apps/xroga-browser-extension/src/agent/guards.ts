@@ -42,6 +42,8 @@ export interface GuardVerdict {
   nudge?: string;
   stop?: string;
   reobserve?: boolean;
+  /** The agent has ignored the warnings of a loop: its next turn offers only `done`, so it reports what it has instead of going round again. */
+  finish?: boolean;
   /** Which guard stopped the run. */
   guard?: 'errors' | 'no_effect';
 }
@@ -201,6 +203,7 @@ export class Guards {
       const revisited = [...counts.values()].filter(n => n >= 2).length;
       if (counts.size <= 6 && revisited >= 2 && most >= 3 && (most === 3 || (most >= 5 && most % 2 === 1))) {
         return {
+          ...(((s.revisitWarnings = (s.revisitWarnings ?? 0) + 1) >= 3) ? { finish: true } : {}),
           nudge: `you have clicked the same ${counts.size} control${counts.size > 1 ? 's' : ''} ${most} times each in your last ${s.clicks!.length} clicks. Every click worked and every view was shown to you; nothing new will appear by clicking them again. Answer now from what you saw (done with the findings), or take a different step that is not one of these clicks.`,
         };
       }

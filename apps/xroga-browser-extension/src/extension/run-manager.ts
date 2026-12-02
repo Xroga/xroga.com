@@ -1892,7 +1892,9 @@ export class RunManager {
       // at high, and two calm turns later it is none again. Measured on a live staging run: 53 turns at 13 s average (high, 300 to 1,500 reasoning tokens) took 11 minutes for a five-sheet check.
       // Owner decision 2026-12-02 (replaces the 2026-12-01 rule above): the model is DeepSeek V4.1 Flash 1017, permanent, and it runs at high on every turn; high is where it competes with
       // much larger models on browser tasks, and no run is held at none.
-      const effort = new EffortControl('high', { fixed: true });
+      // A measuring setting for developers: `xroga_effort_mode` in extension storage is none, adaptive or high. Unset means high.
+      const mode = ((await chrome.storage.local.get('xroga_effort_mode').catch(() => ({})) as { xroga_effort_mode?: unknown }).xroga_effort_mode);
+      const effort = mode === 'none' ? new EffortControl('none', { fixed: true }) : mode === 'adaptive' ? new EffortControl('none', { adaptive: true, noMax: true }) : new EffortControl('high', { fixed: true });
       let recoveryReadOnly = false;
       let interrupted: ReturnType<typeof planRestore>['results'] = [];
       try {

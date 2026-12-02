@@ -34,6 +34,17 @@ describe('the revisit guard', () => {
   });
 });
 
+describe('the escape from an ignored loop', () => {
+  it('offers only done after the third ignored warning, and not before', () => {
+    const g = new Guards();
+    const finishAt: number[] = [];
+    let call = 0;
+    for (let round = 0; round < 8; round++) for (const ref of ['t1', 't2', 't3', 't4']) { call++; if (click(g, ref).finish) finishAt.push(call); }
+    expect(finishAt.length).toBeGreaterThan(0);
+    expect(finishAt[0]).toBeGreaterThan(8);
+  });
+});
+
 describe('the one-action-per-turn nudge', () => {
   it('knows a request with several steps from a single one', async () => {
     const { looksMultiStep } = await import('../loop');

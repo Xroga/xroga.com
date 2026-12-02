@@ -990,6 +990,7 @@ ${ledger}` : ''),
         if (again) notes.push(note(again));
       }
       if (verdict.stop) this.#guardStop ??= { reason: verdict.stop, guard: verdict.guard ?? 'errors' };
+      if (verdict.finish) this.#finishNow = true;
       const args = (outcome.call.input ?? {}) as Record<string, unknown>;
       const tabId = outcome.result?.page?.tabId ?? args.tabId ?? this.#activeTab;
       if (this.options.protectUncertainWrites && verdict.reobserve && !this.#recoveryReadOnly &&
@@ -1542,7 +1543,12 @@ ${ledger}` : ''),
         this.#turns++;
         this.#coach.turn();
         emit({ type: 'turn_start', turn: this.#turns });
-        const sent = check.request ?? request;
+        let sent = check.request ?? request;
+        // A loop whose warnings were ignored: this one turn offers only `done`, so the agent reports what it has seen.
+        if (this.#finishNow) {
+          this.#finishNow = false;
+          sent = { ...sent, tools: [DONE_TOOL] };
+        }
         this.options.timings?.mark('first-model-request');
         const reply = await this.#time('model', () => this.#stream(sent));
         this.options.timings?.mark('first-model-reply');
@@ -2183,6 +2189,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
   #scriptGateShown = false;
   #canvasOffered = false;
   #multiStepNoted = false;
+  #finishNow = false;
   /** Calls that may have changed the screen so far, and the last screenshot's key and count: see the repeated-screenshot check. */
   #acts = 0;
   #lastShot: { key: string; acts: number } | undefined;
