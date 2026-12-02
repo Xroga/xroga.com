@@ -35,16 +35,21 @@ describe('the revisit guard', () => {
 });
 
 describe('the one-action-per-turn nudge', () => {
-  it('asks for a batch after four actions in a row without a look, and not before', () => {
+  it('knows a request with several steps from a single one', async () => {
+    const { looksMultiStep } = await import('../loop');
+    expect(looksMultiStep('Open https://excalidraw.com in this tab and draw a blue rectangle with a label, with an arrow to a second rectangle and then export nothing.')).toBe(true);
+    expect(looksMultiStep('What is the title of https://example.com ?')).toBe(false);
+  });
+  it('asks for a batch after two actions in a row without a look, and not before', () => {
     const g = new Guards();
     const seen: Array<string | undefined> = [];
-    for (let i = 1; i <= 4; i++) seen.push(g.record('canvas', { action: 'click', at: [0.1 * i, 0.2] }, changed(), false).nudge);
-    expect(seen.slice(0, 3).join('')).not.toMatch(/actions in a row/);
-    expect(seen[3]).toMatch(/4 actions in a row, one per turn/);
+    for (let i = 1; i <= 2; i++) seen.push(g.record('canvas', { action: 'click', at: [0.1 * i, 0.2] }, changed(), false).nudge);
+    expect(seen[0] ?? '').not.toMatch(/actions in a row/);
+    expect(seen[1]).toMatch(/2 actions in a row, one per turn/);
   });
   it('starts over after a look', () => {
     const g = new Guards();
-    for (let i = 0; i < 3; i++) g.record('click', { target: { ref: 'a' + i } }, changed(), false);
+    g.record('click', { target: { ref: 'a1' } }, changed(), false);
     g.record('screenshot', {}, changed(), false);
     expect(g.record('click', { target: { ref: 'z' } }, changed(), false).nudge ?? '').not.toMatch(/actions in a row/);
   });

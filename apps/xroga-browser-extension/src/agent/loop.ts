@@ -86,6 +86,12 @@ import type { AgentTool, ToolKind } from './tools';
 export const RESULT_CAP = 250_000;
 /** A request with more messages than this is compacted first; the server takes 2,000. */
 export const MESSAGE_SOFT_LIMIT = 1_800;
+/** A request that names several steps: joined by and, then or commas, long enough to be more than one thing. */
+export function looksMultiStep(request: string): boolean {
+  const text = request.replace(/https?:\/\/\S+/g, ' ');
+  return text.trim().length >= 60 && (text.match(/\b(?:and|then|after that|next|also)\b|[,;]/gi) ?? []).length >= 2;
+}
+
 /** The most tools one model request may list: the Xroga server's turn schema allows 64 and refuses the request beyond that. */
 export const MAX_TOOLS_PER_REQUEST = 64;
 const PLAN_ONLY = /\b(?:i['’]ll|i will|i['’]m going to|let me|first,? i(?:['’]ll| will)?|here(?:['’]s| is) (?:my|the) plan|my plan)\b/i;
@@ -732,6 +738,11 @@ ${ledger}` : ''),
     this.#seen.set(active.tabId, active.url);
     this.preActions.push('snapshot');
     await this.#announceSite(active.url, asked ? userText(asked) : '');
+    // A request with several steps is planned from the page as it is now and sent as one batch: one step per model turn is the slowest way to do known steps.
+    if (!this.#multiStepNoted && asked && looksMultiStep(userText(asked)) && this.options.tools.some(t => t.name === 'batch')) {
+      this.#multiStepNoted = true;
+      await this.writer.appNote('This request has several steps. Plan them from what the page shows now and send the steps you can already see as ONE batch call (or several tool calls in the same turn), with one look at the end. One step per model turn is slow; after each batch, look once and continue.');
+    }
     // Kept within budget: a share of the window, at 4 characters a token.
     const budget = Math.max(2_000, Math.min(400_000, this.options.model.profile.contextWindow * 4 * 0.2));
     // Said once, in words the model acts on: this outline is the page as it is now, so a snapshot before the first action only costs a turn.
@@ -2169,6 +2180,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
   #searchAdvisory = false;
   #scriptGateShown = false;
   #canvasOffered = false;
+  #multiStepNoted = false;
   /** Calls that may have changed the screen so far, and the last screenshot's key and count: see the repeated-screenshot check. */
   #acts = 0;
   #lastShot: { key: string; acts: number } | undefined;
