@@ -106,7 +106,7 @@ export async function startXrogaModelRun(
     throw new Error('This browser task has reached its time or turn limit.');
   }
   const chat = createModel(
-    { kind: 'openai-compatible', baseUrl: MODEL_URL, modelName: XROGA_MODEL, maxOutputTokens: 6_144 },
+    { kind: 'openai-compatible', baseUrl: MODEL_URL, modelName: XROGA_MODEL, maxOutputTokens: 64_000 },
     {
       fetch: async (url, init) => {
         if (String(url) !== `${MODEL_URL}/chat/completions` || typeof init?.body !== 'string') {

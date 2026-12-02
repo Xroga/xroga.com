@@ -1890,7 +1890,9 @@ export class RunManager {
       // One model setting for every turn: high (owner decision 2026-11-23 after the matched runs: adaptive and none each failed tasks that high completed; high is only 10 to 20 seconds slower).
       // Founder rule 2026-12-01 (replaces the 2026-11-23 fixed-high decision): first turns run at none; a failed call, a result in doubt, a read-back of written work or a stall runs the next turn
       // at high, and two calm turns later it is none again. Measured on a live staging run: 53 turns at 13 s average (high, 300 to 1,500 reasoning tokens) took 11 minutes for a five-sheet check.
-      const effort = new EffortControl('none', { adaptive: true, noMax: true });
+      // Owner decision 2026-12-02 (replaces the 2026-12-01 rule above): the model is DeepSeek V4.1 Flash 1017, permanent, and it runs at high on every turn; high is where it competes with
+      // much larger models on browser tasks, and no run is held at none.
+      const effort = new EffortControl('high', { fixed: true });
       let recoveryReadOnly = false;
       let interrupted: ReturnType<typeof planRestore>['results'] = [];
       try {
