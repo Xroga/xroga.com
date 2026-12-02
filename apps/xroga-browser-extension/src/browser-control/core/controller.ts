@@ -5,7 +5,7 @@ import { installPaintHook, removePaintHook } from './painted-text';
 import { installWebMcpHook, removeWebMcpHook } from './webmcp-hook';
 import { isLayerError, LayerError } from '../protocol/errors';
 import type { ErrorCode, ProtocolError } from '../protocol/errors';
-import { isReadOnly, listTools, toolSpec } from '../protocol/catalogue';
+import { argsJsonSchema, isReadOnly, listTools, toolSpec } from '../protocol/catalogue';
 import { waitForHumanQuiet } from './human-guard';
 import type { Capability, ToolSpec } from '../protocol/catalogue';
 import type { Observe, Target } from '../protocol/schemas';
@@ -727,7 +727,14 @@ export class Session {
       }
       const parsed = spec.args.safeParse(rawArgs ?? {});
       if (!parsed.success) {
-        const issues = parsed.error.issues.map(i => `${i.path.join('.') || '(arguments)'}: ${i.message}`).join('; ');
+        const issues = parsed.error.issues
+          .map(i => {
+            const where = i.path.join('.') || '(arguments)';
+            // A key the tool does not take: say which keys it does take at that place, so the next call is right.
+            const allowed = i.code === 'unrecognized_keys' ? allowedKeysAt(argsJsonSchema(spec), i.path) : [];
+            return `${where}: ${i.message}${allowed.length ? ` (allowed here: ${allowed.join(', ')})` : ''}`;
+          })
+          .join('; ');
         throw new LayerError('INVALID_ARGUMENT', `Invalid arguments for ${tool}: ${issues}`);
       }
       args = parsed.data as Record<string, unknown>;
@@ -842,3 +849,19 @@ export class Session {
 }
 
 export type { ErrorCode };
+
+
+/** The property names a tool's JSON schema allows at a path, over every branch of a union; empty when the path is not found. */
+export function allowedKeysAt(schema: unknown, path: ReadonlyArray<PropertyKey>): string[] {
+  type Node = { properties?: Record<string, Node>; anyOf?: Node[]; oneOf?: Node[]; items?: Node };
+  const branches = (n: Node | undefined): Node[] => (n ? [n, ...(n.anyOf ?? []).flatMap(b => branches(b)), ...(n.oneOf ?? []).flatMap(b => branches(b))] : []);
+  try {
+    let nodes = branches(schema as Node);
+    for (const key of path) {
+      nodes = nodes.flatMap(n => branches(typeof key === 'number' ? n.items : n.properties?.[String(key)]));
+    }
+    return [...new Set(nodes.flatMap(n => Object.keys(n.properties ?? {})))].slice(0, 24);
+  } catch {
+    return [];
+  }
+}

@@ -11,6 +11,9 @@ import { unmetReading } from '../reading';
 
 const POLL_MS = 100;
 const DEFAULT_TIMEOUT_MS = 5_000;
+/** A long wait on a page that has stopped loading and changing is not worth finishing: after this long idle the call returns, saying so. */
+export const IDLE_GIVE_UP_MS = 10_000;
+const IDLE_CHECK_MS = 1_000;
 /** A target that cannot be resolved is not in the page: the page has not rendered it yet, or has removed it. */
 const ABSENT = new Set(['NO_MATCH', 'NODE_DETACHED', 'STALE_DOCUMENT', 'FRAME_DETACHED']);
 
@@ -98,6 +101,8 @@ export async function wait(ctx: ToolContext, args: WaitArgs): Promise<ToolOutcom
   }
   const budget = args.timeoutMs ?? args.ms ?? DEFAULT_TIMEOUT_MS;
   let last: string[] = [];
+  let lastIdleCheck = 0;
+  let idleSince: number | undefined;
   for (;;) {
     checkCancelled(ctx);
     last = await unmet(ctx, args, previous);
@@ -118,6 +123,27 @@ export async function wait(ctx: ToolContext, args: WaitArgs): Promise<ToolOutcom
     }
     if (elapsed + POLL_MS > budget) {
       throw new LayerError('TIMEOUT', `Not met within ${budget} ms: ${last.join('; ')}`, { delivered: false });
+    }
+    // A long wait on a page that is idle (nothing loading, nothing arriving) will not be answered by waiting longer.
+    if (budget > IDLE_GIVE_UP_MS && !args.networkIdle && performance.now() - lastIdleCheck >= IDLE_CHECK_MS) {
+      lastIdleCheck = performance.now();
+      const quiet = await (async () => {
+        try {
+          const main = (await (await ctx.attach()).topology.frames())[0];
+          return await ctx.tab().probe!.callGlobal<boolean>(main, 'networkIdle', 500);
+        } catch {
+          return false;
+        }
+      })();
+      if (!quiet) idleSince = undefined;
+      else if (idleSince === undefined) idleSince = performance.now();
+      else if (performance.now() - idleSince >= IDLE_GIVE_UP_MS) {
+        throw new LayerError(
+          'TIMEOUT',
+          `Not met after ${elapsed} ms, and the page has been idle for ${Math.round((performance.now() - idleSince) / 1000)} s (nothing loading): ${last.join('; ')}. Waiting longer will not help; look at the page (snapshot or screenshot) and use what is there.`,
+          { delivered: false },
+        );
+      }
     }
     await pause(POLL_MS, ctx.signal);
   }

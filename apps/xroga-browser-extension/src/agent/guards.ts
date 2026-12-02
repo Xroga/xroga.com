@@ -247,7 +247,7 @@ export class Guards {
     }
     if (repeats >= REPEAT_LIMIT) {
       return {
-        nudge: `you made the same call with the same outcome ${repeats} times in your last ${REPEAT_WINDOW} calls. Try something else, or ask the user.`,
+        nudge: `you made the same call with the same outcome ${repeats} times in your last ${REPEAT_WINDOW} calls. Try something else, or ask the user.${tool === 'screenshot' || tool === 'snapshot' ? ' Identical views can be the true content (the same chart or table on several sheets or tabs): do not force a repaint with zoom, arrow keys or reloads. Confirm which tab or sheet is selected (find role=tab and read which one is selected) and answer from what you saw.' : ''}`,
       };
     }
     // Re-reading the page again and again is the other loop: every look is a model turn, and none of them moves the task on.
