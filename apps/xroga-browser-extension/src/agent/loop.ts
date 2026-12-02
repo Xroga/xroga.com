@@ -2890,12 +2890,14 @@ If the file was not found, tell the person you could not find it: they did not a
     } else if (call.toolName === 'compose_video' && Array.isArray(args.preview)) {
       try {
         const [{ normalizeSpec, describeSpec }, { previewOnDevice }, { clock }] = await Promise.all([import('./compose-spec'), import('@src/extension/compose'), import('./media-analysis')]);
-        const normal = normalizeSpec(args.spec);
+        const { specFromArgs } = await import('./design-image');
+        const resolved = specFromArgs(args);
+        const normal = normalizeSpec(resolved.spec);
         if (!normal.ok) {
           outcome = { call, kind, text: 'error INVALID_ARGUMENT (nothing made)\n' + normal.errors.join('\n'), isError: true };
         } else {
           const times = args.preview.filter((t): t is number => typeof t === 'number' && t >= 0);
-          const sheet = await previewOnDevice(args.spec, times, args.grid === true);
+          const sheet = await previewOnDevice(resolved.spec, times, args.grid === true);
           let text = 'Preview of the video (' + describeSpec(normal.spec) + '): a sheet of ' + sheet.times.length + ' pictures at ' + sheet.times.map(clock).join(', ') + ' (left to right, top to bottom). No file was made; call compose_video again without preview to make it.';
           if (sheet.notes.length) text += ' Note: ' + sheet.notes.join('; ') + '.';
           let image: CallOutcome['image'] | undefined;

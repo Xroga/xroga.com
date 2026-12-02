@@ -84,6 +84,15 @@ export const COMPOSE_TOOL: AgentTool = {
     type: 'object',
     properties: {
       spec: { type: 'object' },
+      design: {
+        type: 'object',
+        description: 'A designed picture from words, no layout work: { headline (required, at most 12 words), eyebrow, subline, points (up to 4 short lines), cta, footer, kind: square|link|story|thumbnail|banner|portrait, theme: navy|midnight|light|sunrise|forest|mono, accent: "#RRGGBB", align: left|center }. Use this for any post graphic, cover, thumbnail or poster instead of writing spec.',
+        properties: {
+          headline: { type: 'string', maxLength: 110 }, eyebrow: { type: 'string', maxLength: 40 }, subline: { type: 'string', maxLength: 180 },
+          points: { type: 'array', items: { type: 'string', maxLength: 70 }, maxItems: 4 }, cta: { type: 'string', maxLength: 36 }, footer: { type: 'string', maxLength: 60 },
+          kind: { type: 'string' }, theme: {}, accent: { type: 'string' }, align: { type: 'string', enum: ['left', 'center'] },
+        },
+      },
       filename: { type: 'string', maxLength: 110 },
       preview: { type: 'array', items: { type: 'number' }, maxItems: 60 },
       grid: { type: 'boolean' },
@@ -256,7 +265,7 @@ export function positionOf(v: unknown, d = 'center'): Position {
 }
 /** Left, top, width and height as fractions of the picture, and the origin: how a video or image is placed in part of the frame (picture-in-picture, mosaics). */
 export function rectOf(L: Record<string, unknown>): Rect {
-  return { x: num(L.left ?? L.x, 0, -1, 2), y: num(L.top ?? L.y, 0, -1, 2), width: num(L.width, 1, 0.02, 2), height: num(L.height, 1, 0.02, 2), ox: oxOf(L.originX, 'left'), oy: oyOf(L.originY, 'top') };
+  return { x: num(L.left ?? L.x, 0, -1, 2), y: num(L.top ?? L.y, 0, -1, 2), width: num(L.width, 1, 0.002, 2), height: num(L.height, 1, 0.002, 2), ox: oxOf(L.originX, 'left'), oy: oyOf(L.originY, 'top') };
 }
 
 const FIT_MODES = ['contain', 'contain-blur', 'cover', 'stretch'];

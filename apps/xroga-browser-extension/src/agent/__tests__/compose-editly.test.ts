@@ -191,7 +191,7 @@ describe('transitions on the timeline', () => {
 describe('the tool', () => {
   it('offers a preview, and names the transitions and layers', () => {
     const props = (COMPOSE_TOOL.parameters as { properties: Record<string, unknown> }).properties;
-    expect(Object.keys(props)).toEqual(['spec', 'filename', 'preview', 'grid', 'help']);
+    expect(Object.keys(props)).toEqual(['spec', 'design', 'filename', 'preview', 'grid', 'help']);
     const everything = COMPOSE_TOOL.description + ' ' + composeHelp('all');
     for (const word of ['crosszoom', 'rainbow-colors', 'detached-audio', 'audioNorm', 'contain-blur', 'picture']) expect(everything.includes(word) || word === 'picture', word).toBe(true);
   });

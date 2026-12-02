@@ -1473,7 +1473,9 @@ export class RunManager {
       return { text: `convert_media · saved "${saved.name}" in Downloads: ${(made.bytes / 1048576).toFixed(1)} MB, ${made.container.toUpperCase()}, about ${made.seconds.toFixed(1)} s, converted in ${(made.ms / 1000).toFixed(1)} s.${made.notes.length ? ` Note: ${made.notes.join('; ')}.` : ''}`, isError: false };
     }
     if (call.toolName === 'compose_video') {
-      const normal = normalizeSpec(args.spec);
+      const { specFromArgs } = await import('@src/agent/design-image');
+      const resolved = specFromArgs(args);
+      const normal = normalizeSpec(resolved.spec);
       if (!normal.ok) return { text: `error INVALID_ARGUMENT (nothing made)\n${normal.errors.join('\n')}`, isError: true };
       const asked = composeFilename(args.filename, normal.spec.format === 'png' ? 'png' : normal.spec.format === 'gif');
       const canSave = () => chrome.permissions.contains({ permissions: ['downloads'] }).catch(() => false);
@@ -1488,6 +1490,7 @@ export class RunManager {
       try {
         const { composeOnDevice } = await import('./compose');
         made = await composeOnDevice(normal.spec);
+        if (resolved.notes.length) made.notes = [...made.notes, ...resolved.notes];
       } catch (error) {
         return { text: `error COMPOSE_FAILED (nothing saved)\n${(error instanceof Error ? error.message : String(error)).slice(0, 400)}`, isError: true };
       }
