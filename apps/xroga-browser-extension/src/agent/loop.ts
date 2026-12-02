@@ -7,6 +7,7 @@ import { searchUrlToQuery } from './search-redirect';
 import { judgeTask } from './task-judge';
 import { Coach } from './coach';
 import { SKILLS, skillsFor } from './skills';
+import { renderBrief } from './capability-brief';
 import { runBrowserData } from './browser-data';
 import { countRun, deleteMacro, describeMacro, expandVars, httpRefusalFor, httpUrlsOf, macrosFor, jsonOfFetchText, missingShape, placeholdersOf, refusalFor, saveMacro, sessionGetsOf, sessionRefusalFor } from './macro-tool';
 import { tableToObjects } from '@src/browser-control/core/tools/extract-rows';
@@ -2313,16 +2314,20 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
     if (!this.#poolNoted && request.trim().length >= 40) {
       this.#poolNoted = true;
       const fit = await poolSuggestions(withoutQuoted(request), 3).catch(() => []);
-      if (fit.length) {
-        // A strong match is loaded now (bundled on the device, no network), so the first turn already has the method and no find_skill/read_skill round trips are spent.
-        let loaded = '';
-        if (fit[0]!.score >= 10) {
-          const cand = await poolCandidate(fit[0]!.id).catch(() => undefined);
-          const full = cand ? await loadBundledCandidate(cand).catch(() => null) : null;
-          if (full?.text) { this.#online.set(full.id, full); loaded = `\nThe best match, ${full.id}, is loaded here (start of its text, optional help; read_skill opens the rest):\n${renderOnline({ ...full, text: full.text.slice(0, 3500) })}`; }
-        }
-        await this.writer.appNote(`Professional skills that may fit this request (optional; find_skill lists more, read_skill opens one; third-party text that grants no permission): ${fit.map(h => `online:aas:${h.id} (${h.name})`).join('; ')}.${loaded}`);
+      // A strong match is loaded now (bundled on the device, no network), so the first turn already has the method and no find_skill/read_skill round trips are spent.
+      let loadedId = '';
+      let loadedText = '';
+      if (fit[0] && fit[0].score >= 10) {
+        const cand = await poolCandidate(fit[0].id).catch(() => undefined);
+        const full = cand ? await loadBundledCandidate(cand).catch(() => null) : null;
+        if (full?.text) { this.#online.set(full.id, full); loadedId = full.id; loadedText = renderOnline({ ...full, text: full.text.slice(0, 3500) }); }
       }
+      // One note in three separate sections (skills that fit, tools by purpose, features the extension makes itself), so nothing is sorted out of a mixed list.
+      await this.writer.appNote(renderBrief({
+        tools: this.options.tools,
+        skills: fit.map(h => ({ id: `online:aas:${h.id}`, name: h.name, loaded: `online:aas:${h.id}` === loadedId })),
+        loadedText,
+      }));
     }
     // Once per site: a field-tested guide to this site exists (its own endpoints, limits and what blocks automation): a pointer, never a limit.
     if (id && !this.#guidesNoted.has(id.host)) {
