@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "",
-    "sha": "f43ef7e7b25f860f05890e7caab1127b3be68cdc",
-    "sourceTimestampUtc": "2026-12-02T23:41:25+05:00",
-    "auditStartedUtc": "2026-12-02T18:41:56.420Z",
+    "sha": "c6baaa66b1ee5646d1454c2266c9c33eb1d90c67",
+    "sourceTimestampUtc": "2026-12-02T23:29:10+05:00",
+    "auditStartedUtc": "2026-12-02T18:29:56.165Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v24.18.0",
@@ -5118,7 +5118,7 @@
       "id": "surface:29a1af5a79330a300ab2",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/openaiCompat.ts",
-      "sha256": "58f4dc9743b7d7de3a4403917f067bdcc943c85226aba58ddf8fe8c1da3ffe87",
+      "sha256": "3f76245300704d1efb1461cd7a30e52dfc7495e96471e174cbfddb9a9e3acfc9",
       "symbols": [
         "ChatMessage",
         "ChatResult",
@@ -5150,7 +5150,6 @@
         "current",
         "def",
         "delta",
-        "denial",
         "deniedResponse",
         "diagnostics",
         "endpoint",
@@ -5198,7 +5197,6 @@
         "snapshot",
         "snapshotModelEgressPayload",
         "spec",
-        "stage",
         "started",
         "step",
         "stream",
@@ -6962,7 +6960,7 @@
       "id": "surface:faad5cf834fc5eb65afc",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/providerBudget.ts",
-      "sha256": "7e901f8d1a56ddb4966b622ab6d0b6958bfb09afc055ab73d4dec1edcaf73f65",
+      "sha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
       "symbols": [
         "AdmittedOperationsAction",
         "BudgetPurpose",
@@ -7031,7 +7029,6 @@
         "priced",
         "providerCompleted",
         "purpose",
-        "refuse",
         "request",
         "requireUsageCounts",
         "reservation",
@@ -148286,7 +148283,7 @@
     {
       "id": "test-suite:5544667b2128440dd341",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/compose-spec.test.ts",
-      "declaredTests": 20,
+      "declaredTests": 18,
       "skipLocations": [],
       "focusLocations": []
     },
