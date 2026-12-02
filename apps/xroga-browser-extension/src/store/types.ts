@@ -193,6 +193,8 @@ export interface GuardState {
   writeFails?: Record<string, number>;
   /** Calls in a row on the same page that changed nothing on it (see agent/guards.ts). Absent in older records. */
   still?: { page: string; calls: number; byPage?: Record<string, number> };
+  /** Targets (refs) of the last successful clicks, newest last: a small set clicked over and over is a revisit loop even though every click "changes" the page. Absent in older records. */
+  clicks?: string[];
   /** Plain-text endings after a mutation, and refusals of done(success) in a row. */
   plainEndings: number;
   doneRefusals: number;

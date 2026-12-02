@@ -187,6 +187,22 @@ export class Guards {
       s.still = still;
     }
     s.errorsInRow = isError ? s.errorsInRow + 1 : 0;
+    // A revisit loop: the same few targets clicked again and again (the tabs of a workbook, the pages of a list). Each click works and "changes" the page, so
+    // no other check sees a loop; but two or more controls among at most six, one of them clicked three times in the last sixteen clicks, have been looked at enough (one control clicked again and again, like Next, is not this).
+    if (tool === 'click' && result?.ok) {
+      const t = (args.target ?? {}) as { ref?: unknown; role?: unknown; name?: unknown; text?: unknown };
+      const ref = String(t.ref ?? args.ref ?? (t.name || t.text ? `${String(t.role ?? '')}|${String(t.name ?? t.text)}` : ''));
+      if (ref) s.clicks = [...(s.clicks ?? []), ref].slice(-16);
+      const counts = new Map<string, number>();
+      for (const r of s.clicks ?? []) counts.set(r, (counts.get(r) ?? 0) + 1);
+      const most = Math.max(0, ...counts.values());
+      const revisited = [...counts.values()].filter(n => n >= 2).length;
+      if (counts.size <= 6 && revisited >= 2 && most >= 3 && (most === 3 || (most >= 5 && most % 2 === 1))) {
+        return {
+          nudge: `you have clicked the same ${counts.size} control${counts.size > 1 ? 's' : ''} ${most} times each in your last ${s.clicks!.length} clicks. Every click worked and every view was shown to you; nothing new will appear by clicking them again. Answer now from what you saw (done with the findings), or take a different step that is not one of these clicks.`,
+        };
+      }
+    }
     if (s.errorsInRow >= ERROR_STOP && s.errorsInRow % ERROR_STOP === 0) return { nudge: `${s.errorsInRow} calls in a row failed. Nothing stops you; use a completely different route to the goal, or finish with what you have and say what blocked you.`, reobserve: true };
     if (s.errorsInRow >= ERROR_NUDGE && s.errorsInRow % ERROR_NUDGE === 0) {
       return { nudge: `${s.errorsInRow} calls in a row failed. Read the exact error of the last one, say what it means, and switch to a materially different method (a different tool, the screenshot and a pointer action, a keyboard shortcut, the application's own command or script console, a connected API). Keep the work already done.`, reobserve: true };
