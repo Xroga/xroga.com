@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "c6baaa66b1ee5646d1454c2266c9c33eb1d90c67",
+  "source_sha": "88d73d19aba2f8faf423863831e71a59ec28112a",
   "hash_policy": "Exact preserved attachment bytes; repository text uses Git-canonical LF bytes for portable hashes and byte counts",
   "sources": [
     {
@@ -6208,9 +6208,9 @@
       "source_id": "SRC-3d3190a1571aa705",
       "filename": "current-state.json",
       "path_or_url": "docs/xroga/current-state.json",
-      "sha256": "903a51abd163ebadc823ce2a79f9cff7caa2c67b4d18b5aae922b4c592cd0944",
-      "byte_size": 5744506,
-      "modified_timestamp": "2026-12-02T18:29:56.678Z",
+      "sha256": "a8f6fe7632757cf70ceb39a88416c89b0325117b1665a399773321698ba770c1",
+      "byte_size": 5744975,
+      "modified_timestamp": "2026-12-02T19:07:47.750Z",
       "parse_status": "PARSED_JSON",
       "category": "REPOSITORY_DOCUMENT",
       "authority": "ADVISORY",

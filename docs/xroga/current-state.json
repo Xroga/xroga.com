@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "",
-    "sha": "c6baaa66b1ee5646d1454c2266c9c33eb1d90c67",
-    "sourceTimestampUtc": "2026-12-02T23:29:10+05:00",
-    "auditStartedUtc": "2026-12-02T18:29:56.165Z",
+    "sha": "88d73d19aba2f8faf423863831e71a59ec28112a",
+    "sourceTimestampUtc": "2026-12-03T00:06:10+05:00",
+    "auditStartedUtc": "2026-12-02T19:07:47.260Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v24.18.0",
@@ -148197,6 +148197,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:46c3b5ea252a22c4e409",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/capability-brief.test.ts",
+      "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:a5bf7a5b0695dd587d62",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/challenge.test.ts",
       "declaredTests": 6,
@@ -148283,7 +148290,7 @@
     {
       "id": "test-suite:5544667b2128440dd341",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/compose-spec.test.ts",
-      "declaredTests": 18,
+      "declaredTests": 20,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148914,6 +148921,13 @@
       "id": "test-suite:386d1790fe9ef50e9d0c",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/site-context.test.ts",
       "declaredTests": 13,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:18cb2ccb12d9c0e1b830",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/site-guides.test.ts",
+      "declaredTests": 4,
       "skipLocations": [],
       "focusLocations": []
     },
