@@ -223,7 +223,7 @@ export async function runPlan(steps: Step[], opts: PlanOptions): Promise<{ text:
     const isGroup = Array.isArray(step.steps);
     if (!isGroup && !step.tool) throw new Error(`step ${label} needs a tool (or steps)`);
     if (isGroup && step.tool) throw new Error(`step ${label} has both tool and steps: a group has no tool of its own`);
-    if (step.tool && (forbidden.has(step.tool) || (allow && !allow(step.tool)))) throw new Error(`step ${label}: ${step.tool} cannot run inside a batch`);
+    if (step.tool && (forbidden.has(step.tool) || (allow && !allow(step.tool)))) throw new Error(`step ${label}: ${step.tool} cannot run inside a batch${step.tool === 'screenshot' ? ': take it as its own call right after the batch (both can go in the same turn)' : ''}`);
     if (isGroup && depth + 1 > MAX_NESTING) throw new Error(`step ${label}: groups nest at most ${MAX_NESTING} deep`);
     if (isGroup && !step.steps!.length) throw new Error(`step ${label}: an empty group does nothing`);
   };

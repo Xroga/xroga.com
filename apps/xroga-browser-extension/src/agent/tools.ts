@@ -45,7 +45,7 @@ const GROUPS: Record<string, AgentTool['group']> = {
 /** Parameters the wrapper sets or the session decides, removed from what the model sees. */
 const HIDDEN: Record<string, string[]> = {
   '*': ['observe'],
-  ask_user: ['timeoutMs'],
+  ask_user: ['timeoutMs', 'intent'],
   // The agent names attached files by id; the wrapper turns them into bytes.
   upload: ['paths', 'attachments'],
   // A point inside a known element is offered only to runs that need it (toolsForRun with pointAt), so the base catalogue stays small.

@@ -949,7 +949,8 @@ ${ledger}` : ''),
       if (verify) this.#wroteSinceCheck = false;
       this.options.effort?.noteTurn(verdict.stalled, {
         error: given.isError === true,
-        uncertain: given.result?.receipt?.postcondition?.status === 'unmet' || /\b(timed out|not saved|could not be saved|you may be offline|failed to save|try again)\b/i.test(resultText),
+        // A result in doubt, or one that carries a note from the extension about a loop, no effect or a repeat: the next turn thinks (high), then goes back to none after one calm turn.
+        uncertain: given.result?.receipt?.postcondition?.status === 'unmet' || /\b(timed out|not saved|could not be saved|you may be offline|failed to save|try again)\b/i.test(resultText) || (typeof given.text === 'string' && /\[Nanobrowser note:[^\]]*(same call|in a row|no effect|changed nothing|clicked the same|repeat)/i.test(given.text)),
         verify,
       });
     }
@@ -1547,7 +1548,9 @@ ${ledger}` : ''),
         // A loop whose warnings were ignored: this one turn offers only `done`, so the agent reports what it has seen.
         if (this.#finishNow) {
           this.#finishNow = false;
-          sent = { ...sent, tools: [DONE_TOOL] };
+          // Offered only done, a model still tends to call another tool (15 such failures measured): the turn says plainly what is wanted.
+          const say = { role: 'user', content: [{ type: 'text', text: '[Nanobrowser note: you have looked at these controls enough, and no other tool is available this turn. Call done now: report what you saw, per item, and what you could not verify.]' }] };
+          sent = { ...sent, messages: [...sent.messages, say as never], tools: [DONE_TOOL] };
         }
         this.options.timings?.mark('first-model-request');
         const reply = await this.#time('model', () => this.#stream(sent));

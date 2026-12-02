@@ -321,6 +321,8 @@ export const UploadArgsSchema = z.strictObject({
 
 export const AskUserArgsSchema = z.strictObject({
   tabId: readCommon.tabId,
+  // Every other tool takes an intent; models give one here too. Accepted, kept for the audit, and not listed to the model (see HIDDEN in agent/tools.ts).
+  intent: readCommon.intent,
   message: z.string().min(1).max(2000),
   kind: z.enum(['takeover', 'input']),
   timeoutMs: z.number().int().min(1000).max(3_600_000).optional(),

@@ -45,7 +45,7 @@ describe('outputRoom', () => {
 });
 
 describe('EffortControl, adaptive', () => {
-  it('starts thinking, drops to none after two routine turns, thinks after an error, a result in doubt or a read-back, and relaxes after two routine turns', () => {
+  it('starts thinking, drops to none after two routine turns, thinks after an error, a result in doubt or a read-back, and is back to none after two calm turns', () => {
     const e = new EffortControl('high', { adaptive: true });
     expect(e.level).toBe('high');
     e.noteTurn(false);
