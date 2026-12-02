@@ -1890,11 +1890,11 @@ export class RunManager {
       // One model setting for every turn: high (owner decision 2026-11-23 after the matched runs: adaptive and none each failed tasks that high completed; high is only 10 to 20 seconds slower).
       // Founder rule 2026-12-01 (replaces the 2026-11-23 fixed-high decision): first turns run at none; a failed call, a result in doubt, a read-back of written work or a stall runs the next turn
       // at high, and two calm turns later it is none again. Measured on a live staging run: 53 turns at 13 s average (high, 300 to 1,500 reasoning tokens) took 11 minutes for a five-sheet check.
-      // Owner decision 2026-12-02 (replaces the 2026-12-01 rule above): the model is DeepSeek V4.1 Flash 1017, permanent, and it runs at high on every turn; high is where it competes with
-      // much larger models on browser tasks, and no run is held at none.
-      // A measuring setting for developers: `xroga_effort_mode` in extension storage is none, adaptive or high. Unset means high.
+      // Owner decision 2026-12-02, after measuring the same Excel task in each mode (none 15 turns, one sheet of four verified; adaptive 14 turns, all four right; fixed high 54 turns, unfinished at 8 minutes):
+      // adaptive is the default. The model is DeepSeek V4.1 Flash 1017. It thinks first, drops to none on routine turns, and goes back to high after an error, a result in doubt, a read-back or a stall.
+      // A measuring setting for developers: `xroga_effort_mode` in extension storage is none, adaptive or high. Unset means adaptive.
       const mode = ((await chrome.storage.local.get('xroga_effort_mode').catch(() => ({})) as { xroga_effort_mode?: unknown }).xroga_effort_mode);
-      const effort = mode === 'none' ? new EffortControl('none', { fixed: true }) : mode === 'adaptive' ? new EffortControl('none', { adaptive: true, noMax: true }) : new EffortControl('high', { fixed: true });
+      const effort = mode === 'none' ? new EffortControl('none', { fixed: true }) : mode === 'high' ? new EffortControl('high', { fixed: true }) : new EffortControl('none', { adaptive: true, noMax: true });
       let recoveryReadOnly = false;
       let interrupted: ReturnType<typeof planRestore>['results'] = [];
       try {
