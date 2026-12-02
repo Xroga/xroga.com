@@ -1321,12 +1321,20 @@ ${ledger}` : ''),
       const branch = (await activeBranch(this.options.conversationId)).filter((e): e is EntryOf<'message'> => e.type === 'message');
       const task = branch.find(e => e.message.role === 'user' && !e.appOwned)?.message.parts.map(p => (p.type === 'text' ? p.text : '')).join('\n') ?? '';
       // A model that can see is also given the page as the run left it, so what only shows as a picture (a chart, a canvas, a value in an image) can be confirmed.
-      let picture: { data: string; mediaType: string } | undefined;
+      // The pictures the agent itself looked at come first (the last three: a claim about one sheet or page can be checked against the picture of that sheet or page,
+      // which one fresh screenshot of the final page cannot do); a fresh one is taken only when there are fewer than three.
+      let picture: Array<{ data: string; mediaType: string }> = [];
       if (this.options.model.profile.vision) {
-        const tabId = this.#activeTab;
-        const shot = await this.options.layer.call('screenshot', typeof tabId === 'number' ? { tabId } : {}, this.options.signal).catch(() => undefined);
-        const d = shot?.ok ? (shot.data as { base64?: string; mimeType?: string } | undefined) : undefined;
-        if (d?.base64) picture = { data: d.base64, mediaType: d.mimeType ?? 'image/png' };
+        for (const e of branch) for (const part of e.message.parts as Array<{ type: string; data?: string; mediaType?: string }>) {
+          if (part.type === 'image' && typeof part.data === 'string' && part.data) picture.push({ data: part.data, mediaType: part.mediaType ?? 'image/png' });
+        }
+        picture = picture.slice(-3);
+        if (picture.length < 3) {
+          const tabId = this.#activeTab;
+          const shot = await this.options.layer.call('screenshot', typeof tabId === 'number' ? { tabId } : {}, this.options.signal).catch(() => undefined);
+          const d = shot?.ok ? (shot.data as { base64?: string; mimeType?: string } | undefined) : undefined;
+          if (d?.base64) picture = [...picture, { data: d.base64, mediaType: d.mimeType ?? 'image/png' }].slice(-3);
+        }
       }
       const verdict = task ? await this.#time('tool.judge' as never, () => judgeTask(this.options.model, task, summary, branch, this.options.signal, picture)) : null;
       if (verdict && !verdict.complete) {
