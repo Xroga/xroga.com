@@ -28,6 +28,8 @@ export const READ_STREAK_NUDGE = 5;
  * Polling (`wait`, `parallel_task_status`) and any call whose outcome was `changed` are not cycles.
  */
 export const CYCLE_NUDGE = 4;
+const ACTING_TOOLS = new Set(['click', 'type', 'press', 'canvas', 'set', 'drag']);
+const ACTING_NUDGE = 4;
 export const CYCLE_STOP = 16;
 const POLLING_TOOLS = new Set([
   'wait', 'parallel_task_status',
@@ -202,6 +204,13 @@ export class Guards {
           nudge: `you have clicked the same ${counts.size} control${counts.size > 1 ? 's' : ''} ${most} times each in your last ${s.clicks!.length} clicks. Every click worked and every view was shown to you; nothing new will appear by clicking them again. Answer now from what you saw (done with the findings), or take a different step that is not one of these clicks.`,
         };
       }
+    }
+    // One step per model turn: every turn costs seconds, a step in a batch costs milliseconds. A run of acting calls with no look between them is steps the
+    // model already knew; it is told once in a while to send the next ones together.
+    if (ACTING_TOOLS.has(tool)) s.acting = (s.acting ?? 0) + 1;
+    else if (tool !== 'wait') s.acting = 0;
+    if (ACTING_TOOLS.has(tool) && !isError && (s.acting ?? 0) >= ACTING_NUDGE && ((s.acting ?? 0) - ACTING_NUDGE) % 6 === 0) {
+      return { nudge: `you have done ${s.acting} actions in a row, one per turn. Steps you already know (select the tool, drag, type, press Escape; fill the next fields) go in ONE batch call, or as several tool calls in the same turn, with a single look (screenshot or snapshot) at the end. Do that for the next steps.` };
     }
     if (s.errorsInRow >= ERROR_STOP && s.errorsInRow % ERROR_STOP === 0) return { nudge: `${s.errorsInRow} calls in a row failed. Nothing stops you; use a completely different route to the goal, or finish with what you have and say what blocked you.`, reobserve: true };
     if (s.errorsInRow >= ERROR_NUDGE && s.errorsInRow % ERROR_NUDGE === 0) {

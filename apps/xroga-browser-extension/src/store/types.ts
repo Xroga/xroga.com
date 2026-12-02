@@ -195,6 +195,8 @@ export interface GuardState {
   still?: { page: string; calls: number; byPage?: Record<string, number> };
   /** Targets (refs) of the last successful clicks, newest last: a small set clicked over and over is a revisit loop even though every click "changes" the page. Absent in older records. */
   clicks?: string[];
+  /** Acting calls (click, type, press, canvas, set, drag) in a row with no look and no batch between them: one model turn each is slow when the steps are known. Absent in older records. */
+  acting?: number;
   /** Plain-text endings after a mutation, and refusals of done(success) in a row. */
   plainEndings: number;
   doneRefusals: number;
