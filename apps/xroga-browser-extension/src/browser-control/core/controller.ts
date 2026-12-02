@@ -212,6 +212,8 @@ export class Controller {
   async closeSession(session: Session): Promise<void> {
     this.#sessions.delete(session.id);
     for (const tabId of session.tabIds()) {
+      // A file chooser the run never answered would leave the page waiting for a file: cancel it first, as a person's Cancel does.
+      await this.cancelFileChooser(tabId).catch(() => undefined);
       session.forgetTab(tabId);
       await this.release(tabId);
     }
@@ -262,12 +264,42 @@ export class Controller {
     const state = this.tabState(tabId);
     state.interceptFileChooser = enabled;
     if (!enabled) {
+      // A chooser the agent never answered would leave the page waiting (its upload button keeps spinning): answer it as a person's Cancel does.
+      await this.cancelFileChooser(tabId);
       state.fileChooser = null;
       state.pending = state.pending.filter(m => m.kind !== 'file-chooser');
     }
     const attachment = state.attachment;
     if (attachment && !attachment.detached) {
       await attachment.cdp.send(undefined, 'Page.setInterceptFileChooserDialog', { enabled }).catch(() => undefined);
+    }
+  }
+
+  /**
+   * Cancels the tab's pending file chooser the way a person's Cancel does: a `cancel` event on its input, so the page stops waiting for a file. Best effort,
+   * never throws, does nothing when no chooser is pending.
+   */
+  async cancelFileChooser(tabId: number): Promise<boolean> {
+    const state = this.tabState(tabId);
+    const chooser = state.fileChooser;
+    const attachment = state.attachment;
+    if (!chooser || !attachment || attachment.detached || !state.probe) return false;
+    try {
+      const frames = await attachment.topology.frames();
+      const frame = frames.find(f => f.frameId === chooser.frameId);
+      if (!frame) return false;
+      const objectId = await state.probe.resolve(frame, chooser.backendNodeId);
+      await attachment.cdp.send(frame.sessionId, 'Runtime.callFunctionOn', {
+        objectId,
+        functionDeclaration: 'function(){ try { this.dispatchEvent(new Event("cancel", { bubbles: true })); } catch (e) {} }',
+        returnByValue: true,
+      });
+      await state.probe.release(frame, objectId).catch(() => undefined);
+      state.fileChooser = null;
+      state.pending = state.pending.filter(m => m.kind !== 'file-chooser');
+      return true;
+    } catch {
+      return false;
     }
   }
 
