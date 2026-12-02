@@ -52,7 +52,7 @@ export interface ComposeResult {
   url: string;
   bytes: number;
   seconds: number;
-  container: 'mp4' | 'webm' | 'gif';
+  container: 'mp4' | 'webm' | 'gif' | 'png';
   videoCodec: string;
   audioCodec?: string;
   frames: number;
@@ -463,6 +463,15 @@ export async function renderComposition(raw: unknown, loadMb: () => Promise<unkn
   const started = performance.now();
   const p = await prepare(raw, loadMb);
   const { spec, mb, total, notes } = p;
+  if (spec.format === 'png') {
+    // One finished picture, drawn locally from the layers (no outside service): the last moment, when every animated layer has settled.
+    const canvas = new OffscreenCanvas(spec.width, spec.height);
+    const sctx = canvas.getContext('2d') as OffscreenCanvasRenderingContext2D;
+    await drawFrame(sctx, spec, total, p.assets, p.scratch);
+    for (const v of p.videos.values()) v.input.dispose();
+    const blob = await canvas.convertToBlob({ type: 'image/png' });
+    return { url: makeUrl(blob), bytes: blob.size, seconds: 0, container: 'png', videoCodec: 'png', frames: 1, renderMs: Math.round(performance.now() - started), notes: [...notes, ...(spec.keepSourceAudio || spec.audioTracks.length ? ['a picture has no sound, so the sound was left out'] : [])] };
+  }
   if (spec.format === 'gif') {
     const { renderGif } = await import('./gif-render');
     const canvas = new OffscreenCanvas(spec.width, spec.height);

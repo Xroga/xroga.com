@@ -136,4 +136,15 @@ describe('easing and text', () => {
     expect(composeFilename(undefined)).toBe('xroga-video.mp4');
     expect(COMPOSE_TOOL.group).toBe('files');
   });
+
+  it('png makes one finished picture and keeps its file ending', () => {
+    expect(ok({ format: 'png', width: 1080, height: 1080, clips: [{ duration: 2, layers: [{ type: 'fill-color' }, title('Hi')] }] })).toMatchObject({ format: 'png', width: 1080, height: 1080 });
+    expect(composeFilename('post.png', 'png')).toBe('post.png');
+    expect(composeFilename(undefined, 'png')).toBe('xroga-image.png');
+  });
+  it('png makes one finished picture and keeps its file ending', () => {
+    expect(ok({ format: 'png', width: 1080, height: 1080, clips: [{ duration: 2, layers: [{ type: 'fill-color' }, title('Hi')] }] })).toMatchObject({ format: 'png', width: 1080, height: 1080 });
+    expect(composeFilename('post.png', 'png')).toBe('post.png');
+    expect(composeFilename(undefined, 'png')).toBe('xroga-image.png');
+  });
 });

@@ -171,8 +171,8 @@ export interface AudioTrack {
   fx?: AudioFx;
 }
 export interface ComposeSpec {
-  /** gif makes an animated picture with no sound; the default is a video. */
-  format?: 'gif';
+  /** gif makes an animated picture with no sound; png saves ONE finished picture (the last moment of the composition, when every layer has appeared); the default is a video. */
+  format?: 'gif' | 'png';
   gifFps?: number;
   width: number;
   height: number;
@@ -510,7 +510,7 @@ export function normalizeSpec(raw: unknown): Normalized {
     backgroundColor: colorOf(r.backgroundColor ?? (defaultLayer as { backgroundColor?: unknown }).backgroundColor, '#000000'),
     clips,
     audioTracks,
-    ...(r.format === 'gif' ? { format: 'gif' as const, gifFps: num(r.gifFps, 12, 1, 30) } : {}),
+    ...(r.format === 'gif' ? { format: 'gif' as const, gifFps: num(r.gifFps, 12, 1, 30) } : r.format === 'png' ? { format: 'png' as const } : {}),
     keepSourceAudio: r.keepSourceAudio !== false,
     clipsAudioVolume: num(r.clipsAudioVolume, 1, 0, 4),
     outputVolume: num(r.outputVolume, 1, 0, 4),
@@ -649,8 +649,8 @@ export function describeSpec(spec: ComposeSpec): string {
   return `${spec.clips.length} clip${spec.clips.length === 1 ? '' : 's'}${total === null ? '' : `, ${total.toFixed(1)} s`}, ${spec.width}×${spec.height} at ${spec.fps} frames per second; layers: ${[...kinds].join(', ')}${spec.audioTracks.length ? `; ${spec.audioTracks.length} audio track${spec.audioTracks.length === 1 ? '' : 's'}` : ''}${titles.length ? `; text: ${titles.map(t => `"${t.slice(0, 40)}"`).join(', ')}` : ''}`;
 }
 
-export function composeFilename(asked: unknown, gif = false): string {
+export function composeFilename(asked: unknown, kind: boolean | 'png' = false): string {
   const s = typeof asked === 'string' ? asked.trim() : '';
-  if (s && /^[^/\\:*?"<>|]{1,100}\.(mp4|webm|gif)$/i.test(s) && !s.startsWith('.')) return s;
-  return gif ? 'xroga-animation.gif' : 'xroga-video.mp4';
+  if (s && /^[^/\\:*?"<>|]{1,100}\.(mp4|webm|gif|png)$/i.test(s) && !s.startsWith('.')) return s;
+  return kind === 'png' ? 'xroga-image.png' : kind ? 'xroga-animation.gif' : 'xroga-video.mp4';
 }
