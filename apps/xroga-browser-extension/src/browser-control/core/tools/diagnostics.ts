@@ -64,6 +64,20 @@ async function start(attachment: TabAttachment): Promise<DiagnosticsLog> {
   return log;
 }
 
+// The browser sometimes answers a body read late under load ("no answer within 30000 ms"). A body that was evicted never comes back, so only a missing answer is tried again.
+export function isLateAnswer(message: string): boolean { return /no answer|timed? ?out|timeout/i.test(message); }
+export async function retryLate<T>(read: () => Promise<T>, tries = 3, wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms))): Promise<T> {
+  for (let i = 1; ; i++) {
+    try { return await read(); } catch (error) {
+      if (i >= tries || !isLateAnswer(error instanceof Error ? error.message : String(error))) throw error;
+      await wait(1000);
+    }
+  }
+}
+function responseBody(attachment: TabAttachment, hit: { session?: string; id: string }): Promise<{ body: string; base64Encoded?: boolean }> {
+  return retryLate(async () => (await attachment.cdp.send(hit.session, 'Network.getResponseBody', { requestId: hit.id })) as { body: string; base64Encoded?: boolean });
+}
+
 export async function diagnostics(ctx: ToolContext, args: DiagnosticsArgs): Promise<ToolOutcome> {
   const attachment = await ctx.attach();
   // Cookies and storage are read when asked, from the browser itself, and show names, flags and sizes only: a value can be a login.
@@ -128,7 +142,7 @@ export async function diagnostics(ctx: ToolContext, args: DiagnosticsArgs): Prom
     const lost: string[] = [];
     for (const hit of batches) {
       try {
-        const got = (await attachment.cdp.send(hit.session, 'Network.getResponseBody', { requestId: hit.id })) as { body: string; base64Encoded?: boolean };
+        const got = await responseBody(attachment, hit);
         if (!got.base64Encoded) bodies.push(got.body);
       } catch (error) { lost.push(error instanceof Error ? error.message : String(error)); }
     }
@@ -143,7 +157,7 @@ export async function diagnostics(ctx: ToolContext, args: DiagnosticsArgs): Prom
     if (!hit) return { data: { found: false }, pageText: `request · no request seen whose address contains "${args.urlPattern ?? ''}". Repeat the action in the page, then try again; the list of what was seen is diagnostics with kind network.` };
     let body = '';
     try {
-      const got = (await attachment.cdp.send(hit.session, 'Network.getResponseBody', { requestId: hit.id })) as { body: string; base64Encoded?: boolean };
+      const got = await responseBody(attachment, hit);
       body = got.base64Encoded ? '[binary body not shown]' : redactBody(got.body, hit.mime);
     } catch (error) {
       body = `[the browser no longer holds the body: ${error instanceof Error ? error.message : String(error)}]`;
