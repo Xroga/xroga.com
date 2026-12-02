@@ -1888,7 +1888,9 @@ export class RunManager {
       // turns after two calm ones run at none. Measured 2026-11-23 on the same 26 live tasks: 26 of 26 passed at fixed high and at adaptive, 0 tool errors in both,
       // adaptive mean 52 s against 72 s and 257 calls against 342.
       // One model setting for every turn: high (owner decision 2026-11-23 after the matched runs: adaptive and none each failed tasks that high completed; high is only 10 to 20 seconds slower).
-      const effort = new EffortControl('high', { fixed: true, noMax: true });
+      // Founder rule 2026-12-01 (replaces the 2026-11-23 fixed-high decision): first turns run at none; a failed call, a result in doubt, a read-back of written work or a stall runs the next turn
+      // at high, and two calm turns later it is none again. Measured on a live staging run: 53 turns at 13 s average (high, 300 to 1,500 reasoning tokens) took 11 minutes for a five-sheet check.
+      const effort = new EffortControl('none', { adaptive: true, noMax: true });
       let recoveryReadOnly = false;
       let interrupted: ReturnType<typeof planRestore>['results'] = [];
       try {

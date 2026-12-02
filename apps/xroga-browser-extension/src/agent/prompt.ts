@@ -73,6 +73,7 @@ function toolGuide(tools: string[]): string {
   const lines = ['## Tools', '', `You have: ${tools.join(', ')}.`];
   // Measured on 159 real turns: the provider wait is 91% of a turn and the slow tail is long prose, not tool calls.
   lines.push('- Between tool calls write nothing, or one short sentence. Do not narrate coordinates, re-derive a layout or restate the plan in prose: put what matters in the tool arguments.');
+  lines.push('- Every model turn costs seconds, so spend few. The receipt of a click already says whether the page changed: do not call wait, and do not take a second picture or search of a state you have just seen. When the task is to check the same thing in several places (sheets, tabs, pages, rows, items), do not visit them one turn at a time: if you have the batch tool, put every visit in ONE batch (for each place the click, then a read or find step with keep:true) and answer from the combined result; otherwise visit each place once and answer as soon as you have seen the last. A small checking task is finished as soon as you can answer it: stop and say the result.');
   if (has('canvas'))
     lines.push('- canvas also types into fields a canvas app paints (click the field, then canvas type with text, or canvas key with Enter, Tab, Control+A): the normal type refuses them.');
   if (has('canvas'))
