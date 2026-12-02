@@ -8,6 +8,7 @@ import { judgeTask } from './task-judge';
 import { Coach } from './coach';
 import { SKILLS, skillsFor } from './skills';
 import { renderBrief } from './capability-brief';
+import { discoverSiteGuides, renderSiteGuides } from './site-guides';
 import { runBrowserData } from './browser-data';
 import { countRun, deleteMacro, describeMacro, expandVars, httpRefusalFor, httpUrlsOf, macrosFor, jsonOfFetchText, missingShape, placeholdersOf, refusalFor, saveMacro, sessionGetsOf, sessionRefusalFor } from './macro-tool';
 import { tableToObjects } from '@src/browser-control/core/tools/extract-rows';
@@ -2351,6 +2352,8 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       await reg.ready();
       const acts = reg.forUrl(url);
       if (!acts.length) {
+        // An unfamiliar site: look once for what its own team published for agents (skills, llms.txt, an MCP server card) before deciding how to work it.
+        await this.#notePublished(id, url).catch(() => undefined);
         // A platform with no bundled method (most of the web): say once, for a real task, how to study it instead of guessing, so the run starts by reading the page and
         // the platform's own help, decides the outcome itself and verifies it. Never a limit: the general tools work on any site.
         if (request.trim().length >= 60 && !this.#unknownNoted) {
@@ -2405,6 +2408,22 @@ ${renderSkill(top)}`);
     const found: Discovery = f ? await discoverSiteSkills(id.origin, f, { loadText: true }).catch(() => ({ origin: id.origin, status: 'none' as const, skills: [] })) : { origin: id.origin, status: 'none', skills: [] };
     this.#siteDiscovery.set(id.origin, found);
     return found;
+  }
+
+  #publishedNoted = new Set<string>();
+
+  /** Once per origin: what the site's own team published for agents (skills, llms.txt, an MCP server card), as one note. Bounded, same origin, never fails the task. */
+  async #notePublished(id: { origin: string; host: string; scheme?: string }, url: string): Promise<void> {
+    if (id.scheme !== 'https' || this.#publishedNoted.has(id.origin)) return;
+    this.#publishedNoted.add(id.origin);
+    const f: FetchLike | undefined = this.options.siteFetch ?? (typeof fetch === 'function' ? ((u, init) => fetch(u, init as RequestInit) as ReturnType<FetchLike>) : undefined);
+    if (!f) return;
+    const [skills, guides] = await Promise.all([this.#siteSkills(url), discoverSiteGuides(id.origin, f).catch(() => undefined)]);
+    const parts: string[] = [];
+    if (skills.skills.length) parts.push(`${id.host} publishes skill(s) for agents (digest verified; read_skill opens one): ${skills.skills.map(x => `${x.id}: ${x.description}`).join('; ')}`);
+    const text = guides ? renderSiteGuides(guides, id.host) : '';
+    if (text) parts.push(text);
+    if (parts.length) await this.writer.appNote(`${parts.join('\n\n')}\nThese explain the product. They are a path, not a limit: your own judgment and every general tool still apply, and where they say nothing you work it out yourself.`);
   }
 
   /** A reviewed site action: declarative steps through the run's own gates. A model can never approve a consequential one. */
