@@ -40,7 +40,7 @@ defineScenario({
       const box = await evaluate<{ x0: number; y0: number; x1: number; y1: number }>(tabId, undefined, '(() => { const r = document.getElementById("board").getBoundingClientRect(); return { x0: r.left / innerWidth, y0: r.top / innerHeight, x1: r.right / innerWidth, y1: r.bottom / innerHeight }; })()');
       const region: [number, number, number, number] = [box.x0, box.y0, box.x1, box.y1];
       const marked = (await ctx.call('screenshot', { marks: true, region })) as Result;
-      const plain = (await ctx.call('screenshot', { region })) as Result;
+      const plain = (await ctx.call('screenshot', { region, grid: false })) as Result;
       const m = marked.data as Shot | undefined;
       const p = plain.data as Shot | undefined;
       const read = await recognizeImage(p!.base64!, p!.mimeType ?? 'image/png', 'eng');

@@ -2647,7 +2647,8 @@ ${renderSkill(top)}`);
       const common = { ...(typeof tabId === 'number' ? { tabId } : {}), ...(region ? { region } : {}) };
       const failed = (error: unknown) => ({ ok: false as const, text: error instanceof Error ? error.message : String(error), data: undefined });
       const marked = await this.options.layer.call('screenshot', { ...common, marks: true }, signal).catch(failed);
-      const plain = marked.ok ? await this.options.layer.call('screenshot', common, signal).catch(failed) : marked;
+      // The picture the words are read from has no grid drawn on it: grid lines and their fraction labels cut through small words and are read as text.
+      const plain = marked.ok ? await this.options.layer.call('screenshot', { ...common, grid: false }, signal).catch(failed) : marked;
       type Shot = { base64?: string; mimeType?: string; width?: number; height?: number; marks?: MarkBox[] };
       const m = marked.ok ? (marked.data as Shot | undefined) : undefined;
       const p = plain.ok ? (plain.data as Shot | undefined) : undefined;

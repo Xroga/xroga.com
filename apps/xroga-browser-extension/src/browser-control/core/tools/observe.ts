@@ -432,7 +432,8 @@ export async function screenshot(ctx: ToolContext, args: ScreenshotArgs): Promis
     const url = (await ctx.controller.host.tabs.get(tab.tabId))?.url ?? '';
     rememberMarks(tab, url, found.marks, found.width, found.height, args.region ?? [0, 0, 1, 1]);
   }
-  if (args.grid || args.region || args.mark) base64 = await drawGrid(base64, args.region ?? [0, 0, 1, 1], args.mark);
+  // grid: false keeps the picture clean for text recognition (parse_screen): a drawn grid and its fraction labels cut through small words and are read as text themselves.
+  if ((args.grid !== false || args.mark) && (args.grid || args.region || args.mark)) base64 = await drawGrid(base64, args.region ?? [0, 0, 1, 1], args.mark);
   if (args.labels) {
     // Only what the image shows is presented: a ref outside a cropped image keeps the baseline it had.
     const image = clip ?? { width: shot.width / scale, height: shot.height / scale };
