@@ -218,17 +218,12 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
         }
       }
       onTiming?.('queue', performance.now() - queuedAt);
-      let stage = 'start';
       try {
-        if (!beforeDispatch) { stage = 'no-admission'; modelAdmissionDenied(); }
-        stage = 'wire-validation';
+        if (!beforeDispatch) modelAdmissionDenied();
         validateZurelayRequest(JSON.parse(init.body), endpoint.apiModel);
-        stage = 'before-dispatch';
         await beforeDispatch(init.body);
       }
-      catch (denial) {
-        // Which fixed step refused, never a request value: an unexplained BINDING_DENIED could not be told apart before.
-        console.warn('[model-dispatch] denied:', { stage, code: typeof (denial as { code?: unknown })?.code === 'string' ? (denial as { code: string }).code : undefined, bytes: init.body.length });
+      catch {
         await release();
         // Let the SDK preserve the local policy code, rather than wrapping a
         // thrown fetch error as a retryable/uncertain provider connection error.

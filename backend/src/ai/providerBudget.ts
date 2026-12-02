@@ -502,18 +502,14 @@ export async function withOperationsProviderReservation<T extends ProviderUsageR
       if(!apiModel)modelAdmissionDenied();
       const expected=JSON.parse(JSON.stringify({messages:payload.messages,tools:payload.tools??[]}));
       const beforeDispatch=async(wireBody:string)=>{
-        // Each refusal names its fixed reason in the log (never a value), so a denied turn can be diagnosed.
-        const refuse=(reason:string):never=>{console.warn('[model-admission] refused:',{reason});return modelAdmissionDenied();};
-        if(!active)refuse('inactive');
+        if(!active)modelAdmissionDenied();
         const wire=JSON.parse(wireBody);
-        if(wire.model!==apiModel)refuse('model-differs');
-        if(wire.max_tokens!==bound.maximumOutputTokens)refuse('max-tokens-differs');
-        if(!isDeepStrictEqual({messages:wire.messages,tools:wire.tools??[]},expected))refuse('messages-or-tools-differ');
+        if(wire.model!==apiModel||wire.max_tokens!==bound.maximumOutputTokens
+          ||!isDeepStrictEqual({messages:wire.messages,tools:wire.tools??[]},expected))modelAdmissionDenied();
         // Same idempotency key, same reservation. The database rechecks current
         // membership, cancellation, approval and lease on every SDK retry.
         const current=await reserveOperationsProviderBudget(bound);
-        if(!active)refuse('inactive-after-recheck');
-        if(!isDeepStrictEqual(current,reservation))refuse('reservation-changed');
+        if(!active||!isDeepStrictEqual(current,reservation))modelAdmissionDenied();
       };
       sdk=registerModelSdkAdmission(beforeDispatch,bound.modelId,undefined,{userId:bound.ownerId,reservationId:reservation.id});
       dispatch={payload,credentialOverride:undefined,beforeDispatch};
