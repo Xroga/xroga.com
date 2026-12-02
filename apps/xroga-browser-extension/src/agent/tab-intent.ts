@@ -11,8 +11,14 @@ const STOP = new Set([
   'side', 'text', 'blue', 'red', 'green', 'yellow', 'black', 'white', 'color', 'colour', 'logo', 'image', 'edit', 'editor', 'application', 'app', 'current',
 ]);
 
+/** The request without text the person put in quotes: that is content to type or find (a label, a title), not the name of a tab, a site or a tool. */
+export function withoutQuoted(text: string): string {
+  return text.replace(/"[^"\n]*"|“[^”\n]*”|«[^»\n]*»/g, ' ');
+}
+
 /** Candidate names from a request that says a tab is already open, most specific first. Empty when the request does not say so. */
-export function namedTabCandidates(request: string): string[] {
+export function namedTabCandidates(rawRequest: string): string[] {
+  const request = withoutQuoted(rawRequest);
   if (!SIGNALS.test(request)) return [];
   const out: string[] = [];
   const add = (word: string) => {

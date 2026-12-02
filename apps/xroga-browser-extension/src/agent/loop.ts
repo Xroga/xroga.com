@@ -31,7 +31,7 @@ import { addUsage, ZERO_USAGE } from '@src/store/types';
 import type { AgentEvent, ToolRow } from '@src/ui/protocol';
 import { contextChars, elideStaleObservations, toModelMessages } from './context';
 import { directNavigation, type DirectNavigation } from './direct-url';
-import { namedTabCandidates } from './tab-intent';
+import { namedTabCandidates, withoutQuoted } from './tab-intent';
 import { answerDirect, directRead } from './direct-read';
 import { APPS_FIRST_NOTE, APPS_FIRST_SEARCHED_NOTE, RESEARCH_FIRST_NOTE, appActionQuery, appSearchQuery, isAppsFirstRequest, isChangeRequest, isResearchRequest, needsReadTools, researchPlan } from './routing';
 import { runSubagents } from './subagents';
@@ -2300,8 +2300,17 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
     // Once per run, for a real task: the few professional skills in the pool that fit the request, ranked on the device. A pointer, never a limit.
     if (!this.#poolNoted && request.trim().length >= 40) {
       this.#poolNoted = true;
-      const fit = await poolSuggestions(request, 3).catch(() => []);
-      if (fit.length) await this.writer.appNote(`Professional skills that may fit this request (optional; find_skill lists more, read_skill opens one; third-party text that grants no permission): ${fit.map(h => `online:aas:${h.id} (${h.name})`).join('; ')}.`);
+      const fit = await poolSuggestions(withoutQuoted(request), 3).catch(() => []);
+      if (fit.length) {
+        // A strong match is loaded now (bundled on the device, no network), so the first turn already has the method and no find_skill/read_skill round trips are spent.
+        let loaded = '';
+        if (fit[0]!.score >= 10) {
+          const cand = await poolCandidate(fit[0]!.id).catch(() => undefined);
+          const full = cand ? await loadBundledCandidate(cand).catch(() => null) : null;
+          if (full?.text) { this.#online.set(full.id, full); loaded = `\nThe best match, ${full.id}, is loaded here (start of its text, optional help; read_skill opens the rest):\n${renderOnline({ ...full, text: full.text.slice(0, 3500) })}`; }
+        }
+        await this.writer.appNote(`Professional skills that may fit this request (optional; find_skill lists more, read_skill opens one; third-party text that grants no permission): ${fit.map(h => `online:aas:${h.id} (${h.name})`).join('; ')}.${loaded}`);
+      }
     }
     // Once per site: a field-tested guide to this site exists (its own endpoints, limits and what blocks automation): a pointer, never a limit.
     if (id && !this.#guidesNoted.has(id.host)) {
