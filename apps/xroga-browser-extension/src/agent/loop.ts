@@ -2169,6 +2169,9 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
   #searchAdvisory = false;
   #scriptGateShown = false;
   #canvasOffered = false;
+  /** Calls that may have changed the screen so far, and the last screenshot's key and count: see the repeated-screenshot check. */
+  #acts = 0;
+  #lastShot: { key: string; acts: number } | undefined;
   /** What the person wrote in this conversation (their own messages, never page text or the agent's notes): the only place a local file path may come from. */
   async #personWrote(): Promise<string> {
     const branch = await activeBranch(this.options.conversationId);
@@ -2580,7 +2583,23 @@ ${renderSkill(top)}`);
       // Test builds show what was decided in the call's result, so a live run can be explained.
       this.#decidedNote = import.meta.env.WXT_AUTORUN_URL ? `[test build: audit=${decided.audit} rows=${decided.rows} company=${isCompanyPage((call.input as { url?: unknown } | undefined)?.url)} intentFieldSet=${!!this.#intent}]` : '';
     }
-    if (call.toolName === 'done') {
+    // Anything but a pure read may change what is on screen (a click, a key, a wait for a slow page). A screenshot taken again with only reads in between,
+    // of the same tab and region, would be the same picture: it is not taken, and the model is told so (a screenshot is not a way to think harder).
+    if (kind !== 'read' && kind !== 'control') this.#acts++;
+    let repeatedShot = false;
+    if (call.toolName === 'screenshot') {
+      const key = JSON.stringify([args.tabId ?? this.#activeTab ?? null, args.ref ?? null, args.region ?? null, args.mark ?? null, !!args.marks, args.grid ?? null]);
+      repeatedShot = this.#lastShot?.key === key && this.#lastShot.acts === this.#acts;
+      if (!repeatedShot) this.#lastShot = { key, acts: this.#acts };
+    }
+    if (repeatedShot) {
+      outcome = {
+        call,
+        kind,
+        text: 'No screenshot taken: nothing has changed on this tab since your last screenshot of it, so it would be the same picture. That picture is still current; read it again instead of asking for a new one. If it does not show what you need, change what is on screen (open the menu, scroll, switch tab or sheet, wait for a slow page) and look again, or use snapshot or find for the page text.',
+        isError: false,
+      };
+    } else if (call.toolName === 'done') {
       outcome = await this.#judgeDone(call, kind, args);
     } else if (call.toolName === 'enable_actions' && this.options.fullTools) {
       this.options.tools = this.options.fullTools;

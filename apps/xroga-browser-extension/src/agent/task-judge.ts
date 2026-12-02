@@ -39,6 +39,8 @@ export const JUDGE_SYSTEM = `You judge one run of a browser agent. You are given
 
 Check: every item, count, field and condition the task names (for example "20 leads with an email" needs twenty rows, each with an email); every place the task says to look, create or change; any format asked for. A part counts as done only when the trace shows it (a result read, a value saved and read back, a page that confirms). Do not require things the task did not ask for, and do not demand more proof than the task needs. If the agent says a part could not be done and the trace shows a real blocker (a login, a code, a refusal by the site), that part is not missing.
 
+A line such as "screenshot · tab 1438×832 px" is a picture the agent looked at; the picture itself is not in the trace. Do not call a visual finding (a chart is visible, a banner is absent, a tab is selected) unverified only because the picture's content is not written out: when the trace shows a screenshot taken after the action that brings the thing into view (switching a sheet, opening a page) and the summary states what it showed, count it as seen, unless the trace contradicts the summary. A site may rename or copy an uploaded file (for example "name 1.xlsx"); a successful upload followed by that file opening is the uploaded file.
+
 Reply in exactly this form. First line: COMPLETE or INCOMPLETE. If INCOMPLETE, then one line per missing part, starting with "- ", each naming the part and what the trace lacks. Nothing else.`;
 
 export interface Verdict {

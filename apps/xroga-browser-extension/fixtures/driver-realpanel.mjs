@@ -10,7 +10,15 @@ let n = 0; const w = new Map();
 ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.id && w.has(m.id)) { w.get(m.id)(m); w.delete(m.id); } });
 const send = (method, params = {}, sessionId) => new Promise(res => { const i = ++n; w.set(i, res); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
 const { result: { targetInfos } } = await send('Target.getTargets');
-const t = targetInfos.find(x => x.type === 'page' && x.url.includes(id + '/sidepanel.html'));
+const candidates = targetInfos.filter(x => x.type === 'page' && x.url.includes(id + '/sidepanel.html'));
+let t;
+for (const c of candidates) {
+  const sid = (await send('Target.attachToTarget', { targetId: c.targetId, flatten: true })).result.sessionId;
+  const width = (await send('Runtime.evaluate', { expression: 'innerWidth', returnByValue: true }, sid)).result.result?.value;
+  // The real docked panel is narrow; a helper tab is full width and a closed one has no size.
+  if (width > 0 && width < 800) { t = c; break; }
+}
+t ??= candidates[0];
 if (!t) throw new Error('no panel target');
 const { result: { sessionId } } = await send('Target.attachToTarget', { targetId: t.targetId, flatten: true });
 const ev = async expr => (await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, sessionId)).result.result?.value;
