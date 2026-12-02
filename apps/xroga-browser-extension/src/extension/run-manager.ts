@@ -1493,9 +1493,18 @@ export class RunManager {
       }
       // the file keeps the name asked for, with the ending of what was really made
       const filename = asked.replace(/\.(mp4|webm|gif|png)$/i, '') + (made.container === 'png' ? '.png' : made.container === 'gif' ? '.gif' : made.container === 'webm' ? '.webm' : '.mp4');
+      // A finished picture is also kept with the task's attachments, so `upload` can put it into a website's file picker (a file saved to Downloads is not reachable by upload).
+      let keptId = '';
+      if (made.container === 'png') {
+        try {
+          const data = await (await fetch(made.url)).blob();
+          keptId = crypto.randomUUID();
+          await putBlob({ id: keptId, conversationId, name: filename, mimeType: 'image/png', size: data.size, data, createdAt: new Date().toISOString() });
+        } catch { keptId = ''; }
+      }
       const saved = await saveHeldUrl(made.url, filename, saveAs).catch((error: Error) => ({ state: 'interrupted' as const, error: error.message, name: filename, downloadId: -1 }));
-      if (saved.state !== 'complete') return { text: `error SAVE_FAILED (not saved)\nThe download did not complete: ${saved.error ?? 'interrupted'}.`, isError: true };
-      return { text: `compose_video · saved "${saved.name}" in Downloads: ${made.seconds.toFixed(1)} s, ${made.frames} frames, ${(made.bytes / 1048576).toFixed(1)} MB (${made.container.toUpperCase()}, ${made.videoCodec}${made.audioCodec ? ` and ${made.audioCodec}` : ', no sound'}), made in ${(made.renderMs / 1000).toFixed(1)} s.${made.notes.length ? ` Note: ${made.notes.join('; ')}.` : ''}`, isError: false };
+      if (saved.state !== 'complete') return { text: `error SAVE_FAILED (not saved)\nThe download did not complete: ${saved.error ?? 'interrupted'}.${keptId ? ` The picture itself was made and is kept as attachment id ${keptId}: upload with attachmentIds ["${keptId}"] still works.` : ''}`, isError: true };
+      return { text: `${keptId ? `Kept as attachment id ${keptId}: to put this picture on a website use upload with attachmentIds ["${keptId}"] (no path or second download needed).\n` : ''}compose_video · saved "${saved.name}" in Downloads: ${made.seconds.toFixed(1)} s, ${made.frames} frames, ${(made.bytes / 1048576).toFixed(1)} MB (${made.container.toUpperCase()}, ${made.videoCodec}${made.audioCodec ? ` and ${made.audioCodec}` : ', no sound'}), made in ${(made.renderMs / 1000).toFixed(1)} s.${made.notes.length ? ` Note: ${made.notes.join('; ')}.` : ''}`, isError: false };
     }
     if (call.toolName !== 'save_file') return { text: `error: ${call.toolName} is not available.`, isError: true };
     const check = checkSave(args);

@@ -3,6 +3,7 @@ import { diagnoseSecretShape, scrubDeep } from '@src/browser-control';
 import type { ResolvedModel } from '@src/agent/run';
 import { workspaceRequest } from './bridge';
 import { fitRequest } from './fit-request';
+import { fitTools, SERVER_TOOL_LIMIT } from './fit-tools';
 import { EffortControl, outputRoom } from './effort';
 
 export const XROGA_MODEL = 'deepseek_v4_1_flash_1017';
@@ -133,7 +134,8 @@ export async function startXrogaModelRun(
                     turn: ++turn,
                     // Whatever a page, a file or an earlier step put into the conversation, nothing credential-shaped leaves the browser: the server refuses the whole turn for it.
                     messages: scrubDeep(request.messages, strict),
-                    tools: toolCap && Array.isArray(request.tools) ? request.tools.slice(0, toolCap) : request.tools,
+                    // Never more than the server accepts, and never cut by position: the least-needed tools go first, so the image maker and file tools stay.
+                    tools: Array.isArray(request.tools) ? fitTools(request.tools, toolCap ?? SERVER_TOOL_LIMIT) : request.tools,
                     tool_choice: request.tool_choice,
                     // Reasoning tokens count against the output limit: a thinking turn gets more room than the 2,048 of a plain one. The server asks
                     // for the effort it allows (none, high, max), sets the room and the spend ceiling for it, and answers with the effort it used.
