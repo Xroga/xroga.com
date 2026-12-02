@@ -214,6 +214,7 @@
   "queue.title": "目前動作完成後傳送",
   "queue.edit": "編輯",
   "queue.delete": "刪除",
+  "queue.sendNow": "立即傳送",
   "act.snapshot": "檢視了頁面",
   "act.find": "在頁面中尋找 {what}",
   "act.read": "閱讀了頁面的文字",

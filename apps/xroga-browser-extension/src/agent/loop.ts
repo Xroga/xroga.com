@@ -48,7 +48,7 @@ import { claimContradicted, ungroundedValues } from './grounding';
 import { Guards } from './guards';
 import { contextThreshold, elisionChunk, hardLimit, planElision } from './elision';
 import { runCompaction, runShorten } from './compaction';
-import { attachmentBytes, attachmentParts, readAttachment } from './attachments';
+import { attachmentBytes, attachmentParts, namedPaths, readAttachment } from './attachments';
 import { describeOcr, OCR_LANGUAGES, OCR_TOOL } from './ocr-format';
 import { describePdf, parsePages, pdfAddressIn } from './pdf-format';
 import { fileAddressIn } from './file-format';
@@ -2169,6 +2169,16 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
   #searchAdvisory = false;
   #scriptGateShown = false;
   #canvasOffered = false;
+  /** What the person wrote in this conversation (their own messages, never page text or the agent's notes): the only place a local file path may come from. */
+  async #personWrote(): Promise<string> {
+    const branch = await activeBranch(this.options.conversationId);
+    const texts: string[] = [];
+    for (const e of branch) {
+      if (e.type !== 'message' || e.message.role !== 'user' || (e as { appOwned?: unknown }).appOwned) continue;
+      for (const part of e.message.parts) if (part.type === 'text') texts.push(part.text);
+    }
+    return texts.join('\n');
+  }
   /** Offers `find_color` once, when an observation shows a canvas with little else. Returns true the first time. */
   #pdfHinted = new Set<string>();
   #offerCanvasTools(text: string | undefined): boolean {
@@ -2579,7 +2589,22 @@ ${renderSkill(top)}`);
       outcome = { call, kind, text: 'The tools that click, type, fill forms, scroll and upload are now available. Take a snapshot before acting.', isError: false };
     } else if (call.toolName === 'upload') {
       // The model names attached files by id; the wrapper turns them into bytes for the layer.
-      const { attachmentIds, ...rest } = args;
+      const { attachmentIds: rawIds, paths: rawPaths, ...rest } = args;
+      // A model often puts a file's path where an attachment id belongs: a path is routed as a path, whichever field it came in.
+      const looksLikePath = (x: unknown): x is string => typeof x === 'string' && /^[a-z]:[\\/]/i.test(x);
+      const idList = Array.isArray(rawIds) ? rawIds : [];
+      const attachmentIds = idList.filter(x => !looksLikePath(x));
+      const paths = [...(Array.isArray(rawPaths) ? rawPaths : []), ...idList.filter(looksLikePath)];
+      const named = Array.isArray(paths) && paths.length && !(Array.isArray(attachmentIds) && attachmentIds.length) ? namedPaths(paths, await this.#personWrote()) : undefined;
+      if (named && 'error' in named) {
+        outcome = { call, kind, text: `error NOT_FOUND (nothing dispatched)
+${named.error}`, isError: true };
+      } else if (named) {
+        // A file on the person's own computer that they named in this chat: the browser reads it, the upload card still asks first.
+        const result = await this.#time('tool.layer', () => this.options.layer.call('upload', { ...rest, paths: named.paths, observe: 'diff' }, signal));
+        outcome = { call, kind, text: result.ok ? result.text : `${result.text}
+If the file was not found, tell the person you could not find it: they did not attach it and it is not at the path they gave.`, isError: !result.ok, result };
+      } else {
       const files = await attachmentBytes(attachmentIds, this.options.conversationId);
       if ('error' in files) {
         outcome = { call, kind, text: `error NOT_FOUND (nothing dispatched)\n${files.error}`, isError: true };
@@ -2590,6 +2615,7 @@ ${renderSkill(top)}`);
           signal,
         ));
         outcome = { call, kind, text: result.text, isError: !result.ok, result };
+      }
       }
     } else if (call.toolName === 'read_attachment') {
       const r = await readAttachment(args, {

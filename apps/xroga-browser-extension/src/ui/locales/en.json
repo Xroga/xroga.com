@@ -214,6 +214,7 @@
   "queue.title": "Sent when the current action finishes",
   "queue.edit": "Edit",
   "queue.delete": "Delete",
+  "queue.sendNow": "Send now",
   "act.snapshot": "Looked at the page",
   "act.find": "Searched the page for {what}",
   "act.read": "Read the page's text",

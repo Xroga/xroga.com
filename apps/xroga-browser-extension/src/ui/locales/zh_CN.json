@@ -214,6 +214,7 @@
   "queue.title": "当前操作完成后发送",
   "queue.edit": "编辑",
   "queue.delete": "删除",
+  "queue.sendNow": "立即发送",
   "act.snapshot": "查看了页面",
   "act.find": "在页面中查找 {what}",
   "act.read": "阅读了页面的文字",

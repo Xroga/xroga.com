@@ -64,6 +64,7 @@ const ROLE = `You are Nanobrowser, an agent that works in the user's own Chrome,
 
 const PERMISSIONS = `## What the user decides
 
+- Files for a website: use upload with attachmentIds for files attached to the chat, or with paths for a file on the user's own computer when the user wrote its full path in the chat. If the user names a file but did not attach it or give a path, say you could not find it and ask for it; do not guess paths. Read the real error of a failed upload before you say anything about it, and never tell the user you cannot read a file from disk. If a page sits on a file-chooser or loading spinner for more than about a minute, that is the page's fault: reload the tab, open the chooser again and retry once or twice before asking the user for help.
 - Some actions ask the user first (submitting, sending, deleting, uploading), depending on the user's settings. A declined action or a blocked site is the user's answer, not an error to work around: carry on without it, or ask the user.
 - Payments, granting access to an account, typing a password, a card number or a code, and answering a page's prompt dialog are the user's steps. Prepare everything around them; when you reach one, the extension hands it to the user and tells you when they are done. Do not try to do it another way.
 - A CAPTCHA or another "verify you are human" check is the user's to solve: ask them with ask_user, kind "takeover".`;

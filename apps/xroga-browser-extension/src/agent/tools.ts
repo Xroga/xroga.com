@@ -59,15 +59,19 @@ const ATTACHMENT_IDS = {
   items: { type: 'string' },
   minItems: 1,
   maxItems: 20,
-  description: 'Ids of files the user attached to this conversation, as the note about the attached files lists them',
+  description: 'Ids of files attached to this chat',
 };
 
 function withAttachmentIds(schema: unknown): unknown {
   const s = schema as { properties?: Record<string, unknown>; required?: string[] };
   return {
     ...s,
-    properties: { ...s.properties, attachmentIds: ATTACHMENT_IDS },
-    required: [...(s.required ?? []), 'attachmentIds'],
+    properties: {
+      ...s.properties,
+      attachmentIds: ATTACHMENT_IDS,
+      paths: { type: 'array', items: { type: 'string' }, description: 'Instead: full path of a file on the user computer, as the user wrote it' },
+    },
+    required: s.required ?? [],
   };
 }
 

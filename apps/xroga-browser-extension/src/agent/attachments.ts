@@ -205,3 +205,41 @@ export async function attachmentBytes(
   }
   return { files };
 }
+
+const norm = (p: string) => p.replace(/\//g, '\\').toLowerCase();
+
+/** The text of the person's own messages: user turns that are not the agent's notes, so a page cannot write a path into it. */
+export function userWrittenText(messages: unknown): string {
+  if (!Array.isArray(messages)) return '';
+  const out: string[] = [];
+  for (const m of messages as Array<{ role?: string; content?: unknown }>) {
+    if (m?.role !== 'user') continue;
+    const text =
+      typeof m.content === 'string'
+        ? m.content
+        : Array.isArray(m.content)
+          ? m.content.map(p => (p && typeof (p as { text?: unknown }).text === 'string' ? (p as { text: string }).text : '')).join('\n')
+          : '';
+    if (/\[Nanobrowser note|browser-state|agent-notes|custom-instructions/.test(text)) continue;
+    out.push(text);
+  }
+  return out.join('\n');
+}
+
+const WINDOWS_PATH = /^[a-z]:\\[^<>"|?*]+$/i;
+
+/** Local paths for `upload`, allowed only when the person wrote that exact absolute path in this conversation. */
+export function namedPaths(paths: unknown[], said: string): { paths: string[] } | { error: string } {
+  const text = norm(said);
+  const out: string[] = [];
+  for (const p of paths.slice(0, 20)) {
+    if (typeof p !== 'string' || !WINDOWS_PATH.test(p.replace(/\//g, '\\')) || p.includes('..')) {
+      return { error: `${quote(String(p), 120)} is not an absolute Windows path. Use the exact path the person wrote.` };
+    }
+    if (!text.includes(norm(p))) {
+      return { error: `${quote(p, 120)} is not a path the person gave in this conversation, so it is not uploaded. Ask the person for the file or its path.` };
+    }
+    out.push(p);
+  }
+  return out.length ? { paths: out } : { error: 'Give the paths in paths.' };
+}

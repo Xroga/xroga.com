@@ -90,6 +90,8 @@ export async function startXrogaModelRun(
   let turn = start.turns ?? 0;
   let requestInterrupted = false;
   let lastErrorCode: string | undefined;
+  // An older Xroga server lists at most 32 tools per request; once it says so the cap is kept for the rest of the run.
+  let toolCap: number | undefined;
   let allowance: { nextUnlockAt?: string } | undefined;
   const remainingTurns = (start.maxTurns ?? 12) - turn;
   const remainingMs = start.remainingMs ?? 600_000;
@@ -131,7 +133,7 @@ export async function startXrogaModelRun(
                     turn: ++turn,
                     // Whatever a page, a file or an earlier step put into the conversation, nothing credential-shaped leaves the browser: the server refuses the whole turn for it.
                     messages: scrubDeep(request.messages, strict),
-                    tools: request.tools,
+                    tools: toolCap && Array.isArray(request.tools) ? request.tools.slice(0, toolCap) : request.tools,
                     tool_choice: request.tool_choice,
                     // Reasoning tokens count against the output limit: a thinking turn gets more room than the 2,048 of a plain one. The server asks
                     // for the effort it allows (none, high, max), sets the room and the spend ceiling for it, and answers with the effort it used.
@@ -155,6 +157,14 @@ export async function startXrogaModelRun(
               }
               if (code === 'BROWSER_DATA_DENIED' && !strict && !signal.aborted) {
                 strict = true;
+                turn--;
+                continue;
+              }
+              // Refused before anything ran because the list is longer than this server allows: asked again with the first 32 tools (the
+              // built-ins come first; an app tool left out is still reachable through plugin_read / plugin_act), under the same turn number.
+              const fields = (busy as { detail?: { fields?: string[] } } | null)?.detail?.fields;
+              if (code === 'BROWSER_REQUEST_INVALID' && !toolCap && !signal.aborted && fields?.includes('tools:too_big') && Array.isArray(request.tools) && request.tools.length > 32) {
+                toolCap = 32;
                 turn--;
                 continue;
               }
