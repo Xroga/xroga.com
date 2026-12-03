@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "98f50600da2528329a612b9d4f25803b1dc2c874b5792cfe192b617c3490aa79",
+  "sourceTreeDigest": "59d30de74caac2aec616e65e8bc6c6450983a8ce1efd8bb8f0e0adc559ed364a",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -26,7 +26,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -887,7 +887,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -1379,7 +1379,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -1406,7 +1406,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -2104,7 +2104,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -2178,7 +2178,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "Credential-free GET only. All redirects share one deadline and byte bound.",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -2296,7 +2296,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "Credential-free GET only. All redirects share one deadline and byte bound.",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -2380,7 +2380,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "Credential-free GET only. All redirects share one deadline and byte bound.",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -2514,7 +2514,7 @@
       "entryPoint": "<module-or-callback>",
       "transport": "transport:request",
       "callee": "request",
-      "callSha256": "92cbd751d9f7418596a52898fe4f7afc4532e6d2a82678650962cd461c406822",
+      "callSha256": "b0aa7b74392300ec75d388edb62b8e09993a113544146a63dc56c4ddeb88f20c",
       "destination": "DYNAMIC_OR_SDK_INTERNAL",
       "trust": "URL_TRANSPORT_BOUNDARY_ONLY_NOT_FULL_ACTION_OR_TENANT_CERTIFICATION",
       "tenantAuthority": "EXISTING_CALLER_REQUIREMENTS_RETAINED_NOT_CERTIFIED_BY_URL_TEST",
@@ -2525,7 +2525,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -2552,7 +2552,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/egress/publicPost.test.ts",
@@ -4380,7 +4380,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -4407,7 +4407,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -4464,7 +4464,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "frontend/src/lib/siteIcon.test.ts",
