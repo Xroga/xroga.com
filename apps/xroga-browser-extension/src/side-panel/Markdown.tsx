@@ -10,6 +10,7 @@ import remarkGfm from 'remark-gfm';
 import { CircleDot, icons as lucideIcons } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { remarkAnswerMarks } from './answer-marks';
+import { BRAND_MARKS } from './brand-marks';
 import { t } from '@src/ui/i18n';
 
 const SCHEMES = new Set(['http:', 'https:', 'mailto:']);
@@ -86,9 +87,32 @@ function MarkIcon({ name, tone }: { name: string; tone?: string }) {
   );
 }
 
-/** A source's mark, made on the device from its host (never fetched): its first letter on a colour taken from the host. */
+/** The brand mark of a host, by exact domain or a subdomain of it ([hex, path] from the Simple Icons set, drawn on the device), or nothing. */
+export function brandMarkFor(host: string): [string, string] | undefined {
+  const name = host.replace(/^www./i, '').toLowerCase();
+  if (Object.hasOwn(BRAND_MARKS, name)) return BRAND_MARKS[name];
+  const parts = name.split('.');
+  for (let i = 1; i < parts.length - 1; i++) {
+    const parent = parts.slice(i).join('.');
+    if (Object.hasOwn(BRAND_MARKS, parent)) return BRAND_MARKS[parent];
+  }
+  return undefined;
+}
+
+/** A source's mark, made on the device and never fetched: its brand's own mark when it has one, else its first letter on a colour taken from the host. */
 function SiteMark({ host }: { host: string }) {
   const name = host.replace(/^www./i, '');
+  const brand = brandMarkFor(host);
+  if (brand) {
+    const dark = /^(000000|ffffff|111111|0a0a0a)$/i.test(brand[0]);
+    return (
+      <span aria-hidden="true" className="nb-site-mark nb-site-brand">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill={dark ? '#111111' : `#${brand[0]}`}>
+          <path d={brand[1]} />
+        </svg>
+      </span>
+    );
+  }
   let hash = 0;
   for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
   return (
@@ -100,11 +124,11 @@ function SiteMark({ host }: { host: string }) {
 
 function RemoteImage({ src, alt }: { src: string; alt: string }) {
   const [shown, setShown] = useState(false);
-  if (shown) return <img src={src} alt={alt} className="nb-image" referrerPolicy="no-referrer" />;
+  if (shown) return <img src={src} alt={alt} className="max-w-full rounded" referrerPolicy="no-referrer" />;
   return (
     <button
       type="button"
-      className="nb-image-card"
+      className="rounded border border-dashed border-nb-border px-2 py-1 font-sans text-xs text-nb-muted hover:bg-nb-surface"
       onClick={() => setShown(true)}>
       {t('markdown.showImage', { host: linkHost(src) })}
       {alt ? ` · ${alt}` : ''}

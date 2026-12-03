@@ -395,28 +395,6 @@ h3 {
   font-size: 9px;
   font-weight: 800;
 }
-/* A picture is opened on request: until then a card with its caption and host. */
-.nb-image-card {
-  display: flex;
-  align-items: flex-end;
-  width: 100%;
-  min-height: 84px;
-  margin-block: 0.75em;
-  padding: 10px 12px;
-  border: 1px solid var(--v2-line);
-  border-radius: 12px;
-  background: linear-gradient(180deg, var(--v2-wash), color-mix(in srgb, rgb(var(--nb-fg)) 9%, transparent));
-  color: rgb(var(--nb-muted));
-  font-size: 12px;
-  text-align: start;
-}
-.nb-image-card:hover { background: color-mix(in srgb, rgb(var(--nb-fg)) 10%, transparent); }
-.nb-image {
-  display: block;
-  max-width: 100%;
-  max-height: 420px;
-  margin-block: 0.75em;
-  border-radius: 12px;
-  object-fit: contain;
-  background: var(--v2-wash);
+.nb-site-brand {
+  background: #fff;
 }

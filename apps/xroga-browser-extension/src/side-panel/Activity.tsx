@@ -87,7 +87,7 @@ function useNow(live: boolean): number {
 
 /**
  * `phase` is set while the run works and `start` is when it began, in ms; `end`, when its last reply came, gives
- * "Worked for" once it has stopped.
+ * "Thought for" once it has stopped.
  */
 export function Activity({ rows, phase, start, end }: { rows: ToolRow[]; phase?: Phase; start: number; end?: number }) {
   const [liveOpen, setLiveOpen] = useState(false);

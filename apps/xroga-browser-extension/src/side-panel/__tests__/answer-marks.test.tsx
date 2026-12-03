@@ -2,7 +2,7 @@
 // device; nothing from them is ever fetched or turned into markup.
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Markdown } from '../Markdown';
+import { brandMarkFor, Markdown } from '../Markdown';
 import { splitInline, takeAccent, takeMark, withoutMarks } from '../answer-marks';
 
 const render = (text: string) => renderToStaticMarkup(<Markdown text={text} />);
@@ -48,6 +48,21 @@ describe('answer marks', () => {
     const plain = render('[A very long piece of link text that reads like a sentence](https://example.com/page)');
     expect(plain).not.toContain('nb-pill');
     expect(plain).toContain('(example.com)');
+  });
+
+  it('gives a known site its brand mark (also on a subdomain) and an unknown one a letter, all drawn on the device', () => {
+    expect(brandMarkFor('github.com')?.[0]).toMatch(/^[0-9A-F]{6}$/i);
+    expect(brandMarkFor('www.github.com')).toBeDefined();
+    expect(brandMarkFor('docs.github.com')).toBeDefined();
+    expect(brandMarkFor('notgithub.com')).toBeUndefined();
+    expect(brandMarkFor('evil.example')).toBeUndefined();
+    const known = render('See [GitHub](https://github.com/x/y).');
+    expect(known).toContain('nb-site-brand');
+    expect(known).toContain('<svg');
+    const unknown = render('See [Evil](https://evil.example/x).');
+    expect(unknown).not.toContain('nb-site-brand');
+    expect(unknown).toContain('nb-site-mark');
+    expect(known + unknown).not.toMatch(/<img|src="https?:/i);
   });
 
   it('makes marks and pills without any remote load, script or inline handler', () => {

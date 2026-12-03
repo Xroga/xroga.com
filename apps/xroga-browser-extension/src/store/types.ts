@@ -106,7 +106,7 @@ export interface MessageMeta {
   durationMs?: number;
   stopReason?: string;
   runId?: string;
-  /** When the run that wrote the reply began: where the activity block's "Worked for" starts. */
+  /** When the run that wrote the reply began: where the activity block's "Thought for" starts. */
   runStartedAt?: string;
 }
 
