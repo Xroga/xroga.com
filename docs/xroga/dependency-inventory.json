@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "f7d8ecb6892bf8d6690deafd1350e023c9fd351d",
+  "source_sha": "8610e3dd5c37052a6c5f9c2c3beb6d296a3c4127",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -18823,7 +18823,7 @@
     },
     {
       "path": "backend/src/security/boundedPublicGet.ts",
-      "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+      "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
     },
     {
       "path": "backend/src/security/browserMaintain.local.integration.ts",

@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "cd6136f8d43ac7f9fdc068e146d7c235ec30a3704aa63dcce988407f2448972d",
+  "reviewRegistrySha256": "9f8d8265d871c9c9eafdfd8482e1e40526fe63a92c263856265910f69f0cd5c3",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -4896,15 +4896,15 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "6af2b06e38df82949534"
+        "id": "e91ff689b52a88cffd0e"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "a41efc8d393a9b9579ac"
+        "id": "6786d6714c84464b96a6"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "4f182ef8e1a36d664b5c"
+        "id": "ac01a7215d9f0b3c4765"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -8940,15 +8940,15 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "6af2b06e38df82949534"
+        "id": "e91ff689b52a88cffd0e"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "a41efc8d393a9b9579ac"
+        "id": "6786d6714c84464b96a6"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "4f182ef8e1a36d664b5c"
+        "id": "ac01a7215d9f0b3c4765"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -21002,7 +21002,7 @@
       }
     },
     {
-      "id": "6af2b06e38df82949534",
+      "id": "e91ff689b52a88cffd0e",
       "path": "backend/src/security/boundedPublicGet.ts",
       "line": 143,
       "enclosing": "boundedPublicGet",
@@ -21023,7 +21023,7 @@
       }
     },
     {
-      "id": "a41efc8d393a9b9579ac",
+      "id": "6786d6714c84464b96a6",
       "path": "backend/src/security/boundedPublicGet.ts",
       "line": 173,
       "enclosing": "boundedPublicPost",
@@ -21044,7 +21044,7 @@
       }
     },
     {
-      "id": "4f182ef8e1a36d664b5c",
+      "id": "ac01a7215d9f0b3c4765",
       "path": "backend/src/security/boundedPublicGet.ts",
       "line": 184,
       "enclosing": "boundedPublicPost",
