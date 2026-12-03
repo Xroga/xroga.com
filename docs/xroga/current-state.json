@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "ops-integrated",
-    "sha": "dd957a0237af0908022e5e6ed4dbb6fae6b2fb2d",
-    "sourceTimestampUtc": "2026-12-03T23:34:45+05:00",
-    "auditStartedUtc": "2026-12-03T18:36:26.895Z",
+    "sha": "4bc9a8971e90dfa938d03105ba61a952bcd580b7",
+    "sourceTimestampUtc": "2026-12-04T02:04:35+05:00",
+    "auditStartedUtc": "2026-12-03T21:06:02.632Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v24.18.0",
@@ -148120,6 +148120,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:c62057d407122854d204",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/app-memory.test.ts",
+      "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:2dbc884d7ccd8b9dbec8",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/app-tools.test.ts",
       "declaredTests": 14,
@@ -149261,6 +149268,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:eff337c4bde1b22533fe",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/__tests__/canvas-args.test.ts",
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:73ca0373e60530ec7b97",
       "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/__tests__/classify.test.ts",
       "declaredTests": 21,
@@ -149572,6 +149586,13 @@
       "id": "test-suite:54175cf40e56578396a2",
       "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/picture-fingerprint.test.ts",
       "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:a6e4e95ba5e1ec8b985b",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/pixel-place.test.ts",
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
