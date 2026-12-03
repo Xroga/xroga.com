@@ -321,6 +321,8 @@ export function stopsBatch(call: ToolCallRequest, outcome: CallOutcome): boolean
 /** Model turns at which the loop checks that the run is still making progress and says so to the model. */
 const PROGRESS_REVIEW_TURNS = [20, 35, 50];
 
+const MODEL_STALL_MS = 240_000;
+
 export class AgentLoop {
   readonly writer: RunWriter;
   #usage: Usage = ZERO_USAGE;
@@ -1755,7 +1757,7 @@ ${ledger}` : ''),
     emit({ type: 'message_start', id });
     let text = '';
     const { reasoning, noneRetry } = this.#lowEffort ? turnEffort(model, 'none') : turnEffort(model);
-    const reply = await streamTurn({
+    const callOnce = (callSignal: AbortSignal) => streamTurn({
       chat: model.chat,
       system: this.options.system,
       messages,
@@ -1763,12 +1765,25 @@ ${ledger}` : ''),
       maxOutputTokens: requestOutputLimit(model.profile),
       reasoning,
       noneRetry,
-      signal,
+      signal: callSignal,
       onTextDelta: delta => {
+        touch();
         text += delta;
         emit({ type: 'message_update', id, text });
       },
     });
+    // A model call that sends nothing for a long time is a hung connection, not thinking: it is cut and asked once more, so a stall costs minutes, never the whole run. Stop by the person is never retried.
+    let touch = (): void => undefined;
+    const guarded = async () => {
+      const ctl = new AbortController();
+      const onStop = () => ctl.abort();
+      signal.addEventListener('abort', onStop, { once: true });
+      let timer = setTimeout(() => ctl.abort(), MODEL_STALL_MS);
+      touch = () => { clearTimeout(timer); timer = setTimeout(() => ctl.abort(), MODEL_STALL_MS); };
+      try { return await callOnce(ctl.signal); } finally { clearTimeout(timer); signal.removeEventListener('abort', onStop); }
+    };
+    let reply = await guarded();
+    if (reply.finish === 'aborted' && !signal.aborted) { text = ''; reply = await guarded(); }
     learnFrom(model, reply);
     if (reply.reasoningDropped) await this.#noteDropped();
     if (reply.imagesDropped) await this.#noteOnce('images', IMAGES_DROPPED);
