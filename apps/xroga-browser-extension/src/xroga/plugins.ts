@@ -35,7 +35,7 @@ export const PLUGIN_TOOLS: AgentTool[] = [
 export const HTTP_GET_TOOL: AgentTool = {
   name: 'http_get', source: 'agent', group: 'working',
   description: 'Read a public https address directly (an official free API endpoint, API documentation, a JSON or text data file). No login, no credentials, no private networks. Returns the status, content type and the text (long answers are cut). Use this when a service publishes a free public API for what is needed: check its documentation first if you are unsure of the address, then call the exact endpoint. It only reads; changes to a service need its own connected tool.',
-  parameters: { type: 'object', properties: { url: { type: 'string', maxLength: 2000 }, outline: { type: 'boolean', description: 'Only the headings (Markdown # lines, HTML h1 to h4, JSON top-level keys): see the shape of a long page first' }, filter: { type: 'string', maxLength: 200, description: 'Only the lines containing this text (case-insensitive) with one line of context' }, raw: { type: 'boolean', description: 'A web page as its markup, not trimmed' }, offset: { type: 'integer', minimum: 0, description: 'continue from this character' } }, required: ['url'], additionalProperties: false },
+  parameters: { type: 'object', properties: { url: { type: 'string', maxLength: 2000 }, outline: { type: 'boolean', description: 'Only the headings (Markdown # lines, HTML h1 to h4, JSON top-level keys): see the shape of a long page first' }, filter: { type: 'string', maxLength: 200, description: 'Only the lines containing this text (case-insensitive) with one line of context, across the whole page' }, raw: { type: 'boolean', description: 'A web page as its markup, not trimmed' }, offset: { type: 'integer', minimum: 0, description: 'continue from this character' } }, required: ['url'], additionalProperties: false },
 };
 
 /** Outline or filter of a text answer, made here so the model reads the part it needs of a long document. */
@@ -96,7 +96,20 @@ async function runPublicGetNow(runId: string, input: unknown, signal: AbortSigna
       }
     }
     const failed = typeof value.status === 'number' && value.status >= 400;
-    const whole = String(value.body ?? '');
+    let whole = String(value.body ?? '');
+    // The server cuts a long page into parts. An outline or a filter is asked about the WHOLE page: the following parts are read too (up to six more), so a fact far down a long
+    // page (the points and comment count on a Hacker News thread) is found instead of the model paging through it by offset or opening the page in a tab.
+    if ((filter || outline) && value.truncated && typeof value.nextOffset === 'number' && !failed) {
+      let next: number | undefined = value.nextOffset;
+      let rounds = 0;
+      while (typeof next === 'number' && rounds++ < 6 && !signal.aborted) {
+        const more = await workspaceRequest('public-get', { runId, body: { ...serverInput, offset: next } }, signal) as Got;
+        if (typeof more.status === 'number' && more.status >= 400) break;
+        whole += String(more.body ?? '');
+        next = more.truncated && typeof more.nextOffset === 'number' ? more.nextOffset : undefined;
+      }
+      value = { ...value, truncated: typeof next === 'number', nextOffset: next };
+    }
     // A web page is returned without its scripts, styles, comments and drawings (PinchTab's trim); raw gives the markup as it came.
     const trimmed = !raw && !outline && !filter && looksLikeHtml(value.contentType, whole);
     const head = `HTTP ${value.status ?? '?'} ${value.contentType ?? ''} ${value.finalUrl ?? ''}${reused ? ' (read earlier in this run; reused)' : ''}${trimmed ? ' (scripts, styles and drawings removed; raw true gives the markup as it came)' : ''}${value.truncated ? ` (${value.totalChars} characters in total${typeof value.nextOffset === 'number' ? `; this is the part before ${value.nextOffset}, offset ${value.nextOffset} continues` : ''})` : ''}${value.note ? '\n' + value.note : ''}`;

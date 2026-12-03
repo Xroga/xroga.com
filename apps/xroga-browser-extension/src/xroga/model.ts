@@ -171,7 +171,7 @@ export async function startXrogaModelRun(
                 continue;
               }
               const temporary = code === 'BROWSER_GATEWAY_UNAVAILABLE' || code === 'BROWSER_MODEL_EMPTY';
-              if (temporary && !signal.aborted && stalls < 3) stalls++;
+              if (temporary && !signal.aborted && stalls < 12) stalls++;
               else if (code !== 'BROWSER_MODEL_BUSY' || Date.now() + wait > deadline) throw busy;
               await new Promise<void>((resolve, reject) => {
                 const timer = setTimeout(resolve, wait);
