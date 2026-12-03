@@ -62,8 +62,9 @@ describe("the makers' own skill at the start of a run", () => {
     const calls: string[] = [];
     const f: FetchLike = async url => {
       calls.push(url);
+      if (url.endsWith('/repos/supabase/agent-skills/commits/HEAD')) return { ok: true, status: 200, headers: { get: () => null }, arrayBuffer: async () => enc(JSON.stringify({ sha: 'b'.repeat(40) })) };
       if (url.includes('/repos/supabase/agent-skills/git/trees/')) return { ok: true, status: 200, headers: { get: () => null }, arrayBuffer: async () => enc(JSON.stringify({ tree: [{ path: 'skills/supabase/SKILL.md', type: 'blob' }, { path: 'skills/supabase-postgres-best-practices/SKILL.md', type: 'blob' }] })) };
-      if (url === 'https://raw.githubusercontent.com/supabase/agent-skills/HEAD/skills/supabase/SKILL.md') return { ok: true, status: 200, headers: { get: () => null }, arrayBuffer: async () => enc(SKILL) };
+      if (url === `https://raw.githubusercontent.com/supabase/agent-skills/${'b'.repeat(40)}/skills/supabase/SKILL.md`) return { ok: true, status: 200, headers: { get: () => null }, arrayBuffer: async () => enc(SKILL) };
       return { ok: false, status: 404, headers: { get: () => null }, arrayBuffer: async () => enc('') };
     };
     return { f, calls };
@@ -75,6 +76,7 @@ describe("the makers' own skill at the start of a run", () => {
     expect(h.calls.some(u => u.includes('/repos/supabase/agent-skills/'))).toBe(true);
     expect(text).toContain('online:vendor:supabase/agent-skills/skills/supabase');
     expect(text).toContain("the maker's own skill, unverified");
+    expect(text).toContain('supabase/agent-skills');
     expect(text).toContain('loaded below');
     expect(text).toContain('VENDOR_SKILL_BODY');
     // the public catalogs are not asked when the makers have a skill
