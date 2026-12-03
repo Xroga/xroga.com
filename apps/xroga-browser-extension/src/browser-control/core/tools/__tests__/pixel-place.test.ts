@@ -18,3 +18,23 @@ describe('pixel places', () => {
     expect(p.at[1]).toBeCloseTo(0.75);
   });
 });
+
+import { rememberMarks, snapToMark } from '../marks';
+
+describe('snapping a press to the control it was aimed at', () => {
+  it('moves a press inside a small control to its centre and leaves open space alone', () => {
+    const tab = {};
+    rememberMarks(tab, 'https://a.example/', [{ n: 1, x: 100, y: 100, w: 20, h: 20, cx: 110, cy: 110 }], 1000, 1000);
+    const hit = snapToMark(tab, 'https://a.example/', [0.103, 0.118]);
+    expect(hit?.mark).toBe(1);
+    expect(hit?.at[0]).toBeCloseTo(0.11);
+    expect(hit?.at[1]).toBeCloseTo(0.11);
+    expect(snapToMark(tab, 'https://a.example/', [0.5, 0.5])).toBeUndefined();
+    expect(snapToMark(tab, 'https://other.example/', [0.103, 0.118])).toBeUndefined();
+  });
+  it('never snaps into a large region such as a drawing area', () => {
+    const tab = {};
+    rememberMarks(tab, 'https://a.example/', [{ n: 1, x: 100, y: 100, w: 600, h: 600, cx: 400, cy: 400 }], 1000, 1000);
+    expect(snapToMark(tab, 'https://a.example/', [0.3, 0.3])).toBeUndefined();
+  });
+});

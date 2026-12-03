@@ -4,7 +4,7 @@
 //     reached this way and keeps its guarded `click`, with the payment, destructive and sending checks;
 //   - the model's stated intent is screened for consequential words, which need the user;
 //   - a dialog on the tab stops it, as for every other action.
-import { markCentre, pixelPlace } from './marks';
+import { markCentre, pixelPlace, snapToMark } from './marks';
 import { matchPainted, readPaintedTexts } from '../painted-text';
 import { LayerError } from '../../protocol/errors';
 import type { CanvasArgs } from '../../protocol/schemas';
@@ -187,7 +187,12 @@ export async function canvas(ctx: ToolContext, args: CanvasArgs): Promise<ToolOu
   if (args.px !== undefined && !args.at) {
     const found = pixelPlace(ctx.tab(), args.px);
     if ('reason' in found) throw new LayerError('INVALID_ARGUMENT', `Nothing was dispatched: ${found.reason}.`);
-    args = { ...args, at: found.at };
+    let place = found.at;
+    if (args.action === 'click' || args.action === 'double_click' || args.action === 'right_click') {
+      const snapped = snapToMark(ctx.tab(), (await ctx.controller.host.tabs.get(ctx.tab().tabId))?.url ?? '', place);
+      if (snapped) place = snapped.at;
+    }
+    args = { ...args, at: place };
   }
   if (args.toPx !== undefined && !args.to) {
     const found = pixelPlace(ctx.tab(), args.toPx);
