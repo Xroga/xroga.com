@@ -43,6 +43,7 @@ import type { HostPort } from '@src/agent/ports';
 import type { Session, UserStepDetails } from '@src/browser-control';
 import { agentSystemPrompt } from '@src/agent/prompt';
 import { toolsForRun } from '@src/agent/tools';
+import { skillFetch } from '@src/xroga/skill-fetch';
 import { DELEGATE_TOOL, parseJobs, runSubagents } from '@src/agent/subagents';
 import { ParallelWorkers, PARALLEL_TOOLS, workersFor, type WorkerJob } from './parallel-workers';
 import { BATCH_TOOL } from '@src/agent/batch-plan';
@@ -2084,6 +2085,8 @@ export class RunManager {
           localScreenshots: !!canonical,
           // Owner decision 2026-12-03: when no bundled skill fits a task, look in the public skill catalogs (a few keywords of the request, never the request itself, a page or a file).
           onlineSkills: true,
+          // Skill lookups: GitHub is read directly (the policy names it), every other address through the Xroga backend's public read, since this extension's own pages may not reach other sites.
+          siteFetch: canonical ? skillFetch(canonical.runId, controller.signal) : undefined,
           agentTool: async (call, signal) => {
             if (call.toolName === 'start_parallel_tasks' && !isWorker) return this.#workers.start(conversationId, call.input);
             if (call.toolName === 'parallel_task_status' && !isWorker) {

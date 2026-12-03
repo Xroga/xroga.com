@@ -8,12 +8,14 @@ import { AgentLoop } from '../loop';
 import { toolsForRun } from '../tools';
 import { FIND_SKILL_TOOL, READ_SKILL_TOOL } from '../skill-catalog';
 import { setPoolBinLoader } from '../aas-skills';
+import { clearVendorCache } from '../vendor-skills';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { FetchLike } from '../well-known-skills';
 import { FakeHost, FakeLayer } from '../testing/fake-layer';
 
 afterEach(async () => {
+  clearVendorCache();
   await closeDb();
   globalThis.indexedDB = new IDBFactory();
 });
@@ -52,6 +54,45 @@ async function start(request: string, siteFetch: FetchLike, onlineSkills?: boole
   const text = (await activeBranch(c.id)).flatMap(e => (e.type === 'message' ? e.message.parts : [])).map(p => (p.type === 'text' ? p.text : '')).join('\n');
   return text;
 }
+
+describe("the makers' own skill at the start of a run", () => {
+  const REQUEST = 'Set up my Supabase database: create the tables, turn on auth and download the SSL certificate';
+  const SKILL = '---\nname: supabase\ndescription: Use for any task that touches Supabase.\n---\nOpen the project settings first. VENDOR_SKILL_BODY';
+  const github = () => {
+    const calls: string[] = [];
+    const f: FetchLike = async url => {
+      calls.push(url);
+      if (url.includes('/repos/supabase/agent-skills/git/trees/')) return { ok: true, status: 200, headers: { get: () => null }, arrayBuffer: async () => enc(JSON.stringify({ tree: [{ path: 'skills/supabase/SKILL.md', type: 'blob' }, { path: 'skills/supabase-postgres-best-practices/SKILL.md', type: 'blob' }] })) };
+      if (url === 'https://raw.githubusercontent.com/supabase/agent-skills/HEAD/skills/supabase/SKILL.md') return { ok: true, status: 200, headers: { get: () => null }, arrayBuffer: async () => enc(SKILL) };
+      return { ok: false, status: 404, headers: { get: () => null }, arrayBuffer: async () => enc('') };
+    };
+    return { f, calls };
+  };
+
+  it("finds the vendor's repository from the skills that fit, opens its skill for the model and lists it first", async () => {
+    const h = github();
+    const text = await start(REQUEST, h.f, true);
+    expect(h.calls.some(u => u.includes('/repos/supabase/agent-skills/'))).toBe(true);
+    expect(text).toContain('online:vendor:supabase/agent-skills/skills/supabase');
+    expect(text).toContain("the maker's own skill, unverified");
+    expect(text).toContain('loaded below');
+    expect(text).toContain('VENDOR_SKILL_BODY');
+    // the public catalogs are not asked when the makers have a skill
+    expect(h.calls.some(u => new URL(u).pathname.endsWith('/resolve'))).toBe(false);
+  });
+
+  it('shows a modest bundled match as a possible fit instead of hiding it', async () => {
+    const h = github();
+    const text = await start('Find 100 potential clients for my dental clinic in Dubai and put them in a sheet for follow up', h.f, true);
+    expect(text).toMatch(/possible fit|loaded below/);
+  });
+
+  it("asks neither GitHub nor a catalog when the option is off (the open site's own files are separate)", async () => {
+    const h = github();
+    await start(REQUEST, h.f, false);
+    expect(h.calls.filter(u => /github/.test(new URL(u).hostname) || new URL(u).pathname.endsWith('/resolve'))).toEqual([]);
+  });
+});
 
 describe('public skill catalogs at the start of a run', () => {
   const REQUEST = 'Please calibrate the zorblax flange assembly for my account jane@example.com using https://secret.example.test/path and write it up';

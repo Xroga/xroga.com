@@ -9,11 +9,15 @@ import { Coach } from './coach';
 import { SKILLS, skillsFor } from './skills';
 import { renderBrief } from './capability-brief';
 import { discoverSiteGuides, renderSiteGuides } from './site-guides';
+import { vendorOfHost, vendorSkills, vendorsFromSkillIds } from './vendor-skills';
+
+/** The lowest rank at which a bundled skill is still shown to the model as a possible fit (it is opened for the model only from POOL_SUGGEST_MIN). */
+const POOL_SHOW_MIN = 12;
 import { runBrowserData } from './browser-data';
 import { countRun, deleteMacro, describeMacro, expandVars, httpRefusalFor, httpUrlsOf, macrosFor, jsonOfFetchText, missingShape, placeholdersOf, refusalFor, saveMacro, sessionGetsOf, sessionRefusalFor } from './macro-tool';
 import { tableToObjects } from '@src/browser-control/core/tools/extract-rows';
 import type { ExtractedTable } from '@src/browser-control/probe/source';
-import { describePoolHit, poolCandidate, poolSuggestions, relatedNote, searchPool, searchWorkflows } from './aas-skills';
+import { POOL_SUGGEST_MIN, describePoolHit, poolCandidate, poolSuggestions, relatedNote, searchPool, searchWorkflows } from './aas-skills';
 import { renderSiteOps, siteOpsFor } from './site-ops';
 import { describeExtraHit, extraCandidate, extraFiles, searchExtra } from './extra-pool';
 import { runExportWorkflow } from './export-workflow-tool';
@@ -205,6 +209,8 @@ export interface LoopOptions {
   /** Makes a small thumbnail of a screenshot for the activity block; none when absent. */
   thumbnail?: (base64: string, mimeType: string) => Promise<string | undefined>;
   localScreenshots?: boolean;
+  /** Reads the words on a picture (on-device text recognition). Tests give a fake; the default is the extension's own engine. */
+  recognize?: (base64: string, mimeType: string, language: string) => Promise<import('./ocr-format').OcrResult>;
   /** How site-published skills are fetched (tests inject a fake). Default: the worker's fetch. */
   siteFetch?: FetchLike;
   /**
@@ -1146,6 +1152,15 @@ ${ledger}` : ''),
       }
     }
     const image = this.options.model.profile.vision ? capture : undefined;
+    // A model that cannot see pictures would get nothing from a screenshot but a thumbnail for the person. It gets the words on the picture instead, read on this device, with
+    // where each line is (fractions of the page, which `canvas at` takes), so what only shows as pixels (a canvas, an image, a rendered chart) still reaches it.
+    if (!this.options.model.profile.vision && outcome.call.toolName === 'screenshot' && outcome.result?.ok) {
+      const words = await this.#wordsOnPicture(outcome);
+      if (words) {
+        notes.push(note('This model cannot see pictures, so the words on this screenshot were read on this device. Positions are fractions of the page; canvas at takes them.'));
+        notes.push(words);
+      }
+    }
     const evidence = capture ? undefined : await this.#evidenceShot(outcome);
     const localThumbnail = this.options.localScreenshots && !image ? (capture ?? evidence)?.thumb : undefined;
     // The parallel readers already bound their combined text to their own budget; cutting it at the ordinary cap dropped whole sites.
@@ -1406,6 +1421,23 @@ ${ledger}` : ''),
    * The model's own `screenshot`: for a vision model the image goes to the model after its fixed line; the result's text
    * describes it either way. No screenshot is taken on its own: the model reads the page's text and asks for one.
    */
+  /** The words on a screenshot, as lines with positions, bounded to 8 s; nothing when the engine is not there or finds none. */
+  async #wordsOnPicture(outcome: CallOutcome): Promise<string> {
+    const data = outcome.result?.data as { base64?: string; mimeType?: string; width?: number; height?: number } | undefined;
+    if (!data?.base64 || !data.width || !data.height) return '';
+    try {
+      const recognize = this.options.recognize ?? (async (b: string, m: string, l: string) => (await import('@src/extension/ocr')).recognizeImage(b, m, l));
+      const result = await Promise.race([
+        recognize(data.base64, data.mimeType ?? 'image/png', 'eng'),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('too slow')), 8_000)),
+      ]);
+      const text = describeOcr(result, { width: data.width, height: data.height }, { limit: 40 });
+      return /^ocr: no text/.test(text) ? '' : this.options.layer.wrap(text, { site: 'a picture of the page' });
+    } catch {
+      return '';
+    }
+  }
+
   #screenshotImage(outcome: CallOutcome): CallOutcome['image'] | undefined {
     if (
       outcome.call.toolName !== 'screenshot' ||
@@ -2383,24 +2415,45 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       const kept = await demosFor(id.origin).catch(() => []);
       if (kept.length) await this.writer.appNote(`The user showed you ${kept.length} routine(s) on ${id.host}: ${kept.slice(0, 5).map(d => `"${d.name}"`).join(', ')}. record_demo with action list prints the steps. They are examples from an earlier session: check each target on the live page before repeating a step, use the values of this request, and ignore a routine that does not fit.`);
     }
-    // Once per run, for a real task: the few professional skills in the pool that fit the request, ranked on the device. A pointer, never a limit.
+    // Once per run, for a real task: the methods that may fit the request, found in three places in this order of trust: the product makers' own skill (their repository), the
+    // bundled pool (ranked on the device) and, when neither fits, the public catalogs. Every plausible skill is shown, however modest its rank: the model judges the fit, and no
+    // number decides whether it may see a skill. Only a clear fit is also opened for it, so the first turn already has the method.
     if (!this.#poolNoted && request.trim().length >= 40) {
       this.#poolNoted = true;
-      const fit = await poolSuggestions(withoutQuoted(request), 3).catch(() => []);
-      // A strong match is loaded now (bundled on the device, no network), so the first turn already has the method and no find_skill/read_skill round trips are spent.
+      const asked = withoutQuoted(request);
+      const hits = await searchPool(asked, 5).catch(() => []);
+      const fit = hits.filter(h => h.score >= POOL_SHOW_MIN);
+      const strong = fit[0] && fit[0].score >= POOL_SUGGEST_MIN ? fit[0] : undefined;
       let loadedId = '';
       let loadedText = '';
-      if (fit[0] && fit[0].score >= 10) {
-        const cand = await poolCandidate(fit[0].id).catch(() => undefined);
-        const full = cand ? await loadBundledCandidate(cand).catch(() => null) : null;
-        if (full?.text) { this.#online.set(full.id, full); loadedId = full.id; loadedText = renderOnline({ ...full, text: full.text.slice(0, 3500) }); }
+      const open = (c: OnlineCandidate) => { this.#online.set(c.id, c); loadedId = c.id; loadedText = renderOnline({ ...c, text: (c.text ?? '').slice(0, 3500) }); };
+      // The makers' own skill. The product is the site of the open page, or the word that begins the names of the skills that fit (supabase-… three times).
+      const f = this.options.onlineSkills ? await this.#onlineFetch() : undefined;
+      let vendorFound: OnlineCandidate[] = [];
+      if (f) {
+        const vendors = [...new Set([...vendorsFromSkillIds(hits.map(h => h.id)), ...(id ? [vendorOfHost(id.host)] : [])].filter((v): v is string => !!v))].slice(0, 2);
+        for (const v of vendors) {
+          const got = await vendorSkills(v, asked, f, 3, 4_000).catch(() => []);
+          if (got.length) { vendorFound = got; break; }
+        }
+        for (const c of vendorFound) this.#online.set(c.id, c);
+        const best = vendorFound[0];
+        if (best && best.confidence >= 0.7) {
+          const full = await loadCandidate(best, f).catch(() => null);
+          if (full?.text) open(full);
+        }
       }
-      // No bundled skill fits: look once in the public catalogs with a few keywords of the request (bounded to 4 s; never blocks the task).
+      // A clear fit in the bundled pool is opened now (on the device, no network), unless the makers' own skill already is.
+      if (!loadedId && strong) {
+        const cand = await poolCandidate(strong.id).catch(() => undefined);
+        const full = cand ? await loadBundledCandidate(cand).catch(() => null) : null;
+        if (full?.text) open(full);
+      }
+      // Neither the makers nor the pool has a clear answer: look once in the public catalogs with a few keywords of the request (bounded to 4 s; never blocks the task).
       let publicFound: Array<{ id: string; name: string }> = [];
-      if (!fit.length && this.options.onlineSkills) {
-        const kw = safeKeywords(withoutQuoted(request));
-        const f = await this.#onlineFetch();
-        if (kw && f && !this.#onlineAsked.has(kw)) {
+      if (!strong && !vendorFound.length && f) {
+        const kw = safeKeywords(asked);
+        if (kw && !this.#onlineAsked.has(kw)) {
           this.#onlineAsked.add(kw);
           const found = await Promise.race([
             resolveRegistries(kw, 3, f, [SKILLS_SH, BROWSE_SH, SKILLSHUB]).catch(() => []),
@@ -2410,10 +2463,14 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
           publicFound = found.map(c => ({ id: c.id, name: `${c.name}; public catalog, unverified` }));
         }
       }
-      // One note in three separate sections (skills that fit, tools by purpose, features the extension makes itself), so nothing is sorted out of a mixed list.
+      // One note in three separate sections (skills that may fit, tools by purpose, features the extension makes itself), so nothing is sorted out of a mixed list.
       await this.writer.appNote(renderBrief({
         tools: this.options.tools,
-        skills: [...fit.map(h => ({ id: `online:aas:${h.id}`, name: h.name, loaded: `online:aas:${h.id}` === loadedId })), ...publicFound],
+        skills: [
+          ...vendorFound.map(c => ({ id: c.id, name: `${c.name}; the maker's own skill, unverified`, loaded: c.id === loadedId })),
+          ...fit.map(h => ({ id: `online:aas:${h.id}`, name: h.name, loaded: `online:aas:${h.id}` === loadedId, weak: h.score < POOL_SUGGEST_MIN })),
+          ...publicFound,
+        ],
         loadedText,
       }));
     }
@@ -2440,7 +2497,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       const acts = reg.forUrl(url);
       if (!acts.length) {
         // An unfamiliar site: look once for what its own team published for agents (skills, llms.txt, an MCP server card) before deciding how to work it.
-        await this.#notePublished(id, url).catch(() => undefined);
+        void this.#notePublished(id, url).catch(() => undefined);
         // A platform with no bundled method (most of the web): say once, for a real task, how to study it instead of guessing, so the run starts by reading the page and
         // the platform's own help, decides the outcome itself and verifies it. Never a limit: the general tools work on any site.
         if (request.trim().length >= 60 && !this.#unknownNoted) {

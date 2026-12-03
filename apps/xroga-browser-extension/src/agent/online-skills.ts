@@ -9,6 +9,7 @@ import { parseSkillMd } from './skill-md';
 import { POOL_HOST } from './aas-skills';
 import { loadRegistryCandidate } from './skill-registries';
 import { EXTRA_POOL_REPOS, extraFileUrl } from './extra-pool';
+import { VENDOR_PROVIDER, isVendorSkillUrl } from './vendor-skills';
 import type { FetchLike } from './well-known-skills';
 
 export interface OnlineCandidate {
@@ -139,7 +140,9 @@ export async function loadBundledCandidate(c: OnlineCandidate): Promise<OnlineCa
 export async function loadCandidate(c: OnlineCandidate, fetchImpl: FetchLike): Promise<OnlineCandidate | null> {
   if (c.provider === 'skillssh' || c.provider === 'browsesh') return loadRegistryCandidate(c, fetchImpl);
   const u = new URL(c.fetchUrl);
-  const hosts = c.provider === 'aas' || c.provider === 'harness' || c.provider === 'xpool' ? [POOL_HOST] : SKILLSHUB.hosts;
+  const hosts = c.provider === 'aas' || c.provider === 'harness' || c.provider === 'xpool' || c.provider === VENDOR_PROVIDER ? [POOL_HOST] : SKILLSHUB.hosts;
+  // A vendor's own skill must be a SKILL.md in that vendor's skills repository.
+  if (c.provider === VENDOR_PROVIDER && !isVendorSkillUrl(u)) return null;
   // The pool's file must come from the pinned commit of its own repository (no redirect, no credentials).
   if (u.protocol !== 'https:' || !hosts.includes(u.hostname) || u.username || u.password) return null;
   if (c.provider === 'aas' && !/^\/sickn33\/agentic-awesome-skills\/[a-f0-9]{40}\/skills\/[A-Za-z0-9._-]+\/SKILL\.md$/.test(u.pathname)) return null;

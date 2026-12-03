@@ -15,6 +15,8 @@ export interface BriefSkill {
   name: string;
   /** Marks the one whose text is already in this note. */
   loaded?: boolean;
+  /** A modest rank: shown so the model can judge it, not opened for it. */
+  weak?: boolean;
 }
 
 const GROUP_TITLE: Record<string, string> = {
@@ -55,7 +57,7 @@ export function featureSection(tools: readonly BriefTool[]): string {
 
 export function skillSection(skills: readonly BriefSkill[]): string {
   if (!skills.length) return '- None fits closely. That is fine: use the tools and your own reasoning; find_skill searches more.';
-  return skills.map(s => `- ${s.id} (${s.name})${s.loaded ? ': loaded below' : ''}`).join('\n');
+  return skills.map(s => `- ${s.id} (${s.name})${s.loaded ? ': loaded below' : s.weak ? ': possible fit, read_skill opens it' : ''}`).join('\n');
 }
 
 export interface BriefInput {
