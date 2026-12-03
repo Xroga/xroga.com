@@ -757,7 +757,7 @@ export class Session {
       if (spec.capability !== 'core' && !this.capabilities.has(spec.capability)) {
         throw new LayerError('CAPABILITY_DISABLED', `Tool ${tool} needs the capability "${spec.capability}"`);
       }
-      const parsed = spec.args.safeParse(rawArgs ?? {});
+      const parsed = spec.args.safeParse(tool === 'canvas' ? repairCanvasArgs(rawArgs) : (rawArgs ?? {}));
       if (!parsed.success) {
         const issues = parsed.error.issues
           .map(i => {
@@ -896,4 +896,21 @@ export function allowedKeysAt(schema: unknown, path: ReadonlyArray<PropertyKey>)
   } catch {
     return [];
   }
+}
+
+/** A pointer place given in pixels where fractions were expected (a value above 1), or as bare x, y or from, is the same intent in the wrong field: it is moved to px and toPx here instead of costing a model turn. */
+export function repairCanvasArgs(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw ?? {};
+  const a: Record<string, unknown> = { ...(raw as Record<string, unknown>) };
+  const pair = (v: unknown): [number, number] | undefined => (Array.isArray(v) && v.length === 2 && v.every(n => typeof n === 'number' && Number.isFinite(n)) ? [v[0] as number, v[1] as number] : undefined);
+  const big = (v: [number, number]) => v[0] > 1 || v[1] > 1;
+  const at = pair(a.at);
+  if (at && big(at) && !a.px) { a.px = at; delete a.at; }
+  const to = pair(a.to);
+  if (to && big(to) && !a.toPx) { a.toPx = to; delete a.to; }
+  if (typeof a.x === 'number' && typeof a.y === 'number' && !a.at && !a.px) { a.px = [a.x, a.y]; delete a.x; delete a.y; }
+  const from = pair(a.from);
+  if (from && !a.at && !a.px) { a.px = from; delete a.from; }
+  if (typeof a.toX === 'number' && typeof a.toY === 'number' && !a.to && !a.toPx) { a.toPx = [a.toX, a.toY]; delete a.toX; delete a.toY; }
+  return a;
 }

@@ -132,6 +132,22 @@ export function rememberMarks(tab: object, url: string, marks: Mark[], width: nu
   lastMarks.set(tab, { url, at: Date.now(), centres });
 }
 
+/** The size of each tab's last screenshot and the part of the page it shows, so a pixel the model reads off the picture becomes a place on the page. */
+const lastShot = new WeakMap<object, { width: number; height: number; window: [number, number, number, number] }>();
+
+export function rememberShot(tab: object, width: number, height: number, window: [number, number, number, number] = [0, 0, 1, 1]): void {
+  if (width > 0 && height > 0) lastShot.set(tab, { width, height, window });
+}
+
+export function pixelPlace(tab: object, px: readonly [number, number]): { at: [number, number] } | { reason: string } {
+  const s = lastShot.get(tab);
+  if (!s) return { reason: 'no screenshot has been taken on this tab: take one first, then give px in its pixels' };
+  const [x0, y0, x1, y1] = s.window;
+  const fx = x0 + (px[0] / s.width) * (x1 - x0), fy = y0 + (px[1] / s.height) * (y1 - y0);
+  if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return { reason: `[${px[0]}, ${px[1]}] is outside the last screenshot (${s.width}×${s.height} px)` };
+  return { at: [fx, fy] };
+}
+
 export function markCentre(tab: object, url: string, n: number): { at: [number, number] } | { reason: string } {
   const m = lastMarks.get(tab);
   if (!m) return { reason: 'no marked screenshot has been taken on this tab: take screenshot with marks true first' };

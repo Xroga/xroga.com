@@ -48,10 +48,11 @@ describe('the open-source project behind a page', () => {
 import { rankDocs, repoNote as repoNoteTree } from '../repo-notes';
 
 describe('repo docs', () => {
-  it('ranks scripting and shortcut documents first and skips translations and admin files', () => {
+  it('ranks shortcut and tool documents first, leaves scripting out and skips translations and admin files', () => {
     const paths = ['README.md', 'docs/behavior/scripting.md', 'docs/behavior/mcp.md', 'docs/help/de/reference/keyboard-shortcuts.md', 'docs/help/en/reference/keyboard-shortcuts.md', 'docs/behavior/layers.md', 'CHANGELOG.md', 'docs/CONTRIBUTING.md', 'src/main.rs'];
     const top = rankDocs(paths, 'draw a house', 3);
-    expect(top).toContain('docs/behavior/scripting.md');
+    expect(top).toContain('docs/help/en/reference/keyboard-shortcuts.md');
+    expect(top).not.toContain('docs/behavior/scripting.md');
     expect(top).not.toContain('docs/help/de/reference/keyboard-shortcuts.md');
     expect(top).not.toContain('CHANGELOG.md');
     expect(top).not.toContain('src/main.rs');
@@ -59,13 +60,13 @@ describe('repo docs', () => {
   it('reads the top documents into the note', async () => {
     const f = (async (url: string) => {
       const body = url.endsWith('/repos/o/r') ? JSON.stringify({ default_branch: 'main', description: 'an editor' })
-        : url.includes('/git/trees/') ? JSON.stringify({ tree: [{ path: 'docs/behavior/scripting.md', type: 'blob' }] })
-        : url.endsWith('scripting.md') ? '# Scripting\nActiveLayer.CreateRectangle(x, y, w, h)'
+        : url.includes('/git/trees/') ? JSON.stringify({ tree: [{ path: 'docs/help/en/keyboard-shortcuts.md', type: 'blob' }] })
+        : url.endsWith('keyboard-shortcuts.md') ? '# Shortcuts F6 rectangle tool, F7 ellipse tool'
         : url.endsWith('README.md') ? '# R\n\nAn editor for drawing things in the browser.' : null;
       return body === null ? { ok: false, status: 404 } : { ok: true, status: 200, arrayBuffer: async () => new TextEncoder().encode(body).buffer, headers: { get: () => 'text/plain' } };
     }) as never;
     const note = await repoNoteTree('https://o.github.io/r/', 'draw a house', f);
-    expect(note).toContain('CreateRectangle');
-    expect(note).toContain('docs/behavior/scripting.md');
+    expect(note).toContain('F6 rectangle tool');
+    expect(note).toContain('keyboard-shortcuts.md');
   });
 });

@@ -181,6 +181,8 @@ export const CanvasArgsSchema = z.strictObject({
   action: z.enum(['click', 'double_click', 'right_click', 'hover', 'drag', 'type', 'key']),
   at: placeOnPage.optional().describe('[x, y] fractions of the screenshot'),
   to: placeOnPage.optional().describe('drag end'),
+  px: z.tuple([z.number().min(0).max(20000), z.number().min(0).max(20000)]).optional().describe('instead of at: [x, y] in PIXELS of the last screenshot (its size is in the screenshot line, for example 1179×832): read the spot straight off the picture, no fractions to compute'),
+  toPx: z.tuple([z.number().min(0).max(20000), z.number().min(0).max(20000)]).optional().describe('drag end in pixels of the last screenshot'),
   mark: z.number().int().min(1).max(200).optional().describe('instead of at: the number of a mark in the last screenshot taken with marks true'),
   toMark: z.number().int().min(1).max(200).optional().describe('drag end as a mark number'),
   label: z.string().min(1).max(80).optional().describe('instead of at: a text the canvas painted, exactly as a screenshot lists it (the label of a menu, a tool, a button)'),

@@ -140,7 +140,7 @@ export const TOOL_SPECS: ToolSpec[] = [
   },
   {
     name: 'canvas',
-    description: 'Click, hover or drag at a place on a page-painted canvas (editor, map), as fractions of the screenshot. Canvas only; use click for elements.',
+    description: 'Click, hover or drag at a place on a page-painted canvas (editor, map), with px: [x, y] in pixels of the last screenshot (read straight off the picture, as a person points at it) or at as fractions. drag takes px and toPx. Canvas only; use click for elements.',
     args: CanvasArgsSchema,
     readOnly: false,
     capability: 'core',

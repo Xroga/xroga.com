@@ -359,9 +359,12 @@ export async function dispatchDrag(ctx: ToolContext, from: Point, to: Point): Pr
   let entered = false;
   try {
     await cdp.send(undefined, 'Input.setInterceptDrags', { enabled: true });
-    await cdp.send(undefined, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x, y: from.y });
+    await cdp.send(undefined, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x, y: from.y, buttons: 0 });
+    // Painted editors hover-test on their next frame: the pointer is seen at the start point before the button goes down.
+    await new Promise(resolve => setTimeout(resolve, 40));
     await mouse('mousePressed', from, true);
     pressedDown = true;
+    await new Promise(resolve => setTimeout(resolve, 15));
     for (let i = 1; i <= STEPS; i++) {
       checkCancelled(ctx);
       const p = { x: from.x + ((to.x - from.x) * i) / STEPS, y: from.y + ((to.y - from.y) * i) / STEPS };
@@ -371,12 +374,14 @@ export async function dispatchDrag(ctx: ToolContext, from: Point, to: Point): Pr
       } else {
         await mouse('mouseMoved', p, true);
         if (i === 1) await awaitIntercept(300);
+        else await new Promise(resolve => setTimeout(resolve, 8));
       }
     }
     if (data !== undefined) {
       await cdp.send(undefined, 'Input.dispatchDragEvent', { type: 'drop', x: to.x, y: to.y, data });
       pressedDown = false;
     } else {
+      await new Promise(resolve => setTimeout(resolve, 20));
       await mouse('mouseReleased', to, false);
       pressedDown = false;
     }

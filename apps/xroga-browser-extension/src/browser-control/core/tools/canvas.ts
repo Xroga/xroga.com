@@ -4,7 +4,7 @@
 //     reached this way and keeps its guarded `click`, with the payment, destructive and sending checks;
 //   - the model's stated intent is screened for consequential words, which need the user;
 //   - a dialog on the tab stops it, as for every other action.
-import { markCentre } from './marks';
+import { markCentre, pixelPlace } from './marks';
 import { matchPainted, readPaintedTexts } from '../painted-text';
 import { LayerError } from '../../protocol/errors';
 import type { CanvasArgs } from '../../protocol/schemas';
@@ -56,10 +56,14 @@ async function assertCanvasAt(ctx: ToolContext, x: number, y: number): Promise<v
 async function rawClick(ctx: ToolContext, x: number, y: number, button: 'left' | 'right', count: number): Promise<void> {
   const { cdp } = await ctx.attach();
   ctx.tab().actionSeq++;
-  await cdp.send(undefined, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+  // The pointer arrives first and is given a frame to be seen (painted editors hover-test on their next frame), then the press carries its button bitmask like a real mouse does.
+  const mask = button === 'left' ? 1 : 2;
+  await cdp.send(undefined, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, buttons: 0 });
+  await new Promise(resolve => setTimeout(resolve, 30));
   for (let n = 1; n <= count; n++) {
-    await cdp.send(undefined, 'Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button, clickCount: n });
-    await cdp.send(undefined, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button, clickCount: n });
+    await cdp.send(undefined, 'Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button, buttons: mask, clickCount: n });
+    await new Promise(resolve => setTimeout(resolve, 12));
+    await cdp.send(undefined, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button, buttons: 0, clickCount: n });
   }
 }
 
@@ -179,6 +183,17 @@ export async function canvas(ctx: ToolContext, args: CanvasArgs): Promise<ToolOu
     if ('reason' in found) throw new LayerError('INVALID_ARGUMENT', `Nothing was dispatched: ${found.reason}.`);
     args = { ...args, to: found.at };
   }
+  // Pixels of the last screenshot, the way a person reads a spot off the picture.
+  if (args.px !== undefined && !args.at) {
+    const found = pixelPlace(ctx.tab(), args.px);
+    if ('reason' in found) throw new LayerError('INVALID_ARGUMENT', `Nothing was dispatched: ${found.reason}.`);
+    args = { ...args, at: found.at };
+  }
+  if (args.toPx !== undefined && !args.to) {
+    const found = pixelPlace(ctx.tab(), args.toPx);
+    if ('reason' in found) throw new LayerError('INVALID_ARGUMENT', `Nothing was dispatched: ${found.reason}.`);
+    args = { ...args, to: found.at };
+  }
   // A label stands for the centre of a text the page painted: exact words and position from the page's own drawing calls, not a guess from a picture.
   if (args.label !== undefined && !args.at) {
     const texts = await readPaintedTexts((await ctx.attach()).cdp);
@@ -191,7 +206,7 @@ export async function canvas(ctx: ToolContext, args: CanvasArgs): Promise<ToolOu
       throw new LayerError('NO_MATCH', `Nothing painted on this page reads ${quote(args.label, 40)}.${near.length ? ` The page painted: ${near.join(' · ')}${texts.length > 20 ? ` · … ${texts.length - 20} more` : ''}.` : ' No painted text was recorded here (text drawn by WebGL, or drawn before the page was opened, is not): take a screenshot with marks and aim from it.'} Nothing was dispatched.`);
     }
   }
-  if (!args.at) throw new LayerError('INVALID_ARGUMENT', `canvas ${args.action} needs at, mark or label.`);
+  if (!args.at) throw new LayerError('INVALID_ARGUMENT', `canvas ${args.action} needs at, px, mark or label.`);
   if (args.action === 'drag' && !args.to) throw new LayerError('INVALID_ARGUMENT', 'A drag needs `to`, the place where it ends.');
   const viewport = await viewportOf(ctx);
   const at = { x: args.at[0] * viewport.width, y: args.at[1] * viewport.height };
@@ -225,5 +240,5 @@ export async function canvas(ctx: ToolContext, args: CanvasArgs): Promise<ToolOu
     receipt.postcondition = await settledExpectation(ctx, args.expect);
     if (receipt.postcondition?.status === 'unmet') receipt.effect.signals.push(`Expected state not reached: ${receipt.postcondition.detail}. The click may have hit another control or menu: look again before going on.`);
   }
-  return withPageState(ctx, args.observe, { receipt, data: { point: at, ...(end ? { to: end } : {}) } });
+  return withPageState(ctx, args.observe, { receipt, data: { point: at, fraction: args.at, viewport: { w: viewport.width, h: viewport.height }, ...(end ? { to: end } : {}) } });
 }

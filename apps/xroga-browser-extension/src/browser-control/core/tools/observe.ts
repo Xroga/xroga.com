@@ -18,7 +18,7 @@ import { renderContent, sliceContent } from '../perception/read';
 import { cleanText } from '../perception/ax';
 import { quadBounds, scrollOffset, topLevelQuad } from '../geometry';
 import { blankBoxes, drawGrid, drawLabels, presentedBoxes } from './labels';
-import { drawMarks, rememberMarks } from './marks';
+import { drawMarks, rememberMarks, rememberShot } from './marks';
 import { compactOps, diffLines, renderDiff } from '../perception/diff';
 import type { FrameRecord } from '../ports';
 import { rememberSecret } from '../redact';
@@ -449,6 +449,7 @@ export async function screenshot(ctx: ToolContext, args: ScreenshotArgs): Promis
     );
   }
   // The same picture again costs tokens and says nothing new (agent-browser's --if-changed, Apache-2.0): with ifChanged it is answered in words.
+  rememberShot(tab, shot.width, shot.height, args.region ?? [0, 0, 1, 1]);
   const fingerprint = pictureFingerprint(base64);
   const same = lastPicture.get(tab.tabId) === fingerprint;
   lastPicture.set(tab.tabId, fingerprint);

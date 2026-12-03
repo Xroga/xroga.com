@@ -10,6 +10,7 @@ import { SKILLS, skillsFor } from './skills';
 import { renderBrief } from './capability-brief';
 import { discoverSiteGuides, renderSiteGuides } from './site-guides';
 import { repoNote } from './repo-notes';
+import { chromeStore, controlsFor, recordControl, renderControls } from './app-memory';
 import { vendorOfHost, vendorSkills, vendorsFromSkillIds } from './vendor-skills';
 
 /** The lowest rank at which a bundled skill is still shown to the model as a possible fit (it is opened for the model only from POOL_SUGGEST_MIN). */
@@ -686,6 +687,7 @@ ${ledger}` : ''),
     await this.#inlineAttachments();
     // A request that names its site starts there: the address is in the words, so no model turn is spent on deciding it.
     const asked = [...branch].reverse().find((e): e is EntryOf<'message'> => e.type === 'message' && e.message.role === 'user' && !e.appOwned);
+    this.#requestText = asked ? userText(asked) : '';
     if (asked) this.#askedText = userText(asked);
     this.#restorePlan(branch as never);
     // A request about the user's connected apps starts with the app tools: no page is opened or read for it, and the debugger is not
@@ -900,6 +902,13 @@ ${ledger}` : ''),
       if (!args.replace) return { call, kind, isError: true, text: 'refused: a long text typed into a painted editor must use replace: true (select all first). The editor opens with example text and a click puts the caret inside it, so without replace your program is spliced into the example and fails with TypeError. Nothing was typed.' };
       if (this.#paintedInputDelivered.wasDelivered(tabId, args.text)) return { call, kind, isError: true, text: 'refused: this exact text was already dispatched to this tab. Inspect the app Output before trying a revised script; do not repeat the same code or create another document.' };
     }
+    // One pointer step per model turn is the slow way: after two single steps in a row, say so (once every two steps) until a batch is used.
+    if (call.toolName === 'batch') this.#singleCanvas = 0;
+    else if (call.toolName === 'canvas' && ['click', 'double_click', 'drag', 'key', 'type'].includes(String(args.action)) && ++this.#singleCanvas >= 3 && this.#singleCanvas % 2 === 1) this.#nudgeBatch = true;
+    // A program typed into a painted editor is not how a drawing is made: the mouse and the tools are, as a person works them. Refused in code unless the person asked for a script.
+    if (call.toolName === 'canvas' && args.action === 'type' && typeof args.text === 'string' && args.text.length > 60 && /[;{}]|\w\.\w+\(/.test(args.text) && !/\b(script|scripts|scripting|macro|macros|code|javascript|python|console|program)\b/i.test(this.#requestText)) {
+      return { call, kind, isError: true, text: 'refused: this is a program, and the request did not ask for one. Do the work with the mouse the way a person does: pick each tool by its shortcut or its painted button, drag shapes with canvas drag (px and toPx from the screenshot), click colours in the colour panel, click where text goes and type only the words. Close any Scripts panel and leave it closed.' };
+    }
     // The first script typed into a painted editor must come from the app's own documentation: guessing an API costs dozens of turns.
     if (call.toolName === 'canvas' && args.action === 'type' && typeof args.text === 'string' && args.text.length > 60 && /[;{}]|\w\.\w+\(/.test(args.text) &&
         !this.#docsRead && !this.#scriptGateShown && !this.#methodsAreVerified(args.text)) {
@@ -1064,7 +1073,7 @@ ${ledger}` : ''),
       const similar = mine.size ? this.#canvasIntents.filter(w => w.size && [...mine].filter(x => w.has(x)).length / Math.min(mine.size, w.size) >= 0.6).length : 0;
       if (similar >= 4 && !this.#aimNoted) {
         this.#aimNoted = true;
-        notes.push(note('You have aimed at the same thing four times and not reached it. Aiming again by eye is not working. Change the way in: a keyboard shortcut for the tool or command you want (function keys or letters; most editors show them next to menu items), the application command search (Ctrl+K, Ctrl+Shift+P, or /), a script console, or open the menu with the keyboard (Alt or F10, then arrow keys). Then verify with a screenshot.'));
+        notes.push(note('You have aimed at the same thing four times and not reached it. Aiming again by eye is not working. Change the way in: a keyboard shortcut for the tool or command you want (function keys or letters; most editors show them next to menu items), the application command search (Ctrl+K, Ctrl+Shift+P, or /), or open the menu with the keyboard (Alt or F10, then arrow keys). Then verify with a screenshot.'));
       } else if (similar < 3) this.#aimNoted = false;
     }
     if (WORK_TOOLS.includes(outcome.call.toolName)) this.#lastActAt = Date.now();
@@ -1103,6 +1112,19 @@ ${ledger}` : ''),
             const same = change ? change.box === null : this.#lastCanvasPicture !== undefined && this.#lastCanvasPicture === capture.data;
             this.#lastCanvasPicture = capture.data;
             this.#canvasNoChange = same ? this.#canvasNoChange + 1 : 0;
+            // What a press did is remembered for this app: a control that changed the picture is a place to aim at next time.
+            {
+              const d = outcome.result?.data as { fraction?: [number, number]; viewport?: { w: number; h: number } } | undefined;
+              const where = typeof tabId === 'number' ? this.#seen.get(tabId) : undefined;
+              const origin = where ? identify(where)?.origin : undefined;
+              if (origin && d?.fraction && d.viewport && ['click', 'double_click'].includes(String(a.action)) && typeof a.intent === 'string') {
+                void recordControl(chromeStore, origin, { name: a.intent, fx: d.fraction[0], fy: d.fraction[1], changed: !same, vw: d.viewport.w, vh: d.viewport.h }).catch(() => undefined);
+              }
+            }
+            if (this.#nudgeBatch) {
+              this.#nudgeBatch = false;
+              notes.push(note(`You have sent ${this.#singleCanvas} pointer steps as separate turns. Each turn costs seconds; a person at the mouse does not stop between steps. Plan the next steps from the picture you have and send them as ONE batch call (select the tool, drag the shape, click the colour, next shape...), 10 to 30 steps with px and toPx, then look once at the end.`));
+            }
             if (paintedKey && !same) notes.push(note('The key changed the painted picture (the layer saw no change in the page structure, which is normal for a canvas). Judge the result from the attached picture, not from "effect: none".'));
             if (!same) this.#deadSpots.changed();
             else if (Array.isArray(a.at) && a.at.length === 2 && ['click', 'double_click', 'right_click'].includes(String(a.action))) this.#deadSpots.missed(Number(a.at[0]), Number(a.at[1]));
@@ -1113,7 +1135,7 @@ ${ledger}` : ''),
               const zoom = await this.#time('tool.aftershot' as never, () => this.options.layer.call('screenshot', { ...(typeof tabId === 'number' ? { tabId } : {}), region, mark: [cx, cy], marks: true }, this.options.signal)).catch(() => undefined);
               if (zoom?.ok) {
                 const zimg = this.#screenshotImage({ ...outcome, call: { ...outcome.call, toolName: 'screenshot' }, result: zoom });
-                if (zimg) { capture = await this.#withThumb(zimg); notes.push(note(`Nothing changed. The attached picture is an enlarged view around your click (red crosshair = where it landed), its grid labelled in whole-page fractions. Compare the crosshair with the label you meant and aim again from this picture.`)); }
+                if (zimg) { capture = await this.#withThumb(zimg); notes.push(note(`Nothing changed. The attached picture is an enlarged view around your click (red crosshair = where it landed), its grid labelled in pixels of that picture (aim with px and toPx). Compare the crosshair with the label you meant and aim again from this picture.`)); }
               }
             }
             // A small change (a menu opened, an item selected) is shown enlarged at once: the model reads the new thing instead of spending turns on zoomed screenshots to find it.
@@ -1128,12 +1150,12 @@ ${ledger}` : ''),
                   // The words the page painted in that part (a menu's items), from its own drawing calls: exact, so the next action can name one.
                   const words = /^painted text here.*$/m.exec(String(crop.text ?? ''))?.[0];
                   if (words) notes.push(note(words));
-                  notes.push(note(`Only this part of the page changed: [${change!.box!.map(n => Math.round(n * 1000) / 1000).join(', ')}] (${pct}% of its pixels); everything else is exactly as before. The attached picture is that part enlarged, with its grid labelled in whole-page fractions and numbered marks: read what appeared there (a menu, a panel, a selection) and aim from it.`));
+                  notes.push(note(`Only this part of the page changed: [${change!.box!.map(n => Math.round(n * 1000) / 1000).join(', ')}] (${pct}% of its pixels); everything else is exactly as before. The attached picture is that part enlarged, with its grid labelled in pixels of that picture (aim with px and toPx) and numbered marks: read what appeared there (a menu, a panel, a selection) and aim from it.`));
                 }
               }
             }
             if (same && this.#canvasNoChange >= 3) {
-              notes.push(note(`${this.#canvasNoChange} canvas actions in a row changed nothing on the page. Stop aiming by eye at this spot. Take screenshot with region [x0, y0, x1, y1] around the label you want (for a menu bar, the whole top strip) and read its exact position from the enlarged grid, or use another way in: a keyboard shortcut or menu key (Alt, F10), the application's command box or script console.`));
+              notes.push(note(`${this.#canvasNoChange} canvas actions in a row changed nothing on the page. Stop aiming by eye at this spot. Take screenshot with region [x0, y0, x1, y1] around the label you want (for a menu bar, the whole top strip) and read its exact position from the enlarged grid, or use another way in: a keyboard shortcut or menu key (Alt, F10), the application's command box. Keep using the mouse: re-measure the target from a fresh picture with grid true and aim at the measured pixels.`));
             } else if (same && paintedKey) {
               notes.push(note('The picture did not change after this key: the canvas may not have keyboard focus (click on it first) or the key does nothing here.'));
             } else if (same) {
@@ -1984,6 +2006,10 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
     return data?.base64 ? { base64: data.base64, mime: data.mimeType ?? 'image/png', tabId: typeof tabId === 'number' ? tabId : undefined } : undefined;
   }
   #canvasNoChange = 0;
+  #requestText = '';
+  #controlsNoted = new Set<string>();
+  #singleCanvas = 0;
+  #nudgeBatch = false;
   /** Points that were clicked on an unchanged painted page and did nothing (dead-spots.ts). */
   readonly #deadSpots = new DeadSpots();
   #giveUpChallenged = false;
@@ -2427,6 +2453,15 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       const kept = await demosFor(id.origin).catch(() => []);
       if (kept.length) await this.writer.appNote(`The user showed you ${kept.length} routine(s) on ${id.host}: ${kept.slice(0, 5).map(d => `"${d.name}"`).join(', ')}. record_demo with action list prints the steps. They are examples from an earlier session: check each target on the live page before repeating a step, use the values of this request, and ignore a routine that does not fit.`);
     }
+    // What the mouse already learned about this application (controls that worked, where), offered once per site so a known control is aimed at, not searched for.
+    if (id && !this.#controlsNoted.has(id.origin)) {
+      this.#controlsNoted.add(id.origin);
+      const known = renderControls(await controlsFor(chromeStore, id.origin).catch(() => []));
+      if (known) await this.writer.appNote(known);
+    }
+    // The open-source project behind a GitHub Pages app: read first, whatever else is known about the site, because its own docs say how the app is driven.
+    // Awaited (bounded to a few seconds, and instant for any address that is not a GitHub Pages app) so the first model turn already has the docs.
+    if (id) await this.#noteRepository(url, request).catch(() => undefined);
     // Once per run, for a real task: the methods that may fit the request, found in three places in this order of trust: the product makers' own skill (their repository), the
     // bundled pool (ranked on the device) and, when neither fits, the public catalogs. Every plausible skill is shown, however modest its rank: the model judges the fit, and no
     // number decides whether it may see a skill. Only a clear fit is also opened for it, so the first turn already has the method.
@@ -2516,7 +2551,6 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       const acts = reg.forUrl(url);
       if (!acts.length) {
         // An unfamiliar site: look once for what its own team published for agents (skills, llms.txt, an MCP server card) before deciding how to work it.
-        void this.#noteRepository(url, request).catch(() => undefined);
         void this.#notePublished(id, url).catch(() => undefined);
         // A platform with no bundled method (most of the web): say once, for a real task, how to study it instead of guessing, so the run starts by reading the page and
         // the platform's own help, decides the outcome itself and verifies it. Never a limit: the general tools work on any site.

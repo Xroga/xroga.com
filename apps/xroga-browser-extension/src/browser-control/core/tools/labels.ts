@@ -82,7 +82,7 @@ export async function drawLabels(base64: string, boxes: LabelBox[], scale: numbe
   return blobToBase64(await canvas.convertToBlob({ type: 'image/png' }));
 }
 
-/** A coordinate grid over the picture, for pointer actions on a painted canvas: faint lines every 5 percent, strong lines every 10, each labelled with the 0 to 1 fraction the canvas tool takes. */
+/** A coordinate grid over the picture, for pointer actions on a painted canvas: lines at round pixel positions, each labelled with its pixel value in the picture (the px the canvas tool takes). */
 export async function drawGrid(base64: string, window: [number, number, number, number] = [0, 0, 1, 1], mark?: [number, number]): Promise<string> {
   if (typeof OffscreenCanvas === 'undefined') return base64;
   const bitmap = await createImageBitmap(new Blob([base64ToBytes(base64) as BlobPart], { type: 'image/png' }));
@@ -94,22 +94,21 @@ export async function drawGrid(base64: string, window: [number, number, number, 
   const font = Math.max(9, Math.round(Math.min(w, h) / 70));
   g.font = `bold ${font}px sans-serif`;
   g.textBaseline = 'top';
-  // Lines sit at whole-page fractions, so a value read anywhere (whole page or an enlarged region) is the value the canvas tool takes.
   const [x0, y0, x1, y1] = window;
-  const stepFor = (span: number) => [0.005, 0.01, 0.025, 0.05].find(s => span / s <= 20) ?? 0.05;
-  const axis = (from: number, to: number, size: number, vertical: boolean) => {
-    const step = stepFor(to - from);
-    const digits = step < 0.01 ? 3 : 2;
-    for (let k = Math.ceil(from / step + 1e-9); k * step < to - 1e-9; k++) {
-      const f = k * step;
-      const p = Math.round(((f - from) / (to - from)) * size) + 0.5;
+  // Lines sit at round pixel positions of THIS picture and are labelled with that pixel value, so a spot read off the picture is the px the canvas tool takes (the tool maps it back to the page).
+  const stepFor = (size: number) => [10, 20, 25, 50, 100, 200, 250, 500].find(st => size / st <= 22) ?? 500;
+  const axis = (size: number, vertical: boolean) => {
+    const step = stepFor(size);
+    for (let k = 1; k * step < size; k++) {
+      const px = k * step;
+      const p = px + 0.5;
       const strong = k % 2 === 0;
       g.strokeStyle = strong ? 'rgba(255, 0, 255, 0.55)' : 'rgba(0, 160, 255, 0.35)';
       g.lineWidth = strong ? 1.5 : 1;
       g.beginPath();
       if (vertical) { g.moveTo(p, 0); g.lineTo(p, h); } else { g.moveTo(0, p); g.lineTo(w, p); }
       g.stroke();
-      const text = f.toFixed(digits);
+      const text = String(px);
       g.fillStyle = 'rgba(255, 255, 255, 0.85)';
       if (vertical) g.fillRect(p + 1.5, 0, g.measureText(text).width + 2, font + 2);
       else g.fillRect(0, p + 1.5, g.measureText(text).width + 2, font + 2);
@@ -118,8 +117,8 @@ export async function drawGrid(base64: string, window: [number, number, number, 
       else g.fillText(text, 1, p + 2.5);
     }
   };
-  axis(x0, x1, w, true);
-  axis(y0, y1, h, false);
+  axis(w, true);
+  axis(h, false);
   if (mark && mark[0] >= x0 && mark[0] <= x1 && mark[1] >= y0 && mark[1] <= y1) {
     const mx = ((mark[0] - x0) / (x1 - x0)) * w;
     const my = ((mark[1] - y0) / (y1 - y0)) * h;
