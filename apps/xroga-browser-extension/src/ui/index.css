@@ -116,58 +116,167 @@ h3 {
   @apply min-w-0 font-sans text-sm leading-relaxed;
 }
 
+/*
+ * Answers share the look of the Xroga Workspace's response presentation (frontend/src/components/response-experience-v2/response-v2.module.css):
+ * the same type scale, rhythm, quotes, rules, code blocks and tables, sized for a narrow panel. Links and images keep the extension's own
+ * hardened handling (Markdown.tsx), which the Workspace's components do not have.
+ */
 .nb-markdown {
-  @apply break-words leading-relaxed;
+  --v2-ink: rgb(var(--nb-fg));
+  --v2-muted: rgb(var(--nb-muted));
+  --v2-line: color-mix(in srgb, rgb(var(--nb-fg)) 14%, transparent);
+  --v2-wash: color-mix(in srgb, rgb(var(--nb-fg)) 4%, transparent);
+  --v2-leading: 1.65;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+  line-height: var(--v2-leading);
+  letter-spacing: normal;
+  text-align: start;
 }
-.nb-answer .nb-markdown {
-  @apply leading-[inherit];
+.nb-markdown > :first-child {
+  margin-block-start: 0;
 }
-.nb-markdown > * + * {
-  @apply mt-2;
+.nb-markdown > :last-child {
+  margin-block-end: 0;
 }
-.nb-answer .nb-markdown > * + * {
-  @apply mt-2.5;
+.nb-markdown :where(p, ul, ol, blockquote) {
+  font-size: inherit;
+  line-height: var(--v2-leading);
+  margin-block: 14px;
 }
-.nb-markdown h1,
-.nb-markdown h2,
-.nb-markdown h3 {
-  @apply font-semibold tracking-tight;
+.nb-markdown :where(h1, h2, h3, h4, h5, h6) {
+  color: inherit;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.4;
+  margin-block: 26px 10px;
+  text-wrap: pretty;
 }
 .nb-markdown h1 {
-  @apply text-base;
+  font-size: 1.4em;
+}
+.nb-markdown h2 {
+  font-size: 1.22em;
+}
+.nb-markdown h3 {
+  font-size: 1.1em;
+}
+.nb-markdown :where(h4, h5, h6) {
+  font-size: 1em;
+}
+.nb-markdown :where(strong, b) {
+  font-weight: 600;
 }
 .nb-markdown ul {
-  @apply list-disc pl-5;
+  list-style: disc;
 }
 .nb-markdown ol {
-  @apply list-decimal pl-5;
+  list-style: decimal;
+}
+.nb-markdown :where(ul, ol) {
+  padding-inline-start: 1.5em;
+}
+.nb-markdown li + li {
+  margin-block-start: 0.35em;
+}
+.nb-markdown li > :where(ul, ol) {
+  margin-block: 0.3em;
 }
 .nb-markdown li::marker {
-  @apply text-nb-muted;
-}
-.nb-markdown code {
-  @apply rounded bg-nb-surface px-1 font-mono text-[0.85em];
-}
-.nb-markdown pre code {
-  @apply bg-transparent p-0;
+  color: var(--v2-muted);
 }
 .nb-markdown blockquote {
-  @apply border-l-2 border-nb-sky pl-2 text-nb-muted;
+  border-inline-start: 2px solid var(--v2-line);
+  padding-inline-start: 1em;
+  color: var(--v2-muted);
 }
-/* Tables: a rounded frame, a tinted header, lines between rows only. */
+.nb-markdown hr {
+  border: 0;
+  border-block-start: 1px solid var(--v2-line);
+  margin-block: 1.5em;
+}
+.nb-markdown :not(pre) > code {
+  background: var(--v2-wash);
+  padding: 0.12em 0.3em;
+  border-radius: 4px;
+  font-size: 0.87em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.nb-markdown a {
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+/* Code: a bordered, rounded block with a tinted ground, as in the Workspace. */
+.nb-code {
+  margin-block: 1em;
+  border: 1px solid var(--v2-line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--v2-wash);
+}
+.nb-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0.3rem 0.5rem 0.3rem 1rem;
+  background: var(--v2-wash);
+  color: var(--v2-muted);
+  font-size: 0.75rem;
+  font-family: Arial, system-ui, sans-serif;
+}
+.nb-code pre {
+  overflow: auto;
+  padding: 0.9rem 1rem;
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  tab-size: 2;
+}
+.nb-code pre code {
+  white-space: pre;
+  overflow-wrap: normal;
+  background: transparent;
+  padding: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+/* Tables: open rows with a line under each, a muted header, numbers that line up (the Workspace's table, in a narrow panel). */
 .nb-table-frame {
-  @apply overflow-x-auto rounded-lg border border-nb-border;
+  overflow-x: auto;
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  padding-block-end: 4px;
 }
 .nb-table {
-  @apply w-full table-fixed border-collapse text-xs;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.93em;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
 }
 .nb-table th,
 .nb-table td {
-  @apply border-b border-nb-border break-words px-2 py-2 text-left align-top;
+  padding: 10px 14px;
+  text-align: start;
+  border-block-end: 1px solid var(--v2-line);
+  overflow-wrap: normal;
+  min-width: 6rem;
+  max-width: 24rem;
+  vertical-align: top;
 }
-.nb-table tr:last-child td {
-  @apply border-b-0;
+.nb-table th:first-child,
+.nb-table td:first-child {
+  padding-inline-start: 0;
+}
+.nb-table th:last-child,
+.nb-table td:last-child {
+  padding-inline-end: 0;
+}
+.nb-table tbody tr:last-child td {
+  border-block-end: 0;
 }
 .nb-table th {
-  @apply bg-nb-surface font-semibold;
+  font-weight: 600;
+  color: var(--v2-muted);
 }

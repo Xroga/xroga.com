@@ -89,6 +89,8 @@ export const RESULT_CAP = 250_000;
 /** A request with more messages than this is compacted first; the server takes 2,000. */
 export const MESSAGE_SOFT_LIMIT = 1_800;
 /** Tools that change a page or make something. A run that used none of them has not done what it may claim to have done. */
+/** How long after an action a screenshot waits, so it shows the page after the action (a sheet or tab switch repaints in about a second). */
+const SETTLE_AFTER_ACT_MS = 1200;
 const WORK_TOOLS = ['click', 'type', 'press', 'canvas', 'set', 'drag', 'fill_form', 'upload', 'batch', 'site_action', 'make_document', 'compose_video', 'convert_image', 'convert_media', 'save_file', 'run_script_console', 'menu_path', 'plugin_act'];
 const WORK_CLAIM = /\b(?:drawn|drew|created|made|added|saved|uploaded|sent|updated|deleted|removed|filled|booked|posted|published|renamed|moved|edited|configured|set up|installed|ordered|bought|submitted)\b/i;
 
@@ -1046,6 +1048,7 @@ ${ledger}` : ''),
         notes.push(note('You have aimed at the same thing four times and not reached it. Aiming again by eye is not working. Change the way in: a keyboard shortcut for the tool or command you want (function keys or letters; most editors show them next to menu items), the application command search (Ctrl+K, Ctrl+Shift+P, or /), a script console, or open the menu with the keyboard (Alt or F10, then arrow keys). Then verify with a screenshot.'));
       } else if (similar < 3) this.#aimNoted = false;
     }
+    if (WORK_TOOLS.includes(outcome.call.toolName)) this.#lastActAt = Date.now();
     let capture = await this.#withThumb(this.#screenshotImage(outcome));
     // A pointer action on a painted canvas is always followed by a look at the result. The look is taken here, with the coordinate grid, and
     // goes back with the action: the model checks it (right menu? right object?) and aims its next action in the same turn instead of
@@ -1119,6 +1122,21 @@ ${ledger}` : ''),
             }
           }
           if (capture) notes.push(note('The screenshot after this action is attached, with a 0 to 1 coordinate grid and numbered marks on the labels and controls it shows. Check it: if the wrong menu or item opened, say which one. To act on something, use canvas mark N with the number drawn on it. No separate screenshot is needed.'));
+        }
+      }
+    }
+    // Switching to a tab or sheet, in a run that is already judging pictures (it has taken a screenshot), changes a view the page's text often cannot show. The picture of the result
+    // goes back with the click, so one turn switches and looks: a measured Excel check spent 5 of its 14 turns on a screenshot taken right after a tab click.
+    if (!capture && this.options.model.profile.vision && (this.#toolCounts.get('screenshot') ?? 0) > 0 && outcome.call.toolName === 'click' && outcome.result?.ok && /\] tab «/.test(outcome.text)) {
+      await new Promise(r => setTimeout(r, 600));
+      const a = (outcome.call.input ?? {}) as Record<string, unknown>;
+      const tabId = outcome.result.page?.tabId ?? a.tabId ?? this.#activeTab;
+      const shot = await this.#time('tool.aftershot' as never, () => this.options.layer.call('screenshot', typeof tabId === 'number' ? { tabId } : {}, this.options.signal)).catch(() => undefined);
+      if (shot?.ok) {
+        capture = await this.#withThumb(this.#screenshotImage({ ...outcome, call: { ...outcome.call, toolName: 'screenshot' }, result: shot }));
+        if (capture) {
+          this.#debt = this.#debt.filter(d => d.toolCallId !== outcome.call.toolCallId);
+          notes.push(note('The screenshot after this click is attached: check which tab is selected and what the page shows. No separate screenshot or wait is needed. Identical views on different tabs can be the real content.'));
         }
       }
     }
@@ -2213,6 +2231,8 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
   #finishNow = false;
   /** Calls that may have changed the screen so far, and the last screenshot's key and count: see the repeated-screenshot check. */
   #acts = 0;
+  /** When the last action finished, for the settle wait before a screenshot (see SETTLE_AFTER_ACT_MS). */
+  #lastActAt = 0;
   #lastShot: { key: string; acts: number } | undefined;
   /** What the person wrote in this conversation (their own messages, never page text or the agent's notes): the only place a local file path may come from. */
   async #personWrote(): Promise<string> {
@@ -2661,6 +2681,10 @@ ${renderSkill(top)}`);
     if (kind !== 'read' && kind !== 'control') this.#acts++;
     let repeatedShot = false;
     if (call.toolName === 'screenshot') {
+      // A screenshot sent in the same turn as an action (a click on a tab, a key) used to be taken at once and showed the page from before it: the model saw identical
+      // views and went round again. After an action the page gets a moment to repaint first.
+      const sinceAct = Date.now() - this.#lastActAt;
+      if (sinceAct < SETTLE_AFTER_ACT_MS) await new Promise(r => setTimeout(r, SETTLE_AFTER_ACT_MS - sinceAct));
       const key = JSON.stringify([args.tabId ?? this.#activeTab ?? null, args.ref ?? null, args.region ?? null, args.mark ?? null, !!args.marks, args.grid ?? null]);
       repeatedShot = this.#lastShot?.key === key && this.#lastShot.acts === this.#acts;
       if (!repeatedShot) this.#lastShot = { key, acts: this.#acts };

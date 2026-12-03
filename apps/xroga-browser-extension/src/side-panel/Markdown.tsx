@@ -125,7 +125,7 @@ function Table({ children }: { children?: ReactNode }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   return (
-    <div className="my-2">
+    <div className="my-4">
       <div className="nb-table-frame">
         <table ref={setNode} className="nb-table">
           {children}
@@ -176,14 +176,16 @@ const components: Components = {
   },
   pre({ children }) {
     const code = textOf(children);
+    // The language the answer named, shown in a header bar with Copy, as the Workspace's code blocks do.
+    const className = isValidElement<{ className?: string }>(children) ? children.props.className : undefined;
+    const language = /(?:^|s)language-([w+#.-]{1,24})/.exec(className ?? '')?.[1] ?? '';
     return (
-      <div className="group relative my-2">
-        <pre className="overflow-x-auto rounded-lg border border-nb-border bg-nb-surface/60 p-3 text-xs">
-          {children}
-        </pre>
-        <div className="absolute right-1 top-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+      <div className="nb-code">
+        <div className="nb-code-head">
+          <span>{language}</span>
           <CopyButton text={code} label={t('markdown.copy')} />
         </div>
+        <pre>{children}</pre>
       </div>
     );
   },
