@@ -6,6 +6,7 @@ import { hasRule, transitionColor, type Rgba } from '@src/agent/transitions';
 import { motionAt } from '@src/agent/compose-motion';
 import { buildPlayback, type Playback } from '@src/agent/compose-playback';
 import { activeWordAt, formatCounter, layoutWords } from '@src/agent/compose-extras';
+import { ICONS } from '@src/agent/design-icons';
 import { drawnParts, outlinePaths } from '@src/agent/shape-draw';
 import { wordsToCues } from '@src/agent/transcript-tools';
 
@@ -392,7 +393,7 @@ function drawCaptions(ctx: Ctx, layer: Extract<Layer, { type: 'captions' }>, loc
 
 /** The point a layer turns and grows around: the middle of its own box where it has one, else the middle of the frame. */
 function pivotOf(layer: Layer, W: number, H: number): { x: number; y: number } {
-  if (layer.type === 'image' || layer.type === 'video' || layer.type === 'shape') {
+  if (layer.type === 'image' || layer.type === 'video' || layer.type === 'shape' || layer.type === 'icon') {
     const b = boxOf(layer.rect, W, H);
     return { x: b.x + b.w / 2, y: b.y + b.h / 2 };
   }
@@ -403,6 +404,36 @@ function pivotOf(layer: Layer, W: number, H: number): { x: number; y: number } {
   }
   if (layer.type === 'text') return { x: layer.position.x * W, y: layer.position.y * H };
   return { x: W / 2, y: H / 2 };
+}
+
+/** A Lucide icon (24 by 24 grid, round strokes, no fill) drawn to fit the middle of its box. */
+function drawIcon(ctx: Ctx, layer: Extract<Layer, { type: 'icon' }>, b: { x: number; y: number; w: number; h: number }): void {
+  const nodes = ICONS[layer.name];
+  if (!nodes) return;
+  const size = Math.min(b.w, b.h);
+  ctx.save();
+  ctx.translate(b.x + (b.w - size) / 2, b.y + (b.h - size) / 2);
+  ctx.scale(size / 24, size / 24);
+  ctx.strokeStyle = layer.color;
+  ctx.lineWidth = layer.stroke;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const n = (v: string | undefined, d = 0) => (v === undefined ? d : Number(v));
+  for (const [tag, a] of nodes) {
+    ctx.beginPath();
+    if (tag === 'path') ctx.stroke(new Path2D(a.d ?? ''));
+    else if (tag === 'circle') { ctx.arc(n(a.cx), n(a.cy), n(a.r), 0, Math.PI * 2); ctx.stroke(); }
+    else if (tag === 'ellipse') { ctx.ellipse(n(a.cx), n(a.cy), n(a.rx), n(a.ry), 0, 0, Math.PI * 2); ctx.stroke(); }
+    else if (tag === 'line') { ctx.moveTo(n(a.x1), n(a.y1)); ctx.lineTo(n(a.x2), n(a.y2)); ctx.stroke(); }
+    else if (tag === 'rect') { const r = Math.min(n(a.rx, n(a.ry)), n(a.width) / 2, n(a.height) / 2); ctx.roundRect(n(a.x), n(a.y), n(a.width), n(a.height), r); ctx.stroke(); }
+    else if (tag === 'polyline' || tag === 'polygon') {
+      const pts = (a.points ?? '').trim().split(/[\s,]+/).map(Number);
+      for (let i = 0; i + 1 < pts.length; i += 2) (i ? ctx.lineTo(pts[i]!, pts[i + 1]!) : ctx.moveTo(pts[i]!, pts[i + 1]!));
+      if (tag === 'polygon') ctx.closePath();
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
 }
 
 async function drawLayer(ctx: Ctx, layer: Layer, at: number, clipDuration: number, W: number, H: number, assets: Assets): Promise<void> {
@@ -420,6 +451,10 @@ async function drawLayer(ctx: Ctx, layer: Layer, at: number, clipDuration: numbe
     case 'shader':
       ctx.drawImage(assets.shader(layer.fragment, Math.max(0, local) * layer.speed, progress), 0, 0, W, H);
       return;
+    case 'icon': {
+      drawIcon(ctx, layer, boxOf(layer.rect, W, H));
+      return;
+    }
     case 'shape': {
       const b = boxOf(layer.rect, W, H);
       ctx.fillStyle = layer.color;

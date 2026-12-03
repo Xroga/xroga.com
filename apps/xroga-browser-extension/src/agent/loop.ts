@@ -88,6 +88,16 @@ import type { AgentTool, ToolKind } from './tools';
 export const RESULT_CAP = 250_000;
 /** A request with more messages than this is compacted first; the server takes 2,000. */
 export const MESSAGE_SOFT_LIMIT = 1_800;
+/** Tools that change a page or make something. A run that used none of them has not done what it may claim to have done. */
+const WORK_TOOLS = ['click', 'type', 'press', 'canvas', 'set', 'drag', 'fill_form', 'upload', 'batch', 'site_action', 'make_document', 'compose_video', 'convert_image', 'convert_media', 'save_file', 'run_script_console', 'menu_path', 'plugin_act'];
+const WORK_CLAIM = /\b(?:drawn|drew|created|made|added|saved|uploaded|sent|updated|deleted|removed|filled|booked|posted|published|renamed|moved|edited|configured|set up|installed|ordered|bought|submitted)\b/i;
+
+/** An answer that says something was made or done, from a run that took no action: the result may have been there already, or the claim may be false. The second opinion reads it. */
+export function claimsUnperformedWork(summary: string, toolCounts: ReadonlyMap<string, number>): boolean {
+  if (!WORK_CLAIM.test(summary)) return false;
+  return !WORK_TOOLS.some(tool => (toolCounts.get(tool) ?? 0) > 0);
+}
+
 /** A request that names several steps: joined by and, then or commas, long enough to be more than one thing. */
 export function looksMultiStep(request: string): boolean {
   const text = request.replace(/https?:\/\/\S+/g, ' ');
@@ -1316,7 +1326,7 @@ ${ledger}` : ''),
     this.#doneRefusals = 0;
     // A long run's claim of success is read once by a separate call against the task and the trace: parts of the task that nothing shows were done send the agent back
     // once. It never ends a run, a failed call lets the run finish, and a run that stops as partial or failed is not asked.
-    if (outcomeArg === 'success' && !this.#taskJudged && this.#turns >= 8 && !this.#recoveryReadOnly && !this.options.signal.aborted) {
+    if (outcomeArg === 'success' && !this.#taskJudged && (this.#turns >= 8 || claimsUnperformedWork(summary, this.#toolCounts)) && !this.#recoveryReadOnly && !this.options.signal.aborted) {
       this.#taskJudged = true;
       const branch = (await activeBranch(this.options.conversationId)).filter((e): e is EntryOf<'message'> => e.type === 'message');
       const task = branch.find(e => e.message.role === 'user' && !e.appOwned)?.message.parts.map(p => (p.type === 'text' ? p.text : '')).join('\n') ?? '';

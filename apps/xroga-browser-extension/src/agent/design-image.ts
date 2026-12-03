@@ -5,6 +5,8 @@
 //
 // compose_video { design: {...} } builds this and saves a PNG; the result is also kept as an attachment so `upload` can put it on a website.
 
+import { ICONS } from './design-icons';
+
 export interface DesignInput {
   /** square 1080×1080 (a LinkedIn or Instagram post, the default), link 1200×628, story 1080×1920, thumbnail 1280×720, banner 1584×396 (a profile cover), portrait 1080×1350. */
   kind?: string;
@@ -15,7 +17,10 @@ export interface DesignInput {
   eyebrow?: string;
   headline: string;
   subline?: string;
-  points?: string[];
+  /** Up to 4 short lines; each is a string, or { text, icon } with an icon name (see the list in ICON_NAMES). */
+  points?: (string | { text: string; icon?: string })[];
+  /** A large icon in a round tile above the eyebrow (a name from ICON_NAMES, such as rocket, shield-check, chart-line, users, code, database, cloud, target). */
+  icon?: string;
   cta?: string;
   footer?: string;
   /** left (default, editorial) or center. */
@@ -109,7 +114,15 @@ export function designSpec(input: DesignInput, measure?: Measure): DesignResult 
   const headline = clip(input.headline, 110);
   const eyebrow = clip(input.eyebrow, 40).toUpperCase();
   const subline0 = clip(input.subline, 180);
-  const points0 = (Array.isArray(input.points) ? input.points : []).map(p => clip(p, 70)).filter(Boolean).slice(0, 4);
+  type Point = { text: string; icon?: string };
+  const iconOf = (name: unknown): string | undefined => (typeof name === 'string' && name in ICONS ? name : undefined);
+  const points0: Point[] = (Array.isArray(input.points) ? input.points : [])
+    .map((p): Point => (typeof p === 'string' ? { text: clip(p, 70) } : { text: clip(p?.text, 70), icon: iconOf(p?.icon) }))
+    .filter(p => p.text)
+    .slice(0, 4);
+  const heroIcon = iconOf(input.icon);
+  const unknownIcons = [input.icon, ...(Array.isArray(input.points) ? input.points.map(p => (typeof p === 'object' ? p?.icon : undefined)) : [])].filter(n => typeof n === 'string' && n && !(n in ICONS));
+  if (unknownIcons.length) notes.push(`unknown icon name(s) ignored: ${unknownIcons.join(', ')}`);
   const cta = clip(input.cta, 36);
   const footer = clip(input.footer, 60).toUpperCase();
   if (!headline) notes.push('no headline was given');
@@ -141,15 +154,25 @@ export function designSpec(input: DesignInput, measure?: Measure): DesignResult 
   const ctaTop = (footer ? footY - Math.round(0.035 * u) : bottom) - ctaH;
   const limit = cta ? ctaTop - Math.round(0.03 * u) : footer ? footY - Math.round(0.03 * u) : bottom;
 
-  const build = (withSub: boolean, points: string[]): Built => {
+  const build = (withSub: boolean, points: Point[]): Built => {
     const layers: Record<string, unknown>[] = [];
     layers.push({ type: 'linear-gradient', colors: t.bg });
     // two soft light shapes give depth without clutter; they sit in the corners, away from the text
     layers.push({ type: 'shape', shape: 'ellipse', color: t.accent, opacity: 0.1, x: fx(W * 0.55), y: fy(-H * 0.28), width: 0.75, height: wide ? 1.1 : 0.7 });
     layers.push({ type: 'shape', shape: 'ellipse', color: t.accent, opacity: 0.06, x: fx(-W * 0.2), y: fy(H * 0.72), width: 0.6, height: wide ? 0.9 : 0.55 });
     let y = Math.round(wide ? H * 0.1 : H * (tall ? 0.1 : 0.09));
-    if (!center) layers.push({ type: 'shape', shape: 'rect', color: t.accent, x: fx(M), y: fy(y), width: fx(Math.round(0.09 * u)), height: fy(Math.max(5, Math.round(0.008 * u))) });
-    y += Math.round(0.03 * u);
+    if (heroIcon) {
+      // a round tile with the icon inside, instead of the accent bar
+      const tile = Math.round((wide ? 0.13 : 0.115) * u);
+      const tx = center ? (W - tile) / 2 : M;
+      const inner = Math.round(tile * 0.52);
+      layers.push({ type: 'shape', shape: 'ellipse', color: t.accent, opacity: 0.18, x: fx(tx), y: fy(y), width: fx(tile), height: fy(tile) });
+      layers.push({ type: 'icon', name: heroIcon, color: t.accent, stroke: 2, x: fx(tx + (tile - inner) / 2), y: fy(y + (tile - inner) / 2), width: fx(inner), height: fy(inner) });
+      y += tile + Math.round(0.025 * u);
+    } else {
+      if (!center) layers.push({ type: 'shape', shape: 'rect', color: t.accent, x: fx(M), y: fy(y), width: fx(Math.round(0.09 * u)), height: fy(Math.max(5, Math.round(0.008 * u))) });
+      y += Math.round(0.03 * u);
+    }
     if (eyebrow) { layers.push(text(eyebrow, y, eyePx, t.accent, 700, 0.45)); y += Math.round(eyePx * 1.9); }
     y += Math.round(0.014 * u);
     layers.push(text(headline, y, headPx, t.text, 800));
@@ -159,9 +182,12 @@ export function designSpec(input: DesignInput, measure?: Measure): DesignResult 
       y += Math.round(lineCount(subline0, subPx, wrapW, 400, measure) * subPx * 1.2 + 0.03 * u);
     }
     for (const p of points) {
-      const rowH = Math.round(lineCount(p, ptPx, wrapW - ptPx, 600, measure) * ptPx * 1.2);
-      if (!center) layers.push({ type: 'shape', shape: 'ellipse', color: t.accent, x: fx(M), y: fy(y + ptPx * 0.3), width: fx(Math.round(ptPx * 0.42)), height: fy(Math.round(ptPx * 0.42)) });
-      layers.push({ ...text(p, y, ptPx, t.text, 600), position: { x: center ? 0.5 : fx(M + ptPx * 0.85), y: fy(y), originX, originY: 'top' } });
+      const iconPx = Math.round(ptPx * 1.25);
+      const indent = p.icon && !center ? iconPx + Math.round(ptPx * 0.45) : Math.round(ptPx * 0.85);
+      const rowH = Math.max(Math.round(lineCount(p.text, ptPx, wrapW - indent, 600, measure) * ptPx * 1.2), p.icon && !center ? iconPx : 0);
+      if (p.icon && !center) layers.push({ type: 'icon', name: p.icon, color: t.accent, stroke: 2, x: fx(M), y: fy(y - Math.round(ptPx * 0.03)), width: fx(iconPx), height: fy(iconPx) });
+      else if (!center) layers.push({ type: 'shape', shape: 'ellipse', color: t.accent, x: fx(M), y: fy(y + ptPx * 0.3), width: fx(Math.round(ptPx * 0.42)), height: fy(Math.round(ptPx * 0.42)) });
+      layers.push({ ...text(p.text, y, ptPx, t.text, 600), position: { x: center ? 0.5 : fx(M + indent), y: fy(y + (p.icon && !center ? Math.round((iconPx - ptPx * 1.2) / 2) : 0)), originX, originY: 'top' } });
       y += rowH + Math.round(0.018 * u);
     }
     if (cta) {

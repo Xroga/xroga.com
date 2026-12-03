@@ -8,6 +8,7 @@ import { FADE_CURVES } from './audio-mix';
 import { TRANSITION_NAMES, defaultEasing } from './transitions';
 import { keyframesFromList, PRESETS, type Keyframes, type Preset, type PresetUse } from './compose-motion';
 import { expandTemplate, type Brand, type DuckOptions } from './compose-extras';
+import { ICONS, ICON_NAMES } from './design-icons';
 import { SPEED_PRESETS, buildPlayback, presetRanges, type SpeedRange } from './compose-playback';
 import { normalizeFx, type AudioFx } from './audio-fx';
 import { describeGrade, normalizeGrade, type Grade } from './grade';
@@ -86,10 +87,10 @@ export const COMPOSE_TOOL: AgentTool = {
       spec: { type: 'object' },
       design: {
         type: 'object',
-        description: 'A designed picture from words, no layout work: { headline (required, at most 12 words), eyebrow, subline, points (up to 4 short lines), cta, footer, kind: square|link|story|thumbnail|banner|portrait, theme: navy|midnight|light|sunrise|forest|mono, accent: "#RRGGBB", align: left|center }. Use this for any post graphic, cover, thumbnail or poster instead of writing spec.',
+        description: 'A designed picture from words, no layout work: { headline (required, at most 12 words), eyebrow, subline, points (up to 4 short lines, each a string or { text, icon }), icon (a round icon tile above the headline), cta, footer, kind: square|link|story|thumbnail|banner|portrait, theme: navy|midnight|light|sunrise|forest|mono, accent: "#RRGGBB", align: left|center }. Use this for any post graphic, cover, thumbnail or poster instead of writing spec.',
         properties: {
           headline: { type: 'string', maxLength: 110 }, eyebrow: { type: 'string', maxLength: 40 }, subline: { type: 'string', maxLength: 180 },
-          points: { type: 'array', items: { type: 'string', maxLength: 70 }, maxItems: 4 }, cta: { type: 'string', maxLength: 36 }, footer: { type: 'string', maxLength: 60 },
+          points: { type: 'array', items: {}, maxItems: 4 }, icon: { type: 'string', description: 'rocket, zap, shield-check, chart-line, users, clock, database, code, globe, layers, target, lock, cpu, trending-up, dollar-sign, calendar, briefcase, lightbulb, wrench, puzzle, check, cloud, server, smartphone, workflow, handshake, award, bot, sparkles, gauge, package, building-2, brain, store and more (compose_video help output lists all)' }, cta: { type: 'string', maxLength: 36 }, footer: { type: 'string', maxLength: 60 },
           kind: { type: 'string' }, theme: {}, accent: { type: 'string' }, align: { type: 'string', enum: ['left', 'center'] },
         },
       },
@@ -142,6 +143,7 @@ export type Layer =
   | ({ type: 'fill-color'; color: string } & Timed)
   | ({ type: 'gradient'; kind: 'linear' | 'radial'; colors: [string, string] } & Timed)
   | ({ type: 'shader'; fragment: string; speed: number } & Timed)
+  | ({ type: 'icon'; name: string; color: string; stroke: number; rect: Rect } & Timed)
   | ({ type: 'shape'; shape: 'rect' | 'ellipse' | 'line' | 'arrow'; color: string; stroke: number; rect: Rect; draw?: number; passing?: boolean; drawEasing?: string } & Timed)
   | ({ type: 'text'; style: 'title' | 'subtitle' | 'title-background' | 'news-title' | 'slide-in-text'; font: FontName; text: string; color: string; background: string; backgroundShape?: Background; position: Position; fontSize: number; charSpacing: number; delay: number; speed: number; zoom: ZoomDirection; zoomAmount: number; look?: TextLook; counter?: CounterSpec } & Timed)
   | ({ type: 'image'; url: string; resizeMode: ResizeMode; zoom: ZoomDirection; zoomAmount: number; rect: Rect; frame?: PictureFrame; grade?: Grade } & Timed)
@@ -397,6 +399,10 @@ export function normalizeSpec(raw: unknown): Normalized {
         // draw: seconds to draw the outline on (Create); with no stroke the fill fades in after the outline (DrawBorderThenFill); passing: a bright stretch travels along the outline instead (ShowPassingFlash)
         const draw = num(L.draw, 0, 0, 3600);
         layers.push({ type: 'shape', shape, color: colorOf(L.color, '#ffffff'), stroke: num(L.stroke, 0, 0, 200), rect: rectOf({ width: 0.3, height: 0.3, ...L }), ...(draw > 0 ? { draw } : {}), ...(L.passing === true ? { passing: true } : {}), ...(typeof L.drawEasing === 'string' && isEasing(L.drawEasing) ? { drawEasing: L.drawEasing } : {}), ...timing });
+      } else if (type === 'icon') {
+        const name = str(L.name ?? L.icon);
+        if (!(name in ICONS)) errors.push(`${at} (icon) needs name, one of: ${ICON_NAMES.join(', ')}.`);
+        else layers.push({ type: 'icon', name, color: colorOf(L.color, '#ffffff'), stroke: num(L.stroke, 2, 0.5, 4), rect: rectOf({ width: 0.1, height: 0.1, ...L }), ...timing });
       } else if (type === 'captions') {
         const words = Array.isArray(L.words) ? L.words.filter((w): w is { text: string; start: number; end: number } => !!w && typeof (w as { text?: unknown }).text === 'string' && typeof (w as { start?: unknown }).start === 'number' && typeof (w as { end?: unknown }).end === 'number').slice(0, 2000).map(w => ({ text: w.text.trim(), start: Math.max(0, w.start), end: Math.max(w.start, w.end) })).filter(w => w.text) : undefined;
         const src = (L.source && typeof L.source === 'object' ? L.source : undefined) as { url?: unknown; from?: unknown; to?: unknown } | undefined;
