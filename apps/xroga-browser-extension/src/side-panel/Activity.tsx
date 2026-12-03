@@ -10,7 +10,7 @@ import {
 import type { ToolRow } from '@src/ui/protocol';
 import { t } from '@src/ui/i18n';
 import type { MessageKey } from '@src/ui/i18n';
-import { activityLine, liveToolLabel, maskArgs } from './activity-label';
+import { activityLine, liveToolLabel, maskArgs, familyOfTool } from './activity-label';
 import { ChevronIcon, HistoryIcon } from '@src/ui/icons';
 import { BlackHoleIndicator } from '@src/ui/BlackHoleIndicator';
 
@@ -91,7 +91,7 @@ export function Activity({ rows, phase, start, end }: { rows: ToolRow[]; phase?:
   const status = (
     <>
       {working ? (
-        <BlackHoleIndicator compact />
+        <BlackHoleIndicator compact family={familyOfTool(running?.tool)} />
       ) : (
         <HistoryIcon size={14} className={phase ? 'shrink-0 text-amber-600 dark:text-amber-400' : 'shrink-0'} />
       )}
@@ -100,7 +100,7 @@ export function Activity({ rows, phase, start, end }: { rows: ToolRow[]; phase?:
           <span className={phase ? 'font-semibold text-nb-fg' : ''}>{working ? t('activity.blackHoleWorking') : label}</span>
           {phase ? <span aria-hidden="true" className="text-xs tabular-nums opacity-70">{time}</span> : null}
         </span>
-        {working ? <span className="block text-xs">{label}</span> : null}
+        {working ? <span className={`block text-xs ${running ? 'nb-shimmer' : ''}`}>{label}</span> : null}
       </span>
     </>
   );
