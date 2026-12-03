@@ -39,6 +39,16 @@ describe('designSpec', () => {
     expect(normalizeSpec(made.spec).ok).toBe(true);
   });
 
+  it('draws icons in a round tile and beside points, accepts only known names, and the composer takes the icon layer', () => {
+    const made = designSpec({ headline: 'Hello', icon: 'rocket', points: [{ text: 'Fast', icon: 'zap' }, { text: 'Safe', icon: 'not-an-icon' }, 'Plain'] }, (t, px) => t.length * px * 0.46);
+    const layers = (made.spec.clips as { layers: Record<string, unknown>[] }[])[0]!.layers;
+    expect(layers.filter(l => l.type === 'icon').map(l => l.name)).toEqual(['rocket', 'zap']);
+    expect(made.notes.join(' ')).toContain('not-an-icon');
+    expect(normalizeSpec(made.spec).ok).toBe(true);
+    const bad = normalizeSpec({ format: 'png', clips: [{ duration: 1, layers: [{ type: 'icon', name: 'nope' }] }] });
+    expect(bad.ok).toBe(false);
+  });
+
   it('specFromArgs builds the design when given, and passes a hand-written spec through', () => {
     expect((specFromArgs({ design: full }).spec as { format: string }).format).toBe('png');
     const own = { clips: [] };
