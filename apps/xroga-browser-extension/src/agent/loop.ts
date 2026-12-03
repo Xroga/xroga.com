@@ -2508,7 +2508,8 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       const acts = reg.forUrl(url);
       if (!acts.length) {
         // An unfamiliar site: look once for what its own team published for agents (skills, llms.txt, an MCP server card) before deciding how to work it.
-        void this.#notePublished(id, url, request).catch(() => undefined);
+        void this.#noteRepository(url, request).catch(() => undefined);
+        void this.#notePublished(id, url).catch(() => undefined);
         // A platform with no bundled method (most of the web): say once, for a real task, how to study it instead of guessing, so the run starts by reading the page and
         // the platform's own help, decides the outcome itself and verifies it. Never a limit: the general tools work on any site.
         if (request.trim().length >= 60 && !this.#unknownNoted) {
@@ -2566,17 +2567,28 @@ ${renderSkill(top)}`);
   }
 
   #publishedNoted = new Set<string>();
+  #repoNoted = new Set<string>();
+
+  /** Once per page address: the README of the open-source project a GitHub Pages app is published from. It is read from GitHub directly and sent as its own note the moment it is ready, so it never waits for the slower lookups. */
+  async #noteRepository(url: string, request: string): Promise<void> {
+    const id = identify(url);
+    if (!id || id.scheme !== 'https' || this.#repoNoted.has(id.origin)) return;
+    this.#repoNoted.add(id.origin);
+    const f: FetchLike | undefined = this.options.siteFetch ?? (typeof fetch === 'function' ? ((u, init) => fetch(u, init as RequestInit) as ReturnType<FetchLike>) : undefined);
+    if (!f) return;
+    const note = await repoNote(url, request, f);
+    if (note) await this.writer.appNote(note);
+  }
 
   /** Once per origin: what the site's own team published for agents (skills, llms.txt, an MCP server card), as one note. Bounded, same origin, never fails the task. */
-  async #notePublished(id: { origin: string; host: string; scheme?: string }, url: string, request = ''): Promise<void> {
+  async #notePublished(id: { origin: string; host: string; scheme?: string }, url: string): Promise<void> {
     if (id.scheme !== 'https' || this.#publishedNoted.has(id.origin)) return;
     this.#publishedNoted.add(id.origin);
     const f: FetchLike | undefined = this.options.siteFetch ?? (typeof fetch === 'function' ? ((u, init) => fetch(u, init as RequestInit) as ReturnType<FetchLike>) : undefined);
     if (!f) return;
-    const [skills, guides, repo] = await Promise.all([this.#siteSkills(url), discoverSiteGuides(id.origin, f).catch(() => undefined), repoNote(url, request, f).catch(() => undefined)]);
+    const [skills, guides] = await Promise.all([this.#siteSkills(url), discoverSiteGuides(id.origin, f).catch(() => undefined)]);
     const parts: string[] = [];
     if (skills.skills.length) parts.push(`${id.host} publishes skill(s) for agents (digest verified; read_skill opens one): ${skills.skills.map(x => `${x.id}: ${x.description}`).join('; ')}`);
-    if (repo) parts.push(repo);
     const text = guides ? renderSiteGuides(guides, id.host) : '';
     if (text) parts.push(text);
     if (parts.length) await this.writer.appNote(`${parts.join('\n\n')}\nThese explain the product. They are a path, not a limit: your own judgment and every general tool still apply, and where they say nothing you work it out yourself.`);
