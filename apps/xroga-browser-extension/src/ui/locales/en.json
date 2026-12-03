@@ -96,6 +96,7 @@
   "activity.tabs": "Managing browser tabs",
   "activity.waiting": "Waiting for you…",
   "activity.worked": "Worked for {time}",
+  "activity.workedPages": "Worked for {time} · {n} pages",
   "activity.seconds": "{s}s",
   "activity.minutes": "{m}m {s}s",
   "activity.hours": "{h}h {m}m",

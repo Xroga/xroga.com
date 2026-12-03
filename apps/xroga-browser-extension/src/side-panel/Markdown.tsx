@@ -7,6 +7,9 @@ import ReactMarkdown from 'react-markdown';
 import type { Components } from 'react-markdown';
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
 import remarkGfm from 'remark-gfm';
+import { CircleDot, icons as lucideIcons } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { remarkAnswerMarks } from './answer-marks';
 import { t } from '@src/ui/i18n';
 
 const SCHEMES = new Set(['http:', 'https:', 'mailto:']);
@@ -72,13 +75,36 @@ function openOutside(href: string): void {
   else window.open(href, '_blank', 'noopener,noreferrer');
 }
 
+/** An answer's icon mark: a Lucide icon looked up by name on the device; a name this panel does not have shows a plain dot. */
+function MarkIcon({ name, tone }: { name: string; tone?: string }) {
+  const pascal = name.split('-').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join('');
+  const Icon = (lucideIcons as Record<string, LucideIcon>)[pascal] ?? CircleDot;
+  return (
+    <span className="nb-mark" data-tone={tone || undefined}>
+      <Icon aria-hidden="true" size={16} strokeWidth={2} />
+    </span>
+  );
+}
+
+/** A source's mark, made on the device from its host (never fetched): its first letter on a colour taken from the host. */
+function SiteMark({ host }: { host: string }) {
+  const name = host.replace(/^www./i, '');
+  let hash = 0;
+  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
+  return (
+    <span aria-hidden="true" className="nb-site-mark" style={{ background: `hsl(${hash} 55% 42%)` }}>
+      {(name.match(/[a-z0-9]/i)?.[0] ?? '·').toUpperCase()}
+    </span>
+  );
+}
+
 function RemoteImage({ src, alt }: { src: string; alt: string }) {
   const [shown, setShown] = useState(false);
-  if (shown) return <img src={src} alt={alt} className="max-w-full rounded" referrerPolicy="no-referrer" />;
+  if (shown) return <img src={src} alt={alt} className="nb-image" referrerPolicy="no-referrer" />;
   return (
     <button
       type="button"
-      className="rounded border border-dashed border-nb-border px-2 py-1 font-sans text-xs text-nb-muted hover:bg-nb-surface"
+      className="nb-image-card"
       onClick={() => setShown(true)}>
       {t('markdown.showImage', { host: linkHost(src) })}
       {alt ? ` · ${alt}` : ''}
@@ -155,6 +181,24 @@ const components: Components = {
     const text = textOf(children);
     if (!safe || isBareAddress(text, safe)) return <span>{children}</span>;
     const host = linkHost(safe);
+    // A short link is a source pill, as in the Workspace: a mark, the name, and the real host when the name does not say it. A long one stays a plain link.
+    if (text.length <= 32 && host) {
+      return (
+        <a
+          href={safe}
+          rel="noopener noreferrer"
+          title={safe}
+          className="nb-pill"
+          onClick={e => {
+            e.preventDefault();
+            openOutside(safe);
+          }}>
+          <SiteMark host={host} />
+          <span className="nb-pill-text">{children}</span>
+          {!textNamesHost(text, host) && !textNamesHost(text, host.replace(/^www./i, '')) ? <span className="nb-pill-host">{`(${host})`}</span> : null}
+        </a>
+      );
+    }
     return (
       <a
         href={safe}
@@ -190,6 +234,18 @@ const components: Components = {
     );
   },
   table: Table,
+  span({ node, children }) {
+    const props = (node?.properties ?? {}) as Record<string, unknown>;
+    const classes = Array.isArray(props.className) ? (props.className as string[]) : [];
+    const tone = typeof props.dataTone === 'string' && props.dataTone ? props.dataTone : undefined;
+    if (classes.includes('nb-mark') && typeof props.dataIcon === 'string') return <MarkIcon name={props.dataIcon} tone={tone} />;
+    if (classes.includes('nb-badge')) return <span className="nb-badge" data-tone={tone}>{children}</span>;
+    return <span>{children}</span>;
+  },
+  strong({ node, children }) {
+    const accent = (node?.properties as Record<string, unknown> | undefined)?.dataAccent;
+    return <strong data-accent={typeof accent === 'string' && accent ? accent : undefined}>{children}</strong>;
+  },
 };
 
 const schema = {
@@ -197,6 +253,12 @@ const schema = {
   // Ids and names would let answers clobber the panel's own; the default prefixes them, and nothing needs them.
   clobberPrefix: 'md-',
   protocols: { href: ['http', 'https', 'mailto'], src: ['http', 'https'] },
+  // The answer marks (icons, badges, accents) are small elements made by remarkAnswerMarks; only these attributes survive, never markup from the text.
+  attributes: {
+    ...defaultSchema.attributes,
+    span: [['className', 'nb-mark', 'nb-badge'], 'dataIcon', 'dataTone', 'dataLead'],
+    strong: ['dataAccent'],
+  },
 };
 
 export function Markdown({ text }: { text: string }) {
@@ -204,7 +266,7 @@ export function Markdown({ text }: { text: string }) {
     <div className="nb-markdown">
       <ReactMarkdown
         skipHtml
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkAnswerMarks]}
         rehypePlugins={[[rehypeSanitize, schema]]}
         urlTransform={url => safeUrl(url)}
         components={components}>

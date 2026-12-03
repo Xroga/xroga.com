@@ -183,7 +183,8 @@ h3 {
   margin-block: 0.3em;
 }
 .nb-markdown li::marker {
-  color: var(--v2-muted);
+  color: #3d9bff;
+  font-size: 1.1em;
 }
 .nb-markdown blockquote {
   border-inline-start: 2px solid var(--v2-line);
@@ -301,4 +302,121 @@ h3 {
 }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   .nb-shimmer { animation: none; background: none; color: inherit; }
+}
+
+/*
+ * The Workspace's answer marks and source pills (frontend/src/styles/answerExperience.css, release 89075d63c): colour for a few lead words, badges, an icon before a
+ * heading or beside a value, a pill for each source, a card for a picture that has not been opened yet.
+ */
+.nb-markdown {
+  --tone-blue: #3d9bff;
+  --tone-green: #34c77b;
+  --tone-orange: #ff9a3d;
+  --tone-red: #ff6b6b;
+  --tone-yellow: #f2c230;
+  --tone-violet: #9b8cff;
+  --tone-teal: #2ec4b6;
+  --tone-pink: #ff7ab8;
+}
+:root:not(.dark) .nb-markdown {
+  --tone-blue: #0a5fe0;
+  --tone-green: #12844f;
+  --tone-orange: #b45309;
+  --tone-red: #c53030;
+  --tone-yellow: #8a6a00;
+  --tone-violet: #5b49d6;
+  --tone-teal: #0f766e;
+  --tone-pink: #be185d;
+}
+.nb-markdown [data-tone='blue'], .nb-markdown [data-accent='blue'] { --tone: var(--tone-blue); }
+.nb-markdown [data-tone='green'], .nb-markdown [data-accent='green'] { --tone: var(--tone-green); }
+.nb-markdown [data-tone='orange'], .nb-markdown [data-accent='orange'] { --tone: var(--tone-orange); }
+.nb-markdown [data-tone='red'], .nb-markdown [data-accent='red'] { --tone: var(--tone-red); }
+.nb-markdown [data-tone='yellow'], .nb-markdown [data-accent='yellow'] { --tone: var(--tone-yellow); }
+.nb-markdown [data-tone='violet'], .nb-markdown [data-accent='violet'] { --tone: var(--tone-violet); }
+.nb-markdown [data-tone='teal'], .nb-markdown [data-accent='teal'] { --tone: var(--tone-teal); }
+.nb-markdown [data-tone='pink'], .nb-markdown [data-accent='pink'] { --tone: var(--tone-pink); }
+.nb-markdown strong[data-accent] { color: var(--tone); }
+.nb-mark {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: -0.2em;
+  margin-inline-end: 0.45em;
+  color: var(--tone, var(--tone-blue));
+}
+.nb-markdown :where(h1, h2, h3, h4) > .nb-mark { margin-inline-end: 0.5em; }
+.nb-badge {
+  display: inline-block;
+  padding: 0.08rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--tone, var(--tone-blue)) 55%, transparent);
+  background: color-mix(in srgb, var(--tone, var(--tone-blue)) 16%, transparent);
+  color: var(--tone, var(--tone-blue));
+  font-size: 0.82em;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+/* A source: a small pill with a mark made on the device, the name, and the real host when the name does not say it. */
+.nb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  height: 24px;
+  margin: 0 3px;
+  padding: 2px 8px 2px 4px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--tone-blue) 17%, transparent);
+  color: rgb(var(--nb-link));
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 700;
+  text-decoration: none;
+  vertical-align: middle;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+.nb-pill:hover, .nb-pill:focus-visible {
+  background: color-mix(in srgb, var(--tone-blue) 30%, transparent);
+  box-shadow: 0 4px 15px rgb(40 93 202 / 0.33);
+  outline: 0;
+}
+.nb-pill-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nb-pill-host { flex: none; opacity: 0.62; font-weight: 500; font-size: 10px; }
+.nb-site-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+}
+/* A picture is opened on request: until then a card with its caption and host. */
+.nb-image-card {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  min-height: 84px;
+  margin-block: 0.75em;
+  padding: 10px 12px;
+  border: 1px solid var(--v2-line);
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--v2-wash), color-mix(in srgb, rgb(var(--nb-fg)) 9%, transparent));
+  color: rgb(var(--nb-muted));
+  font-size: 12px;
+  text-align: start;
+}
+.nb-image-card:hover { background: color-mix(in srgb, rgb(var(--nb-fg)) 10%, transparent); }
+.nb-image {
+  display: block;
+  max-width: 100%;
+  max-height: 420px;
+  margin-block: 0.75em;
+  border-radius: 12px;
+  object-fit: contain;
+  background: var(--v2-wash);
 }

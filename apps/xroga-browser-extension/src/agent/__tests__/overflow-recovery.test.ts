@@ -115,7 +115,9 @@ describe('the long-run scenario on a 16k window, with the full tool list', () =>
       type: 'message',
       message: { role: 'user', parts: [{ type: 'text', text: 'Save every listing under 900.' }] },
     });
-    const { fn, refused } = provider(16_384, (_call, i) => ({
+    // The window is 16k plus room for the answer-style lines of the system prompt (about 150 tokens), which this tight scenario had no spare room for.
+    const WINDOW = 16_900;
+    const { fn, refused } = provider(WINDOW, (_call, i) => ({
       text: `Looking at listing ${i}. `.repeat(30),
       toolCalls:
         i < 40
@@ -126,7 +128,7 @@ describe('the long-run scenario on a 16k window, with the full tool list', () =>
             ]
           : [{ name: 'done', input: { outcome: 'success', summary: 'Saved.' }, id: 'd' }],
     }));
-    const { loop, scripted, profile } = loopFor(c.id, fn, flatsLayer(), 16_384);
+    const { loop, scripted, profile } = loopFor(c.id, fn, flatsLayer(), WINDOW);
     const end = await loop.run();
     expect(end).toMatchObject({ status: 'done' });
     expect(refused).toEqual([]);

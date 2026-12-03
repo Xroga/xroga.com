@@ -62,6 +62,17 @@ export function elapsed(ms: number): string {
   return t('activity.seconds', { s });
 }
 
+/** How many different pages a run looked at (by address, without the part after #), as the Workspace counts its sources. */
+export function distinctPages(rows: ToolRow[]): number {
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const url = (row.result as { page?: { url?: unknown } } | undefined)?.page?.url;
+    if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) continue;
+    seen.add(url.split('#')[0]!);
+  }
+  return seen.size;
+}
+
 /** The current time, every second while `live`. */
 function useNow(live: boolean): number {
   const [now, setNow] = useState(Date.now);
@@ -86,7 +97,8 @@ export function Activity({ rows, phase, start, end }: { rows: ToolRow[]; phase?:
   const time = elapsed((phase ? now : (end ?? start)) - start);
   const running = phase === 'working' ? rows.findLast(row => row.status === 'running') : undefined;
   const latest = rows.findLast(row => row.status !== 'running' && row.status !== 'waiting');
-  const label = running ? liveToolLabel(running) : phase ? t(PHASES[phase]) : t('activity.worked', { time });
+  const pages = distinctPages(rows);
+  const label = running ? liveToolLabel(running) : phase ? t(PHASES[phase]) : pages > 1 ? t('activity.workedPages', { time, n: pages }) : t('activity.worked', { time });
   const working = Boolean(phase && phase !== 'waiting');
   const status = (
     <>

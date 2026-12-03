@@ -96,6 +96,7 @@
   "activity.tabs": "正在管理浏览器标签页",
   "activity.waiting": "等待你的操作…",
   "activity.worked": "已工作 {time}",
+  "activity.workedPages": "已工作 {time} · {n} 个页面",
   "activity.seconds": "{s} 秒",
   "activity.minutes": "{m} 分 {s} 秒",
   "activity.hours": "{h} 小时 {m} 分",
