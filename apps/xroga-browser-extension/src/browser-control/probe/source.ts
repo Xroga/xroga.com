@@ -1407,6 +1407,13 @@ export function probeMain(): void {
           if (['password', 'hidden', 'file'].includes(f.type) || typeof f.value !== 'string' || !f.value) continue;
           hay += ' ' + norm(f.value.slice(0, 2000));
         }
+        // What a screen reader says for a control that shows an icon or a short label (a sheet tab named "Worksheet gapinvert", a button "Upload a file") is on the page too:
+        // a wait for such a name used to run out its whole timeout although the control was there. Only controls that are shown.
+        for (const el of Array.from(document.querySelectorAll('[aria-label]')).slice(0, 600)) {
+          const label = el.getAttribute('aria-label');
+          if (!label || (el as HTMLElement).checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) === false) continue;
+          hay += ' ' + norm(label.slice(0, 200));
+        }
       }
       const want = norm(text);
       const has = (w: string) => hay.includes(w) || hay.replace(/\s+/g, '').includes(w.replace(/\s+/g, ''));

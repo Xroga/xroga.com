@@ -21,7 +21,7 @@ export const STILL_STOP = 20;
 export const STILL_NUDGE = 12;
 export const STILL_FINAL = 16;
 /** Calls in a row that only looked at pages before the agent is told to act or finish. */
-export const READ_STREAK_NUDGE = 5;
+export const READ_STREAK_NUDGE = 3;
 /**
  * A run that keeps making only the same one or two calls with no change to the page (A, A, A... or A, B, A, B...) is going in circles. The window
  * of recent calls has to be full, hold at most two distinct calls and none that changed anything; this many calls later in that state the run stops.

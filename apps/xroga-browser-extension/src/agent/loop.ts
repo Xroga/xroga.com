@@ -244,6 +244,8 @@ export interface CallOutcome {
   skipped?: boolean;
   /** `done` ended the run. */
   done?: { outcome: 'success' | 'partial' | 'failed'; summary: string };
+  /** A picture taken after a batch whose last step was a screenshot: attached like the model's own screenshot. */
+  extraImage?: { data: string; mediaType: string; note: string; thumb?: string };
   /** The model's own screenshot, for a vision model. */
   image?: { data: string; mediaType: string; note: string; thumb?: string };
   localThumbnail?: string;
@@ -1049,7 +1051,7 @@ ${ledger}` : ''),
       } else if (similar < 3) this.#aimNoted = false;
     }
     if (WORK_TOOLS.includes(outcome.call.toolName)) this.#lastActAt = Date.now();
-    let capture = await this.#withThumb(this.#screenshotImage(outcome));
+    let capture = await this.#withThumb(this.#screenshotImage(outcome) ?? outcome.extraImage);
     // A pointer action on a painted canvas is always followed by a look at the result. The look is taken here, with the coordinate grid, and
     // goes back with the action: the model checks it (right menu? right object?) and aims its next action in the same turn instead of
     // spending a turn on a screenshot.
@@ -2274,6 +2276,14 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
   async #runBatchTool(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
     const { emit, signal, layer } = this.options;
     let steps = args.steps as Step[] | undefined;
+    // A screenshot is a picture, not a step that can run inside a batch; as the LAST step it is taken after the batch and attached to its result (one call instead of two turns).
+    let tailShot = false;
+    if (Array.isArray(steps)) {
+      while (steps.length && (steps[steps.length - 1] as Step | undefined)?.tool === 'screenshot') {
+        steps = steps.slice(0, -1);
+        tailShot = true;
+      }
+    }
     // `foreach` written beside `steps` (a key of the batch call, not of a step) means the whole list of steps runs once per item.
     if (Array.isArray(steps) && Array.isArray((args as { foreach?: unknown }).foreach)) {
       steps = [{ foreach: (args as { foreach: Step['foreach'] }).foreach, ...((args as { continueOnError?: boolean }).continueOnError ? { continueOnError: true } : {}), steps }];
@@ -2332,7 +2342,18 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
         allow: tool => BATCH_TOOLS.has(tool) && this.#toolNames.has(tool),
         forbidden: new Set(['batch']),
       });
-      return { call, kind, text: done.text, isError: !done.ok };
+      const outcome: CallOutcome = { call, kind, text: done.text, isError: !done.ok };
+      if (tailShot && this.options.model.profile.vision && !signal.aborted) {
+        await new Promise(r => setTimeout(r, SETTLE_AFTER_ACT_MS));
+        const tabId = this.#activeTab;
+        const shot = await layer.call('screenshot', typeof tabId === 'number' ? { tabId } : {}, signal).catch(() => undefined);
+        const image = shot ? this.#screenshotImage({ ...outcome, call: { ...call, toolName: 'screenshot' }, result: shot }) : undefined;
+        if (image) {
+          outcome.extraImage = image;
+          outcome.text += '\nThe screenshot you asked for at the end is attached.';
+        }
+      }
+      return outcome;
     } catch (error) {
       return { call, kind, text: error instanceof Error ? error.message : String(error), isError: true };
     }
