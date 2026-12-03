@@ -18,6 +18,9 @@ import { quote } from '../text';
 
 const CONSEQUENTIAL = /\b(?:pay|payment|purchase|buy|checkout|place (?:the )?order|delete|remove|erase|send|publish|post|submit|transfer|subscribe|password|passcode|card number|cvv|one-time code|otp)\b/i;
 
+/** Text that is a secret whatever the page: typing it is the person's own step. The verbs above (remove, send, post…) are about what a step DOES and are checked on its stated purpose; the same word inside typed text (a script saying remove or post) is content and does nothing by being typed. */
+const SECRET_TEXT = /\b(?:password|passcode|card number|cvv|one-time code|otp)\b/i;
+
 interface Viewport {
   width: number;
   height: number;
@@ -143,7 +146,7 @@ export async function canvas(ctx: ToolContext, args: CanvasArgs): Promise<ToolOu
   if (args.action === 'type' || args.action === 'key') {
     if (args.action === 'type' && !args.text) throw new LayerError('INVALID_ARGUMENT', 'canvas type needs text.');
     if (args.action === 'key' && !args.key) throw new LayerError('INVALID_ARGUMENT', 'canvas key needs key.');
-    if (args.action === 'type' && CONSEQUENTIAL.test(args.text!)) throw new LayerError('USER_STEP', 'That text looks like a secret or a consequential step; the user types it themselves.');
+    if (args.action === 'type' && SECRET_TEXT.test(args.text!)) throw new LayerError('USER_STEP', 'That text looks like a secret or a consequential step; the user types it themselves.');
     await assertCanvasFocused(ctx, args.action === 'key' ? 'key' : 'type');
     if (args.action === 'type') {
       // An editor opens with example text and a click puts the caret inside it: without a select-all the new text is spliced into the old and the program breaks.

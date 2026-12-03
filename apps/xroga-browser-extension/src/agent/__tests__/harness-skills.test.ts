@@ -16,6 +16,8 @@ describe('Browser Harness skills', () => {
     expect(homeDepot.map(h => h.id).join(' ')).toMatch(/home-depot/);
     expect(await guidesForUrl('https://example.org/', 3)).toEqual([]);
     expect(await guidesForUrl('http://localhost:8787/page', 3)).toEqual([]);
+    // an app published on a shared hosting domain is not "the site" of every other page on it (a drawing app was offered the Carbon Intensity and OSV API guides)
+    expect(await guidesForUrl('https://tracedraw.github.io/tracedraw/', 3)).toEqual([]);
     expect(await guidesForUrl('not an address', 3)).toEqual([]);
   });
   it('points a candidate at the pinned commit of its own repository and nowhere else', async () => {
