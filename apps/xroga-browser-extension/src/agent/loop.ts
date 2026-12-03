@@ -207,7 +207,10 @@ export interface LoopOptions {
   localScreenshots?: boolean;
   /** How site-published skills are fetched (tests inject a fake). Default: the worker's fetch. */
   siteFetch?: FetchLike;
-  /** Opt-in online skill discovery (off by default: it sends a keyword-only query to a public catalog). */
+  /**
+   * Online skill discovery in the public catalogs: a keyword-only query (letters only, no addresses, numbers or names of files), made once at the start of a run when no bundled
+   * skill fits, and when find_skill finds nothing. The extension turns it on; the loop's own default is off so tests never reach the network.
+   */
   onlineSkills?: boolean;
   /** Extra reviewed site actions for this run, beyond the bundled ones. */
   siteActions?: import('./site-actions').VerifiedSiteAction[];
@@ -2392,10 +2395,25 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
         const full = cand ? await loadBundledCandidate(cand).catch(() => null) : null;
         if (full?.text) { this.#online.set(full.id, full); loadedId = full.id; loadedText = renderOnline({ ...full, text: full.text.slice(0, 3500) }); }
       }
+      // No bundled skill fits: look once in the public catalogs with a few keywords of the request (bounded to 4 s; never blocks the task).
+      let publicFound: Array<{ id: string; name: string }> = [];
+      if (!fit.length && this.options.onlineSkills) {
+        const kw = safeKeywords(withoutQuoted(request));
+        const f = await this.#onlineFetch();
+        if (kw && f && !this.#onlineAsked.has(kw)) {
+          this.#onlineAsked.add(kw);
+          const found = await Promise.race([
+            resolveRegistries(kw, 3, f, [SKILLS_SH, BROWSE_SH, SKILLSHUB]).catch(() => []),
+            new Promise<never[]>(resolve => setTimeout(() => resolve([]), 4_000)),
+          ]);
+          for (const c of found) this.#online.set(c.id, c);
+          publicFound = found.map(c => ({ id: c.id, name: `${c.name}; public catalog, unverified` }));
+        }
+      }
       // One note in three separate sections (skills that fit, tools by purpose, features the extension makes itself), so nothing is sorted out of a mixed list.
       await this.writer.appNote(renderBrief({
         tools: this.options.tools,
-        skills: fit.map(h => ({ id: `online:aas:${h.id}`, name: h.name, loaded: `online:aas:${h.id}` === loadedId })),
+        skills: [...fit.map(h => ({ id: `online:aas:${h.id}`, name: h.name, loaded: `online:aas:${h.id}` === loadedId })), ...publicFound],
         loadedText,
       }));
     }

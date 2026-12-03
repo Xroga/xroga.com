@@ -2082,6 +2082,8 @@ export class RunManager {
           attachmentPreviewChars: canonical ? 8_000 : undefined,
           thumbnail,
           localScreenshots: !!canonical,
+          // Owner decision 2026-12-03: when no bundled skill fits a task, look in the public skill catalogs (a few keywords of the request, never the request itself, a page or a file).
+          onlineSkills: true,
           agentTool: async (call, signal) => {
             if (call.toolName === 'start_parallel_tasks' && !isWorker) return this.#workers.start(conversationId, call.input);
             if (call.toolName === 'parallel_task_status' && !isWorker) {
