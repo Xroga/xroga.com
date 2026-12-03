@@ -99,6 +99,12 @@ const WORK_TOOLS = ['click', 'type', 'press', 'canvas', 'set', 'drag', 'fill_for
 const WORK_CLAIM = /\b(?:drawn|drew|created|made|added|saved|uploaded|sent|updated|deleted|removed|filled|booked|posted|published|renamed|moved|edited|configured|set up|installed|ordered|bought|submitted)\b/i;
 
 /** An answer that says something was made or done, from a run that took no action: the result may have been there already, or the claim may be false. The second opinion reads it. */
+/** Whether two answers are the same words apart from spacing and case. */
+export function sameAnswer(a: string, b: string): boolean {
+  const norm = (t: string) => t.replace(/\s+/g, ' ').trim().toLowerCase();
+  return norm(a).length > 0 && norm(a) === norm(b);
+}
+
 export function claimsUnperformedWork(summary: string, toolCounts: ReadonlyMap<string, number>): boolean {
   if (!WORK_CLAIM.test(summary)) return false;
   return !WORK_TOOLS.some(tool => (toolCounts.get(tool) ?? 0) > 0);
@@ -1598,6 +1604,8 @@ ${ledger}` : ''),
     }
   }
 
+  #lastSaid = '';
+
   async run(): Promise<LoopEnd> {
     const { emit, signal } = this.options;
     emit({ type: 'agent_start', runId: this.options.runId });
@@ -1681,7 +1689,8 @@ ${ledger}` : ''),
         const end = await this.#time('finish', () => this.finishTurn(reply, outcomes));
         if (end) {
           // done's summary is the answer the user reads, written as the agent's message.
-          if (end.summary) {
+          // Not shown twice when the agent already wrote this very answer as its message just before calling done.
+          if (end.summary && !sameAnswer(end.summary, this.#lastSaid)) {
             const entry = await this.writer.message({
               role: 'assistant',
               parts: [{ type: 'text', text: end.summary }],
@@ -1746,6 +1755,7 @@ ${ledger}` : ''),
     }
     const parts: MessagePart[] = [];
     if (reply.text) parts.push({ type: 'text', text: reply.text });
+    if (reply.text) this.#lastSaid = reply.text;
     if (reply.finish !== 'aborted' && !reply.error) {
       for (const c of reply.toolCalls) {
         parts.push({
