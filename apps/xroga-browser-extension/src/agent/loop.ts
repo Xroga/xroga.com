@@ -2435,13 +2435,13 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       const asked = withoutQuoted(request);
       const hits = await searchPool(asked, 5).catch(() => []);
       // The extra pool (marketing, Amazon seller work, Remotion, and the adapter-authoring, site-extraction and trace-and-improve methods of OpenCLI, BrowserAct and Browserbase), on the device.
-      const extraHits = await searchExtra(`${asked} ${id?.host ?? ''}`, 3).catch(() => []);
+      const extraHits = await searchExtra(`${asked} ${id?.host ?? ""}`, 6).catch(() => []);
       for (const h of extraHits) { const c = await extraCandidate(h.id); if (c) this.#online.set(c.id, c); }
       const fit = hits.filter(h => h.score >= POOL_SHOW_MIN);
       const strong = fit[0] && fit[0].score >= POOL_SUGGEST_MIN ? fit[0] : undefined;
       let loadedId = '';
       let loadedText = '';
-      const open = (c: OnlineCandidate) => { this.#online.set(c.id, c); loadedId = c.id; loadedText = renderOnline({ ...c, text: (c.text ?? '').slice(0, 3500) }); };
+      const open = (c: OnlineCandidate) => { this.#online.set(c.id, c); loadedId = c.id; loadedText = renderOnline({ ...c, text: c.text ?? "" }); };
       // The makers' own skill. The product is the site of the open page, or the word that begins the names of the skills that fit (supabase-… three times).
       const f = this.options.onlineSkills ? await this.#onlineFetch() : undefined;
       let vendorFound: OnlineCandidate[] = [];
@@ -2490,7 +2490,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
         loadedText,
       }));
       // Public tool servers (no key needed) that fit the request: a server can answer in one call what the screen would take many steps to show. Discovery only: adding one is an approved step.
-      const mcpHits = await searchMcpCatalog(asked, 2).catch(() => []);
+      const mcpHits = await searchMcpCatalog(asked, 5).catch(() => []);
       if (mcpHits.length) await this.writer.appNote(`Public MCP tool servers that may fit this request (no key needed; third-party, unverified; the mcp action adds one after the person approves, then tools lists what it offers):\n${mcpHits.map(describeMcpHit).join('\n')}`);
     }
     // Once per site: a field-tested guide to this site exists (its own endpoints, limits and what blocks automation): a pointer, never a limit.
