@@ -147,7 +147,7 @@ export async function loadCandidate(c: OnlineCandidate, fetchImpl: FetchLike): P
   if (u.protocol !== 'https:' || !hosts.includes(u.hostname) || u.username || u.password) return null;
   if (c.provider === 'aas' && !/^\/sickn33\/agentic-awesome-skills\/[a-f0-9]{40}\/skills\/[A-Za-z0-9._-]+\/SKILL\.md$/.test(u.pathname)) return null;
   // The extra pool's skills come from the three pinned repositories and their commits only.
-  if (c.provider === 'xpool' && !(EXTRA_POOL_REPOS.some(r => u.pathname.startsWith(`/${r}/`)) && /^\/[^/]+\/[^/]+\/[a-f0-9]{40}\/skills\/[A-Za-z0-9._-]+\/SKILL\.md$/.test(u.pathname))) return null;
+  if (c.provider === 'xpool' && !(EXTRA_POOL_REPOS.some(r => u.pathname.startsWith(`/${r}/`)) && /^\/[^/]+\/[^/]+\/[a-f0-9]{40}\/(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+\/SKILL\.md$/.test(u.pathname) && !u.pathname.includes('..'))) return null;
   // Browser Harness's guides are plain Markdown from its pinned commit (no SKILL.md front matter).
   if (c.provider === 'harness' && !/^\/browser-use\/browser-harness\/[a-f0-9]{40}\/(?:agent-workspace\/domain-skills\/[A-Za-z0-9._%-]+\/[A-Za-z0-9._%-]+|interaction-skills\/[A-Za-z0-9._%-]+)\.md$/.test(u.pathname)) return null;
   const got = await getText(fetchImpl, c.fetchUrl, 'text/markdown, text/plain');

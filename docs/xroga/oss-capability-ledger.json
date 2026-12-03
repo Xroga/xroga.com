@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-11-20T17:35:28.656Z",
   "source": "Xroga_Complete_Open_Source_Repository_Capability_Handoff_2026-11-20.md",
-  "count": 72,
+  "count": 77,
   "rows": [
     {
       "upstream_repo": "nanobrowser/nanobrowser",
@@ -2624,6 +2624,160 @@
       "adoption_or_rejection_reason": "record_demo now also captures double click, right click, file choice (names only), Escape and Control, Alt or Meta shortcuts, with the page address of each step, and the 300-step limit is gone; export_workflow turns a demonstration or a saved routine into a Markdown guide, a Playwright test with environment variables, a DevTools Recorder file or an Agent Skill. Not built: screenshots per step, the editor UI and the zipped skill pack (save_file and save_skill cover keeping the files).",
       "classification": "ADAPT CODE",
       "rights_note": null
+    },
+    {
+      "class": "T",
+      "priority": "P1",
+      "provenance": "N",
+      "archived": false,
+      "xroga_current_equivalent": null,
+      "default_branch": "main",
+      "new_tests": [
+        "apps/xroga-browser-extension/src/agent/__tests__/extra-pool.test.ts",
+        "apps/xroga-browser-extension/src/agent/__tests__/site-ops.test.ts"
+      ],
+      "upstream_repo": "jackwener/OpenCLI",
+      "canonical_url": "https://github.com/jackwener/OpenCLI",
+      "resolved_slug": "jackwener/OpenCLI",
+      "default_treatment": "ADAPT METHOD AND CATALOG",
+      "status": "CODE INTEGRATED",
+      "source_sha": "9bc5f5ca132ec4d4e48d7ee517d4303bf159e8e8",
+      "source_sha_date": "2026-11-08T01:39:04+08:00",
+      "license_spdx": "Apache-2.0",
+      "license_name": "Apache License 2.0",
+      "pushed_at": "2026-11-07T17:39:55Z",
+      "language": "JavaScript",
+      "stars": 31576,
+      "inspected_level": "the five skills (adapter-author, autofix, browser, usage, smart-search), the cli() adapter interface, and all 1,043 adapter files under clis/ (site, command, access, strategy, domain, arguments, the first address each calls)",
+      "chosen_reuse_method": "its CLI, bridge extension and daemon are a second browser stack and are not taken. Taken: (1) its five skills as discovery rows of the extra pool (opc-*: recon order public API, page state, then UI; typed errors; hard stops; repair budget; empty is not broken), (2) the adapter catalog as a site operations roadmap: 146 sites, 1,043 commands, 200 with a known address, merged with the FSB roadmap in site-ops.ts. No OpenCLI code is copied or run.",
+      "xroga_file_paths": [
+        "apps/xroga-browser-extension/scripts/build-extra-pool-index.mjs",
+        "apps/xroga-browser-extension/scripts/build-opencli-ops-index.mjs",
+        "apps/xroga-browser-extension/src/agent/extra-pool.ts",
+        "apps/xroga-browser-extension/src/agent/site-ops.ts",
+        "apps/xroga-browser-extension/src/agent/data/opencli-ops-index.json",
+        "apps/xroga-browser-extension/src/agent/prompt.ts"
+      ],
+      "reason": "Apache-2.0 licence: the catalog is kept as discovery data with the notice below; guidance only, grants nothing. Not live verified yet."
+    },
+    {
+      "class": "T",
+      "priority": "P1",
+      "provenance": "N",
+      "archived": false,
+      "xroga_current_equivalent": null,
+      "default_branch": "main",
+      "new_tests": [
+        "apps/xroga-browser-extension/src/agent/__tests__/extra-pool.test.ts"
+      ],
+      "upstream_repo": "browserbase/skills",
+      "canonical_url": "https://github.com/browserbase/skills",
+      "resolved_slug": "browserbase/skills",
+      "default_treatment": "IDEAS AND DISCOVERY DATA ONLY (no licence file)",
+      "status": "CODE INTEGRATED",
+      "source_sha": "bac30e266488dc133cb8fa6d45638a05600acfe4",
+      "source_sha_date": "2026-11-16T17:20:30-08:00",
+      "license_spdx": null,
+      "license_name": "none found",
+      "pushed_at": "2026-11-17T01:20:31Z",
+      "language": "JavaScript",
+      "stars": 3761,
+      "inspected_level": "the 18 skills (autobrowse, browser, browser-to-api, browser-trace, safe-browser, verified-eval, add-webmcp, webmcp-gen, company-research and others)",
+      "chosen_reuse_method": "no licence file: no text or code is copied. Its skills are indexed as discovery rows (bbs-*) read from the pinned commit only when the agent asks, as for the Remotion skills. The trace, improve and graduate-to-skill loop is rebuilt natively on Xroga run traces and save_skill; the Browserbase browse CLI and cloud are not used.",
+      "xroga_file_paths": [
+        "apps/xroga-browser-extension/scripts/build-extra-pool-index.mjs",
+        "apps/xroga-browser-extension/src/agent/extra-pool.ts"
+      ],
+      "reason": "No licence: ideas and discovery data only. Not live verified yet."
+    },
+    {
+      "class": "T",
+      "priority": "P1",
+      "provenance": "N",
+      "archived": false,
+      "xroga_current_equivalent": null,
+      "default_branch": "main",
+      "new_tests": [
+        "apps/xroga-browser-extension/src/agent/__tests__/extra-pool.test.ts"
+      ],
+      "upstream_repo": "browser-act/skills",
+      "canonical_url": "https://github.com/browser-act/skills",
+      "resolved_slug": "browser-act/skills",
+      "default_treatment": "ADAPT SKILLS AS DISCOVERY ROWS",
+      "status": "CODE INTEGRATED",
+      "source_sha": "593316aa0f8ccd88bdf745c92b24a50641701973",
+      "source_sha_date": "2026-11-04T18:27:10+08:00",
+      "license_spdx": "MIT",
+      "license_name": "MIT License",
+      "pushed_at": "2026-11-04T10:27:29Z",
+      "language": "Python",
+      "stars": 6459,
+      "inspected_level": "browser-act and browser-act-skill-forge (explore, then a verified skill, then execute) and 100 site extraction skills under solutions/ (e-commerce, lead generation, search research, social listening, video platforms), with their extraction scripts",
+      "chosen_reuse_method": "its own browser-act CLI and browser are not used. The 102 skills are indexed as discovery rows (bact-*, with their extraction scripts listed) and read from the pinned commit on request; the site skills are ranked lower unless the request is about pulling data.",
+      "xroga_file_paths": [
+        "apps/xroga-browser-extension/scripts/build-extra-pool-index.mjs",
+        "apps/xroga-browser-extension/src/agent/extra-pool.ts",
+        "apps/xroga-browser-extension/src/agent/online-skills.ts",
+        "apps/xroga-browser-extension/src/agent/loop.ts"
+      ],
+      "reason": "MIT licence; the skill text stays on GitHub and is third-party, unverified. Not live verified yet."
+    },
+    {
+      "class": "R",
+      "priority": "P1",
+      "provenance": "N",
+      "archived": false,
+      "xroga_current_equivalent": null,
+      "default_branch": "main",
+      "new_tests": [],
+      "upstream_repo": "ind4x/ai-agent-skills",
+      "canonical_url": "https://github.com/ind4x/ai-agent-skills",
+      "resolved_slug": "ind4x/ai-agent-skills",
+      "default_treatment": "REJECT",
+      "status": "SOURCE REVIEWED",
+      "source_sha": "185ea7391c4883459dc880566b32ee27ca74dd12",
+      "source_sha_date": "2026-11-24T22:55:37Z",
+      "license_spdx": null,
+      "license_name": "none found",
+      "pushed_at": "2026-11-24T22:57:26Z",
+      "language": "JavaScript",
+      "stars": 1,
+      "inspected_level": "README and the structure of all 8 categories (108 skills)",
+      "chosen_reuse_method": "nothing taken",
+      "xroga_file_paths": [],
+      "reason": "No licence, and its own notice says the skills were collected from other authors, so it carries no rights to reuse; the content is code review, MCP building and multi-agent orchestration for coding agents, not browser work."
+    },
+    {
+      "class": "T",
+      "priority": "P1",
+      "provenance": "N",
+      "archived": false,
+      "xroga_current_equivalent": null,
+      "default_branch": "main",
+      "new_tests": [
+        "apps/xroga-browser-extension/src/agent/__tests__/mcp-catalog.test.ts"
+      ],
+      "upstream_repo": "mcpHQ/awesome-mcp-servers",
+      "canonical_url": "https://github.com/mcpHQ/awesome-mcp-servers",
+      "resolved_slug": "mcpHQ/awesome-mcp-servers",
+      "default_treatment": "ADAPT CATALOG AS DISCOVERY DATA",
+      "status": "CODE INTEGRATED",
+      "source_sha": "5cf60b24a1edeb5c6ebe5a28d03354e80a61a695",
+      "source_sha_date": "2026-11-29T19:18:35+05:30",
+      "license_spdx": "MIT",
+      "license_name": "MIT License",
+      "pushed_at": "2026-11-29T13:48:36Z",
+      "language": "JavaScript",
+      "stars": 127,
+      "inspected_level": "data/servers.json (1,088 servers: transport, endpoints, auth, pricing), categories and the schema",
+      "chosen_reuse_method": "only servers the extension client can use are kept: an https Streamable HTTP address and no key needed (127 of 1,088). The agent is told once per run when one fits the request; the person adds it with the mcp action after approval. Servers that need a key or login, or run only on a local machine (stdio), are left out.",
+      "xroga_file_paths": [
+        "apps/xroga-browser-extension/scripts/build-mcp-catalog-index.mjs",
+        "apps/xroga-browser-extension/src/agent/mcp-catalog.ts",
+        "apps/xroga-browser-extension/src/agent/data/mcp-catalog-index.json",
+        "apps/xroga-browser-extension/src/agent/loop.ts"
+      ],
+      "reason": "MIT licence; discovery only, a server is used only after approval and its answers are third-party text. Not live verified yet."
     }
   ],
   "generated_at_update": "2026-11-27T08:38:20.195Z"

@@ -34,6 +34,8 @@ const ready = () => (loaded ??= prepare());
 
 const hit = (r: Row, score: number): ExtraHit => ({ id: r[0], name: r[4], description: r[5], repo: r[1], score });
 
+const EXTRACT_INTENT = /\b(?:scrap|extract|collect|gather|pull|export|crawl|monitor|track|research|analy|compare|look ?up|price|prices|review|reviews|competitor|leads?|contacts?|catalog)\w*/i;
+
 /** Skills that fit a request, best first. Local only. */
 export async function searchExtra(query: string, limit = 3): Promise<ExtraHit[]> {
   const { index, postings, idf } = await ready();
@@ -43,12 +45,13 @@ export async function searchExtra(query: string, limit = 3): Promise<ExtraHit[]>
   const matched = new Map<number, number>();
   for (const w of words) {
     for (const [row, weight] of postings.get(w) ?? []) {
-      scores.set(row, (scores.get(row) ?? 0) + (idf.get(w) ?? 0) * Math.min(weight, 8));
+      scores.set(row, (scores.get(row) ?? 0) + (idf.get(w) ?? 0) * Math.min(weight, 4));
       matched.set(row, (matched.get(row) ?? 0) + 1);
     }
   }
   const ranked = [...scores.entries()]
-    .map(([row, s]) => [row, s * (0.5 + (0.5 * (matched.get(row) ?? 0)) / words.length)] as const)
+    // the site extraction skills read data off a page: they fit a request to pull, collect, compare or look something up, not a request to fix or run something of one's own
+    .map(([row, s]) => [row, s * (0.5 + (0.5 * (matched.get(row) ?? 0)) / words.length) * (index.rows[row]![3].startsWith('solutions/') && !EXTRACT_INTENT.test(query) ? 0.5 : 1)] as const)
     .sort((a, b) => b[1] - a[1])
     .slice(0, Math.max(1, Math.min(limit, 6)));
   const top = ranked[0]?.[1] ?? 0;
@@ -56,26 +59,26 @@ export async function searchExtra(query: string, limit = 3): Promise<ExtraHit[]>
   return ranked.filter(([row, s]) => s >= top * 0.6 && s >= 2.5 && ((matched.get(row) ?? 0) >= 2 || words.length === 1)).map(([row, s]) => hit(index.rows[row]!, Math.round(s * 100) / 100));
 }
 
-export const EXTRA_POOL_REPOS = ['coreyhaines31/marketingskills', 'amzn/selling-partner-agentic-toolkit', 'remotion-dev/skills'] as const;
-const ID = /^(?:mkt|amzn|rmt)-[a-zA-Z0-9][a-zA-Z0-9._-]{0,100}$/;
+export const EXTRA_POOL_REPOS = ['coreyhaines31/marketingskills', 'amzn/selling-partner-agentic-toolkit', 'remotion-dev/skills', 'jackwener/opencli', 'browser-act/skills', 'browserbase/skills'] as const;
+const ID = /^(?:mkt|amzn|rmt|opc|bact|bbs)-[a-zA-Z0-9][a-zA-Z0-9._-]{0,100}$/;
 
 export async function extraCandidate(id: string): Promise<OnlineCandidate | undefined> {
   if (!ID.test(id)) return undefined;
   const { index } = await ready();
   const r = index.rows.find(x => x[0] === id);
   if (!r) return undefined;
-  return { id: `online:xpool:${id}`, provider: 'xpool', name: r[4], description: r[5].slice(0, 300), confidence: 0.6, fetchUrl: `https://raw.githubusercontent.com/${r[1]}/${r[2]}/skills/${r[3]}/SKILL.md` };
+  return { id: `online:xpool:${id}`, provider: 'xpool', name: r[4], description: r[5].slice(0, 300), confidence: 0.6, fetchUrl: `https://raw.githubusercontent.com/${r[1]}/${r[2]}/${r[3]}/SKILL.md` };
 }
 
 /** The address of a file beside an extra-pool skill's SKILL.md, from the same pinned commit: only a file the index lists for that skill. */
 export async function extraFileUrl(c: OnlineCandidate, file: string): Promise<string | null> {
   if (c.provider !== 'xpool') return null;
-  const m = /^https:\/\/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\/([a-f0-9]{40})\/skills\/([A-Za-z0-9._-]+)\/SKILL\.md$/.exec(c.fetchUrl);
+  const m = /^https:\/\/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\/([a-f0-9]{40})\/((?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+)\/SKILL\.md$/.exec(c.fetchUrl);
   if (!m) return null;
   const { index } = await ready();
   const r = index.rows.find(x => x[1] === m[1] && x[2] === m[2] && x[3] === m[3]);
   if (!r || !r[6].includes(file)) return null;
-  return `https://raw.githubusercontent.com/${m[1]}/${m[2]}/skills/${m[3]}/${file}`;
+  return `https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}/${file}`;
 }
 
 /** The files the index lists beside a skill, to tell the agent what it may read. */

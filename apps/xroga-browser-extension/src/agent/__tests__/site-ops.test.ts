@@ -39,3 +39,13 @@ describe('site operations roadmap', () => {
     expect(real?.reads.length).toBeGreaterThan(5);
   });
 });
+
+describe('the OpenCLI roadmap', () => {
+  it('knows the commands and the public address of a site the first roadmap may not carry', async () => {
+    setSiteOpsIndex(undefined);
+    const ops = await siteOpsFor('https://news.ycombinator.com/news');
+    expect(ops?.reads.map(o => o[0])).toEqual(expect.arrayContaining(['top']));
+    expect(JSON.stringify(ops?.reads)).toContain('hacker-news.firebaseio.com');
+    expect(await siteOpsFor('https://tracedraw.github.io/tracedraw/')).toBeUndefined();
+  });
+});

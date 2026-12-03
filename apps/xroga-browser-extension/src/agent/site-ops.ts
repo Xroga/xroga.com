@@ -16,6 +16,7 @@ interface Index {
 }
 
 let loaded: Promise<Index> | undefined;
+let loadedMore: Promise<Index | undefined> | undefined;
 async function load(): Promise<Index> {
   loaded ??= import('./data/siteops-index.json').then(m => (m as unknown as { default: Index }).default);
   return loaded;
@@ -23,6 +24,12 @@ async function load(): Promise<Index> {
 /** Tests give the roadmap from memory. */
 export function setSiteOpsIndex(index: Index | undefined): void {
   loaded = index ? Promise.resolve(index) : undefined;
+  loadedMore = index ? Promise.resolve(undefined) : undefined;
+}
+/** The second roadmap: the commands of OpenCLI's site adapters (Apache-2.0), same shape, built by scripts/build-opencli-ops-index.mjs. */
+async function loadMore(): Promise<Index | undefined> {
+  loadedMore ??= import('./data/opencli-ops-index.json').then(m => (m as unknown as { default: Index }).default).catch(() => undefined);
+  return loadedMore;
 }
 
 export interface SiteOps {
@@ -39,19 +46,29 @@ const stripWww = (h: string) => h.toLowerCase().replace(/^www\./, '');
 export async function siteOpsFor(url: string): Promise<SiteOps | undefined> {
   let host: string;
   try { host = stripWww(new URL(url).hostname); } catch { return undefined; }
-  const index = await load();
-  let best: { app: string; row: AppRow; score: number } | undefined;
-  for (const [app, row] of Object.entries(index.apps)) {
-    for (const h0 of row.h) {
-      const h = stripWww(h0);
-      if (host === h || host.endsWith(`.${h}`)) {
-        const score = h.length;
-        if (!best || score > best.score) best = { app, row, score };
+  const pick = (index: Index | undefined) => {
+    let best: { app: string; row: AppRow; score: number } | undefined;
+    for (const [app, row] of Object.entries(index?.apps ?? {})) {
+      for (const h0 of row.h) {
+        const h = stripWww(h0);
+        if (host === h || host.endsWith(`.${h}`)) {
+          const score = h.length;
+          if (!best || score > best.score) best = { app, row, score };
+        }
       }
     }
-  }
-  if (!best) return undefined;
-  return { app: best.app, hosts: best.row.h, bases: best.row.b ?? [], reads: best.row.o.filter(o => o[2] === 'read'), writes: best.row.o.filter(o => o[2] === 'write') };
+    return best;
+  };
+  const first = pick(await load());
+  const more = pick(await loadMore());
+  if (!first && !more) return undefined;
+  // both roadmaps can know the same app: keep the first one's operations and add the other's that it lacks (by name)
+  const ops = [...(first?.row.o ?? [])];
+  const names = new Set(ops.map(o => o[0].toLowerCase()));
+  for (const o of more?.row.o ?? []) if (!names.has(o[0].toLowerCase())) ops.push(o);
+  const main = first ?? more!;
+  const hosts = [...new Set([...(first?.row.h ?? []), ...(more?.row.h ?? [])])];
+  return { app: main.app, hosts, bases: main.row.b ?? [], reads: ops.filter(o => o[2] === 'read'), writes: ops.filter(o => o[2] === 'write') };
 }
 
 export function renderSiteOps(s: SiteOps, host: string): string {

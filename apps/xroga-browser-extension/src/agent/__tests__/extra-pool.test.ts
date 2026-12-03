@@ -47,3 +47,19 @@ describe('candidates and files', () => {
     expect(await loadCandidate({ ...c, fetchUrl: 'https://evil.example/amzn/selling-partner-agentic-toolkit/' + 'a'.repeat(40) + '/skills/x/SKILL.md' }, f)).toBeNull();
   });
 });
+
+describe('adaptation skills from OpenCLI, BrowserAct and Browserbase', () => {
+  it('finds the method for building or repairing a site adapter, and the site extraction skills', async () => {
+    expect((await searchExtra('a site command stopped working and needs repair, find what changed and fix the adapter')).map(h => h.id)).toContain('opc-opencli-autofix');
+    expect((await searchExtra('extract airbnb search results with price and rating')).map(h => h.id)).toContain('bact-airbnb-search-listing');
+    expect((await searchExtra('turn what we learned exploring this website into a reusable skill')).map(h => h.id).join()).toMatch(/bact-browser-act-skill-forge|bbs-autobrowse/);
+  });
+  it('points a nested skill at its own folder in the pinned commit, and lists its extraction script', async () => {
+    const c = (await extraCandidate('bact-airbnb-search-listing'))!;
+    expect(c.fetchUrl).toMatch(/^https:\/\/raw\.githubusercontent\.com\/browser-act\/skills\/[a-f0-9]{40}\/solutions\/ecommerce\/airbnb-search-listing\/SKILL\.md$/);
+    const files = await extraFiles('bact-airbnb-search-listing');
+    expect(files).toContain('scripts/search-listing.py');
+    expect(await extraFileUrl(c, 'scripts/search-listing.py')).toContain('/solutions/ecommerce/airbnb-search-listing/scripts/search-listing.py');
+    expect(await extraFileUrl(c, '../../etc/passwd')).toBeNull();
+  });
+});

@@ -20,6 +20,7 @@ import { tableToObjects } from '@src/browser-control/core/tools/extract-rows';
 import type { ExtractedTable } from '@src/browser-control/probe/source';
 import { POOL_SUGGEST_MIN, describePoolHit, poolCandidate, poolSuggestions, relatedNote, searchPool, searchWorkflows } from './aas-skills';
 import { renderSiteOps, siteOpsFor } from './site-ops';
+import { describeMcpHit, searchMcpCatalog } from './mcp-catalog';
 import { describeExtraHit, extraCandidate, extraFiles, searchExtra } from './extra-pool';
 import { runExportWorkflow } from './export-workflow-tool';
 import { runMcp } from './mcp-client';
@@ -2433,6 +2434,9 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       this.#poolNoted = true;
       const asked = withoutQuoted(request);
       const hits = await searchPool(asked, 5).catch(() => []);
+      // The extra pool (marketing, Amazon seller work, Remotion, and the adapter-authoring, site-extraction and trace-and-improve methods of OpenCLI, BrowserAct and Browserbase), on the device.
+      const extraHits = await searchExtra(`${asked} ${id?.host ?? ''}`, 3).catch(() => []);
+      for (const h of extraHits) { const c = await extraCandidate(h.id); if (c) this.#online.set(c.id, c); }
       const fit = hits.filter(h => h.score >= POOL_SHOW_MIN);
       const strong = fit[0] && fit[0].score >= POOL_SUGGEST_MIN ? fit[0] : undefined;
       let loadedId = '';
@@ -2480,10 +2484,14 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
         skills: [
           ...vendorFound.map(c => ({ id: c.id, name: `${c.name}; the maker's own skill, unverified`, loaded: c.id === loadedId })),
           ...fit.map(h => ({ id: `online:aas:${h.id}`, name: h.name, loaded: `online:aas:${h.id}` === loadedId, weak: h.score < POOL_SUGGEST_MIN })),
+          ...extraHits.map(h => ({ id: `online:xpool:${h.id}`, name: `${h.name}; ${h.repo}, unverified`, loaded: false })),
           ...publicFound,
         ],
         loadedText,
       }));
+      // Public tool servers (no key needed) that fit the request: a server can answer in one call what the screen would take many steps to show. Discovery only: adding one is an approved step.
+      const mcpHits = await searchMcpCatalog(asked, 2).catch(() => []);
+      if (mcpHits.length) await this.writer.appNote(`Public MCP tool servers that may fit this request (no key needed; third-party, unverified; the mcp action adds one after the person approves, then tools lists what it offers):\n${mcpHits.map(describeMcpHit).join('\n')}`);
     }
     // Once per site: a field-tested guide to this site exists (its own endpoints, limits and what blocks automation): a pointer, never a limit.
     if (id && !this.#guidesNoted.has(id.host)) {
@@ -2705,7 +2713,7 @@ ${renderSkill(top)}`);
     const extra = await searchExtra(`${query} ${this.#askedText}`, 3).catch(() => []);
     if (extra.length) {
       for (const h of extra) { const c = await extraCandidate(h.id); if (c) this.#online.set(c.id, c); }
-      sections.push(`More professional skills (marketing, Amazon seller work, Remotion video; third-party text, unverified, optional; read with read_skill):\n${extra.map(describeExtraHit).join('\n')}`);
+      sections.push(`More professional skills (marketing, Amazon seller work, Remotion video, site extraction and adapter methods; third-party text, unverified, optional; read with read_skill):\n${extra.map(describeExtraHit).join('\n')}`);
     }
     if (this.options.onlineSkills && !hits.length && !published.skills.length) {
       const kw = safeKeywords(`${query} ${this.#askedText}`);
