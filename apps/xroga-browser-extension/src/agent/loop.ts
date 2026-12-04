@@ -62,6 +62,7 @@ import { describeOcr, OCR_LANGUAGES, OCR_TOOL } from './ocr-format';
 import { describePdf, parsePages, pdfAddressIn } from './pdf-format';
 import { fileAddressIn } from './file-format';
 import { describeScreen, parseScreen, PARSE_SCREEN_TOOL, type MarkBox } from './screen-parse';
+import { PointerLedger } from './pointer-ledger';
 import { checkUserSkill, describeUserSkill, listUserSkills, matchUserSkills, renderUserSkill, saveUserSkill } from './user-skills';
 import { describeImageHits, FIND_IMAGE_TOOL, findTemplate } from './template-match';
 import { decodeImage, describeHits, diffPictures, FIND_COLOR_TOOL, scanColor, viewOfChange } from './pixels';
@@ -899,6 +900,15 @@ ${ledger}` : ''),
       const why = this.#deadSpots.refusal(Number(args.at[0]), Number(args.at[1]));
       if (why) return { call, kind, isError: true, text: why };
     }
+    // A drag or move that already worked is not sent again unchanged (it would stack a copy): the task-level action ledger.
+    if (call.toolName === 'canvas' && !call.toolCallId.includes('#')) {
+      const sig = PointerLedger.signature(args);
+      if (sig) {
+        const why = this.#ledger.duplicate(sig);
+        if (why) return { call, kind, isError: true, text: why };
+        this.#ledgerPending.set(call.toolCallId, this.#ledger.begin(sig));
+      } else if (args.action === 'key' && typeof args.key === 'string') this.#ledger.noteKey(args.key);
+    }
     // The first pointer action on a painted page has no earlier picture to be compared with: one plain picture is taken now, so its result can say what changed.
     if (call.toolName === 'canvas' && this.options.model.profile.vision && !this.#lastPlain && ['click', 'double_click', 'right_click', 'drag', 'hover'].includes(String(args.action))) {
       this.#lastPlain = await this.#plainPicture(args.tabId ?? this.#activeTab);
@@ -1143,6 +1153,7 @@ ${ledger}` : ''),
               notes.push(note(`You have sent ${this.#singleCanvas} pointer steps as separate turns. Each turn costs seconds; a person at the mouse does not stop between steps. Plan the next steps from the picture you have and send them as ONE batch call (select the tool, drag the shape, click the colour, next shape...), 10 to 30 steps with px and toPx, then look once at the end.`));
             }
             if (paintedKey && !same) notes.push(note('The key changed the painted picture (the layer saw no change in the page structure, which is normal for a canvas). Judge the result from the attached picture, not from "effect: none".'));
+            { const lid = this.#ledgerPending.get(outcome.call.toolCallId); if (lid !== undefined) { this.#ledger.judge(lid, !same); this.#ledgerPending.delete(outcome.call.toolCallId); } }
             if (!same) this.#deadSpots.changed();
             else if (Array.isArray(a.at) && a.at.length === 2 && ['click', 'double_click', 'right_click'].includes(String(a.action))) this.#deadSpots.missed(Number(a.at[0]), Number(a.at[1]));
             // Where the click really landed, next to what is around it: the picture the model aims from is rebuilt as an enlarged crop with a crosshair.
@@ -2056,6 +2067,8 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
   #nudgeBatch = false;
   /** Points that were clicked on an unchanged painted page and did nothing (dead-spots.ts). */
   readonly #deadSpots = new DeadSpots();
+  readonly #ledger = new PointerLedger();
+  #ledgerPending = new Map<string, number>();
   #giveUpChallenged = false;
   #toolsUsed = new Set<string>();
   #plan = new TaskPlan();

@@ -180,7 +180,7 @@ export const DragArgsSchema = z.strictObject({
 const placeOnPage = z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]);
 export const CanvasArgsSchema = z.strictObject({
   ...actionCommon,
-  action: z.enum(['click', 'double_click', 'right_click', 'hover', 'drag', 'move', 'field', 'scan', 'type', 'key']),
+  action: z.enum(['click', 'double_click', 'right_click', 'hover', 'drag', 'move', 'field', 'scan', 'map', 'type', 'key']),
   at: placeOnPage.optional().describe('[x, y] fractions of the screenshot'),
   to: placeOnPage.optional().describe('drag end'),
   px: z.tuple([z.number().min(0).max(20000), z.number().min(0).max(20000)]).optional().describe('instead of at: [x, y] in PIXELS of the last screenshot (its size is in the screenshot line, for example 1179×832): read the spot straight off the picture, no fractions to compute'),

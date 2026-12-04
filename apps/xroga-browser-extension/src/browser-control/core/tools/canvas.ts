@@ -16,6 +16,7 @@ import { withPageState } from './navigate';
 import { checkExpectation } from '../interaction/evidence';
 import { quote } from '../text';
 import { fitDrawDrag } from './canvas-fit';
+import { describeSurfaces, probeSurfaces, type SurfaceReport } from './canvas-surfaces';
 
 const CONSEQUENTIAL = /\b(?:pay|payment|purchase|buy|checkout|place (?:the )?order|delete|remove|erase|send|publish|post|submit|transfer|subscribe|password|passcode|card number|cvv|one-time code|otp)\b/i;
 
@@ -147,6 +148,20 @@ export async function canvas(ctx: ToolContext, args: CanvasArgs): Promise<ToolOu
   }
   if (CONSEQUENTIAL.test(args.intent)) {
     throw new LayerError('USER_STEP', `The stated purpose (${quote(args.intent, 80)}) names a consequential step. Ask the user to do it, or use the guarded click on the real control.`);
+  }
+  if (args.action === 'map') {
+    // Discovery by the page's own structure: which canvases, SVGs and frames are working surfaces, where they are, and how to verify work in each.
+    const { cdp } = await ctx.attach();
+    const out = await cdp.send<{ result: { value?: SurfaceReport } }>(undefined, 'Runtime.evaluate', { expression: 'var __name = function (f) { return f; };(' + probeSurfaces.toString() + ')(window)', returnByValue: true });
+    const report = out.result?.value ?? { viewport: { w: 0, h: 0 }, surfaces: [], primary: 0 };
+    const mapped: ActionReceipt = {
+      action: 'canvas map',
+      target: 'canvas ' + quote(args.intent, 80) + ': ' + report.surfaces.length + ' surfaces',
+      mechanism: 'pointer',
+      dispatched: true,
+      effect: { verdict: 'unattributable', signals: describeSurfaces(report) },
+    };
+    return withPageState(ctx, args.observe, { receipt: mapped, data: { surfaces: report.surfaces, viewport: report.viewport } });
   }
   if (args.action === 'type' || args.action === 'key') {
     if (args.action === 'type' && !args.text) throw new LayerError('INVALID_ARGUMENT', 'canvas type needs text.');
