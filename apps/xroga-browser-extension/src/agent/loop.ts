@@ -55,7 +55,7 @@ import { clearsDebt, createsDebt, debtLabel, deliveryUnknown, emptyAnswer, refus
 import type { DebtEntry } from './completion';
 import { claimContradicted, ungroundedValues } from './grounding';
 import { Guards } from './guards';
-import { contextThreshold, elisionChunk, hardLimit, planElision } from './elision';
+import { contextThreshold, elisionStart, elisionWorth, hardLimit, planElision } from './elision';
 import { runCompaction, runShorten } from './compaction';
 import { attachmentBytes, attachmentParts, namedPaths, readAttachment } from './attachments';
 import { describeOcr, OCR_LANGUAGES, OCR_TOOL } from './ocr-format';
@@ -423,10 +423,10 @@ export class AgentLoop {
     const threshold = this.#turns < this.#cooldownUntil ? limit : contextThreshold(profile, window);
     let tokens = this.estimate(request);
     let rebuilt: Request | undefined;
-    if (tokens > threshold / 2) {
+    if (tokens > elisionStart(threshold)) {
       const plan = planElision(await activeBranch(this.options.conversationId));
       const saved = plan.reduce((n, e) => n + e.saved, 0) / 4;
-      if (plan.length && (tokens > threshold || saved >= elisionChunk(window))) {
+      if (plan.length && (tokens > threshold || saved >= elisionWorth(window))) {
         for (const e of plan) {
           await appendEntry(this.options.conversationId, {
             type: 'context_edit',

@@ -146,3 +146,15 @@ describe('a long run on a 16k window', () => {
     expect(last).toContain('click · [a1] button «Next» · pointer · dispatched');
   });
 });
+
+import { EAGER_ELISION_TOKENS, elisionStart, elisionWorth } from '../elision';
+describe('eager elision (speed)', () => {
+  it('starts at the eager size on large windows, and at half the threshold when that is smaller', () => {
+    expect(elisionStart(160_000)).toBe(EAGER_ELISION_TOKENS);
+    expect(elisionStart(20_000)).toBe(10_000);
+  });
+  it('is worth a pass at 1,500 tokens at most, however large the window', () => {
+    expect(elisionWorth(200_000)).toBe(1_500);
+    expect(elisionWorth(8_000)).toBe(1_000);
+  });
+});
