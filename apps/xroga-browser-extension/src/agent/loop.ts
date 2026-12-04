@@ -113,6 +113,11 @@ export function claimsUnperformedWork(summary: string, toolCounts: ReadonlyMap<s
   return !WORK_TOOLS.some(tool => (toolCounts.get(tool) ?? 0) > 0);
 }
 
+/** A closing answer that offers to do part of the request later ("say the word if you want it exported"): the person already asked for it, so the run goes back and does it. */
+export function offersUnfinishedWork(text: string): boolean {
+  return new RegExp(String.raw`\b(?:say the word|let me know if you(?:['’]d| would)? (?:like|want)|if you(?:['’]d| would)? (?:like|want) (?:me )?to|want me to|would you like me to|shall i|should i (?:also|now|go ahead)|i can (?:also )?(?:do|export|save|finish|continue) (?:that|it|this|the rest))\b`, 'i').test(text);
+}
+
 /** A request that names several steps: joined by and, then or commas, long enough to be more than one thing. */
 export function looksMultiStep(request: string): boolean {
   const text = request.replace(/https?:\/\/\S+/g, ' ');
@@ -1350,6 +1355,7 @@ ${ledger}` : ''),
   /** Accepts or refuses done: success is refused while debt is left. */
   #emptyRefused = false;
   #groundRefused = false;
+  #offerRefused = false;
   async #judgeDone(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
     const requested = (['success', 'partial', 'failed'] as const).find(o => o === args.outcome) ?? 'partial';
     const outcomeArg = this.#recoveryReadOnly && requested === 'success' ? 'partial' : requested;
@@ -1433,6 +1439,11 @@ ${ledger}` : ''),
           text: `Not accepted as success yet: a check of the task against what this run did and saw found parts with no evidence:\n${verdict.missing.map(m => `- ${m}`).join('\n')}\nDo those parts now, or, if one cannot be done, call done again with outcome partial and say exactly which part and why. (This check is made once.)`,
         };
       }
+    }
+    // An answer that offers to do part of what was asked is sent back once: the request already covers it, so it is done now, not offered.
+    if (!this.#offerRefused && !this.#recoveryReadOnly && offersUnfinishedWork(summary) && !/log ?in|sign ?in|password|captcha|2fa|verification code|approv|authori[sz]|permission|payment/i.test(summary)) {
+      this.#offerRefused = true;
+      return { call, kind, isError: true, text: 'Not accepted yet: the answer offers to do something later ("say the word", "want me to"). The request already asked for every part, so do the remaining parts now without asking, then call done with what was actually done. If a part truly cannot be done, call done as partial and say which part and why.' };
     }
     // Giving up is checked once: stopping after one or two failed attempts, with other methods untried, is the usual way a capable run ends early.
     // The challenge never blocks a genuine stop (a login, a CAPTCHA, an approval, missing information): the second `done` is accepted as it is.
@@ -1562,6 +1573,11 @@ ${ledger}` : ''),
           usage: this.#usage,
           turns: this.#turns,
         };
+      if (this.#mutated && !this.#offerRefused && offersUnfinishedWork(reply.text ?? '')) {
+        this.#offerRefused = true;
+        await this.writer.appNote('your reply offers to do part of the request later. The request already asked for every part: do the remaining parts now with tool calls, without asking.');
+        return null;
+      }
       // Plain text after a mutation: one note, then partial.
       this.#plainEndings++;
       if (this.#plainEndings >= 2) {
