@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "ops-integrated",
-    "sha": "e2c0a561df99e30786dde2c591609cada3febede",
-    "sourceTimestampUtc": "2026-12-04T03:14:14+05:00",
-    "auditStartedUtc": "2026-12-03T22:17:17.240Z",
+    "sha": "5b6ea666db7037d2bd01530e261f2e07572e5302",
+    "sourceTimestampUtc": "2026-12-04T15:00:04+05:00",
+    "auditStartedUtc": "2026-12-04T10:00:37.749Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v24.18.0",
@@ -149502,6 +149502,13 @@
       "id": "test-suite:243e5ab53b47bf2653f2",
       "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/__tests__/window.test.ts",
       "declaredTests": 8,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:8fd7dac2800398e9abca",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/interaction/__tests__/pointer-stress.test.ts",
+      "declaredTests": 5,
       "skipLocations": [],
       "focusLocations": []
     },
