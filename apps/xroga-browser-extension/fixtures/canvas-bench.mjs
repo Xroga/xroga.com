@@ -21,6 +21,21 @@ const cdp = async () => {
   const send = (method, params = {}, sessionId) => new Promise(res => { const i = ++n; w.set(i, res); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
   return { send, close: () => ws.close() };
 };
+/** Selects everything in the editor tab and deletes it with real key events. */
+async function clearScene(frag) {
+  const c = await cdp();
+  try {
+    const { result: { targetInfos } } = await c.send('Target.getTargets');
+    const t = targetInfos.find(x => x.type === 'page' && x.url.includes(frag));
+    if (!t) return;
+    const sid = (await c.send('Target.attachToTarget', { targetId: t.targetId, flatten: true })).result.sessionId;
+    const key = (type, k, code, vk, mod = 0) => c.send('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: vk, modifiers: mod }, sid);
+    await c.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 700, y: 600, button: 'left', clickCount: 1 }, sid);
+    await c.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 700, y: 600, button: 'left', clickCount: 1 }, sid);
+    await key('keyDown', 'a', 'KeyA', 65, 2); await key('keyUp', 'a', 'KeyA', 65, 2);
+    await key('keyDown', 'Delete', 'Delete', 46); await key('keyUp', 'Delete', 'Delete', 46);
+  } finally { c.close(); }
+}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /** Evaluates an expression in the first page whose url contains `frag`. */
@@ -142,7 +157,9 @@ for (const task of TASKS.filter(t => wanted.includes(t.id))) {
     await c.send('Target.activateTarget', { targetId });
     c.close();
     await sleep(9000);
-    const n = await evalIn(task.frag, task.count);
+    let n = await evalIn(task.frag, task.count);
+    // Editors restore an old scene from outside the origin's wiped storage: empty it the way a user would (select all, Delete) and check again.
+    if (n !== 0) { await clearScene(task.frag); await sleep(1500); n = await evalIn(task.frag, task.count); }
     clean = n === 0;
     if (!clean) console.log(task.id, 'scene not empty (' + JSON.stringify(n) + '), retrying');
   }

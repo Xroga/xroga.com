@@ -119,6 +119,9 @@ export interface Classification {
   reason: string;
 }
 
+/** A name ending in a keyboard shortcut hint: "Delete — ⌫", "Delete (Del)", "Delete ⌦", "Remove — Backspace". */
+const EDITOR_SHORTCUT = /(?:\s[—–-]\s|\s\()\s*(?:⌫|⌦|del(?:ete)?|backspace)\)?\s*$|\s[⌫⌦]\s*$/i;
+
 function byName(name: string, money: string, url?: string): Classification | null {
   if (PAY_WORDS.test(name)) return { category: 'pay', reason: `the name ${quote(name)} is payment vocabulary` };
   // Grant before submit, so a consent form's submit button is a grant.
@@ -129,7 +132,8 @@ function byName(name: string, money: string, url?: string): Classification | nul
   if (GENERIC_CONFIRM.test(name.trim()) && money) {
     return { category: 'pay', reason: `${quote(name)} next to the amount ${quote(money, 40)}` };
   }
-  if (DELETE_WORDS.test(name))
+  // An editor command labelled with its own keyboard shortcut (tldraw's "Delete — ⌫", "Delete (Del)") removes an object on a canvas and Ctrl+Z brings it back: a local, undoable edit, not a destructive account action, so it does not wait for the user.
+  if (DELETE_WORDS.test(name) && !EDITOR_SHORTCUT.test(name))
     return { category: 'delete', reason: `the name ${quote(name)} is destructive vocabulary` };
   return null;
 }
