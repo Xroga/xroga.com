@@ -242,7 +242,7 @@ export async function canvas(ctx: ToolContext, args: CanvasArgs): Promise<ToolOu
       for (const t of await readPaintedTexts(cdp)) {
         if (seen.has(t.text)) continue;
         seen.add(t.text);
-        if (t.text.length <= 60 && /(([^)]{1,12}))|tool/i.test(t.text)) found.push(`«${t.text}» at [${(p.x / viewport.width).toFixed(3)}, ${(p.y / viewport.height).toFixed(3)}]`);
+        if (t.text.length <= 60 && /[(][^)]{1,12}[)]|[ ]tool([ ]|$)/i.test(t.text)) found.push(`«${t.text}» at [${(p.x / viewport.width).toFixed(3)}, ${(p.y / viewport.height).toFixed(3)}]`);
       }
     }
     await dispatchHover(ctx, { x: at.x, y: Math.max(0, at.y - 400) }).catch(() => undefined);
