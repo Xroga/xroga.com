@@ -8,6 +8,7 @@ import { resolveTarget } from '../interaction/resolve';
 import { withPageState } from './navigate';
 import { quote } from '../text';
 import { unmetReading } from '../reading';
+import { screenshot } from './observe';
 
 const POLL_MS = 100;
 const DEFAULT_TIMEOUT_MS = 5_000;
@@ -105,7 +106,7 @@ async function unmet(ctx: ToolContext, args: WaitArgs, previous: { reading?: str
   return out;
 }
 
-export async function wait(ctx: ToolContext, args: WaitArgs): Promise<ToolOutcome> {
+async function waitCore(ctx: ToolContext, args: WaitArgs): Promise<ToolOutcome> {
   if (args.reading && !args.target) throw new LayerError('INVALID_ARGUMENT', 'wait with reading needs a target');
   const conditions = [args.text, args.textGone, args.url, args.target, args.networkIdle ? true : undefined].filter(c => c !== undefined).length;
   const previous: { reading?: string } = {};
@@ -164,4 +165,20 @@ export async function wait(ctx: ToolContext, args: WaitArgs): Promise<ToolOutcom
     }
     await pause(POLL_MS, ctx.signal);
   }
+}
+
+/** wait, and with look: true the picture of the page as it is when the wait ends (met or not), in the same result: one model turn instead of a wait turn and a look turn. */
+export async function wait(ctx: ToolContext, args: WaitArgs): Promise<ToolOutcome> {
+  if (!args.look) return waitCore(ctx, args);
+  let note: string;
+  try {
+    const blind = [args.text, args.textGone, args.url, args.target, args.networkIdle ? true : undefined].every(c => c === undefined);
+    const done = await waitCore(ctx, { ...args, look: undefined, ...(blind && args.ms === undefined ? { ms: 300 } : {}) });
+    note = (done.lines ?? []).join(' ') || 'wait · met';
+  } catch (error) {
+    if (!isLayerError(error) || error.code !== 'TIMEOUT') throw error;
+    note = `wait · not met: ${error.message}`;
+  }
+  const shot = await screenshot(ctx, { marks: true });
+  return { ...shot, lines: [note, ...(shot.lines ?? [])] } as ToolOutcome;
 }

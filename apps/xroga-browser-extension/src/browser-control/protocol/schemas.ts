@@ -184,7 +184,7 @@ export const CanvasArgsSchema = z.strictObject({
   at: placeOnPage.optional().describe('[x, y] fractions of the screenshot'),
   to: placeOnPage.optional().describe('drag end'),
   px: z.tuple([z.number().min(0).max(20000), z.number().min(0).max(20000)]).optional().describe('instead of at: [x, y] in PIXELS of the last screenshot (its size is in the screenshot line, for example 1179×832): read the spot straight off the picture, no fractions to compute'),
-  from: z.tuple([z.number().min(0).max(20000), z.number().min(0).max(20000)]).optional().describe('same as px: where a drag starts, in pixels of the last screenshot'),
+  from: z.tuple([z.number().min(0).max(20000), z.number().min(0).max(20000)]).optional().describe('same as px: where a drag starts'),
   step: z.number().int().min(12).max(200).optional().describe('scan: pixels between hover points along the strip, default 30'),
   toPx: z.tuple([z.number().min(0).max(20000), z.number().min(0).max(20000)]).optional().describe('drag end in pixels of the last screenshot'),
   mark: z.number().int().min(1).max(200).optional().describe('instead of at: the number of a mark in the last screenshot taken with marks true'),
@@ -196,8 +196,8 @@ export const CanvasArgsSchema = z.strictObject({
   replace: z.boolean().optional().describe('type: select all first'),
   tool: z.string().max(40).optional().describe('drag: a key pressed first to pick the drawing tool (F6, F7, F8, a letter), so pick-tool and drag are one step'),
   fill: z.string().min(3).max(20).optional().describe('drag: a palette colour (hex or name) clicked right after the drag, so the shape just drawn is filled in the same step'),
-  square: z.boolean().optional().describe('drag with tool: make the shape exactly as wide as tall (a square or circle), shrunk toward the start if the page edge is in the way'),
-  within: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1)]).optional().describe('drag with tool: [x0, y0, x1, y1] fractions of the screenshot, the drawing page; both ends are kept inside it (default: the whole view)'),
+  square: z.boolean().optional().describe('drag with tool: equal width and height (square, circle)'),
+  within: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1)]).optional().describe('drag with tool: [x0, y0, x1, y1] fractions, the page; both ends kept inside it'),
   intent: z.string().min(3).max(120).optional().default('pointer step').describe('what this does (optional inside a batch)'),
 });
 
@@ -231,6 +231,7 @@ export const WaitArgsSchema = z.strictObject({
     .describe('Wait until the target reads this (value or text; matches is a regex)'),
   url: z.string().optional(),
   ms: z.number().int().min(0).max(3_600_000).optional(),
+  look: z.boolean().optional(),
 });
 
 export const DemoArgsSchema = z.strictObject({
