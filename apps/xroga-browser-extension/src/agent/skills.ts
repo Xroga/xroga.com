@@ -153,8 +153,20 @@ export const SKILLS: Skill[] = [
     ].join('\n'),
   },
   {
+    id: 'canvas-editor-by-hand',
+    when: has(/\b(?:trace ?draw|vector (?:editor|drawing)|drawing (?:app|editor|software)|design (?:app|editor))\b/i),
+    body: [
+      'Painted drawing editors (TraceDraw and the like) are worked by hand, as a person does, with the mouse and the keyboard shortcuts. Do not write a program or open a script console, and do not read documentation: that is slower and is refused.',
+      '- Turn 1: ONE screenshot with marks. Close a start-up or info dialog by clicking its OK mark, then click New Document (or the New button) on the welcome screen. Never wait for the page: an editor never goes quiet.',
+      '- Turn 2: ONE screenshot with marks of the open empty page, then read the page edges and the toolbox. If the tool icons carry no names, read them all with one screenshot tooltips call on the toolbox strip. TraceDraw tool keys read so far: F5 freehand, F6 rectangle, F8 text; the ellipse and polygon tools show their keys in the same tooltip sheet.',
+      '- Turn 3: ONE batch for every shape: tool key, drag in its own free spot on the page (square true for a square, within for the page), colour. A swatch or the Hex box in the Color panel colours only the selected object, so colour right after drawing it; for a hex, select the object, type the hex into the Hex box and press Enter. The polygon tool draws as many sides as its property bar says: set sides to 3 for a triangle first.',
+      '- Text: text tool key, click on the page, type the words, Escape, click the text once, then its colour. Then ONE screenshot to check; fix only what is wrong.',
+      '- Export with Control+E, choose the format, OK, and read the status bar. Keep every shape inside the page, apart from the others.',
+    ].join(String.fromCharCode(10)),
+  },
+  {
     id: 'app-script-console',
-    when: has(/\b(?:tracedraw|script(?:s|ing)? (?:panel|console)|macros?|vector (?:editor|drawing)|svg)\b/i),
+    when: has(/\b(?:script(?:s|ing)? (?:panel|console)|macros?|scripts?)\b/i),
     body: [
       'Apps with a built-in script console (verified on TraceDraw 0.49, where it is Tools > Scripts):',
       '- One short script beats dozens of clicks. Open the console, click into its editor, canvas type the whole script with replace: true, click Run, then read the Output line: it says Objects: N or an error. Fix an error from its message only.',
