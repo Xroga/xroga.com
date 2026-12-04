@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "ops-integrated",
-    "sha": "f8626e4d8d386e36bb137d39932ef4c72363b4fc",
-    "sourceTimestampUtc": "2026-12-04T23:23:03+05:00",
-    "auditStartedUtc": "2026-12-04T18:24:00.844Z",
+    "sha": "c73372b7185030cb9bb01e9d30d4e07834806d0c",
+    "sourceTimestampUtc": "2026-12-04T23:37:19+05:00",
+    "auditStartedUtc": "2026-12-04T18:38:07.203Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v24.18.0",
@@ -148777,6 +148777,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:2c67f5ac10d1384f93f5",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/pointer-ledger.test.ts",
+      "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:26111c441e669635e81a",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/pool-confidence.test.ts",
       "declaredTests": 3,
@@ -149570,6 +149577,13 @@
     {
       "id": "test-suite:12e5ce902aebd4fd3acc",
       "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/canvas-fit.test.ts",
+      "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:9f27e166d68809866762",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/canvas-surfaces.test.ts",
       "declaredTests": 4,
       "skipLocations": [],
       "focusLocations": []
