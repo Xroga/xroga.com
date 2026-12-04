@@ -42,7 +42,8 @@ let last = '', stable = 0; const end = Date.now() + Number(maxMin) * 60000;
 while (Date.now() < end) {
   await new Promise(r => setTimeout(r, 10000));
   const text = await ev('document.body.innerText');
-  if (text !== last) { log('--- ' + new Date().toISOString() + '\n' + text.slice(-3500)); last = text; stable = 0; } else stable++;
+  const norm = t => t.replace(/[0-9]+ (second|minute|hour)s? ago|now|just now/g, '#');
+  if (norm(text) !== norm(last)) { log('--- ' + new Date().toISOString() + '\n' + text.slice(-3500)); last = text; stable = 0; } else stable++;
   const busy = await ev(`[...document.querySelectorAll('button')].some(b=>/stop/i.test(b.getAttribute('aria-label')||b.textContent))`);
   if (!busy && stable >= 3) break;
 }

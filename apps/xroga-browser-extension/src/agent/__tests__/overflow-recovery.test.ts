@@ -116,7 +116,7 @@ describe('the long-run scenario on a 16k window, with the full tool list', () =>
       message: { role: 'user', parts: [{ type: 'text', text: 'Save every listing under 900.' }] },
     });
     // The window is 16k plus room for the answer-style lines of the system prompt (about 150 tokens), which this tight scenario had no spare room for.
-    const WINDOW = 16_900;
+    const WINDOW = 17_000;
     const { fn, refused } = provider(WINDOW, (_call, i) => ({
       text: `Looking at listing ${i}. `.repeat(30),
       toolCalls:
