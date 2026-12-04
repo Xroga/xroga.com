@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { createCanonicalExecutionState, type ExecutableTaskNode } from '../ai/executionRuntime.js';
-import { actualProviderCostMicroUsd } from '../ai/providerBudget.js';
+import { actualProviderCostMicroUsd, estimateProviderReservationMicroUsd } from '../ai/providerBudget.js';
 import { resolveModelSpec } from '../ai/models.js';
 import { DIRECT_READ_MAX_AGE_MS, isPlainOpenAndRead, namesSite } from './localBrowserDirectRead.js';
 import { browserDeviceExtension, localBrowserAccountAllowed, type BrowserDeviceRequest } from './localBrowserDevice.js';
@@ -53,6 +53,12 @@ const TURN_POLICY: Record<BrowserEffort, { maxTokens: number; ceilingMicros: num
   high: { maxTokens: 64_000, ceilingMicros: 120_000, timeoutMs: 600_000 },
   max: { maxTokens: 96_000, ceilingMicros: 150_000, timeoutMs: 800_000 },
 };
+/** The spend ceiling of one turn: the effort's own ceiling, raised to what this request's reservation costs when its history is long, never above the high ceiling. A turn without reasoning has a small ceiling meant for short requests; a long task must not be refused for it. */
+export function browserTurnCeiling(policyCeilingMicros: number, requestBytes: number, maxTokens: number): number {
+  const reservation = estimateProviderReservationMicroUsd({ modelId: MODEL, estimatedInputTokens: Math.ceil(requestBytes / 3), maximumOutputTokens: maxTokens });
+  return Math.max(policyCeilingMicros, Math.min(TURN_POLICY.high.ceilingMicros, reservation));
+}
+
 export function defaultBrowserEffort(env: NodeJS.ProcessEnv = process.env): BrowserEffort {
   const value = env.XROGA_BROWSER_REASONING_DEFAULT;
   return EFFORTS.includes(value as BrowserEffort) ? (value as BrowserEffort) : 'high';
@@ -1002,6 +1008,9 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     // Images are bounded on their own (count, size and dimensions above); the text cap counts everything else.
     const requestBytes = Buffer.byteLength(JSON.stringify({ ...body, messages }).replace(/data:image\/png;base64,[A-Za-z0-9+/=]+/g, 'data:image/png;base64,'));
     if (requestBytes > MAX_TURN_REQUEST_BYTES) throw new BrowserRequestError(400, 'BROWSER_CONTEXT_TOO_LARGE');
+    // A turn without reasoning has a small ceiling, but the model's input is cheap and a long task has a long history: the ceiling for a turn is at least what this
+    // request's own reservation costs, never above the 'high' ceiling, so a long conversation is never refused for a limit meant for short ones.
+    const turnCeiling = browserTurnCeiling(policy.ceilingMicros, requestBytes, maxTokens);
     const admitted = allowance(row);
     if (turn !== admitted.turns + 1) {
       throw new BrowserRequestError(409, 'BROWSER_TURN_REPLAY');
@@ -1015,7 +1024,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     task.startedAt ??= new Date().toISOString();
     task.attempts = 1;
     row.state.productManifest.localBrowserTurn = turn;
-    row.state.productManifest.localBrowserSpendMicros = priorSpend + policy.ceilingMicros;
+    row.state.productManifest.localBrowserSpendMicros = priorSpend + turnCeiling;
     row.state.updatedAt = new Date().toISOString();
     await rt.runs.stateStore(ctx.userId, () => lease).save(row.state);
 
@@ -1041,7 +1050,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         onTiming: (phase, elapsed) => { timings[phase] = Math.round(elapsed); },
         body: { ...body, messages, stream: false, reasoning_effort: policy.effort, max_tokens: maxTokens },
         estimatedInputTokens: Math.ceil(requestBytes / 3),
-        maximumOutputTokens: maxTokens, platformCostCeiling: policy.ceilingMicros,
+        maximumOutputTokens: maxTokens, platformCostCeiling: turnCeiling,
         idempotencyKey: `${digest.slice(0, 8)}-${digest.slice(8, 12)}-4${digest.slice(13, 16)}-8${digest.slice(17, 20)}-${digest.slice(20, 32)}`,
       });
       const choice = result.choices?.[0];
