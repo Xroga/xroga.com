@@ -196,6 +196,8 @@ export const CanvasArgsSchema = z.strictObject({
   replace: z.boolean().optional().describe('type: select all first'),
   tool: z.string().max(40).optional().describe('drag: a key pressed first to pick the drawing tool (F6, F7, F8, a letter), so pick-tool and drag are one step'),
   fill: z.string().min(3).max(20).optional().describe('drag: a palette colour (hex or name) clicked right after the drag, so the shape just drawn is filled in the same step'),
+  square: z.boolean().optional().describe('drag with tool: make the shape exactly as wide as tall (a square or circle), shrunk toward the start if the page edge is in the way'),
+  within: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1)]).optional().describe('drag with tool: [x0, y0, x1, y1] fractions of the screenshot, the drawing page; both ends are kept inside it (default: the whole view)'),
   intent: z.string().min(3).max(120).optional().default('pointer step').describe('what this does (optional inside a batch)'),
 });
 

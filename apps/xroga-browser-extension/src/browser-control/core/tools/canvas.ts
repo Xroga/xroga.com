@@ -15,6 +15,7 @@ import { dispatchDrag, dispatchHover } from '../interaction/pointer';
 import { withPageState } from './navigate';
 import { checkExpectation } from '../interaction/evidence';
 import { quote } from '../text';
+import { fitDrawDrag } from './canvas-fit';
 
 const CONSEQUENTIAL = /\b(?:pay|payment|purchase|buy|checkout|place (?:the )?order|delete|remove|erase|send|publish|post|submit|transfer|subscribe|password|passcode|card number|cvv|one-time code|otp)\b/i;
 
@@ -257,6 +258,14 @@ export async function canvas(ctx: ToolContext, args: CanvasArgs): Promise<ToolOu
   }
   // The compound steps of a hand-driven session: pick a tool and draw in one step, select-then-drag to move or resize, and set a painted field.
   if (args.tool && (args.action === 'drag' || args.action === 'move')) await sendKey(ctx, args.tool);
+  // A shape drawn with a tool stays on the page and a requested square is square, whatever the model's arithmetic.
+  let fitted = '';
+  if (args.action === 'drag' && end && (args.tool || args.square || args.within)) {
+    const w = args.within;
+    const fit = fitDrawDrag(at, end, w ? { x0: w[0] * viewport.width, y0: w[1] * viewport.height, x1: w[2] * viewport.width, y1: w[3] * viewport.height } : { x0: 0, y0: 0, x1: viewport.width, y1: viewport.height }, { square: args.square });
+    at.x = fit.start.x; at.y = fit.start.y; end.x = fit.end.x; end.y = fit.end.y;
+    if (fit.notes.length) fitted = ` (${fit.notes.join(', ')})`;
+  }
   let fillAt: { x: number; y: number } | undefined;
   if (args.fill) {
     const pageUrl2 = (await ctx.controller.host.tabs.get(ctx.tab().tabId))?.url ?? '';
@@ -295,7 +304,7 @@ export async function canvas(ctx: ToolContext, args: CanvasArgs): Promise<ToolOu
   }
   const receipt: ActionReceipt = {
     action: `canvas ${args.action}`,
-    target: `canvas ${quote(args.intent, 80)} at [${args.at!.map(n => n.toFixed(3)).join(', ')}]${args.to ? ` to [${args.to.map(n => n.toFixed(3)).join(', ')}]` : ''}`,
+    target: `canvas ${quote(args.intent, 80)}${fitted} at [${args.at!.map(n => n.toFixed(3)).join(', ')}]${args.to ? ` to [${args.to.map(n => n.toFixed(3)).join(', ')}]` : ''}`,
     mechanism: 'pointer',
     dispatched: true,
     effect: { verdict: 'unattributable', signals: stray.length ? [`The click opened another page (${stray[0].slice(0, 60)}), which was closed again: aim at the control you meant.`] : ['A canvas paints its own result; take a screenshot to see whether the action did what was meant.'] },
