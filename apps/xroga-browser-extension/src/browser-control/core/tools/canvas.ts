@@ -16,6 +16,7 @@ import { withPageState } from './navigate';
 import { checkExpectation } from '../interaction/evidence';
 import { quote } from '../text';
 import { fitDrawDrag } from './canvas-fit';
+import { dispatchPath } from '../interaction/pointer';
 import { describeSurfaces, probeSurfaces, type SurfaceReport } from './canvas-surfaces';
 
 const CONSEQUENTIAL = /\b(?:pay|payment|purchase|buy|checkout|place (?:the )?order|delete|remove|erase|send|publish|post|submit|transfer|subscribe|password|passcode|card number|cvv|one-time code|otp)\b/i;
@@ -149,19 +150,47 @@ export async function canvas(ctx: ToolContext, args: CanvasArgs): Promise<ToolOu
   if (CONSEQUENTIAL.test(args.intent)) {
     throw new LayerError('USER_STEP', `The stated purpose (${quote(args.intent, 80)}) names a consequential step. Ask the user to do it, or use the guarded click on the real control.`);
   }
+  if (args.action === 'path') {
+    // A freehand stroke or polyline: one press, the pointer through every point, one release. Points are pixels of the last screenshot.
+    if (!args.points || args.points.length < 2) throw new LayerError('INVALID_ARGUMENT', 'canvas path needs points: at least two [x, y] pixel positions of the last screenshot.');
+    const viewport = await viewportOf(ctx);
+    const pts: Array<{ x: number; y: number }> = [];
+    for (const px of args.points) {
+      const found = pixelPlace(ctx.tab(), px);
+      if ('reason' in found) throw new LayerError('INVALID_ARGUMENT', 'Nothing was dispatched: ' + found.reason + '.');
+      pts.push({ x: found.at[0] * viewport.width, y: found.at[1] * viewport.height });
+    }
+    await assertCanvasAt(ctx, pts[0]!.x, pts[0]!.y);
+    if (args.tool) await sendKey(ctx, args.tool);
+    await dispatchPath(ctx, pts);
+    const stroked: ActionReceipt = {
+      action: 'canvas path',
+      target: 'canvas ' + quote(args.intent, 80) + ': stroke through ' + pts.length + ' points',
+      mechanism: 'pointer',
+      dispatched: true,
+      effect: { verdict: 'unattributable', signals: ['A canvas paints its own result; take a screenshot or canvas map to see the stroke.'] },
+    };
+    return withPageState(ctx, args.observe, { receipt: stroked, data: { points: pts.length } });
+  }
   if (args.action === 'map') {
     // Discovery by the page's own structure: which canvases, SVGs and frames are working surfaces, where they are, and how to verify work in each.
     const { cdp } = await ctx.attach();
     const out = await cdp.send<{ result: { value?: SurfaceReport } }>(undefined, 'Runtime.evaluate', { expression: 'var __name = function (f) { return f; };(' + probeSurfaces.toString() + ')(window)', returnByValue: true });
     const report = out.result?.value ?? { viewport: { w: 0, h: 0 }, surfaces: [], primary: 0 };
+    // The editor's own words, from its drawing calls and its DOM: object names, the status bar, the active tool. A person reads these off the screen; code can read them without a picture.
+    const words = (await readPaintedTexts(cdp).catch(() => [])).filter(t => t.text.length >= 2 && t.text.length <= 60).slice(0, 80);
+    const pressed = await cdp.send<{ result: { value?: string[] } }>(undefined, 'Runtime.evaluate', { expression: 'Array.from(document.querySelectorAll("[aria-pressed=true],[aria-checked=true],[aria-selected=true],[data-state=on],[data-state=active]")).map(e => (e.getAttribute("aria-label") || e.getAttribute("title") || e.textContent || "").trim().slice(0, 40)).filter(Boolean).slice(0, 12)', returnByValue: true }).then(r => r.result?.value ?? []).catch(() => [] as string[]);
+    const stateLines: string[] = [];
+    if (pressed.length) stateLines.push('Active controls (pressed, checked or selected in the page): ' + pressed.join(' · '));
+    if (words.length) stateLines.push('Painted words (the editor drew these: object names, status bar, tool names; read the Objects panel here to verify what exists): ' + words.map(t => '«' + t.text + '» [' + t.fx.toFixed(2) + ',' + t.fy.toFixed(2) + ']').join(' '));
     const mapped: ActionReceipt = {
       action: 'canvas map',
       target: 'canvas ' + quote(args.intent, 80) + ': ' + report.surfaces.length + ' surfaces',
       mechanism: 'pointer',
       dispatched: true,
-      effect: { verdict: 'unattributable', signals: describeSurfaces(report) },
+      effect: { verdict: 'unattributable', signals: [...describeSurfaces(report), ...stateLines] },
     };
-    return withPageState(ctx, args.observe, { receipt: mapped, data: { surfaces: report.surfaces, viewport: report.viewport } });
+    return withPageState(ctx, args.observe, { receipt: mapped, data: { surfaces: report.surfaces, viewport: report.viewport, active: pressed, words: words.map(t => t.text) } });
   }
   if (args.action === 'type' || args.action === 'key') {
     if (args.action === 'type' && !args.text) throw new LayerError('INVALID_ARGUMENT', 'canvas type needs text.');

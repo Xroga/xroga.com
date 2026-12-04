@@ -1,0 +1,1 @@
+In tldraw, draw one rectangle and one ellipse side by side, not touching.

@@ -397,6 +397,44 @@ export async function dispatchDrag(ctx: ToolContext, from: Point, to: Point): Pr
   return { dispatched: true };
 }
 
+/** A pointer path through several points with the button held: a freehand stroke, a polyline, a curve. Points are interpolated about every 8 px so the editor sees a smooth stroke, not jumps. */
+export async function dispatchPath(ctx: ToolContext, points: readonly Point[]): Promise<PointerOutcome> {
+  if (points.length < 2) return { dispatched: false } as PointerOutcome;
+  checkCancelled(ctx);
+  const { cdp } = await ctx.attach();
+  ctx.tab().actionSeq++;
+  const mouse = (type: 'mouseMoved' | 'mousePressed' | 'mouseReleased', p: Point, pressed: boolean) =>
+    cdp.send(undefined, 'Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', buttons: pressed ? 1 : 0, ...(type === 'mouseMoved' ? {} : { clickCount: 1 }) });
+  const first = points[0]!;
+  const last = points[points.length - 1]!;
+  let down = false;
+  try {
+    await cdp.send(undefined, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x: first.x, y: first.y, buttons: 0 });
+    await new Promise(resolve => setTimeout(resolve, 40));
+    await mouse('mousePressed', first, true);
+    down = true;
+    await new Promise(resolve => setTimeout(resolve, 15));
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1]!;
+      const b = points[i]!;
+      const steps = Math.min(60, Math.max(2, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 8)));
+      for (let k = 1; k <= steps; k++) {
+        checkCancelled(ctx);
+        await mouse('mouseMoved', { x: a.x + ((b.x - a.x) * k) / steps, y: a.y + ((b.y - a.y) * k) / steps }, true);
+        await new Promise(resolve => setTimeout(resolve, 6));
+      }
+    }
+    await new Promise(resolve => setTimeout(resolve, 20));
+    await mouse('mouseReleased', last, false);
+    down = false;
+  } catch (error) {
+    if (down) await mouse('mouseReleased', last, false).catch(() => undefined);
+    throw error;
+  }
+  actionPoint(ctx, last, 'click');
+  return { dispatched: true };
+}
+
 export async function dispatchWheel(
   ctx: ToolContext,
   point: Point,
