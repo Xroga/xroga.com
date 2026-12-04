@@ -185,6 +185,7 @@ export const CanvasArgsSchema = z.strictObject({
   toPx: z.tuple([z.number().min(0).max(20000), z.number().min(0).max(20000)]).optional().describe('drag end in pixels of the last screenshot'),
   mark: z.number().int().min(1).max(200).optional().describe('instead of at: the number of a mark in the last screenshot taken with marks true'),
   toMark: z.number().int().min(1).max(200).optional().describe('drag end as a mark number'),
+  color: z.string().min(3).max(20).optional().describe('instead of at: a colour chip of the palette by its colour (a hex like #ff0000 or a plain name like red); the chip is found by colour so a changed numbering never lands on the wrong one'),
   label: z.string().min(1).max(80).optional().describe('instead of at: a text the canvas painted, exactly as a screenshot lists it (the label of a menu, a tool, a button)'),
   text: z.string().max(4000).optional().describe('type: text for a field the canvas paints'),
   key: z.string().max(40).optional().describe('key: Enter, Tab, Escape, Backspace, Control+A, F6'),

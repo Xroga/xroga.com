@@ -4,7 +4,7 @@
 //     reached this way and keeps its guarded `click`, with the payment, destructive and sending checks;
 //   - the model's stated intent is screened for consequential words, which need the user;
 //   - a dialog on the tab stops it, as for every other action.
-import { markCentre, pixelPlace, snapToMark } from './marks';
+import { colorCentre, markCentre, pixelPlace, snapToMark } from './marks';
 import { matchPainted, readPaintedTexts } from '../painted-text';
 import { LayerError } from '../../protocol/errors';
 import type { CanvasArgs } from '../../protocol/schemas';
@@ -178,6 +178,12 @@ export async function canvas(ctx: ToolContext, args: CanvasArgs): Promise<ToolOu
     if ('reason' in found) throw new LayerError('INVALID_ARGUMENT', `Nothing was dispatched: ${found.reason}.`);
     args = { ...args, at: found.at };
   }
+  if (args.color !== undefined && !args.at) {
+    const pageUrl = (await ctx.controller.host.tabs.get(ctx.tab().tabId))?.url ?? '';
+    const found = colorCentre(ctx.tab(), pageUrl, args.color);
+    if ('reason' in found) throw new LayerError('INVALID_ARGUMENT', `Nothing was dispatched: ${found.reason}.`);
+    args = { ...args, at: found.at };
+  }
   if (args.toMark !== undefined) {
     const found = markCentre(ctx.tab(), url, args.toMark);
     if ('reason' in found) throw new LayerError('INVALID_ARGUMENT', `Nothing was dispatched: ${found.reason}.`);
@@ -211,7 +217,7 @@ export async function canvas(ctx: ToolContext, args: CanvasArgs): Promise<ToolOu
       throw new LayerError('NO_MATCH', `Nothing painted on this page reads ${quote(args.label, 40)}.${near.length ? ` The page painted: ${near.join(' · ')}${texts.length > 20 ? ` · … ${texts.length - 20} more` : ''}.` : ' No painted text was recorded here (text drawn by WebGL, or drawn before the page was opened, is not): take a screenshot with marks and aim from it.'} Nothing was dispatched.`);
     }
   }
-  if (!args.at) throw new LayerError('INVALID_ARGUMENT', `canvas ${args.action} needs at, px, mark or label.`);
+  if (!args.at) throw new LayerError('INVALID_ARGUMENT', `canvas ${args.action} needs at, px, mark, color or label.`);
   if (args.action === 'drag' && !args.to) throw new LayerError('INVALID_ARGUMENT', 'A drag needs `to`, the place where it ends.');
   const viewport = await viewportOf(ctx);
   const at = { x: args.at[0] * viewport.width, y: args.at[1] * viewport.height };

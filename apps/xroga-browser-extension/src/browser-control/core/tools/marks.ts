@@ -170,6 +170,8 @@ export function toMarks(boxes: Box[]): Mark[] {
 /** The marks of each tab's last marked screenshot, as fractions of the visible page, with the address they were taken on. */
 const lastMarks = new WeakMap<object, { url: string; at: number; centres: Map<number, [number, number]>; boxes: Array<{ n: number; box: [number, number, number, number] }> }>();
 
+const lastSwatches = new WeakMap<object, { url: string; chips: Map<string, [number, number]> }>();
+
 export function rememberMarks(tab: object, url: string, marks: Mark[], width: number, height: number, window: [number, number, number, number] = [0, 0, 1, 1]): void {
   const [x0, y0, x1, y1] = window;
   const centres = new Map<number, [number, number]>();
@@ -179,6 +181,12 @@ export function rememberMarks(tab: object, url: string, marks: Mark[], width: nu
     boxes.push({ n: m.n, box: [x0 + (m.x / width) * (x1 - x0), y0 + (m.y / height) * (y1 - y0), x0 + ((m.x + m.w) / width) * (x1 - x0), y0 + ((m.y + m.h) / height) * (y1 - y0)] });
   }
   lastMarks.set(tab, { url, at: Date.now(), centres, boxes });
+  // Colour chips are kept by their colour, not their number: numbers change with every picture, a chip's colour and place do not.
+  const kept = lastSwatches.get(tab);
+  const sameUrl = kept && kept.url === url;
+  const chips = sameUrl ? kept.chips : new Map<string, [number, number]>();
+  for (const m of marks) if (m.color) chips.set(m.color.toLowerCase(), centres.get(m.n)!);
+  lastSwatches.set(tab, { url, chips });
 }
 
 /** The size of each tab's last screenshot and the part of the page it shows, so a pixel the model reads off the picture becomes a place on the page. */
@@ -212,6 +220,32 @@ export function snapToMark(tab: object, url: string, at: readonly [number, numbe
     if (!best || area < best.area) best = { n, area, c: [(bx0 + bx1) / 2, (by0 + by1) / 2] };
   }
   return best ? { at: best.c, mark: best.n } : undefined;
+}
+
+const COLOR_NAMES: Record<string, string> = { red: '#ff0000', green: '#00ff00', lime: '#00ff00', blue: '#0000ff', yellow: '#ffff00', orange: '#ff6600', black: '#000000', white: '#ffffff', gray: '#808080', grey: '#808080', purple: '#9900cc', pink: '#ff99cc', cyan: '#00ffff', magenta: '#ff00ff', brown: '#663333' };
+
+export function parseColor(wanted: string): [number, number, number] | undefined {
+  const raw = (COLOR_NAMES[wanted.trim().toLowerCase()] ?? wanted).trim();
+  const m = /^#?([0-9a-f]{6})$/i.exec(raw);
+  if (!m) return undefined;
+  const n = parseInt(m[1]!, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/** The colour chip nearest the wanted colour in the pictures taken so far (a hex or a plain name), however the marks were numbered: the press lands on the chip of that colour. */
+export function colorCentre(tab: object, url: string, wanted: string): { at: [number, number]; hex: string } | { reason: string } {
+  const rgb = parseColor(wanted);
+  if (!rgb) return { reason: `${wanted} is not a colour: give a hex like #ff0000 or a plain name like red` };
+  const kept = lastSwatches.get(tab);
+  if (!kept || kept.url !== url || !kept.chips.size) return { reason: 'no colour chips were found yet: take a screenshot with marks true that shows the palette first' };
+  let best: { hex: string; d: number; c: [number, number] } | undefined;
+  for (const [hex, c] of kept.chips) {
+    const n = parseInt(hex.slice(1), 16);
+    const d = Math.hypot(((n >> 16) & 255) - rgb[0], ((n >> 8) & 255) - rgb[1], (n & 255) - rgb[2]);
+    if (!best || d < best.d) best = { hex, d, c };
+  }
+  if (!best || best.d > 70) return { reason: `no colour chip is close to ${wanted}; the chips seen: ${[...kept.chips.keys()].slice(0, 30).join(' ')}` };
+  return { at: best.c, hex: best.hex };
 }
 
 export function markCentre(tab: object, url: string, n: number): { at: [number, number] } | { reason: string } {
