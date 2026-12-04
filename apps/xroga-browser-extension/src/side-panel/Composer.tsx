@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { ModelRef, PermissionMode } from '@src/store/types';
 import type { AttachmentRef } from '@src/ui/protocol';
 import { Recorder, toWav, WORKSPACE_SAMPLE_RATE } from '@src/ui/voice';
+import { Dictation, dictationSupported } from '@src/ui/dictation';
+import { VoiceWave } from './VoiceWave';
 import { XROGA_PRODUCT } from '@src/xroga/product';
 import { t } from '@src/ui/i18n';
 import type { MessageKey } from '@src/ui/i18n';
@@ -250,7 +252,7 @@ export function Composer({
     phase.current = next;
     setVoice(next);
   };
-  const recorder = useRef<Recorder | null>(null);
+  const recorder = useRef<Recorder | Dictation | null>(null);
   const alive = useRef(true);
   /** The microphone page while it is open, with what to do when it closes. */
   const permissionPage = useRef<{ onClosed?: (tabId: number) => void } | null>(null);
@@ -290,10 +292,16 @@ export function Composer({
     recorder.current = null;
     setPhase('transcribing');
     try {
-      const audio = await toWav(await current.stop(), XROGA_PRODUCT ? WORKSPACE_SAMPLE_RATE : undefined);
-      const send = latest.current.transcribe;
-      if (!send) return needsModel();
-      const said = await send(audio);
+      let said: string;
+      if (current instanceof Dictation) {
+        // The words were already being turned into text while the person spoke; this only waits for the last part.
+        said = await current.stop();
+      } else {
+        const audio = await toWav(await current.stop(), XROGA_PRODUCT ? WORKSPACE_SAMPLE_RATE : undefined);
+        const send = latest.current.transcribe;
+        if (!send) return needsModel();
+        said = await send(audio);
+      }
       if (!alive.current) return;
       if (said) setText(before => (before.trim() ? `${before.replace(/\s+$/, '')} ${said}` : said));
       else setVoiceNotice({ title: 'composer.voiceNothingTitle', text: t('composer.voiceNothing') });
@@ -317,12 +325,16 @@ export function Composer({
     if (!latest.current.transcribe) return needsModel();
     setVoiceNotice(null);
     setPhase('starting');
-    const result = await Recorder.start(() => void latest.current.finish());
+    const send = latest.current.transcribe;
+    const result =
+      XROGA_PRODUCT && dictationSupported()
+        ? await Dictation.start(audio => send(audio), () => void latest.current.finish())
+        : await Recorder.start(() => void latest.current.finish());
     if (!alive.current) {
-      if (result instanceof Recorder) result.cancel();
+      if (result instanceof Recorder || result instanceof Dictation) result.cancel();
       return;
     }
-    if (result instanceof Recorder) {
+    if (result instanceof Recorder || result instanceof Dictation) {
       recorder.current = result;
       setPhase('recording');
       return;
@@ -362,6 +374,15 @@ export function Composer({
     } catch {
       permissionPage.current = null;
     }
+  };
+
+  /** Drops a recording without sending it (the cross on the dictation bar). */
+  const cancelRecording = () => {
+    if (phase.current !== 'recording') return;
+    recorder.current?.cancel();
+    recorder.current = null;
+    setPhase('idle');
+    input.current?.focus();
   };
 
   /** Voice input: press to record, press again to stop. */
@@ -410,6 +431,26 @@ export function Composer({
     setSelected(0);
     onLaunch?.(item);
   };
+  // The Workspace-style dictation bar: cross to drop it, the live waveform, the time; the microphone button below stops it.
+  const dictating = recorder.current instanceof Dictation;
+  const dictationBar =
+    voice === 'recording' && dictating ? (
+      <div className="mx-3 mb-1 flex items-center gap-2 rounded-xl bg-nb-surface px-2 py-1.5" data-testid="dictation-bar">
+        <button
+          type="button"
+          aria-label={t('composer.voiceCancel')}
+          title={t('composer.voiceCancel')}
+          className="flex size-6 shrink-0 items-center justify-center rounded-full text-nb-muted hover:bg-nb-bg hover:text-nb-fg"
+          onClick={cancelRecording}>
+          <CloseIcon size={13} />
+        </button>
+        <VoiceWave levels={recorder.current instanceof Dictation ? recorder.current.levels : []} className="h-6 min-w-0 flex-1 text-nb-fg" />
+      </div>
+    ) : voice === 'transcribing' ? (
+      <p role="status" className="mx-3 mb-1 text-xs text-nb-muted">
+        {t('composer.voiceTranscribing')}
+      </p>
+    ) : null;
   return (
     <div
       className="flex flex-col gap-2 px-3 pb-3 pt-1"
@@ -546,6 +587,7 @@ export function Composer({
             }
           }}
         />
+        {dictationBar}
         <div className="flex items-center gap-1.5 px-2 pb-2 max-[279px]:gap-1">
           {onAttach ? (
             <>

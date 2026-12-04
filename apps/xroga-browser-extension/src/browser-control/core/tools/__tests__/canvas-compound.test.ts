@@ -11,4 +11,7 @@ describe('canvas compound steps', () => {
     expect(CanvasArgsSchema.safeParse({ action: 'move', from: [1, 2], toPx: [3, 4] }).success).toBe(true);
     expect(CanvasArgsSchema.safeParse({ action: 'field', px: [1, 2], text: '3' }).success).toBe(true);
   });
+  it('accepts scan with a step', () => {
+    expect(CanvasArgsSchema.safeParse({ action: 'scan', px: [10, 100], toPx: [10, 600], step: 28 }).success).toBe(true);
+  });
 });

@@ -333,6 +333,7 @@
   "mic.denied": "未允许使用麦克风。要更改，请点击地址栏左侧的图标打开网站设置，允许麦克风，然后重试。",
   "mic.missing": "未找到麦克风。",
   "composer.voice": "语音输入",
+  "composer.voiceCancel": "取消录音",
   "composer.voiceStop": "停止录音",
   "composer.voiceTranscribing": "正在把语音转成文字…",
   "composer.voiceNeedsModelTitle": "没有语音模型",

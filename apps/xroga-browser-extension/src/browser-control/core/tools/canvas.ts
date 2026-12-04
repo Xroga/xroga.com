@@ -219,13 +219,42 @@ export async function canvas(ctx: ToolContext, args: CanvasArgs): Promise<ToolOu
     }
   }
   if (!args.at) throw new LayerError('INVALID_ARGUMENT', `canvas ${args.action} needs at, px, mark, color or label.`);
-  if ((args.action === 'drag' || args.action === 'move') && !args.to) throw new LayerError('INVALID_ARGUMENT', 'A drag needs `to`, the place where it ends.');
+  if ((args.action === 'drag' || args.action === 'move' || args.action === 'scan') && !args.to) throw new LayerError('INVALID_ARGUMENT', 'A drag needs `to`, the place where it ends.');
   const viewport = await viewportOf(ctx);
   const at = { x: args.at[0] * viewport.width, y: args.at[1] * viewport.height };
   await assertCanvasAt(ctx, at.x, at.y);
   const tabsBefore = new Set((await ctx.controller.host.tabs.list().catch(() => [])).map(t => t.tabId));
   const end = args.to ? { x: args.to[0] * viewport.width, y: args.to[1] * viewport.height } : undefined;
   if (end) await assertCanvasAt(ctx, end.x, end.y);
+  if (args.action === 'scan') {
+    // Reads a strip of painted icons (a toolbar) the way a person does: hover each icon and read the tooltip the editor paints, which names the tool and its shortcut key.
+    const { cdp } = await ctx.attach();
+    const seen = new Set((await readPaintedTexts(cdp)).map(t => t.text));
+    const dist = Math.hypot((end!.x - at.x), (end!.y - at.y));
+    const count = Math.min(40, Math.max(2, Math.ceil(dist / (args.step ?? 30)) + 1));
+    const found: string[] = [];
+    for (let i = 0; i < count; i++) {
+      checkCancelled(ctx);
+      const f = count === 1 ? 0 : i / (count - 1);
+      const p = { x: at.x + (end!.x - at.x) * f, y: at.y + (end!.y - at.y) * f };
+      await dispatchHover(ctx, p);
+      await new Promise(resolve => setTimeout(resolve, 650));
+      for (const t of await readPaintedTexts(cdp)) {
+        if (seen.has(t.text)) continue;
+        seen.add(t.text);
+        if (t.text.length <= 60 && /(([^)]{1,12}))|tool/i.test(t.text)) found.push(`«${t.text}» at [${(p.x / viewport.width).toFixed(3)}, ${(p.y / viewport.height).toFixed(3)}]`);
+      }
+    }
+    await dispatchHover(ctx, { x: at.x, y: Math.max(0, at.y - 400) }).catch(() => undefined);
+    const scanned: ActionReceipt = {
+      action: 'canvas scan',
+      target: `canvas ${quote(args.intent, 80)}: ${count} icons hovered`,
+      mechanism: 'pointer',
+      dispatched: true,
+      effect: { verdict: found.length ? 'changed' : 'unattributable', signals: found.length ? [`Tools read from their tooltips (name, shortcut key in brackets; click with at, or press the key): ${found.join(' · ')}`] : ['No tooltip text was painted for these icons: take a screenshot and read them from the picture.'] },
+    };
+    return withPageState(ctx, args.observe, { receipt: scanned, data: { tools: found } });
+  }
   // The compound steps of a hand-driven session: pick a tool and draw in one step, select-then-drag to move or resize, and set a painted field.
   if (args.tool && (args.action === 'drag' || args.action === 'move')) await sendKey(ctx, args.tool);
   let fillAt: { x: number; y: number } | undefined;

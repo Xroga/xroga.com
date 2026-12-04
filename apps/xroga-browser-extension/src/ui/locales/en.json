@@ -333,6 +333,7 @@
   "mic.denied": "The microphone was not allowed. To change this, open the site settings from the icon left of the address bar, allow the microphone, then try again.",
   "mic.missing": "No microphone was found.",
   "composer.voice": "Voice input",
+  "composer.voiceCancel": "Cancel recording",
   "composer.voiceStop": "Stop recording",
   "composer.voiceTranscribing": "Turning speech into text…",
   "composer.voiceNeedsModelTitle": "No voice model",
