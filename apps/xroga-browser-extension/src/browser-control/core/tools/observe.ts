@@ -17,7 +17,9 @@ import { renderLine } from '../perception/outline';
 import { renderContent, sliceContent } from '../perception/read';
 import { cleanText } from '../perception/ax';
 import { quadBounds, scrollOffset, topLevelQuad } from '../geometry';
-import { blankBoxes, drawGrid, drawLabels, presentedBoxes } from './labels';
+import { blankBoxes, drawContactSheet, drawGrid, drawLabels, presentedBoxes } from './labels';
+import { dispatchHover } from '../interaction/pointer';
+import { checkCancelled } from '../controller';
 import { drawMarks, rememberMarks, rememberShot } from './marks';
 import { compactOps, diffLines, renderDiff } from '../perception/diff';
 import type { FrameRecord } from '../ports';
@@ -368,6 +370,32 @@ export async function screenshot(ctx: ToolContext, args: ScreenshotArgs): Promis
   const { cdp } = attachment;
   const frames = await attachment.topology.frames();
   const scroll = await scrollOffset(cdp, undefined);
+  if (args.tooltips) {
+    // A tooltip sheet: hover each icon of a strip, crop the icon with the tooltip it shows, stack the crops into one picture.
+    const vp0 = await tab.probe!.callGlobal<{ width: number; height: number }>(frames[0], 'viewport');
+    const [tx0, ty0, tx1, ty1] = args.tooltips;
+    const a = { x: tx0 * vp0.width, y: ty0 * vp0.height };
+    const b = { x: tx1 * vp0.width, y: ty1 * vp0.height };
+    const count = Math.min(30, Math.max(2, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 28) + 1));
+    const crops: string[] = [];
+    const captions: string[] = [];
+    for (let i = 0; i < count; i++) {
+      checkCancelled(ctx);
+      const f = i / (count - 1);
+      const p = { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+      await dispatchHover(ctx, p);
+      await new Promise(resolve => setTimeout(resolve, 600));
+      const crop = await attachment.page.screenshot({ clip: { x: Math.max(0, p.x - 14) + scroll.x, y: Math.max(0, p.y - 14) + scroll.y, width: 300, height: 64 } });
+      crops.push(crop.base64);
+      captions.push(i + 1 + ': [' + (p.x / vp0.width).toFixed(3) + ', ' + (p.y / vp0.height).toFixed(3) + ']');
+    }
+    await dispatchHover(ctx, { x: Math.min(vp0.width - 2, a.x + 400), y: Math.max(2, a.y - 5) }).catch(() => undefined);
+    const sheet = await drawContactSheet(crops, captions, 64);
+    return {
+      data: { mimeType: 'image/png', base64: sheet.base64, width: sheet.width, height: sheet.height, scale: 1, origin: { x: 0, y: 0 } },
+      lines: ['tooltip sheet · ' + count + ' rows: each row is one icon of the strip with the tooltip it showed (name, shortcut key in brackets); the yellow text on the left is the place of that icon as [x, y] fractions: click it with canvas at, or press its key'],
+    };
+  }
   let clip: { x: number; y: number; width: number; height: number } | undefined;
   let origin = { x: scroll.x, y: scroll.y };
   if (args.ref) {

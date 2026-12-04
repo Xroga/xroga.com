@@ -112,6 +112,8 @@ export const ScreenshotArgsSchema = z.strictObject({
   grid: z.boolean().optional().describe('Draw a 0 to 1 coordinate grid, for placing pointer actions on a painted canvas'),
   mark: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).optional().describe('[x, y] fractions: draw a red crosshair where a pointer action landed'),
   marks: z.boolean().optional().describe('Number the labels, icons and controls the picture shows (set of marks): act on one with canvas mark N, no coordinates to estimate'),
+  tooltips: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1)]).optional()
+    .describe('[x0, y0, x1, y1] fractions: the first and last icon of a toolbar strip. Each icon is hovered and the picture returned is one sheet of rows, each showing an icon with the tooltip it displayed (name and shortcut key), for editors that paint tooltips as pixels'),
   region: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1)]).optional()
     .describe('[x0, y0, x1, y1] fractions of the page: capture only this area, enlarged, with a fine grid (for small painted controls)'),
 });

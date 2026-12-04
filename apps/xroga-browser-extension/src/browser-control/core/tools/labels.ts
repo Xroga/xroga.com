@@ -131,3 +131,27 @@ export async function drawGrid(base64: string, window: [number, number, number, 
   }
   return blobToBase64(await canvas.convertToBlob({ type: 'image/png' }));
 }
+
+/** Small pictures stacked into one sheet, each row with a caption in a column on its left (a tooltip sheet: one row per hovered icon). */
+export async function drawContactSheet(images: string[], captions: string[], rowHeight: number): Promise<{ base64: string; width: number; height: number }> {
+  if (typeof OffscreenCanvas === 'undefined' || !images.length) return { base64: images[0] ?? '', width: 0, height: 0 };
+  const bitmaps = await Promise.all(images.map(b => createImageBitmap(new Blob([base64ToBytes(b) as BlobPart], { type: 'image/png' }))));
+  const left = 150;
+  const width = left + Math.max(...bitmaps.map(b => b.width));
+  const height = bitmaps.length * (rowHeight + 4);
+  const canvas = new OffscreenCanvas(width, height);
+  const g = canvas.getContext('2d')!;
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, width, height);
+  g.font = 'bold 13px sans-serif';
+  g.textBaseline = 'middle';
+  bitmaps.forEach((bitmap, i) => {
+    const y = i * (rowHeight + 4);
+    g.fillStyle = '#111827';
+    g.fillRect(0, y, left, rowHeight);
+    g.fillStyle = '#fde047';
+    g.fillText(captions[i] ?? '', 6, y + rowHeight / 2);
+    g.drawImage(bitmap, left, y);
+  });
+  return { base64: await blobToBase64(await canvas.convertToBlob({ type: 'image/png' })), width, height };
+}
