@@ -178,7 +178,7 @@ export const DragArgsSchema = z.strictObject({
 const placeOnPage = z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]);
 export const CanvasArgsSchema = z.strictObject({
   ...actionCommon,
-  action: z.enum(['click', 'double_click', 'right_click', 'hover', 'drag', 'type', 'key']),
+  action: z.enum(['click', 'double_click', 'right_click', 'hover', 'drag', 'move', 'field', 'type', 'key']),
   at: placeOnPage.optional().describe('[x, y] fractions of the screenshot'),
   to: placeOnPage.optional().describe('drag end'),
   px: z.tuple([z.number().min(0).max(20000), z.number().min(0).max(20000)]).optional().describe('instead of at: [x, y] in PIXELS of the last screenshot (its size is in the screenshot line, for example 1179×832): read the spot straight off the picture, no fractions to compute'),
@@ -190,6 +190,8 @@ export const CanvasArgsSchema = z.strictObject({
   text: z.string().max(4000).optional().describe('type: text for a field the canvas paints'),
   key: z.string().max(40).optional().describe('key: Enter, Tab, Escape, Backspace, Control+A, F6'),
   replace: z.boolean().optional().describe('type: select all first'),
+  tool: z.string().max(40).optional().describe('drag: a key pressed first to pick the drawing tool (F6, F7, F8, a letter), so pick-tool and drag are one step'),
+  fill: z.string().min(3).max(20).optional().describe('drag: a palette colour (hex or name) clicked right after the drag, so the shape just drawn is filled in the same step'),
   intent: z.string().min(3).max(120).optional().default('pointer step').describe('what this does (optional inside a batch)'),
 });
 

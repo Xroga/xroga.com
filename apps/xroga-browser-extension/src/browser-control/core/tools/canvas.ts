@@ -218,18 +218,41 @@ export async function canvas(ctx: ToolContext, args: CanvasArgs): Promise<ToolOu
     }
   }
   if (!args.at) throw new LayerError('INVALID_ARGUMENT', `canvas ${args.action} needs at, px, mark, color or label.`);
-  if (args.action === 'drag' && !args.to) throw new LayerError('INVALID_ARGUMENT', 'A drag needs `to`, the place where it ends.');
+  if ((args.action === 'drag' || args.action === 'move') && !args.to) throw new LayerError('INVALID_ARGUMENT', 'A drag needs `to`, the place where it ends.');
   const viewport = await viewportOf(ctx);
   const at = { x: args.at[0] * viewport.width, y: args.at[1] * viewport.height };
   await assertCanvasAt(ctx, at.x, at.y);
   const tabsBefore = new Set((await ctx.controller.host.tabs.list().catch(() => [])).map(t => t.tabId));
   const end = args.to ? { x: args.to[0] * viewport.width, y: args.to[1] * viewport.height } : undefined;
   if (end) await assertCanvasAt(ctx, end.x, end.y);
-  if (args.action === 'click') await rawClick(ctx, at.x, at.y, 'left', 1);
+  // The compound steps of a hand-driven session: pick a tool and draw in one step, select-then-drag to move or resize, and set a painted field.
+  if (args.tool && (args.action === 'drag' || args.action === 'move')) await sendKey(ctx, args.tool);
+  let fillAt: { x: number; y: number } | undefined;
+  if (args.fill) {
+    const pageUrl2 = (await ctx.controller.host.tabs.get(ctx.tab().tabId))?.url ?? '';
+    const chip = colorCentre(ctx.tab(), pageUrl2, args.fill);
+    if ('reason' in chip) throw new LayerError('INVALID_ARGUMENT', `Nothing was dispatched: ${chip.reason}.`);
+    fillAt = { x: chip.at[0] * viewport.width, y: chip.at[1] * viewport.height };
+  }
+  if (args.action === 'field') {
+    if (!args.text) throw new LayerError('INVALID_ARGUMENT', 'canvas field needs text: the value to put in the painted field.');
+    if (SECRET_TEXT.test(args.text)) throw new LayerError('USER_STEP', 'That text looks like a secret or a consequential step; the user types it themselves.');
+    await rawClick(ctx, at.x, at.y, 'left', 3);
+    await assertCanvasFocused(ctx, 'type');
+    ctx.tab().actionSeq++;
+    await (await ctx.attach()).cdp.send(undefined, 'Input.insertText', { text: args.text });
+    await sendKey(ctx, 'Enter');
+  } else if (args.action === 'move') {
+    // A drag that starts on an object that is not selected yet does nothing in most editors: select it first, then drag.
+    await rawClick(ctx, at.x, at.y, 'left', 1);
+    await new Promise(resolve => setTimeout(resolve, 120));
+    await dispatchDrag(ctx, at, end!);
+  } else if (args.action === 'click') await rawClick(ctx, at.x, at.y, 'left', 1);
   else if (args.action === 'double_click') await rawClick(ctx, at.x, at.y, 'left', 2);
   else if (args.action === 'right_click') await rawClick(ctx, at.x, at.y, 'right', 1);
   else if (args.action === 'hover') await dispatchHover(ctx, at);
   else await dispatchDrag(ctx, at, end!);
+  if (fillAt) { await new Promise(resolve => setTimeout(resolve, 80)); await rawClick(ctx, fillAt.x, fillAt.y, 'left', 1); }
   // A mis-aimed click on a painted button can open a store or help page. A tab that this action opened is the run's own and is closed at once,
   // so the run never wanders off to a site nobody asked for; the receipt says so.
   const stray: string[] = [];

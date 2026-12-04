@@ -910,7 +910,7 @@ ${ledger}` : ''),
       if (this.#paintedInputDelivered.wasDelivered(tabId, args.text)) return { call, kind, isError: true, text: 'refused: this exact text was already dispatched to this tab. Inspect the app Output before trying a revised script; do not repeat the same code or create another document.' };
     }
     // One pointer step per model turn is the slow way: after two single steps in a row, say so (once every two steps) until a batch is used.
-    const POINTER = ['click', 'double_click', 'drag', 'key', 'type'];
+    const POINTER = ['click', 'double_click', 'drag', 'move', 'field', 'key', 'type'];
     const innerStep = call.toolCallId.includes('#');
     if (innerStep) { /* a step of a batch is part of one call */ }
     else if (call.toolName === 'batch' || this.#turnCanvas >= 2) this.#singleCanvas = 0;
