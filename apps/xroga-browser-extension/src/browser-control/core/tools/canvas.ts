@@ -189,6 +189,7 @@ export async function canvas(ctx: ToolContext, args: CanvasArgs): Promise<ToolOu
     if ('reason' in found) throw new LayerError('INVALID_ARGUMENT', `Nothing was dispatched: ${found.reason}.`);
     args = { ...args, to: found.at };
   }
+  if (args.from !== undefined && args.px === undefined && !args.at) args = { ...args, px: args.from };
   // Pixels of the last screenshot, the way a person reads a spot off the picture.
   if (args.px !== undefined && !args.at) {
     const found = pixelPlace(ctx.tab(), args.px);
