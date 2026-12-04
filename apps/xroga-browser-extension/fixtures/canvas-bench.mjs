@@ -2,7 +2,7 @@
 // editor's OWN state, never from what the model says. Per task it records wall time, model-visible tool calls by name, the verdict and the reasons.
 // Usage: node canvas-bench.mjs <extension id> <out.json> [task ids comma separated]
 // Needs: the extension loaded in that Chromium and the user signed in to Xroga there (same recipe as driver-realpanel.mjs). Never clicks Allow/Deny.
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,6 +49,20 @@ async function evalIn(frag, expression) {
     const r = await c.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sid);
     return r.result?.result?.value ?? { error: JSON.stringify(r.result?.exceptionDetails ?? r.result) };
   } finally { c.close(); }
+}
+
+/** The text of the agent's last reply in the panel; every pattern must appear in it. */
+let currentLog = '';
+let currentPrompt = '';
+async function answerCheck(...patterns) {
+  // The panel has reset by now: the driver's last snapshot of it, taken while the answer was shown, is what the person saw.
+  let t = '';
+  try { const parts = readFileSync(currentLog, 'utf8').split(/^--- /m); t = parts.slice(-2).join(' '); } catch { t = await evalIn('sidepanel.html', 'document.body.innerText'); }
+  // The person's own words are in the snapshot too: a pattern must be met by the answer, not by the question.
+  if (typeof t === 'string' && currentPrompt) t = t.split(currentPrompt).join(' ');
+  if (typeof t !== 'string') return { pass: false, reasons: ['could not read the panel'], facts: String(t) };
+  const reasons = patterns.filter(p => !p.test(t)).map(p => 'the answer lacks ' + p);
+  return { pass: reasons.length === 0, reasons, facts: t.slice(-1200) };
 }
 
 // Each verifier reads the editor's own state and returns { pass, reasons, facts }.
@@ -124,6 +138,95 @@ const TASKS = [
       return { pass: reasons.length === 0, reasons, facts: s };
     },
   },
+  // ---- Beyond canvases: familiar and unfamiliar sites, judged from the page's own state or from the answer the agent gave in the panel. ----
+  {
+    id: 'wikipedia-answer',
+    app: 'Wikipedia (familiar, answer)',
+    url: 'https://en.wikipedia.org/wiki/Main_Page',
+    frag: 'wikipedia.org',
+    count: '0',
+    prompt: 'On Wikipedia find in which year the Eiffel Tower was completed and how tall it is. Tell me both.',
+    async verify() { return answerCheck(/1889/, /(300|330|324)\s*(m|metre|meter)/i); },
+  },
+  {
+    id: 'github-answer',
+    app: 'GitHub (familiar, answer)',
+    url: 'https://github.com/',
+    frag: 'github.com',
+    count: '0',
+    prompt: 'On GitHub find the repository excalidraw/excalidraw and tell me its main programming language and roughly how many stars it has.',
+    async verify() { return answerCheck(/typescript/i, /\d+(\.\d+)?\s*k|\d{2,3},\d{3}|\d{5,6}/i); },
+  },
+  {
+    id: 'supabase-docs',
+    app: 'Supabase docs (unfamiliar docs)',
+    url: 'https://supabase.com/docs',
+    frag: 'supabase.com',
+    count: '0',
+    prompt: 'On the Supabase docs find how to turn on Row Level Security for a table and tell me the exact SQL statement.',
+    async verify() { return answerCheck(/enable\s+row\s+level\s+security/i); },
+  },
+  {
+    id: 'hn-top',
+    app: 'Hacker News (familiar, answer)',
+    url: 'https://news.ycombinator.com/',
+    frag: 'ycombinator.com',
+    count: '0',
+    prompt: 'On Hacker News open the first story on the front page and tell me its title and how many points it has.',
+    async verify() {
+      const top = await evalIn('ycombinator.com', `document.querySelector('.titleline a')?.innerText`);
+      const r = await answerCheck(/\d+\s*points?/i);
+      if (typeof top === 'string' && top && !r.facts.toLowerCase().includes(top.toLowerCase().slice(0, 20))) { r.reasons.push('title of the first story was not given'); r.pass = false; }
+      return r;
+    },
+  },
+  {
+    id: 'maps-route',
+    app: 'Google Maps (real service)',
+    url: 'https://www.google.com/maps',
+    frag: 'google.com/maps',
+    count: '0',
+    prompt: 'On Google Maps find the driving distance and time from Dubai Mall to Dubai International Airport Terminal 3 and tell me both.',
+    async verify() { return answerCheck(/[0-9]+(.[0-9]+)? ?km/i, /[0-9]+ ?(min|minutes)/i); },
+  },
+  {
+    id: 'youtube-first',
+    app: 'YouTube (real service)',
+    url: 'https://www.youtube.com/',
+    frag: 'youtube.com',
+    count: '0',
+    prompt: 'On YouTube search for "Excalidraw tutorial", open the first video result and tell me its title and the channel that uploaded it.',
+    async verify() {
+      const t = await evalIn('youtube.com/watch', 'document.title');
+      const r = await answerCheck(/excalidraw/i);
+      if (typeof t !== 'string' || !t.includes('YouTube')) { r.reasons.push('no video page is open'); r.pass = false; }
+      return r;
+    },
+  },
+  {
+    id: 'npm-version',
+    app: 'npm registry site (real service)',
+    url: 'https://www.npmjs.com/',
+    frag: 'npmjs.com',
+    count: '0',
+    prompt: 'On npmjs.com find the package "zod" and tell me its latest version number and its weekly download count.',
+    async verify() {
+      const v = await evalIn('npmjs.com', "document.body.innerText");
+      const m = typeof v === 'string' ? /([0-9]+[.][0-9]+[.][0-9]+)/.exec(v) : null;
+      const r = await answerCheck(/[0-9]+[.][0-9]+[.][0-9]+/, /[0-9][0-9,.]*[0-9] ?[mMkK]?/);
+      if (m && !r.facts.includes(m[1])) { r.reasons.push('the version given is not the one on the page (' + m[1] + ')'); r.pass = false; }
+      return r;
+    },
+  },
+  {
+    id: 'shop-compare',
+    app: 'Noon / Amazon.ae (real shop, read only)',
+    url: 'https://www.amazon.ae/',
+    frag: 'amazon.ae',
+    count: '0',
+    prompt: 'On Amazon.ae search for "Anker power bank 20000mAh" and tell me the names and prices (AED) of the first three results.',
+    async verify() { return answerCheck(/AED|د.إ/i, /anker/i); },
+  },
 ];
 
 // Elements that were already in the scene when the task began: never judged, never counted.
@@ -177,6 +280,7 @@ for (const task of TASKS.filter(t => wanted.includes(t.id))) {
   const taskFile = join(here, '..', '.canvas-bench-task.txt');
   writeFileSync(taskFile, task.prompt);
   const logFile = join(here, '..', '.canvas-bench-' + task.id + '.log');
+  currentLog = logFile; currentPrompt = task.prompt;
   const drive = spawn('node', [join(here, 'driver-realpanel.mjs'), extId, taskFile, logFile, '8'], { stdio: 'ignore', env: { ...process.env, NEWCHAT: '1' } });
   await new Promise(r => drive.on('exit', r));
   const seconds = Math.round((Date.now() - started) / 1000);

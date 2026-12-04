@@ -172,7 +172,8 @@ export async function startXrogaModelRun(
               }
               const temporary = code === 'BROWSER_GATEWAY_UNAVAILABLE' || code === 'BROWSER_MODEL_EMPTY';
               if (temporary && !signal.aborted && stalls < 12) stalls++;
-              else if (code !== 'BROWSER_MODEL_BUSY' || Date.now() + wait > deadline) throw busy;
+              // BROWSER_RUN_BUSY is the server's lease check (an earlier request of this run still being finished, for at most its 100 s lease), answered before any provider call or charge: wait and ask again like a full model gate, instead of pausing the run for a person to resume it.
+              else if ((code !== 'BROWSER_MODEL_BUSY' && code !== 'BROWSER_RUN_BUSY') || Date.now() + wait > deadline) throw busy;
               await new Promise<void>((resolve, reject) => {
                 const timer = setTimeout(resolve, wait);
                 signal.addEventListener('abort', () => { clearTimeout(timer); reject(signal.reason); }, { once: true });
