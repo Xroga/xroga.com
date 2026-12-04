@@ -905,8 +905,18 @@ ${ledger}` : ''),
       if (this.#paintedInputDelivered.wasDelivered(tabId, args.text)) return { call, kind, isError: true, text: 'refused: this exact text was already dispatched to this tab. Inspect the app Output before trying a revised script; do not repeat the same code or create another document.' };
     }
     // One pointer step per model turn is the slow way: after two single steps in a row, say so (once every two steps) until a batch is used.
-    if (call.toolName === 'batch') this.#singleCanvas = 0;
-    else if (call.toolName === 'canvas' && ['click', 'double_click', 'drag', 'key', 'type'].includes(String(args.action)) && ++this.#singleCanvas >= 3 && this.#singleCanvas % 2 === 1) this.#nudgeBatch = true;
+    const POINTER = ['click', 'double_click', 'drag', 'key', 'type'];
+    const innerStep = call.toolCallId.includes('#');
+    if (innerStep) { /* a step of a batch is part of one call */ }
+    else if (call.toolName === 'batch' || this.#turnCanvas >= 2) this.#singleCanvas = 0;
+    else if (call.toolName === 'canvas' && POINTER.includes(String(args.action))) {
+      this.#singleCanvas++;
+      if (this.#singleCanvas >= 3 && this.#singleCanvas % 2 === 1) this.#nudgeBatch = true;
+      // The fourth lone pointer step in a row, and every fourth after it, is sent back once with the plan to follow: a drawing is a few batches, not dozens of turns.
+      if (this.#singleCanvas >= 4 && this.#singleCanvas % 4 === 0) {
+        return { call, kind, isError: true, text: `Refused, nothing was dispatched: ${this.#singleCanvas} single pointer steps in a row. Send the next 10 to 30 steps in ONE batch call (tool batch, each step a canvas call with px and toPx read from the last screenshot): for every shape in the task select its tool, drag it in its own free region, click its colour chip with color, then the next shape; for a move, select the select tool, click the object, drag it; then take one screenshot. Do not look between steps.` };
+      }
+    }
     // A program typed into a painted editor is not how a drawing is made: the mouse and the tools are, as a person works them. Refused in code unless the person asked for a script.
     if (call.toolName === 'canvas' && args.action === 'type' && typeof args.text === 'string' && args.text.length > 60 && /[;{}]|\w\.\w+\(/.test(args.text) && !/\b(script|scripts|scripting|macro|macros|code|javascript|python|console|program)\b/i.test(this.#requestText)) {
       return { call, kind, isError: true, text: 'refused: this is a program, and the request did not ask for one. Do the work with the mouse the way a person does: pick each tool by its shortcut or its painted button, drag shapes with canvas drag (px and toPx from the screenshot), click colours in the colour panel, click where text goes and type only the words. Close any Scripts panel and leave it closed.' };
@@ -1926,6 +1936,7 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
   /** Runs a reply's calls under the execution policy; every call gets a result. */
   async #runBatch(reply: TurnResult): Promise<CallOutcome[]> {
     const calls = reply.toolCalls;
+    this.#turnCanvas = calls.filter(c => c.toolName === 'canvas' || c.toolName === 'batch').length;
     const outcomes: CallOutcome[] = [];
     const skipRest = async (from: number, text: string) => {
       for (const call of calls.slice(from)) {
@@ -2024,6 +2035,8 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
   #requestText = '';
   #controlsNoted = new Set<string>();
   #singleCanvas = 0;
+  /** Canvas pointer calls in the reply being run: more than one is already a batch. */
+  #turnCanvas = 0;
   #nudgeBatch = false;
   /** Points that were clicked on an unchanged painted page and did nothing (dead-spots.ts). */
   readonly #deadSpots = new DeadSpots();

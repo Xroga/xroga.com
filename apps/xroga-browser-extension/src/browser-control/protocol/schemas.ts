@@ -190,7 +190,7 @@ export const CanvasArgsSchema = z.strictObject({
   text: z.string().max(4000).optional().describe('type: text for a field the canvas paints'),
   key: z.string().max(40).optional().describe('key: Enter, Tab, Escape, Backspace, Control+A, F6'),
   replace: z.boolean().optional().describe('type: select all first'),
-  intent: z.string().min(3).max(120).describe('what this does'),
+  intent: z.string().min(3).max(120).optional().default('pointer step').describe('what this does (optional inside a batch)'),
 });
 
 export const ScrollArgsSchema = z.strictObject({

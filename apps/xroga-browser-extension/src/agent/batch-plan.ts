@@ -374,7 +374,8 @@ export const BATCH_TOOL = {
     'steps inside a step make a group. Targets must be known: use refs or role and name from a snapshot you have. The batch stops at the first failure and ' +
     'returns the trail of what ran plus the last result; add keep:true to a read, find or snapshot step in the middle to get its text back too (check ten items in one call). Do a snapshot or read afterwards to check the page. Consequential steps still need their approvals. ' +
     'foreach (a list of strings or {field: value} objects) runs a step or group once per item with ${item}, ${item.field} and ${index} filled into its arguments: ten drafts or fifty rows in ONE call; continueOnError records a failed item and goes on. ' +
-    'Do not put a batch inside a batch. Do not use it when a step needs what the previous one shows.',
+    'ON A CANVAS this is THE way to work the mouse: from ONE screenshot plan every pointer step and send them all in ONE batch of 10 to 40 steps, each {tool:"canvas", args:{action:"click"|"drag"|"key"|"type", px:[x,y], toPx:[x,y] for a drag, color:"#0000ff" to click a palette chip by its colour, key, text}} (no intent needed), ending with a screenshot step; the cursor then runs the whole plan without a model turn between steps, and you read the result once. ' +
+    'Do not put a batch inside a batch. Do not use it when a step needs what the previous one shows (a canvas plan is the exception: the positions come from the picture you already have).',
   parameters: {
     type: 'object',
     properties: {
