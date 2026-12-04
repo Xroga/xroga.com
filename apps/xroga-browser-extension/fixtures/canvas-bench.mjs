@@ -52,6 +52,7 @@ const TASKS = [
     url: 'https://excalidraw.com/',
     frag: 'excalidraw.com',
     clear: 'excalidraw.com',
+    count: `(() => { const raw = localStorage.getItem('excalidraw'); return raw ? JSON.parse(raw).filter(e => !e.isDeleted).length : 0; })()`,
     prompt: 'In Excalidraw, draw one rectangle and one ellipse side by side, not touching. Make the rectangle red and the ellipse blue.',
     async verify() {
       const els = (await evalIn('excalidraw.com', EXCALIDRAW_STATE)); const fresh = Array.isArray(els) ? els.filter(e => !baseline.has(e.id)) : els;
@@ -75,6 +76,7 @@ const TASKS = [
     url: 'https://excalidraw.com/',
     frag: 'excalidraw.com',
     clear: 'excalidraw.com',
+    count: `(() => { const raw = localStorage.getItem('excalidraw'); return raw ? JSON.parse(raw).filter(e => !e.isDeleted).length : 0; })()`,
     prompt: 'In Excalidraw, draw a rectangle, then type the word Xroga as text below it, then move the rectangle to the right of the text.',
     async verify() {
       const els = (await evalIn('excalidraw.com', EXCALIDRAW_STATE)); const fresh = Array.isArray(els) ? els.filter(e => !baseline.has(e.id)) : els;
@@ -94,6 +96,7 @@ const TASKS = [
     url: 'https://www.tldraw.com/',
     frag: 'tldraw.com',
     clear: 'tldraw.com',
+    count: `document.querySelectorAll('[data-shape-type]').length`,
     prompt: 'In tldraw, draw one rectangle and one ellipse side by side, not touching.',
     async verify() {
       const s = await evalIn('tldraw.com', `(() => [...document.querySelectorAll('[data-shape-type]')].map(e => { const r = e.getBoundingClientRect(); return { type: e.getAttribute('data-shape-type'), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }; }))()`);
@@ -126,16 +129,24 @@ async function toolCounts(mark) {
 
 for (const task of TASKS.filter(t => wanted.includes(t.id))) {
   const started = Date.now();
-  const c = await cdp();
-  // A leftover tab of the same app re-saves its old scene after the storage is cleared and contaminates the verdict: close every tab of this app first.
-  const { result: { targetInfos: old } } = await c.send('Target.getTargets');
-  for (const t of old.filter(x => x.type === 'page' && x.url.includes(task.frag))) await c.send('Target.closeTarget', { targetId: t.targetId });
-  await sleep(1500);
-  await c.send('Storage.clearDataForOrigin', { origin: new URL(task.url).origin, storageTypes: 'local_storage,indexeddb' });
-  const { result: { targetId } } = await c.send('Target.createTarget', { url: task.url });
-  await c.send('Target.activateTarget', { targetId });
-  c.close();
-  await sleep(9000);
+  // A clean page, verified: every tab of every benchmark app is closed (a stale tab re-saves its old scene), the origin's data is wiped, and the page is opened again; if
+  // it still holds any object the whole thing is repeated. A run on a cluttered scene measures the clutter, not the extension.
+  let clean = false;
+  for (let attempt = 0; attempt < 4 && !clean; attempt++) {
+    const c = await cdp();
+    const { result: { targetInfos: old } } = await c.send('Target.getTargets');
+    for (const t of old.filter(x => x.type === 'page' && TASKS.some(k => x.url.includes(k.frag)))) await c.send('Target.closeTarget', { targetId: t.targetId });
+    await sleep(2000);
+    await c.send('Storage.clearDataForOrigin', { origin: new URL(task.url).origin, storageTypes: 'all' });
+    const { result: { targetId } } = await c.send('Target.createTarget', { url: task.url });
+    await c.send('Target.activateTarget', { targetId });
+    c.close();
+    await sleep(9000);
+    const n = await evalIn(task.frag, task.count);
+    clean = n === 0;
+    if (!clean) console.log(task.id, 'scene not empty (' + JSON.stringify(n) + '), retrying');
+  }
+  if (!clean) { results.push({ id: task.id, app: task.app, pass: false, invalid: true, reasons: ['could not get an empty scene: the run did not start'] }); console.log(task.id, 'INVALID (scene never empty)'); continue; }
   { const b = await evalIn(task.frag, EXCALIDRAW_STATE); baseline = new Set(Array.isArray(b) ? b.map(e => e.id) : []); }
   const open = spawn('node', [join(here, 'open-panel.mjs'), task.frag], { stdio: 'ignore' });
   await new Promise(r => open.on('exit', r));

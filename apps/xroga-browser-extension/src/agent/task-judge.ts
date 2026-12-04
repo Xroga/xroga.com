@@ -89,7 +89,8 @@ export async function judgeTask(model: ResolvedModel, task: string, summary: str
       system: JUDGE_SYSTEM,
       messages,
       maxOutputTokens: Math.min(1_500, Math.floor(model.profile.contextWindow / 8)),
-      ...turnEffort(model),
+      // A check against the trace needs no reasoning: it is a lookup, and reasoning here cost 7 to 35 seconds at the end of every long run.
+      ...turnEffort(model, 'none'),
       signal,
     });
     learnFrom(model, reply);
