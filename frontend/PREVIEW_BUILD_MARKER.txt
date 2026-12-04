@@ -1,0 +1,1 @@
+Preview build marker for the ops-integrated extension pairing test (2026-12-05). Not used at runtime; remove after the canvas benchmark.
