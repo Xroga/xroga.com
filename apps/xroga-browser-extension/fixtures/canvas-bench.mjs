@@ -38,7 +38,7 @@ async function evalIn(frag, expression) {
 
 // Each verifier reads the editor's own state and returns { pass, reasons, facts }.
 const EXCALIDRAW_STATE = `(() => { const raw = localStorage.getItem('excalidraw'); const els = raw ? JSON.parse(raw).filter(e => !e.isDeleted) : [];
-  return els.map(e => ({ type: e.type, x: Math.round(e.x), y: Math.round(e.y), w: Math.round(e.width), h: Math.round(e.height), stroke: e.strokeColor, fill: e.backgroundColor })); })()`;
+  return els.map(e => ({ id: e.id, type: e.type, x: Math.round(e.x), y: Math.round(e.y), w: Math.round(e.width), h: Math.round(e.height), stroke: e.strokeColor, fill: e.backgroundColor })); })()`;
 const hue = hex => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return null; const n = parseInt(m[1], 16); const r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx - mn < 0.15) return null; let h = mx === r ? ((g - b) / (mx - mn)) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4; h *= 60; return h < 0 ? h + 360 : h; };
 const isRed = hex => { const h = hue(hex); return h !== null && (h < 20 || h > 340); };
@@ -54,19 +54,19 @@ const TASKS = [
     clear: 'excalidraw.com',
     prompt: 'In Excalidraw, draw one rectangle and one ellipse side by side, not touching. Make the rectangle red and the ellipse blue.',
     async verify() {
-      const els = await evalIn('excalidraw.com', EXCALIDRAW_STATE);
-      if (!Array.isArray(els)) return { pass: false, reasons: ['could not read the editor state'], facts: els };
-      const rect = els.find(e => e.type === 'rectangle');
-      const ell = els.find(e => e.type === 'ellipse');
+      const els = (await evalIn('excalidraw.com', EXCALIDRAW_STATE)); const fresh = Array.isArray(els) ? els.filter(e => !baseline.has(e.id)) : els;
+      if (!Array.isArray(fresh)) return { pass: false, reasons: ['could not read the editor state'], facts: fresh };
+      const rect = fresh.find(e => e.type === 'rectangle');
+      const ell = fresh.find(e => e.type === 'ellipse');
       const reasons = [];
       if (!rect) reasons.push('no rectangle');
       if (!ell) reasons.push('no ellipse');
       if (rect && !(isRed(rect.fill) || isRed(rect.stroke))) reasons.push('rectangle is not red');
       if (ell && !(isBlue(ell.fill) || isBlue(ell.stroke))) reasons.push('ellipse is not blue');
       if (rect && ell && overlap(rect, ell)) reasons.push('shapes touch or overlap');
-      const extra = els.filter(e => e.type === 'rectangle' || e.type === 'ellipse').length - 2;
+      const extra = fresh.filter(e => e.type === 'rectangle' || e.type === 'ellipse').length - 2;
       if (extra > 0) reasons.push(extra + ' duplicate shape(s)');
-      return { pass: reasons.length === 0, reasons, facts: els };
+      return { pass: reasons.length === 0, reasons, facts: fresh };
     },
   },
   {
@@ -77,15 +77,15 @@ const TASKS = [
     clear: 'excalidraw.com',
     prompt: 'In Excalidraw, draw a rectangle, then type the word Xroga as text below it, then move the rectangle to the right of the text.',
     async verify() {
-      const els = await evalIn('excalidraw.com', EXCALIDRAW_STATE);
-      if (!Array.isArray(els)) return { pass: false, reasons: ['could not read the editor state'], facts: els };
-      const rect = els.find(e => e.type === 'rectangle');
-      const text = els.find(e => e.type === 'text');
+      const els = (await evalIn('excalidraw.com', EXCALIDRAW_STATE)); const fresh = Array.isArray(els) ? els.filter(e => !baseline.has(e.id)) : els;
+      if (!Array.isArray(fresh)) return { pass: false, reasons: ['could not read the editor state'], facts: fresh };
+      const rect = fresh.find(e => e.type === 'rectangle');
+      const text = fresh.find(e => e.type === 'text');
       const reasons = [];
       if (!rect) reasons.push('no rectangle');
       if (!text) reasons.push('no text');
       if (rect && text && !(rect.x > text.x + text.w - 2)) reasons.push('rectangle is not to the right of the text');
-      return { pass: reasons.length === 0, reasons, facts: els };
+      return { pass: reasons.length === 0, reasons, facts: fresh };
     },
   },
   {
@@ -108,6 +108,8 @@ const TASKS = [
   },
 ];
 
+// Elements that were already in the scene when the task began: never judged, never counted.
+let baseline = new Set();
 const wanted = only ? only.split(',') : TASKS.map(t => t.id);
 const results = [];
 
@@ -118,18 +120,23 @@ async function toolCounts(mark) {
     const ents = await all('entries');
     const mine = cs.find(c => ents.some(e => e.conversationId === c.id && e.message?.role === 'user' && JSON.stringify(e.message.parts).includes(${JSON.stringify(mark)})));
     if (!mine) return { invalid: 'no conversation holds this task' };
-    const es = ents.filter(e => e.conversationId === mine.id && e.message?.role === 'tool').flatMap(e => e.message.parts).filter(p => p.type === 'tool-result');
+    const es = ents.filter(e => e.conversationId === mine.id).flatMap(e => e.message?.parts || []).filter(p => p.type === 'tool-result');
     return es.reduce((a, p) => (a[p.toolName] = (a[p.toolName] || 0) + 1, a), {}); })()`);
 }
 
 for (const task of TASKS.filter(t => wanted.includes(t.id))) {
   const started = Date.now();
   const c = await cdp();
+  // A leftover tab of the same app re-saves its old scene after the storage is cleared and contaminates the verdict: close every tab of this app first.
+  const { result: { targetInfos: old } } = await c.send('Target.getTargets');
+  for (const t of old.filter(x => x.type === 'page' && x.url.includes(task.frag))) await c.send('Target.closeTarget', { targetId: t.targetId });
+  await sleep(1500);
   await c.send('Storage.clearDataForOrigin', { origin: new URL(task.url).origin, storageTypes: 'local_storage,indexeddb' });
   const { result: { targetId } } = await c.send('Target.createTarget', { url: task.url });
   await c.send('Target.activateTarget', { targetId });
   c.close();
   await sleep(9000);
+  { const b = await evalIn(task.frag, EXCALIDRAW_STATE); baseline = new Set(Array.isArray(b) ? b.map(e => e.id) : []); }
   const open = spawn('node', [join(here, 'open-panel.mjs'), task.frag], { stdio: 'ignore' });
   await new Promise(r => open.on('exit', r));
   let signedIn = false;

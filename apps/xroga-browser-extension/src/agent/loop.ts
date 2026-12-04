@@ -10,7 +10,7 @@ import { SKILLS, skillsFor } from './skills';
 import { renderBrief } from './capability-brief';
 import { discoverSiteGuides, renderSiteGuides } from './site-guides';
 import { repoNote } from './repo-notes';
-import { chromeStore, controlsFor, recordControl, renderControls } from './app-memory';
+import { chromeStore, controlsFor, recordControl, recordKey, renderControls } from './app-memory';
 import { vendorOfHost, vendorSkills, vendorsFromSkillIds } from './vendor-skills';
 
 /** The lowest rank at which a bundled skill is still shown to the model as a possible fit (it is opened for the model only from POOL_SUGGEST_MIN). */
@@ -1151,6 +1151,14 @@ ${ledger}` : ''),
             if (this.#nudgeBatch) {
               this.#nudgeBatch = false;
               notes.push(note(`You have sent ${this.#singleCanvas} pointer steps as separate turns. Each turn costs seconds; a person at the mouse does not stop between steps. Plan the next steps from the picture you have and send them as ONE batch call (select the tool, drag the shape, click the colour, next shape...), 10 to 30 steps with px and toPx, then look once at the end.`));
+            }
+            // A shortcut that changed the painted picture is remembered for this app, with what it was for: "press F6 for the rectangle tool".
+            if (paintedKey) {
+              const ki = outcome.call.input as { keys?: unknown; key?: unknown; intent?: unknown };
+              const kk = typeof ki.keys === 'string' ? ki.keys : typeof ki.key === 'string' ? ki.key : '';
+              const where = typeof tabId === 'number' ? this.#seen.get(tabId) : undefined;
+              const origin = where ? identify(where)?.origin : undefined;
+              if (origin && kk && typeof ki.intent === 'string') void recordKey(chromeStore, origin, { name: ki.intent, keys: kk, changed: !same, vw: 0, vh: 0 }).catch(() => undefined);
             }
             if (paintedKey && !same) notes.push(note('The key changed the painted picture (the layer saw no change in the page structure, which is normal for a canvas). Judge the result from the attached picture, not from "effect: none".'));
             { const lid = this.#ledgerPending.get(outcome.call.toolCallId); if (lid !== undefined) { this.#ledger.judge(lid, !same); this.#ledgerPending.delete(outcome.call.toolCallId); } }

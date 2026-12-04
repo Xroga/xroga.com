@@ -11,6 +11,8 @@ export interface AppControl {
   vw: number;
   vh: number;
   at: number;
+  /** A keyboard shortcut instead of a place: the keys that did the named thing (fx and fy are then 0 and meaningless). */
+  keys?: string;
 }
 
 export type ControlState = 'discovered' | 'verified' | 'needs revalidation';
@@ -82,10 +84,34 @@ export async function controlsFor(store: MemoryStore, origin: string): Promise<A
   return ((await store.get())[origin] ?? []).filter(c => c.hits > 0);
 }
 
+/** Records one key press and whether it changed the painted picture: a shortcut that worked is offered next run as "press X for Y". */
+export async function recordKey(
+  store: MemoryStore,
+  origin: string,
+  press: { name: string; keys: string; changed: boolean; vw: number; vh: number },
+  now = Date.now(),
+): Promise<void> {
+  const name = norm(press.name);
+  const keys = press.keys.trim().slice(0, 40);
+  if (!origin || !name || !keys) return;
+  const all = await store.get();
+  const list = (all[origin] ??= []);
+  const found = list.find(c => c.keys === keys && c.name === name);
+  if (found) {
+    if (press.changed) found.hits++; else found.misses++;
+    found.at = now;
+  } else if (press.changed) {
+    list.push({ name, fx: 0, fy: 0, hits: 1, misses: 0, vw: press.vw, vh: press.vh, at: now, keys });
+  }
+  list.sort((a, b) => b.at - a.at);
+  all[origin] = list.slice(0, MAX_PER_APP);
+  await store.set(all);
+}
+
 /** The note: each remembered control with its place and state, to aim at directly and check against the page. Empty when nothing is known. */
 export function renderControls(controls: readonly AppControl[], viewport?: { w: number; h: number }, limit = 60): string {
   const usable = controls.slice(0, limit);
   if (!usable.length) return '';
-  const rows = usable.map(c => `${c.name}: at [${c.fx.toFixed(3)}, ${c.fy.toFixed(3)}] (${stateOf(c, viewport)})`);
+  const rows = usable.map(c => (c.keys ? `${c.name}: press ${c.keys} (${stateOf(c, undefined)})` : `${c.name}: at [${c.fx.toFixed(3)}, ${c.fy.toFixed(3)}] (${stateOf(c, viewport)})`));
   return `Controls the mouse found working earlier in this application (fractions of the page, for canvas at; "discovered" worked once, "verified" worked twice, "needs revalidation" failed lately or the window size changed). Aim at them directly instead of searching the interface again, and check the result as always; if the page looks different, look first.\n${rows.join('\n')}`;
 }

@@ -1,1 +1,1 @@
-In tldraw, draw one rectangle and one ellipse side by side, not touching.
+In Excalidraw, draw a rectangle, then type the word Xroga as text below it, then move the rectangle to the right of the text.

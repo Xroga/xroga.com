@@ -180,7 +180,7 @@ export const DragArgsSchema = z.strictObject({
 const placeOnPage = z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]);
 export const CanvasArgsSchema = z.strictObject({
   ...actionCommon,
-  action: z.enum(['click', 'double_click', 'right_click', 'hover', 'drag', 'move', 'field', 'scan', 'map', 'path', 'type', 'key']),
+  action: z.enum(['click', 'double_click', 'right_click', 'hover', 'drag', 'move', 'field', 'scan', 'map', 'path', 'zoom', 'pan', 'type', 'key']),
   at: placeOnPage.optional().describe('[x, y] fractions of the screenshot'),
   to: placeOnPage.optional().describe('drag end'),
   px: z.tuple([z.number().min(0).max(20000), z.number().min(0).max(20000)]).optional().describe('instead of at: [x, y] in PIXELS of the last screenshot (its size is in the screenshot line, for example 1179×832): read the spot straight off the picture, no fractions to compute'),
@@ -199,6 +199,7 @@ export const CanvasArgsSchema = z.strictObject({
   fill: z.string().min(3).max(20).optional().describe('drag: a palette colour (hex or name) clicked right after the drag, so the shape just drawn is filled in the same step'),
   square: z.boolean().optional().describe('drag with tool: equal width and height (square, circle)'),
   within: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1)]).optional().describe('drag with tool: [x0, y0, x1, y1] fractions, the page; both ends kept inside it'),
+  amount: z.number().int().min(-20).max(20).optional().describe('zoom: wheel clicks at `at`, + in, - out'),
   intent: z.string().min(3).max(120).optional().default('pointer step').describe('what this does (optional inside a batch)'),
 });
 

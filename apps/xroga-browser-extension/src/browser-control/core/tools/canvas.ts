@@ -15,8 +15,9 @@ import { dispatchDrag, dispatchHover } from '../interaction/pointer';
 import { withPageState } from './navigate';
 import { checkExpectation } from '../interaction/evidence';
 import { quote } from '../text';
+import { planView } from './canvas-view';
 import { fitDrawDrag } from './canvas-fit';
-import { dispatchPath } from '../interaction/pointer';
+import { dispatchPath, dispatchWheel } from '../interaction/pointer';
 import { describeSurfaces, probeSurfaces, type SurfaceReport } from './canvas-surfaces';
 
 const CONSEQUENTIAL = /\b(?:pay|payment|purchase|buy|checkout|place (?:the )?order|delete|remove|erase|send|publish|post|submit|transfer|subscribe|password|passcode|card number|cvv|one-time code|otp)\b/i;
@@ -264,13 +265,30 @@ export async function canvas(ctx: ToolContext, args: CanvasArgs): Promise<ToolOu
     }
   }
   if (!args.at) throw new LayerError('INVALID_ARGUMENT', `canvas ${args.action} needs at, px, mark, color or label.`);
-  if ((args.action === 'drag' || args.action === 'move' || args.action === 'scan') && !args.to) throw new LayerError('INVALID_ARGUMENT', 'A drag needs `to`, the place where it ends.');
+  if ((args.action === 'drag' || args.action === 'move' || args.action === 'scan' || args.action === 'pan') && !args.to) throw new LayerError('INVALID_ARGUMENT', 'A drag needs `to`, the place where it ends.');
   const viewport = await viewportOf(ctx);
   const at = { x: args.at[0] * viewport.width, y: args.at[1] * viewport.height };
   await assertCanvasAt(ctx, at.x, at.y);
   const tabsBefore = new Set((await ctx.controller.host.tabs.list().catch(() => [])).map(t => t.tabId));
   const end = args.to ? { x: args.to[0] * viewport.width, y: args.to[1] * viewport.height } : undefined;
   if (end) await assertCanvasAt(ctx, end.x, end.y);
+  if (args.action === 'zoom' || args.action === 'pan') {
+    // View control of an infinite canvas: Control+wheel at a point zooms around it, a plain wheel scrolls the view from `at` towards `to` (the content follows the pointer).
+    const plan = planView(args.action, at, end, args.amount ?? 3);
+    for (const step of plan) {
+      checkCancelled(ctx);
+      await dispatchWheel(ctx, step.point, step.dx, step.dy, step.ctrl ? 2 : 0);
+      await new Promise(resolve => setTimeout(resolve, 60));
+    }
+    const viewed: ActionReceipt = {
+      action: 'canvas ' + args.action,
+      target: 'canvas ' + quote(args.intent, 80) + ': ' + (args.action === 'zoom' ? 'zoom ' + ((args.amount ?? 3) >= 0 ? 'in' : 'out') + ' ' + Math.abs(args.amount ?? 3) + ' clicks' : 'pan'),
+      mechanism: 'pointer',
+      dispatched: true,
+      effect: { verdict: 'unattributable', signals: ['The view changed on the canvas; take a screenshot to see the new zoom or position. Map pixels again after a zoom or pan: earlier coordinates no longer apply.'] },
+    };
+    return withPageState(ctx, args.observe, { receipt: viewed, data: { steps: plan.length } });
+  }
   if (args.action === 'scan') {
     // Reads a strip of painted icons (a toolbar) the way a person does: hover each icon and read the tooltip the editor paints, which names the tool and its shortcut key.
     const { cdp } = await ctx.attach();

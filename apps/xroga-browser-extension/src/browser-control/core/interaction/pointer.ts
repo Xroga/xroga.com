@@ -440,10 +440,12 @@ export async function dispatchWheel(
   point: Point,
   deltaX: number,
   deltaY: number,
+  /** CDP modifier bits: 2 is Control, which most canvas editors read as zoom. */
+  modifiers = 0,
 ): Promise<PointerOutcome> {
   const { cdp } = await ctx.attach();
   ctx.tab().actionSeq++;
-  await cdp.send(undefined, 'Input.dispatchMouseEvent', { type: 'mouseWheel', x: point.x, y: point.y, deltaX, deltaY });
+  await cdp.send(undefined, 'Input.dispatchMouseEvent', { type: 'mouseWheel', x: point.x, y: point.y, deltaX, deltaY, ...(modifiers ? { modifiers } : {}) });
   actionPoint(ctx, point, 'scroll');
   return { dispatched: true };
 }
