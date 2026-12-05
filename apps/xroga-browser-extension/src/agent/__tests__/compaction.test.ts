@@ -210,7 +210,8 @@ function longRun(
   signal = new AbortController().signal,
 ) {
   const scripted = new ScriptedModel(script);
-  const profile = resolveProfile({ kind: 'ollama', modelName: 'small', overrides: { contextWindow: 16_384 } });
+  // 2026-12-05: the window grew by about 1.7k tokens when the model was given the evidence tools it had never been offered (diagnostics, emulate, audit_page, form_model, extract_rows).
+  const profile = resolveProfile({ kind: 'ollama', modelName: 'small', overrides: { contextWindow: 18_432 } });
   const loop = new AgentLoop({
     conversationId,
     runId: 'r',

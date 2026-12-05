@@ -1,5 +1,6 @@
 // Request schemas of the protocol. Every request is plain JSON, so a later MCP bridge can forward calls unchanged and
 // generate its tool definitions from these schemas.
+import { diagnosticKindsDescription } from './diagnostic-kinds';
 import { z } from 'zod';
 
 const ref = z.string().min(1).max(64).describe('A ref from the latest observation, such as "e12"');
@@ -287,7 +288,7 @@ export const AuditPageArgsSchema = z.strictObject({
 
 export const DiagnosticsArgsSchema = z.strictObject({
   ...readCommon,
-  kind: z.enum(['both', 'console', 'network', 'endpoints', 'cookies', 'storage', 'issues', 'weight', 'request', 'fetch', 'places', 'stack', 'trace', 'tracking']).optional().describe('tracking: the analytics and advertising pixels the page fired (Google Analytics 4, Google Ads, Meta, TikTok, LinkedIn, Pinterest) with problems: not delivered, fired twice, no page view, a purchase without value or currency. trace: one block per page the tab loaded, with its requests, failures and console problems, so you see which page caused an error. stack: what this page is built with (framework, platform or builder, UI library) and how that changes the way to work with it. places: every business in the Google Maps result batches this tab downloaded (name, category, address, phone, website, rating, hours, coordinates), clean, deduplicated; fetch: GET urlPattern with the signed-in session, secrets hidden; request: newest request whose address contains urlPattern, with headers and body; endpoints: API calls; cookies, storage: names and sizes; issues: browser problems; weight: biggest, slowest requests'),
+  kind: z.enum(['both', 'console', 'network', 'endpoints', 'cookies', 'storage', 'issues', 'weight', 'request', 'fetch', 'places', 'stack', 'trace', 'tracking']).optional().describe(diagnosticKindsDescription()),
   onlyProblems: z.boolean().optional().describe('Errors, and requests that failed or got 400+'),
   urlPattern: z.string().optional(),
   limit: z.number().int().min(1).max(100).optional(),

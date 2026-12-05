@@ -116,7 +116,7 @@ describe('a long run on a 16k window', () => {
       usage: { input: Math.round(JSON.stringify(call.prompt).length / 4), output: 10 },
     });
     const scripted = new ScriptedModel(script);
-    const profile = resolveProfile({ kind: 'ollama', modelName: 'small', overrides: { contextWindow: 16_384 } });
+    const profile = resolveProfile({ kind: 'ollama', modelName: 'small', overrides: { contextWindow: 18_432 } });
     const loop = new AgentLoop({
       conversationId: c.id,
       runId: 'r',

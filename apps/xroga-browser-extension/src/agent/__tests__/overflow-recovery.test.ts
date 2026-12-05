@@ -116,7 +116,7 @@ describe('the long-run scenario on a 16k window, with the full tool list', () =>
       message: { role: 'user', parts: [{ type: 'text', text: 'Save every listing under 900.' }] },
     });
     // The window is 16k plus room for the answer-style lines of the system prompt (about 150 tokens), which this tight scenario had no spare room for.
-    const WINDOW = 17_000;
+    const WINDOW = 20_500;
     const { fn, refused } = provider(WINDOW, (_call, i) => ({
       text: `Looking at listing ${i}. `.repeat(30),
       toolCalls:
@@ -301,6 +301,8 @@ describe('the context set', () => {
         return {
           toolCalls: [{ name: 'ask_user', input: { kind: 'input', message: 'Which account should I use?' }, id: 'q' }],
         };
+      // One click: a run that changed something is read by the completion judge, whose request the small server refuses (the overflow this test recovers from).
+      if (i === 1) return { toolCalls: [{ name: 'click', input: { ref: 'a1' }, id: 'c1' }] };
       if (i < 30) return { text: `Step ${i}. `.repeat(150), toolCalls: [{ name: 'read', input: { offset: i * 1000 }, id: `r${i}` }] };
       return { toolCalls: [{ name: 'done', input: { outcome: 'success', summary: 'Done.' }, id: 'd' }] };
     });
@@ -365,7 +367,7 @@ describe('the context set', () => {
         });
       },
     });
-    const { loop, scripted } = loopFor(c.id, fn, tabs, 16_384);
+    const { loop, scripted } = loopFor(c.id, fn, tabs, 18_432);
     await loop.run();
     const branch = await activeBranch(c.id);
     expect(branch.some(e => e.type === 'compaction' && (e as EntryOf<'compaction'>).cutUpTo)).toBe(true);

@@ -40,6 +40,14 @@ const GROUPS: Record<string, AgentTool['group']> = {
   tabs: 'acting',
   ask_user: 'working',
   upload: 'files',
+  // Evidence tools the layer has always had but the model never saw: the page's own network, console, pixels and stack; device and network emulation; a page audit; a form's fields; a page's rows.
+  diagnostics: 'reading',
+  emulate: 'acting',
+  audit_page: 'reading',
+  form_model: 'reading',
+  extract_rows: 'reading',
+  // One call for what navigating to a search engine and reading its page took many turns to do.
+  web_search: 'reading',
 };
 
 /** Parameters the wrapper sets or the session decides, removed from what the model sees. */

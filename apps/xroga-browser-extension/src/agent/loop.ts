@@ -1456,7 +1456,7 @@ ${ledger}` : ''),
     this.#doneRefusals = 0;
     // A long run's claim of success is read once by a separate call against the task and the trace: parts of the task that nothing shows were done send the agent back
     // once. It never ends a run, a failed call lets the run finish, and a run that stops as partial or failed is not asked.
-    if (outcomeArg === 'success' && !this.#taskJudged && (this.#turns >= 8 || claimsUnperformedWork(summary, this.#toolCounts)) && !this.#recoveryReadOnly && !this.options.signal.aborted) {
+    if (outcomeArg === 'success' && !this.#taskJudged && (this.#turns >= 8 || claimsUnperformedWork(summary, this.#toolCounts)) && (this.#didWork() || claimsUnperformedWork(summary, this.#toolCounts)) && !this.#recoveryReadOnly && !this.options.signal.aborted) {
       this.#taskJudged = true;
       const branch = (await activeBranch(this.options.conversationId)).filter((e): e is EntryOf<'message'> => e.type === 'message');
       const task = branch.find(e => e.message.role === 'user' && !e.appOwned)?.message.parts.map(p => (p.type === 'text' ? p.text : '')).join('\n') ?? '';
@@ -2382,6 +2382,8 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
 
   #reviewedAt = -1;
   #toolCounts = new Map<string, number>();
+  /** Whether the run changed anything; a read-only run has no work for a second opinion to check, so it ends without the extra model call. */
+  #didWork(): boolean { return WORK_TOOLS.some(tool => (this.#toolCounts.get(tool) ?? 0) > 0); }
   #adoptedOrigin = '';
   #boundTab: number | null = null;
   #paintedInputDelivered = new PaintedInputDeliveryGuard();
