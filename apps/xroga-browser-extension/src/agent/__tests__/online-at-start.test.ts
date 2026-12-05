@@ -118,9 +118,9 @@ describe('public skill catalogs at the start of a run', () => {
     expect(h.calls.some(u => new URL(u).pathname.endsWith('/resolve'))).toBe(false);
   });
 
-  it('is not used when a bundled skill fits the request', async () => {
+  it('is also used when a bundled skill fits: discovery is never a last resort (owner decision 2026-12-05)', async () => {
     const h = catalog();
     await start('Update my Google Sheet with the latest sales numbers and add a chart for the team', h.f, true);
-    expect(h.calls.some(u => new URL(u).pathname.endsWith('/resolve'))).toBe(false);
+    expect(h.calls.some(u => new URL(u).pathname.endsWith('/resolve'))).toBe(true);
   });
 });

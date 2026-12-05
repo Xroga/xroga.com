@@ -24,7 +24,38 @@ export const VERIFIED_VENDORS: Readonly<Record<string, { owner: string; repo: st
   hashicorp: { owner: 'hashicorp', repo: 'agent-skills' },
   n8n: { owner: 'n8n-io', repo: 'skills' },
   expo: { owner: 'expo', repo: 'skills' },
+  // Added 2026-12-05 after checking each owner is the product's own organisation and each repository holds SKILL.md files (gh api, tree listing).
+  notion: { owner: 'makenotion', repo: 'skills' },
+  neon: { owner: 'neondatabase', repo: 'agent-skills' },
+  clerk: { owner: 'clerk', repo: 'skills' },
+  auth0: { owner: 'auth0', repo: 'agent-skills' },
+  render: { owner: 'render-oss', repo: 'skills' },
+  twilio: { owner: 'twilio', repo: 'ai' },
+  huggingface: { owner: 'huggingface', repo: 'skills' },
+  shopify: { owner: 'Shopify', repo: 'Shopify-AI-Toolkit' },
+  upstash: { owner: 'upstash', repo: 'skills' },
+  mongodb: { owner: 'mongodb', repo: 'agent-skills' },
+  redis: { owner: 'redis', repo: 'agent-skills' },
+  datadog: { owner: 'datadog-labs', repo: 'agent-skills' },
+  elastic: { owner: 'elastic', repo: 'agent-skills' },
+  algolia: { owner: 'algolia', repo: 'skills' },
+  openai: { owner: 'openai', repo: 'skills' },
+  gemini: { owner: 'google-gemini', repo: 'gemini-skills' },
+  google: { owner: 'googleworkspace', repo: 'cli' },
+  pinecone: { owner: 'pinecone-io', repo: 'skills' },
+  docker: { owner: 'docker', repo: 'skills' },
+  planetscale: { owner: 'planetscale', repo: 'skills' },
+  prisma: { owner: 'prisma', repo: 'skills' },
+  browserbase: { owner: 'browserbase', repo: 'skills' },
+  apify: { owner: 'apify', repo: 'agent-skills' },
 };
+
+/** Products a request names outright ("set up Supabase auth", "a Stripe webhook"): a word that is a verified vendor. The product the person names is the one whose makers' skill is wanted. */
+export function vendorsFromText(request: string): string[] {
+  const seen = new Set<string>();
+  for (const w of request.toLowerCase().match(/[a-z0-9]{3,}/g) ?? []) if (Object.hasOwn(VERIFIED_VENDORS, w)) seen.add(w);
+  return [...seen];
+}
 
 /** The product named by a host: its registrable name (dash.cloudflare.com and cloudflare.com give "cloudflare"). Only a name in VERIFIED_VENDORS is ever looked up. */
 export function vendorOfHost(host: string): string | undefined {

@@ -73,7 +73,7 @@ export function matchCapabilities(request: string, entries: readonly CapabilityE
   const top = scored.filter(s => s.score >= (options.minScore ?? 1.6)).sort((a, b) => b.score - a.score);
   // only what is close to the best fit: a weak third match is noise the model would have to read past
   const best = top[0]?.score ?? 0;
-  return top.filter(s => s.score >= best * 0.6).slice(0, options.limit ?? 3);
+  return top.filter(s => s.score >= best * 0.6).slice(0, options.limit ?? 5);
 }
 
 /** The note for the run: which capabilities fit this request and why they beat improvising. Empty when nothing fits. */

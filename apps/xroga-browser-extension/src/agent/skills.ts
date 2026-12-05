@@ -405,7 +405,7 @@ export const SKILLS: Skill[] = [
   },
 ];
 
-const MAX_SKILLS = 4;
+const MAX_SKILLS = 8;
 
 /**
  * The playbooks that fit a request: the long-task one whenever it matches, then the most specific others in the order above, at

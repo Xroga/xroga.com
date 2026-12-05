@@ -51,6 +51,9 @@ const SHOULD: Array<[string, string]> = [
   ['find dental clinics in manchester that need a new website, qualify each as a lead with a reason and give me the contact emails', 'find-and-qualify-local-leads'],
   ['search linkedin and indeed for remote python developer jobs posted this week, compare the salaries and rank them', 'job-search-across-boards'],
   ['write a cold email sequence to these prospects with an unsubscribe line and make sure it follows gdpr and can-spam', 'draft-compliant-outreach-emails'],
+  ['check whether the ga4 and meta pixels fire a page view on this page and tell me any tracking problem', 'tracking-and-pixel-audit'],
+  ['why is my checkout page slow, find the failing requests and console errors', 'page-speed-and-errors'],
+  ['compare the price of an iphone 16 across three shops and find the cheapest delivery', 'price-comparison-shopping'],
   ['does this site offer webmcp tools for agents, list the registered page tools and call one', 'tools-a-page-offers-an-agent'],
 ];
 

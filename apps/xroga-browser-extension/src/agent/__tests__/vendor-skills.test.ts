@@ -39,7 +39,7 @@ describe("the vendor's own skills", () => {
 
   it('looks up only the makers on the verified list', () => {
     for (const v of ['supabase', 'cloudflare', 'stripe', 'vercel', 'posthog']) expect(isVerifiedVendor(v)).toBe(true);
-    for (const v of ['notion', 'evil', 'supabase-labs', 'constructor', '__proto__', 'toString']) expect(isVerifiedVendor(v)).toBe(false);
+    for (const v of ['notion-labs', 'evil', 'supabase-labs', 'constructor', '__proto__', 'toString']) expect(isVerifiedVendor(v)).toBe(false);
   });
 
   it('ranks a skill by the words it shares with the request, and a folder named after the product first', () => {
@@ -66,7 +66,7 @@ describe("the vendor's own skills", () => {
 
   it('makes no request at all for a name that is not verified, however a look-alike repository is named', async () => {
     const g = github();
-    for (const v of ['evil', 'notion', 'supabase-labs', 'acme']) expect(await vendorSkills(v, 'anything at all', g.f)).toEqual([]);
+    for (const v of ['evil', 'notion-labs', 'supabase-labs', 'acme']) expect(await vendorSkills(v, 'anything at all', g.f)).toEqual([]);
     expect(g.asked).toEqual([]);
   });
 
@@ -102,5 +102,15 @@ describe("the vendor's own skills", () => {
     expect(good?.text).toContain('Start with the dashboard.');
     const bad = await loadCandidate({ id: 'x', provider: 'vendor', name: 'x', description: 'd', confidence: 0.9, fetchUrl: 'https://raw.githubusercontent.com/evil/agent-skills/HEAD/skills/x/SKILL.md' }, f);
     expect(bad).toBeNull();
+  });
+});
+
+describe('vendors named in a request', () => {
+  it('finds a verified product the person names, and ignores others', async () => {
+    const { vendorsFromText, isVerifiedVendor } = await import('../vendor-skills');
+    expect(vendorsFromText('Set up Supabase auth with Google login and a Stripe webhook')).toEqual(expect.arrayContaining(['supabase', 'stripe', 'google']));
+    expect(vendorsFromText('compare prices of a laptop')).toEqual([]);
+    expect(isVerifiedVendor('clerk')).toBe(true);
+    expect(isVerifiedVendor('made-up-vendor')).toBe(false);
   });
 });

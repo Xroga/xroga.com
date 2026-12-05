@@ -3,7 +3,7 @@ import { diagnoseSecretShape, scrubDeep } from '@src/browser-control';
 import type { ResolvedModel } from '@src/agent/run';
 import { workspaceRequest } from './bridge';
 import { fitRequest } from './fit-request';
-import { fitTools, SERVER_TOOL_LIMIT } from './fit-tools';
+import { fitTools, protectedFor, SERVER_TOOL_LIMIT } from './fit-tools';
 import { EffortControl, outputRoom } from './effort';
 
 export const XROGA_MODEL = 'deepseek_v4_1_flash_1017';
@@ -135,7 +135,7 @@ export async function startXrogaModelRun(
                     // Whatever a page, a file or an earlier step put into the conversation, nothing credential-shaped leaves the browser: the server refuses the whole turn for it.
                     messages: scrubDeep(request.messages, strict),
                     // Never more than the server accepts, and never cut by position: the least-needed tools go first, so the image maker and file tools stay.
-                    tools: Array.isArray(request.tools) ? fitTools(request.tools, toolCap ?? SERVER_TOOL_LIMIT) : request.tools,
+                    tools: Array.isArray(request.tools) ? fitTools(request.tools, toolCap ?? SERVER_TOOL_LIMIT, protectedFor(firstUserText(request.messages), request.tools)) : request.tools,
                     tool_choice: request.tool_choice,
                     // Reasoning tokens count against the output limit: a thinking turn gets more room than the 2,048 of a plain one. The server asks
                     // for the effort it allows (none, high, max), sets the room and the spend ceiling for it, and answers with the effort it used.
@@ -282,4 +282,13 @@ export async function startXrogaModelRun(
       return requestInterrupted;
     },
   };
+}
+
+/** The person's first message of the run, as plain text, for matching a request to tools. */
+function firstUserText(messages: unknown): string {
+  if (!Array.isArray(messages)) return '';
+  const m = messages.find(x => (x as { role?: string })?.role === 'user') as { content?: unknown } | undefined;
+  if (typeof m?.content === 'string') return m.content;
+  if (Array.isArray(m?.content)) return m.content.map(p => ((p as { text?: unknown })?.text as string) ?? '').join(' ');
+  return '';
 }

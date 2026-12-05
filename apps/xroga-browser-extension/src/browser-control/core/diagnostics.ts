@@ -27,8 +27,8 @@ export interface ConsoleEntry {
 
 import { parsePixel, pixelReport, type PixelHit } from './tracking-pixels';
 
-const MAX_ENTRIES = 300;
-const MAX_TEXT = 240;
+const MAX_ENTRIES = 5_000;
+const MAX_TEXT = 800;
 const PAGE_TYPES = new Set(['Document', 'XHR', 'Fetch', 'WebSocket', 'EventSource']);
 
 /** A URL without what a query or fragment may carry. */

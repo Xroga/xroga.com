@@ -1010,6 +1010,61 @@ metadata:
 Verify: the page's state after a write (read the page again) shows the change, not only the tool's success text.
 Approvals: calls that change data need the person's approval first.`,
   },
+  {
+    verified: 'curated',
+    md: `---
+name: tracking-and-pixel-audit
+description: Check which analytics and advertising tags a page fires (Google Analytics 4, Google Ads, Meta pixel, TikTok, LinkedIn) and what is wrong with them, from the browser's own network evidence.
+license: Xroga-internal
+metadata:
+  domain: analytics
+  hosts: tagmanager.google.com analytics.google.com business.facebook.com
+  keywords: tracking pixel pixels ga4 analytics meta facebook pixel tiktok gtm tag manager conversion event page view purchase beacon fired duplicate tag audit
+  requires: browser
+  risk: read
+  docs: https://support.google.com/analytics https://developers.facebook.com/docs/meta-pixel
+---
+- Call diagnostics once on the tab BEFORE the page loads or reloads (it starts recording and says so), then load or reload the page, then call diagnostics kind tracking. It lists each pixel that fired with its id, event and problems (not delivered, fired twice, no page view, purchase without value or currency).
+- diagnostics kind stack says what the site is built with (Shopify, WordPress, a tag manager), which tells where the tags are configured. diagnostics kind trace shows which page load caused a failure.
+- Do not read the page source, open DevTools or run page scripts for this: the network evidence already holds it. Report each pixel, its event, and the evidence.
+- A pixel that is missing is reported as not seen in this load, with what was tried (reload, the page that fires it), never as proven absent.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
+name: page-speed-and-errors
+description: Find why a page is slow, broken or failing from the browser's own evidence: heaviest and slowest requests, failed requests, console errors, redirects, cookies and storage.
+license: Xroga-internal
+metadata:
+  domain: performance
+  hosts: ""
+  keywords: slow checkout page speed loading performance error errors broken failing console network request failed 404 500 redirect heavy weight lighthouse
+  requires: browser
+  risk: read
+  docs: https://web.dev/performance
+---
+- Call diagnostics once before the slow or failing step (it starts recording), repeat the step, then call diagnostics with kind weight (biggest and slowest requests), network (status, failures, redirects) and console (errors and warnings).
+- audit_page checks the page itself; diagnostics kind issues lists problems the browser reports. Name the exact request or message behind each finding.
+- Report the cause with its evidence, then the smallest fix. Do not guess from the screenshot.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
+name: price-comparison-shopping
+description: Compare the price, delivery and conditions of a product across several shops and report the cheapest total with the page address for every figure; buying is a separate approved step.
+license: Xroga-internal
+metadata:
+  domain: shopping
+  hosts: ""
+  keywords: compare prices price comparison cheapest shop shops store deal buy product iphone laptop delivery shipping offer discount shopping
+  requires: browser
+  risk: read
+  docs: ""
+---
+- Search once with web_search, open the shops' product pages together in tabs, and read price, currency, delivery cost, stock and the exact model or variant on each. Same model and variant only.
+- Total cost is price plus delivery plus any fee shown. Say when a price needs a login, a coupon or a region.
+- Report a compact table with the page address for each row and the cheapest total. Buying or paying is never part of this: the person does that on the seller's page.`,
+  },
 ];
 
 export interface SkillCard {

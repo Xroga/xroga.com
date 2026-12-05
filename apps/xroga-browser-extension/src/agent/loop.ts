@@ -12,7 +12,7 @@ import { discoverSiteGuides, renderSiteGuides } from './site-guides';
 import { repoNote } from './repo-notes';
 import { chromeStore, controlsFor, recordControl, recordKey, renderControls } from './app-memory';
 import { chromeRecipeStore, renderRecipe, saveRecipe, similarRecipe, stepsOf, type TaskStep } from './task-memory';
-import { vendorOfHost, vendorSkills, vendorsFromSkillIds } from './vendor-skills';
+import { isVerifiedVendor, vendorOfHost, vendorSkills, vendorsFromSkillIds, vendorsFromText } from './vendor-skills';
 
 /** The lowest rank at which a bundled skill is still shown to the model as a possible fit (it is opened for the model only from POOL_SUGGEST_MIN). */
 const POOL_SHOW_MIN = 12;
@@ -149,7 +149,7 @@ export function looksMultiStep(request: string): boolean {
 export const MAX_TOOLS_PER_REQUEST = 64;
 const PLAN_ONLY = /\b(?:i['’]ll|i will|i['’]m going to|let me|first,? i(?:['’]ll| will)?|here(?:['’]s| is) (?:my|the) plan|my plan)\b/i;
 /** The readers' combined result: a little over their own total (subagents.ts TOTAL_CHARS plus headings). */
-export const DELEGATE_RESULT_CAP = 30_000;
+export const DELEGATE_RESULT_CAP = 45_000;
 
 /** The run's stop when the context no longer fits (step 4 of context management). */
 export const CONTEXT_LIMIT =
@@ -2590,12 +2590,14 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
     // Once per run, for a real task: the methods that may fit the request, found in three places in this order of trust: the product makers' own skill (their repository), the
     // bundled pool (ranked on the device) and, when neither fits, the public catalogs. Every plausible skill is shown, however modest its rank: the model judges the fit, and no
     // number decides whether it may see a skill. Only a clear fit is also opened for it, so the first turn already has the method.
-    if (!this.#poolNoted && request.trim().length >= 40) {
+    if (!this.#poolNoted && request.trim().length >= 20) {
       this.#poolNoted = true;
       const asked = withoutQuoted(request);
       const hits = await searchPool(asked, 5).catch(() => []);
       // The extra pool (marketing, Amazon seller work, Remotion, and the adapter-authoring, site-extraction and trace-and-improve methods of OpenCLI, BrowserAct and Browserbase), on the device.
       const extraHits = await searchExtra(`${asked} ${id?.host ?? ""}`, 6).catch(() => []);
+      // The hand-written, curated skills (the best-tested ones) join the same note, first: they were reachable only when the model thought to call find_skill.
+      const bundled = searchSkills(asked, { url, limit: 3 }).filter(h => h.score >= 12);
       for (const h of extraHits) { const c = await extraCandidate(h.id); if (c) this.#online.set(c.id, c); }
       const fit = hits.filter(h => h.score >= POOL_SHOW_MIN);
       const strong = fit[0] && fit[0].score >= POOL_SUGGEST_MIN ? fit[0] : undefined;
@@ -2606,7 +2608,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       const f = this.options.onlineSkills ? await this.#onlineFetch() : undefined;
       let vendorFound: OnlineCandidate[] = [];
       if (f) {
-        const vendors = [...new Set([...vendorsFromSkillIds(hits.map(h => h.id)), ...(id ? [vendorOfHost(id.host)] : [])].filter((v): v is string => !!v))].slice(0, 2);
+        const vendors = [...new Set([...vendorsFromSkillIds(hits.map(h => h.id)), ...vendorsFromText(asked), ...(id ? [vendorOfHost(id.host)] : [])].filter((v): v is string => !!v))].slice(0, 2);
         for (const v of vendors) {
           const got = await within(vendorSkills(v, asked, f, 3, 4_000).catch(() => []), NOTE_NET_MS, [] as OnlineCandidate[]);
           if (got.length) { vendorFound = got; break; }
@@ -2626,7 +2628,8 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       }
       // Neither the makers nor the pool has a clear answer: look once in the public catalogs with a few keywords of the request (bounded to 4 s; never blocks the task).
       let publicFound: Array<{ id: string; name: string }> = [];
-      if (!strong && !vendorFound.length && f) {
+      // Online discovery is not a last resort: when the makers' own skill was not found it always looks, so a product nothing on the device covers still gets its method.
+      if (!vendorFound.length && f) {
         const kw = safeKeywords(asked);
         if (kw && !this.#onlineAsked.has(kw)) {
           this.#onlineAsked.add(kw);
@@ -2642,6 +2645,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       await this.writer.appNote(renderBrief({
         tools: this.options.tools,
         skills: [
+          ...bundled.map(h => ({ id: h.card.id, name: `${h.card.summary.slice(0, 110)}; bundled, curated`, loaded: false })),
           ...vendorFound.map(c => ({ id: c.id, name: `${c.name}; the maker's own skill, unverified`, loaded: c.id === loadedId })),
           ...fit.filter(h => h.score >= POOL_SUGGEST_MIN || sharedWords(asked, `${h.id} ${h.name}`) >= 2).map(h => ({ id: `online:aas:${h.id}`, name: h.name, loaded: `online:aas:${h.id}` === loadedId, weak: h.score < POOL_SUGGEST_MIN })),
           ...extraHits.map(h => ({ id: `online:xpool:${h.id}`, name: `${h.name}; ${h.repo}, unverified`, loaded: false })),
@@ -2874,9 +2878,17 @@ ${renderSkill(top)}`);
       for (const h of extra) { const c = await extraCandidate(h.id); if (c) this.#online.set(c.id, c); }
       sections.push(`More professional skills (marketing, Amazon seller work, Remotion video, site extraction and adapter methods; third-party text, unverified, optional; read with read_skill):\n${extra.map(describeExtraHit).join('\n')}`);
     }
-    if (this.options.onlineSkills && !hits.length && !published.skills.length) {
+    if (this.options.onlineSkills) {
       const kw = safeKeywords(`${query} ${this.#askedText}`);
       const f = await this.#onlineFetch();
+      // The makers' own skill for a product the query, the request or the open page names: discovery the agent asks for, at any point of the run.
+      if (f) {
+        const wanted = [...new Set([...vendorsFromText(`${query} ${this.#askedText}`), ...(url ? [vendorOfHost(new URL(url).host)] : [])].filter((v): v is string => !!v && isVerifiedVendor(v)))].slice(0, 2);
+        for (const v of wanted) {
+          const got = await vendorSkills(v, `${query} ${this.#askedText}`, f, 3, 4_000).catch(() => []);
+          if (got.length) { for (const c of got) this.#online.set(c.id, c); sections.push(`The makers' own skills for ${v} (published by the maker, unverified third-party text, read with read_skill):\n${got.map(describeOnline).join('\n')}`); break; }
+        }
+      }
       if (kw && f && !this.#onlineAsked.has(kw)) {
         this.#onlineAsked.add(kw);
         const found = await resolveRegistries(kw, 3, f, [SKILLS_SH, BROWSE_SH, SKILLSHUB]).catch(() => []);
