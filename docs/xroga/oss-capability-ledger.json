@@ -3027,7 +3027,7 @@
       "priority": "P1",
       "default_treatment": "ADDED 2026-12-05 FROM THE NANO BROWSER SHORTLIST",
       "provenance": "H",
-      "status": "AUDITED; MOCKING DECLINED",
+      "status": "AUDITED; MOCKING AND AUTO-RETARGET DECLINED",
       "canonical_url": "https://github.com/gsd-build/gsd-browser",
       "resolved_slug": "gsd-build/gsd-browser",
       "default_branch": "main",
@@ -3052,7 +3052,7 @@
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": "Versioned refs, assertions, batch, request blocking, picture diff, takeover and recording export already exist. NOT taken: network mocking (route fulfilment) because the navigation guard already owns the Fetch domain and a second owner would break it; a mocked answer could also hide real state. Open: automatic self-healing action cache beyond per-site task memory.",
+      "adoption_or_rejection_reason": "Versioned refs, assertions, batch, request blocking, picture diff, takeover and recording export already exist. NOT taken: network mocking (route fulfilment) because the navigation guard already owns the Fetch domain and a second owner would break it; a mocked answer could also hide real state. Open: automatic self-healing action cache beyond per-site task memory. Self-healing retargeting is declined on purpose: a write must hit the exact element the gate judged (INV-06), so a missed target returns the nearest candidates for the model to choose instead of silently clicking a lookalike.",
       "classification": "ALREADY PRESENT / IDEA ONLY",
       "rights_note": null
     },
@@ -3062,7 +3062,7 @@
       "priority": "P1",
       "default_treatment": "ADDED 2026-12-05 FROM THE NANO BROWSER SHORTLIST",
       "provenance": "H",
-      "status": "AUDITED",
+      "status": "AUDITED; COVERED",
       "canonical_url": "https://github.com/microsoft/GUI-Actor",
       "resolved_slug": "microsoft/GUI-Actor",
       "default_branch": "main",
@@ -3086,7 +3086,7 @@
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": "The model-based attention head is not usable in an extension without a hosted model. The coordinate-free idea is already served by marks (candidate regions the model picks by number) and the pointer ledger verifies the result. Open: grounding verification as a separate step.",
+      "adoption_or_rejection_reason": "The model-based attention head is not usable in an extension without a hosted model. The coordinate-free idea is already served by marks (candidate regions the model picks by number) and the pointer ledger verifies the result. Open: grounding verification as a separate step. Grounding verification is the pointer ledger (a click is judged by what changed) rather than a separate step.",
       "classification": "ALREADY PRESENT / IDEA ONLY",
       "rights_note": null
     },
@@ -3160,7 +3160,7 @@
       "priority": "P1",
       "default_treatment": "ADDED 2026-12-05 FROM THE NANO BROWSER SHORTLIST",
       "provenance": "H",
-      "status": "AUDITED; PER-PAGE BUCKETS OPEN",
+      "status": "CODE INTEGRATED",
       "canonical_url": "https://github.com/browserbase/skills (browser-trace)",
       "resolved_slug": "browserbase/skills (browser-trace)",
       "default_branch": "main",
@@ -3174,18 +3174,20 @@
       "stars": null,
       "inspected_level": "README and command surface read; compared with Xroga tools (2026-12-05 audit, not a line-by-line review)",
       "xroga_current_equivalent": "diagnostics (console, network, issues, weight, request), run journal, screenshots per turn",
-      "chosen_reuse_method": "audit against existing code; nothing copied",
+      "chosen_reuse_method": "idea only (rewritten)",
       "xroga_file_paths": [
-        "apps/xroga-browser-extension/src/browser-control/core/tools/diagnostics.ts"
+        "apps/xroga-browser-extension/src/browser-control/core/diagnostics.ts"
       ],
-      "new_tests": [],
+      "new_tests": [
+        "apps/xroga-browser-extension/src/browser-control/core/__tests__/page-buckets.test.ts"
+      ],
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": "Per-page trace buckets are not built; diagnostics cover console/network evidence on demand.",
-      "classification": "PARTIAL",
+      "adoption_or_rejection_reason": "Taken: diagnostics kind trace groups requests, failures and console problems per page (a page begins at a Document request), on the log the tab already keeps; no extra recording.",
+      "classification": "IDEA ONLY",
       "rights_note": null
     }
   ],
-  "generated_at_update": "2026-12-05T11:30:49.009Z"
+  "generated_at_update": "2026-12-05T11:37:03.840Z"
 }
