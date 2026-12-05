@@ -12,7 +12,7 @@ export interface SavedDemo {
   origin: string;
   name: string;
   savedAt: number;
-  steps: Array<{ step: 'click' | 'dblclick' | 'rightclick' | 'set' | 'press' | 'upload'; role: string; name: string; value?: string; row?: string; url?: string }>;
+  steps: Array<{ step: 'click' | 'dblclick' | 'rightclick' | 'set' | 'press' | 'upload'; role: string; name: string; value?: string; row?: string; url?: string; rails?: string[] }>;
 }
 
 export const RECORD_DEMO_TOOL = {

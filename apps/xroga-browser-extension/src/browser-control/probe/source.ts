@@ -522,7 +522,7 @@ export function probeMain(): void {
 
   // Demonstration recording (the `demo` tool): the person's trusted clicks, field changes and Enter presses, as role, name, value and row. Off until started;
   // secrets are never kept (a password, card, CVC, IBAN or one-time-code field records "(hidden)"). The layer removes the inputs it dispatched itself.
-  type DemoRec = { t: number; kind: 'mouse' | 'key'; x?: number; y?: number; step: 'click' | 'dblclick' | 'rightclick' | 'set' | 'press' | 'upload'; role: string; name: string; value?: string; row?: string; url?: string };
+  type DemoRec = { t: number; kind: 'mouse' | 'key'; x?: number; y?: number; step: 'click' | 'dblclick' | 'rightclick' | 'set' | 'press' | 'upload'; role: string; name: string; value?: string; row?: string; url?: string; rails?: string[] };
   let demo: DemoRec[] | null = null;
   const DEMO_ROLE: Record<string, string> = { A: 'link', BUTTON: 'button', SELECT: 'combobox', TEXTAREA: 'textbox', SUMMARY: 'button' };
   const INPUT_ROLE: Record<string, string> = { checkbox: 'checkbox', radio: 'radio', submit: 'button', button: 'button', reset: 'button', image: 'button' };
@@ -534,6 +534,29 @@ export function probeMain(): void {
     const i = el as HTMLInputElement;
     return i.type === 'password' || /cc-|one-time-code/.test((i.autocomplete || '').toLowerCase()) || /card|cvv|cvc|iban|ssn|passw|otp|pin\b/i.test(`${i.name} ${i.id} ${el.getAttribute('aria-label') ?? ''}`);
   };
+  // Fallback ways to find the same element again if its role or name changes: a stable attribute, then a short class chain. Each is kept only if it picks out exactly this element in
+  // the page now (the way Crawlio Browser verifies its selector rails before trusting them); an id or class that looks generated (hashes, long digit runs) is not used.
+  const railsOf = (el: Element): string[] | undefined => {
+    const q = (s: string) => { try { return document.querySelectorAll(s); } catch { return [] as unknown as NodeListOf<Element>; } };
+    const only = (s: string) => { const r = q(s); return r.length === 1 && r[0] === el; };
+    const stable = (v: string | null) => !!v && v.length <= 40 && !/\d{4,}|[a-f0-9]{8,}/i.test(v);
+    const esc = (v: string) => v.replace(/["\\]/g, m => '\\' + m);
+    const out: string[] = [];
+    for (const a of ['data-testid', 'data-test', 'data-cy', 'data-qa', 'id', 'name', 'aria-label', 'placeholder']) {
+      const v = el.getAttribute(a);
+      if (!stable(v)) continue;
+      const s = a === 'id' ? `#${esc(v!)}` : `${el.tagName.toLowerCase()}[${a}="${esc(v!)}"]`;
+      if (only(s)) { out.push(s); break; }
+    }
+    const part = (n: Element) => { const cls = [...n.classList].filter(c => stable(c)).slice(0, 2); return n.tagName.toLowerCase() + cls.map(c => `.${CSS.escape(c)}`).join(''); };
+    const chain: string[] = [];
+    for (let n: Element | null = el; n && n !== document.body && chain.length < 3; n = n.parentElement) {
+      chain.unshift(part(n));
+      const s = chain.join(' > ');
+      if (only(s)) { out.push(s); break; }
+    }
+    return out.length ? out : undefined;
+  };
   const demoPush = (r: DemoRec) => { if (!demo) return; r.url = location.href; demo.push(r); if (demo.length > 20000) demo.shift(); };
   if (typeof g.addEventListener === 'function') {
     g.addEventListener('click', (e: Event) => {
@@ -541,14 +564,14 @@ export function probeMain(): void {
       const el = demoTarget(e.target);
       if (!el || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && demoRole(el) === 'textbox')) return;
       const m = e as MouseEvent;
-      demoPush({ t: Date.now(), kind: 'mouse', x: m.clientX, y: m.clientY, step: 'click', role: demoRole(el), name: nameOf(el).replace(/\s+/g, ' ').slice(0, 80), row: demoRow(el) });
+      demoPush({ t: Date.now(), kind: 'mouse', x: m.clientX, y: m.clientY, step: 'click', role: demoRole(el), name: nameOf(el).replace(/\s+/g, ' ').slice(0, 80), row: demoRow(el), rails: railsOf(el) });
     }, { capture: true, passive: true });
     const demoPointer = (step: 'dblclick' | 'rightclick') => (e: Event) => {
       if (!demo || !e.isTrusted) return;
       const el = demoTarget(e.target);
       if (!el) return;
       const m = e as MouseEvent;
-      demoPush({ t: Date.now(), kind: 'mouse', x: m.clientX, y: m.clientY, step, role: demoRole(el), name: nameOf(el).replace(/\s+/g, ' ').slice(0, 80), row: demoRow(el) });
+      demoPush({ t: Date.now(), kind: 'mouse', x: m.clientX, y: m.clientY, step, role: demoRole(el), name: nameOf(el).replace(/\s+/g, ' ').slice(0, 80), row: demoRow(el), rails: railsOf(el) });
     };
     g.addEventListener('dblclick', demoPointer('dblclick'), { capture: true, passive: true });
     g.addEventListener('contextmenu', demoPointer('rightclick'), { capture: true, passive: true });
@@ -562,7 +585,7 @@ export function probeMain(): void {
       const last = demo && demo[demo.length - 1];
       if (last && demoField === el && last.step === 'set') { last.value = String(value).slice(0, 200); last.t = Date.now(); return; }
       demoField = el;
-      demoPush({ t: Date.now(), kind, step: 'set', role, name: nameOf(el).replace(/\s+/g, ' ').slice(0, 80), value: String(value).slice(0, 200), row: demoRow(el) });
+      demoPush({ t: Date.now(), kind, step: 'set', role, name: nameOf(el).replace(/\s+/g, ' ').slice(0, 80), value: String(value).slice(0, 200), row: demoRow(el), rails: railsOf(el) });
     };
     g.addEventListener('input', (e: Event) => {
       if (!demo || !e.isTrusted || !(e.target instanceof Element) || e.target.tagName === 'SELECT') return;

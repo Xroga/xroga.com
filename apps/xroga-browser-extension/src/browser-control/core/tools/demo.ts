@@ -19,14 +19,16 @@ export interface DemoStep {
   value?: string;
   row?: string;
   url?: string;
+  /** Other ways to find the same element (a stable attribute selector, a short class chain), each verified unique when recorded. */
+  rails?: string[];
 }
 
 const startedAt = new Map<number, number>();
 
 /** One line a person (and the model) can read and repeat: `set textbox "Email" = "ana@x.test"`, `click button "Save" (in "ana@x.test …")`. */
-export function demoLine(s: Pick<DemoStep, 'step' | 'role' | 'name' | 'value' | 'row'>): string {
+export function demoLine(s: Pick<DemoStep, 'step' | 'role' | 'name' | 'value' | 'row'> & { rails?: string[] }): string {
   const target = `${s.role} ${JSON.stringify(s.name || '(no name)')}`;
-  const row = s.row ? ` (in ${JSON.stringify(s.row)})` : '';
+  const row = (s.row ? ` (in ${JSON.stringify(s.row)})` : '') + (s.rails?.length ? ` [if the name has changed, the same element was ${s.rails.map(r => `selector ${JSON.stringify(r)}`).join(' or ')}]` : '');
   if (s.step === 'set') return `set ${target} = ${JSON.stringify(s.value ?? '')}${row}`;
   if (s.step === 'press') return `press ${s.value ?? 'Enter'} in ${target}`;
   if (s.step === 'upload') return `choose file ${JSON.stringify(s.value ?? '')} in ${target}`;

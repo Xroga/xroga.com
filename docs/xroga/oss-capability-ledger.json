@@ -2996,7 +2996,7 @@
       "priority": "P1",
       "default_treatment": "ADDED 2026-12-05 FROM THE NANO BROWSER SHORTLIST",
       "provenance": "H",
-      "status": "CODE INTEGRATED (PARTIAL)",
+      "status": "CODE INTEGRATED",
       "canonical_url": "https://github.com/Crawlio-app/crawlio-browser",
       "resolved_slug": "Crawlio-app/crawlio-browser",
       "default_branch": "main",
@@ -3013,15 +3013,20 @@
       "chosen_reuse_method": "idea only (rewritten): runtime stack detection with confidence",
       "xroga_file_paths": [
         "apps/xroga-browser-extension/src/browser-control/core/stack-detect.ts",
-        "apps/xroga-browser-extension/src/browser-control/core/tools/diagnostics.ts"
+        "apps/xroga-browser-extension/src/browser-control/core/tools/diagnostics.ts",
+        "apps/xroga-browser-extension/src/browser-control/core/tracking-pixels.ts",
+        "apps/xroga-browser-extension/src/browser-control/probe/source.ts",
+        "apps/xroga-browser-extension/src/browser-control/core/tools/demo.ts"
       ],
       "new_tests": [
-        "apps/xroga-browser-extension/src/browser-control/core/__tests__/stack-detect.test.ts"
+        "apps/xroga-browser-extension/src/browser-control/core/__tests__/stack-detect.test.ts",
+        "apps/xroga-browser-extension/src/browser-control/core/__tests__/tracking-pixels.test.ts",
+        "apps/xroga-browser-extension/src/agent/__tests__/demo-tool.test.ts"
       ],
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": "Taken: stack detection (diagnostics stack + once-per-site note). Recording-to-skill already exists (export_workflow). Fingerprint DB patterns derive from Wappalyzer-style data of unclear licence: not copied, Xroga table written fresh. Five-rail selector heal ladder and tracking-pixel validator are NOT built (open).",
+      "adoption_or_rejection_reason": "Taken (all rewritten, idea only): stack detection (diagnostics stack, once-per-site note); tracking pixel parsing and validation (diagnostics tracking: ids, event names and parameter NAMES only, never values); selector rails for recorded demonstrations (a stable attribute selector and a short class chain, each verified unique when recorded, shown beside the step so a renamed control can still be found by the model). Recording-to-skill already existed (export_workflow). Fingerprint DB not copied (licence unclear). Rail choice stays with the model: no silent retargeting (INV-06).",
       "classification": "IDEA ONLY",
       "rights_note": null
     },
@@ -3229,5 +3234,5 @@
       "rights_note": null
     }
   ],
-  "generated_at_update": "2026-12-05T12:05:43.867Z"
+  "generated_at_update": "2026-12-05T12:13:44.186Z"
 }

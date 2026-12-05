@@ -25,6 +25,8 @@ export interface ConsoleEntry {
   at: number;
 }
 
+import { parsePixel, pixelReport, type PixelHit } from './tracking-pixels';
+
 const MAX_ENTRIES = 300;
 const MAX_TEXT = 240;
 const PAGE_TYPES = new Set(['Document', 'XHR', 'Fetch', 'WebSocket', 'EventSource']);
@@ -51,6 +53,9 @@ export class DiagnosticsLog {
   /** Every kind of request (scripts, images, styles, fonts too) with its size and time: the page's weight. */
   readonly assets: NetEntry[] = [];
   readonly #all = new Map<string, NetEntry>();
+  /** Analytics and advertising pixels the page fired: id, event and parameter names only (tracking-pixels.ts). */
+  readonly pixels: PixelHit[] = [];
+  readonly #pix = new Map<string, PixelHit>();
   readonly console: ConsoleEntry[] = [];
   readonly #open = new Map<string, NetEntry>();
   readonly startedAt = Date.now();
@@ -62,6 +67,12 @@ export class DiagnosticsLog {
 
   request(id: string, method: string, url: string, type: string | undefined, startTs?: number): void {
     const t = type ?? 'Other';
+    const px = parsePixel(url, method);
+    if (px) {
+      this.#push(this.pixels, px);
+      this.#pix.set(id, px);
+      if (this.#pix.size > 500) this.#pix.delete(this.#pix.keys().next().value as string);
+    }
     const weight: NetEntry = { method, url: stripUrl(url), type: t, at: Date.now(), startTs };
     this.#all.set(id, weight);
     this.#push(this.assets, weight);
@@ -73,6 +84,8 @@ export class DiagnosticsLog {
   }
 
   response(id: string, status: number): void {
+    const p = this.#pix.get(id);
+    if (p) p.status = status;
     const e = this.#open.get(id);
     if (e) e.status = status;
     const a = this.#all.get(id);
@@ -80,6 +93,8 @@ export class DiagnosticsLog {
   }
 
   failed(id: string, errorText: string): void {
+    const p = this.#pix.get(id);
+    if (p) p.failed = errorText.replace(/^net::/, '');
     const e = this.#open.get(id);
     if (e) e.failed = errorText.replace(/^net::/, '');
     this.#open.delete(id);
@@ -101,7 +116,7 @@ export class DiagnosticsLog {
 }
 
 export interface DiagnosticsQuery {
-  kind?: 'both' | 'console' | 'network' | 'endpoints' | 'cookies' | 'storage' | 'issues' | 'weight' | 'request' | 'fetch' | 'places' | 'stack' | 'trace';
+  kind?: 'both' | 'console' | 'network' | 'endpoints' | 'cookies' | 'storage' | 'issues' | 'weight' | 'request' | 'fetch' | 'places' | 'stack' | 'trace' | 'tracking';
   onlyProblems?: boolean;
   urlPattern?: string;
   limit?: number;
@@ -159,6 +174,7 @@ export function formatDiagnostics(log: DiagnosticsLog, q: DiagnosticsQuery, now 
   if (q.kind === 'endpoints') return endpointMap(log);
   if (q.kind === 'weight') return weightReport(log);
   if (q.kind === 'trace') return pageBuckets(log, now);
+  if (q.kind === 'tracking') return pixelReport(log.pixels, now);
   const ago = (t: number) => `${Math.max(0, Math.round((now - t) / 1000))}s ago`;
   if (q.kind !== 'network') {
     const all = log.console.filter(c => !q.onlyProblems || c.level === 'error' || c.level === 'warning' || c.level === 'exception');
