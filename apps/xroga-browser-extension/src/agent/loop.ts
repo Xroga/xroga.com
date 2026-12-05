@@ -1211,7 +1211,7 @@ ${ledger}` : ''),
                   // The words the page painted in that part (a menu's items), from its own drawing calls: exact, so the next action can name one.
                   const words = /^painted text here.*$/m.exec(String(crop.text ?? ''))?.[0];
                   if (words) notes.push(note(words));
-                  notes.push(note(`Only this part of the page changed: [${change!.box!.map(n => Math.round(n * 1000) / 1000).join(', ')}] (${pct}% of its pixels); everything else is exactly as before. The attached picture is that part enlarged, with its grid labelled in pixels of that picture (aim with px and toPx) and numbered marks: read what appeared there (a menu, a panel, a selection) and aim from it.`));
+                  notes.push(note(`Only this part of the page changed: [${change!.box!.map(n => Math.round(n * 1000) / 1000).join(', ')}]${change!.regions.length > 1 ? ` (in ${change!.regions.length} separate places: ${change!.regions.map(r => `[${r.join(', ')}]`).join(' ')})` : ''} (${pct}% of its pixels); everything else is exactly as before. The attached picture is that part enlarged, with its grid labelled in pixels of that picture (aim with px and toPx) and numbered marks: read what appeared there (a menu, a panel, a selection) and aim from it.`));
                 }
               }
             }
