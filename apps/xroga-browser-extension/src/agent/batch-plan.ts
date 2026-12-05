@@ -109,7 +109,7 @@ interface Output {
 
 export class BatchError extends Error {
   constructor(message: string, readonly trail: string) {
-    super(`${message}\n\nsteps run:\n${trail}`);
+    super(`${message}\n\nsteps run:\n${trail}${trail.includes('✓') ? '\nThe ✓ steps already happened and are NOT undone (a shape drawn by one is still on the page). Send only the failed step and the ones after it: repeating the ✓ steps would do them twice.' : ''}`);
   }
 }
 

@@ -57,6 +57,9 @@ import { runSubagents } from './subagents';
 import { BlockedQueue, challengeNote, detectChallenge } from './challenge';
 import { BATCH_TOOLS, runPlan, withTarget, type Condition, type Step } from './batch-plan';
 
+/** Keys that zoom, fit or pan the view of an editor (Shift+1/2/3, Ctrl or Meta with 0, plus, minus or equals). */
+const VIEW_KEYS = /^(?:Shift\+[123]|(?:Control|Meta|Ctrl|Cmd)\+(?:0|\+|-|=|Shift\+=))$/i;
+
 /** Tools that take their element inside `target`. */
 const TARGET_TOOLS = new Set(['click', 'double_click', 'right_click', 'hover', 'set', 'select', 'focus']);
 import { progressLedger } from './progress';
@@ -1119,6 +1122,11 @@ ${ledger}` : ''),
         this.#aimNoted = true;
         notes.push(note('You have aimed at the same thing four times and not reached it. Aiming again by eye is not working. Change the way in: a keyboard shortcut for the tool or command you want (function keys or letters; most editors show them next to menu items), the application command search (Ctrl+K, Ctrl+Shift+P, or /), or open the menu with the keyboard (Alt or F10, then arrow keys). Then verify with a screenshot.'));
       } else if (similar < 3) this.#aimNoted = false;
+    }
+    // A zoom or fit key on a painted page moves every shape on the screen: positions read from earlier pictures no longer hold. Say so, so the next aim is read from a new picture.
+    if (outcome.call.toolName === 'press' && outcome.result?.ok && this.#lastCanvasPicture !== undefined) {
+      const keys = String((outcome.call.input as { keys?: unknown } | undefined)?.keys ?? '');
+      if (VIEW_KEYS.test(keys)) notes.push(note('That key changed the view (zoom or position), so every shape moved on the screen and the pixel positions you read from earlier pictures no longer match. Take a new screenshot before the next pointer action, and do not use zoom keys in the middle of drawing.'));
     }
     if (WORK_TOOLS.includes(outcome.call.toolName)) this.#lastActAt = Date.now();
     let capture = await this.#withThumb(this.#screenshotImage(outcome) ?? outcome.extraImage);
