@@ -203,3 +203,20 @@ describe('foreach', () => {
   });
 });
 
+
+describe('batch: element beside the arguments and failure detail', () => {
+  it('moves a top-level ref, role or name inside target and leaves a given target alone', async () => {
+    const { withTarget } = await import('../batch-plan');
+    expect(withTarget({ intent: 'x', ref: 'di256' })).toEqual({ intent: 'x', target: { ref: 'di256' } });
+    expect(withTarget({ role: 'button', name: 'Background', nth: 0 })).toEqual({ target: { role: 'button', name: 'Background', nth: 0 } });
+    const given = { target: { ref: 'a' }, ref: 'b' };
+    expect(withTarget(given)).toBe(given);
+    expect(withTarget({ keys: 'r' })).toEqual({ keys: 'r' });
+  });
+
+  it('a failed step keeps the lines that say why', async () => {
+    const { failureLine } = await import('../batch-plan');
+    expect(failureLine('error INVALID_ARGUMENT (nothing dispatched; safe to retry)\ntarget: Required\nsnapshot · tab 1')).toBe('error INVALID_ARGUMENT (nothing dispatched; safe to retry) — target: Required');
+    expect(failureLine('plain failure\nmore')).toBe('plain failure');
+  });
+});

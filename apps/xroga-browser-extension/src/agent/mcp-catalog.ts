@@ -35,7 +35,7 @@ export async function searchMcpCatalog(query: string, limit = 3): Promise<McpHit
     return { r, score, matched, nameHit };
   });
   return scored
-    .filter(x => x.score > 0 && (x.nameHit || x.matched >= 2) && x.score >= 3)
+    .filter(x => x.score > 0 && x.matched >= 2 && x.score >= 3)
     .sort((a, b) => b.score - a.score)
     .slice(0, Math.max(1, Math.min(limit, 5)))
     .map(x => ({ name: x.r[0], provider: x.r[1], description: x.r[2], endpoint: x.r[3], score: Math.round(x.score * 100) / 100 }));

@@ -198,6 +198,39 @@ function itemKey(item: unknown): string {
   return String(item).slice(0, 40);
 }
 
+/**
+ * A model often writes the element beside the other arguments ({ ref: "di256" } or { role, name }) where the tool wants it inside `target`. The strict schema then
+ * refuses the call and a whole turn is spent on a spelling. When `target` is missing and the element is named at the top level, it is moved inside; nothing else changes.
+ */
+export function withTarget(input: Record<string, unknown>): Record<string, unknown> {
+  if (input.target !== undefined) return input;
+  const keys = ['ref', 'role', 'name', 'nth', 'selector'] as const;
+  if (!keys.some(k => input[k] !== undefined)) return input;
+  if (input.ref === undefined && input.selector === undefined && input.role === undefined && input.name === undefined) return input;
+  const target: Record<string, unknown> = {};
+  const rest: Record<string, unknown> = { ...input };
+  for (const k of keys) {
+    if (input[k] !== undefined) {
+      target[k] = input[k];
+      delete rest[k];
+    }
+  }
+  return { ...rest, target };
+}
+
+/** What went wrong in a failed step: the first line, and the lines under an `error CODE` line that say why (which argument, what to use instead). Cut at the page-content marker. */
+export function failureLine(text: string): string {
+  const lines = text.split('\n');
+  const first = lines[0] || 'the step failed';
+  if (!/^error [A-Z_]+/.test(first)) return first;
+  const why: string[] = [];
+  for (const l of lines.slice(1, 6)) {
+    if (!l.trim() || /^(snapshot|diff|<<<|The text between)/.test(l)) break;
+    why.push(l.trim());
+  }
+  return `${first}${why.length ? ` — ${why.join(' ').slice(0, 400)}` : ''}`;
+}
+
 export async function runPlan(steps: Step[], opts: PlanOptions): Promise<{ text: string; ran: number; ok: boolean; halted?: string }> {
   const { run, test, defaults = {}, stopOnError = true, forbidden = new Set<string>(), allow } = opts;
   if (!Array.isArray(steps) || !steps.length) throw new Error('batch needs at least one step');
@@ -236,7 +269,7 @@ export async function runPlan(steps: Step[], opts: PlanOptions): Promise<{ text:
     if (++ops > MAX_OPS) throw new BatchError(`batch exceeded ${MAX_OPS} tool calls: a repeat is probably not terminating`, trailOf(outputs));
     try {
       const result = await run(step.tool!, args, { label, final: depth === 0 && label === String(finalIndex + 1) });
-      if (result.ok === false) throw new Error(result.text.split('\n')[0] || 'the step failed');
+      if (result.ok === false) throw new Error(failureLine(result.text));
       const prev = iteration > 1 ? [...outputs].reverse().find(o => o.label === label && o.ok && !o.skipped) : undefined;
       if (prev) {
         prev.text = result.text;

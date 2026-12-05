@@ -16,6 +16,15 @@ import { vendorOfHost, vendorSkills, vendorsFromSkillIds } from './vendor-skills
 
 /** The lowest rank at which a bundled skill is still shown to the model as a possible fit (it is opened for the model only from POOL_SUGGEST_MIN). */
 const POOL_SHOW_MIN = 12;
+
+/** How many content words (4 letters or more) two texts share: a weakly ranked skill is only worth showing when it shares at least two words with the request, so one colour or one common word does not bring in an unrelated method. */
+export function sharedWords(a: string, b: string): number {
+  const words = (s: string) => new Set(s.toLowerCase().match(/[a-z]{4,}/g) ?? []);
+  const x = words(a);
+  let n = 0;
+  for (const w of words(b)) if (x.has(w)) n++;
+  return n;
+}
 import { runBrowserData } from './browser-data';
 import { countRun, deleteMacro, describeMacro, expandVars, httpRefusalFor, httpUrlsOf, macrosFor, jsonOfFetchText, missingShape, placeholdersOf, refusalFor, saveMacro, sessionGetsOf, sessionRefusalFor } from './macro-tool';
 import { tableToObjects } from '@src/browser-control/core/tools/extract-rows';
@@ -46,7 +55,10 @@ import { answerDirect, directRead } from './direct-read';
 import { APPS_FIRST_NOTE, APPS_FIRST_SEARCHED_NOTE, RESEARCH_FIRST_NOTE, appActionQuery, appSearchQuery, isAppsFirstRequest, isChangeRequest, isResearchRequest, needsReadTools, researchPlan } from './routing';
 import { runSubagents } from './subagents';
 import { BlockedQueue, challengeNote, detectChallenge } from './challenge';
-import { BATCH_TOOLS, runPlan, type Condition, type Step } from './batch-plan';
+import { BATCH_TOOLS, runPlan, withTarget, type Condition, type Step } from './batch-plan';
+
+/** Tools that take their element inside `target`. */
+const TARGET_TOOLS = new Set(['click', 'double_click', 'right_click', 'hover', 'set', 'select', 'focus']);
 import { progressLedger } from './progress';
 import { browserState } from './header';
 import { assistantDisplay, userDisplay, userText } from './display';
@@ -2460,7 +2472,8 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
     };
     const run = async (tool: string, input: Record<string, unknown>, meta: { label: string; final: boolean }) => {
       if (signal.aborted) throw new Error('Stopped');
-      const stepCall: ToolCallRequest = { toolCallId: `${call.toolCallId}#${meta.label}`, toolName: tool, input };
+      const stepCall: ToolCallRequest = { toolCallId: `${call.toolCallId}#${meta.label}`, toolName: tool, input: TARGET_TOOLS.has(tool) ? withTarget(input) : input };
+      input = stepCall.input as Record<string, unknown>;
       const stepKind = kindOf(tool, input);
       emit({ type: 'tool_execution_start', messageId: this.#replyId, row: this.#row(stepCall, 'running') });
       let outcome: CallOutcome | null = await this.beforeToolCall(stepCall);
@@ -2494,7 +2507,8 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       return { text: outcome.text, ok: !outcome.isError, ...(halt ? { halt } : {}) };
     };
     try {
-      const done = await runPlan(steps ?? [], {
+      // A batch that is only a look (every step was a screenshot) is just that look: it must not fail as an empty batch and cost a turn.
+      const done = tailShot && !(steps ?? []).length ? { text: 'No steps to run; the picture you asked for is attached.', ran: 0, ok: true } : await runPlan(steps ?? [], {
         run,
         test,
         allow: tool => BATCH_TOOLS.has(tool) && this.#toolNames.has(tool),
@@ -2609,7 +2623,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
         tools: this.options.tools,
         skills: [
           ...vendorFound.map(c => ({ id: c.id, name: `${c.name}; the maker's own skill, unverified`, loaded: c.id === loadedId })),
-          ...fit.map(h => ({ id: `online:aas:${h.id}`, name: h.name, loaded: `online:aas:${h.id}` === loadedId, weak: h.score < POOL_SUGGEST_MIN })),
+          ...fit.filter(h => h.score >= POOL_SUGGEST_MIN || sharedWords(asked, `${h.id} ${h.name}`) >= 2).map(h => ({ id: `online:aas:${h.id}`, name: h.name, loaded: `online:aas:${h.id}` === loadedId, weak: h.score < POOL_SUGGEST_MIN })),
           ...extraHits.map(h => ({ id: `online:xpool:${h.id}`, name: `${h.name}; ${h.repo}, unverified`, loaded: false })),
           ...publicFound,
         ],
