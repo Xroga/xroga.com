@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "ops-integrated",
-    "sha": "1359b1e295bd8e7396bbc230481c087948a58793",
-    "sourceTimestampUtc": "2026-12-05T17:38:11+05:00",
-    "auditStartedUtc": "2026-12-05T12:38:58.729Z",
+    "sha": "d02835a64f57b381791e84b77b97f46e6f2ac459",
+    "sourceTimestampUtc": "2026-12-05T19:01:53+05:00",
+    "auditStartedUtc": "2026-12-05T14:02:27.869Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v24.18.0",
