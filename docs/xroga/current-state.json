@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "ops-integrated",
-    "sha": "675d54b78a4a4041be713a87f995dba338b4b369",
-    "sourceTimestampUtc": "2026-11-26T15:40:00+05:00",
-    "auditStartedUtc": "2026-11-26T10:54:19.485Z",
+    "sha": "0a442b35326a955d09da5a9b23f132af702138b6",
+    "sourceTimestampUtc": "2026-12-05T22:18:00+05:00",
+    "auditStartedUtc": "2026-12-05T17:18:21.257Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v24.18.0",
@@ -19801,7 +19801,7 @@
       ],
       "callers": [
         "backend/src/existingSource/change/publicRepoChange.test.ts:3",
-        "backend/src/routes/localBrowser.ts:702"
+        "backend/src/routes/localBrowser.ts:713"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -30076,7 +30076,7 @@
       "id": "surface:ebe50bb7a8e41b472951",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "sha256": "a40092256167d3e1862314641773ca749df710b56cd6bc8ec053351aea9248ac",
+      "sha256": "a7dcc525d3a6ed111a97bfa76303734b27097f239f94e865e366d06f2974abbe",
       "symbols": [
         "ActionMembers",
         "BrowserEffort",
@@ -30103,6 +30103,7 @@
         "PluginAdapter",
         "RENEW_BEFORE_MS",
         "REPO_CHANGE_BUDGET_MS",
+        "REQUEST_LIMITS",
         "Runtime",
         "SEGMENT_MS",
         "SEGMENT_TURNS",
@@ -30128,6 +30129,7 @@
         "before",
         "brief",
         "browserTask",
+        "browserTurnCeiling",
         "browserTurnPolicy",
         "bytes",
         "catalogue",
@@ -30228,6 +30230,7 @@
         "remainingMs",
         "requestBytes",
         "required",
+        "reservation",
         "result",
         "revalidate",
         "route",
@@ -30273,6 +30276,7 @@
         "toolCall",
         "tools",
         "turnBody",
+        "turnCeiling",
         "turns",
         "type",
         "unknown",
@@ -30358,10 +30362,12 @@
         "backend/src/index.ts:58",
         "backend/src/routes/checkDataBounded.test.ts:3",
         "backend/src/routes/localBrowser.test.ts:10",
+        "backend/src/routes/localBrowserEffort.test.ts:29",
         "backend/src/routes/localBrowserEffort.test.ts:3",
         "backend/src/routes/localBrowserImages.test.ts:36",
         "backend/src/routes/localBrowserImages.test.ts:44",
         "backend/src/routes/localBrowserImages.test.ts:51",
+        "backend/src/routes/localBrowserLimits.test.ts:3",
         "backend/src/routes/localBrowserPinned.test.ts:23",
         "backend/src/routes/localBrowserPinned.test.ts:29",
         "backend/src/routes/localBrowserPinned.test.ts:3",
@@ -30396,7 +30402,9 @@
       "costBoundary": [
         "backend/src/routes/localBrowser.ts#PER_TURN_JOB_COST_MICROS",
         "backend/src/routes/localBrowser.ts#REPO_CHANGE_BUDGET_MS",
-        "backend/src/routes/localBrowser.ts#actualProviderCostMicroUsd"
+        "backend/src/routes/localBrowser.ts#actualProviderCostMicroUsd",
+        "backend/src/routes/localBrowser.ts#estimateProviderReservationMicroUsd",
+        "backend/src/routes/localBrowser.ts#reservation"
       ],
       "evidenceBoundary": [
         "backend/src/routes/localBrowser.ts#receipt"
@@ -30406,6 +30414,7 @@
         "backend/src/routes/localBrowser.test.ts",
         "backend/src/routes/localBrowserEffort.test.ts",
         "backend/src/routes/localBrowserImages.test.ts",
+        "backend/src/routes/localBrowserLimits.test.ts",
         "backend/src/routes/localBrowserPinned.test.ts",
         "backend/src/routes/localBrowserPluginActions.test.ts",
         "backend/src/routes/localBrowserPluginBrief.test.ts",
@@ -33966,7 +33975,7 @@
       ],
       "callers": [
         "backend/src/ai/p0Regressions.test.ts:31",
-        "backend/src/routes/localBrowser.ts:702",
+        "backend/src/routes/localBrowser.ts:713",
         "backend/src/sandbox/containerCancellation.local.integration.ts:6",
         "backend/src/sandbox/containerDispatchAdmission.security.test.ts:3",
         "backend/src/sandbox/containerLifecycle.security.test.ts:6",
@@ -34243,7 +34252,7 @@
       ],
       "callers": [
         "backend/src/existingSource/change/production.ts:30",
-        "backend/src/routes/localBrowser.ts:702",
+        "backend/src/routes/localBrowser.ts:713",
         "backend/src/sandbox/repoRun.ts:17",
         "backend/src/sandbox/workerExecutionPort.test.ts:3"
       ],
@@ -34830,7 +34839,7 @@
       "id": "surface:a4155784ae7c0ed40bf5",
       "subsystem": "backend_infrastructure",
       "sourcePath": "backend/src/security/boundedPublicGet.ts",
-      "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
+      "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7",
       "symbols": [
         "EgressPolicyError",
         "PublicAddress",
@@ -131021,9 +131030,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:ec148fc2ebb3cf58d54c",
+      "id": "registration:5b7936fb3aa207198410",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 527,
+      "line": 538,
       "receiver": "router",
       "method": "use",
       "path": "/plugins",
@@ -131035,9 +131044,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:cb6a805cabe43e105183",
+      "id": "registration:3abe2ef5eb4430537b26",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 541,
+      "line": 552,
       "receiver": "router",
       "method": "post",
       "path": "/runs",
@@ -131049,9 +131058,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:63788df3582bcfa2e0e6",
+      "id": "registration:f21a0814f849b48bc9b1",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 568,
+      "line": 579,
       "receiver": "router",
       "method": "get",
       "path": "/session",
@@ -131063,9 +131072,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:15b26779274aa1e7005d",
+      "id": "registration:3dae8c70606eb54cdd24",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 573,
+      "line": 584,
       "receiver": "router",
       "method": "post",
       "path": "/documents",
@@ -131077,9 +131086,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:ebe32151c38a112f58d2",
+      "id": "registration:5b6d4c2c59669c13bd9d",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 595,
+      "line": 606,
       "receiver": "router",
       "method": "get",
       "path": "/runs/:runId",
@@ -131091,9 +131100,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:2c8df74008f1b4dffa6c",
+      "id": "registration:e1fdf3579b2dc5a3c219",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 604,
+      "line": 615,
       "receiver": "router",
       "method": "delete",
       "path": "/runs/:runId",
@@ -131105,9 +131114,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:f3bb10b26245d4254606",
+      "id": "registration:de7e9e0be78546825c5a",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 635,
+      "line": 646,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/public-get",
@@ -131119,9 +131128,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:57b8e72b1041cd08d2be",
+      "id": "registration:d8cd88988bc04f55d605",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 655,
+      "line": 666,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/repo-run",
@@ -131133,9 +131142,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:55bf3984ab21013411d8",
+      "id": "registration:db37bd7fa8491f2e77ed",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 690,
+      "line": 701,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/repo-change",
@@ -131147,9 +131156,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:39db0e13913eda6238a0",
+      "id": "registration:49f70042cb2b2d2a1d18",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 730,
+      "line": 741,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/plugin-connect",
@@ -131161,9 +131170,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:ec477bd4c8e6b7f868d1",
+      "id": "registration:56ebf7420d02ec7c5c24",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 746,
+      "line": 757,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/plugin-search",
@@ -131175,9 +131184,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:9a5d98fa24e51b0b44b5",
+      "id": "registration:9df650f4405861d11591",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 788,
+      "line": 799,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/plugin-action-search",
@@ -131189,9 +131198,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:ea44883270f6d3e725f2",
+      "id": "registration:ec47dd210d4f30caf194",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 819,
+      "line": 830,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/plugin-act",
@@ -131203,9 +131212,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:4b49b8f78a9ce24b7773",
+      "id": "registration:67775dd25aeefc7dae56",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 889,
+      "line": 900,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/plugin-act-review",
@@ -131217,9 +131226,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:b3ff2dc12eb583eee6fe",
+      "id": "registration:7f5f90af61a9c1d9abca",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 909,
+      "line": 920,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/plugin-read",
@@ -131231,9 +131240,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:f924559db99bc90163be",
+      "id": "registration:e34657efd192e05302c1",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 962,
+      "line": 973,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/plugin-review",
@@ -131245,9 +131254,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:27fe41dae5922a37538b",
+      "id": "registration:f8dcbeb270a9a56ba7e4",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 983,
+      "line": 994,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/turn",
@@ -131259,9 +131268,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:259571b4ef0bc6c1ef03",
+      "id": "registration:19ff53383f178c2d012e",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1103,
+      "line": 1117,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/extend",
@@ -131273,9 +131282,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:5439bfb74671f1ce5a1b",
+      "id": "registration:c32b92685550681dfb79",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1108,
+      "line": 1122,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/resume",
@@ -131287,9 +131296,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:db82f0dab26fdf14054b",
+      "id": "registration:a127d116175a3e4db465",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1115,
+      "line": 1129,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/finish",
@@ -135866,10 +135875,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:ade7e6a188053a90ee6c",
-      "registrationId": "registration:cb6a805cabe43e105183",
+      "id": "route:4b163945ad4df65e1581",
+      "registrationId": "registration:3abe2ef5eb4430537b26",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 541,
+      "line": 552,
       "method": "POST",
       "path": "/api/browser/local/runs",
       "mountChain": [
@@ -135883,10 +135892,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:6eddf44524f503e4aef0",
-      "registrationId": "registration:63788df3582bcfa2e0e6",
+      "id": "route:4dc8a731da678e76dba0",
+      "registrationId": "registration:f21a0814f849b48bc9b1",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 568,
+      "line": 579,
       "method": "GET",
       "path": "/api/browser/local/session",
       "mountChain": [
@@ -135900,10 +135909,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:92ed57032bd3698bb5ee",
-      "registrationId": "registration:15b26779274aa1e7005d",
+      "id": "route:8bfac7c829eaff38896f",
+      "registrationId": "registration:3dae8c70606eb54cdd24",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 573,
+      "line": 584,
       "method": "POST",
       "path": "/api/browser/local/documents",
       "mountChain": [
@@ -135917,10 +135926,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:2899ee5f7bb2225868fd",
-      "registrationId": "registration:ebe32151c38a112f58d2",
+      "id": "route:8e554e54ce62a4041e52",
+      "registrationId": "registration:5b6d4c2c59669c13bd9d",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 595,
+      "line": 606,
       "method": "GET",
       "path": "/api/browser/local/runs/:runId",
       "mountChain": [
@@ -135934,10 +135943,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:9fe155b653c3ea7dd15a",
-      "registrationId": "registration:2c8df74008f1b4dffa6c",
+      "id": "route:22f4360f34fe695a398e",
+      "registrationId": "registration:e1fdf3579b2dc5a3c219",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 604,
+      "line": 615,
       "method": "DELETE",
       "path": "/api/browser/local/runs/:runId",
       "mountChain": [
@@ -135951,10 +135960,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:c6bfea8277ca4fa9b02b",
-      "registrationId": "registration:f3bb10b26245d4254606",
+      "id": "route:45e0488649a74a537406",
+      "registrationId": "registration:de7e9e0be78546825c5a",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 635,
+      "line": 646,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/public-get",
       "mountChain": [
@@ -135968,10 +135977,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:51cb27c17b3fc9c4aa03",
-      "registrationId": "registration:57b8e72b1041cd08d2be",
+      "id": "route:1d4588be5688dc7c3c94",
+      "registrationId": "registration:d8cd88988bc04f55d605",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 655,
+      "line": 666,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/repo-run",
       "mountChain": [
@@ -135985,10 +135994,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:ddb9a83ff231c392ae10",
-      "registrationId": "registration:55bf3984ab21013411d8",
+      "id": "route:708eae9eda396b180ea1",
+      "registrationId": "registration:db37bd7fa8491f2e77ed",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 690,
+      "line": 701,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/repo-change",
       "mountChain": [
@@ -136002,10 +136011,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:1e0b9cb1ebe348b7dc3e",
-      "registrationId": "registration:39db0e13913eda6238a0",
+      "id": "route:0d5a9e11146a2af29795",
+      "registrationId": "registration:49f70042cb2b2d2a1d18",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 730,
+      "line": 741,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/plugin-connect",
       "mountChain": [
@@ -136019,10 +136028,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:a91aa1e1ece98f787000",
-      "registrationId": "registration:ec477bd4c8e6b7f868d1",
+      "id": "route:6d638ebe595e43883197",
+      "registrationId": "registration:56ebf7420d02ec7c5c24",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 746,
+      "line": 757,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/plugin-search",
       "mountChain": [
@@ -136036,10 +136045,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:fa868956487687f135f7",
-      "registrationId": "registration:9a5d98fa24e51b0b44b5",
+      "id": "route:cff7abeee6b7364cbe9e",
+      "registrationId": "registration:9df650f4405861d11591",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 788,
+      "line": 799,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/plugin-action-search",
       "mountChain": [
@@ -136053,10 +136062,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:bbdd4da3875652f215c4",
-      "registrationId": "registration:ea44883270f6d3e725f2",
+      "id": "route:97b547ade79ce56115b6",
+      "registrationId": "registration:ec47dd210d4f30caf194",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 819,
+      "line": 830,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/plugin-act",
       "mountChain": [
@@ -136070,10 +136079,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:d4e385ca0cb50d677626",
-      "registrationId": "registration:4b49b8f78a9ce24b7773",
+      "id": "route:9e237ddeb57855b73854",
+      "registrationId": "registration:67775dd25aeefc7dae56",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 889,
+      "line": 900,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/plugin-act-review",
       "mountChain": [
@@ -136087,10 +136096,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:d3515ddc8f27956af4a6",
-      "registrationId": "registration:b3ff2dc12eb583eee6fe",
+      "id": "route:737df361a5ddb2662b75",
+      "registrationId": "registration:7f5f90af61a9c1d9abca",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 909,
+      "line": 920,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/plugin-read",
       "mountChain": [
@@ -136104,10 +136113,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:1f680f32f75d02df1d46",
-      "registrationId": "registration:f924559db99bc90163be",
+      "id": "route:38fc456d0be72b704b89",
+      "registrationId": "registration:e34657efd192e05302c1",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 962,
+      "line": 973,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/plugin-review",
       "mountChain": [
@@ -136121,10 +136130,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:7d31774ad139f5f4e7f3",
-      "registrationId": "registration:27fe41dae5922a37538b",
+      "id": "route:ceae89e68b6816a29332",
+      "registrationId": "registration:f8dcbeb270a9a56ba7e4",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 983,
+      "line": 994,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/turn",
       "mountChain": [
@@ -136138,10 +136147,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:1a52287e0843be6cb6ee",
-      "registrationId": "registration:259571b4ef0bc6c1ef03",
+      "id": "route:65050c579aa857614b96",
+      "registrationId": "registration:19ff53383f178c2d012e",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1103,
+      "line": 1117,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/extend",
       "mountChain": [
@@ -136155,10 +136164,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:bb160542030dd56791fb",
-      "registrationId": "registration:5439bfb74671f1ce5a1b",
+      "id": "route:33db27031c4c8cf58305",
+      "registrationId": "registration:c32b92685550681dfb79",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1108,
+      "line": 1122,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/resume",
       "mountChain": [
@@ -136172,10 +136181,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:e6b23ca4e5fb437874a2",
-      "registrationId": "registration:db82f0dab26fdf14054b",
+      "id": "route:a7ce51fedd1b393d8bd3",
+      "registrationId": "registration:a127d116175a3e4db465",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1115,
+      "line": 1129,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/finish",
       "mountChain": [
@@ -139111,9 +139120,9 @@
       "state": "IMPLEMENTED_BUT_UNVERIFIED"
     },
     {
-      "id": "schedule:b15ad2bc1814d9714f23",
+      "id": "schedule:b0820f6dd94667b9f5e3",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1034,
+      "line": 1048,
       "kind": "setInterval",
       "symbol": "createLocalBrowserRouter",
       "reachable": true,
@@ -141059,9 +141068,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:5ffac4de7cee9ef07ccc",
+      "id": "finding:2322225f0798351f009e",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 459,
+      "line": 470,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -148106,9 +148115,30 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:ffb9b229b16bebe419a0",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/acceptance-study.test.ts",
+      "declaredTests": 12,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:1904b36b53f2a4537e92",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/action-ledger.test.ts",
       "declaredTests": 6,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:8a342c7613484ec78024",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/app-memory-keys.test.ts",
+      "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:c62057d407122854d204",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/app-memory.test.ts",
+      "declaredTests": 5,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148120,9 +148150,30 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:a9036cf50aa12aa0b565",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/archive-read.test.ts",
+      "declaredTests": 16,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:b12f21352a0d0dff411e",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/attachments.test.ts",
-      "declaredTests": 14,
+      "declaredTests": 18,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:cc51ec86199af9286bd4",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/audio-fx.test.ts",
+      "declaredTests": 12,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:c2964c05764552dc68bd",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/audio-mix.test.ts",
+      "declaredTests": 8,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148136,7 +148187,7 @@
     {
       "id": "test-suite:e44cba91adf2e11c2e4a",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/batch-plan.test.ts",
-      "declaredTests": 25,
+      "declaredTests": 32,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148169,6 +148220,27 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:46c3b5ea252a22c4e409",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/capability-brief.test.ts",
+      "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:d5ad4ab6424fa0f93c06",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/capability-coverage.test.ts",
+      "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:ca4ce9b77659bf9279a4",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/capability-router.test.ts",
+      "declaredTests": 10,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:a5bf7a5b0695dd587d62",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/challenge.test.ts",
       "declaredTests": 6,
@@ -148179,6 +148251,13 @@
       "id": "test-suite:c620de95596ccf0877ff",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/chat-memory.test.ts",
       "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:d281fa68a7e994470784",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/claims-unperformed-work.test.ts",
+      "declaredTests": 4,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148232,6 +148311,34 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:28c4c288102f69ba0f17",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/compose-editly.test.ts",
+      "declaredTests": 34,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:c8faf9eb4d1df0c1f4be",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/compose-extras.test.ts",
+      "declaredTests": 33,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:2bc5a5c32b7a991acaad",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/compose-motion.test.ts",
+      "declaredTests": 24,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:5544667b2128440dd341",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/compose-spec.test.ts",
+      "declaredTests": 20,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:ec287bea4e741db28f22",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/confirm-download.test.ts",
       "declaredTests": 13,
@@ -148242,6 +148349,20 @@
       "id": "test-suite:b9f6d66a3fa91d5d328c",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/context.test.ts",
       "declaredTests": 11,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:2b9d425e9e51a5cb367c",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/convert-spec.test.ts",
+      "declaredTests": 6,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:5dc97392ebb0175639ca",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/convolve.test.ts",
+      "declaredTests": 7,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148269,7 +148390,14 @@
     {
       "id": "test-suite:190c37825ed88479b0bc",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/demo-tool.test.ts",
-      "declaredTests": 2,
+      "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:52ca9e60e4389f5d0844",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/design-image.test.ts",
+      "declaredTests": 7,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148295,6 +148423,20 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:03834b6df988beae8ad2",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/docx-footnotes.test.ts",
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:6b0df6dd32d8ac7a880e",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/easing.test.ts",
+      "declaredTests": 14,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:065f5330f89312caaaca",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/elide-stale.test.ts",
       "declaredTests": 5,
@@ -148304,7 +148446,7 @@
     {
       "id": "test-suite:89640afcb3d92dc25002",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/elision.test.ts",
-      "declaredTests": 7,
+      "declaredTests": 10,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148319,6 +148461,13 @@
       "id": "test-suite:7e4b3bf9c93638fb4554",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/export.test.ts",
       "declaredTests": 6,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:dc1976cffaa13289efc8",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/extra-pool.test.ts",
+      "declaredTests": 11,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148344,9 +148493,23 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:10c9041ae3088e83ec3c",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/gif.test.ts",
+      "declaredTests": 11,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:13d7b2b2b3ffdaa5dac1",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/give-up.test.ts",
       "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:4843776645a6f9597858",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/grade.test.ts",
+      "declaredTests": 26,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148372,6 +148535,27 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:1311572f637f7adf33e2",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/icon-detect.test.ts",
+      "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:13940afb057a5459ea61",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/image-ops.test.ts",
+      "declaredTests": 7,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:39797a4714fff402c7cc",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/image-spec.test.ts",
+      "declaredTests": 26,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:bc8295f2b00a61e4c482",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/injection-context.test.ts",
       "declaredTests": 5,
@@ -148382,6 +148566,41 @@
       "id": "test-suite:2d120665bdaad1411dab",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/keep-download.test.ts",
       "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:86eeb925d8191125a4c5",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/kind-screenshot.test.ts",
+      "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:8629248e30d1ab6b800b",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/knowledge-meaning.test.ts",
+      "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:d6c902d1dbcdc0517f5c",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/knowledge-store.test.ts",
+      "declaredTests": 10,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:ccc8d16ee012df700faa",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/known-sites.test.ts",
+      "declaredTests": 9,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:eeb6682b761db24a4729",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/layout-assemble.test.ts",
+      "declaredTests": 9,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148403,6 +148622,34 @@
       "id": "test-suite:bbad2f6ea786cc9c6676",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/macro-tool.test.ts",
       "declaredTests": 9,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:7f7aa96a0904856b9b6c",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/mcp-catalog.test.ts",
+      "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:8a1e8e61734a698cf9e0",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/mcp-client.test.ts",
+      "declaredTests": 8,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:9e0da67e2d56ffe59eae",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/media-analysis.test.ts",
+      "declaredTests": 18,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:8146e09f22e18fefad65",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/media-text.test.ts",
+      "declaredTests": 15,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148442,6 +148689,41 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:758055f3cf6bf64a706e",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/ocr-quality.test.ts",
+      "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:2a6854bfe0314ec66ed9",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/offer-unfinished.test.ts",
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:d5f436d098bbba8e5ccd",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/office-pictures.test.ts",
+      "declaredTests": 7,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:a54afb3ae86ada8c4eee",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/office-write.test.ts",
+      "declaredTests": 17,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:ca15dc74b7f24542bf26",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/online-at-start.test.ts",
+      "declaredTests": 8,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:ba42bb7a5e896042714d",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/online-skills.test.ts",
       "declaredTests": 12,
@@ -148463,6 +148745,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:cd5c05ffb46f64528be5",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/pay.test.ts",
+      "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:abdee903b453ce5e1ee0",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/pdf-format.test.ts",
       "declaredTests": 8,
@@ -148470,9 +148759,16 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:a8c7e53e0c8d2730e84f",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/pdf-structure.test.ts",
+      "declaredTests": 8,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:c935e387d598b1303f8c",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/picture-diff.test.ts",
-      "declaredTests": 8,
+      "declaredTests": 10,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148498,8 +148794,29 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:9a3191b39a912cefc8dd",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/plot.test.ts",
+      "declaredTests": 11,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:6339c02738d6c242b7c7",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/point-drag.test.ts",
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:2c67f5ac10d1384f93f5",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/pointer-ledger.test.ts",
+      "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:26111c441e669635e81a",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/pool-confidence.test.ts",
       "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
@@ -148514,7 +148831,7 @@
     {
       "id": "test-suite:a14b7a19ab263a14d876",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/progress-tracker.test.ts",
-      "declaredTests": 12,
+      "declaredTests": 15,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148554,6 +148871,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:110e8307bdfe2fe99986",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/record-tool.test.ts",
+      "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:e29705ec3fbdb6e7ed13",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/records.test.ts",
       "declaredTests": 5,
@@ -148575,6 +148899,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:f4bc736c3d1ae713d236",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/repo-notes.test.ts",
+      "declaredTests": 8,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:e6ea56b63128daef54ec",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/request.test.ts",
       "declaredTests": 15,
@@ -148585,6 +148916,13 @@
       "id": "test-suite:bf2be368539e2f9fa10b",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/restore.test.ts",
       "declaredTests": 11,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:3b86a8fd57b75cbeca92",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/revisit-guard.test.ts",
+      "declaredTests": 10,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148617,6 +148955,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:4f7a863cda710fe7364e",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/same-answer.test.ts",
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:ec8e8203878523cbb80c",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/save-file.test.ts",
       "declaredTests": 3,
@@ -148627,6 +148972,13 @@
       "id": "test-suite:7c83669c1beb3bd81ee6",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/screen-parse.test.ts",
       "declaredTests": 7,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:c194b60ac38ef683ffc9",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/screenshot-words.test.ts",
+      "declaredTests": 4,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148652,6 +149004,27 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:e49278b48ec09fa9bba5",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/session-get.test.ts",
+      "declaredTests": 6,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:c25c0a9cbbdb919a50d1",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/shape-draw.test.ts",
+      "declaredTests": 7,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:11138c5a966c03170d63",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/single-pointer.test.ts",
+      "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:99c3e7fb4940656f8a7d",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/site-actions.test.ts",
       "declaredTests": 15,
@@ -148669,6 +149042,27 @@
       "id": "test-suite:386d1790fe9ef50e9d0c",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/site-context.test.ts",
       "declaredTests": 13,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:18cb2ccb12d9c0e1b830",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/site-guides.test.ts",
+      "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:dd67d3fcb04e043f9161",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/site-map.test.ts",
+      "declaredTests": 10,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:c909d78dea8d5d8ff139",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/site-ops.test.ts",
+      "declaredTests": 6,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148701,6 +149095,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:8f82ad7e4f8f6c1fb6ad",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/skill-registries.test.ts",
+      "declaredTests": 14,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:2a704bf4d912d8bfb643",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/skill-triggers.test.ts",
       "declaredTests": 2,
@@ -148717,7 +149118,7 @@
     {
       "id": "test-suite:37dea88fa666fb327780",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/skills-script-console.test.ts",
-      "declaredTests": 3,
+      "declaredTests": 6,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148743,6 +149144,20 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:aadb038d254c0583de1f",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/subtitle-format.test.ts",
+      "declaredTests": 13,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:a437ca40bcb963d2cf26",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/tab-intent-quoted.test.ts",
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:c57eadde11c2c5baf2f0",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/tab-intent.test.ts",
       "declaredTests": 6,
@@ -148750,9 +149165,23 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:0a26bfaa841e0daa1847",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/table-store.test.ts",
+      "declaredTests": 12,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:14e83211ca9e5306b24e",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/task-judge.test.ts",
       "declaredTests": 13,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:5e3d38596c21c6f77a88",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/task-memory.test.ts",
+      "declaredTests": 11,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148792,9 +149221,58 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:19084c56452ee7506691",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/track-props.test.ts",
+      "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:cd331876e88eff93f30e",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/transcript-format.test.ts",
+      "declaredTests": 13,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:026e527e41abaedce4b1",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/transcript-tools.test.ts",
+      "declaredTests": 18,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:9158f258425d5a434c45",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/transitions.test.ts",
+      "declaredTests": 8,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:e633d0d410bb6bf0d330",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/user-skills.test.ts",
       "declaredTests": 6,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:891a79c99bd9055b9281",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/variable-hints.test.ts",
+      "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:b1b4308755df381b823e",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/vendor-skills.test.ts",
+      "declaredTests": 17,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:76fa69267682636bf0dd",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/webmcp.test.ts",
+      "declaredTests": 8,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148806,6 +149284,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:af2c85733a2d3bb963fe",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/workflow-export.test.ts",
+      "declaredTests": 14,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:c28f611c81ed7e0af507",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/workflow-hints.test.ts",
       "declaredTests": 10,
@@ -148813,9 +149298,23 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:ba723e780b1f0323375b",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/xlsx-chart.test.ts",
+      "declaredTests": 11,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:9642f262e967513f5a95",
       "sourcePath": "apps/xroga-browser-extension/src/browser-control/__tests__/scaffold.test.ts",
       "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:fd37d58d97aac87eb8ce",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/__tests__/allowed-keys.test.ts",
+      "declaredTests": 5,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148834,9 +149333,23 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:eff337c4bde1b22533fe",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/__tests__/canvas-args.test.ts",
+      "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:73ca0373e60530ec7b97",
       "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/__tests__/classify.test.ts",
-      "declaredTests": 21,
+      "declaredTests": 23,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:3337ada3513595b4822b",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/__tests__/contact-decode.test.ts",
+      "declaredTests": 10,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148890,6 +149403,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:2714e792b7a2c94b26b7",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/__tests__/image-scrub.test.ts",
+      "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:797cff3963c888ca84f7",
       "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/__tests__/injection-scan.test.ts",
       "declaredTests": 9,
@@ -148918,9 +149438,23 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:49e8e50f29b428d2a990",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/__tests__/maps-batch.test.ts",
+      "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:12e2e87fbe34299ebdc1",
       "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/__tests__/masking.test.ts",
       "declaredTests": 26,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:c754fae8685f42ce71a7",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/__tests__/mock-routes.test.ts",
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -148967,9 +149501,23 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:82840a23b47f4fed6519",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/__tests__/page-buckets.test.ts",
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:e87bfcfdbf85eb10b8e5",
       "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/__tests__/page-data.test.ts",
       "declaredTests": 8,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:c14b07537ec8232cd360",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/__tests__/page-images.test.ts",
+      "declaredTests": 4,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -149023,6 +149571,27 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:0b14373b9ab95af74ee3",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/__tests__/shot-view.test.ts",
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:43081339fcc4870ece2d",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/__tests__/stack-detect.test.ts",
+      "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:b183964c0cf5de5bdf76",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/__tests__/tracking-pixels.test.ts",
+      "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:3901f64694a474020b1e",
       "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/__tests__/url-policy.test.ts",
       "declaredTests": 14,
@@ -149033,6 +149602,20 @@
       "id": "test-suite:243e5ab53b47bf2653f2",
       "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/__tests__/window.test.ts",
       "declaredTests": 8,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:4150c33288a864e26c82",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/interaction/__tests__/path.test.ts",
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:8fd7dac2800398e9abca",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/interaction/__tests__/pointer-stress.test.ts",
+      "declaredTests": 5,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -149058,6 +149641,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:dc0170f1a99154bc0cff",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/canvas-compound.test.ts",
+      "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:f7f370f242b3ceff7c03",
       "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/canvas-expect.test.ts",
       "declaredTests": 4,
@@ -149065,16 +149655,51 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:12e5ce902aebd4fd3acc",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/canvas-fit.test.ts",
+      "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:9f27e166d68809866762",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/canvas-surfaces.test.ts",
+      "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:999c4ce64badba1decf6",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/canvas-view.test.ts",
+      "declaredTests": 7,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:1b6f90bcb36bee11da7a",
       "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/canvas.test.ts",
-      "declaredTests": 13,
+      "declaredTests": 14,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:b8d08a22a14e130bfbc9",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/color-chip.test.ts",
+      "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:5cfc11fa63fd656767c1",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/diagnostics-retry.test.ts",
+      "declaredTests": 5,
       "skipLocations": [],
       "focusLocations": []
     },
     {
       "id": "test-suite:8b5e4dae924ee4cd804d",
       "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/emulate.test.ts",
-      "declaredTests": 7,
+      "declaredTests": 9,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -149114,6 +149739,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:a6e4e95ba5e1ec8b985b",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/pixel-place.test.ts",
+      "declaredTests": 6,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:ebaf54148bce14e8ffca",
       "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/search-gate.test.ts",
       "declaredTests": 5,
@@ -149121,9 +149753,30 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:413a41e57ebd4a9b88fd",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/swatches.test.ts",
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:cb71d87774ecb5ab35c6",
       "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/tabs-adopt.test.ts",
       "declaredTests": 7,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:77ca196289f3de685942",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/wait-loaded.test.ts",
+      "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:4601d8e2637a1a2e18af",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/wait-screenshot.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -149408,6 +150061,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:7708fedeca52201c651b",
+      "sourcePath": "apps/xroga-browser-extension/src/side-panel/__tests__/answer-marks.test.tsx",
+      "declaredTests": 8,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:64beebba7655ca5b4780",
       "sourcePath": "apps/xroga-browser-extension/src/side-panel/__tests__/automatic-workspace-connect.test.ts",
       "declaredTests": 3,
@@ -149506,6 +150166,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:31cc31eb1cf599964693",
+      "sourcePath": "apps/xroga-browser-extension/src/ui/__tests__/dictation.test.ts",
+      "declaredTests": 6,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:4ae43dc1c20718e71f7a",
       "sourcePath": "apps/xroga-browser-extension/src/ui/__tests__/manifest-permissions.test.ts",
       "declaredTests": 6,
@@ -149548,9 +150215,23 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:dcedfa4dda5db3978f4f",
+      "sourcePath": "apps/xroga-browser-extension/src/xroga/__tests__/failed-read-hint.test.ts",
+      "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:85e340dfbb0f0a41d301",
       "sourcePath": "apps/xroga-browser-extension/src/xroga/__tests__/fit-request.test.ts",
-      "declaredTests": 4,
+      "declaredTests": 6,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:d309bf06a5acd09298da",
+      "sourcePath": "apps/xroga-browser-extension/src/xroga/__tests__/fit-tools.test.ts",
+      "declaredTests": 6,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -149564,7 +150245,7 @@
     {
       "id": "test-suite:e6bbe975e1c3d88cc95e",
       "sourcePath": "apps/xroga-browser-extension/src/xroga/__tests__/model-segments.test.ts",
-      "declaredTests": 13,
+      "declaredTests": 15,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -149634,6 +150315,13 @@
     {
       "id": "test-suite:32ebf16b2242b2a63b86",
       "sourcePath": "apps/xroga-browser-extension/src/xroga/__tests__/resume-busy.test.ts",
+      "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:a8553dc16b0819fc1049",
+      "sourcePath": "apps/xroga-browser-extension/src/xroga/__tests__/run-queue.test.ts",
       "declaredTests": 4,
       "skipLocations": [],
       "focusLocations": []
@@ -152296,7 +152984,7 @@
     {
       "id": "test-suite:0742ab77094aa934ea7d",
       "sourcePath": "backend/src/routes/localBrowserEffort.test.ts",
-      "declaredTests": 3,
+      "declaredTests": 4,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -152304,6 +152992,13 @@
       "id": "test-suite:40d9bec3ac3d0a7f3887",
       "sourcePath": "backend/src/routes/localBrowserImages.test.ts",
       "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:dcc6ab895c726df66976",
+      "sourcePath": "backend/src/routes/localBrowserLimits.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },

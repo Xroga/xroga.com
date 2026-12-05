@@ -18,23 +18,30 @@ function MicPermission() {
       void setLanguage((s ?? DEFAULT_SETTINGS).uiLanguage);
       applyTheme((s ?? DEFAULT_SETTINGS).theme);
     });
+    // The page asks the moment it opens (Chrome's own prompt appears at once), so pressing the microphone is the only click:
+    // access given -> this tab closes itself -> the panel starts listening. The button stays for a refusal or a retry.
     void navigator.permissions
       .query({ name: 'microphone' as PermissionName })
-      .then(p => p.state === 'granted' && setStatus('granted'))
-      .catch(() => undefined);
+      .then(p => {
+        if (p.state === 'granted') {
+          setStatus('granted');
+          setTimeout(() => window.close(), 400);
+        } else if (p.state === 'prompt') void ask();
+      })
+      .catch(() => void ask());
   }, []);
 
-  const ask = async () => {
+  async function ask() {
     setStatus('asking');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach(track => track.stop());
       setStatus('granted');
-      setTimeout(() => window.close(), 1500);
+      setTimeout(() => window.close(), 400);
     } catch (error) {
       setStatus((error as Error).name === 'NotFoundError' ? 'missing' : 'denied');
     }
-  };
+  }
 
   return (
     <div className="nb-wave min-h-full px-4 pt-16">

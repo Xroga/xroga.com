@@ -107,8 +107,12 @@ export function groupResults(entries: Array<EntryOf<'message'>>): Array<EntryOf<
   return out;
 }
 
-/** How many of the newest screenshots are sent; older ones are left out. */
-export const KEEP_SCREENSHOTS = 3;
+/**
+ * How many of the newest screenshots are sent; older ones are left out. One: an older picture shows a state that no longer exists, and every
+ * picture is re-sent on every turn. Measured on staging (2026-12-02, 387 turns): turns whose request was over 400 KB took 12.8 s on average, those
+ * under 150 KB took 6.3 s, and the slowest tenth sent about 500 KB each.
+ */
+export const KEEP_SCREENSHOTS = 1;
 
 /** Converts a branch to the AI SDK's messages. */
 export function toModelMessages(branch: Entry[], options: ContextOptions): ModelMessage[] {

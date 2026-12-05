@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "cd6136f8d43ac7f9fdc068e146d7c235ec30a3704aa63dcce988407f2448972d",
+  "reviewRegistrySha256": "9f8d8265d871c9c9eafdfd8482e1e40526fe63a92c263856265910f69f0cd5c3",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -4748,19 +4748,19 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "fa002470b4fda426b25c"
+        "id": "9455fbc73935495d2385"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "769c29b4f260ae917ece"
+        "id": "7b0ddc80412a2c43744f"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "7238c5d4e187fa4f3c07"
+        "id": "8ec3217b40987804ef89"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "4f2f153a1fb4a19064d8"
+        "id": "f980b214816aafe4cf3b"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -4896,15 +4896,15 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "6af2b06e38df82949534"
+        "id": "e91ff689b52a88cffd0e"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "a41efc8d393a9b9579ac"
+        "id": "6786d6714c84464b96a6"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "4f182ef8e1a36d664b5c"
+        "id": "ac01a7215d9f0b3c4765"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6696,19 +6696,19 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "fa002470b4fda426b25c"
+        "id": "9455fbc73935495d2385"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "769c29b4f260ae917ece"
+        "id": "7b0ddc80412a2c43744f"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "7238c5d4e187fa4f3c07"
+        "id": "8ec3217b40987804ef89"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "4f2f153a1fb4a19064d8"
+        "id": "f980b214816aafe4cf3b"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -8940,15 +8940,15 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "6af2b06e38df82949534"
+        "id": "e91ff689b52a88cffd0e"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "a41efc8d393a9b9579ac"
+        "id": "6786d6714c84464b96a6"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "4f182ef8e1a36d664b5c"
+        "id": "ac01a7215d9f0b3c4765"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -19527,48 +19527,48 @@
       }
     },
     {
-      "id": "fa002470b4fda426b25c",
+      "id": "9455fbc73935495d2385",
       "path": "backend/src/routes/localBrowser.ts",
-      "line": 471,
+      "line": 482,
       "enclosing": "vetTurnImages",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "a40092256167d3e1862314641773ca749df710b56cd6bc8ec053351aea9248ac"
+      "sourceSha256": "a7dcc525d3a6ed111a97bfa76303734b27097f239f94e865e366d06f2974abbe"
     },
     {
-      "id": "769c29b4f260ae917ece",
+      "id": "7b0ddc80412a2c43744f",
       "path": "backend/src/routes/localBrowser.ts",
-      "line": 485,
+      "line": 496,
       "enclosing": "visionProbe",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "a40092256167d3e1862314641773ca749df710b56cd6bc8ec053351aea9248ac"
+      "sourceSha256": "a7dcc525d3a6ed111a97bfa76303734b27097f239f94e865e366d06f2974abbe"
     },
     {
-      "id": "7238c5d4e187fa4f3c07",
+      "id": "8ec3217b40987804ef89",
       "path": "backend/src/routes/localBrowser.ts",
-      "line": 577,
+      "line": 588,
       "enclosing": "createLocalBrowserRouter",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "a40092256167d3e1862314641773ca749df710b56cd6bc8ec053351aea9248ac"
+      "sourceSha256": "a7dcc525d3a6ed111a97bfa76303734b27097f239f94e865e366d06f2974abbe"
     },
     {
-      "id": "4f2f153a1fb4a19064d8",
+      "id": "f980b214816aafe4cf3b",
       "path": "backend/src/routes/localBrowser.ts",
-      "line": 718,
+      "line": 729,
       "enclosing": "createLocalBrowserRouter",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "a40092256167d3e1862314641773ca749df710b56cd6bc8ec053351aea9248ac"
+      "sourceSha256": "a7dcc525d3a6ed111a97bfa76303734b27097f239f94e865e366d06f2974abbe"
     },
     {
       "id": "686be3670804b36e2821",
@@ -21002,7 +21002,7 @@
       }
     },
     {
-      "id": "6af2b06e38df82949534",
+      "id": "e91ff689b52a88cffd0e",
       "path": "backend/src/security/boundedPublicGet.ts",
       "line": 143,
       "enclosing": "boundedPublicGet",
@@ -21010,7 +21010,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
+      "sourceSha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7",
       "semanticReview": {
         "authority": "Re-traced all listed expressions to the native unshadowed Buffer.from implementation. Each performs local stream, body snapshot, data-URL or DOCX byte conversion. None is a database, storage bucket or service-role receiver.",
         "reason": "Current-source conversion-only review. The removed Buffer.from(ab) is preserved with the exact original review in PROVENANCE-REPAIR.json. Network effects, ownership, approval, data classification and complete Command010 acceptance remain separate open obligations.",
@@ -21023,7 +21023,7 @@
       }
     },
     {
-      "id": "a41efc8d393a9b9579ac",
+      "id": "6786d6714c84464b96a6",
       "path": "backend/src/security/boundedPublicGet.ts",
       "line": 173,
       "enclosing": "boundedPublicPost",
@@ -21031,7 +21031,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
+      "sourceSha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7",
       "semanticReview": {
         "authority": "Re-traced all listed expressions to the native unshadowed Buffer.from implementation. Each performs local stream, body snapshot, data-URL or DOCX byte conversion. None is a database, storage bucket or service-role receiver.",
         "reason": "Current-source conversion-only review. The removed Buffer.from(ab) is preserved with the exact original review in PROVENANCE-REPAIR.json. Network effects, ownership, approval, data classification and complete Command010 acceptance remain separate open obligations.",
@@ -21044,7 +21044,7 @@
       }
     },
     {
-      "id": "4f182ef8e1a36d664b5c",
+      "id": "ac01a7215d9f0b3c4765",
       "path": "backend/src/security/boundedPublicGet.ts",
       "line": 184,
       "enclosing": "boundedPublicPost",
@@ -21052,7 +21052,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
+      "sourceSha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7",
       "semanticReview": {
         "authority": "Re-traced all listed expressions to the native unshadowed Buffer.from implementation. Each performs local stream, body snapshot, data-URL or DOCX byte conversion. None is a database, storage bucket or service-role receiver.",
         "reason": "Current-source conversion-only review. The removed Buffer.from(ab) is preserved with the exact original review in PROVENANCE-REPAIR.json. Network effects, ownership, approval, data classification and complete Command010 acceptance remain separate open obligations.",

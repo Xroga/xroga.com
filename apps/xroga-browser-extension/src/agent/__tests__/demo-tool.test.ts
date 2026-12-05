@@ -17,3 +17,13 @@ describe('record_demo text', () => {
     expect(renderDemo('x', [])).toMatch(/No steps were recorded/);
   });
 });
+
+describe('demo step fallbacks', () => {
+  it('shows the verified selectors beside a step so a renamed control can still be found', async () => {
+    const { demoLine } = await import('@src/browser-control/core/tools/demo');
+    const line = demoLine({ step: 'click', role: 'button', name: 'Save', rails: ['button[data-testid="save"]'] });
+    expect(line).toContain('click button "Save"');
+    expect(line).toContain('selector "button[data-testid=\\"save\\"]"');
+    expect(demoLine({ step: 'click', role: 'button', name: 'Save' })).toBe('click button "Save"');
+  });
+});

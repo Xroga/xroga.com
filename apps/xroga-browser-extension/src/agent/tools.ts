@@ -40,12 +40,20 @@ const GROUPS: Record<string, AgentTool['group']> = {
   tabs: 'acting',
   ask_user: 'working',
   upload: 'files',
+  // Evidence tools the layer has always had but the model never saw: the page's own network, console, pixels and stack; device and network emulation; a page audit; a form's fields; a page's rows.
+  diagnostics: 'reading',
+  emulate: 'acting',
+  audit_page: 'reading',
+  form_model: 'reading',
+  extract_rows: 'reading',
+  // One call for what navigating to a search engine and reading its page took many turns to do.
+  web_search: 'reading',
 };
 
 /** Parameters the wrapper sets or the session decides, removed from what the model sees. */
 const HIDDEN: Record<string, string[]> = {
   '*': ['observe'],
-  ask_user: ['timeoutMs'],
+  ask_user: ['timeoutMs', 'intent'],
   // The agent names attached files by id; the wrapper turns them into bytes.
   upload: ['paths', 'attachments'],
   // A point inside a known element is offered only to runs that need it (toolsForRun with pointAt), so the base catalogue stays small.
@@ -59,15 +67,19 @@ const ATTACHMENT_IDS = {
   items: { type: 'string' },
   minItems: 1,
   maxItems: 20,
-  description: 'Ids of files the user attached to this conversation, as the note about the attached files lists them',
+  description: 'Ids of files attached to this chat',
 };
 
 function withAttachmentIds(schema: unknown): unknown {
   const s = schema as { properties?: Record<string, unknown>; required?: string[] };
   return {
     ...s,
-    properties: { ...s.properties, attachmentIds: ATTACHMENT_IDS },
-    required: [...(s.required ?? []), 'attachmentIds'],
+    properties: {
+      ...s.properties,
+      attachmentIds: ATTACHMENT_IDS,
+      paths: { type: 'array', items: { type: 'string' }, description: 'Instead: full path of a file on the user computer, as the user wrote it' },
+    },
+    required: s.required ?? [],
   };
 }
 
@@ -232,8 +244,27 @@ export function kindOf(tool: string, args: Record<string, unknown>): ToolKind {
   if (tool === 'batch' || tool === 'run_script_console' || tool === 'menu_path' || tool === 'site_action') return 'mutate';
   if (tool === 'start_parallel_tasks') return 'mutate';
   if (tool === 'plan') return 'read';
-  if (tool === 'browser_data') return ['history_search', 'bookmarks_search', 'tabs_all', 'tabs_duplicates'].includes(String(args.action)) ? 'read' : 'mutate';
-  if (tool === 'save_file' || tool === 'save_page_pdf') return 'state';
+  if (tool === 'browser_data') return ['history_search', 'bookmarks_search', 'tabs_all', 'tabs_duplicates', 'downloads_list'].includes(String(args.action)) ? 'read' : 'mutate';
+  if (tool === 'save_file' || tool === 'save_page_pdf' || tool === 'convert_media') return 'state';
+  // starting and stopping a recording changes no page; stopping saves a file, starting and status do not
+  // the named tables are held on this device and touch no page
+  if (tool === 'table') return 'read';
+  // an export only reads what is kept on this device and returns text; saving a file is save_file
+  if (tool === 'export_workflow') return 'read';
+  // a remote MCP server: listing reads; a call sends arguments out and add/remove change the list, so they are effects behind the approval gate
+  // repositories are the person's own data on this device: reading and keeping change no page; deleting one asks
+  if (tool === 'knowledge') return args.action === 'remove' ? 'mutate' : 'read';
+  // the address book: looking up and opening an entry read; adding or removing one changes what the agent will trust later, so they ask
+  if (tool === 'known_sites') return args.action === 'add' || args.action === 'remove' ? 'mutate' : 'read';
+  if (tool === 'mcp') return args.action === 'servers' || args.action === 'tools' ? 'read' : 'mutate';
+  // making a document writes a file in Downloads, after the person agrees
+  if (tool === 'make_document' || tool === 'convert_image') return 'state';
+  if (tool === 'record_screen') return args.action === 'stop' ? 'state' : 'read';
+  // a preview of a video makes no file; making it saves one
+  if (tool === 'compose_video') return Array.isArray(args.preview) ? 'read' : 'state';
+  // the readers of files and sites change nothing; webmcp lists are reads, and a call to a page's own tool may change data
+  if (tool === 'read_pdf' || tool === 'read_file' || tool === 'site_map' || tool === 'transcribe' || tool === 'media' || tool === 'chapters') return 'read';
+  if (tool === 'webmcp') return args.action === 'call' ? 'mutate' : 'read';
   if (tool === 'read_attachment' || tool === 'find_color' || tool === 'find_skill' || tool === 'read_skill' || tool === 'confirm_download' || tool === 'plugin_search' || tool === 'plugin_action_search' || tool === 'http_get' || tool === 'site_scan' || tool === 'memory' || tool === 'lighthouse' || tool === 'plugin_connect' || tool === 'run_repository' || tool === 'python_repl' || tool === 'change_repository') return 'read';
   // An approved connected read can transmit private arguments. Fence it like a dispatched effect on recovery.
   if (tool === 'plugin_read' || tool === 'plugin_chain') return 'mutate';

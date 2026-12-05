@@ -61,7 +61,7 @@ defineCheck({
         s => s === 'Done',
         'done 1',
       );
-      const steps = (await read()).transcript.split('\n').find(l => /^Worked for /.test(l.trim()));
+      const steps = (await read()).transcript.split('\n').find(l => /^Thought for /.test(l.trim()));
       await panel(id, 'click', { label: steps?.trim() });
       await sleep(200);
       const activity = (await read()).transcript;

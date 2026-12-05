@@ -119,7 +119,13 @@ export interface Classification {
   reason: string;
 }
 
-function byName(name: string, money: string, url?: string): Classification | null {
+/** A name ending in a keyboard shortcut hint: "Delete — ⌫", "Delete (Del)", "Delete ⌦", "Remove — Backspace". */
+const EDITOR_SHORTCUT = /(?:\s[—–-]\s|\s\()\s*(?:⌫|⌦|del(?:ete)?|backspace)\)?\s*$|\s[⌫⌦]\s*$/i;
+
+/** A plain "Delete" or "Remove" of the selected object, as a drawing editor labels it. On its own it is not enough: the page must be a drawing surface and the control outside any form. */
+const OBJECT_REMOVAL = /^(?:delete|remove|erase|trash)(?: (?:selected|selection|shape|element|object|item))?$/i;
+
+function byName(name: string, money: string, url?: string, drawing = false): Classification | null {
   if (PAY_WORDS.test(name)) return { category: 'pay', reason: `the name ${quote(name)} is payment vocabulary` };
   // Grant before submit, so a consent form's submit button is a grant.
   if (GRANT_WORDS.test(name)) return { category: 'grant', reason: `the name ${quote(name)} grants access` };
@@ -129,7 +135,8 @@ function byName(name: string, money: string, url?: string): Classification | nul
   if (GENERIC_CONFIRM.test(name.trim()) && money) {
     return { category: 'pay', reason: `${quote(name)} next to the amount ${quote(money, 40)}` };
   }
-  if (DELETE_WORDS.test(name))
+  // An editor command labelled with its own keyboard shortcut (tldraw's "Delete — ⌫", "Delete (Del)") removes an object on a canvas and Ctrl+Z brings it back: a local, undoable edit, not a destructive account action, so it does not wait for the user.
+  if (DELETE_WORDS.test(name) && !EDITOR_SHORTCUT.test(name) && !(drawing && OBJECT_REMOVAL.test(name.trim())))
     return { category: 'delete', reason: `the name ${quote(name)} is destructive vocabulary` };
   return null;
 }
@@ -186,7 +193,7 @@ export function classify(input: ClassifyInput): Classification {
       reason: `Enter submits the form (${facts.form.method.toUpperCase()} ${quote(facts.form.action)})`,
     };
   }
-  const named = byName(name, facts.money, input.url);
+  const named = byName(name, facts.money, input.url, !!facts.drawingSurface && !facts.form && !facts.submitter);
   if (named) return named;
   if ((facts.submitter || SUBMIT_WORDS.test(name)) && (onPaymentHost(input.url) || onPaymentHost(facts.form?.action)))
     return { category: 'pay', reason: `${quote(name)} submits on a hosted payment page (${quote(input.url ?? facts.form?.action ?? '', 60)})` };

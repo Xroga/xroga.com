@@ -155,7 +155,7 @@ export async function click(ctx: ToolContext, args: ClickArgs): Promise<ToolOutc
       if (judged.category) {
         throw new LayerError(
           'INVALID_ARGUMENT',
-          `${first.description} is a ${judged.category} action (${judged.reason}); it can be clicked once per call, not ${args.count} times. Nothing was dispatched.`,
+          `${first.description} is a ${judged.category} action (${judged.reason}); it can be clicked once per call, not ${args.count} times. Nothing was dispatched. Send the same click again WITHOUT count: one click already selects or opens it, and a second click would only activate it twice or start renaming it.`,
         );
       }
     }
@@ -173,7 +173,7 @@ export async function click(ctx: ToolContext, args: ClickArgs): Promise<ToolOutc
       if ((args.count ?? 1) > 1 && gate.category) {
         throw new LayerError(
           'INVALID_ARGUMENT',
-          `${target.description} is a ${gate.category} action (${gate.reason}); it can be clicked once per call, not ${args.count} times. Nothing was dispatched.`,
+          `${target.description} is a ${gate.category} action (${gate.reason}); it can be clicked once per call, not ${args.count} times. Nothing was dispatched. Send the same click again WITHOUT count: one click already selects or opens it, and a second click would only activate it twice or start renaming it.`,
         );
       }
       const { outcome, evidence } = await withEvidence(ctx, target, args.expect, {}, () =>

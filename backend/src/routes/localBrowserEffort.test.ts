@@ -24,3 +24,15 @@ test('more reasoning gets more output room, more spend ceiling and more time', (
   assert.ok(none.timeoutMs < high.timeoutMs && high.timeoutMs < max.timeoutMs);
   assert.equal(none.maxTokens, 2_048);
 });
+
+test('a long conversation is never refused for the small ceiling of a turn without reasoning', async () => {
+  const { browserTurnCeiling } = await import('./localBrowser.js');
+  const none = browserTurnPolicy('none', {});
+  // a short request keeps the effort's own ceiling
+  assert.equal(browserTurnCeiling(none.ceilingMicros, 20_000, none.maxTokens), none.ceilingMicros);
+  // a 220 KB history reserved more than 3,000 micro-USD and used to be denied; its ceiling now covers its own reservation
+  const long = browserTurnCeiling(none.ceilingMicros, 300_000, none.maxTokens);
+  assert.ok(long > none.ceilingMicros);
+  // and it never rises above the high ceiling
+  assert.ok(browserTurnCeiling(none.ceilingMicros, 8_000_000, none.maxTokens) <= browserTurnPolicy('high', {}).ceilingMicros);
+});

@@ -21,13 +21,15 @@ export const STILL_STOP = 20;
 export const STILL_NUDGE = 12;
 export const STILL_FINAL = 16;
 /** Calls in a row that only looked at pages before the agent is told to act or finish. */
-export const READ_STREAK_NUDGE = 5;
+export const READ_STREAK_NUDGE = 3;
 /**
  * A run that keeps making only the same one or two calls with no change to the page (A, A, A... or A, B, A, B...) is going in circles. The window
  * of recent calls has to be full, hold at most two distinct calls and none that changed anything; this many calls later in that state the run stops.
  * Polling (`wait`, `parallel_task_status`) and any call whose outcome was `changed` are not cycles.
  */
 export const CYCLE_NUDGE = 4;
+const ACTING_TOOLS = new Set(['click', 'type', 'press', 'canvas', 'set', 'drag']);
+const ACTING_NUDGE = 2;
 export const CYCLE_STOP = 16;
 const POLLING_TOOLS = new Set([
   'wait', 'parallel_task_status',
@@ -40,6 +42,8 @@ export interface GuardVerdict {
   nudge?: string;
   stop?: string;
   reobserve?: boolean;
+  /** The agent has ignored the warnings of a loop: its next turn offers only `done`, so it reports what it has instead of going round again. */
+  finish?: boolean;
   /** Which guard stopped the run. */
   guard?: 'errors' | 'no_effect';
 }
@@ -187,6 +191,30 @@ export class Guards {
       s.still = still;
     }
     s.errorsInRow = isError ? s.errorsInRow + 1 : 0;
+    // A revisit loop: the same few targets clicked again and again (the tabs of a workbook, the pages of a list). Each click works and "changes" the page, so
+    // no other check sees a loop; but two or more controls among at most six, one of them clicked three times in the last sixteen clicks, have been looked at enough (one control clicked again and again, like Next, is not this).
+    if (tool === 'click' && result?.ok) {
+      const t = (args.target ?? {}) as { ref?: unknown; role?: unknown; name?: unknown; text?: unknown };
+      const ref = String(t.ref ?? args.ref ?? (t.name || t.text ? `${String(t.role ?? '')}|${String(t.name ?? t.text)}` : ''));
+      if (ref) s.clicks = [...(s.clicks ?? []), ref].slice(-16);
+      const counts = new Map<string, number>();
+      for (const r of s.clicks ?? []) counts.set(r, (counts.get(r) ?? 0) + 1);
+      const most = Math.max(0, ...counts.values());
+      const revisited = [...counts.values()].filter(n => n >= 2).length;
+      if (counts.size <= 6 && revisited >= 2 && most >= 3 && (most === 3 || (most >= 5 && most % 2 === 1))) {
+        return {
+          ...(((s.revisitWarnings = (s.revisitWarnings ?? 0) + 1) >= 3) ? { finish: true } : {}),
+          nudge: `you have clicked the same ${counts.size} control${counts.size > 1 ? 's' : ''} ${most} times each in your last ${s.clicks!.length} clicks. Every click worked and every view was shown to you; nothing new will appear by clicking them again. Answer now from what you saw (done with the findings), or take a different step that is not one of these clicks.`,
+        };
+      }
+    }
+    // One step per model turn: every turn costs seconds, a step in a batch costs milliseconds. A run of acting calls with no look between them is steps the
+    // model already knew; it is told once in a while to send the next ones together.
+    if (ACTING_TOOLS.has(tool)) s.acting = (s.acting ?? 0) + 1;
+    else if (tool !== 'wait') s.acting = 0;
+    if (ACTING_TOOLS.has(tool) && !isError && result?.receipt?.effect.verdict !== 'none' && (s.acting ?? 0) >= ACTING_NUDGE && ((s.acting ?? 0) - ACTING_NUDGE) % 4 === 0) {
+      return { nudge: `you have done ${s.acting} actions in a row, one per turn. Steps you already know (select the tool, drag, type, press Escape; fill the next fields) go in ONE batch call, or as several tool calls in the same turn, with a single look (screenshot or snapshot) at the end. Do that for the next steps.` };
+    }
     if (s.errorsInRow >= ERROR_STOP && s.errorsInRow % ERROR_STOP === 0) return { nudge: `${s.errorsInRow} calls in a row failed. Nothing stops you; use a completely different route to the goal, or finish with what you have and say what blocked you.`, reobserve: true };
     if (s.errorsInRow >= ERROR_NUDGE && s.errorsInRow % ERROR_NUDGE === 0) {
       return { nudge: `${s.errorsInRow} calls in a row failed. Read the exact error of the last one, say what it means, and switch to a materially different method (a different tool, the screenshot and a pointer action, a keyboard shortcut, the application's own command or script console, a connected API). Keep the work already done.`, reobserve: true };
@@ -247,7 +275,7 @@ export class Guards {
     }
     if (repeats >= REPEAT_LIMIT) {
       return {
-        nudge: `you made the same call with the same outcome ${repeats} times in your last ${REPEAT_WINDOW} calls. Try something else, or ask the user.`,
+        nudge: `you made the same call with the same outcome ${repeats} times in your last ${REPEAT_WINDOW} calls. Try something else, or ask the user.${tool === 'screenshot' || tool === 'snapshot' ? ' Identical views can be the true content (the same chart or table on several sheets or tabs): do not force a repaint with zoom, arrow keys or reloads. Confirm which tab or sheet is selected (find role=tab and read which one is selected) and answer from what you saw.' : ''}`,
       };
     }
     // Re-reading the page again and again is the other loop: every look is a model turn, and none of them moves the task on.

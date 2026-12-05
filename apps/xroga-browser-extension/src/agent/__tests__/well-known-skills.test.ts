@@ -51,7 +51,7 @@ describe('discoverSiteSkills', () => {
     const { fetch } = await site({ '/.well-known/agent-skills/index.json': await index([{ name: 'export-report', type: 'skill-md', description: 'x', url: '/s.md', digest }]), '/s.md': other });
     expect((await discoverSiteSkills('https://app.example.test', fetch, { loadText: true })).skills).toEqual([]);
   });
-  it('skips off-origin urls, archives, bad names and bad digests, one entry at a time', async () => {
+  it('skips off-origin urls, bad names and bad digests, one entry at a time (an archive entry is listed, and verified when it is loaded)', async () => {
     const good = `sha256:${await sha256Hex(enc(SKILL))}`;
     const { fetch } = await site({
       '/.well-known/agent-skills/index.json': await index([
@@ -65,7 +65,10 @@ describe('discoverSiteSkills', () => {
       '/ok.md': SKILL,
     });
     const d = await discoverSiteSkills('https://app.example.test', fetch);
-    expect(d.skills.map(s => s.name)).toEqual(['export-report']);
+    expect(d.skills.map(s => s.name)).toEqual(['export-report', 'bundle']);
+    expect(d.skills.find(s => s.name === 'bundle')?.kind).toBe('archive');
+    const loaded = await discoverSiteSkills('https://app.example.test', fetch, { loadText: true });
+    expect(loaded.skills.map(s => s.name)).toEqual(['export-report']);
   });
   it('treats a missing index, a broken index, an unknown schema and plain http as no skills, never an error', async () => {
     expect((await discoverSiteSkills('https://a.test', (await site({})).fetch)).status).toBe('none');

@@ -1,3 +1,4 @@
+import { inRunQueue } from './run-queue';
 import { getWorkspaceExtensionStatus, isWorkspaceSender, WORKSPACE_URL } from './workspace';
 import { deviceProof, deviceRequest, directConfigured, directReady, enrollDevice, PAIR_KEY, DEVICE_PROFILE,
   revokeDevice, savedDevice, verifyDevice } from './device';
@@ -457,7 +458,8 @@ export async function workspaceRequest(op: Operation, value: unknown, signal?: A
       const { runId, body } = value as { runId?: string; body?: unknown };
       const path = op === 'start' ? '/runs' : op === 'document' ? '/documents' : '/runs/' + runId + '/' + op;
       if (op !== 'start' && op !== 'document' && (!runId || !UUID.test(runId))) throw new Error('Invalid Xroga run.');
-      return deviceRequest(device, path, 'POST', op === 'start' ? value : body, signal);
+      if (op === 'start' || op === 'document' || !runId) return deviceRequest(device, path, 'POST', op === 'start' ? value : body, signal);
+      return inRunQueue(runId, signal, () => deviceRequest(device, path, 'POST', body, signal));
     }
   }
   if (op === 'plugin-search' || op === 'plugin-read' || op === 'plugin-review' || op === 'plugin-action-search' || op === 'plugin-act' || op === 'plugin-act-review') {
