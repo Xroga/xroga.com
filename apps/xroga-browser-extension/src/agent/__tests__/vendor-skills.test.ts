@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearVendorCache, isVendorSkillUrl, isVerifiedVendor, rankVendorSkill, vendorOfHost, vendorSkills, vendorsFromSkillIds } from '../vendor-skills';
+import { clearDomainCache, clearVendorCache, githubLinksIn, isVendorSkillUrl, isVerifiedVendor, rankVendorSkill, registrableDomain, skillsForDomain, vendorOfHost, vendorSkills, vendorsFromSkillIds } from '../vendor-skills';
 import { loadCandidate } from '../online-skills';
 import type { FetchLike } from '../well-known-skills';
 
@@ -112,5 +112,49 @@ describe('vendors named in a request', () => {
     expect(vendorsFromText('compare prices of a laptop')).toEqual([]);
     expect(isVerifiedVendor('clerk')).toBe(true);
     expect(isVerifiedVendor('made-up-vendor')).toBe(false);
+  });
+});
+
+describe('any product, proven from its own website', () => {
+  const site = (opts: { homeLinksOrg: boolean; orgBlog: string }) => {
+    const asked: string[] = [];
+    const f: FetchLike = async url => {
+      asked.push(url);
+      if (url === 'https://acmepay.com/') return reply(opts.homeLinksOrg ? '<a href="https://github.com/acmepay-hq">Code</a> <a href="https://github.com/features">x</a>' : '<p>no code link</p>');
+      if (url.endsWith('/orgs/acmepay-hq')) return reply(JSON.stringify({ login: 'acmepay-hq', blog: opts.orgBlog }));
+      if (url.endsWith('/orgs/acmepay-hq/repos?per_page=100&sort=pushed')) return reply(JSON.stringify([{ name: 'agent-skills' }, { name: 'website' }]));
+      if (url.endsWith('/repos/acmepay-hq/agent-skills/commits/HEAD')) return reply(JSON.stringify({ sha: SHA }));
+      if (url.includes(`/repos/acmepay-hq/agent-skills/git/trees/${SHA}`)) return reply(tree(['skills/payments/SKILL.md']));
+      return reply('{}', false);
+    };
+    return { f, asked };
+  };
+
+  beforeEach(() => clearDomainCache());
+
+  it('accepts an organisation the site links to and that names the site back, and lets its skill be opened', async () => {
+    const s = site({ homeLinksOrg: true, orgBlog: 'https://www.acmepay.com' });
+    const got = await skillsForDomain('dashboard.acmepay.com', 'set up payments', s.f);
+    expect(got.map(c => c.name)).toEqual(['payments']);
+    expect(isVendorSkillUrl(new URL(got[0]!.fetchUrl))).toBe(true);
+  });
+
+  it('refuses when the organisation does not name the site back (anyone can create an organisation)', async () => {
+    const s = site({ homeLinksOrg: true, orgBlog: 'https://evil.example' });
+    expect(await skillsForDomain('acmepay.com', 'payments', s.f)).toEqual([]);
+    expect(isVendorSkillUrl(new URL(`https://raw.githubusercontent.com/acmepay-hq/agent-skills/${SHA}/skills/payments/SKILL.md`))).toBe(false);
+  });
+
+  it('refuses when the site does not link to the organisation (a look-alike claiming the site in its profile)', async () => {
+    const s = site({ homeLinksOrg: false, orgBlog: 'https://acmepay.com' });
+    expect(await skillsForDomain('acmepay.com', 'payments', s.f)).toEqual([]);
+    expect(s.asked.some(u => u.includes('/orgs/'))).toBe(false);
+  });
+
+  it('reads registrable domains and the organisations a page links to', () => {
+    expect(registrableDomain('dash.acmepay.com')).toBe('acmepay.com');
+    expect(registrableDomain('shop.example.co.uk')).toBe('example.co.uk');
+    expect(registrableDomain('localhost')).toBeUndefined();
+    expect(githubLinksIn('github.com/features github.com/acme/x github.com/acme github.com/other')).toEqual(['acme', 'other']);
   });
 });

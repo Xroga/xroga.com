@@ -12,7 +12,7 @@ import { discoverSiteGuides, renderSiteGuides } from './site-guides';
 import { repoNote } from './repo-notes';
 import { chromeStore, controlsFor, recordControl, recordKey, renderControls } from './app-memory';
 import { chromeRecipeStore, renderRecipe, saveRecipe, similarRecipe, stepsOf, type TaskStep } from './task-memory';
-import { isVerifiedVendor, vendorOfHost, vendorSkills, vendorsFromSkillIds, vendorsFromText } from './vendor-skills';
+import { isVerifiedVendor, skillsForDomain, vendorOfHost, vendorSkills, vendorsFromSkillIds, vendorsFromText } from './vendor-skills';
 
 /** The lowest rank at which a bundled skill is still shown to the model as a possible fit (it is opened for the model only from POOL_SUGGEST_MIN). */
 const POOL_SHOW_MIN = 12;
@@ -2613,6 +2613,8 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
           const got = await within(vendorSkills(v, asked, f, 3, 4_000).catch(() => []), NOTE_NET_MS, [] as OnlineCandidate[]);
           if (got.length) { vendorFound = got; break; }
         }
+        // Any other product: its own site links to its GitHub organisation and the organisation names the site back (vendor-skills.ts), so no list has to know the product.
+        if (!vendorFound.length && id) vendorFound = await within(skillsForDomain(id.host, asked, f, 3, 6_000).catch(() => []), 6_500, [] as OnlineCandidate[]);
         for (const c of vendorFound) this.#online.set(c.id, c);
         const best = vendorFound[0];
         if (best && best.confidence >= 0.7) {
@@ -2887,6 +2889,12 @@ ${renderSkill(top)}`);
         for (const v of wanted) {
           const got = await vendorSkills(v, `${query} ${this.#askedText}`, f, 3, 4_000).catch(() => []);
           if (got.length) { for (const c of got) this.#online.set(c.id, c); sections.push(`The makers' own skills for ${v} (published by the maker, unverified third-party text, read with read_skill):\n${got.map(describeOnline).join('\n')}`); break; }
+        }
+        if (url) {
+          let host = '';
+          try { host = new URL(url).host; } catch { /* no page */ }
+          const own = host ? await skillsForDomain(host, `${query} ${this.#askedText}`, f, 3, 6_000).catch(() => []) : [];
+          if (own.length) { for (const c of own) this.#online.set(c.id, c); sections.push(`The makers' own skills for ${host} (the site links to its GitHub organisation and the organisation names the site back; unverified third-party text, read with read_skill):\n${own.map(describeOnline).join('\n')}`); }
         }
       }
       if (kw && f && !this.#onlineAsked.has(kw)) {

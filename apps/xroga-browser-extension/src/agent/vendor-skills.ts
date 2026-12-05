@@ -117,7 +117,12 @@ export function clearVendorCache(): void { cache.clear(); }
 export async function vendorSkills(vendor: string, request: string, fetchImpl: FetchLike, limit = 3, timeoutMs = 4_000): Promise<OnlineCandidate[]> {
   if (!isVerifiedVendor(vendor)) return [];
   const { owner, repo } = VERIFIED_VENDORS[vendor]!;
-  const hit = cache.get(vendor);
+  return skillsInRepo(vendor, owner, repo, request, fetchImpl, limit, timeoutMs);
+}
+
+/** The SKILL.md files of one repository (already known to belong to the maker), best fit first, from its current commit. */
+async function skillsInRepo(vendor: string, owner: string, repo: string, request: string, fetchImpl: FetchLike, limit: number, timeoutMs: number): Promise<OnlineCandidate[]> {
+  const hit = cache.get(`${owner}/${repo}`);
   const order = (found: OnlineCandidate[]) => [...found].sort((a, b) => rankVendorSkill(vendor, b.fetchUrl, request) - rankVendorSkill(vendor, a.fetchUrl, request)).slice(0, limit);
   if (hit && Date.now() - hit.at < CACHE_MS) return order(hit.found);
   const ctl = new AbortController();
@@ -151,7 +156,7 @@ export async function vendorSkills(vendor: string, request: string, fetchImpl: F
         };
       });
     // Not kept when the lookup failed outright (the API refused and nothing was listed): the next run may be allowed.
-    if (found.length || tree) cache.set(vendor, { at: Date.now(), found });
+    if (found.length || tree) cache.set(`${owner}/${repo}`, { at: Date.now(), found });
     return order(found);
   } finally {
     clearTimeout(timer);
@@ -162,5 +167,89 @@ export async function vendorSkills(vendor: string, request: string, fetchImpl: F
 export function isVendorSkillUrl(url: URL): boolean {
   if (url.protocol !== 'https:' || url.hostname !== 'raw.githubusercontent.com' || url.username || url.password) return false;
   const m = /^\/([A-Za-z0-9-]{1,39})\/([A-Za-z0-9._-]{1,100})\/(HEAD|[a-f0-9]{40})\/(?:[A-Za-z0-9._-]+\/)*SKILL\.md$/.exec(url.pathname);
-  return !!m && Object.values(VERIFIED_VENDORS).some(v => v.owner === m[1] && v.repo === m[2]);
+  return !!m && (Object.values(VERIFIED_VENDORS).some(v => v.owner === m[1] && v.repo === m[2]) || PROVEN.has(`${m[1]}/${m[2]}`.toLowerCase()));
+}
+
+// ---- Any product, proven from its own website -------------------------------------------------------------------------------------------------------------------------------
+// A hand-checked list cannot cover every product. For any site the agent is on, the proof of who owns a GitHub organisation comes from BOTH sides: the site's own home page links
+// to the organisation, and the organisation's own profile names that same site (its `blog` field). Anyone can set their organisation's blog to someone else's address, and
+// nobody but the site's owner can put a link on the site, so only a link in both directions counts. Nothing here is guessed from a name.
+
+/** Repositories proven to belong to a site's maker in this session (owner/repo, lower case); a skill file of one of them may be opened like a verified vendor's. */
+const PROVEN = new Set<string>();
+const DOMAIN_CACHE = new Map<string, { at: number; found: OnlineCandidate[] }>();
+export function clearDomainCache(): void { DOMAIN_CACHE.clear(); PROVEN.clear(); }
+
+const SECOND_LEVEL = new Set(['co', 'com', 'org', 'net', 'gov', 'ac', 'edu']);
+/** The registrable domain of a host: dash.example.com gives example.com, shop.example.co.uk gives example.co.uk. */
+export function registrableDomain(host: string): string | undefined {
+  const labels = host.toLowerCase().replace(/^www\./, '').split('.').filter(Boolean);
+  if (labels.length < 2 || /^\d+$/.test(labels.at(-1)!) || labels.some(l => !/^[a-z0-9-]{1,63}$/.test(l))) return undefined;
+  const take = labels.length >= 3 && SECOND_LEVEL.has(labels.at(-2)!) && labels.at(-1)!.length === 2 ? 3 : 2;
+  return labels.slice(-take).join('.');
+}
+
+const NOT_AN_ORG = new Set(['features', 'about', 'sponsors', 'orgs', 'topics', 'collections', 'pricing', 'login', 'join', 'marketplace', 'enterprise', 'security', 'settings', 'trending', 'explore', 'apps', 'readme', 'github', 'site', 'contact']);
+/** GitHub organisations or users a home page links to, most frequent first. */
+export function githubLinksIn(html: string): string[] {
+  const count = new Map<string, number>();
+  for (const m of html.matchAll(/github\.com\/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))(?=[\/"'\s<>?#)]|$)/gi)) {
+    const org = m[1]!.toLowerCase();
+    if (!NOT_AN_ORG.has(org)) count.set(org, (count.get(org) ?? 0) + 1);
+  }
+  return [...count].sort((a, b) => b[1] - a[1]).map(([org]) => org).slice(0, 3);
+}
+
+async function readText(fetchImpl: FetchLike, url: string, signal: AbortSignal, max: number): Promise<string | null> {
+  try {
+    const r = await fetchImpl(url, { signal, credentials: 'omit', redirect: 'follow', headers: { accept: 'text/html' } } as never);
+    if (!r.ok) return null;
+    const bytes = await r.arrayBuffer();
+    return new TextDecoder().decode(bytes.byteLength > max ? bytes.slice(0, max) : bytes);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The skills a site's own makers publish, for ANY site: found by following the home page's link to its GitHub organisation, accepted only when that organisation's profile names the
+ * same site back, then read from the organisation's skill repositories. None (and no skill file opened) when either direction of the link is missing.
+ */
+export async function skillsForDomain(host: string, request: string, fetchImpl: FetchLike, limit = 3, timeoutMs = 6_000): Promise<OnlineCandidate[]> {
+  const domain = registrableDomain(host);
+  if (!domain || isVerifiedVendor(vendorOfHost(host) ?? '')) return [];
+  const hit = DOMAIN_CACHE.get(domain);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.found.slice(0, limit);
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const home = await readText(fetchImpl, `https://${domain}/`, ctl.signal, 400_000);
+    const orgs = home ? githubLinksIn(home) : [];
+    for (const org of orgs) {
+      const profile = (await readJson(fetchImpl, `https://api.github.com/orgs/${org}`, ctl.signal)) as { login?: unknown; blog?: unknown; type?: unknown } | null;
+      const blog = typeof profile?.blog === 'string' ? profile.blog.trim() : '';
+      let named: string | undefined;
+      try { named = registrableDomain(new URL(/^https?:/i.test(blog) ? blog : `https://${blog}`).hostname); } catch { /* no site named */ }
+      if (named !== domain) continue; // the organisation does not name this site back: not proven
+      const repos = (await readJson(fetchImpl, `https://api.github.com/orgs/${org}/repos?per_page=100&sort=pushed`, ctl.signal)) as Array<{ name?: unknown; archived?: unknown; fork?: unknown }> | null;
+      const wanted = (repos ?? [])
+        .filter(r => typeof r.name === 'string' && !r.archived && !r.fork && /skill|agent|\bai\b|^ai$|mcp|toolkit/i.test(r.name as string))
+        .map(r => r.name as string)
+        .slice(0, 3);
+      const found: OnlineCandidate[] = [];
+      for (const repo of wanted) {
+        PROVEN.add(`${org}/${repo}`.toLowerCase());
+        const skills = await skillsInRepo(domain, org, repo, request, fetchImpl, limit, Math.max(1_500, timeoutMs / 2));
+        found.push(...skills);
+      }
+      if (found.length) {
+        const ordered = found.sort((a, b) => b.confidence - a.confidence).slice(0, 8).map(c => ({ ...c, description: `Published by ${org}, whose own site ${domain} links to it and which names ${domain} back (the maker)` }));
+        DOMAIN_CACHE.set(domain, { at: Date.now(), found: ordered });
+        return ordered.slice(0, limit);
+      }
+    }
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
 }
