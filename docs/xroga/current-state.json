@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "ops-integrated",
-    "sha": "df904d9e3dd273e50febcf3b7f88a9281c2e7e5a",
-    "sourceTimestampUtc": "2026-12-05T19:16:59+05:00",
-    "auditStartedUtc": "2026-12-05T14:17:23.020Z",
+    "sha": "cf204471eb88f815b30d0046eef03b7e23d34b42",
+    "sourceTimestampUtc": "2026-12-05T20:28:28+05:00",
+    "auditStartedUtc": "2026-12-05T15:29:13.179Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v24.18.0",
@@ -148220,6 +148220,20 @@
       "id": "test-suite:46c3b5ea252a22c4e409",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/capability-brief.test.ts",
       "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:d5ad4ab6424fa0f93c06",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/capability-coverage.test.ts",
+      "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:ca4ce9b77659bf9279a4",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/capability-router.test.ts",
+      "declaredTests": 8,
       "skipLocations": [],
       "focusLocations": []
     },
