@@ -30,7 +30,12 @@ import { isFinancialAction, prepareBusinessAction } from '../services/integratio
 import { createBusinessActionConfirmation } from '../services/integrations/businessActionConfirmations.js';
 
 const MODEL = 'deepseek_v4_1_flash_1017';
-const MAX_TURNS = 400;
+const MAX_TURNS = 2_000;
+/**
+ * What one model request may carry. Advertised to the extension with every run (`limits` in the allowance), which fits its requests to exactly these numbers, so the two cannot
+ * drift: raise a number here and a new extension uses it at once, while an older server (no `limits`) keeps the extension on the earlier numbers.
+ */
+export const REQUEST_LIMITS = { tools: 128, textChars: 200_000, descriptionChars: 20_000, argumentChars: 64_000, toolCalls: 64, contentParts: 64 } as const;
 // A run is admitted in segments: when it reaches the end of one, `extend` grants the next, so a task is bounded by its outcome, not by a
 // turn or time count. Money is bounded where it is spent: every model turn reserves and settles against the owner's canonical
 // entitlement ledger, and a refused reservation stops the run with its progress saved (BROWSER_ALLOWANCE_EXHAUSTED).
@@ -237,16 +242,16 @@ const tool = z.object({
   type: z.literal('function'),
   function: z.object({
     name: z.string().regex(/^[a-z_]{1,50}$/),
-    description: z.string().max(6_000).optional(),
+    description: z.string().max(REQUEST_LIMITS.descriptionChars).optional(),
     parameters: z.record(z.string(), z.unknown()),
     strict: z.boolean().optional(),
   }).strict(),
 }).strict();
 const toolCall = z.object({
   id: z.string().max(200), type: z.literal('function'),
-  function: z.object({ name: z.string().max(50), arguments: z.string().max(16_000) }).strict(),
+  function: z.object({ name: z.string().max(50), arguments: z.string().max(REQUEST_LIMITS.argumentChars) }).strict(),
 }).strict();
-const textPart = z.object({ type: z.literal('text'), text: z.string().max(48_000) }).strict();
+const textPart = z.object({ type: z.literal('text'), text: z.string().max(REQUEST_LIMITS.textChars) }).strict();
 // A page or file image from the user's own browser, as a PNG data URI. It is data, never an instruction, and only a model whose spec
 // says it accepts images receives one (see vetTurnImages).
 const imagePart = z.object({
@@ -255,8 +260,8 @@ const imagePart = z.object({
 }).strict();
 const message = z.object({
   role: z.enum(['system', 'user', 'assistant', 'tool']),
-  content: z.union([z.string().max(48_000), z.array(z.union([textPart, imagePart])).max(24), z.null()]).optional(),
-  tool_calls: z.array(toolCall).max(20).optional(),
+  content: z.union([z.string().max(REQUEST_LIMITS.textChars), z.array(z.union([textPart, imagePart])).max(REQUEST_LIMITS.contentParts), z.null()]).optional(),
+  tool_calls: z.array(toolCall).max(REQUEST_LIMITS.toolCalls).optional(),
   tool_call_id: z.string().max(200).optional(),
   /** The model's own reasoning for a tool call it made, returned with its tool result when the provider needs it. Private: never shown or stored. */
   reasoning_content: z.string().max(24_000).optional(),
@@ -264,7 +269,7 @@ const message = z.object({
 const turnBody = z.object({
   turn: z.number().int().min(1),
   messages: z.array(message).min(1).max(2_000),
-  tools: z.array(tool).max(64).optional(),
+  tools: z.array(tool).max(REQUEST_LIMITS.tools).optional(),
   tool_choice: z.enum(['auto', 'none', 'required']).optional(),
   max_tokens: z.number().int().min(1).max(131_072).optional(),
   reasoning_effort: z.enum(['none', 'high', 'max']).optional(),
@@ -452,7 +457,7 @@ export function activeRunLimit(env: NodeJS.ProcessEnv = process.env): number {
 function allowance(record: BrowserRunRecord) {
   const turns = Number(record.state.productManifest.localBrowserTurn ?? 0);
   const maxTurns = Number(record.state.productManifest.localBrowserMaxTurns ?? 12);
-  return { runId: record.runId, turns, maxTurns, remainingMs: Math.max(0, remainingMs(record)), activeRunLimit: activeRunLimit() };
+  return { runId: record.runId, turns, maxTurns, remainingMs: Math.max(0, remainingMs(record)), activeRunLimit: activeRunLimit(), limits: REQUEST_LIMITS };
 }
 
 const MAX_IMAGES_PER_TURN = 3;

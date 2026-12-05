@@ -2,7 +2,7 @@ import { createModel, resolveProfile } from '@src/llm';
 import { diagnoseSecretShape, scrubDeep } from '@src/browser-control';
 import type { ResolvedModel } from '@src/agent/run';
 import { workspaceRequest } from './bridge';
-import { fitRequest } from './fit-request';
+import { fitRequest, type RequestLimits } from './fit-request';
 import { fitTools, protectedFor, SERVER_TOOL_LIMIT } from './fit-tools';
 import { EffortControl, outputRoom } from './effort';
 
@@ -81,6 +81,8 @@ export async function startXrogaModelRun(
     remainingMs?: number;
     plugins?: boolean;
     activeRunLimit?: number;
+    /** What one request may carry, as this server states it; absent on an older server, which keeps the earlier numbers. */
+    limits?: RequestLimits;
     /** The model route accepts page images (verified on the server); otherwise screenshots stay local. */
     vision?: boolean;
   };
@@ -92,7 +94,7 @@ export async function startXrogaModelRun(
   let requestInterrupted = false;
   let lastErrorCode: string | undefined;
   // An older Xroga server lists at most 32 tools per request; once it says so the cap is kept for the rest of the run.
-  let toolCap: number | undefined;
+  let toolCap: number | undefined = typeof start.limits?.tools === 'number' && start.limits.tools >= 1 ? Math.floor(start.limits.tools) : undefined;
   let allowance: { nextUnlockAt?: string } | undefined;
   const remainingTurns = (start.maxTurns ?? 12) - turn;
   const remainingMs = start.remainingMs ?? 600_000;
@@ -113,7 +115,7 @@ export async function startXrogaModelRun(
         if (String(url) !== `${MODEL_URL}/chat/completions` || typeof init?.body !== 'string') {
           throw new Error('Unexpected browser model request.');
         }
-        const request = fitRequest(JSON.parse(init.body));
+        const request = fitRequest(JSON.parse(init.body), start.limits ?? {});
         try {
           // Compaction's summary call is a model request too, and the server counts it. The loop's own turn count does not, so a
           // request can reach the end of the segment before the loop asks for the next one: renew it here, before it is refused.

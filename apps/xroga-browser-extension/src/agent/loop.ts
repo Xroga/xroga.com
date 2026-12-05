@@ -146,7 +146,7 @@ export function looksMultiStep(request: string): boolean {
 }
 
 /** The most tools one model request may list: the Xroga server's turn schema allows 64 and refuses the request beyond that. */
-export const MAX_TOOLS_PER_REQUEST = 64;
+export const MAX_TOOLS_PER_REQUEST = 128;
 const PLAN_ONLY = /\b(?:i['’]ll|i will|i['’]m going to|let me|first,? i(?:['’]ll| will)?|here(?:['’]s| is) (?:my|the) plan|my plan)\b/i;
 /** The readers' combined result: a little over their own total (subagents.ts TOTAL_CHARS plus headings). */
 export const DELEGATE_RESULT_CAP = 45_000;
