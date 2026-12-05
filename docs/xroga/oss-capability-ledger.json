@@ -3100,7 +3100,7 @@
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": "Taken: its connected-region grouping and ranking of an activation map, applied to the picture-change map (changedRegions). The attention head model itself is a multi-GB model: running it on the user's own device (local runtime, weights downloaded on opt-in) is OPEN; the limit is download size and weight licence, not Xroga servers.",
+      "adoption_or_rejection_reason": "Taken: its connected-region grouping and ranking of an activation map, applied to the picture-change map (changedRegions). MEASURED 2026-12-05 (spike, not shipped): GUI-Actor-2B-Qwen2-VL (MIT, 4.45 GB bf16, no ONNX export exists) grounds in ONE prefill pass using its placeholder prompt (pointer token pre-filled, no text generation). On a typical laptop (i7-1355U, 10 cores, no GPU) with PyTorch int8 dynamic quantisation and a 896x504 screenshot (~576 image tokens) it took 65 s per click, bf16 never finished (no native bf16), accuracy was exact on a synthetic button (0.734,0.751 vs 0.735,0.75). Too slow as a default click path on CPU; an ONNX Runtime int8 build might reach roughly half, a small cropped region (about 150 tokens) perhaps 10-15 s, WebGPU untested. Decision: not wired; revisit as an optional fallback for tiny targets inside an already zoomed region once a converted ONNX build is worth hosting. The icon detector, OCR and marks are the on-device pointing path now.",
       "classification": "ALREADY PRESENT / IDEA ONLY",
       "rights_note": null
     },
