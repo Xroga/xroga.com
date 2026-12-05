@@ -16,6 +16,7 @@ const SHOULD: Array<[string, string]> = [
   ['export the rows of this dashboard table to csv across all pages', 'dashboard-data-extraction'],
   ['draw shapes in this vector design editor using its script console', 'painted-editor-scripting'],
   ['trim and split the clips on the video timeline and add captions', 'video-timeline-editor'],
+  ['in excalidraw draw a red rectangle and a blue ellipse side by side on the whiteboard', 'whiteboard-shapes-and-colours'],
   ['fill the registration form and submit it', 'forms-and-business-apps'],
   ['fix my google business profile listing so it ranks in the map pack', 'google-business-profile'],
   ['make a facebook page and an instagram profile for the business', 'business-presence-setup'],

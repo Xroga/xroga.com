@@ -220,3 +220,15 @@ describe('batch: element beside the arguments and failure detail', () => {
     expect(failureLine('plain failure\nmore')).toBe('plain failure');
   });
 });
+
+describe('batch: steps as models write them', () => {
+  it('reads arguments written beside tool, and infers a key press or a canvas step when tool is missing', async () => {
+    const { readableStep } = await import('../batch-plan');
+    expect(readableStep({ tool: 'press', keys: 'r' })).toEqual({ tool: 'press', args: { keys: 'r' } });
+    expect(readableStep({ keys: 'Escape' })).toEqual({ tool: 'press', args: { keys: 'Escape' } });
+    expect(readableStep({ action: 'drag', from: [1, 2], to: [3, 4] })).toEqual({ tool: 'canvas', args: { action: 'drag', from: [1, 2], to: [3, 4] } });
+    expect(readableStep({ tool: 'r', action: 'drag', at: [0.1, 0.1] })).toEqual({ tool: 'canvas', args: { tool: 'r', action: 'drag', at: [0.1, 0.1] } });
+    expect(readableStep({ tool: 'click', args: { target: { ref: 'a' } }, when: { for: 'text', value: 'x' } })).toEqual({ tool: 'click', args: { target: { ref: 'a' } }, when: { for: 'text', value: 'x' } });
+    expect(readableStep({ steps: [{ keys: 'o' }], repeat: 2 })).toEqual({ steps: [{ tool: 'press', args: { keys: 'o' } }], repeat: 2 });
+  });
+});

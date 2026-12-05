@@ -218,6 +218,33 @@ export function withTarget(input: Record<string, unknown>): Record<string, unkno
   return { ...rest, target };
 }
 
+const STEP_KEYS = new Set(['tool', 'args', 'when', 'unless', 'repeat', 'keep', 'steps', 'foreach', 'continueOnError']);
+
+/**
+ * Steps as models actually write them: the arguments beside `tool` instead of inside `args`, or no `tool` at all when the arguments say it (keys: a key press; an action with a
+ * place: a canvas step). Reading them as meant costs nothing; refusing them costs a whole turn and, after the steps that already ran, a repeated drawing.
+ */
+export function readableStep(raw: unknown, known: ReadonlySet<string> = BATCH_TOOLS): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+  const step = raw as Record<string, unknown>;
+  if (Array.isArray(step.steps)) return { ...step, steps: step.steps.map(x => readableStep(x, known)) };
+  const extra = Object.keys(step).filter(k => !STEP_KEYS.has(k));
+  const args: Record<string, unknown> = { ...(step.args && typeof step.args === 'object' && !Array.isArray(step.args) ? (step.args as Record<string, unknown>) : {}) };
+  const out: Record<string, unknown> = {};
+  for (const k of STEP_KEYS) if (step[k] !== undefined && k !== 'args' && k !== 'tool') out[k] = step[k];
+  let tool = typeof step.tool === 'string' ? step.tool : undefined;
+  for (const k of extra) if (args[k] === undefined) args[k] = step[k];
+  if (tool !== undefined && !known.has(tool) && typeof args.action === 'string') {
+    args.tool = tool;
+    tool = 'canvas';
+  }
+  if (tool === undefined) {
+    if (typeof args.keys === 'string') tool = 'press';
+    else if (typeof args.action === 'string') tool = 'canvas';
+  }
+  return { ...(tool !== undefined ? { tool } : {}), ...(Object.keys(args).length ? { args } : {}), ...out };
+}
+
 /** What went wrong in a failed step: the first line, and the lines under an `error CODE` line that say why (which argument, what to use instead). Cut at the page-content marker. */
 export function failureLine(text: string): string {
   const lines = text.split('\n');

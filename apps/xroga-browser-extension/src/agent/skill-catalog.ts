@@ -197,6 +197,30 @@ Verify: export the file and check its contents (page size, objects, colours, tex
 Approvals: saving to a remote account or publishing needs the user's approval; local export does not.`,
   },
   {
+    verified: 'curated',
+    md: `---
+name: whiteboard-shapes-and-colours
+description: Draw shapes with exact colours in a whiteboard editor (Excalidraw, tldraw): arm the tool, choose the style first, draw in one batch, check once, and never redraw what is already right.
+license: Xroga-internal
+metadata:
+  domain: graphics
+  hosts: excalidraw.com tldraw.com
+  keywords: excalidraw tldraw whiteboard draw rectangle ellipse circle shape colour color red blue fill stroke diagram sketch
+  requires: browser
+  risk: write
+  docs: https://docs.excalidraw.com
+---
+- A new shape takes the style that was chosen last, and the editor remembers it between sessions: the first shape often comes out in an old colour. Choose the colours BEFORE drawing, with nothing selected, and a shape then comes out right; recolouring afterwards costs picker turns.
+- Order for each shape, in ONE batch: press the tool key (Excalidraw: r rectangle, o ellipse, d diamond, a arrow, l line, t text, v select; tldraw: r, o, d, a, l, t, v) → choose the fill and stroke → drag the shape with canvas at fractions of one screenshot. Put every shape of the task in the same batch, with its own region of the page so none overlaps, then take ONE screenshot.
+- Colours: open the colour picker from the style panel (its keys are printed on the panel: Excalidraw also opens the stroke picker with S and the background picker with G; check on the screen) and type the colour into the hex field (the set action), then Enter, or pick the swatch by its colour. tldraw has a small named palette: pick the chip by name.
+- Fill and outline are two settings: a red rectangle means the background (fill) is red unless the person says outline. Make the Background the colour and leave the stroke as it is, unless asked.
+- Never press zoom or fit keys (Shift+1, Shift+2, Ctrl+0, Ctrl+plus or minus) while drawing: they move every shape and make the positions you read useless. If a picture shows the view changed, take a new screenshot first.
+- If a step of a batch fails, the steps before it HAVE happened. Look at the page and send only what is missing; resending the drawing steps draws the shape twice.
+- Do not use Control+A then Delete to clear a mistake when one shape is wrong: select that shape (click it, or Tab through shapes) and change or delete only it. A shape that matches the request is left alone.
+Verify: one screenshot at the end shows every requested shape, in the requested colours, not touching. Then finish with a one-line answer.
+Approvals: drawing needs none; sharing a link, exporting to a cloud account or saving to an account does.`,
+  },
+  {
     verified: 'fixture',
     md: `---
 name: video-timeline-editor

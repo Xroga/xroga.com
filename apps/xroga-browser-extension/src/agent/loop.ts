@@ -55,7 +55,7 @@ import { answerDirect, directRead } from './direct-read';
 import { APPS_FIRST_NOTE, APPS_FIRST_SEARCHED_NOTE, RESEARCH_FIRST_NOTE, appActionQuery, appSearchQuery, isAppsFirstRequest, isChangeRequest, isResearchRequest, needsReadTools, researchPlan } from './routing';
 import { runSubagents } from './subagents';
 import { BlockedQueue, challengeNote, detectChallenge } from './challenge';
-import { BATCH_TOOLS, runPlan, withTarget, type Condition, type Step } from './batch-plan';
+import { BATCH_TOOLS, readableStep, runPlan, withTarget, type Condition, type Step } from './batch-plan';
 
 /** Keys that zoom, fit or pan the view of an editor (Shift+1/2/3, Ctrl or Meta with 0, plus, minus or equals). */
 const VIEW_KEYS = /^(?:Shift\+[123]|(?:Control|Meta|Ctrl|Cmd)\+(?:0|\+|-|=|Shift\+=))$/i;
@@ -2462,6 +2462,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
         tailShot = true;
       }
     }
+    if (Array.isArray(steps)) steps = steps.map(x => readableStep(x)) as Step[];
     // `foreach` written beside `steps` (a key of the batch call, not of a step) means the whole list of steps runs once per item.
     if (Array.isArray(steps) && Array.isArray((args as { foreach?: unknown }).foreach)) {
       steps = [{ foreach: (args as { foreach: Step['foreach'] }).foreach, ...((args as { continueOnError?: boolean }).continueOnError ? { continueOnError: true } : {}), steps }];
@@ -3447,7 +3448,8 @@ Note: for judging ${host} open it in the browser (navigate): a server read is ra
       }
     } else {
       // Mutations return their diff; the model never sets `observe`.
-      const sent = kind === 'mutate' && call.toolName !== 'tabs' ? { ...args, observe: 'diff' } : args;
+      const shaped = TARGET_TOOLS.has(call.toolName) ? withTarget(args) : args;
+      const sent = kind === 'mutate' && call.toolName !== 'tabs' ? { ...shaped, observe: 'diff' } : shaped;
       const result = await this.#time('tool.layer', () => this.options.layer.call(call.toolName, sent, signal));
       outcome = { call, kind, text: result.text, isError: !result.ok, result };
       // A bot check or a refusal is told to the agent when it happens, so it does not retry a page that will not open for it.

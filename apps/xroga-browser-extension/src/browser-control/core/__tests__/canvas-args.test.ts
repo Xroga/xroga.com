@@ -15,3 +15,12 @@ describe('canvas argument repair', () => {
     expect(repairCanvasArgs(frac)).toEqual(frac);
   });
 });
+
+describe('fractions written in a pixel field', () => {
+  it('from, px and toPx given as fractions become at and to, not a corner of the page', () => {
+    expect(repairCanvasArgs({ action: 'drag', from: [0.36, 0.4], to: [0.47, 0.57], intent: 'draw a shape' })).toMatchObject({ at: [0.36, 0.4], to: [0.47, 0.57] });
+    expect(repairCanvasArgs({ action: 'drag', px: [0.2, 0.3], toPx: [0.5, 0.6], intent: 'draw a shape' })).toMatchObject({ at: [0.2, 0.3], to: [0.5, 0.6] });
+    expect(repairCanvasArgs({ action: 'click', px: [1, 1], intent: 'press the corner' })).toMatchObject({ px: [1, 1] });
+    expect(repairCanvasArgs({ action: 'drag', from: [280, 300], toPx: [480, 460], intent: 'draw a shape' })).toMatchObject({ px: [280, 300], toPx: [480, 460] });
+  });
+});

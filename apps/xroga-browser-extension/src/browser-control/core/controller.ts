@@ -909,8 +909,19 @@ export function repairCanvasArgs(raw: unknown): unknown {
   const to = pair(a.to);
   if (to && big(to) && !a.toPx) { a.toPx = to; delete a.to; }
   if (typeof a.x === 'number' && typeof a.y === 'number' && !a.at && !a.px) { a.px = [a.x, a.y]; delete a.x; delete a.y; }
+  // Fractions written in a pixel field (px, toPx, from: values from 0 to 1 that are not whole numbers) are the same intent in the wrong field. Read as pixels they land at the
+  // top-left corner of the page, and the shape is drawn in the wrong place: a whole run of redraws followed from one such drag.
+  const fraction = (v: [number, number]) => v[0] <= 1 && v[1] <= 1 && (!Number.isInteger(v[0]) || !Number.isInteger(v[1]));
   const from = pair(a.from);
-  if (from && !a.at && !a.px) { a.px = from; delete a.from; }
+  if (from && !a.at && !a.px) {
+    if (fraction(from)) a.at = from;
+    else a.px = from;
+    delete a.from;
+  }
+  const px = pair(a.px);
+  if (px && fraction(px) && !a.at) { a.at = px; delete a.px; }
+  const toPx = pair(a.toPx);
+  if (toPx && fraction(toPx) && !a.to) { a.to = toPx; delete a.toPx; }
   if (typeof a.toX === 'number' && typeof a.toY === 'number' && !a.to && !a.toPx) { a.toPx = [a.toX, a.toY]; delete a.toX; delete a.toY; }
   return a;
 }
