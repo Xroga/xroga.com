@@ -693,7 +693,7 @@
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": "Icon detection and captioning need YOLO and Florence weights (separate, restrictive terms): not usable in an extension. Equivalent already present: marks (numbered controls with overlap skipping and painted labels).",
+      "adoption_or_rejection_reason": "Marks (numbered controls, overlap skipping, painted labels) serve the same purpose today. Running the icon detector and captioner locally on the user's device is OPEN: code is CC-BY-4.0; weights (YOLO icon detect, Florence caption) carry their own terms, to be checked before any download is wired.",
       "classification": "REJECT",
       "rights_note": "repo LICENSE is CC-BY-4.0; icon_detect_v3 weights are MIT (YOLOv9), older Ultralytics detectors AGPL; no code taken"
     },
@@ -3036,7 +3036,7 @@
       "priority": "P1",
       "default_treatment": "ADDED 2026-12-05 FROM THE NANO BROWSER SHORTLIST",
       "provenance": "H",
-      "status": "CODE INTEGRATED (PARTIAL)",
+      "status": "CODE INTEGRATED",
       "canonical_url": "https://github.com/gsd-build/gsd-browser",
       "resolved_slug": "gsd-build/gsd-browser",
       "default_branch": "main",
@@ -3053,15 +3053,18 @@
       "chosen_reuse_method": "audit against existing code; nothing copied",
       "xroga_file_paths": [
         "apps/xroga-browser-extension/src/agent/batch-plan.ts",
-        "apps/xroga-browser-extension/src/agent/prompt.ts"
+        "apps/xroga-browser-extension/src/agent/prompt.ts",
+        "apps/xroga-browser-extension/src/browser-control/core/navigation-guard.ts",
+        "apps/xroga-browser-extension/src/browser-control/core/tools/emulate.ts"
       ],
       "new_tests": [
-        "apps/xroga-browser-extension/src/agent/__tests__/batch-plan.test.ts"
+        "apps/xroga-browser-extension/src/agent/__tests__/batch-plan.test.ts",
+        "apps/xroga-browser-extension/src/browser-control/core/__tests__/mock-routes.test.ts"
       ],
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": "Taken: step postconditions (batch step key expect, checked up to 3 s, fails the step with EXPECTATION_FAILED). Already present: versioned refs, batch, picture diff, request blocking, takeover. Declined: network mocking and silent auto-retarget (INV-06; Fetch domain owned by the navigation guard).",
+      "adoption_or_rejection_reason": "Taken: step postconditions (batch step key expect, EXPECTATION_FAILED) and network mocking (emulate mock: canned answers per address, served through the navigation guard, which owns the tab's single Fetch handler). Already present: versioned refs, batch, picture diff, request blocking, takeover, recording export. Everything runs on the user's own device, so no restriction is placed on users.",
       "classification": "ALREADY PRESENT / IDEA ONLY",
       "rights_note": null
     },
@@ -3095,7 +3098,7 @@
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": "Taken: its connected-region grouping and ranking of an activation map, applied to the picture-change map (changedRegions: several separate regions with their own boxes). The attention head itself needs its model weights and a GPU service and is not in the extension.",
+      "adoption_or_rejection_reason": "Taken: its connected-region grouping and ranking of an activation map, applied to the picture-change map (changedRegions). The attention head model itself is a multi-GB model: running it on the user's own device (local runtime, weights downloaded on opt-in) is OPEN; the limit is download size and weight licence, not Xroga servers.",
       "classification": "ALREADY PRESENT / IDEA ONLY",
       "rights_note": null
     },
@@ -3234,5 +3237,5 @@
       "rights_note": null
     }
   ],
-  "generated_at_update": "2026-12-05T12:13:44.186Z"
+  "generated_at_update": "2026-12-05T12:18:42.056Z"
 }

@@ -106,8 +106,15 @@ export function emulationCommands(args: EmulateArgs): { commands: Command[]; sum
 
 export async function emulate(ctx: ToolContext, args: EmulateArgs): Promise<ToolOutcome> {
   const { commands, summary } = emulationCommands(args);
-  if (!commands.length) {
-    return { data: { applied: [] }, lines: ['emulate · nothing to change: give a device or size, colorScheme, reducedMotion, media, network, block, cpuSlowdown, timezone, locale, or reset'] };
+  // Canned answers go through the navigation guard, which owns the tab's single Fetch handler.
+  const guard = ctx.tab().guard;
+  if ((args.mock !== undefined || args.reset) && guard) {
+    await guard.setMocks(args.reset ? [] : (args.mock ?? []));
+    if (args.reset) summary.push('canned answers removed');
+    else summary.push(args.mock!.length ? `${args.mock!.length} address${args.mock!.length === 1 ? '' : 'es'} answered with a canned response (${args.mock!.map(m => `${m.method ?? 'any'} ${m.url} → ${m.status ?? 200}`).join('; ')})` : 'canned answers removed');
+  }
+  if (!commands.length && !summary.length) {
+    return { data: { applied: [] }, lines: ['emulate · nothing to change: give a device or size, colorScheme, reducedMotion, media, network, block, mock, cpuSlowdown, timezone, locale, or reset'] };
   }
   const attachment = await ctx.attach();
   const failed: string[] = [];

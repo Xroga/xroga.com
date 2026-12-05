@@ -276,6 +276,7 @@ export const EmulateArgsSchema = z.strictObject({
   timezone: z.string().max(60).optional().describe('IANA name, e.g. Asia/Tokyo'),
   locale: z.string().max(20).optional().describe('e.g. de-DE'),
   block: z.array(z.enum(['images', 'media', 'fonts', 'styles', 'trackers'])).optional().describe('stop these downloads in the tab (faster reading; may change the look); [] undoes it'),
+  mock: z.array(z.strictObject({ url: z.string().max(300).describe('address with * as wildcard, e.g. https://site.test/api/items*'), method: z.string().max(10).optional(), status: z.number().int().min(100).max(599).optional(), body: z.string().max(20000).optional(), contentType: z.string().max(60).optional() })).max(20).optional().describe('answer requests to these addresses with a canned response instead of the network (test an API error or an empty list); [] removes them'),
   reset: z.boolean().optional(),
 });
 
