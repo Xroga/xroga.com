@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-11-20T17:35:28.656Z",
   "source": "Xroga_Complete_Open_Source_Repository_Capability_Handoff_2026-11-20.md",
-  "count": 82,
+  "count": 83,
   "rows": [
     {
       "upstream_repo": "nanobrowser/nanobrowser",
@@ -2985,7 +2985,42 @@
       "adoption_or_rejection_reason": "Taken: one press, interpolated moves, one release for a stroke (dispatchPath), and zoom/pan by wheel as canvas actions with Ctrl for pinch (planView). Xroga already moved before pressing, as it does.",
       "classification": "ADAPT CODE",
       "rights_note": null
+    },
+    {
+      "upstream_repo": "Crawlio-app/crawlio-browser",
+      "class": "A",
+      "priority": "P1",
+      "default_treatment": "ADDED 2026-12-05 FROM THE NANO BROWSER SHORTLIST",
+      "provenance": "H",
+      "status": "CODE INTEGRATED (PARTIAL)",
+      "canonical_url": "https://github.com/Crawlio-app/crawlio-browser",
+      "resolved_slug": "Crawlio-app/crawlio-browser",
+      "default_branch": "main",
+      "source_sha": null,
+      "source_sha_date": null,
+      "license_spdx": "Apache-2.0",
+      "license_name": "Apache License 2.0",
+      "archived": false,
+      "pushed_at": null,
+      "language": "TypeScript",
+      "stars": null,
+      "inspected_level": "framework-detector and recording-compiler read; recording compiler and actionability audit not yet done",
+      "xroga_current_equivalent": "record_demo, save_skill, task-memory, run journal",
+      "chosen_reuse_method": "idea only (rewritten): runtime stack detection with confidence",
+      "xroga_file_paths": [
+        "apps/xroga-browser-extension/src/browser-control/core/stack-detect.ts",
+        "apps/xroga-browser-extension/src/browser-control/core/tools/diagnostics.ts"
+      ],
+      "new_tests": [
+        "apps/xroga-browser-extension/src/browser-control/core/__tests__/stack-detect.test.ts"
+      ],
+      "chrome_check": null,
+      "deepseek_check": null,
+      "performance_before_after": null,
+      "adoption_or_rejection_reason": "Taken: diagnostics kind stack reads frameworks, platforms/builders and UI libraries from the live page; a once-per-site note tells the agent how that software behaves. Signature table and advice written fresh. Still open: recording-to-skill compilation and actionability checks.",
+      "classification": "IDEA ONLY",
+      "rights_note": null
     }
   ],
-  "generated_at_update": "2026-11-27T08:38:20.195Z"
+  "generated_at_update": "2026-12-05T11:14:52.617Z"
 }
