@@ -2105,6 +2105,7 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
   #canvasNoChange = 0;
   #requestText = '';
   #controlsNoted = new Set<string>();
+  #stackNoted = new Set<string>();
   #recipeOffered = new Set<string>();
   /** The acting steps of this run, kept when it ends in success so the next similar task on the site starts from a path that worked (task-memory.ts). */
   #recipeSteps: TaskStep[] = [];
@@ -2566,6 +2567,14 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       this.#controlsNoted.add(id.origin);
       const known = renderControls(await controlsFor(chromeStore, id.origin).catch(() => []));
       if (known) await this.writer.appNote(known);
+    }
+    // What the site is built with (framework, platform or builder, UI library), read once per site from the page itself: an unfamiliar CRM, dashboard or site builder is then
+    // approached the way that kind of software behaves, without discovering it by clicking. Idea from Crawlio Browser; bounded, and never blocks the task.
+    if (id && !this.#stackNoted.has(id.origin) && this.#toolNames.has('diagnostics')) {
+      this.#stackNoted.add(id.origin);
+      const read = await within(this.options.layer.call('diagnostics', { kind: 'stack' }, this.options.signal).catch(() => undefined), 2_500, undefined);
+      const text = read?.ok ? read.text : '';
+      if (text && !/nothing recognisable/.test(text)) await this.writer.appNote(text);
     }
     // A path that already worked for a similar request on this site: offered once, as a record and never as a script.
     if (id && this.#askedText.trim().length >= 12 && !this.#recipeOffered.has(id.origin)) {

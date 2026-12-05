@@ -101,7 +101,7 @@ export class DiagnosticsLog {
 }
 
 export interface DiagnosticsQuery {
-  kind?: 'both' | 'console' | 'network' | 'endpoints' | 'cookies' | 'storage' | 'issues' | 'weight' | 'request' | 'fetch' | 'places';
+  kind?: 'both' | 'console' | 'network' | 'endpoints' | 'cookies' | 'storage' | 'issues' | 'weight' | 'request' | 'fetch' | 'places' | 'stack';
   onlyProblems?: boolean;
   urlPattern?: string;
   limit?: number;

@@ -6,6 +6,7 @@ import { DiagnosticsLog, formatCookies, formatDiagnostics, formatIssues, formatS
 import type { CookieInfo, InspectorIssue, StorageSummary } from '../diagnostics';
 import type { TabAttachment } from '../ports';
 import { formatPlaces, mergePlaces } from '../maps-batch';
+import { describeStack, parseStack, STACK_PROBE } from '../stack-detect';
 
 const LOGS = new WeakMap<TabAttachment, DiagnosticsLog>();
 const ISSUES = new WeakMap<TabAttachment, InspectorIssue[]>();
@@ -122,6 +123,13 @@ export async function diagnostics(ctx: ToolContext, args: DiagnosticsArgs): Prom
     try { r = JSON.parse(got?.result?.value ?? '{}'); } catch { /* the page held it back */ }
     if (r.refused || r.error || r.status === undefined) return { data: { fetched: false }, pageText: `fetch · not done: ${r.refused ?? r.error ?? 'the page gave no answer'}` };
     return { data: { fetched: true, status: r.status }, pageText: [`fetch · GET ${stripUrl(new URL(target, 'http://x/').pathname)} → ${r.status} (${r.type || 'no type'}, ${r.length} characters)`, 'body (secrets hidden):', redactBody(r.body ?? '', r.type)].join(String.fromCharCode(10)) };
+  }
+  // What the page is built with, read from the page itself; answers at once and starts no recording.
+  if (args.kind === 'stack') {
+    const got = (await attachment.cdp.send(undefined, 'Runtime.evaluate', { expression: STACK_PROBE, returnByValue: true }).catch(() => undefined)) as { result?: { value?: string } } | undefined;
+    const here = (await attachment.cdp.send(undefined, 'Runtime.evaluate', { expression: 'location.host', returnByValue: true }).catch(() => undefined)) as { result?: { value?: string } } | undefined;
+    const hits = parseStack(got?.result?.value);
+    return { data: { stack: hits.map(h => h.name) }, pageText: describeStack(hits, here?.result?.value || 'this page') };
   }
   let log = LOGS.get(attachment);
   if (!log) {

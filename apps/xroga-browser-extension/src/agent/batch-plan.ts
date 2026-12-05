@@ -227,7 +227,8 @@ const STEP_KEYS = new Set(['tool', 'args', 'when', 'unless', 'repeat', 'keep', '
 export function readableStep(raw: unknown, known: ReadonlySet<string> = BATCH_TOOLS): unknown {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
   const step = raw as Record<string, unknown>;
-  if (Array.isArray(step.steps)) return { ...step, steps: step.steps.map(x => readableStep(x, known)) };
+  // A group that also names a tool is still a group (the steps are what was meant); the stray tool would only fail the whole batch.
+  if (Array.isArray(step.steps)) { const { tool: _stray, ...rest } = step; return { ...rest, steps: step.steps.map(x => readableStep(x, known)) }; }
   const extra = Object.keys(step).filter(k => !STEP_KEYS.has(k));
   const args: Record<string, unknown> = { ...(step.args && typeof step.args === 'object' && !Array.isArray(step.args) ? (step.args as Record<string, unknown>) : {}) };
   const out: Record<string, unknown> = {};

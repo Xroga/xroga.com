@@ -230,5 +230,6 @@ describe('batch: steps as models write them', () => {
     expect(readableStep({ tool: 'r', action: 'drag', at: [0.1, 0.1] })).toEqual({ tool: 'canvas', args: { tool: 'r', action: 'drag', at: [0.1, 0.1] } });
     expect(readableStep({ tool: 'click', args: { target: { ref: 'a' } }, when: { for: 'text', value: 'x' } })).toEqual({ tool: 'click', args: { target: { ref: 'a' } }, when: { for: 'text', value: 'x' } });
     expect(readableStep({ steps: [{ keys: 'o' }], repeat: 2 })).toEqual({ steps: [{ tool: 'press', args: { keys: 'o' } }], repeat: 2 });
+    expect(readableStep({ tool: 'click', steps: [{ keys: 'o' }] })).toEqual({ steps: [{ tool: 'press', args: { keys: 'o' } }] });
   });
 });
