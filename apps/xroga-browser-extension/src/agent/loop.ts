@@ -8,6 +8,7 @@ import { judgeTask } from './task-judge';
 import { Coach } from './coach';
 import { SKILLS, skillsFor } from './skills';
 import { renderBrief } from './capability-brief';
+import { alternativesNote } from './capability-router';
 import { discoverSiteGuides, renderSiteGuides } from './site-guides';
 import { repoNote } from './repo-notes';
 import { chromeStore, controlsFor, recordControl, recordKey, renderControls } from './app-memory';
@@ -428,6 +429,8 @@ export class AgentLoop {
     this.#pendingStall = null;
     if (stall?.directive) {
       await this.writer.appNote(stall.directive);
+      const other = alternativesNote(this.#askedText, this.options.tools, stall.reason ?? '');
+      if (other) await this.writer.appNote(other);
     }
     if (PROGRESS_REVIEW_TURNS.includes(this.#turns) && this.#reviewedAt !== this.#turns) {
       this.#reviewedAt = this.#turns;

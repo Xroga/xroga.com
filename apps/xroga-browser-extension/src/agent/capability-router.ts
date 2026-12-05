@@ -105,3 +105,15 @@ export function onDemandFor(request: string, have: readonly ToolLike[]): AgentTo
   const want = new Set(hits.map(h => h.call));
   return pool.filter(t => want.has(t.name));
 }
+
+/**
+ * What to try when a capability keeps failing: the other capabilities that fit the request, so the next move is chosen from what fits instead of improvised. Empty when nothing else fits.
+ * `reason` is the stall's own sentence, which names the tool that failed.
+ */
+export function alternativesNote(request: string, tools: readonly ToolLike[], reason: string): string {
+  const failed = new Set(tools.map(t => t.name).filter(name => new RegExp(`(^|[^a-z_])${name}([^a-z_]|$)`).test(reason)));
+  const hits = matchCapabilities(request, capabilityEntries(tools.filter(t => !failed.has(t.name))), { limit: 3 });
+  if (!hits.length) return '';
+  const first = (s: string) => (s.split(/[.;(]/)[0] ?? s).trim().slice(0, 100);
+  return ['Other capabilities that fit this request and have not failed:', ...hits.map(h => `- ${h.call}: ${first(h.text.replace(/^\S+\s+/, ''))}`)].join('\n');
+}

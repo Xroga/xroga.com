@@ -33,3 +33,17 @@ describe('capability router', () => {
     expect(hits.length).toBeLessThanOrEqual(3);
   });
 });
+
+describe('alternatives after a failure', () => {
+  it('names other capabilities that fit, never the one that failed', async () => {
+    const { alternativesNote } = await import('../capability-router');
+    const tools = [
+      { name: 'diagnostics', description: 'network requests, console errors and tracking pixels the page fired' },
+      { name: 'audit_page', description: 'audit the page for errors, tracking tags and accessibility problems' },
+    ];
+    const note = alternativesNote('check tracking tags and errors on this page', tools, 'diagnostics failed 3 times in a row');
+    expect(note).toContain('audit_page');
+    expect(note).not.toContain('diagnostics');
+    expect(alternativesNote('write a poem', tools, 'x failed')).toBe('');
+  });
+});
