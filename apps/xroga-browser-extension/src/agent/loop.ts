@@ -3085,10 +3085,19 @@ If the file was not found, tell the person you could not find it: they did not a
         try {
           const { recognizeImage } = await import('@src/extension/ocr');
           const read = await recognizeImage(p.base64, p.mimeType ?? 'image/png', OCR_LANGUAGES[String(args.language ?? 'english')] ?? 'eng');
-          const entries = parseScreen(m.marks ?? [], read.lines, { width: p.width, height: p.height }, region);
+          // Icons no outline or text gives away: OmniParser's detector, on the device. The first use downloads the model; a failure only costs this extra, never the parse.
+          let icons: Awaited<ReturnType<typeof import('@src/extension/icons').detectIcons>> = [];
+          let iconNote = '';
+          try {
+            const { detectIcons } = await import('@src/extension/icons');
+            icons = await Promise.race([detectIcons(p.base64, p.mimeType ?? 'image/png'), new Promise<never>((_, no) => setTimeout(() => no(new Error('timed out (the model may still be downloading; try again in a minute)')), 90000))]);
+          } catch (error) {
+            iconNote = ' (the icon detector was not available: ' + (error instanceof Error ? error.message : String(error)).slice(0, 120) + ')';
+          }
+          const entries = parseScreen(m.marks ?? [], read.lines, { width: p.width, height: p.height }, region, icons);
           outcome = {
             call, kind, isError: false,
-            text: this.options.layer.wrap(describeScreen(entries), { site: 'a picture of the page' }),
+            text: this.options.layer.wrap(describeScreen(entries) + iconNote, { site: 'a picture of the page' }),
             ...(this.options.model.profile.vision ? { image: { data: m.base64, mediaType: m.mimeType ?? 'image/png', note: PAGE_IMAGE_LINE } } : {}),
           };
         } catch (error) {

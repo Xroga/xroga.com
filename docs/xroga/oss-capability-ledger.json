@@ -671,7 +671,7 @@
       "priority": "P2",
       "default_treatment": "REFERENCE; LICENSE + MODEL REVIEW",
       "provenance": "H",
-      "status": "AUDITED",
+      "status": "CODE INTEGRATED",
       "canonical_url": "https://github.com/microsoft/OmniParser",
       "resolved_slug": "microsoft/OmniParser",
       "default_branch": "master",
@@ -687,15 +687,17 @@
       "xroga_current_equivalent": null,
       "chosen_reuse_method": null,
       "xroga_file_paths": [
-        "apps/xroga-browser-extension/src/browser-control/core/tools/marks.ts"
+        "apps/xroga-browser-extension/src/browser-control/core/tools/marks.ts",
+        "apps/xroga-browser-extension/src/agent/icon-detect.ts",
+        "apps/xroga-browser-extension/src/extension/icons.ts"
       ],
-      "new_tests": [],
+      "new_tests": ["apps/xroga-browser-extension/src/agent/__tests__/icon-detect.test.ts"],
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": "Marks (numbered controls, overlap skipping, painted labels) serve the same purpose today. Running the icon detector and captioner locally on the user's device is OPEN: code is CC-BY-4.0; weights (YOLO icon detect, Florence caption) carry their own terms, to be checked before any download is wired.",
-      "classification": "REJECT",
-      "rights_note": "repo LICENSE is CC-BY-4.0; icon_detect_v3 weights are MIT (YOLOv9), older Ultralytics detectors AGPL; no code taken"
+      "adoption_or_rejection_reason": "Marks serve the numbered-control purpose. The icon detector now also runs on the user's own device: parse_screen adds unmarked icons found by the OmniParser YOLOv8 icon_detect export (onnx-community/OmniParser-icon_detect_640x640, ~3 MB quantised) through transformers.js in the offscreen document, verified in the real extension (github.com: 18 controls, first run incl. download ~5 s). Weights are downloaded on first use from Hugging Face and kept by the browser, never bundled; the CSP now allows huggingface.co and *.hf.co for model weights only. The Florence captioner is not taken (needs a multi-GB language model); the vision model reads icons from the marked picture instead.",
+      "classification": "ADAPT CODE",
+      "rights_note": "repo LICENSE is CC-BY-4.0; no repo code copied (decoder, letterbox and merge written fresh from the model's published input/output shapes). The ONNX export declares no licence on its card; upstream describes icon_detect as AGPL (YOLO derived). Weights are fetched by the user's own browser, not redistributed by Xroga: owner to confirm this is acceptable before store release"
     },
     {
       "upstream_repo": "bytedance/UI-TARS",

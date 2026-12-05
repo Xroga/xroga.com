@@ -3,6 +3,7 @@ import type { OutlineEntry, PdfTextItem } from '@src/agent/pdf-structure';
 import { fetchRetry, recordings, resolveAddress } from '@src/extension/net';
 import { trackProp } from '@src/agent/track-props';
 import { loadTransformers, transcribeUrl, type OrtSession } from '@src/extension/speech';
+import { ICON_MODEL, ICON_SIDE, decodeIcons, letterbox } from '@src/agent/icon-detect';
 //  - Turn text into a Blob and a URL for chrome.downloads, and revoke the URL when the worker says the download ended (uses only the runtime API).
 //  - Recognise text in a picture (the `ocr` tool): the Tesseract engine and its English model are vendored in public/ocr and run in a Web Worker started from here,
 //    because a service worker cannot start workers. Nothing leaves the device. The engine is loaded on the first request and let go after a minute without one.
@@ -160,6 +161,43 @@ function layoutDetector(): Promise<Detect> {
   })();
   layoutDetect.catch(() => (layoutDetect = undefined));
   return layoutDetect;
+}
+// Icons and small controls that have no text or outline: OmniParser's detector (microsoft/OmniParser icon_detect, a YOLOv8 export, about 3 MB quantised) runs here on the device. The weights are
+// downloaded from Hugging Face on first use and kept by the browser, never bundled. The picture is fitted into a 640 square (grey padding), and src/agent/icon-detect.ts decodes the answer.
+let iconSession: Promise<{ session: OrtSession; tf: Awaited<ReturnType<typeof loadTransformers>> }> | undefined;
+function iconModel() {
+  iconSession ??= (async () => {
+    const tf = await loadTransformers();
+    const model = await tf.PreTrainedModel.from_pretrained(ICON_MODEL, { dtype: 'q8', device: 'wasm' });
+    return { session: model.sessions.model, tf };
+  })();
+  iconSession.catch(() => (iconSession = undefined));
+  return iconSession;
+}
+async function detectIcons(base64: string, mimeType: string) {
+  const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+  const bitmap = await createImageBitmap(new Blob([bytes], { type: mimeType }));
+  const lb = letterbox(bitmap.width, bitmap.height);
+  const canvas = new OffscreenCanvas(ICON_SIDE, ICON_SIDE);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.fillStyle = 'rgb(114,114,114)';
+  ctx.fillRect(0, 0, ICON_SIDE, ICON_SIDE);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bitmap, lb.dx, lb.dy, lb.w, lb.h);
+  const rgba = ctx.getImageData(0, 0, ICON_SIDE, ICON_SIDE).data;
+  const plane = ICON_SIDE * ICON_SIDE;
+  const chw = new Float32Array(3 * plane);
+  for (let i = 0; i < plane; i++) {
+    chw[i] = rgba[i * 4]! / 255;
+    chw[plane + i] = rgba[i * 4 + 1]! / 255;
+    chw[2 * plane + i] = rgba[i * 4 + 2]! / 255;
+  }
+  const { session, tf } = await iconModel();
+  const input = new tf.Tensor('float32', chw, [1, 3, ICON_SIDE, ICON_SIDE]).ort_tensor;
+  const out = await session.run({ [session.inputNames[0] ?? 'images']: input });
+  const answer = out[session.outputNames[0]!];
+  if (!answer || answer.dims.length !== 3 || answer.dims[1] !== 5) throw new Error('the icon model answered with an unexpected shape ' + JSON.stringify(answer?.dims));
+  return decodeIcons(answer.data as ArrayLike<number>, answer.dims[2]!, lb);
 }
 // Table structure: Microsoft's Table Transformer (MIT, DETR, 30 MB quantised; the Xenova ONNX conversion) finds the rows, columns, header rows and spanning cells inside each table region.
 const TABLE_MODEL = 'Xenova/table-transformer-structure-recognition-v1.1-all';
@@ -721,6 +759,12 @@ chrome.runtime.onMessage.addListener((message, _sender, reply) => {
       new Promise<never>((_, reject) => setTimeout(() => reject(new Error('the PDF reader stalled (' + pdfSteps.join('; ') + ')')), message.layout === true ? 3_600_000 : 100_000)),
     ]).then(
       result => reply({ ok: true, ...result }),
+      error => reply({ ok: false, error: error instanceof Error ? error.message : String(error) }),
+    );
+    return true;
+  } else if (message.type === 'icons') {
+    detectIcons(String(message.base64), String(message.mimeType ?? 'image/png')).then(
+      icons => reply({ ok: true, icons }),
       error => reply({ ok: false, error: error instanceof Error ? error.message : String(error) }),
     );
     return true;

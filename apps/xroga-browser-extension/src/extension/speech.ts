@@ -11,6 +11,8 @@ export interface OrtSession {
 export interface Transformers {
   env: { allowLocalModels: boolean; backends: { onnx: { wasm: { wasmPaths: string | { mjs: string; wasm: string }; numThreads: number; proxy: boolean } } } };
   pipeline(task: string, model: string, options: object): Promise<unknown>;
+  /** The plain model class: loads the .onnx of any export whose architecture transformers.js has no name for (a YOLO detector), as one session. */
+  PreTrainedModel: { from_pretrained(id: string, options: object): Promise<{ sessions: { model: OrtSession } }> };
   AutoModelForObjectDetection: { from_pretrained(id: string, options: object): Promise<{ sessions: { model: OrtSession }; config: { id2label: Record<string, string> } }> };
   Tensor: new (type: string, data: ArrayLike<number> | BigInt64Array, dims: number[]) => { ort_tensor: unknown };
 }
