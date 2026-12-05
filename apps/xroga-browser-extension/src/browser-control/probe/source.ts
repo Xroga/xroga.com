@@ -126,6 +126,8 @@ export interface FormFacts {
    * placeholder or label that is search vocabulary.
    */
   searchField: boolean;
+  /** The page is a drawing or design editor: a canvas that fills a large part of the window. Removing an object there is an edit that Ctrl+Z undoes. */
+  drawingSurface?: boolean;
 }
 
 /** Where activating an element (or pressing Enter in it) would navigate (policy layer 2). */
@@ -1260,6 +1262,7 @@ export function probeMain(): void {
         classes,
         textEntry,
         searchField,
+        drawingSurface: [...document.querySelectorAll('canvas')].some(c => { const r = c.getBoundingClientRect(); return r.width * r.height >= 0.3 * window.innerWidth * window.innerHeight; }),
         isLink: !!el.closest('a[href], area[href]'),
         submitter: isSubmitterEl(el) && !!owner,
         field,

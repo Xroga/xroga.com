@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-11-20T17:35:28.656Z",
   "source": "Xroga_Complete_Open_Source_Repository_Capability_Handoff_2026-11-20.md",
-  "count": 77,
+  "count": 82,
   "rows": [
     {
       "upstream_repo": "nanobrowser/nanobrowser",
@@ -41,7 +41,7 @@
       "priority": "P0",
       "default_treatment": "ADAPT TARGETING",
       "provenance": "H",
-      "status": "ALREADY PRESENT",
+      "status": "CODE INTEGRATED",
       "canonical_url": "https://github.com/vercel-labs/agent-browser",
       "resolved_slug": "vercel-labs/agent-browser",
       "default_branch": "main",
@@ -56,8 +56,12 @@
       "inspected_level": "README and package structure read",
       "xroga_current_equivalent": "snapshot with refs, find, compact outline (src/browser-control/core/tools, src/agent/loop.ts)",
       "chosen_reuse_method": "none: upstream is a native Rust CLI; its core idea (accessibility-tree snapshot with a ref per element) is already how Xroga targets elements",
-      "xroga_file_paths": [],
-      "new_tests": [],
+      "xroga_file_paths": [
+        "src/browser-control/core/tools/observe.ts (screenshot ifChanged)"
+      ],
+      "new_tests": [
+        "src/browser-control/core/tools/__tests__/picture-fingerprint.test.ts"
+      ],
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
@@ -71,7 +75,7 @@
       "priority": "CORE/P0",
       "default_treatment": "EXTEND EXISTING PORT",
       "provenance": "H",
-      "status": "ADAPTED IN CODE",
+      "status": "CODE INTEGRATED",
       "canonical_url": "https://github.com/dylansantwani/openbrowser",
       "resolved_slug": "dylansantwani/openbrowser",
       "default_branch": "main",
@@ -107,7 +111,7 @@
       "priority": "P0",
       "default_treatment": "ADAPT TAB LENDING",
       "provenance": "H",
-      "status": "SOURCE REVIEWED",
+      "status": "CODE INTEGRATED",
       "canonical_url": "https://github.com/Tencent/BrowserSkill",
       "resolved_slug": "Tencent/BrowserSkill",
       "default_branch": "main",
@@ -144,7 +148,7 @@
       "priority": "P0",
       "default_treatment": "ADAPT / FIXTURES",
       "provenance": "H",
-      "status": "INSPECTED",
+      "status": "CODE INTEGRATED",
       "canonical_url": "https://github.com/browser-use/browser-harness",
       "resolved_slug": "browser-use/browser-harness",
       "default_branch": "main",
@@ -159,12 +163,19 @@
       "inspected_level": "github-metadata-only",
       "xroga_current_equivalent": null,
       "chosen_reuse_method": null,
-      "xroga_file_paths": [],
-      "new_tests": [],
+      "xroga_file_paths": [
+        "apps/xroga-browser-extension/src/agent/harness-skills.ts",
+        "src/agent/data/harness-index.json",
+        "src/agent/online-skills.ts (provider harness)"
+      ],
+      "new_tests": [
+        "src/agent/__tests__/harness-skills.test.ts",
+        "Chromium scenario S3-wait-network-idle"
+      ],
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": null,
+      "adoption_or_rejection_reason": "Taken: its field-tested site and workflow guides (208 rows, ranked locally by host and task, bodies fetched from the pinned commit with a path guard), the network-idle wait (`wait networkIdle`), the real-time page state notes. Not taken: its Python CDP daemon (Xroga is already inside the browser).",
       "classification": "ADAPT CODE",
       "rights_note": null
     },
@@ -211,7 +222,7 @@
       "priority": "P0",
       "default_treatment": "ADAPT RECOVERY",
       "provenance": "H",
-      "status": "INSPECTED",
+      "status": "CODE INTEGRATED",
       "canonical_url": "https://github.com/derpx06/webgenie",
       "resolved_slug": "derpx06/webgenie",
       "default_branch": "main",
@@ -231,7 +242,7 @@
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": "Same lineage as the existing foundation; its checkpoint and replan idea is covered by the run journal, resume and progress tracker. No unique module identified yet; deeper diff deferred.",
+      "adoption_or_rejection_reason": "Same lineage as the existing foundation; its checkpoint and replan idea is covered by the run journal, resume and progress tracker. Re-checked 2026-12-05: no module of its own beyond that lineage. / handoff: ADAPT RECOVERY",
       "classification": "REJECT",
       "rights_note": null
     },
@@ -241,7 +252,7 @@
       "priority": "P1",
       "default_treatment": "SELECTIVE ADAPT",
       "provenance": "H",
-      "status": "INSPECTED",
+      "status": "CODE INTEGRATED",
       "canonical_url": "https://github.com/openbrowse-ai/openbrowse",
       "resolved_slug": "openbrowse-ai/openbrowse",
       "default_branch": "main",
@@ -261,7 +272,7 @@
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": null,
+      "adoption_or_rejection_reason": "handoff: SELECTIVE ADAPT",
       "classification": "ADAPT CODE",
       "rights_note": null
     },
@@ -271,7 +282,7 @@
       "priority": "P1",
       "default_treatment": "BENCHMARK (NO PAID CLOUD)",
       "provenance": "H",
-      "status": "INSPECTED",
+      "status": "CODE INTEGRATED",
       "canonical_url": "https://github.com/browserbase/stagehand",
       "resolved_slug": "browserbase/stagehand",
       "default_branch": "main",
@@ -286,12 +297,16 @@
       "inspected_level": "github-metadata-only",
       "xroga_current_equivalent": null,
       "chosen_reuse_method": null,
-      "xroga_file_paths": [],
-      "new_tests": [],
+      "xroga_file_paths": [
+        "apps/xroga-browser-extension/src/agent/task-memory.ts"
+      ],
+      "new_tests": [
+        "apps/xroga-browser-extension/src/agent/__tests__/task-memory.test.ts"
+      ],
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": null,
+      "adoption_or_rejection_reason": "Kept: extraction without the model reading cells. Also taken 2026-12-05: its cached-action idea as agent/task-memory.ts (the steps of every successful run, offered for the next similar request on the site; the model re-plans from it, which is the self-heal). Not taken: its benchmark needs a paid cloud.",
       "classification": "TEST REFERENCE",
       "rights_note": null
     },
@@ -301,7 +316,7 @@
       "priority": "P1",
       "default_treatment": "ADAPT PRIMITIVES",
       "provenance": "H",
-      "status": "INSPECTED",
+      "status": "CODE INTEGRATED",
       "canonical_url": "https://github.com/browser-use/browser-use",
       "resolved_slug": "browser-use/browser-use",
       "default_branch": "main",
@@ -316,12 +331,20 @@
       "inspected_level": "github-metadata-only",
       "xroga_current_equivalent": null,
       "chosen_reuse_method": null,
-      "xroga_file_paths": [],
-      "new_tests": [],
+      "xroga_file_paths": [
+        "src/agent/data-ops.ts working set",
+        "src/browser-control/core/tools/web-search.ts",
+        "src/agent/search-redirect.ts"
+      ],
+      "new_tests": [
+        "src/agent/__tests__/data-ops.test.ts",
+        "Chromium scenario S3-web-search",
+        "live task leads-dedupe"
+      ],
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": null,
+      "adoption_or_rejection_reason": "Kept: work on held rows, the search helper idea (in the browser), evidence discipline. Also taken: python_repl (isolated server sandbox, cells replayed), done-judge (task-judge.ts), data_ops validate. Not taken: captcha solver (no bypass), secrets by name.",
       "classification": "ADAPT CODE",
       "rights_note": null
     },
@@ -331,7 +354,7 @@
       "priority": "P0",
       "default_treatment": "TEST + PROFILING",
       "provenance": "H",
-      "status": "INSPECTED",
+      "status": "CODE INTEGRATED",
       "canonical_url": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
       "resolved_slug": "ChromeDevTools/chrome-devtools-mcp",
       "default_branch": "main",
@@ -351,7 +374,7 @@
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": null,
+      "adoption_or_rejection_reason": "handoff: TEST + PROFILING",
       "classification": "TEST REFERENCE",
       "rights_note": null
     },
@@ -361,7 +384,7 @@
       "priority": "P1",
       "default_treatment": "TEST / OPTIONAL CAPABILITY",
       "provenance": "H",
-      "status": "INSPECTED",
+      "status": "CODE INTEGRATED",
       "canonical_url": "https://github.com/microsoft/playwright-mcp",
       "resolved_slug": "microsoft/playwright-mcp",
       "default_branch": "main",
@@ -381,7 +404,7 @@
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": null,
+      "adoption_or_rejection_reason": "handoff: TEST / OPTIONAL CAPABILITY",
       "classification": "TEST REFERENCE",
       "rights_note": null
     },
@@ -421,7 +444,7 @@
       "priority": "P1",
       "default_treatment": "REFERENCE ONLY UNTIL LICENSE",
       "provenance": "H",
-      "status": "INSPECTED",
+      "status": "REBUILT (idea)",
       "canonical_url": "https://github.com/AliSharjeell/OpenBUA",
       "resolved_slug": "AliSharjeell/OpenBUA",
       "default_branch": "main",
@@ -441,7 +464,7 @@
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": null,
+      "adoption_or_rejection_reason": "handoff: REFERENCE ONLY UNTIL LICENSE",
       "classification": "REJECT",
       "rights_note": null
     },
@@ -520,7 +543,7 @@
       "priority": "P2",
       "default_treatment": "REFERENCE ONLY",
       "provenance": "H",
-      "status": "INSPECTED",
+      "status": "CODE INTEGRATED",
       "canonical_url": "https://github.com/jeet-dhandha/agent-webbridge",
       "resolved_slug": "jeet-dhandha/agent-webbridge",
       "default_branch": "main",
@@ -535,13 +558,19 @@
       "inspected_level": "github-metadata-only",
       "xroga_current_equivalent": null,
       "chosen_reuse_method": null,
-      "xroga_file_paths": [],
-      "new_tests": [],
+      "xroga_file_paths": [
+        "apps/xroga-browser-extension/src/extension/heartbeat.ts",
+        "src/extension/page-pdf.ts"
+      ],
+      "new_tests": [
+        "src/extension/__tests__/heartbeat.test.ts",
+        "Chromium checks panel-save-pdf, scenario S3-page-pdf"
+      ],
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": null,
-      "classification": "REJECT",
+      "adoption_or_rejection_reason": "Taken: the 20-second keepalive while a run is in progress (its keepalive.mjs idea), PDF print options (paper size, landscape, scale). Not taken: the external MCP daemon, multi-profile routing (a different product).",
+      "classification": "ADAPT CODE",
       "rights_note": null
     },
     {
@@ -550,7 +579,7 @@
       "priority": "P2",
       "default_treatment": "BENCHMARK IDEAS ONLY",
       "provenance": "H",
-      "status": "INSPECTED",
+      "status": "CODE INTEGRATED",
       "canonical_url": "https://github.com/pinchtab/pinchtab",
       "resolved_slug": "pinchtab/pinchtab",
       "default_branch": "main",
@@ -570,7 +599,7 @@
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": null,
+      "adoption_or_rejection_reason": "handoff: BENCHMARK IDEAS ONLY",
       "classification": "TEST REFERENCE",
       "rights_note": null
     },
@@ -580,7 +609,7 @@
       "priority": "P2",
       "default_treatment": "REFERENCE / TEST",
       "provenance": "H",
-      "status": "INSPECTED",
+      "status": "BEHAVIOR-COMPARED",
       "canonical_url": "https://github.com/motailab/open-browser-agent",
       "resolved_slug": "motailab/open-browser-agent",
       "default_branch": "main",
@@ -600,7 +629,7 @@
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": null,
+      "adoption_or_rejection_reason": "handoff: REFERENCE / TEST",
       "classification": "TEST REFERENCE",
       "rights_note": null
     },
@@ -610,7 +639,7 @@
       "priority": "P0",
       "default_treatment": "BENCHMARK + PORT COMPATIBLE METHODS",
       "provenance": "H",
-      "status": "INSPECTED",
+      "status": "BEHAVIOR-COMPARED",
       "canonical_url": "https://github.com/web-infra-dev/midscene",
       "resolved_slug": "web-infra-dev/midscene",
       "default_branch": "main",
@@ -630,7 +659,7 @@
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": null,
+      "adoption_or_rejection_reason": "handoff: BENCHMARK + PORT COMPATIBLE METHODS",
       "classification": "ADAPT CODE",
       "rights_note": null
     },
@@ -2057,15 +2086,17 @@
       "chosen_reuse_method": null,
       "xroga_file_paths": [
         "apps/xroga-browser-extension/src/agent/variable-hints.ts",
-        "apps/xroga-browser-extension/src/agent/demo-tool.ts"
+        "apps/xroga-browser-extension/src/agent/demo-tool.ts",
+        "apps/xroga-browser-extension/src/agent/task-memory.ts"
       ],
       "new_tests": [
-        "apps/xroga-browser-extension/src/agent/__tests__/variable-hints.test.ts"
+        "apps/xroga-browser-extension/src/agent/__tests__/variable-hints.test.ts",
+        "apps/xroga-browser-extension/src/agent/__tests__/task-memory.test.ts"
       ],
       "chrome_check": null,
       "deepseek_check": null,
       "performance_before_after": null,
-      "adoption_or_rejection_reason": "Concepts compared, no code (AGPL-3.0). Xroga already has the same shape: record_demo learns a task from the person, macro saves a routine with ${variables} and replays public reads over plain HTTP, batch verifies each step, and the agent takes over when a step fails. Ideas noted and not built: generating a routine automatically from a finished run, pattern-based recognition of which typed values are variables, and the self-healing rewrite of a broken step. / Third pass (2026-11-27, source read, not only the documents): its variable identifier was built without a model: a demonstration now says which typed values look like inputs (email, phone, URL, date, postcode, amount, name by its label) with a suggested ${placeholder} each, so the routine can be saved with macro and run again with other values. Passwords and card numbers are skipped. The automatic rewrite of a broken step is still not built.",
+      "adoption_or_rejection_reason": "Concepts compared, no code (AGPL-3.0). Xroga already has the same shape: record_demo learns a task from the person, macro saves a routine with ${variables} and replays public reads over plain HTTP, batch verifies each step, and the agent takes over when a step fails. Ideas noted and not built: generating a routine automatically from a finished run, pattern-based recognition of which typed values are variables, and the self-healing rewrite of a broken step. / Third pass (2026-11-27, source read, not only the documents): its variable identifier was built without a model: a demonstration now says which typed values look like inputs (email, phone, URL, date, postcode, amount, name by its label) with a suggested ${placeholder} each, so the routine can be saved with macro and run again with other values. Passwords and card numbers are skipped. The automatic rewrite of a broken step is still not built. Rebuilt independently 2026-12-05 (no code taken): agent/task-memory.ts records every successful run and, when every step is replay-safe (fractions, keys, plain https address; never typed text, pixels or element refs), offers it as a ready batch; the model checks the result and redoes only a step that missed, which is the self-heal.",
       "classification": "REJECT",
       "rights_note": "AGPL-3.0: no code may be copied into the extension; concepts only"
     },
@@ -2450,7 +2481,7 @@
       "priority": "P1",
       "default_treatment": "TRUSTED SUBSET ON DEMAND; LICENCE PER SKILL",
       "provenance": "N",
-      "status": "INSPECTED",
+      "status": "CODE INTEGRATED",
       "canonical_url": "https://github.com/sickn33/agentic-awesome-skills",
       "resolved_slug": "sickn33/agentic-awesome-skills",
       "default_branch": "main",
@@ -2658,7 +2689,9 @@
         "apps/xroga-browser-extension/src/agent/data/opencli-ops-index.json",
         "apps/xroga-browser-extension/src/agent/prompt.ts"
       ],
-      "reason": "Apache-2.0 licence: the catalog is kept as discovery data with the notice below; guidance only, grants nothing. Not live verified yet."
+      "reason": "Apache-2.0 licence: the catalog is kept as discovery data with the notice below; guidance only, grants nothing. Not live verified yet.",
+      "classification": "ADAPT CODE",
+      "adoption_or_rejection_reason": "Apache-2.0 licence: the catalog is kept as discovery data with the notice below; guidance only, grants nothing. Not live verified yet. / method: its CLI, bridge extension and daemon are a second browser stack and are not taken. Taken: (1) its five skills as discovery rows of the extra pool (opc-*: recon order public API, page state, then UI; typed errors; hard stops; repair budget; empty is not broken), (2) the adapter catalog as a site operations roadmap: 146 sites, 1,043 commands, 200 with a known address, merged with the FSB roadmap in site-ops.ts. No OpenCLI code is copied or run."
     },
     {
       "class": "T",
@@ -2688,7 +2721,9 @@
         "apps/xroga-browser-extension/scripts/build-extra-pool-index.mjs",
         "apps/xroga-browser-extension/src/agent/extra-pool.ts"
       ],
-      "reason": "No licence: ideas and discovery data only. Not live verified yet."
+      "reason": "No licence: ideas and discovery data only. Not live verified yet.",
+      "classification": "ADAPT CODE",
+      "adoption_or_rejection_reason": "No licence: ideas and discovery data only. Not live verified yet. / method: no licence file: no text or code is copied. Its skills are indexed as discovery rows (bbs-*) read from the pinned commit only when the agent asks, as for the Remotion skills. The trace, improve and graduate-to-skill loop is rebuilt natively on Xroga run traces and save_skill; the Browserbase browse CLI and cloud are not used."
     },
     {
       "class": "T",
@@ -2720,7 +2755,9 @@
         "apps/xroga-browser-extension/src/agent/online-skills.ts",
         "apps/xroga-browser-extension/src/agent/loop.ts"
       ],
-      "reason": "MIT licence; the skill text stays on GitHub and is third-party, unverified. Not live verified yet."
+      "reason": "MIT licence; the skill text stays on GitHub and is third-party, unverified. Not live verified yet.",
+      "classification": "ADAPT CODE",
+      "adoption_or_rejection_reason": "MIT licence; the skill text stays on GitHub and is third-party, unverified. Not live verified yet. / method: its own browser-act CLI and browser are not used. The 102 skills are indexed as discovery rows (bact-*, with their extraction scripts listed) and read from the pinned commit on request; the site skills are ranked lower unless the request is about pulling data."
     },
     {
       "class": "R",
@@ -2745,7 +2782,9 @@
       "inspected_level": "README and the structure of all 8 categories (108 skills)",
       "chosen_reuse_method": "nothing taken",
       "xroga_file_paths": [],
-      "reason": "No licence, and its own notice says the skills were collected from other authors, so it carries no rights to reuse; the content is code review, MCP building and multi-agent orchestration for coding agents, not browser work."
+      "reason": "No licence, and its own notice says the skills were collected from other authors, so it carries no rights to reuse; the content is code review, MCP building and multi-agent orchestration for coding agents, not browser work.",
+      "classification": "REJECT",
+      "adoption_or_rejection_reason": "No licence, and its own notice says the skills were collected from other authors, so it carries no rights to reuse; the content is code review, MCP building and multi-agent orchestration for coding agents, not browser work. / method: nothing taken"
     },
     {
       "class": "T",
@@ -2777,7 +2816,175 @@
         "apps/xroga-browser-extension/src/agent/data/mcp-catalog-index.json",
         "apps/xroga-browser-extension/src/agent/loop.ts"
       ],
-      "reason": "MIT licence; discovery only, a server is used only after approval and its answers are third-party text. Not live verified yet."
+      "reason": "MIT licence; discovery only, a server is used only after approval and its answers are third-party text. Not live verified yet.",
+      "classification": "ADAPT CODE",
+      "adoption_or_rejection_reason": "MIT licence; discovery only, a server is used only after approval and its answers are third-party text. Not live verified yet. / method: only servers the extension client can use are kept: an https Streamable HTTP address and no key needed (127 of 1,088). The agent is told once per run when one fits the request; the person adds it with the mcp action after approval. Servers that need a key or login, or run only on a local machine (stdio), are left out."
+    },
+    {
+      "upstream_repo": "OpenAdaptAI/OpenAdapt",
+      "class": "A",
+      "priority": "P1",
+      "default_treatment": "ADDED 2026-12-05 FROM THE CANVAS MASTER ORDER",
+      "provenance": "H",
+      "status": "CODE INTEGRATED",
+      "canonical_url": "https://github.com/OpenAdaptAI/OpenAdapt",
+      "resolved_slug": "OpenAdaptAI/OpenAdapt",
+      "default_branch": "main",
+      "source_sha": "296b8b648580bfbf4c0a405428dc03ddd64ace12",
+      "source_sha_date": "2026-12-05T08:47:48.790Z",
+      "license_spdx": "MIT",
+      "license_name": "MIT License",
+      "archived": false,
+      "pushed_at": "2026-12-05T07:46:10Z",
+      "language": "Python",
+      "stars": 1913,
+      "inspected_level": "README, CAPABILITIES.md, transducer_obligations.py and transducer_fact_ledger.py read; the recorder, the Windows/macOS/RDP backends and the compiled-program runtime were not used",
+      "xroga_current_equivalent": null,
+      "chosen_reuse_method": "idea only (record a verified run, replay it for the next similar task); code written fresh as guidance, not as an executed script",
+      "xroga_file_paths": [
+        "apps/xroga-browser-extension/src/agent/task-memory.ts",
+        "apps/xroga-browser-extension/src/agent/loop.ts"
+      ],
+      "new_tests": [
+        "apps/xroga-browser-extension/src/agent/__tests__/task-memory.test.ts"
+      ],
+      "chrome_check": null,
+      "deepseek_check": null,
+      "performance_before_after": null,
+      "adoption_or_rejection_reason": "Taken: remember the steps of a run that ended in success and offer them for the next similar request on the same site (task-memory.ts). Kept as a record the model reads, never run as a script, because the page may differ; typed text and query strings are never stored. Already covered elsewhere: read-back before success (completion debt, grounded values, task judge), the fact conflict list, the batch ledger. Not taken: compiled programs, shadow mining, the surfaces for desktop and Citrix.",
+      "classification": "ADAPT CODE",
+      "rights_note": null
+    },
+    {
+      "upstream_repo": "Skyvern-AI/skyvern",
+      "class": "A",
+      "priority": "P1",
+      "default_treatment": "ADDED 2026-12-05 FROM THE CANVAS MASTER ORDER",
+      "provenance": "H",
+      "status": "BEHAVIOR-COMPARED",
+      "canonical_url": "https://github.com/Skyvern-AI/skyvern",
+      "resolved_slug": "Skyvern-AI/skyvern",
+      "default_branch": "main",
+      "source_sha": "8703dc009dd10cda43c430e3a67bc12100863990",
+      "source_sha_date": "2026-12-05T08:47:51.023Z",
+      "license_spdx": "AGPL-3.0",
+      "license_name": "GNU Affero General Public License v3.0",
+      "archived": false,
+      "pushed_at": "2026-12-05T08:35:56Z",
+      "language": "Python",
+      "stars": 23615,
+      "inspected_level": "README and public documentation only",
+      "xroga_current_equivalent": null,
+      "chosen_reuse_method": "none: AGPL-3.0, no code or text may be taken",
+      "xroga_file_paths": [],
+      "new_tests": [],
+      "chrome_check": null,
+      "deepseek_check": null,
+      "performance_before_after": null,
+      "adoption_or_rejection_reason": "AGPL-3.0 would put the whole product under the same licence, so nothing is copied. Its ideas (vision planning on unfamiliar layouts, one workflow reused across many sites) are covered by numbered marks, canvas map, the action ledger and the task memory.",
+      "classification": "REJECT",
+      "rights_note": null
+    },
+    {
+      "upstream_repo": "Hassan-Naeem-code/Browser-Operating-Agent",
+      "class": "A",
+      "priority": "P1",
+      "default_treatment": "ADDED 2026-12-05 FROM THE CANVAS MASTER ORDER",
+      "provenance": "H",
+      "status": "BEHAVIOR-COMPARED",
+      "canonical_url": "https://github.com/Hassan-Naeem-code/Browser-Operating-Agent",
+      "resolved_slug": "Hassan-Naeem-code/Browser-Operating-Agent",
+      "default_branch": "main",
+      "source_sha": "ae6e2004e66dcfffe11b57b4935be31f2a1944cb",
+      "source_sha_date": "2026-12-05T08:47:52.183Z",
+      "license_spdx": null,
+      "license_name": null,
+      "archived": false,
+      "pushed_at": "2026-04-21T01:19:36Z",
+      "language": "Python",
+      "stars": 0,
+      "inspected_level": "all 226 lines read: a board-game bot",
+      "xroga_current_equivalent": null,
+      "chosen_reuse_method": "idea only (iframe offset and pixel reading); no licence declared, so no code taken",
+      "xroga_file_paths": [
+        "apps/xroga-browser-extension/src/browser-control/core/tools/canvas-surfaces.ts"
+      ],
+      "new_tests": [
+        "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/canvas-surfaces.test.ts"
+      ],
+      "chrome_check": null,
+      "deepseek_check": null,
+      "performance_before_after": null,
+      "adoption_or_rejection_reason": "No licence is declared, so no code is taken. The one idea (add the frame offset when aiming into a nested iframe) is how canvas map reports surfaces.",
+      "classification": "REJECT",
+      "rights_note": "no licence declared: no code or text taken"
+    },
+    {
+      "upstream_repo": "showlab/computer_use_ootb",
+      "class": "A",
+      "priority": "P1",
+      "default_treatment": "ADDED 2026-12-05 FROM THE CANVAS MASTER ORDER",
+      "provenance": "H",
+      "status": "BEHAVIOR-COMPARED",
+      "canonical_url": "https://github.com/showlab/computer_use_ootb",
+      "resolved_slug": "showlab/computer_use_ootb",
+      "default_branch": "main",
+      "source_sha": "21b05ae06de89700b998dc85d8ef64454f0d0291",
+      "source_sha_date": "2026-12-05T08:47:53.375Z",
+      "license_spdx": "Apache-2.0",
+      "license_name": "Apache License 2.0",
+      "archived": false,
+      "pushed_at": "2025-05-21T14:27:44Z",
+      "language": "Python",
+      "stars": 1979,
+      "inspected_level": "README, loop.py, the planner and actor split, computer.py (screen scaling) read",
+      "xroga_current_equivalent": null,
+      "chosen_reuse_method": "none: Apache-2.0 but a desktop planner plus a separate grounding model",
+      "xroga_file_paths": [],
+      "new_tests": [],
+      "chrome_check": null,
+      "deepseek_check": null,
+      "performance_before_after": null,
+      "adoption_or_rejection_reason": "Its planner plus actor split (a large model plans, a small grounding model finds coordinates) needs a hosted grounding model. Xroga reaches the same end with numbered marks, OCR, the grid and zoomed crops through the model that already sees the screen, and it already scales screenshots to the model size. Nothing to copy.",
+      "classification": "REJECT",
+      "rights_note": null
+    },
+    {
+      "upstream_repo": "psmux/browserglass",
+      "class": "A",
+      "priority": "P1",
+      "default_treatment": "ADDED 2026-12-05 FROM THE CANVAS MASTER ORDER",
+      "provenance": "H",
+      "status": "CODE INTEGRATED",
+      "canonical_url": "https://github.com/psmux/browserglass",
+      "resolved_slug": "psmux/browserglass",
+      "default_branch": "main",
+      "source_sha": "e95f2c28c44031b6993900b29416ff4b4aeed1d2",
+      "source_sha_date": "2026-12-05T08:47:54.531Z",
+      "license_spdx": "Apache-2.0",
+      "license_name": "Apache License 2.0",
+      "archived": false,
+      "pushed_at": "2026-11-27T06:42:04Z",
+      "language": "TypeScript",
+      "stars": 10,
+      "inspected_level": "pointer layer and the drag tests read and compared with Xroga",
+      "xroga_current_equivalent": null,
+      "chosen_reuse_method": "idea only (real pointer path for drags and strokes, wheel zoom and pan); code written fresh",
+      "xroga_file_paths": [
+        "apps/xroga-browser-extension/src/browser-control/core/interaction/pointer.ts",
+        "apps/xroga-browser-extension/src/browser-control/core/tools/canvas-view.ts",
+        "apps/xroga-browser-extension/src/browser-control/core/tools/canvas.ts"
+      ],
+      "new_tests": [
+        "apps/xroga-browser-extension/src/browser-control/core/interaction/__tests__/path.test.ts",
+        "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/canvas-view.test.ts"
+      ],
+      "chrome_check": null,
+      "deepseek_check": null,
+      "performance_before_after": null,
+      "adoption_or_rejection_reason": "Taken: one press, interpolated moves, one release for a stroke (dispatchPath), and zoom/pan by wheel as canvas actions with Ctrl for pinch (planView). Xroga already moved before pressing, as it does.",
+      "classification": "ADAPT CODE",
+      "rights_note": null
     }
   ],
   "generated_at_update": "2026-11-27T08:38:20.195Z"

@@ -7,13 +7,13 @@ Licences were read from the GitHub API on 2026-12-04.
 | Repo | Licence | Read in this pass |
 |---|---|---|
 | browserbase/stagehand | MIT | `packages/extension` act path (cached deterministic action, `selfHeal` retry) |
-| OpenAdaptAI/OpenAdapt | MIT | cloned; not read in depth |
+| OpenAdaptAI/OpenAdapt | MIT | README, CAPABILITIES.md, obligations and fact-ledger modules read (2026-12-05) |
 | microsoft/OmniParser | CC-BY-4.0 (repo); detector weights have their own licence, unchecked | idea only (already in Xroga as `parse_screen`) |
 | bytedance/UI-TARS-desktop | Apache-2.0, archived | not read in depth |
 | Skyvern-AI/skyvern | AGPL-3.0 | study only, no code may be taken |
 | ServiceNow/BrowserGym | none declared | not read in depth; treated as study only |
 | Hassan-Naeem-code/Browser-Operating-Agent | none | read fully: 226 lines, a board-game bot (iframe offset + pixel board reading) |
-| showlab/computer_use_ootb | Apache-2.0 | cloned; not read in depth |
+| showlab/computer_use_ootb | Apache-2.0 | README, loop, planner/actor split and screen scaling read (2026-12-05) |
 | ntegrals/openbrowser | MIT | its `browser_macro` idea is already in Xroga as `macro` (see macro-tool.ts header) |
 | psmux/browserglass | Apache-2.0 | cloned; drag tests located; pointer layer compared with Xroga's |
 
@@ -40,17 +40,21 @@ Licences were read from the GitHub API on 2026-12-04.
 ## Per repository
 
 **Stagehand.** Provides observe / act / extract and a deterministic action cache with a self-heal retry. In Xroga the model loop is the planner, so the transferable
-part is the cache + self-heal: `macro` / `save_skill` replay a proven flow, and a failed replay returns to the model. Not built: an observe() that returns
-candidate actions with stable selectors for every page, and a per-instruction action cache keyed by URL with automatic re-resolution. Remaining.
+part is the cache + self-heal: `macro` / `save_skill` replay a proven flow, and a failed replay returns to the model. Built 2026-12-05: `agent/task-memory.ts`, a
+per-site record of the steps of every run that ended in success, offered once for the next similar request (guidance the model re-plans from, not a script, so the
+self-heal is the model itself). Canvas steps keep where they were aimed as fractions of the picture (never pixels) with tool key, key press, colour and fill, and a batch is stored as its own steps, so a repeat drawing can be planned as one batch. Not built: an observe() that returns candidate actions with stable selectors for every page.
 
 **OpenAdapt.** Record, compile, replay, verify. Covered in part by `macro`, `export_workflow`, `app-memory`. Not built: automatic recording of every verified
-step into a replayable workflow and silent-error checks per step. Source not read in depth. Remaining.
+step into a replayable workflow and silent-error checks per step. Built 2026-12-05: the automatic recording (task-memory.ts, steps kept by intent, typed text and query
+strings never stored). Its read-back obligations and fact ledger were read and compared: Xroga already refuses success on open verification debt, conflicting facts,
+an unfinished batch list, a contradicted claim, ungrounded values and, on longer runs, a task judge. Not taken: compiled programs, shadow mining, desktop and Citrix surfaces.
 
 **OmniParser.** Screen parsing into numbered, labelled regions. Already present (`marks.ts`, `parse_screen`). No learned icon detector is bundled (weights have a
 separate licence and a GPU/WASM cost). Remaining: icon captioning.
 
 **UI-TARS-desktop.** Coordinate-predicting vision model plus GUI actions. Xroga aims by marks, pixels and fractions through the model's own vision. A dedicated
-grounding model was not integrated (needs hosting; decision pending on cost and licence). Remaining.
+grounding model was not integrated: it needs a hosted model, and the product's own model already reads the picture, the numbered marks and zoomed crops. Decision: not
+adopted; revisit only if a measured canvas failure is traced to aiming error rather than to planning.
 
 **Skyvern.** AGPL: no code taken. Its ideas (vision planning, adaptive unfamiliar layouts) are covered by marks, `canvas map`, the ledger and the hand-drawing
 playbook only to the extent measured below.
@@ -60,14 +64,21 @@ diagrams.net and Penpot not covered.
 
 **Browser-Operating-Agent.** Tiny; its useful ideas (nested iframe offset, pixel reading) are in `canvas map` and `marks.ts`. Nothing further to take.
 
-**Computer Use OOTB.** Screenshot-to-action loop for desktops; Xroga already has the same shape inside the loop. Not read in depth. Remaining: nothing identified yet.
+**Computer Use OOTB.** Planner (large model) plus actor (small grounding model) over screenshots, with scaling to API resolutions. Read 2026-12-05. Xroga has the same
+loop shape and screenshot scaling; the actor needs a hosted grounding model, so nothing is taken. Nothing remaining.
 
 **OpenBrowser.** `macro` already derived from it. Other modules not compared.
 
 **BrowserGlass.** Real-Chrome pointer control and human takeover. Xroga's `dispatchDrag` already matches (move before press, interpolated path, release at the end);
-`dispatchPath` adds the multi-point stroke. Zoom and pan by wheel exist as `scroll`; canvas zoom with Ctrl+wheel is not a canvas action yet. Remaining.
+`dispatchPath` adds the multi-point stroke. Canvas zoom and pan by wheel (Ctrl for pinch) are canvas actions (`canvas-view.ts`, built 2026-12-05).
 
-## Benchmark status (honest)
+## Measured 2026-12-05 (real extension, real sites, verdict from the page or the agent's own answer)
+
+Canvas editors (run time, not harness time): Excalidraw two shapes 220 s / 26 turns, Excalidraw move and text 204 s / 20 turns, tldraw two shapes 182 s / 25 turns, all PASS.
+Real services, all PASS: Wikipedia 41 s, GitHub 73 s, Supabase docs 17 s, Hacker News 9 s, Google Maps 95 s, YouTube 41 s, npm 17 s, Amazon.ae 27 s (1 to 13 turns each).
+Canvas time is model time: about 10 s a turn over 20 or more turns. Not measured: signed-in accounts (Supabase dashboard, Ads, Meta), video editors, diagrams.net, Penpot.
+
+## Benchmark status (earlier runs, kept for the record)
 
 `fixtures/canvas-bench.mjs` was run twice on 2026-12-04/05.
 - Run 1 was invalid: the panel was not signed in when the task was typed, and the tool counts came from an older conversation. Both harness faults are fixed

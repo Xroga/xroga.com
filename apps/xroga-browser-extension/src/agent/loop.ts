@@ -11,6 +11,7 @@ import { renderBrief } from './capability-brief';
 import { discoverSiteGuides, renderSiteGuides } from './site-guides';
 import { repoNote } from './repo-notes';
 import { chromeStore, controlsFor, recordControl, recordKey, renderControls } from './app-memory';
+import { chromeRecipeStore, renderRecipe, saveRecipe, similarRecipe, stepsOf, type TaskStep } from './task-memory';
 import { vendorOfHost, vendorSkills, vendorsFromSkillIds } from './vendor-skills';
 
 /** The lowest rank at which a bundled skill is still shown to the model as a possible fit (it is opened for the model only from POOL_SUGGEST_MIN). */
@@ -1563,7 +1564,18 @@ ${ledger}` : ''),
       debt: this.#debt,
       guards: this.guards.state,
     });
+    for (const o of outcomes) {
+      if (o.isError || o.skipped || o.done) continue;
+      const made = stepsOf(o.call.toolName, o.call.input);
+      if (!made.length) continue;
+      this.#recipeSteps.push(...made);
+      const tid = (o.call.input as { tabId?: unknown } | undefined)?.tabId;
+      const where = typeof tid === 'number' ? this.#seen.get(tid) : undefined;
+      const origin = where ? identify(where)?.origin : undefined;
+      if (origin && !this.#recipeOrigin) this.#recipeOrigin = origin;
+    }
     const done = outcomes.find(o => o.done)?.done;
+    if (done?.outcome === 'success' && this.#recipeOrigin) void saveRecipe(chromeRecipeStore, this.#recipeOrigin, this.#askedText, this.#recipeSteps, this.#turns).catch(() => undefined);
     if (done) {
       const status: RunStatus = done.outcome === 'failed' ? 'failed' : 'done';
       return { status, outcome: done.outcome, summary: done.summary, usage: this.#usage, turns: this.#turns };
@@ -2073,6 +2085,10 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
   #canvasNoChange = 0;
   #requestText = '';
   #controlsNoted = new Set<string>();
+  #recipeOffered = new Set<string>();
+  /** The acting steps of this run, kept when it ends in success so the next similar task on the site starts from a path that worked (task-memory.ts). */
+  #recipeSteps: TaskStep[] = [];
+  #recipeOrigin = '';
   #singleCanvas = 0;
   /** Canvas pointer calls in the reply being run: more than one is already a batch. */
   #turnCanvas = 0;
@@ -2527,6 +2543,12 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       this.#controlsNoted.add(id.origin);
       const known = renderControls(await controlsFor(chromeStore, id.origin).catch(() => []));
       if (known) await this.writer.appNote(known);
+    }
+    // A path that already worked for a similar request on this site: offered once, as a record and never as a script.
+    if (id && this.#askedText.trim().length >= 12 && !this.#recipeOffered.has(id.origin)) {
+      this.#recipeOffered.add(id.origin);
+      const kept = await similarRecipe(chromeRecipeStore, id.origin, this.#askedText).catch(() => null);
+      if (kept) await this.writer.appNote(renderRecipe(kept, id.host));
     }
     // The open-source project behind a GitHub Pages app: read first, whatever else is known about the site, because its own docs say how the app is driven.
     // Awaited (bounded to a few seconds, and instant for any address that is not a GitHub Pages app) so the first model turn already has the docs.
