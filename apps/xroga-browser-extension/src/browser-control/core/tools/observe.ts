@@ -17,6 +17,7 @@ import { renderLine } from '../perception/outline';
 import { renderContent, sliceContent } from '../perception/read';
 import { cleanText } from '../perception/ax';
 import { quadBounds, scrollOffset, topLevelQuad } from '../geometry';
+import { noteShotView } from '../shot-view';
 import { blankBoxes, drawContactSheet, drawGrid, drawLabels, presentedBoxes } from './labels';
 import { dispatchHover } from '../interaction/pointer';
 import { checkCancelled } from '../controller';
@@ -398,6 +399,11 @@ export async function screenshot(ctx: ToolContext, args: ScreenshotArgs): Promis
   }
   let clip: { x: number; y: number; width: number; height: number } | undefined;
   let origin = { x: scroll.x, y: scroll.y };
+  // What the window looked like when this picture was taken, so a place read off it can be refused after a scroll or resize (shot-view.ts).
+  if (!args.ref) {
+    const vp = await tab.probe!.callGlobal<{ width: number; height: number }>(frames[0], 'viewport').catch(() => undefined);
+    if (vp?.width && vp?.height) noteShotView(tab, { sx: scroll.x, sy: scroll.y, w: vp.width, h: vp.height });
+  }
   if (args.ref) {
     const record = lookupRef(ctx.controller.registry, ctx.session.known, args.ref, tab.tabId);
     const frame = frames.find(f => f.frameId === record.frameId);

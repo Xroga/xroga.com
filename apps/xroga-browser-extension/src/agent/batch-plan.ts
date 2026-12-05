@@ -29,6 +29,11 @@ export interface Step {
   args?: Record<string, unknown>;
   when?: Condition;
   unless?: Condition;
+  /**
+   * A postcondition: what must be true after this step ran (the same conditions as when). It is checked for up to ~3 s; if it never holds the step FAILS with the reason, so a click
+   * that did nothing is caught inside the batch, not a turn later. Idea from gsd-browser assertions (Apache-2.0), written fresh.
+   */
+  expect?: Condition;
   repeat?: Repeat;
   /** Return this step's own text in the result (a read, find or snapshot in the middle of a batch), not only the last step's. */
   keep?: boolean;
@@ -218,7 +223,7 @@ export function withTarget(input: Record<string, unknown>): Record<string, unkno
   return { ...rest, target };
 }
 
-const STEP_KEYS = new Set(['tool', 'args', 'when', 'unless', 'repeat', 'keep', 'steps', 'foreach', 'continueOnError']);
+const STEP_KEYS = new Set(['tool', 'args', 'when', 'unless', 'expect', 'repeat', 'keep', 'steps', 'foreach', 'continueOnError']);
 
 /**
  * Steps as models actually write them: the arguments beside `tool` instead of inside `args`, or no `tool` at all when the arguments say it (keys: a key press; an action with a
@@ -298,6 +303,14 @@ export async function runPlan(steps: Step[], opts: PlanOptions): Promise<{ text:
     try {
       const result = await run(step.tool!, args, { label, final: depth === 0 && label === String(finalIndex + 1) });
       if (result.ok === false) throw new Error(failureLine(result.text));
+      if (step.expect) {
+        let held = false;
+        for (let k = 0; k < 6 && !held; k++) {
+          held = await evaluate(step.expect, 'expect');
+          if (!held && k < 5) await new Promise(r => setTimeout(r, 500));
+        }
+        if (!held) throw new Error(`error EXPECTATION_FAILED: after this step ${describe(step.expect)} was expected and did not hold within 3 s, so the step did not have its effect`);
+      }
       const prev = iteration > 1 ? [...outputs].reverse().find(o => o.label === label && o.ok && !o.skipped) : undefined;
       if (prev) {
         prev.text = result.text;
@@ -396,6 +409,7 @@ export async function runPlan(steps: Step[], opts: PlanOptions): Promise<{ text:
       }
       if (step.when !== undefined && !isCondition(step.when)) throw new Error(`step ${label}: when needs a condition such as {for:"text", value:"Next"}`);
       if (step.unless !== undefined && !isCondition(step.unless)) throw new Error(`step ${label}: unless needs a condition such as {for:"text", value:"Next"}`);
+      if (step.expect !== undefined && !isCondition(step.expect)) throw new Error(`step ${label}: expect needs a condition such as {for:"text", value:"Saved"}`);
       normaliseRepeat(step.repeat);
       if (step.foreach !== undefined) {
         if (!Array.isArray(step.foreach) || !step.foreach.length) throw new Error(`step ${label}: foreach is a non-empty list of items`);

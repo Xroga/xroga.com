@@ -233,3 +233,13 @@ describe('batch: steps as models write them', () => {
     expect(readableStep({ tool: 'click', steps: [{ keys: 'o' }] })).toEqual({ steps: [{ tool: 'press', args: { keys: 'o' } }] });
   });
 });
+
+describe('expect (postcondition)', () => {
+  it('fails the step when the expected effect never appears, and passes when it does', async () => {
+    const { runPlan } = await import('../batch-plan');
+    const run = async () => ({ text: 'ok' });
+    await expect(runPlan([{ tool: 'click', expect: { for: 'text', value: 'Saved' } }], { run, test: async () => false, stopOnError: true })).rejects.toThrow(/EXPECTATION_FAILED/);
+    const done = await runPlan([{ tool: 'click', expect: { for: 'text', value: 'Saved' } }], { run, test: async () => true, stopOnError: true });
+    expect(JSON.stringify(done)).toContain('click');
+  });
+});

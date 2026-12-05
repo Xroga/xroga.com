@@ -15,6 +15,8 @@ import { dispatchDrag, dispatchHover } from '../interaction/pointer';
 import { withPageState } from './navigate';
 import { checkExpectation } from '../interaction/evidence';
 import { quote } from '../text';
+import { shotOf, staleReason } from '../shot-view';
+import { scrollOffset } from '../geometry';
 import { planView } from './canvas-view';
 import { fitDrawDrag } from './canvas-fit';
 import { dispatchPath, dispatchWheel } from '../interaction/pointer';
@@ -267,6 +269,14 @@ export async function canvas(ctx: ToolContext, args: CanvasArgs): Promise<ToolOu
   if (!args.at) throw new LayerError('INVALID_ARGUMENT', `canvas ${args.action} needs at, px, mark, color or label.`);
   if ((args.action === 'drag' || args.action === 'move' || args.action === 'scan' || args.action === 'pan') && !args.to) throw new LayerError('INVALID_ARGUMENT', 'A drag needs `to`, the place where it ends.');
   const viewport = await viewportOf(ctx);
+  // A place read off a screenshot is only good while the page still looks like it: refuse one taken before a scroll or resize, and say so.
+  const was = shotOf(ctx.tab());
+  if (was) {
+    const { cdp } = await ctx.attach();
+    const sc = await scrollOffset(cdp, undefined).catch(() => undefined);
+    const why = sc ? staleReason(was, { sx: sc.x, sy: sc.y, w: viewport.width, h: viewport.height }) : '';
+    if (why) throw new LayerError('STALE_VIEW', `${why}. Take a new screenshot, then place the action on it.`);
+  }
   const at = { x: args.at[0] * viewport.width, y: args.at[1] * viewport.height };
   await assertCanvasAt(ctx, at.x, at.y);
   const tabsBefore = new Set((await ctx.controller.host.tabs.list().catch(() => [])).map(t => t.tabId));
