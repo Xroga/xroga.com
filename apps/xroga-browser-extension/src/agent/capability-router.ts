@@ -84,7 +84,7 @@ export function capabilityNote(request: string, tools: readonly ToolLike[]): str
   // Network evidence is recorded from the first diagnostics call on the tab: say so once, so that call is made BEFORE the reload instead of costing a turn to find out.
   const recorded = hits.some(h => /^diagnostics kind (tracking|trace|network|console|endpoints|request|weight|issues|places)\b/.test(h.call));
   return [
-    'Capabilities that fit this request (use them first; they read what the browser already holds, so no page script, DevTools or guessing is needed):',
+    'Every tool and capability is yours to use, in any order and any number of times; nothing here limits you. Shortcuts that often answer a request like this one fastest (they read what the browser already holds):',
     ...hits.map(h => `- ${h.call}: ${first(h.text.replace(/^\S+\s+/, ''))}`),
     ...(recorded ? ['diagnostics records a tab from its first call: call it once on the tab BEFORE the page loads or reloads (it answers "recording started"), then load or reload, then call it again with the kind you need.'] : []),
   ].join('\n');
@@ -115,5 +115,5 @@ export function alternativesNote(request: string, tools: readonly ToolLike[], re
   const hits = matchCapabilities(request, capabilityEntries(tools.filter(t => !failed.has(t.name))), { limit: 3 });
   if (!hits.length) return '';
   const first = (s: string) => (s.split(/[.;(]/)[0] ?? s).trim().slice(0, 100);
-  return ['Other capabilities that fit this request and have not failed:', ...hits.map(h => `- ${h.call}: ${first(h.text.replace(/^\S+\s+/, ''))}`)].join('\n');
+  return ['Everything stays available to you. Some other routes that may work better here:', ...hits.map(h => `- ${h.call}: ${first(h.text.replace(/^\S+\s+/, ''))}`)].join('\n');
 }
