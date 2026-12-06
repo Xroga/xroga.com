@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-fixes-20261206",
-    "sha": "628365ba989f5a6d6fc8479a561009b256e50e60",
-    "sourceTimestampUtc": "2026-12-06T22:03:29+05:00",
-    "auditStartedUtc": "2026-12-06T17:55:52.637Z",
+    "sha": "2921f2bb7f7aaac6c706240b7c926bd11e0b2ac9",
+    "sourceTimestampUtc": "2026-12-06T22:57:18+05:00",
+    "auditStartedUtc": "2026-12-06T18:19:27.755Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -6240,7 +6240,7 @@
         "backend/src/ai/researchAnswer.ts:12",
         "backend/src/ai/researchRankingEvidence.ts:1",
         "backend/src/ai/researchWebsiteEvidence.ts:2",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:16",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:17",
         "frontend/src/lib/xrogaFileExports.ts:7"
       ],
       "reachable": true,
@@ -6739,7 +6739,7 @@
         "frontend/src/components/native-openui/NativeWorkspaceAnswer.tsx:18",
         "frontend/src/components/native-openui/upstream/components/chart.tsx:8",
         "frontend/src/components/native-openui/upstream/components/markdown.test.ts:8",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:15",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:16",
         "frontend/src/lib/publicAnswerText.ts:1",
         "frontend/src/lib/visualRecoveryNote.test.ts:7"
       ],
@@ -7254,7 +7254,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "354d16696d2efdde098fd095b696eed466ce58d5064d596a042eb3f0f2e05e99",
+      "sha256": "1e044d196f9c8c24718724150cffbb9b5e69d0b84665429cd6200a8d3addd0b3",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -92349,7 +92349,7 @@
         "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:6",
         "frontend/src/components/native-openui/upstream/components/flow-canvas.tsx:11",
         "frontend/src/components/native-openui/upstream/components/item-cards.tsx:10",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:9",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:10",
         "frontend/src/lib/formatAiMarkdown.tsx:18",
         "frontend/src/lib/stepIcon.test.ts:8"
       ],
@@ -92547,7 +92547,7 @@
       "callers": [
         "frontend/src/components/native-openui/library.tsx:8",
         "frontend/src/components/native-openui/upstream/components/chart.test.ts:5",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:7"
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:8"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -92635,7 +92635,7 @@
       ],
       "callers": [
         "frontend/src/components/native-openui/upstream/components/extra.tsx:8",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:8",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:9",
         "frontend/src/components/response-experience-v2/ProseV2.tsx:8",
         "frontend/src/lib/badgesAndShares.test.ts:6",
         "frontend/src/lib/cardSellers.test.ts:6",
@@ -92991,14 +92991,16 @@
       "id": "surface:276cdbfea161bb9f5ade",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
-      "sha256": "90073dbc63a6f051efad508d4563b6f6722a5abba2f2e49b5026021cd3eab893",
+      "sha256": "f1e8fc57fb111a54fde7a0ede7a0b95c098031a09722e81d5beb3caf792b27a8",
       "symbols": [
         "ActionButton",
         "Details",
         "ItemCards",
         "ItemReviews",
         "Photo",
+        "SiteRow",
         "ask",
+        "copy",
         "defaultWords",
         "host",
         "named",
@@ -93089,7 +93091,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/item-cards.tsx:27"
+        "frontend/src/components/native-openui/upstream/components/item-cards.tsx:37"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -93192,7 +93194,7 @@
       "id": "surface:0fef6875af5860e2f4b4",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "sha256": "d426b4906e24a4e1a73b4c5965f35cb7c96ad67529e1339c0389cab4d8add2c7",
+      "sha256": "d0f4485aa92345eea5c763fdf542754f6fe2c51c052d3e37dfb3097c6ceec36e",
       "symbols": [
         "Block",
         "ChecklistItem",
@@ -93264,6 +93266,7 @@
         "line",
         "lines",
         "link",
+        "linkHost",
         "list",
         "listIndices",
         "listItems",
@@ -93344,6 +93347,7 @@
         "./chart",
         "./code-panel",
         "./style",
+        "@/components/terminal/SourceLogo",
         "@/lib/answerCallout",
         "@/lib/answerMarks",
         "@/lib/brandMarks",
@@ -93360,6 +93364,7 @@
         "frontend/src/components/native-openui/upstream/components/chart.tsx",
         "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
         "frontend/src/components/native-openui/upstream/components/style.ts",
+        "frontend/src/components/terminal/SourceLogo.tsx",
         "frontend/src/lib/answerCallout.ts",
         "frontend/src/lib/answerMarks.ts",
         "frontend/src/lib/brandMarks.tsx",
@@ -93486,7 +93491,7 @@
         "frontend/src/components/native-openui/upstream/components/controls.tsx:16",
         "frontend/src/components/native-openui/upstream/components/extra.tsx:10",
         "frontend/src/components/native-openui/upstream/components/layout.tsx:8",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:6",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:7",
         "frontend/src/components/native-openui/upstream/components/svg.tsx:5",
         "frontend/src/components/native-openui/upstream/components/table.tsx:8",
         "frontend/src/components/native-openui/upstream/components/text.tsx:11"
@@ -104454,6 +104459,7 @@
         "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:11",
         "frontend/src/components/native-openui/upstream/components/flow-canvas.tsx:7",
         "frontend/src/components/native-openui/upstream/components/item-cards.tsx:6",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:3",
         "frontend/src/components/terminal/SourceCitation.tsx:9",
         "frontend/src/components/terminal/WebSourcesPanel.tsx:7",
         "frontend/src/components/terminal/XrogaRichResultsView.tsx:9",
@@ -111347,6 +111353,7 @@
         "frontend/src/lib/answerFormula.test.ts:4",
         "frontend/src/lib/badgesAndShares.test.ts:8",
         "frontend/src/lib/cardSellers.test.ts:5",
+        "frontend/src/lib/companyCards.test.ts:3",
         "frontend/src/lib/everyBlockDraws.test.ts:128",
         "frontend/src/lib/everyBlockDraws.test.ts:7",
         "frontend/src/lib/itemCards.test.ts:7",
@@ -111369,6 +111376,7 @@
         "frontend/src/lib/answerFormula.test.ts",
         "frontend/src/lib/badgesAndShares.test.ts",
         "frontend/src/lib/cardSellers.test.ts",
+        "frontend/src/lib/companyCards.test.ts",
         "frontend/src/lib/everyBlockDraws.test.ts",
         "frontend/src/lib/itemCards.test.ts",
         "frontend/src/lib/neverRaw.test.ts",
@@ -111409,7 +111417,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:11",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:12",
         "frontend/src/lib/answerCallout.test.ts:3",
         "frontend/src/lib/formatAiMarkdown.tsx:3"
       ],
@@ -111579,8 +111587,8 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:10",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:13",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:11",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:14",
         "frontend/src/components/terminal/SharedAnswerDownloads.tsx:5",
         "frontend/src/components/terminal/WorkspacePeopleControls.tsx:17",
         "frontend/src/lib/answerAccent.test.ts:6",
@@ -120986,7 +120994,7 @@
         "frontend/src/components/native-openui/NativeWorkspaceAnswer.tsx:12",
         "frontend/src/components/native-openui/upstream/components/code-panel.tsx:13",
         "frontend/src/components/native-openui/upstream/components/markdown.test.ts:5",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:5",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:6",
         "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx:8",
         "frontend/src/components/terminal/MessageBubbleActions.tsx:18",
         "frontend/src/components/terminal/ReasoningAndFollowUps.tsx:16",
@@ -121701,7 +121709,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:12",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:13",
         "frontend/src/lib/everyBlockDraws.test.ts:110",
         "frontend/src/lib/everyBlockDraws.test.ts:118",
         "frontend/src/lib/formatAiMarkdown.tsx:14",
@@ -153641,7 +153649,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:5e36507ee2a1d210d331",
+      "id": "finding:f0e2b5c8b09dfa621782",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 107,
       "kind": "PLACEHOLDER",
@@ -167946,6 +167954,13 @@
       "id": "test-suite:23ba9324ea22319564f4",
       "sourcePath": "frontend/src/lib/companionCrown.test.ts",
       "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:921c8126e2e9e773c66c",
+      "sourcePath": "frontend/src/lib/companyCards.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },

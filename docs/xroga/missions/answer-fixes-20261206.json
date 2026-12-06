@@ -52,9 +52,12 @@
     "frontend/src/app/globals.css",
     "frontend/src/components/native-openui/upstream/components/answer-videos.tsx",
     "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
+    "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
+    "frontend/src/components/native-openui/upstream/components/markdown.tsx",
     "frontend/src/lib/answerBlocks.ts",
     "frontend/src/lib/answerDownloads.test.ts",
     "frontend/src/lib/answerDownloads.ts",
+    "frontend/src/lib/companyCards.test.ts",
     "frontend/src/lib/pastedText.test.ts",
     "frontend/src/lib/theme.ts",
     "frontend/src/lib/videoPriority.test.ts",
@@ -137,6 +140,12 @@
       "reference": "frontend/src/lib/videoPriority.test.ts"
     },
     {
+      "command": "tsx --test frontend/src/lib/companyCards.test.ts",
+      "scope": "Named companies become cards that keep their website, so the real logo, website row and copy button show.",
+      "negative": true,
+      "reference": "frontend/src/lib/companyCards.test.ts"
+    },
+    {
       "command": "tsx --test frontend/src/lib/answerDownloads.test.ts",
       "scope": "Ordinary answers, however long, get no download control.",
       "negative": true,
@@ -155,7 +164,8 @@
     "backend/src/ai/nativeOpenUiPrompt.test.ts",
     "frontend/src/lib/pastedText.test.ts",
     "backend/src/ai/cardPagePhotos.test.ts",
-    "frontend/src/lib/videoPriority.test.ts"
+    "frontend/src/lib/videoPriority.test.ts",
+    "frontend/src/lib/companyCards.test.ts"
   ],
   "claimsFullProductCompletion": false,
   "claimsAllBatchCommandsComplete": false,

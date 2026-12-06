@@ -6,7 +6,7 @@ import { withBrandMarks } from "@/lib/brandMarks";
 import { SourceLogo } from "@/components/terminal/SourceLogo";
 import React, { lazy, Suspense, useContext, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUpRight, MessageCircle, Search, ShoppingBag, X } from "lucide-react";
+import { ArrowUpRight, Check, Copy, MessageCircle, Search, ShoppingBag, X } from "lucide-react";
 import { AnswerIcon } from "./answer-icon";
 
 const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
@@ -21,6 +21,16 @@ function ActionButton({ action }: { action: CardAction }) {
       {action.label || defaultWords[action.kind]}
     </a>
     <small>{action.kind === "official" ? "Official site · " : ""}{host(action.url)}<ArrowUpRight size={11} aria-hidden="true" /></small>
+  </span>;
+}
+
+/** The thing's own website, its logo, and a button that copies the address. Shown only when the card names a site. */
+function SiteRow({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => { void navigator.clipboard?.writeText(url).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1500); }, () => undefined); };
+  return <span className="xv-site-row">
+    <a href={url} {...outside}><SourceLogo domain={host(url)} size={16} />Website: {host(url)}<ArrowUpRight size={11} aria-hidden="true" /></a>
+    <button type="button" onClick={copy} aria-label={"Copy " + host(url)}>{copied ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}{copied ? "Copied" : "Copy"}</button>
   </span>;
 }
 
@@ -56,6 +66,7 @@ function Details({ card, close }: { card: CardItem; close: () => void }) {
         {card.tag ? <p>{card.tag}</p> : null}
         {card.text.map((line, i) => <p key={i}>{line}</p>)}
         {card.points.length ? <ul>{card.points.map((point, i) => <li key={i}>{point}</li>)}</ul> : null}
+        {card.website ? <SiteRow url={card.website} /> : null}
         {card.action ? <ActionButton action={card.action} /> : null}
         {/* What to know and what people are saying are read here, without leaving the details. */}
         <Suspense fallback={<p className="xv-item-wait">Reading reviews…</p>}><ItemReviews title={card.title} /></Suspense>
@@ -99,7 +110,7 @@ export function ItemCards({ cards }: { cards: CardItem[] }) {
                 {seller.url && !(card.action?.label && card.action.url === seller.url) ? <a href={seller.url} {...outside} aria-label={"Open " + card.title + " at " + seller.name}><ArrowUpRight size={13} aria-hidden="true" />{seller.url.startsWith("https://www.google.com/search?") ? "Find" : "Buy"}</a> : null}
               </li>)}
             </ul> : null}
-            {card.action?.label ? <ActionButton action={card.action} /> : card.website ? <a className="xv-row-site" href={card.website} {...outside}><ArrowUpRight size={13} aria-hidden="true" />Official website</a> : null}
+            {card.action?.label ? <ActionButton action={card.action} /> : card.website ? <SiteRow url={card.website} /> : null}
           </div>
         </section>;
       })}
