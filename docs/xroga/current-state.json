@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-fixes-20261206",
-    "sha": "7abb4bcac42b95990a18f80d9ebc0722c791480e",
-    "sourceTimestampUtc": "2026-12-06T21:05:55+05:00",
-    "auditStartedUtc": "2026-12-06T17:02:16.866Z",
+    "sha": "628365ba989f5a6d6fc8479a561009b256e50e60",
+    "sourceTimestampUtc": "2026-12-06T22:03:29+05:00",
+    "auditStartedUtc": "2026-12-06T17:55:52.637Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -7254,7 +7254,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "ab91d59e2e42ca9665f4c6bc1850637f5e1298c6dd7d4d06c3dd5c25023fbf46",
+      "sha256": "354d16696d2efdde098fd095b696eed466ce58d5064d596a042eb3f0f2e05e99",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -153631,7 +153631,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f0032a065d04ae412141",
+      "id": "finding:08c8771777a845b0aff2",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 26,
       "kind": "PLACEHOLDER",
@@ -153641,7 +153641,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:fd54f82c2d3b20d11ffc",
+      "id": "finding:5e36507ee2a1d210d331",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 107,
       "kind": "PLACEHOLDER",
@@ -162002,7 +162002,7 @@
     {
       "id": "test-suite:18e63c22b0e27abe6385",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.test.ts",
-      "declaredTests": 2,
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },

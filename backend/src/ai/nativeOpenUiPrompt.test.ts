@@ -19,3 +19,13 @@ test('the writer must show videos itself, give three or four, and mark priority 
     assert.ok(/green for the best choice, orange for an acceptable one, red for one to stay away from/.test(text));
   }
 });
+
+test('buying covers tickets, trips and stays too, with photos, priority cards and a closing cost calculator', () => {
+  for (const text of [nativeWrittenPrompt(false), nativeWrittenPrompt(true)]) {
+    assert.ok(/a flight or other ticket, a trip, a stay/.test(text));
+    assert.ok(/the destination, the hotel or the airline/.test(text));
+    assert.ok(/# \{check green\} Exact name \| Best choice/.test(text));
+    assert.ok(/never for merely costing more/.test(text));
+    assert.ok(/finish with one calculator block/.test(text));
+  }
+});
