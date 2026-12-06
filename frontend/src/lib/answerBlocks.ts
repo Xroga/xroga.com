@@ -16,7 +16,7 @@ export type ChartType = 'bar' | 'line' | 'donut';
 export interface ChartPoint { label: string; value: string; amount: number }
 export interface TimelineItem extends AnswerMark { when: string; title: string; detail: string }
 /** A published video the server found, or the search for it when none matched. */
-export interface VideoItem { url: string; title: string; caption: string; id?: string }
+export interface VideoItem { url: string; title: string; caption: string; id?: string; priority?: 'first' | 'next'; tag?: string }
 export interface PictureItem { url: string; caption: string; page: string; site: string }
 export interface PlaceItem extends AnswerMark { name: string; note: string; map: string; directions: string; address?: string; website?: string; picture?: string; ratings?: PlaceRating[] }
 export interface PlaceRating { score: string; source: string }
@@ -172,14 +172,18 @@ function pictures(code: string): PictureItem[] | undefined {
 
 /** Lines the server resolved: "video address | title | caption". Only the video site's own addresses are drawn. */
 function videos(code: string): VideoItem[] | undefined {
+  // "tags: first label | next label" is written by the server in the answer's language.
+  const labels = (/^tags\s*:\s*(.+)$/im.exec(code)?.[1] ?? '').split('|').map(part => plain(part.trim())).filter(Boolean);
   const items = code.split(/\r?\n/).flatMap(line => {
-    const [address = '', title = '', caption = ''] = line.split('|').map(part => part.trim());
+    const [address = '', title = '', caption = '', rank = ''] = line.split('|').map(part => part.trim());
     const url = secure(address);
     if (!url || url.hostname !== 'www.youtube.com' || !title) return [];
     const id = url.pathname === '/watch' ? url.searchParams.get('v') ?? '' : '';
     const found = /^[A-Za-z0-9_-]{11}$/.test(id);
     if (!found && url.pathname !== '/results') return [];
-    return [{ url: url.href, title: plain(title), caption: plain(caption), ...(found ? { id } : {}) }];
+    const priority: 'first' | 'next' | undefined = found && rank === 'first' ? 'first' : found && rank === 'next' ? 'next' : undefined;
+    const tag = priority ? labels[priority === 'first' ? 0 : 1] : undefined;
+    return [{ url: url.href, title: plain(title), caption: plain(caption), ...(found ? { id } : {}), ...(priority ? { priority } : {}), ...(tag ? { tag } : {}) }];
   });
   return items.length ? items : undefined;
 }

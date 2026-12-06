@@ -1,7 +1,7 @@
 "use client";
 
 import type { VideoItem } from "@/lib/answerBlocks";
-import { ExternalLink, Play, Search } from "lucide-react";
+import { ExternalLink, Play, Search, Star } from "lucide-react";
 import React, { useState } from "react";
 
 /** Published videos, played inside the answer. The player loads only after the reader presses play. */
@@ -19,6 +19,7 @@ export function AnswerVideos({ items }: { items: VideoItem[] }) {
               <span aria-hidden="true"><Play size={22} fill="currentColor" /></span>
             </button>}
         <figcaption>
+          {item.priority ? <span className="xv-video-priority" data-priority={item.priority}><Star size={12} aria-hidden="true" />{item.tag ?? null}</span> : null}
           <strong>{item.title}</strong>
           {item.caption && item.caption !== item.title ? <small>{item.caption}</small> : null}
           {item.id ? <a href={item.url} target="_blank" rel="noopener noreferrer">YouTube<ExternalLink size={12} aria-hidden="true" /></a> : null}

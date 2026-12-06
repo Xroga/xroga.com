@@ -11,6 +11,8 @@
   "changedFiles": [
     "backend/src/ai/answerMoment.ts",
     "backend/src/ai/answerPictures.ts",
+    "backend/src/ai/answerVideos.test.ts",
+    "backend/src/ai/answerVideos.ts",
     "backend/src/ai/cardPagePhotos.test.ts",
     "backend/src/ai/cardPagePhotos.ts",
     "backend/src/ai/nativeDocumentDownload.test.ts",
@@ -39,18 +41,23 @@
     "docs/xroga/requirements-ledger.json",
     "docs/xroga/requirements-ledger.md",
     "docs/xroga/research/source-manifest.json",
+    "docs/xroga/research/source-reconciliation.md",
     "docs/xroga/runtime-contract.md",
     "docs/xroga/secret-inventory.md",
     "docs/xroga/security/caller-reviews.json",
     "docs/xroga/security/credential-usage-audit.json",
+    "docs/xroga/security/egress-caller-reviews.json",
     "docs/xroga/security/egress-callers.json",
     "docs/xroga/security/privileged-callers.json",
     "frontend/src/app/globals.css",
+    "frontend/src/components/native-openui/upstream/components/answer-videos.tsx",
     "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
+    "frontend/src/lib/answerBlocks.ts",
     "frontend/src/lib/answerDownloads.test.ts",
     "frontend/src/lib/answerDownloads.ts",
     "frontend/src/lib/pastedText.test.ts",
     "frontend/src/lib/theme.ts",
+    "frontend/src/lib/videoPriority.test.ts",
     "frontend/src/styles/answerExperience.css"
   ],
   "decisions": {
@@ -124,6 +131,12 @@
       "reference": "backend/src/ai/cardPagePhotos.test.ts"
     },
     {
+      "command": "tsx --test backend/src/ai/answerVideos.test.ts frontend/src/lib/videoPriority.test.ts",
+      "scope": "Videos come three or four at a time with green and orange priority tags in the answer language; card tags follow their tone.",
+      "negative": true,
+      "reference": "frontend/src/lib/videoPriority.test.ts"
+    },
+    {
       "command": "tsx --test frontend/src/lib/answerDownloads.test.ts",
       "scope": "Ordinary answers, however long, get no download control.",
       "negative": true,
@@ -141,7 +154,8 @@
     "backend/src/ai/requestedLanguage.test.ts",
     "backend/src/ai/nativeOpenUiPrompt.test.ts",
     "frontend/src/lib/pastedText.test.ts",
-    "backend/src/ai/cardPagePhotos.test.ts"
+    "backend/src/ai/cardPagePhotos.test.ts",
+    "frontend/src/lib/videoPriority.test.ts"
   ],
   "claimsFullProductCompletion": false,
   "claimsAllBatchCommandsComplete": false,

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "4f018d116cd854ec5a644835f945652dca216a97",
+  "source_sha": "7abb4bcac42b95990a18f80d9ebc0722c791480e",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17230,7 +17230,7 @@
     },
     {
       "path": "backend/src/ai/answerVideos.ts",
-      "sha256": "238023ac2e2bab3c9fae4550ad70e86d1e854e5f7eda520605d1c7d1ef01ffb1"
+      "sha256": "24fd964a3a72c5998b976d49cf0fa804f6dbb8130962473661d5f4d4596c3c23"
     },
     {
       "path": "backend/src/ai/architect.ts",
@@ -17546,7 +17546,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "916c26310ac404ae792bb929e2be0375cd45d89c33a491755ef23934c9ad33ec"
+      "sha256": "ab91d59e2e42ca9665f4c6bc1850637f5e1298c6dd7d4d06c3dd5c25023fbf46"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -22850,7 +22850,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-videos.tsx",
-      "sha256": "9f434092d83f3e58d5d5517b3a1a6bb97873a9b92405581f7f1c6920297f6917"
+      "sha256": "dd9376166e88490e985d58ee6af276ee18558cf8ec615fd54366472283eee123"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/chart.tsx",
@@ -24022,7 +24022,7 @@
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "0d33c19442c17ac40bda1c406c1c6dc84e4dc01cd68d8967bef119bd178e96ed"
+      "sha256": "898757b37b04013a8376de46897d623264bd5cbf0990f5991ebb07ec71dd819a"
     },
     {
       "path": "frontend/src/lib/answerCallout.ts",
@@ -26540,21 +26540,21 @@
       "hostname": "www.youtube.com",
       "protocol": "https:",
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 91,
+      "line": 96,
       "credentialsInUrl": false
     },
     {
       "hostname": "www.youtube.com",
       "protocol": "https:",
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 100,
+      "line": 105,
       "credentialsInUrl": false
     },
     {
       "hostname": "www.youtube.com",
       "protocol": "https:",
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 102,
+      "line": 107,
       "credentialsInUrl": false
     },
     {
@@ -31461,14 +31461,14 @@
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 207,
+      "line": 211,
       "credentialsInUrl": false
     },
     {
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 208,
+      "line": 212,
       "credentialsInUrl": false
     },
     {
@@ -33638,7 +33638,7 @@
     },
     {
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 113,
+      "line": 119,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -41961,21 +41961,21 @@
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 226,
+      "line": 230,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 277,
+      "line": 281,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 300,
+      "line": 304,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

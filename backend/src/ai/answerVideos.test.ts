@@ -80,3 +80,13 @@ test('titles the reader can read come first, whatever their language', () => {
   // With nothing else to show, a matching video in another script is still better than none.
   assert.match(resolveVideos('Here it is.\n\n' + ask, pages.slice(0, 1)), /iiiiiiiiiii/);
 });
+
+test('a reader who asks for videos gets up to four, the best match marked to watch first and the rest as next', () => {
+  const pages = ['aaaaaaaaaaa', 'bbbbbbbbbbb', 'ccccccccccc', 'ddddddddddd', 'eeeeeeeeeee'].map((id, i) => ({
+    url: 'https://www.youtube.com/watch?v=' + id, title: 'Alpha Phone 12 review part ' + (i + 1) }));
+  const shown = resolveVideos(block('tags: Watch first | Also good\nfind: Alpha Phone 12 review | Review'), pages);
+  assert.equal(shown.match(/youtube\.com\/watch/g)?.length, 4);
+  assert.equal(shown.match(/ \| first$/gm)?.length, 1);
+  assert.equal(shown.match(/ \| next$/gm)?.length, 3);
+  assert.match(shown, /```videos\ntags: Watch first \| Also good\n/);
+});

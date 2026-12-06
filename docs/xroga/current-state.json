@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-fixes-20261206",
-    "sha": "4f018d116cd854ec5a644835f945652dca216a97",
-    "sourceTimestampUtc": "2026-12-06T20:17:34+05:00",
-    "auditStartedUtc": "2026-12-06T16:04:21.023Z",
+    "sha": "7abb4bcac42b95990a18f80d9ebc0722c791480e",
+    "sourceTimestampUtc": "2026-12-06T21:05:55+05:00",
+    "auditStartedUtc": "2026-12-06T17:02:16.866Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -693,18 +693,18 @@
       "id": "surface:797691fc0a7259399e74",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/answerVideos.ts",
-      "sha256": "238023ac2e2bab3c9fae4550ad70e86d1e854e5f7eda520605d1c7d1ef01ffb1",
+      "sha256": "24fd964a3a72c5998b976d49cf0fa804f6dbb8130962473661d5f4d4596c3c23",
       "symbols": [
         "ASKED",
         "BLOCK",
         "GENERIC",
         "KIND",
-        "PER_LINE",
         "SCRIPTS",
         "SEARCH_MS",
         "SHOWN",
         "SHOWS",
         "VideoPage",
+        "WANTED_VIDEOS",
         "all",
         "answerVideos",
         "asked",
@@ -716,6 +716,7 @@
         "have",
         "host",
         "id",
+        "labels",
         "letters",
         "lines",
         "matching",
@@ -723,6 +724,8 @@
         "page",
         "pages",
         "pending",
+        "perLine",
+        "priority",
         "prose",
         "queries",
         "query",
@@ -736,10 +739,10 @@
         "share",
         "shows",
         "specific",
+        "tagged",
         "tokens",
         "url",
         "used",
-        "video",
         "videoId",
         "videoQueries",
         "videos",
@@ -7251,7 +7254,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "916c26310ac404ae792bb929e2be0375cd45d89c33a491755ef23934c9ad33ec",
+      "sha256": "ab91d59e2e42ca9665f4c6bc1850637f5e1298c6dd7d4d06c3dd5c25023fbf46",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -92374,7 +92377,7 @@
       "id": "surface:3ba3d53760cf9a6afb09",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/answer-videos.tsx",
-      "sha256": "9f434092d83f3e58d5d5517b3a1a6bb97873a9b92405581f7f1c6920297f6917",
+      "sha256": "dd9376166e88490e985d58ee6af276ee18558cf8ec615fd54366472283eee123",
       "symbols": [
         "AnswerVideos"
       ],
@@ -92391,7 +92394,8 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:10"
+        "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:10",
+        "frontend/src/lib/videoPriority.test.ts:6"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -92406,7 +92410,9 @@
       "approvalBoundary": [],
       "costBoundary": [],
       "evidenceBoundary": [],
-      "testCoverage": [],
+      "testCoverage": [
+        "frontend/src/lib/videoPriority.test.ts"
+      ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
@@ -111215,7 +111221,7 @@
       "id": "surface:eadab31203ff63a7425f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "0d33c19442c17ac40bda1c406c1c6dc84e4dc01cd68d8967bef119bd178e96ed",
+      "sha256": "898757b37b04013a8376de46897d623264bd5cbf0990f5991ebb07ec71dd819a",
       "symbols": [
         "AnswerBlock",
         "BarItem",
@@ -111260,6 +111266,7 @@
         "key",
         "kind",
         "labelled",
+        "labels",
         "largest",
         "left",
         "line",
@@ -111283,6 +111290,7 @@
         "piped",
         "places",
         "plain",
+        "priority",
         "progress",
         "query",
         "queue",
@@ -111300,6 +111308,7 @@
         "shownUnit",
         "signs",
         "stats",
+        "tag",
         "timeline",
         "titled",
         "type",
@@ -111342,7 +111351,8 @@
         "frontend/src/lib/everyBlockDraws.test.ts:7",
         "frontend/src/lib/itemCards.test.ts:7",
         "frontend/src/lib/neverRaw.test.ts:8",
-        "frontend/src/lib/offeredPictures.test.ts:3"
+        "frontend/src/lib/offeredPictures.test.ts:3",
+        "frontend/src/lib/videoPriority.test.ts:5"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -111362,7 +111372,8 @@
         "frontend/src/lib/everyBlockDraws.test.ts",
         "frontend/src/lib/itemCards.test.ts",
         "frontend/src/lib/neverRaw.test.ts",
-        "frontend/src/lib/offeredPictures.test.ts"
+        "frontend/src/lib/offeredPictures.test.ts",
+        "frontend/src/lib/videoPriority.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -153630,7 +153641,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:bd96fbcfeb624b1d21ee",
+      "id": "finding:fd54f82c2d3b20d11ffc",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 107,
       "kind": "PLACEHOLDER",
@@ -161319,7 +161330,7 @@
     {
       "id": "test-suite:2bb7ffbea2433dd412e2",
       "sourcePath": "backend/src/ai/answerVideos.test.ts",
-      "declaredTests": 8,
+      "declaredTests": 9,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -161991,7 +162002,7 @@
     {
       "id": "test-suite:18e63c22b0e27abe6385",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.test.ts",
-      "declaredTests": 1,
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -169195,6 +169206,13 @@
       "id": "test-suite:9aa8ebb05bc34990367e",
       "sourcePath": "frontend/src/lib/video/video.test.ts",
       "declaredTests": 12,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:8275cea63aea96632066",
+      "sourcePath": "frontend/src/lib/videoPriority.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
