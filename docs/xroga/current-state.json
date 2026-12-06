@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-fixes-20261206",
-    "sha": "89075d63c03632aa4e462a986eab1cfc0e7bdd40",
-    "sourceTimestampUtc": "2026-12-01T21:24:52+05:00",
-    "auditStartedUtc": "2026-12-06T14:34:26.343Z",
+    "sha": "c5e79d114f83c58c2b73ceba50ab11075f0a40ad",
+    "sourceTimestampUtc": "2026-12-06T19:36:33+05:00",
+    "auditStartedUtc": "2026-12-06T14:56:41.659Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -7181,7 +7181,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "b5622707b571e5f56d177756158343e8c8ca1ed8eb1f0d9dae54e48138970574",
+      "sha256": "916c26310ac404ae792bb929e2be0375cd45d89c33a491755ef23934c9ad33ec",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -92494,7 +92494,7 @@
       "id": "surface:bcecd3dfe5eeca969aaf",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
-      "sha256": "7d7715af5865363e6b9e09d01fbb040e681005a846a7ff97f6827fad9309463d",
+      "sha256": "5819f6f7632332feb4c2dacfb687093778ddfc5e3e086de07ba4e19dc852a819",
       "symbols": [
         "CodePanel",
         "block",
@@ -113769,7 +113769,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/code-panel.tsx:48",
+        "frontend/src/components/native-openui/upstream/components/code-panel.tsx:50",
         "frontend/src/lib/codeHighlight.test.ts:3"
       ],
       "reachable": true,
@@ -153547,7 +153547,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:d9c7daeafc93881db58b",
+      "id": "finding:f0032a065d04ae412141",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 26,
       "kind": "PLACEHOLDER",
@@ -153557,7 +153557,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:848174750d89c79ed14b",
+      "id": "finding:bd96fbcfeb624b1d21ee",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 107,
       "kind": "PLACEHOLDER",
@@ -155567,9 +155567,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:1c8b67daae69b8c07340",
+      "id": "finding:538302155a21133fa527",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
-      "line": 75,
+      "line": 77,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -168351,7 +168351,7 @@
     {
       "id": "test-suite:7e322c836efc762b29fc",
       "sourcePath": "frontend/src/lib/pastedText.test.ts",
-      "declaredTests": 5,
+      "declaredTests": 6,
       "skipLocations": [],
       "focusLocations": []
     },

@@ -57,6 +57,15 @@ test('a short title in a text fence is a writing card, while commands and code s
   }
 });
 
+test('an unnamed fence of ordinary sentences is a writing card, and unnamed code stays code', () => {
+  const ad = renderToStaticMarkup(React.createElement(CodePanel, { code: 'For sale: 11 wooden planks.\nPrice: PKR 3,500 per plank [fixed / negotiable].', language: undefined }));
+  assert.match(ad, /xv-writing/);
+  for (const code of ['npm run build', 'const total = 3500 * 11;', 'ls | grep foo bar baz']) {
+    const html = renderToStaticMarkup(React.createElement(CodePanel, { code, language: undefined }));
+    assert.doesNotMatch(html, /xv-writing/, code);
+  }
+});
+
 test('the dark skin is plain black behind the whole workspace and the composer', () => {
   const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
   const skin = css.slice(css.indexOf('.terminal-skin-dark {'), css.indexOf('}', css.indexOf('.terminal-skin-dark {')));
