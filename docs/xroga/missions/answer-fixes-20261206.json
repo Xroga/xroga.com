@@ -15,6 +15,8 @@
     "backend/src/ai/answerVideos.ts",
     "backend/src/ai/cardPagePhotos.test.ts",
     "backend/src/ai/cardPagePhotos.ts",
+    "backend/src/ai/itemLinks.test.ts",
+    "backend/src/ai/itemLinks.ts",
     "backend/src/ai/nativeDocumentDownload.test.ts",
     "backend/src/ai/nativeDocumentDownload.ts",
     "backend/src/ai/nativeOpenUi.test.ts",
@@ -140,6 +142,12 @@
       "reference": "frontend/src/lib/videoPriority.test.ts"
     },
     {
+      "command": "tsx --test backend/src/ai/itemLinks.test.ts",
+      "scope": "A company card keeps its own website when no page of its own was found, so its logo shows; sellers links stay server-owned.",
+      "negative": true,
+      "reference": "backend/src/ai/itemLinks.test.ts"
+    },
+    {
       "command": "tsx --test frontend/src/lib/companyCards.test.ts",
       "scope": "Named companies become cards that keep their website, so the real logo, website row and copy button show.",
       "negative": true,
@@ -165,7 +173,8 @@
     "frontend/src/lib/pastedText.test.ts",
     "backend/src/ai/cardPagePhotos.test.ts",
     "frontend/src/lib/videoPriority.test.ts",
-    "frontend/src/lib/companyCards.test.ts"
+    "frontend/src/lib/companyCards.test.ts",
+    "backend/src/ai/itemLinks.test.ts"
   ],
   "claimsFullProductCompletion": false,
   "claimsAllBatchCommandsComplete": false,

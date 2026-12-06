@@ -136,6 +136,8 @@ export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answ
       const head = lines[0];
       if (!head?.trim().startsWith('#')) return lines;
       let action: string | undefined;
+      // The website the writer gave for a company or service, kept when the card sells nothing and the server finds no page of its own.
+      let ownSite: string | undefined;
       const sellers: Array<{ store: string; price: string }> = [];
       // The writer's addresses and action lines are replaced by the server's own.
       const kept = lines.slice(1).filter(line => {
@@ -146,6 +148,7 @@ export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answ
           if (store && sellers.length < SELLERS) sellers.push({ store, price });
           return false;
         }
+        if (/^https:\/\/\S+$/i.test(text)) { ownSite ??= text; return false; }
         return !/^https?:\/\/\S+$/i.test(text);
       });
       const name = cleanName(head.trim());
@@ -157,14 +160,15 @@ export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answ
         return `${indent}~ ${store} | ${price} | ${url ?? ''}`;
       });
       kept.push(...listed);
-      if (!safeName(name)) return [head, ...kept];
+      const withSite = (extra: string[], official = false) => ownSite && !official && action === undefined ? [...extra, ownSite] : extra;
+      if (!safeName(name)) return [head, ...withSite(kept)];
       // A card that names its sellers sends Buy to the first of them, never to some other store.
       const first = listed.map(line => line.split('|')[2]?.trim()).find(Boolean);
       const link = action && first ? { url: first, kind: first.startsWith('https://www.google.com/search?') ? 'search' as const : 'page' as const }
         : chooseLink(name, pages, Boolean(action));
-      if (!link) return [head, ...kept];
+      if (!link) return [head, ...withSite(kept)];
       urls.push(link.url);
-      return [head, `${indent}> ${link.url} | ${action ?? ''} | ${link.kind}`, ...kept];
+      return [head, `${indent}> ${link.url} | ${action ?? ''} | ${link.kind}`, ...withSite(kept, link.kind === 'official')];
     });
     return `${lead}${indent}\`\`\`cards\n${out.join('\n')}\n${indent}\`\`\``;
   });

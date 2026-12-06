@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-fixes-20261206",
-    "sha": "6438f5489f5479ef1f42e810eda02e31d34696a5",
-    "sourceTimestampUtc": "2026-12-06T23:23:16+05:00",
-    "auditStartedUtc": "2026-12-06T18:43:23.242Z",
+    "sha": "9ae74d605893f7ad5f783a39723d4d3dea8a62ef",
+    "sourceTimestampUtc": "2026-12-06T23:45:04+05:00",
+    "auditStartedUtc": "2026-12-06T19:35:00.664Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -5185,7 +5185,7 @@
       "id": "surface:156a1bd566fe45ec2b00",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/itemLinks.ts",
-      "sha256": "677aba204eddbf4169d71f610c0d192bee0386c64b584d1caeece1d0bb5a1d1e",
+      "sha256": "2d664c76df13629ebc466843f66b46325bdf0deae68c80fdb8892cdc2c566273",
       "symbols": [
         "CARDS",
         "LinkKind",
@@ -5226,6 +5226,7 @@
         "official",
         "out",
         "ownPageAddresses",
+        "ownSite",
         "page",
         "parsed",
         "parts",
@@ -5245,7 +5246,8 @@
         "text",
         "tokens",
         "url",
-        "urls"
+        "urls",
+        "withSite"
       ],
       "imports": [
         "../security/egress/dataClassification.js",
@@ -7254,7 +7256,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "1e044d196f9c8c24718724150cffbb9b5e69d0b84665429cd6200a8d3addd0b3",
+      "sha256": "abe5d537e60158d18a33895a1c99745273042d917772ef0450f3717964f69976",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -92991,7 +92993,7 @@
       "id": "surface:276cdbfea161bb9f5ade",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
-      "sha256": "f1e8fc57fb111a54fde7a0ede7a0b95c098031a09722e81d5beb3caf792b27a8",
+      "sha256": "a95ed77b13809781837fb89fb3f8e485783fee05f3a2fc874883fd401471a9d5",
       "symbols": [
         "ActionButton",
         "Details",
@@ -93007,6 +93009,7 @@
         "onKey",
         "outside",
         "site",
+        "siteOf",
         "sources",
         "thing",
         "title"
@@ -93091,7 +93094,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/item-cards.tsx:37"
+        "frontend/src/components/native-openui/upstream/components/item-cards.tsx:38"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -153649,7 +153652,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f0e2b5c8b09dfa621782",
+      "id": "finding:5b7a000aa9db765aff8a",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 107,
       "kind": "PLACEHOLDER",
@@ -161912,7 +161915,7 @@
     {
       "id": "test-suite:2c425897fb69db3f38a8",
       "sourcePath": "backend/src/ai/itemLinks.test.ts",
-      "declaredTests": 5,
+      "declaredTests": 6,
       "skipLocations": [],
       "focusLocations": []
     },

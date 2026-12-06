@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "6438f5489f5479ef1f42e810eda02e31d34696a5",
+  "source_sha": "9ae74d605893f7ad5f783a39723d4d3dea8a62ef",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17470,7 +17470,7 @@
     },
     {
       "path": "backend/src/ai/itemLinks.ts",
-      "sha256": "677aba204eddbf4169d71f610c0d192bee0386c64b584d1caeece1d0bb5a1d1e"
+      "sha256": "2d664c76df13629ebc466843f66b46325bdf0deae68c80fdb8892cdc2c566273"
     },
     {
       "path": "backend/src/ai/itemPrefetch.ts",
@@ -17546,7 +17546,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "1e044d196f9c8c24718724150cffbb9b5e69d0b84665429cd6200a8d3addd0b3"
+      "sha256": "abe5d537e60158d18a33895a1c99745273042d917772ef0450f3717964f69976"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -22878,7 +22878,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
-      "sha256": "f1e8fc57fb111a54fde7a0ede7a0b95c098031a09722e81d5beb3caf792b27a8"
+      "sha256": "a95ed77b13809781837fb89fb3f8e485783fee05f3a2fc874883fd401471a9d5"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/item-reviews.tsx",
@@ -26568,14 +26568,14 @@
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "backend/src/ai/itemLinks.ts",
-      "line": 155,
+      "line": 158,
       "credentialsInUrl": false
     },
     {
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "backend/src/ai/itemLinks.ts",
-      "line": 163,
+      "line": 167,
       "credentialsInUrl": false
     },
     {
@@ -30866,7 +30866,7 @@
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
-      "line": 110,
+      "line": 111,
       "credentialsInUrl": false
     },
     {

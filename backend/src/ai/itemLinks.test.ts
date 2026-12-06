@@ -50,3 +50,12 @@ test('only items with a button and no own site are searched for, a few at a time
   assert.deepEqual(namesNeedingOwnSite(text, pages), ['Samsung Galaxy A07']);
   assert.equal(namesNeedingOwnSite('```cards\n' + Array.from({ length: 9 }, (_, i) => `# Item ${i}0\n> Buy`).join('\n') + '\n```', []).length, 8);
 });
+
+test('a company card keeps the website the writer gave when no page of its own was found, and drops it when the official page was', () => {
+  const cards = '```cards\n# {database green} Acme Cloud | backend\nhttps://acmecloud.example/\nSome text.\n# {sparkles violet} Samsung | maker\nhttps://example.org/\n```';
+  const none = addItemLinks(cards, []).answer;
+  assert.match(none, /\nhttps:\/\/acmecloud\.example\/\n/);
+  const official = addItemLinks(cards, [{ url: 'https://www.samsung.com/pk/', title: 'Samsung' }]).answer;
+  assert.doesNotMatch(official, /https:\/\/example\.org\//);
+  assert.match(official, /> https:\/\/www\.samsung\.com\/pk\/ \|  \| official/);
+});

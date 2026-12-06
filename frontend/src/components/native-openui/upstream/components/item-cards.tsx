@@ -11,6 +11,7 @@ import { AnswerIcon } from "./answer-icon";
 
 const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
 const defaultWords: Record<CardAction["kind"], string> = { official: "Official website", page: "View details", search: "Search the web" };
+const siteOf = (card: CardItem) => card.website ?? (card.action?.kind === "official" ? card.action.url : undefined);
 const outside = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 /** The button says what it does, and below it where it goes. It only opens a page. */
@@ -40,7 +41,7 @@ const ItemReviews = lazy(() => import("./item-reviews"));
 function Photo({ card, className }: { card: CardItem; className: string }) {
   const [failed, setFailed] = useState(false);
   if (card.picture && !failed) return <img className={className} src={card.picture} alt={card.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
-  const site = card.website ?? (card.action && card.action.kind !== "search" ? card.action.url : undefined);
+  const site = siteOf(card) ?? (card.action && card.action.kind !== "search" ? card.action.url : undefined);
   return <span className={className + " xv-row-blank"} aria-hidden="true">
     {site ? <SourceLogo domain={host(site)} size={32} /> : <AnswerIcon icon={card.icon} tone={card.tone} size={28} fallback={<ShoppingBag size={28} />} />}
   </span>;
@@ -66,7 +67,7 @@ function Details({ card, close }: { card: CardItem; close: () => void }) {
         {card.tag ? <p>{card.tag}</p> : null}
         {card.text.map((line, i) => <p key={i}>{line}</p>)}
         {card.points.length ? <ul>{card.points.map((point, i) => <li key={i}>{point}</li>)}</ul> : null}
-        {card.website ? <SiteRow url={card.website} /> : null}
+        {siteOf(card) ? <SiteRow url={siteOf(card)!} /> : null}
         {card.action ? <ActionButton action={card.action} /> : null}
         {/* What to know and what people are saying are read here, without leaving the details. */}
         <Suspense fallback={<p className="xv-item-wait">Reading reviews…</p>}><ItemReviews title={card.title} /></Suspense>
@@ -91,7 +92,7 @@ export function ItemCards({ cards }: { cards: CardItem[] }) {
     <div className="xv-cards" data-count={cards.length}>
       {cards.map((card, i) => {
         // A card with a photo or a link is a real thing; plain choices such as plans keep their quiet row.
-        const thing = Boolean(card.picture || card.action || card.website);
+        const thing = Boolean(card.picture || card.action || siteOf(card));
         const title = card.website || card.picture ? card.title : named(card.title);
         return <section key={i} dir="auto" data-tone={card.tone} className="xv-row">
           {thing ? <button type="button" className="xv-row-open" onClick={() => setOpen(i)} aria-label={"Details about " + card.title}><Photo card={card} className="xv-row-media" /></button>
@@ -110,7 +111,7 @@ export function ItemCards({ cards }: { cards: CardItem[] }) {
                 {seller.url && !(card.action?.label && card.action.url === seller.url) ? <a href={seller.url} {...outside} aria-label={"Open " + card.title + " at " + seller.name}><ArrowUpRight size={13} aria-hidden="true" />{seller.url.startsWith("https://www.google.com/search?") ? "Find" : "Buy"}</a> : null}
               </li>)}
             </ul> : null}
-            {card.action?.label ? <ActionButton action={card.action} /> : card.website ? <SiteRow url={card.website} /> : null}
+            {card.action?.label ? <ActionButton action={card.action} /> : siteOf(card) ? <SiteRow url={siteOf(card)!} /> : null}
           </div>
         </section>;
       })}
