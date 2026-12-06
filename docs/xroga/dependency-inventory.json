@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "c5e79d114f83c58c2b73ceba50ab11075f0a40ad",
+  "source_sha": "cff5a6a8d6cc092acea40ef9a82c251613e912de",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -24026,7 +24026,7 @@
     },
     {
       "path": "frontend/src/lib/answerDownloads.ts",
-      "sha256": "9286404207e055baed9871bebd7faedae9e30b275b141a04078da0115e2b4131"
+      "sha256": "03fed6957a3fd2f62504a62876abc89a1ebec890380a39573c2cf6621f3bfff9"
     },
     {
       "path": "frontend/src/lib/answerFormula.ts",

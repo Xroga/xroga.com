@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-fixes-20261206",
-    "sha": "c5e79d114f83c58c2b73ceba50ab11075f0a40ad",
-    "sourceTimestampUtc": "2026-12-06T19:36:33+05:00",
-    "auditStartedUtc": "2026-12-06T14:56:41.659Z",
+    "sha": "cff5a6a8d6cc092acea40ef9a82c251613e912de",
+    "sourceTimestampUtc": "2026-12-06T20:00:55+05:00",
+    "auditStartedUtc": "2026-12-06T15:14:40.155Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -111349,11 +111349,9 @@
       "id": "surface:51092a659311596e91d5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/answerDownloads.ts",
-      "sha256": "9286404207e055baed9871bebd7faedae9e30b275b141a04078da0115e2b4131",
+      "sha256": "03fed6957a3fd2f62504a62876abc89a1ebec890380a39573c2cf6621f3bfff9",
       "symbols": [
-        "documentLike",
-        "offeredDownloads",
-        "sheet"
+        "offeredDownloads"
       ],
       "imports": [
         "../../../backend/src/ai/nativeOfficeContent"
