@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/shopping-quality-20261201",
-    "sha": "fadbdaaff504f1df419c273b5cb62b29bd3dc2c5",
-    "sourceTimestampUtc": "2026-12-01T21:11:28+05:00",
-    "auditStartedUtc": "2026-12-01T16:20:57.429Z",
+    "branch": "claude/answer-fixes-20261206",
+    "sha": "89075d63c03632aa4e462a986eab1cfc0e7bdd40",
+    "sourceTimestampUtc": "2026-12-01T21:24:52+05:00",
+    "auditStartedUtc": "2026-12-06T14:34:26.343Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -402,7 +402,7 @@
       "id": "surface:96631738cd9d96497846",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/answerMoment.ts",
-      "sha256": "a02825215b1a11d99a444f656138fbc65d14f73de265dd1d740e8ef3b0cc8ed8",
+      "sha256": "c055aba9db3bc02204576031dc048d7d2fc05a6ffa8e286b4b9044000d5a67d2",
       "symbols": [
         "LANGUAGES",
         "MATCHERS",
@@ -410,10 +410,15 @@
         "SHARE",
         "asked",
         "asks",
+        "before",
+        "entry",
         "found",
+        "index",
         "letters",
+        "now",
         "requestedLanguage",
         "scriptRule",
+        "standingLanguage",
         "todayRule",
         "typed"
       ],
@@ -7176,7 +7181,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "32816d55f930aeb10b8c6179a94c32ca236bdfea6f6e6686fe6aa676e3843d1d",
+      "sha256": "b5622707b571e5f56d177756158343e8c8ca1ed8eb1f0d9dae54e48138970574",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -7225,6 +7230,7 @@
         "backend/src/ai/completeAnswer.test.ts:4",
         "backend/src/ai/itemSellers.test.ts:31",
         "backend/src/ai/nativeOpenUi.test.ts:5",
+        "backend/src/ai/nativeOpenUiPrompt.test.ts:3",
         "backend/src/ai/pipeline.ts:33",
         "backend/src/ai/prompts.ts:1",
         "backend/src/routes/nativeOpenUiEvaluation.ts:14"
@@ -7243,7 +7249,8 @@
         "backend/src/ai/answerVideos.test.ts",
         "backend/src/ai/completeAnswer.test.ts",
         "backend/src/ai/itemSellers.test.ts",
-        "backend/src/ai/nativeOpenUi.test.ts"
+        "backend/src/ai/nativeOpenUi.test.ts",
+        "backend/src/ai/nativeOpenUiPrompt.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -9008,7 +9015,7 @@
       "id": "surface:90932fa247bf4ae28450",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pipeline.ts",
-      "sha256": "939489ba4c15b59a32ec0d5b14192a539107e730a3f1f1ee0d07cd3e5c67e96d",
+      "sha256": "09bfaf1a77ce427b06ba741c82eac447c26b6b79508c02eaec0ff48e26dbae89",
       "symbols": [
         "ARCHITECT_MS",
         "BUILDER_FALLBACKS",
@@ -10156,7 +10163,7 @@
       "id": "surface:087b17b9e17fc86ddade",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/prompts.ts",
-      "sha256": "76bfc680b6c8f90359b427f905d2476739832f9e167586e90fcf5aa57d83a7d5",
+      "sha256": "bca493e00d9ef2c5b37f64bbc81a9034367bf611552e1860214fd867447f9037",
       "symbols": [
         "BRIEF_RESEARCH_RESPONSE_RE",
         "BUILDER_SYSTEM",
@@ -92487,7 +92494,7 @@
       "id": "surface:bcecd3dfe5eeca969aaf",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
-      "sha256": "de35e8c37d3a461ae112481df6392e3881cbbc400f23a47eb54814b1d22875e3",
+      "sha256": "7d7715af5865363e6b9e09d01fbb040e681005a846a7ff97f6827fad9309463d",
       "symbols": [
         "CodePanel",
         "block",
@@ -92505,12 +92512,14 @@
         "languageLabels",
         "link",
         "open",
+        "plainWords",
         "prose",
         "runLabel",
         "runs",
         "sendable",
         "steps",
         "url",
+        "words",
         "writing"
       ],
       "imports": [
@@ -113760,7 +113769,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/code-panel.tsx:45",
+        "frontend/src/components/native-openui/upstream/components/code-panel.tsx:48",
         "frontend/src/lib/codeHighlight.test.ts:3"
       ],
       "reachable": true,
@@ -127137,7 +127146,7 @@
       "id": "surface:6313574a2333b7075656",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/theme.ts",
-      "sha256": "51b31ed4795b5df324d69250e6fa11df61237796bc58f2f41d0769f305dde0ae",
+      "sha256": "0814f13eb00e856a8d63fa054c19303c44689c8ebd31ac8aeba4c940aca5334c",
       "symbols": [
         "ACCENT_OPTIONS",
         "AI_RESPONSE_LOGO_URL",
@@ -153538,7 +153547,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:a5609f4c7f0809c507b4",
+      "id": "finding:d9c7daeafc93881db58b",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 26,
       "kind": "PLACEHOLDER",
@@ -153548,7 +153557,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:d1351026eec9fc1da0fc",
+      "id": "finding:848174750d89c79ed14b",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 107,
       "kind": "PLACEHOLDER",
@@ -155558,9 +155567,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:da361d92f66c51c88e38",
+      "id": "finding:1c8b67daae69b8c07340",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
-      "line": 72,
+      "line": 75,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -161900,6 +161909,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:18e63c22b0e27abe6385",
+      "sourcePath": "backend/src/ai/nativeOpenUiPrompt.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:cf78e18abc3aa283d701",
       "sourcePath": "backend/src/ai/nativeOpenUiValues.test.ts",
       "declaredTests": 27,
@@ -162238,7 +162254,7 @@
     {
       "id": "test-suite:3ff0f0a63fab8d0728c5",
       "sourcePath": "backend/src/ai/requestedLanguage.test.ts",
-      "declaredTests": 2,
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -168335,7 +168351,7 @@
     {
       "id": "test-suite:7e322c836efc762b29fc",
       "sourcePath": "frontend/src/lib/pastedText.test.ts",
-      "declaredTests": 3,
+      "declaredTests": 5,
       "skipLocations": [],
       "focusLocations": []
     },

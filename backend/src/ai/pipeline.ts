@@ -1033,7 +1033,7 @@ export async function runChatPipeline(opts: {
   const hasAttachments = prepared.hasImages || prepared.hasDocuments;
   if (prepared.hasDocuments) opts.onFilesRead?.(readFileTexts(prepared));
   const readerText = readerInstruction(opts.reader);
-  const readerHint = [readerText, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt)]
+  const readerHint = [readerText, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history)]
     .filter(Boolean).map(rule => '\n\n' + rule).join('');
   const answerGoal = opts.goalContract?.semanticIntent;
   const plannedDownload = answerGoal === 'ANSWER' || answerGoal === 'INVESTIGATE'

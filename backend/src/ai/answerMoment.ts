@@ -37,11 +37,27 @@ export function requestedLanguage(message: string): string | undefined {
   return found?.name;
 }
 
-export function scriptRule(message: string): string {
+/**
+ * An explicit language request is a setting of the whole conversation: it holds until the person asks for another.
+ * Their own earlier messages are checked newest first; the assistant's words never set it.
+ */
+export function standingLanguage(typed: string, history: ReadonlyArray<{ role: string; content: string }> = []): string | undefined {
+  const now = requestedLanguage(typed);
+  if (now) return now;
+  for (let index = history.length - 1; index >= 0; index--) {
+    const entry = history[index]!;
+    if (entry.role !== 'user') continue;
+    const before = requestedLanguage((entry.content.split(/\[Current message\]\s*/i).pop() ?? entry.content).slice(0, 4_000));
+    if (before) return before;
+  }
+  return undefined;
+}
+
+export function scriptRule(message: string, history: ReadonlyArray<{ role: string; content: string }> = []): string {
   // Only the words the person typed now count, not remembered conversation wrapped around them.
   const typed = (message.split(/\[Current message\]\s*/i).pop() ?? message).slice(0, 4_000);
-  const asked = requestedLanguage(typed);
-  if (asked) return `The person asked to be answered in ${asked}. Write your whole answer in ${asked}, including headings, tables, captions and card text, whatever language or script the rest of the message is written in. Only names, code and text to be handed to someone else may stay in the language they need.`;
+  const asked = standingLanguage(typed, history);
+  if (asked) return `The person asked to be answered in ${asked}, and that holds for the whole conversation until they ask for another language, whatever language or script their messages are written in. Write your whole answer in ${asked}, including headings, tables, captions and card text. Only names, code and text to be handed to someone else may stay in the language they need. When they ask for some text in a language written in Latin letters (for example Roman Urdu or Hinglish), write that text in Latin letters, never in the language's own script.`;
   const letters = typed.match(/\p{L}/gu)?.length ?? 0;
   const found = MATCHERS.map(([name, matcher]) => [name, typed.match(matcher)?.length ?? 0] as const)
     .sort((a, b) => b[1] - a[1])[0]!;

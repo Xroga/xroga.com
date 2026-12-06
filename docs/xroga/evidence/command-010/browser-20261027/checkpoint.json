@@ -9016,7 +9016,12 @@
     },
     {
       "path": "frontend/src/lib/theme.ts",
-      "sha256": "51b31ed4795b5df324d69250e6fa11df61237796bc58f2f41d0769f305dde0ae"
+      "sha256": "0814f13eb00e856a8d63fa054c19303c44689c8ebd31ac8aeba4c940aca5334c",
+      "builderRouteRebinding": {
+        "previousSha256": "51b31ed4795b5df324d69250e6fa11df61237796bc58f2f41d0769f305dde0ae",
+        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      }
     },
     {
       "path": "frontend/src/lib/themeBackdrop.test.ts",

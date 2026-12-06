@@ -1,0 +1,115 @@
+{
+  "version": "1.0",
+  "missionId": "ANSWER-FIXES-20261206",
+  "baseSha": "89075d63c03632aa4e462a986eab1cfc0e7bdd40",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "Answer presentation: figures the reader compares are shown as stats or tables, an explicit language request lasts for the whole conversation, pasteable text gets its own writing card with working buttons, and the dark workspace skin is plain black.",
+  "changedFiles": [
+    "backend/src/ai/answerMoment.ts",
+    "backend/src/ai/nativeOpenUi.test.ts",
+    "backend/src/ai/nativeOpenUiPrompt.test.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/prompts.ts",
+    "backend/src/ai/requestedLanguage.test.ts",
+    "docs/xroga/missions/answer-fixes-20261206.json",
+    "frontend/src/app/globals.css",
+    "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
+    "frontend/src/lib/pastedText.test.ts",
+    "frontend/src/lib/theme.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant change."
+    },
+    "approval": {
+      "changed": false,
+      "description": "The approval boundary is unchanged."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No egress change."
+    },
+    "cost": {
+      "changed": false,
+      "description": "No cost change."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/ai/requestedLanguage.test.ts backend/src/ai/nativeOpenUiPrompt.test.ts",
+      "scope": "Language request lasts; prompt asks for figure shapes and one writing card per pasteable part.",
+      "negative": true,
+      "reference": "backend/src/ai/requestedLanguage.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/pastedText.test.ts",
+      "scope": "Short plain text becomes a writing card while commands stay code; dark skin is black.",
+      "negative": true,
+      "reference": "frontend/src/lib/pastedText.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "The model decides which shape to use; real replies were checked on staging only for the cases listed in the pull request.",
+    "Not verified on the live site until released."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/ai/requestedLanguage.test.ts",
+    "backend/src/ai/nativeOpenUiPrompt.test.ts",
+    "frontend/src/lib/pastedText.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

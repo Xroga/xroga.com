@@ -19,3 +19,19 @@ test('asking for something written in a language does not change the whole answe
     assert.equal(requestedLanguage(prompt), undefined, prompt);
   assert.match(scriptRule('मुझे अमेरिका घूमने की अच्छी जगहें बताओ'), /Devanagari/);
 });
+
+test('a language asked for earlier stays for the whole conversation until another is asked for', () => {
+  const hindi = 'अच्छा मेरा ना यूएसए जाना है तो मुझे कोई अच्छी यूट्यूब की वीडियोस दो';
+  const history = [
+    { role: 'user', content: 'speak in english ' + hindi }, { role: 'assistant', content: 'Here are videos. Hindi mein jawab do is a phrase.' },
+    { role: 'user', content: 'एक और सवाल' }, { role: 'assistant', content: 'Sure.' },
+  ];
+  assert.match(scriptRule(hindi, history), /answered in English, and that holds for the whole conversation/);
+  assert.doesNotMatch(scriptRule(hindi, history), /Devanagari/);
+  // The assistant's own words never set it, and a later request replaces it.
+  assert.match(scriptRule(hindi, [{ role: 'assistant', content: 'reply in French' }]), /Devanagari/);
+  assert.match(scriptRule('please reply in Urdu', history), /answered in Urdu/);
+  assert.match(scriptRule(hindi, [...history, { role: 'user', content: 'ab hindi mein jawab do' }]), /answered in Hindi/);
+  assert.match(scriptRule(hindi, history), /Roman Urdu or Hinglish/);
+  assert.match(scriptRule(hindi), /Devanagari/);
+});

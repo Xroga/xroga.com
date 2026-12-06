@@ -44,3 +44,22 @@ test('a plain message keeps its lines, and Markdown asked for as code stays code
   const source = renderToStaticMarkup(React.createElement(CodePanel, { code: '# Title\n\n- one', language: 'markdown' }));
   assert.match(source, /<pre/);
 });
+
+test('a short title in a text fence is a writing card, while commands and code stay code', () => {
+  const title = renderToStaticMarkup(React.createElement(CodePanel, { code: '11 ft x 1 ft Wooden Planks, 1 inch Thick, 11 Pieces - 3500 PKR Each', language: 'text' }));
+  assert.match(title, /xv-writing/);
+  assert.doesNotMatch(title, /Plain text/);
+  const short = renderToStaticMarkup(React.createElement(CodePanel, { code: 'Wooden planks for sale', language: 'writing' }));
+  assert.match(short, /xv-writing/);
+  for (const code of ['npm run build', '$ git status', 'const total = 3500 * 11;', '/usr/local/bin']) {
+    const html = renderToStaticMarkup(React.createElement(CodePanel, { code, language: 'text' }));
+    assert.doesNotMatch(html, /xv-writing/, code);
+  }
+});
+
+test('the dark skin is plain black behind the whole workspace and the composer', () => {
+  const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+  const skin = css.slice(css.indexOf('.terminal-skin-dark {'), css.indexOf('}', css.indexOf('.terminal-skin-dark {')));
+  for (const token of ['--terminal-ui-surface', '--terminal-ui-raised', '--term-chrome']) assert.match(skin, new RegExp(token + ': #000000;'));
+  assert.match(skin, /background: #000000;/);
+});

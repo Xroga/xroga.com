@@ -98,7 +98,7 @@ export type TerminalSkinSpec = {
  * hidden, since a few people genuinely prefer them.
  */
 export const TERMINAL_SKINS: readonly TerminalSkinSpec[] = [
-  { id: 'dark', label: 'Xroga Dark', tone: 'dark', swatch: ['#0b0d12', '#e6edf3', '#4a7aff'] },
+  { id: 'dark', label: 'Xroga Dark', tone: 'dark', swatch: ['#000000', '#e6edf3', '#4a7aff'] },
   { id: 'amoled', label: 'True Black', tone: 'dark', swatch: ['#000000', '#f5f5f5', '#4a7aff'] },
   { id: 'midnight', label: 'Midnight', tone: 'dark', swatch: ['#10131f', '#c8d3f5', '#82aaff'] },
   { id: 'gray', label: 'Graphite', tone: 'dark', swatch: ['#1c1e22', '#f2f4f7', '#7aa2ff'] },
