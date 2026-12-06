@@ -37,7 +37,7 @@ import { pictureSearch } from './pictureSearch.js';
 import { answerVideos } from './answerVideos.js';
 import { itemPrefetch } from './itemPrefetch.js';
 import { observePartial } from './progressChannel.js';
-import { ownPageAddresses, addItemLinks, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
+import { ownPageAddresses, addItemLinks, namesAskingSite, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { addPagePrices } from './pageOffers.js';
 import { realPhotos } from './photoCheck.js';
 import { addCardPagePhotos } from './cardPagePhotos.js';
@@ -1308,8 +1308,11 @@ export async function runChatPipeline(opts: {
     // Photos and item pages are looked for at the same time, so the reader waits only for the slower one.
     // Items already searched while the answer was written are not searched again.
     const unfound = maySearchItems() ? namesNeedingOwnSite(text, linkPages).filter(name => !prefetch.searched.has(name)).slice(0, Math.max(0, 8 - prefetch.searched.size)) : [];
-    const itemPages = Promise.all([prefetch.pages(), unfound.length
-      ? findPages()!(unfound.map(name => `buy ${name}`), AbortSignal.timeout(4_000))
+    // A company whose website the writer did not know is searched for by name; only a site registered under that name is used.
+    const sites = maySearchItems() ? namesAskingSite(text, linkPages).filter(name => !prefetch.searched.has(name) && !unfound.includes(name)).slice(0, 6) : [];
+    const queries = [...unfound.map(name => `buy ${name}`), ...sites.map(name => `${name} official website`)];
+    const itemPages = Promise.all([prefetch.pages(), queries.length
+      ? findPages()!(queries, AbortSignal.timeout(4_000))
       : Promise.resolve([])]);
     videos.follow(text);
     const [found] = await Promise.all([withSubjectPictures(text, itemPages), itemPages]);

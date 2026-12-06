@@ -104,6 +104,20 @@ export function namesNeedingOwnSite(answer: string, pages: readonly LinkPage[]):
   return names.slice(0, OWN_PAGE_SEARCHES);
 }
 
+/** Companies, tools and services whose website the writer does not know and asks the server to find: a card line "@ site". */
+export function namesAskingSite(answer: string, pages: readonly LinkPage[]): string[] {
+  const names: string[] = [];
+  for (const match of answer.matchAll(CARDS)) {
+    let name = '';
+    for (const line of match[3]!.split('\n')) {
+      const text = line.trim();
+      if (text.startsWith('#')) name = cleanName(text);
+      else if (/^@\s*site\b/i.test(text) && name && safeName(name) && !names.includes(name) && !itemPages(name, pages).some(url => isOwnSite(name, url.hostname))) names.push(name);
+    }
+  }
+  return names.slice(0, OWN_PAGE_SEARCHES);
+}
+
 const cleanName = (line: string) => line.replace(/^#+\s*/, '').split('|')[0]!.replace(/\{[^}]*\}|\*\*|\[\d{1,3}\]/g, '').trim().slice(0, 80);
 /** Account, phone and card numbers, addresses and keys are never searched for or put into a link. */
 const safeName = (name: string) => name.length >= 3 && !containsCredentialSecretText(name) && !/@|https?:|\d[\d\s().-]{6,}\d/i.test(name);
@@ -148,6 +162,7 @@ export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answ
           if (store && sellers.length < SELLERS) sellers.push({ store, price });
           return false;
         }
+        if (/^@\s*site\b/i.test(text)) return false;
         if (/^https:\/\/\S+$/i.test(text)) { ownSite ??= text; return false; }
         return !/^https?:\/\/\S+$/i.test(text);
       });

@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-fixes-20261206",
-    "sha": "9ae74d605893f7ad5f783a39723d4d3dea8a62ef",
-    "sourceTimestampUtc": "2026-12-06T23:45:04+05:00",
-    "auditStartedUtc": "2026-12-06T19:35:00.664Z",
+    "sha": "147ed7ed3f3e78b278428c44b9b0d39904410309",
+    "sourceTimestampUtc": "2026-12-07T00:36:03+05:00",
+    "auditStartedUtc": "2026-12-06T20:25:14.058Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -5185,7 +5185,7 @@
       "id": "surface:156a1bd566fe45ec2b00",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/itemLinks.ts",
-      "sha256": "2d664c76df13629ebc466843f66b46325bdf0deae68c80fdb8892cdc2c566273",
+      "sha256": "c0124b59f9909278ab0fb9812891e2271b4dffc4ba79c1692bdbfc2796ebbb2b",
       "symbols": [
         "CARDS",
         "LinkKind",
@@ -5222,6 +5222,7 @@
         "name",
         "named",
         "names",
+        "namesAskingSite",
         "namesNeedingOwnSite",
         "official",
         "out",
@@ -7256,7 +7257,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "abe5d537e60158d18a33895a1c99745273042d917772ef0450f3717964f69976",
+      "sha256": "84627e2ec6ddc997e5c57dde017547e492582ac666872eaf3f1c8c21c3027ff1",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -9092,7 +9093,7 @@
       "id": "surface:90932fa247bf4ae28450",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pipeline.ts",
-      "sha256": "436aca314890dd0e68ad43c0ca7126d9d0e4f7e7f7647eb83912271e1e594602",
+      "sha256": "473214c48719109e028543c0981147044288e51aefdb61e668364858c2b08d44",
       "symbols": [
         "ARCHITECT_MS",
         "BUILDER_FALLBACKS",
@@ -9398,6 +9399,7 @@
         "qaBlocksShip",
         "qaHadFailuresBeforeCompile",
         "qaOutage",
+        "queries",
         "raw",
         "reQaSite",
         "readerHint",
@@ -9473,6 +9475,7 @@
         "site",
         "siteForQa",
         "sitePreview",
+        "sites",
         "skipConverter",
         "slug",
         "softwareProject",
@@ -45364,8 +45367,8 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:4188",
         "backend/src/ai/pipeline.ts:4191",
+        "backend/src/ai/pipeline.ts:4194",
         "backend/src/ai/projectMemory.ts:7",
         "backend/src/ai/sessionMemory.ts:7",
         "backend/src/builder/providerTransports.ts:10",
@@ -45638,7 +45641,7 @@
       ],
       "callers": [
         "backend/src/ai/pipeline.ts:154",
-        "backend/src/ai/pipeline.ts:4187",
+        "backend/src/ai/pipeline.ts:4190",
         "backend/src/ai/tenantModelDispatch.ts:6",
         "backend/src/config/supabaseTransport.security.test.ts:6",
         "backend/src/routes/integrations.ts:19",
@@ -153652,7 +153655,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:5b7a000aa9db765aff8a",
+      "id": "finding:e6f2f6dccb0428de2149",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 107,
       "kind": "PLACEHOLDER",
@@ -161915,7 +161918,7 @@
     {
       "id": "test-suite:2c425897fb69db3f38a8",
       "sourcePath": "backend/src/ai/itemLinks.test.ts",
-      "declaredTests": 6,
+      "declaredTests": 7,
       "skipLocations": [],
       "focusLocations": []
     },

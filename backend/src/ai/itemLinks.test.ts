@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addItemLinks, chooseLink, isOwnSite, namesNeedingOwnSite } from './itemLinks.js';
+import { addItemLinks, chooseLink, isOwnSite, namesAskingSite, namesNeedingOwnSite } from './itemLinks.js';
 
 test('only a site registered under the item name is official', () => {
   for (const [name, host] of [['Samsung Galaxy A07', 'www.samsung.com'], ['Vivo Y19s', 'vivo.com.pk'], ['Infinix Hot 50', 'www.infinixmobility.com'],
@@ -58,4 +58,15 @@ test('a company card keeps the website the writer gave when no page of its own w
   const official = addItemLinks(cards, [{ url: 'https://www.samsung.com/pk/', title: 'Samsung' }]).answer;
   assert.doesNotMatch(official, /https:\/\/example\.org\//);
   assert.match(official, /> https:\/\/www\.samsung\.com\/pk\/ \|  \| official/);
+});
+
+test('a company whose site the writer did not know is searched for, and only a site registered under its name is shown', () => {
+  const cards = '```cards\n# {mail teal} Sendcorex | email delivery\n@ site\n# Day 1\nSee the old town.\n```';
+  assert.deepEqual(namesAskingSite(cards, []), ['Sendcorex']);
+  const found = addItemLinks(cards, [{ url: 'https://sendcorex.com/', title: 'Sendcorex email' }, { url: 'https://blog.example.com/sendcorex-review', title: 'Sendcorex review' }]);
+  assert.match(found.answer, /> https:\/\/sendcorex\.com\/ \| {2}\| official/);
+  assert.doesNotMatch(found.answer, /@ site/);
+  const none = addItemLinks(cards, [{ url: 'https://blog.example.com/sendcorex-review', title: 'Sendcorex review' }]).answer;
+  assert.doesNotMatch(none, /@ site|official/);
+  assert.deepEqual(namesAskingSite(cards, [{ url: 'https://sendcorex.com/', title: 'Sendcorex' }]), []);
 });
