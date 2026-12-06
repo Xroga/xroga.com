@@ -81,6 +81,11 @@ function Ratings({ place }: { place: PlaceRow }) {
   </span>)}</span>;
 }
 
+/** The host of a place's own website, so its real logo can stand for it. */
+function siteHost(site?: string): string | undefined {
+  try { return site ? new URL(site).hostname : undefined; } catch { return undefined; }
+}
+
 /** A map of the chosen place with its details beside it, then every place with its photo. Choosing a place moves the
  * map and opens its details. The map loads only when it scrolls into view. */
 function PlacesMap({ items }: { items: PlaceRow[] }) {
@@ -102,7 +107,7 @@ function PlacesMap({ items }: { items: PlaceRow[] }) {
           <button type="button" className="xv-place-close" aria-label="Close place details" onClick={() => setOpened(false)}><X size={15} aria-hidden="true" /></button>
           {place.picture ? <img key={place.picture} src={place.picture} alt={place.name} decoding="async" referrerPolicy="no-referrer" onError={hide} /> : null}
           <div>
-            <strong>{place.name}</strong>
+            <strong>{siteHost(place.website) ? <SourceLogo domain={siteHost(place.website)!} size={18} className="xv-place-logo" /> : null}{place.name}</strong>
             <Ratings place={place} />
             {place.address ? <small className="xv-place-address"><MapPin size={13} aria-hidden="true" />{place.address}</small> : null}
             {place.note ? <p>{place.note}</p> : null}
@@ -122,7 +127,7 @@ function PlacesMap({ items }: { items: PlaceRow[] }) {
             event.currentTarget.closest(".xv-places-map")?.querySelector(".xv-map-stage")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
           }}>
             {item.picture ? <img className="xv-place-photo" src={item.picture} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={hide} />
-              : item.website ? <SourceLogo domain={new URL(item.website).hostname} size={28} className="xv-row-logo" />
+              : siteHost(item.website) ? <SourceLogo domain={siteHost(item.website)!} size={28} className="xv-row-logo" />
               : <AnswerIcon icon={item.icon} tone={item.tone} fallback={<span className="xv-icon" data-tone={item.tone} aria-hidden="true"><MapPin size={18} /></span>} />}
             <span>
               <strong>{item.name}</strong>
@@ -144,6 +149,13 @@ function shown(value: number, unit: string) {
   return prefixUnit.test(unit) ? unit + (/^[$€£₹]$/.test(unit) ? "" : " ") + text : text + (unit === "%" ? "%" : " " + unit);
 }
 
+/** A result that is a difference (income minus costs) is a gain or a loss: green when positive, red when negative. Any negative figure is red. */
+const isDifference = (formula: string) => /[\w)]\s*-\s*[\w(]/.test(formula);
+export function resultSign(formula: string, value: number | undefined): "positive" | "negative" | undefined {
+  if (value === undefined || !Number.isFinite(value) || value === 0) return undefined;
+  return value < 0 ? "negative" : isDifference(formula) ? "positive" : undefined;
+}
+
 /** A working calculator: the reader changes any input and every result updates at once. */
 function Calculator({ inputs, results }: { inputs: CalculatorInput[]; results: CalculatorResult[] }) {
   const start = () => Object.fromEntries(inputs.map(input => [input.name, String(input.value)]));
@@ -163,7 +175,7 @@ function Calculator({ inputs, results }: { inputs: CalculatorInput[]; results: C
       <dl className="xv-calc-results" aria-live="polite">
         {results.map((result, i) => <div key={result.name} data-main={i === 0 ? true : undefined}>
           <dt>{result.label}</dt>
-          <dd>{values ? shown(values[result.name]!, result.unit) : "Check the inputs"}</dd>
+          <dd data-sign={resultSign(result.formula, values?.[result.name])}>{values ? shown(values[result.name]!, result.unit) : "Check the inputs"}</dd>
         </div>)}
       </dl>
       <button type="button" className="xv-calc-reset" onClick={() => setEntered(start())}><RotateCcw size={13} aria-hidden="true" />Reset</button>

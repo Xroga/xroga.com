@@ -349,7 +349,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "473214c48719109e028543c0981147044288e51aefdb61e668364858c2b08d44",
+      "sha256": "5ce91faf8e7d3ed93d8eab02bef3c986a89f1a38c5e7f10a074eee4c09b10f24",
       "previousGenericSdkBinding": {
         "sha256": "e5b3b4a3dc538e708fa8c005a8da6584db01b3dd425833373d59decbd2bfcb93",
         "scope": "PRESERVED_PREVIOUS_BINDING_NOT_CURRENT_EXECUTION_PROOF"
@@ -915,7 +915,7 @@
     },
     {
       "path": "backend/src/ai/tenantModelDispatch.test.ts",
-      "sha256": "0110ecd5026efd71f926df4ec50380fdcd62fedba007384c73e6ada4409861f8",
+      "sha256": "7456dc05a4cdd361f3add119d8f9546447c3e9295bd382e204c860f3bcb283e0",
       "beforeNamedDocumentPromptFixtureSha256": "6468973bd3fb562124f9f9e16d83fd1ce23c67cf276060c04aab4fb6a5158483",
       "previousGenericSdkBinding": {
         "sha256": "acb7d3ee286d862c38e386380a20a7632415cd454510076abedca054016f2959",
@@ -990,6 +990,11 @@
         "previousSha256": "701b5ec022375badc70b7e66a45e35824b0969d56e170e2efc89d2dae5c0b0c9",
         "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "The native request assertion now checks the single written-answer instruction and that no separate program is requested; every tenant, account, payload and reservation assertion is unchanged."
+      },
+      "builderRouteRebinding": {
+        "previousSha256": "0110ecd5026efd71f926df4ec50380fdcd62fedba007384c73e6ada4409861f8",
+        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: a calculator answer starts writing at once, so this fake-provider test expects no private reasoning for it."
       }
     },
     {
@@ -1003,7 +1008,7 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "986664824b451ef230a818964ca08d1c715ee40cf73c8efba72bc877bef57569",
+      "sha256": "e6dd33a7a66eef5fd4fecb24e31c821bdd01de7591ba143f9f3f4c2efa34b59d",
       "beforeTxtDownloadRoutingSha256": "450d77c6f89e9334ef2345d316895580732bda5b614ad3d87d42f4d4643f75fa",
       "beforeInlineCalculatorRoutingSha256": "58e3fa0ea9ec46ed2aa0be0c7aa6ca0777c213059c12f3cd6ecf04a6a2ab6e29",
       "beforePlannerCompletionDiagnosticsSha256": "6ca81b0c9234195e6159d1e03735a21ce50d50cf1e8f71b53cb62199bf95cb26",
@@ -1134,6 +1139,11 @@
         "previousSha256": "76aed2c4c583c9bdc9e5fab73460b3fb6f5c56b4c5546667e99f5c32c397c432",
         "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
         "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
+      },
+      "builderRouteRebinding": {
+        "previousSha256": "986664824b451ef230a818964ca08d1c715ee40cf73c8efba72bc877bef57569",
+        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
     },
     {

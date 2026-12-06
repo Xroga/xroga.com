@@ -1,5 +1,7 @@
 /**
- * A card that links to its own seller or official page, and still has no photo, shows that page's own cover photo.
+ * A card that links to its own seller or official page, and still has no photo, shows that page's own cover photo. When the card
+ * has no such page, or that page has no photo, any other page the search found for exactly that item (a review, a news article, a
+ * retailer) is read the same way, so a photo is taken from wherever it can be found.
  * The page is read with the same credential-free fetcher as every other picture, with a fresh time budget of its
  * own, so slow lookups earlier in the answer never use it up. A page that cannot be read, or offers no photo that
  * names the item, changes nothing; no photo is better than a wrong one.
@@ -8,7 +10,7 @@ import { namedPagePicture, pagePicturesOn, type AnswerPicture, type PageFetch, t
 import { linkedPages } from './pageOffers.js';
 import { notAPhoto } from './pictureMatch.js';
 
-const READ_MS = 4_000, MAX_CARDS = 8;
+const READ_MS = 5_000, MAX_CARDS = 8, OTHER_PAGES = 3;
 const CARDS = /(^|\n)([ \t]{0,8})```cards[^\n]*\n([\s\S]*?)\n[ \t]{0,8}```/g;
 const cleanName = (line: string) => line.replace(/^#+\s*/, '').split('|')[0]!.replace(/\{[^}]*\}|\*\*|\[\d{1,3}\]/g, '').trim().slice(0, 80);
 
@@ -19,7 +21,8 @@ function pageCoverPicture(item: string, shown: readonly PagePicture[]): PagePict
 }
 
 export async function addCardPagePhotos(answer: string, pictures: readonly AnswerPicture[], read: PageFetch, signal?: AbortSignal,
-  keep: (found: AnswerPicture[]) => Promise<AnswerPicture[]> = async found => found): Promise<{ answer: string; pictures: AnswerPicture[] }> {
+  keep: (found: AnswerPicture[]) => Promise<AnswerPicture[]> = async found => found,
+  more: (item: string) => readonly string[] = () => []): Promise<{ answer: string; pictures: AnswerPicture[] }> {
   // Only cards with no photo yet look at their own page.
   const bare = new Set<string>();
   for (const match of answer.matchAll(CARDS)) {
@@ -31,12 +34,15 @@ export async function addCardPagePhotos(answer: string, pictures: readonly Answe
     }
     done();
   }
-  const wanted = linkedPages(answer).filter(page => bare.has(page.item));
+  const own = linkedPages(answer).filter(page => bare.has(page.item));
+  const seen = new Set(own.map(page => page.url));
+  const others = [...bare].flatMap(item => more(item).slice(0, OTHER_PAGES).filter(url => !seen.has(url)).map(url => ({ item, url })));
+  const wanted = [...own, ...others];
   if (!wanted.length) return { answer, pictures: [...pictures] };
   const limit = AbortSignal.any([AbortSignal.timeout(READ_MS), ...(signal ? [signal] : [])]);
   const taken = new Set(pictures.map(picture => picture.url));
   const found = new Map<string, PagePicture>();
-  await Promise.all(wanted.slice(0, MAX_CARDS * 2).map(async ({ item, url }) => {
+  await Promise.all(wanted.slice(0, MAX_CARDS * 4).map(async ({ item, url }) => {
     if (found.has(item)) return;
     const picture = pageCoverPicture(item, await pagePicturesOn(url, read, limit));
     if (picture && !found.has(item)) found.set(item, picture);

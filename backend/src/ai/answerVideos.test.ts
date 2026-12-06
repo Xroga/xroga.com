@@ -39,6 +39,14 @@ test('a finished block is searched once, restricted to the video site', async ()
   assert.deepEqual(asked, [['Alpha Hotel tour site:youtube.com']]);
 });
 
+test('every wanted video is searched on its own', async () => {
+  const asked: string[][] = [];
+  const videos = answerVideos(async (queries) => { asked.push(queries); });
+  videos.follow(block('find: Alpha Hotel tour\nfind: Beta Hotel review'));
+  await videos.finish('', []);
+  assert.deepEqual(asked, [['Alpha Hotel tour site:youtube.com'], ['Beta Hotel review site:youtube.com']]);
+});
+
 test('Xroga knows it can show videos and is told how', async () => {
   const { currentPublicProductTruth } = await import('./universal/productTruth.js');
   const { shownThingsRule } = await import('./nativeOpenUiPrompt.js');

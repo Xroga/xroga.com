@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "147ed7ed3f3e78b278428c44b9b0d39904410309",
+  "source_sha": "25cb32987b96bdbf966c367957b842787aaf9a06",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17230,7 +17230,7 @@
     },
     {
       "path": "backend/src/ai/answerVideos.ts",
-      "sha256": "24fd964a3a72c5998b976d49cf0fa804f6dbb8130962473661d5f4d4596c3c23"
+      "sha256": "a4ec1680dab4d0cc14cd257ec571e8bdca1a324c17ebb7c68be089563f57a966"
     },
     {
       "path": "backend/src/ai/architect.ts",
@@ -17386,7 +17386,7 @@
     },
     {
       "path": "backend/src/ai/cardPagePhotos.ts",
-      "sha256": "d84b3e3c2a4e12d1bfbf6971ec07c320ef662c0bc8c8806e08d1066ac3a9eed7"
+      "sha256": "02ffcb1d2e9c00fe4d007517c3936ae11c20534768d863224e15efc7abbf7163"
     },
     {
       "path": "backend/src/ai/compileBlockerMessage.ts",
@@ -17470,7 +17470,7 @@
     },
     {
       "path": "backend/src/ai/itemLinks.ts",
-      "sha256": "c0124b59f9909278ab0fb9812891e2271b4dffc4ba79c1692bdbfc2796ebbb2b"
+      "sha256": "4311332ebe1553593a3b7b8212eabc9cefc8ac95f38fa03630591e79275afe26"
     },
     {
       "path": "backend/src/ai/itemPrefetch.ts",
@@ -17622,7 +17622,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "473214c48719109e028543c0981147044288e51aefdb61e668364858c2b08d44"
+      "sha256": "5ce91faf8e7d3ed93d8eab02bef3c986a89f1a38c5e7f10a074eee4c09b10f24"
     },
     {
       "path": "backend/src/ai/postCompletionAccounting.ts",
@@ -17986,7 +17986,7 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "986664824b451ef230a818964ca08d1c715ee40cf73c8efba72bc877bef57569"
+      "sha256": "e6dd33a7a66eef5fd4fecb24e31c821bdd01de7591ba143f9f3f4c2efa34b59d"
     },
     {
       "path": "backend/src/ai/usageAccounting.ts",
@@ -22834,7 +22834,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "dffa2920f7d058fc394725f05336ed629fcdc5c3fd53944f6d12e35e87a49501"
+      "sha256": "b69fae79577622aa66022358fb747f7e8273e0e958fd7ba9b48d8b10781bf97b"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-chart.tsx",
@@ -22878,7 +22878,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
-      "sha256": "a95ed77b13809781837fb89fb3f8e485783fee05f3a2fc874883fd401471a9d5"
+      "sha256": "255b904d597b2290b40ef45595218646cfbd5555994d63ccb6c3ec4d0b2f1a5b"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/item-reviews.tsx",
@@ -23618,7 +23618,7 @@
     },
     {
       "path": "frontend/src/components/terminal/SwarmMessageLog.tsx",
-      "sha256": "248576ffbb0c087593aa69907f1c9087869f81a7724f107158683c06c18d9f3d"
+      "sha256": "7cc70342b07bb8e849e8329b0cbee4d1e1c5f5914cd3009d33f49e1ac02300ae"
     },
     {
       "path": "frontend/src/components/terminal/TerminalBuildReport.tsx",
@@ -24742,7 +24742,7 @@
     },
     {
       "path": "frontend/src/lib/repairAnswer.ts",
-      "sha256": "6f268f4163c08c590a14d1bcfd2139446ab170cd68b955ecb028f057280caa98"
+      "sha256": "0591deeb3d8ea1899378ee9410c340a943f149c6c6a378c16fcd2645495a974d"
     },
     {
       "path": "frontend/src/lib/repoAnalysisCache.ts",
@@ -26575,7 +26575,7 @@
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "backend/src/ai/itemLinks.ts",
-      "line": 182,
+      "line": 185,
       "credentialsInUrl": false
     },
     {
@@ -26617,7 +26617,7 @@
       "hostname": "github.com",
       "protocol": "https:",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4414,
+      "line": 4415,
       "credentialsInUrl": false
     },
     {
@@ -30845,7 +30845,7 @@
       "hostname": "maps.google.com",
       "protocol": "https:",
       "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "line": 98,
+      "line": 103,
       "credentialsInUrl": false
     },
     {
@@ -30866,7 +30866,7 @@
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
-      "line": 111,
+      "line": 113,
       "credentialsInUrl": false
     },
     {
@@ -33862,14 +33862,7 @@
     },
     {
       "path": "backend/src/ai/cardPagePhotos.ts",
-      "line": 24,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "backend/src/ai/cardPagePhotos.ts",
-      "line": 37,
+      "line": 27,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -33883,7 +33876,21 @@
     },
     {
       "path": "backend/src/ai/cardPagePhotos.ts",
-      "line": 48,
+      "line": 43,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/cardPagePhotos.ts",
+      "line": 44,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/cardPagePhotos.ts",
+      "line": 54,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -35101,35 +35108,35 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1852,
+      "line": 1853,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 2608,
+      "line": 2609,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4180,
+      "line": 4181,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4364,
+      "line": 4365,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 5148,
+      "line": 5149,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -35976,21 +35983,21 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "line": 1248,
+      "line": 1249,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "line": 1356,
+      "line": 1357,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "line": 1682,
+      "line": 1683,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -41800,7 +41807,7 @@
     },
     {
       "path": "frontend/src/components/terminal/SwarmMessageLog.tsx",
-      "line": 226,
+      "line": 225,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42388,7 +42395,7 @@
     },
     {
       "path": "frontend/src/lib/repairAnswer.ts",
-      "line": 73,
+      "line": 76,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

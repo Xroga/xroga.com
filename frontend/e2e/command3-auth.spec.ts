@@ -739,7 +739,6 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
     await expect(publicAnswer.getByRole('link', { name: /Timestamped market quote fixture/ })).toHaveAttribute('href', publicLookupSource.url);
     await expect(publicAnswer).toHaveClass(/xroga-native-openui/);
     await expect(publicAnswer.locator('[data-source-citation]')).toHaveCount(1);
-    await expect(publicTurn.getByText('Web evidence · 1 source retrieved', { exact: true })).toBeVisible();
     await expect(publicTurn.getByRole('button', { name: /^(Confirm action|Approve research request)$/ })).toHaveCount(0);
     await expect(publicTurn.getByText(/approval payload|prepared digest|micro-USD|no live evidence/i)).toHaveCount(0);
   };

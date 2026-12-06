@@ -1326,7 +1326,8 @@ export async function runChatPipeline(opts: {
     const priced = await addPagePrices(linked.answer, prefetch.read, opts.workspaceSearch?.signal);
     // A card still without a photo shows the cover photo of its own seller or official page, read with its own time.
     const photographed = await addCardPagePhotos(priced, shown.pictures, prefetch.read, opts.workspaceSearch?.signal,
-      process.env.NODE_ENV !== 'test' ? found => realPhotos(found, pageRead, opts.workspaceSearch?.signal) : undefined);
+      process.env.NODE_ENV !== 'test' ? found => realPhotos(found, pageRead, opts.workspaceSearch?.signal) : undefined,
+      item => ownPageAddresses(item, linkPages));
     // Videos are found last, so their wait overlaps the photo and page lookups started above.
     return { ...shown, pictures: photographed.pictures, answer: await videos.finish(photographed.answer, linkPages) };
   };

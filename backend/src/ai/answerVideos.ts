@@ -122,7 +122,8 @@ export function answerVideos(search?: (queries: string[], signal: AbortSignal, f
     const queries = videoQueries(text).filter(query => !searched.has(query)).slice(0, ASKED - searched.size);
     if (!queries.length) return;
     for (const query of queries) searched.add(query);
-    pending.push(search(queries.map(query => `${query} site:youtube.com`), AbortSignal.timeout(SEARCH_MS), found => pages.push(...found)).catch(() => undefined));
+    // Each wanted video is searched on its own, so one search's few results never have to serve every line.
+    for (const query of queries) pending.push(search([`${query} site:youtube.com`], AbortSignal.timeout(SEARCH_MS), found => pages.push(...found)).catch(() => undefined));
   };
   return {
     follow,

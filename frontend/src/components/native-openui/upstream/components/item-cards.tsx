@@ -40,10 +40,12 @@ const ItemReviews = lazy(() => import("./item-reviews"));
 /** The photo's place is kept even without a photo, so every row lines up. */
 function Photo({ card, className }: { card: CardItem; className: string }) {
   const [failed, setFailed] = useState(false);
-  if (card.picture && !failed) return <img className={className} src={card.picture} alt={card.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
+  // A company, tool or service is known by its own logo, never by a stock photo that happens to match its name.
+  const company = Boolean(card.website && !card.action);
+  if (card.picture && !failed && !company) return <img className={className} src={card.picture} alt={card.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
   const site = siteOf(card) ?? (card.action && card.action.kind !== "search" ? card.action.url : undefined);
   return <span className={className + " xv-row-blank"} aria-hidden="true">
-    {site ? <SourceLogo domain={host(site)} size={32} /> : <AnswerIcon icon={card.icon} tone={card.tone} size={28} fallback={<ShoppingBag size={28} />} />}
+    {site ? <SourceLogo domain={host(site)} size={company ? 48 : 32} /> : <AnswerIcon icon={card.icon} tone={card.tone} size={28} fallback={<ShoppingBag size={28} />} />}
   </span>;
 }
 

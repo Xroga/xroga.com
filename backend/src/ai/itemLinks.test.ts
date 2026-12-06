@@ -57,16 +57,17 @@ test('a company card keeps the website the writer gave when no page of its own w
   assert.match(none, /\nhttps:\/\/acmecloud\.example\/\n/);
   const official = addItemLinks(cards, [{ url: 'https://www.samsung.com/pk/', title: 'Samsung' }]).answer;
   assert.doesNotMatch(official, /https:\/\/example\.org\//);
-  assert.match(official, /> https:\/\/www\.samsung\.com\/pk\/ \|  \| official/);
+  assert.match(official, /\nhttps:\/\/www\.samsung\.com\/pk\/\n/);
+  assert.doesNotMatch(official, />/);
 });
 
 test('a company whose site the writer did not know is searched for, and only a site registered under its name is shown', () => {
   const cards = '```cards\n# {mail teal} Sendcorex | email delivery\n@ site\n# Day 1\nSee the old town.\n```';
   assert.deepEqual(namesAskingSite(cards, []), ['Sendcorex']);
   const found = addItemLinks(cards, [{ url: 'https://sendcorex.com/', title: 'Sendcorex email' }, { url: 'https://blog.example.com/sendcorex-review', title: 'Sendcorex review' }]);
-  assert.match(found.answer, /> https:\/\/sendcorex\.com\/ \| {2}\| official/);
+  assert.match(found.answer, /\nhttps:\/\/sendcorex\.com\/\n/);
   assert.doesNotMatch(found.answer, /@ site/);
   const none = addItemLinks(cards, [{ url: 'https://blog.example.com/sendcorex-review', title: 'Sendcorex review' }]).answer;
-  assert.doesNotMatch(none, /@ site|official/);
+  assert.doesNotMatch(none, /@ site|https:/);
   assert.deepEqual(namesAskingSite(cards, [{ url: 'https://sendcorex.com/', title: 'Sendcorex' }]), []);
 });

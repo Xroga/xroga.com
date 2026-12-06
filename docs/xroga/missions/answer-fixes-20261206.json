@@ -26,6 +26,9 @@
     "backend/src/ai/pipeline.ts",
     "backend/src/ai/prompts.ts",
     "backend/src/ai/requestedLanguage.test.ts",
+    "backend/src/ai/tenantModelDispatch.test.ts",
+    "backend/src/ai/universal/answerThinking.test.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
     "docs/xroga/batch-1/phases/PHASE-2-CLOSURE-LEDGER.json",
     "docs/xroga/batch-1/phases/PHASE-2-REVIEW-DECISIONS.json",
     "docs/xroga/blockers.md",
@@ -51,16 +54,22 @@
     "docs/xroga/security/egress-caller-reviews.json",
     "docs/xroga/security/egress-callers.json",
     "docs/xroga/security/privileged-callers.json",
+    "frontend/e2e/command3-auth.spec.ts",
     "frontend/src/app/globals.css",
+    "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
     "frontend/src/components/native-openui/upstream/components/answer-videos.tsx",
     "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
     "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
     "frontend/src/components/native-openui/upstream/components/markdown.tsx",
+    "frontend/src/components/terminal/SwarmMessageLog.tsx",
     "frontend/src/lib/answerBlocks.ts",
     "frontend/src/lib/answerDownloads.test.ts",
     "frontend/src/lib/answerDownloads.ts",
+    "frontend/src/lib/answerNotes.test.ts",
+    "frontend/src/lib/calculatorSign.test.ts",
     "frontend/src/lib/companyCards.test.ts",
     "frontend/src/lib/pastedText.test.ts",
+    "frontend/src/lib/repairAnswer.ts",
     "frontend/src/lib/theme.ts",
     "frontend/src/lib/videoPriority.test.ts",
     "frontend/src/styles/answerExperience.css"
@@ -148,6 +157,12 @@
       "reference": "backend/src/ai/itemLinks.test.ts"
     },
     {
+      "command": "tsx --test frontend/src/lib/answerNotes.test.ts frontend/src/lib/calculatorSign.test.ts backend/src/ai/universal/answerThinking.test.ts",
+      "scope": "A working note in brackets is never shown; calculator gains are green and losses red; a calculator no longer delays the first words.",
+      "negative": true,
+      "reference": "frontend/src/lib/answerNotes.test.ts"
+    },
+    {
       "command": "tsx --test frontend/src/lib/companyCards.test.ts",
       "scope": "Named companies become cards that keep their website, so the real logo, website row and copy button show.",
       "negative": true,
@@ -174,7 +189,9 @@
     "backend/src/ai/cardPagePhotos.test.ts",
     "frontend/src/lib/videoPriority.test.ts",
     "frontend/src/lib/companyCards.test.ts",
-    "backend/src/ai/itemLinks.test.ts"
+    "backend/src/ai/itemLinks.test.ts",
+    "frontend/src/lib/answerNotes.test.ts",
+    "frontend/src/lib/calculatorSign.test.ts"
   ],
   "claimsFullProductCompletion": false,
   "claimsAllBatchCommandsComplete": false,

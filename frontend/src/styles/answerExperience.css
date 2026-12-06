@@ -891,3 +891,23 @@
 :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row[data-tone="yellow"] .xv-tag { color: #a16207 !important; }
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row[data-tone="pink"] .xv-tag { background: color-mix(in srgb, rgb(236,72,153) 20%, transparent) !important; color: #f472b6 !important; }
 :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row[data-tone="pink"] .xv-tag { color: #be185d !important; }
+
+/* A calculator result that is a gain is green, a loss or any negative figure is red. */
+.xv-calc-results dd[data-sign="positive"] { color: #4ade80 !important; }
+.xv-calc-results dd[data-sign="negative"] { color: #f87171 !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) .xv-calc-results dd[data-sign="positive"] { color: #15803d !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) .xv-calc-results dd[data-sign="negative"] { color: #b91c1c !important; }
+
+/* A calculator stays easy and compact: fields sit two to a row, with smaller boxes and tighter spacing. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator { gap: .75rem 1rem !important; padding: .8rem !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-inputs { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem .75rem !important; align-content: start; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-inputs label { gap: .2rem !important; font-size: .8rem !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-inputs input { padding: .35rem .55rem !important; border-radius: 8px !important; font-size: .92rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-results { gap: .4rem !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-results > div { padding: .4rem .6rem !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-results dd { font-size: 1.05rem !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-results > div[data-main] dd { font-size: 1.3rem !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-results dd[data-sign] { text-shadow: none !important; }
+@media (max-width: 380px) { :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-inputs { grid-template-columns: minmax(0, 1fr); } }
+
+.xv-place-logo { display: inline-block; vertical-align: -3px; margin-inline-end: .4rem; border-radius: 4px; }
