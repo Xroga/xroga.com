@@ -68,10 +68,10 @@ export function readOffer(html: string, item: string): PageOffer | undefined {
 const cleanName = (line: string) => line.replace(/^#+\s*/, '').split('|')[0]!.replace(/\{[^}]*\}|\*\*|\[\d{1,3}\]/g, '').trim().slice(0, 80);
 const siteLabel = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
-interface Wanted { item: string; url: string }
+export interface Wanted { item: string; url: string }
 
 /** The pages a finished answer already links to for its items: its sellers and its item buttons. */
-function linkedPages(answer: string): Wanted[] {
+export function linkedPages(answer: string): Wanted[] {
   const wanted: Wanted[] = [];
   for (const match of answer.matchAll(CARDS)) {
     let item = '';

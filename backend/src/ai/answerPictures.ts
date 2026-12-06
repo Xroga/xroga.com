@@ -165,7 +165,7 @@ async function commonsPicture(subject: string, read: PageFetch, signal?: AbortSi
 }
 
 /** Every picture one page offers; nothing when it cannot be read. */
-async function picturesOn(url: string, read: PageFetch, signal?: AbortSignal): Promise<PagePicture[]> {
+export async function pagePicturesOn(url: string, read: PageFetch, signal?: AbortSignal): Promise<PagePicture[]> {
   try {
     const result = await read(url, signal);
     return /^text\/html\b/i.test(result.contentType) ? pagePictures(result.bytes.toString('utf8'), result.finalUrl, MATCH_PER_PAGE) : [];
@@ -341,7 +341,7 @@ export async function addSubjectPictures(answer: string, pictures: readonly Answ
     within(Promise.all(unfound.map(async ([name]) => {
       if (!sources.ownPages || !plainSubject(name)) return;
       for (const url of (await sources.ownPages(name)).slice(0, OWN_PAGES)) {
-        const shown = await picturesOn(url, read, limit);
+        const shown = await pagePicturesOn(url, read, limit);
         const picture = shown.find(isCover) ?? namedPagePicture(name, shown);
         if (picture) { own.set(name, picture); return; }
       }
@@ -380,7 +380,7 @@ export async function addSubjectPictures(answer: string, pictures: readonly Answ
     const batches = Array.from({ length: Math.ceil(names.length / SEARCH_BATCH) }, (_, i) => names.slice(i * SEARCH_BATCH, (i + 1) * SEARCH_BATCH));
     await within(Promise.all(batches.map(async batch => {
       const pages = await within(sources.search!(batch, bound), bound, []);
-      await Promise.all(pages.slice(0, PAGES_PER_NAME * batch.length).map(async url => { more.push(...await picturesOn(url, read, bound)); }));
+      await Promise.all(pages.slice(0, PAGES_PER_NAME * batch.length).map(async url => { more.push(...await pagePicturesOn(url, read, bound)); }));
     })), bound, []);
     for (const name of missing()) take(name, ownPagePicture(name, more, taken) ?? namedPagePicture(name, more, taken));
   }

@@ -349,7 +349,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "09bfaf1a77ce427b06ba741c82eac447c26b6b79508c02eaec0ff48e26dbae89",
+      "sha256": "436aca314890dd0e68ad43c0ca7126d9d0e4f7e7f7647eb83912271e1e594602",
       "previousGenericSdkBinding": {
         "sha256": "e5b3b4a3dc538e708fa8c005a8da6584db01b3dd425833373d59decbd2bfcb93",
         "scope": "PRESERVED_PREVIOUS_BINDING_NOT_CURRENT_EXECUTION_PROOF"

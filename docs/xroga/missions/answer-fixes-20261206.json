@@ -10,9 +10,15 @@
   "scope": "Answer presentation: figures the reader compares are shown as stats or tables, an explicit language request lasts for the whole conversation, pasteable text gets its own writing card with working buttons, and the dark workspace skin is plain black.",
   "changedFiles": [
     "backend/src/ai/answerMoment.ts",
+    "backend/src/ai/answerPictures.ts",
+    "backend/src/ai/cardPagePhotos.test.ts",
+    "backend/src/ai/cardPagePhotos.ts",
+    "backend/src/ai/nativeDocumentDownload.test.ts",
+    "backend/src/ai/nativeDocumentDownload.ts",
     "backend/src/ai/nativeOpenUi.test.ts",
     "backend/src/ai/nativeOpenUiPrompt.test.ts",
     "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/pageOffers.ts",
     "backend/src/ai/pipeline.ts",
     "backend/src/ai/prompts.ts",
     "backend/src/ai/requestedLanguage.test.ts",
@@ -112,6 +118,12 @@
       "reference": "frontend/src/lib/pastedText.test.ts"
     },
     {
+      "command": "tsx --test backend/src/ai/cardPagePhotos.test.ts backend/src/ai/nativeDocumentDownload.test.ts",
+      "scope": "A card without a photo shows its own seller page cover photo; a file request is understood in any language and script.",
+      "negative": true,
+      "reference": "backend/src/ai/cardPagePhotos.test.ts"
+    },
+    {
       "command": "tsx --test frontend/src/lib/answerDownloads.test.ts",
       "scope": "Ordinary answers, however long, get no download control.",
       "negative": true,
@@ -128,7 +140,8 @@
   "evidenceRefs": [
     "backend/src/ai/requestedLanguage.test.ts",
     "backend/src/ai/nativeOpenUiPrompt.test.ts",
-    "frontend/src/lib/pastedText.test.ts"
+    "frontend/src/lib/pastedText.test.ts",
+    "backend/src/ai/cardPagePhotos.test.ts"
   ],
   "claimsFullProductCompletion": false,
   "claimsAllBatchCommandsComplete": false,

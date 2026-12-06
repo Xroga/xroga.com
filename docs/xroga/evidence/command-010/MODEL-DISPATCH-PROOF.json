@@ -9,7 +9,7 @@
     {
       "path": "backend/src/ai/pipeline.ts",
       "historicalSha256": "cd1ad9e6411d48c6b209bbfebf1cc9af56651f96b55132801a7d500b2c1a3477",
-      "currentSha256": "09bfaf1a77ce427b06ba741c82eac447c26b6b79508c02eaec0ff48e26dbae89",
+      "currentSha256": "436aca314890dd0e68ad43c0ca7126d9d0e4f7e7f7647eb83912271e1e594602",
       "genericSdkPreviousCurrentBinding": {
         "reference": "2dc69b2b3df123f30e7e6b493266b10b7e2acad8",
         "sha256": "2d10ab54d808d260e209ad391c4d9ae83f2e9f386acbac6111815152b463e1bc",
@@ -24,8 +24,8 @@
         "944a58bb15dca85b3ddd"
       ],
       "afterIds": [
-        "d6a942413911c50dc860",
-        "7ea66735d56a0f3ccf2c"
+        "2adef6cb67229442cce7",
+        "604bb19d2745ef11f930"
       ],
       "unchangedNearestBlockSha256": [
         "121ecd46287fd271b61cc97e84d2b17dce2570e8b82f7a6bdf77a6e4b7133436",

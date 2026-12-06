@@ -1170,9 +1170,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "09bfaf1a77ce427b06ba741c82eac447c26b6b79508c02eaec0ff48e26dbae89",
+      "sourceSha256": "436aca314890dd0e68ad43c0ca7126d9d0e4f7e7f7647eb83912271e1e594602",
       "callIds": [
-        "d6a942413911c50dc860"
+        "2adef6cb67229442cce7"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -3002,9 +3002,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "09bfaf1a77ce427b06ba741c82eac447c26b6b79508c02eaec0ff48e26dbae89",
+      "sourceSha256": "436aca314890dd0e68ad43c0ca7126d9d0e4f7e7f7647eb83912271e1e594602",
       "callIds": [
-        "7ea66735d56a0f3ccf2c"
+        "604bb19d2745ef11f930"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",

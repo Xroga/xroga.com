@@ -40,6 +40,7 @@ import { observePartial } from './progressChannel.js';
 import { ownPageAddresses, addItemLinks, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { addPagePrices } from './pageOffers.js';
 import { realPhotos } from './photoCheck.js';
+import { addCardPagePhotos } from './cardPagePhotos.js';
 import { readPageNotes, sharedPageRead } from './pageText.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS, type PresentationResponseFormat } from './responsePresentation.js';
 import { formatsAskedFor, prepareAnswerCoverage } from './answerCoverage.js';
@@ -1320,8 +1321,11 @@ export async function runChatPipeline(opts: {
     itemLinks = linked.urls;
     // Sellers show what their own pages publish; those pages are mostly read already for photos.
     const priced = await addPagePrices(linked.answer, prefetch.read, opts.workspaceSearch?.signal);
+    // A card still without a photo shows the cover photo of its own seller or official page, read with its own time.
+    const photographed = await addCardPagePhotos(priced, shown.pictures, prefetch.read, opts.workspaceSearch?.signal,
+      process.env.NODE_ENV !== 'test' ? found => realPhotos(found, pageRead, opts.workspaceSearch?.signal) : undefined);
     // Videos are found last, so their wait overlaps the photo and page lookups started above.
-    return { ...shown, answer: await videos.finish(priced, linkPages) };
+    return { ...shown, pictures: photographed.pictures, answer: await videos.finish(photographed.answer, linkPages) };
   };
   const withSubjectPictures = async (text: string, itemSearches: Promise<unknown>) => mayShowPictures && process.env.NODE_ENV !== 'test'
     ? addSubjectPictures(text, pictures, prefetch.read, opts.workspaceSearch?.signal, {

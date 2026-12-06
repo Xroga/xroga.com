@@ -107,6 +107,21 @@ test('existing model obligations identify multilingual downloads with a literal 
     [formatRequest(arabic, 'docx'), { ...formatRequest(french, 'pdf'), id: 'pdf-document' }]), undefined);
 });
 
+test('a file request is understood in any language and script, while a contradicting quote is refused', () => {
+  const formatRequest = (sourceQuote: string, format: 'pdf' | 'xlsx'): AnswerObligations[0] => ({
+    id: 'document', origin: 'requested', description: 'Download requested in chat', formats: ['prose'],
+    sourceQuote, download: { format, source: 'prompt' },
+  });
+  const hindi = 'मुझे इसकी पीडीएफ फाइल चाहिए';
+  const urdu = 'مجھے اس کی ایکسل فائل بنا دو';
+  const roman = 'mujhe iski excel file bana do';
+  assert.deepEqual(plannedNativeDocument(hindi, [formatRequest(hindi, 'pdf')]), { format: 'pdf', source: 'prompt' });
+  assert.deepEqual(plannedNativeDocument(urdu, [formatRequest(urdu, 'xlsx')]), { format: 'xlsx', source: 'prompt' });
+  assert.deepEqual(plannedNativeDocument(roman, [formatRequest(roman, 'xlsx')]), { format: 'xlsx', source: 'prompt' });
+  assert.equal(plannedNativeDocument(roman, [formatRequest(roman, 'pdf')]), undefined);
+  assert.equal(plannedNativeDocument(hindi, [formatRequest('कुछ और', 'pdf')]), undefined);
+});
+
 test('concise file deliverables keep their format without an opening verb', () => {
   for (const [prompt, format] of [
     ['Downloadable DOCX kickoff agenda, 5 items and 2-column checklist.', 'docx'],
