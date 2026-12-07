@@ -3003,7 +3003,7 @@ const usePhase1Engine =
   !directResponse;
 
 // Nothing is sent to the earlier build engine.
-let runSwarmBuild = false;
+const runSwarmBuild: boolean = false;
 
 const showEarlyAnswer = Boolean(earlyAnswer) && usePhase1Engine && plannedAsPlainAnswer(semanticPlan);
 // An action Xroga cannot run yet still gets the written help, such as the draft of a message.
