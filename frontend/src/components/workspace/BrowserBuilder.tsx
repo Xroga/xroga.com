@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
+import { api } from '@/lib/api';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
 import { buildInlinePreviewDocument } from '@/lib/landingPreview';
 import { downloadProject } from '@/lib/projectZip';
@@ -18,6 +19,7 @@ const button = 'rounded-lg border border-[var(--border,#8884)] px-4 py-2 text-sm
 /** One build inside the chat answer. It is run and checked in the reader's own browser (RFC-001). */
 export function BrowserBuild({ id }: { id: string }) {
   const { session, running, problem } = useSyncExternalStore(builds.subscribe, () => builds.view(id), () => NONE);
+  const [saved, setSaved] = useState<{ note: string; link?: string; busy?: boolean }>();
   const preview = useMemo(() => {
     const page = session && pageFromFiles(session.files);
     return page ? withMemoryStorage(buildInlinePreviewDocument(page.html, page.css, page.js)) : '';
@@ -25,6 +27,19 @@ export function BrowserBuild({ id }: { id: string }) {
   if (!session) return <p>This build was made in another browser, so its files are not here.</p>;
   const names = Object.keys(session.files).sort();
   const open = !['done', 'needs_reader', 'cancelled'].includes(session.status);
+
+  const changed = session.repo ? names.filter((name) => session.base?.[name] !== session.files[name]) : [];
+  // The push goes through the same approval as any other write to the reader's repository.
+  const save = async () => {
+    setSaved({ note: 'Saving…', busy: true });
+    try {
+      const result = await api.github.pushBuild({ repoName: session.repo!.name, branch: session.repo!.branch, incremental: true, files: changed.map((path) => ({ path, content: session.files[path]! })) });
+      setSaved(result.needsConfirmation ? { note: 'Review and approve the change', link: result.reviewUrl }
+        : { note: 'Saved to GitHub', link: result.pullRequestUrl ?? result.githubRepoUrl });
+    } catch (error) {
+      setSaved({ note: error instanceof Error ? error.message : 'The change could not be saved.' });
+    }
+  };
 
   return <section aria-live="polite" style={{ display: 'grid', gap: 12 }}>
     <strong>{!running && open ? 'Paused' : STATUS[session.status]}</strong>
@@ -42,7 +57,9 @@ export function BrowserBuild({ id }: { id: string }) {
       {running ? <button type="button" className={button} onClick={() => builds.stop(id)}>Stop</button> : null}
       {!running && session.status !== 'done' ? <button type="button" className={button} onClick={() => void builds.resume(id)}>Continue</button> : null}
       {names.length ? <button type="button" className={button} onClick={() => void downloadProject(session.request, names.map((path) => ({ path, content: session.files[path]! })))}>Download the files</button> : null}
+      {!running && session.status === 'done' && changed.length ? <button type="button" className={button} disabled={saved?.busy} onClick={() => void save()}>Save to {session.repo!.name}</button> : null}
     </div>
-    {names.map((name) => <details key={name}><summary>{name}</summary><pre style={{ overflow: 'auto', maxHeight: 360 }}><code>{session.files[name]}</code></pre></details>)}
+    {saved ? <p>{saved.link ? <a href={saved.link} target="_blank" rel="noreferrer">{saved.note}</a> : saved.note}</p> : null}
+    {(session.repo ? changed : names).map((name) => <details key={name}><summary>{name}</summary><pre style={{ overflow: 'auto', maxHeight: 360 }}><code>{session.files[name]}</code></pre></details>)}
   </section>;
 }

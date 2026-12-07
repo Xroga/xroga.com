@@ -27,6 +27,8 @@ export interface BuildSession {
   files: BuildFiles;
   /** The files of the build this one changes, when the reader asked for a change. */
   base?: BuildFiles;
+  /** The repository the build changes, when the chat has one selected. */
+  repo?: { name: string; branch: string };
   check?: CheckResult;
   repairs: number;
   /** Why the reader is needed, in plain words. */

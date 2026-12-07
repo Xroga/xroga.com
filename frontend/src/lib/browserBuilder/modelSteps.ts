@@ -9,7 +9,8 @@ export type SendStep = (body: Record<string, unknown>, signal?: AbortSignal) => 
 const isFiles = (value: unknown): value is BuildFiles =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value) && Object.values(value as object).every((body) => typeof body === 'string');
 
-export function modelSteps(send: SendStep, newAttempt: () => string = () => crypto.randomUUID()): Pick<BuilderDeps, 'plan' | 'write' | 'repair'> {
+export function modelSteps(send: SendStep, newAttempt: () => string = () => crypto.randomUUID(), repository = false): Pick<BuilderDeps, 'plan' | 'write' | 'repair'> {
+  const kind = repository ? { repository: true } : {};
   const ask = async (body: Record<string, unknown>, signal?: AbortSignal) => (await send({ ...body, attempt: newAttempt() }, signal)) as { plan?: unknown; files?: unknown };
   const files = (value: unknown) => {
     if (!isFiles(value)) throw new Error('The builder step returned no files.');
@@ -21,7 +22,7 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
       if (!Array.isArray(plan) || !plan.every((item) => typeof item === 'string')) throw new Error('The builder step returned no plan.');
       return plan as string[];
     },
-    write: async (request, plan, _effort, signal, base) => files((await ask({ step: 'write', request, plan: [...plan], ...(base ? { files: base } : {}) }, signal)).files),
-    repair: async (request, current, failures, _effort, signal) => files((await ask({ step: 'repair', request, files: current, failures: failures.slice(0, 40) }, signal)).files),
+    write: async (request, plan, _effort, signal, base) => files((await ask({ step: 'write', request, plan: [...plan], ...(base ? { files: base } : {}), ...kind }, signal)).files),
+    repair: async (request, current, failures, _effort, signal) => files((await ask({ step: 'repair', request, files: current, failures: failures.slice(0, 40), ...kind }, signal)).files),
   };
 }

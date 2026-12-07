@@ -5,7 +5,7 @@ import { chatCompletionStream, type ChatMessage } from '../ai/openaiCompat.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
-import { builderStepLimits, builderStepMessages, builderStepSchema, readBuilderStep } from '../ai/browserBuilderStep.js';
+import { builderStepLimits, builderStepMessages, builderStepSchema, readBuilderStep, repositoryForBuilder } from '../ai/browserBuilderStep.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
 const router = Router();
@@ -55,6 +55,23 @@ router.post('/step', (req, res, next) => {
     return res.status(failure.status).json(failure.body);
   } finally {
     res.removeListener('close', cancel);
+  }
+});
+
+/** The signed-in account's own repository, read through its GitHub connection, as the starting point of a change. */
+router.get('/repository', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (closed()) return res.status(404).json(unavailable);
+  next();
+}, authMiddleware, async (req: AuthRequest, res) => {
+  const name = String(req.query.repo ?? ''), branch = String(req.query.branch ?? 'main');
+  if (!/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/.test(name) || !branch || branch.length > 100) return res.status(400).json({ error: 'Choose a repository and a branch.' });
+  try {
+    const context = requireTenantContext(req.tenantContext);
+    const { fetchRepositoryTextFilesFromGitHub } = await import('../services/integrations/githubDeploy.js');
+    return res.json(repositoryForBuilder(await fetchRepositoryTextFilesFromGitHub(context.userId, name, branch, context)));
+  } catch {
+    return res.status(502).json({ error: 'The repository could not be read. Check the GitHub connection and the branch.' });
   }
 });
 

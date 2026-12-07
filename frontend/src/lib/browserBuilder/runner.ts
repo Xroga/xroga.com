@@ -17,8 +17,12 @@ export function lastBuildId(messages: ReadonlyArray<{ role: string; content: str
 export interface BuildView { session?: BuildSession; running: boolean; problem?: string }
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+type Repo = NonNullable<BuildSession['repo']>;
+type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check'>;
 
-export function createRunner(storage: () => Store, deps: () => Promise<Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check'>>) {
+const NOT_RUN = 'This project has its own build or run step, which can’t run in the browser yet, so the change was not run.';
+
+export function createRunner(storage: () => Store, deps: (repository: boolean) => Promise<Deps>, readRepository?: (repo: Repo) => Promise<Record<string, string>>) {
   const views = new Map<string, BuildView>();
   const stops = new Map<string, AbortController>();
   const listeners = new Set<() => void>();
@@ -39,9 +43,17 @@ export function createRunner(storage: () => Store, deps: () => Promise<Pick<Buil
     const show = (session: BuildSession, running: boolean, problem?: string) => { if (owner === mine) put(session.id, { session, running, problem }); };
     let latest = start;
     try {
+      if (start.repo && !start.base) {
+        if (!readRepository) throw new Error('The repository could not be read.');
+        latest = start = { ...start, base: await readRepository(start.repo) };
+        show(start, true);
+      }
       saveSession(storage(), mine, start);
+      const steps = await deps(Boolean(start.repo));
       const finished = await runBuild(start, {
-        ...(await deps()),
+        ...steps,
+        // A repository that is not a plain web page is not claimed to have been run.
+        check: start.repo ? async (files, signal) => (files['package.json'] || !files['index.html'] ? { failures: [], checked: [], unchecked: [NOT_RUN] } : steps.check(files, signal)) : steps.check,
         save: async (next) => saveSession(storage(), mine, next),
         onChange: (next) => { latest = next; show(next, true); },
       }, controller.signal);
@@ -64,10 +76,12 @@ export function createRunner(storage: () => Store, deps: () => Promise<Pick<Buil
       listeners.forEach((tell) => tell());
     },
     /** `earlier` names the build this request changes; its files are the starting point. */
-    start: (id: string, request: string, earlier?: string) => {
+    start: (id: string, request: string, earlier?: string, repo?: Repo) => {
       const from = earlier ? view(earlier).session : undefined;
       const base = from && Object.keys(from.files).length ? from.files : undefined;
-      return run(newBuildSession(id, request, base));
+      const same = from && from.repo?.name === repo?.name;
+      const session = newBuildSession(id, request, same ? base : undefined);
+      return run(repo ? { ...session, repo } : session);
     },
     resume: (id: string) => { const { session, running } = view(id); return session && !running ? run(session) : Promise.resolve(); },
     stop: (id: string) => stops.get(id)?.abort(),
@@ -76,8 +90,12 @@ export function createRunner(storage: () => Store, deps: () => Promise<Pick<Buil
 
 export const builds = createRunner(
   () => window.localStorage,
-  async () => {
+  async (repository) => {
     const [{ apiFetch }, { modelSteps }] = await Promise.all([import('@/lib/api'), import('./modelSteps')]);
-    return { ...modelSteps((body, signal) => apiFetch('/api/browser-builder/step', { method: 'POST', body: JSON.stringify(body), signal })), check: checkInBrowser };
+    return { ...modelSteps((body, signal) => apiFetch('/api/browser-builder/step', { method: 'POST', body: JSON.stringify(body), signal }), undefined, repository), check: checkInBrowser };
+  },
+  async (repo) => {
+    const { apiFetch } = await import('@/lib/api');
+    return (await apiFetch<{ files: Record<string, string> }>('/api/browser-builder/repository?' + new URLSearchParams({ repo: repo.name, branch: repo.branch }))).files;
   },
 );

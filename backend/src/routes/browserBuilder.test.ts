@@ -52,3 +52,13 @@ test('only a signed-in account spends, from its own balance, through the existin
   assert.match(source, /requireTenantContext\(req\.tenantContext\)/);
   assert.doesNotMatch(source, /getSupabaseAdmin|hello@xroga/);
 });
+
+test('a repository is given without secret, lock or built files, and written paths stay inside it', async () => {
+  const { repositoryForBuilder, readBuilderStep } = await import('../ai/browserBuilderStep.js');
+  const given = repositoryForBuilder(['src/app/[id]/page.tsx', '.env', '.env.example', 'package-lock.json', 'dist/a.js'].map(path => ({ path, content: 'x' })));
+  assert.deepEqual(Object.keys(given.files).sort(), ['.env.example', 'src/app/[id]/page.tsx']);
+  assert.equal(given.left, 2);
+  const fence = '`'.repeat(3);
+  const read = readBuilderStep('write', ['a/b.py', '../x', '.git/config'].map(path => `${fence}py path=${path}\n1\n${fence}`).join('\n'));
+  assert.deepEqual(Object.keys((read as { files: Record<string, string> }).files), ['a/b.py']);
+});

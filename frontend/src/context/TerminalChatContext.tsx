@@ -3016,15 +3016,15 @@ const showEarlyAnswer = Boolean(earlyAnswer) && usePhase1Engine && plannedAsPlai
 const helpDespiteBlock = !explicitResume && semanticPlan.dispatch === 'blocked' ? earlyAnswer : null;
 if (!showEarlyAnswer && !helpDespiteBlock) earlyAnswer?.discard();
 
-// New software is built by the browser builder, inside this answer. Work on a connected repository still takes
-// the earlier lane until the new builder can edit repositories.
-if (semanticSoftwareExecution && !explicitResume && semanticPlan.dispatch !== 'blocked' && !stickyTargetRepo) {
+// Software is built by the browser builder, inside this answer; a selected repository is its starting point.
+if (semanticSoftwareExecution && !explicitResume && semanticPlan.dispatch !== 'blocked') {
   runSwarmBuild = false;
   const buildId = crypto.randomUUID();
   fullReply = '```xroga-build\n' + buildId + '\n```';
   builds.setOwner(session.user.id);
   // A later request in the same chat changes the build before it rather than starting over.
-  void builds.start(buildId, displayPrompt, lastBuildId(buildChatRef.current));
+  void builds.start(buildId, displayPrompt, lastBuildId(buildChatRef.current),
+    stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined);
   setMessages((current) => current.map((message) =>
     message.id === assistantId ? { ...message, content: fullReply, agent: 'Xroga AI' } : message
   ));
