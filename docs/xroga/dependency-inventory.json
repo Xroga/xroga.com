@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "351087b4fd60b158555919d636a5627f9d7a28d8",
+  "source_sha": "56bc1aa105f0e00062a51e636d321424c17fd61f",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -24130,7 +24130,7 @@
     },
     {
       "path": "frontend/src/components/workspace/BrowserBuilder.tsx",
-      "sha256": "1f42fe196ed2d08de9c8012ce2f48fc55f2b70547ef777c2aa21faf6d969b4aa"
+      "sha256": "8183c93461d1c6c5d34c8789a5bd969fd712615496599a6fb54a3145eceab84d"
     },
     {
       "path": "frontend/src/components/workspace/WorkspaceAuthGate.tsx",
@@ -24138,7 +24138,7 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "sha256": "9b1197141037e03be5f15f5dab8d4bcd01c19d84e483550ab6059b021dee7838"
+      "sha256": "ba0d36e82b2e44327c6ec6e196cbb4bd76e22f00a820a5c3349b260132e7d543"
     },
     {
       "path": "frontend/src/context/TerminalScrollContext.tsx",
@@ -31651,14 +31651,14 @@
       "hostname": "vercel.com",
       "protocol": "https:",
       "path": "frontend/src/components/workspace/BrowserBuilder.tsx",
-      "line": 62,
+      "line": 63,
       "credentialsInUrl": false
     },
     {
       "hostname": "github.com",
       "protocol": "https:",
       "path": "frontend/src/components/workspace/BrowserBuilder.tsx",
-      "line": 62,
+      "line": 63,
       "credentialsInUrl": false
     },
     {
