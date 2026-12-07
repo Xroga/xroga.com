@@ -1,5 +1,5 @@
 /**
- * Exact algebra, calculus and matrices, worked out in the reader's browser by nerdamer (Apache-2.0). Only the
+ * Exact algebra, calculus and matrices, worked out in the reader's browser by nerdamer-prime (MIT). Only the
  * functions listed here can be named, and an answer the engine cannot find is reported as such, never guessed.
  */
 const ALLOWED = new Set(['diff', 'integrate', 'defint', 'limit', 'sum', 'product', 'simplify', 'expand', 'factor', 'solve', 'solveequations',
@@ -9,11 +9,11 @@ const ALLOWED = new Set(['diff', 'integrate', 'defint', 'limit', 'sum', 'product
 
 export interface AlgebraEngine {
   (source: string): { toString(): string; evaluate(): { text(format?: string): string } };
-  solveEquations(equations: string[]): { toString(): string };
+  solveEquations(equations: string[]): unknown;
 }
 
 export async function loadAlgebra(): Promise<AlgebraEngine> {
-  const loaded = await import('nerdamer') as unknown as { default?: AlgebraEngine };
+  const loaded = await import('nerdamer-prime/all') as unknown as { default?: AlgebraEngine };
   return loaded.default ?? loaded as unknown as AlgebraEngine;
 }
 
@@ -42,19 +42,18 @@ export interface AlgebraAnswer { exact: string; decimal?: string }
 
 export function solveAlgebra(engine: AlgebraEngine, source: string): AlgebraAnswer | undefined {
   if (!safeExpression(source)) return;
-  let expression = written(source).trim();
+  const expression = written(source).trim();
   try {
     const call = /^(\w+)\s*\(([\s\S]*)\)$/.exec(expression);
     const args = call ? parts(call[2]!) : [];
     // Several equations at once are solved together.
     if (call?.[1] === 'solve' && args.filter(arg => arg.includes('=')).length > 1) {
-      const found = engine.solveEquations(args.filter(arg => arg.includes('='))).toString().replace(/=>/g, '=').replace(/[{}]|^\[|\]$/g, '');
-      return found ? { exact: found } : undefined;
+      const pairs = engine.solveEquations(args.filter(arg => arg.includes('='))) as Array<[string, unknown]>;
+      return pairs.length ? { exact: pairs.map(([name, value]) => name + ' = ' + String(value)).join(', ') } : undefined;
     }
-    // A definite integral may be written with its limits first.
-    if (call?.[1] === 'defint' && args.length === 4 && /^[a-z]$/i.test(args[3]!)) expression = 'defint(' + [args[0], args[3], args[1], args[2]].join(',') + ')';
     const result = engine(expression);
-    const exact = result.toString();
+    // A list of roots is written as a set.
+    const exact = result.toString().replace(/^\[(.*)\]$/, '{$1}').replace(/,(?=\S)/g, ', ');
     if (!exact || /^(?:integrate|defint|limit|solve)\(/.test(exact) || /undefined|NaN/.test(exact)) return;
     const decimal = /\d\/\d|\^\(|sqrt|pi\b|\be\b/.test(exact) ? result.evaluate().text('decimals') : undefined;
     return { exact, ...(decimal && decimal !== exact && /^-?\d+(?:\.\d+)?$/.test(decimal) ? { decimal: String(Number(Number(decimal).toPrecision(10))) } : {}) };

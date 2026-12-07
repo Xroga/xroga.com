@@ -8,10 +8,10 @@ test('calculus, algebra and matrices are worked out exactly', async () => {
   const engine = await loadAlgebra();
   const exact = (source: string) => solveAlgebra(engine, source)?.exact;
   assert.equal(exact('diff(x^3+2x, x)'), '2+3*x^2');
-  assert.equal(exact('integrate(x*cos(x), x)'), 'cos(x)+x*sin(x)');
+  assert.equal(exact('integrate(x*cos(x), x)'), 'cos(x)+sin(x)*x');
   assert.equal(exact('defint(x^2, 0, 3, x)'), '9');
   assert.equal(exact('simplify((x^2-1)/(x-1))'), '1+x');
-  assert.equal(exact('solve(x^2-5x+6=0, x)'), '{3, 2}');
+  assert.equal(exact('solve(x^2-5x+6=0, x)'), '{2, 3}');
   assert.match(exact('solve(x+y=3, x-y=1)')!, /x = 2.*y = 1/);
   assert.equal(exact('determinant([[1,2],[3,4]])'), '-2');
   assert.equal(exact('[[1,2],[3,4]] * [[5],[6]]'), 'matrix([17], [39])');

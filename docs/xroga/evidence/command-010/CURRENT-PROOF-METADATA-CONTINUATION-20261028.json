@@ -270,7 +270,7 @@
         "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
       },
       "builderRouteRebinding": {
-        "previousSha256": "ccb3172db190218d12e9fb4e4aa5e6761ae99901e18fa5c26956fcc0dd42e6b0",
+        "previousSha256": "3aa2c4d23f8508fc491fcb7508ace625fff2baaadab130da822d7d6788889e7e",
         "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
         "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
       }

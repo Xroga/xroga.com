@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-fixes-20261206",
-    "sha": "800f94bdb063ac8d32dcb5f37b1d96f01936c9e9",
-    "sourceTimestampUtc": "2026-12-07T15:28:23+05:00",
-    "auditStartedUtc": "2026-12-07T11:35:13.897Z",
+    "sha": "88893dbe18f278b6c719990e436818daadacfb53",
+    "sourceTimestampUtc": "2026-12-07T16:38:23+05:00",
+    "auditStartedUtc": "2026-12-07T11:55:54.141Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -111357,7 +111357,7 @@
       "id": "surface:a409babd90952fe97e3a",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/answerAlgebra.ts",
-      "sha256": "5e141ce922d74e1f830dadf8bba79357b8e4e85f039e6421d472cb247f6fd183",
+      "sha256": "ad8513ece1b70590baf9abb03fa27c0d1aa4d8ccbdb057774a07041bb4a77917",
       "symbols": [
         "ALLOWED",
         "AlgebraAnswer",
@@ -111369,10 +111369,10 @@
         "depth",
         "exact",
         "expression",
-        "found",
         "loadAlgebra",
         "loaded",
         "out",
+        "pairs",
         "parts",
         "result",
         "safeExpression",
@@ -111380,7 +111380,7 @@
         "written"
       ],
       "imports": [
-        "nerdamer"
+        "nerdamer-prime/all"
       ],
       "runtimeImports": [],
       "entryPoints": [
@@ -111397,7 +111397,7 @@
       "reachable": true,
       "persistenceDependencies": [],
       "externalProviderDependencies": [
-        "nerdamer"
+        "nerdamer-prime/all"
       ],
       "authBoundary": [],
       "tenantBoundary": [],

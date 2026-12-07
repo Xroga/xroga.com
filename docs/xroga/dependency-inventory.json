@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "800f94bdb063ac8d32dcb5f37b1d96f01936c9e9",
+  "source_sha": "88893dbe18f278b6c719990e436818daadacfb53",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -24098,7 +24098,7 @@
     },
     {
       "path": "frontend/src/lib/answerAlgebra.ts",
-      "sha256": "5e141ce922d74e1f830dadf8bba79357b8e4e85f039e6421d472cb247f6fd183"
+      "sha256": "ad8513ece1b70590baf9abb03fa27c0d1aa4d8ccbdb057774a07041bb4a77917"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",

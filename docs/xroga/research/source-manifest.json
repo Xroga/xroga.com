@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "800f94bdb063ac8d32dcb5f37b1d96f01936c9e9",
+  "source_sha": "88893dbe18f278b6c719990e436818daadacfb53",
   "hash_policy": "Exact preserved attachment bytes; repository text uses Git-canonical LF bytes for portable hashes and byte counts",
   "sources": [
     {
@@ -6429,9 +6429,9 @@
       "source_id": "SRC-3d3190a1571aa705",
       "filename": "current-state.json",
       "path_or_url": "docs/xroga/current-state.json",
-      "sha256": "3795f9e27ad1be0f6a536ca27011ab181411fc8e59bafe885c6b61ef7668f38c",
-      "byte_size": 6193135,
-      "modified_timestamp": "2026-12-07T11:35:15.027Z",
+      "sha256": "adc9061245dba5a917840474641d83428d10a8bae20f4db1a9550d57bcb6f4a0",
+      "byte_size": 6193155,
+      "modified_timestamp": "2026-12-07T11:55:54.432Z",
       "parse_status": "PARSED_JSON",
       "category": "REPOSITORY_DOCUMENT",
       "authority": "ADVISORY",
@@ -27567,9 +27567,9 @@
       "source_id": "SRC-a409babd90952fe9",
       "filename": "answerAlgebra.ts",
       "path_or_url": "frontend/src/lib/answerAlgebra.ts",
-      "sha256": "5e141ce922d74e1f830dadf8bba79357b8e4e85f039e6421d472cb247f6fd183",
-      "byte_size": 3504,
-      "modified_timestamp": "2026-12-07T11:19:01.356Z",
+      "sha256": "ad8513ece1b70590baf9abb03fa27c0d1aa4d8ccbdb057774a07041bb4a77917",
+      "byte_size": 3413,
+      "modified_timestamp": "2026-12-07T11:43:25.361Z",
       "parse_status": "AST_METADATA",
       "category": "SOURCE_CODE",
       "authority": "CURRENT_CODE",
