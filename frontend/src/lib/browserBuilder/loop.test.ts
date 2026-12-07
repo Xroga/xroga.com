@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { newBuildSession, runBuild, type BuilderDeps, type BuildSession, type CheckResult } from './loop';
+
+const pass: CheckResult = { failures: [], checked: ['Opened the page'], unchecked: [] };
+const fail = (message: string): CheckResult => ({ failures: [message], checked: [], unchecked: [] });
+
+function world(checks: CheckResult[], overrides: Partial<BuilderDeps> = {}) {
+  const calls: string[] = [];
+  const saved: BuildSession[] = [];
+  let version = 0;
+  const deps: BuilderDeps = {
+    plan: async (_r, effort) => { calls.push('plan:' + effort); return ['Make the page', 'Style it']; },
+    write: async (_r, _p, effort) => { calls.push('write:' + effort); return { 'index.html': '<p>v0</p>', 'script.js': 'broken' }; },
+    repair: async (_r, _f, _x, effort) => { calls.push('repair:' + effort); return { 'script.js': 'fixed ' + ++version }; },
+    check: async () => { calls.push('check'); return checks.shift() ?? pass; },
+    save: async (session) => { saved.push(structuredClone(session)); },
+    ...overrides,
+  };
+  return { deps, calls, saved };
+}
+
+test('first attempts are quick, a failed check is repaired carefully, and only a passing build is done', async () => {
+  const { deps, calls } = world([fail('The button does nothing'), pass]);
+  const done = await runBuild(newBuildSession('s1', 'Build a timer'), deps);
+  assert.equal(done.status, 'done');
+  assert.deepEqual(calls, ['plan:none', 'write:none', 'check', 'repair:high', 'check']);
+  assert.equal(done.repairs, 1);
+  assert.equal(done.files['script.js'], 'fixed 1');
+  assert.equal(done.files['index.html'], '<p>v0</p>');
+  assert.ok(done.plan.every((step) => step.status === 'done'));
+});
+
+test('it keeps repairing while repairs change something, with no fixed number of tries', async () => {
+  const { deps } = world(Array.from({ length: 7 }, () => fail('Still wrong')).concat(pass));
+  const done = await runBuild(newBuildSession('s2', 'Build'), deps);
+  assert.equal(done.status, 'done');
+  assert.equal(done.repairs, 7);
+});
+
+test('the same problem on unchanged files asks the reader instead of looping', async () => {
+  const { deps, calls } = world([fail('Broken'), fail('Broken'), fail('Broken')], { repair: async () => ({}) });
+  const result = await runBuild(newBuildSession('s3', 'Build'), deps);
+  assert.equal(result.status, 'needs_reader');
+  assert.match(result.question!, /changed nothing: Broken/);
+  assert.equal(calls.filter((call) => call === 'check').length, 2);
+  assert.equal(result.plan.at(-1)!.status, 'failed');
+});
+
+test('a saved session continues without paying for finished steps again', async () => {
+  const first = world([fail('x')], { repair: async () => { throw new Error('Your plan balance is used up.'); } });
+  const paused = await runBuild(newBuildSession('s4', 'Build'), first.deps);
+  assert.equal(paused.status, 'needs_reader');
+  assert.match(paused.question!, /balance is used up\. The work so far is saved\./);
+  assert.equal(first.saved.at(-1)!.files['script.js'], 'broken');
+  const second = world([pass]);
+  const done = await runBuild(first.saved.at(-1)!, second.deps);
+  assert.equal(done.status, 'done');
+  assert.deepEqual(second.calls, ['check']);
+});
+
+test('cancelling stops before the next step and nothing unchecked is called done', async () => {
+  const control = new AbortController();
+  const { deps, calls } = world([], { write: async () => { control.abort(); return { 'index.html': 'x' }; } });
+  const result = await runBuild(newBuildSession('s5', 'Build'), deps, control.signal);
+  assert.equal(result.status, 'cancelled');
+  assert.ok(!calls.includes('check'));
+});
+
+test('an empty plan or no files is a question, never a finished build', async () => {
+  assert.equal((await runBuild(newBuildSession('s6', ''), world([], { plan: async () => [] }).deps)).status, 'needs_reader');
+  assert.equal((await runBuild(newBuildSession('s7', 'Build'), world([], { write: async () => ({}) }).deps)).status, 'needs_reader');
+});

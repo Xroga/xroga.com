@@ -1,0 +1,70 @@
+/**
+ * Runs builds for the chat. A build belongs to this tab, not to one chat view, so reading another chat does not stop
+ * it. The chat message only names the build; the work is read from here.
+ */
+import { checkInBrowser } from './browserCheck';
+import { newBuildSession, runBuild, type BuildSession, type BuilderDeps } from './loop';
+import { loadSessions, saveSession } from './sessionStore';
+
+export interface BuildView { session?: BuildSession; running: boolean; problem?: string }
+
+type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+export function createRunner(storage: () => Store, deps: () => Promise<Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check'>>) {
+  const views = new Map<string, BuildView>();
+  const stops = new Map<string, AbortController>();
+  const listeners = new Set<() => void>();
+  let owner = '';
+  const put = (id: string, view: BuildView) => { views.set(owner + '/' + id, view); listeners.forEach((tell) => tell()); };
+  const view = (id: string): BuildView => {
+    const known = views.get(owner + '/' + id);
+    if (known) return known;
+    const saved: BuildView = { session: owner ? loadSessions(storage(), owner).find((item) => item.id === id) : undefined, running: false };
+    views.set(owner + '/' + id, saved);
+    return saved;
+  };
+  const run = async (start: BuildSession) => {
+    const mine = owner;
+    const controller = new AbortController();
+    stops.set(start.id, controller);
+    put(start.id, { session: start, running: true });
+    const show = (session: BuildSession, running: boolean, problem?: string) => { if (owner === mine) put(session.id, { session, running, problem }); };
+    let latest = start;
+    try {
+      saveSession(storage(), mine, start);
+      const finished = await runBuild(start, {
+        ...(await deps()),
+        save: async (next) => saveSession(storage(), mine, next),
+        onChange: (next) => { latest = next; show(next, true); },
+      }, controller.signal);
+      show(finished, false);
+    } catch (error) {
+      show(latest, false, error instanceof Error ? error.message : 'The build stopped.');
+    } finally {
+      stops.delete(start.id);
+    }
+  };
+  return {
+    view,
+    subscribe: (tell: () => void) => { listeners.add(tell); return () => { listeners.delete(tell); }; },
+    /** A different account starts from its own saved builds; the last account's work is stopped. */
+    setOwner: (next: string) => {
+      if (next === owner) return;
+      stops.forEach((controller) => controller.abort());
+      owner = next;
+      views.clear();
+      listeners.forEach((tell) => tell());
+    },
+    start: (id: string, request: string) => run(newBuildSession(id, request)),
+    resume: (id: string) => { const { session, running } = view(id); return session && !running ? run(session) : Promise.resolve(); },
+    stop: (id: string) => stops.get(id)?.abort(),
+  };
+}
+
+export const builds = createRunner(
+  () => window.localStorage,
+  async () => {
+    const [{ apiFetch }, { modelSteps }] = await Promise.all([import('@/lib/api'), import('./modelSteps')]);
+    return { ...modelSteps((body, signal) => apiFetch('/api/browser-builder/step', { method: 'POST', body: JSON.stringify(body), signal })), check: checkInBrowser };
+  },
+);

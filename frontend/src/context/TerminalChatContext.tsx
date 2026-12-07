@@ -102,6 +102,7 @@ import {
 } from '@/lib/pendingBuildJobs';
 import { dispatchCompanionEvent, operationFromProgress } from '@/lib/companion';
 import { requiresSoftwareExecution } from '@/lib/semanticExecution';
+import { builds } from '@/lib/browserBuilder/runner';
 import { useBackgroundBuildJobs } from '@/hooks/useBackgroundBuildJobs';
 import { requestBuildNotificationPermission } from '@/lib/buildBrowserNotify';
 import { deriveLandingOutcome } from '@/lib/landingOutcome';
@@ -650,6 +651,7 @@ export function TerminalChatProvider({
 }) {
   const pathname = usePathname();
   const workspaceIdentity = useWorkspaceIdentity();
+  useEffect(() => { builds.setOwner(workspaceIdentity.userId ?? ''); }, [workspaceIdentity.userId]);
   const isGuest = workspaceIdentity.status === 'guest';
   const { requestAuthGate } = useWorkspaceAuthGate();
   const routeProjectId = pathname.match(/\/dashboard\/projects\/([^/]+)/)?.[1];
@@ -3010,6 +3012,19 @@ const showEarlyAnswer = Boolean(earlyAnswer) && usePhase1Engine && plannedAsPlai
 // An action Xroga cannot run yet still gets the written help, such as the draft of a message.
 const helpDespiteBlock = !explicitResume && semanticPlan.dispatch === 'blocked' ? earlyAnswer : null;
 if (!showEarlyAnswer && !helpDespiteBlock) earlyAnswer?.discard();
+
+// New software is built by the browser builder, inside this answer. Work on a connected repository still takes
+// the earlier lane until the new builder can edit repositories.
+if (semanticSoftwareExecution && !explicitResume && semanticPlan.dispatch !== 'blocked' && !stickyTargetRepo) {
+  runSwarmBuild = false;
+  const buildId = crypto.randomUUID();
+  fullReply = '```xroga-build\n' + buildId + '\n```';
+  builds.setOwner(session.user.id);
+  void builds.start(buildId, displayPrompt);
+  setMessages((current) => current.map((message) =>
+    message.id === assistantId ? { ...message, content: fullReply, agent: 'Xroga AI' } : message
+  ));
+}
 
 semanticBuildPlanned =
   runSwarmBuild;

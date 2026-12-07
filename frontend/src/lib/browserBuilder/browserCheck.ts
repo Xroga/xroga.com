@@ -1,0 +1,89 @@
+/**
+ * Runs a built site in the reader's browser, in the sealed check frame, and turns what happened into the loop's
+ * result. Only what was really tried is listed as checked.
+ */
+import { CHECK_SANDBOX, previewCheckDocument, readPreviewCheckReport, type PreviewCheckReport } from '@/lib/previewCheck';
+import type { BuildFiles, CheckResult } from './loop';
+
+const SILENCE_MS = 20_000;
+const NOT_TRIED = ['How it looks (no screenshot is taken yet)', 'Outside services, sign-in and saved data on a server'];
+
+/** The home page with every stylesheet and script of the project, in name order. */
+export function pageFromFiles(files: BuildFiles): { html: string; css: string; js: string } | undefined {
+  const names = Object.keys(files).sort();
+  const home = files['index.html'] ?? files[names.find((name) => /\.html?$/i.test(name) && !/test/i.test(name)) ?? ''];
+  if (!home) return;
+  const joined = (kind: RegExp, between: string) => names.filter((name) => kind.test(name) && !/\.config\.|\.test\./i.test(name)).map((name) => files[name]).join(between);
+  // The files are put into the page itself, so their own links are removed rather than fetched.
+  const html = home.replace(/<link\b[^>]*href=["'](?!https?:|\/\/)[^"']*\.css["'][^>]*>/gi, '').replace(/<script\b[^>]*src=["'](?!https?:|\/\/)[^"']*["'][^>]*>\s*<\/script>/gi, '');
+  return { html, css: joined(/\.css$/i, '\n'), js: joined(/\.js$/i, '\n;\n') };
+}
+
+/** Files a page points to inside the project but that were never written: the run alone does not show these. */
+export function missingFiles(files: BuildFiles): string[] {
+  const have = new Set(Object.keys(files));
+  const missing = new Set<string>();
+  for (const [page, body] of Object.entries(files)) {
+    if (!/\.html?$/i.test(page)) continue;
+    const markup = body.replace(/<!--[\s\S]*?-->/g, '').replace(/(<script\b[^>]*>)[\s\S]*?<\/script>/gi, '$1');
+    for (const [, address] of markup.matchAll(/<(?:link|script|img|source|a)\b[^>]*?\s(?:href|src)\s*=\s*["']([^"']*)["']/gi)) {
+      if (!address || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#|\?)/i.test(address)) continue;
+      const name = address.split(/[?#]/)[0]!.replace(/^(?:\.?\/)+/, '');
+      if (/\.(?:css|m?js|html?|png|jpe?g|gif|webp|svg|ico|mp4|webm|mp3)$/i.test(name) && !have.has(name)) missing.add(name);
+    }
+  }
+  return [...missing].map((name) => `The page points to “${name}”, which was never written. Write it, or remove the reference.`);
+}
+
+export function checkFromReport(report: PreviewCheckReport | undefined): CheckResult {
+  if (!report) return { failures: ['The page stopped answering while it was being tried.'], checked: [], unchecked: NOT_TRIED };
+  return {
+    failures: [
+      ...report.loadErrors.map((error) => `While the page opened: ${error}`),
+      ...report.failed.map((item) => `Using “${item.name}” raised: ${item.error}`),
+    ],
+    checked: ['Opened the page', `Tried ${report.pressed} ${report.pressed === 1 ? 'control' : 'controls'}`],
+    unchecked: [...(report.quiet.length ? [`No visible change from: ${report.quiet.join(', ')}`] : []), ...NOT_TRIED],
+  };
+}
+
+export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<CheckResult> {
+  const missing = missingFiles(files);
+  if (missing.length) return { failures: missing, checked: ['Looked for every file the pages point to'], unchecked: NOT_TRIED };
+  const site = pageFromFiles(files);
+  if (!site) return { failures: ['There is no page to open: index.html is missing.'], checked: [], unchecked: NOT_TRIED };
+  const nonce = Math.random().toString(36).slice(2);
+  const frame = page.createElement('iframe');
+  frame.setAttribute('sandbox', CHECK_SANDBOX);
+  frame.setAttribute('aria-hidden', 'true');
+  frame.tabIndex = -1;
+  frame.style.cssText = 'position:fixed;left:-12000px;top:0;width:1024px;height:768px;border:0;pointer-events:none';
+  const view = page.defaultView!;
+  let timer = 0;
+  let heard: (event: MessageEvent) => void = () => {};
+  let stop = () => {};
+  try {
+    return await new Promise<CheckResult>((resolve, reject) => {
+      let steps = 0;
+      const wait = () => { view.clearTimeout(timer); timer = view.setTimeout(() => resolve(checkFromReport(undefined)), SILENCE_MS); };
+      heard = (event) => {
+        if (event.source !== frame.contentWindow || event.data?.xrogaCheck !== nonce) return;
+        const report = readPreviewCheckReport(event.data.report);
+        if (report) resolve(checkFromReport(report));
+        else if (typeof event.data.step === 'number' && event.data.step > steps && event.data.step <= 40) { steps = event.data.step; wait(); }
+      };
+      stop = () => reject(new Error('Cancelled'));
+      if (signal?.aborted) return stop();
+      signal?.addEventListener('abort', stop, { once: true });
+      view.addEventListener('message', heard);
+      wait();
+      frame.srcdoc = previewCheckDocument(site.html, site.css, site.js, nonce);
+      page.body.appendChild(frame);
+    });
+  } finally {
+    view.clearTimeout(timer);
+    view.removeEventListener('message', heard);
+    signal?.removeEventListener('abort', stop);
+    frame.remove();
+  }
+}

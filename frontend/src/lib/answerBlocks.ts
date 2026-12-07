@@ -66,6 +66,7 @@ export interface CalculatorPlot { label: string; result: string; input: string; 
 export interface CalculatorResult { name: string; label: string; formula: string; unit: string; words?: Array<{ label: string; value: number }> }
 export type AnswerBlock =
   | { kind: 'connect'; apps: string[] }
+  | { kind: 'xroga-build'; id: string }
   | { kind: 'calculator'; inputs: CalculatorInput[]; results: CalculatorResult[]; notes?: string[]; plots?: CalculatorPlot[]; keypad?: boolean; maths?: CalculatorMath[] }
   | { kind: 'chart'; type: ChartType; title: string; points: ChartPoint[] }
   | { kind: 'pictures'; items: PictureItem[] }
@@ -400,7 +401,7 @@ export function readableBlockLines(code: string): string[] {
 }
 
 /** Block names the Workspace draws. A block with one of these names is never shown to the reader as code. */
-export const DRAWN_BLOCKS: ReadonlySet<string> = new Set(['calculator', 'chart', 'flow', 'cards', 'places', 'pictures', 'videos', 'stats', 'bars', 'progress', 'checklist', 'timeline', 'connect']);
+export const DRAWN_BLOCKS: ReadonlySet<string> = new Set(['xroga-build', 'calculator', 'chart', 'flow', 'cards', 'places', 'pictures', 'videos', 'stats', 'bars', 'progress', 'checklist', 'timeline', 'connect']);
 
 /** Every result that can be worked out, in order; one with no real value is left out, not guessed. */
 export function calculatorResults(inputs: readonly CalculatorInput[], results: readonly CalculatorResult[], entered: Record<string, number>): Record<string, number> {
@@ -456,6 +457,8 @@ export function answerBlock(language: string | undefined, code: string): AnswerB
   if (kind === 'checklist') { const items = checklist(code); return items && { kind, items }; }
   if (kind === 'cards') { const found = cards(code); return found && { kind, cards: found }; }
   if (kind === 'connect') { const apps = connectApps(code); return apps && { kind, apps }; }
+  // Written by the chat itself when a build starts; it only names a build saved in this browser.
+  if (kind === 'xroga-build') { const id = code.trim(); return /^[0-9a-f-]{36}$/i.test(id) ? { kind, id } : undefined; }
   if (kind === 'timeline') { const items = timeline(code); return items && { kind, items }; }
 }
 
