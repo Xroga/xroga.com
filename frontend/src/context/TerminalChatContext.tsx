@@ -2708,14 +2708,9 @@ const stopRequestedRunIdRef =
         (isWebsiteBuildUpdate(displayPrompt, messages) ||
           (completedWebsiteBuildRef.current && isWebsiteUpdateRequest(displayPrompt)) ||
           (Boolean(selectedRepoForUpdate?.includes('/')) && isWebsiteUpdateRequest(displayPrompt)));
-      let startingHeavyJob = !adviceTurn && (codeBuildActive || isBuildUpdateEarly);
-      let startingHeavyBuild =
-        !adviceTurn &&
-        (codeBuildActive ||
-          isWebsiteBuildPrompt(displayPrompt) ||
-          isWebsiteBuildUpdate(displayPrompt, messages) ||
-          isBuildUpdateEarly ||
-          isBuildThreadContinuation(displayPrompt, messages));
+      // The browser builder shows its own work inside the answer, so no build screen opens around it.
+      let startingHeavyJob = false;
+      let startingHeavyBuild = false;
 
       if (startingHeavyJob) {
         setHeavyLoading(true);
@@ -3007,18 +3002,17 @@ const usePhase1Engine =
     'chat' &&
   !directResponse;
 
-let runSwarmBuild =
-  explicitResume ||
-  semanticSoftwareExecution;
+// Nothing is sent to the earlier build engine.
+let runSwarmBuild = false;
 
 const showEarlyAnswer = Boolean(earlyAnswer) && usePhase1Engine && plannedAsPlainAnswer(semanticPlan);
 // An action Xroga cannot run yet still gets the written help, such as the draft of a message.
 const helpDespiteBlock = !explicitResume && semanticPlan.dispatch === 'blocked' ? earlyAnswer : null;
 if (!showEarlyAnswer && !helpDespiteBlock) earlyAnswer?.discard();
 
-// Software is built by the browser builder, inside this answer; a selected repository is its starting point.
-if (semanticSoftwareExecution && !explicitResume && semanticPlan.dispatch !== 'blocked') {
-  runSwarmBuild = false;
+// Every build, change and resumed build is made by the browser builder, inside this answer; a selected repository is
+// its starting point.
+const startBrowserBuild = () => {
   const buildId = crypto.randomUUID();
   fullReply = '```xroga-build\n' + buildId + '\n```';
   builds.setOwner(session.user.id);
@@ -3028,7 +3022,8 @@ if (semanticSoftwareExecution && !explicitResume && semanticPlan.dispatch !== 'b
   setMessages((current) => current.map((message) =>
     message.id === assistantId ? { ...message, content: fullReply, agent: 'Xroga AI' } : message
   ));
-}
+};
+if (explicitResume || semanticSoftwareExecution) startBrowserBuild();
 
 semanticBuildPlanned =
   runSwarmBuild;
@@ -3217,27 +3212,7 @@ if (
               phase1Err instanceof ApiError ? String(phase1Err.data?.code ?? '') : '';
             if (code === 'USE_BUILD_PIPELINE' || (phase1Err instanceof ApiError && phase1Err.status === 409)) {
               finishThinking();
-              runSwarmBuild = true;
-              setPipelineMessage('Switching to XROGA build swarm…');
-              pushSwarmTerminalLine(
-                isWebsiteUpdateRequest(displayPrompt)
-                  ? 'Update request detected — patching your GitHub files…'
-                  : 'Build request detected — starting real site generation…'
-              );
-              if (
-                isWebsiteBuildPrompt(displayPrompt) ||
-                requiresGitHubForBuild(displayPrompt) ||
-                isWebsiteUpdateRequest(displayPrompt)
-              ) {
-                setHeavyBuildActive(true);
-                heavyBuildActiveRef.current = true;
-                setSwarmNegotiationPhase(0);
-                setSwarmStatusLabel('XROGA Architect');
-                const seededTodos: typeof liveBuildSnapshotRef.current.todos = [];
-                buildTodosSeedRef.current = seededTodos;
-                liveBuildSnapshotRef.current.todos = seededTodos;
-                setSwarmTodos(seededTodos);
-              }
+              startBrowserBuild();
             } else {
               throw phase1Err;
             }
