@@ -44,8 +44,7 @@ const safePath = (name: string) => /^[A-Za-z0-9_.@[(][A-Za-z0-9_ .@()[\]+\-/]{0,
 /** Each fenced block that names its file with path=. A longer fence may hold shorter ones, as a Markdown file does. */
 function writtenFiles(text: string): Array<{ path: string; content: string }> {
   const found = new Map<string, string>();
-  for (const [, , path, content] of text.matchAll(/^(`{3,})[^\n`]*?path=["']?([^\n"'`]+?)["']?[ \t]*\n([\s\S]*?)^\1[ \t]*$/gm)) found.set(path!.trim(), content!.replace(/
-$/, ''));
+  for (const [, , path, content] of text.matchAll(/^(`{3,})[^\n`]*?path=["']?([^\n"'`]+?)["']?[ \t]*\n([\s\S]*?)^\1[ \t]*$/gm)) found.set(path!.trim(), content!.replace(/\n$/, ''));
   return [...found].map(([path, content]) => ({ path, content }));
 }
 
