@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-fixes-20261206",
-    "sha": "ad71ecb6de1d33b54caafa3447594bd127fefccb",
-    "sourceTimestampUtc": "2026-12-07T22:02:15+05:00",
-    "auditStartedUtc": "2026-12-07T17:22:54.896Z",
+    "sha": "3758b1efe3fe91e6c432c4fce22d1c5cd9195cff",
+    "sourceTimestampUtc": "2026-12-07T22:24:02+05:00",
+    "auditStartedUtc": "2026-12-07T17:44:28.926Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -7267,7 +7267,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "c9a6e3863699514143d3f071015f86aff63ab7fbe3a9618e0118a00c11d4e202",
+      "sha256": "4c73c1865e6409d0a5ef2d110ad897727d7aa902fe3165979c0b067fc310008c",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -7279,6 +7279,7 @@
         "comparisonConsistencyRule",
         "completeAnswerRule",
         "componentSelectionRule",
+        "connectAppRule",
         "dataConsistencyRule",
         "general",
         "iconSelectionRule",
@@ -92189,7 +92190,7 @@
       "id": "surface:b8341a7509d16a1adbb5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "1b5df1362af666a1bcd2c6d78f942edef708db9aa2720972ffe73686c36e3883",
+      "sha256": "c3305e8f6e4e9854cc75ca99e1e8adb31f9a3b994425de82b4473b1077612736",
       "symbols": [
         "AnswerBlockView",
         "Calculator",
@@ -92223,6 +92224,7 @@
         "./answer-videos",
         "./calculator-maths",
         "./calculator-tools",
+        "./connect-apps",
         "./flow-canvas",
         "./item-cards",
         "./price-card",
@@ -92241,6 +92243,7 @@
         "frontend/src/components/native-openui/upstream/components/answer-videos.tsx",
         "frontend/src/components/native-openui/upstream/components/calculator-maths.tsx",
         "frontend/src/components/native-openui/upstream/components/calculator-tools.tsx",
+        "frontend/src/components/native-openui/upstream/components/connect-apps.tsx",
         "frontend/src/components/native-openui/upstream/components/flow-canvas.tsx",
         "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
         "frontend/src/components/native-openui/upstream/components/price-card.tsx",
@@ -92848,6 +92851,58 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:8ed984226cfb8985ae86",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/components/native-openui/upstream/components/connect-apps.tsx",
+      "sha256": "cb84227247c9ac84156a9320094d8119d5de66ccde5d7e31e19140ed08c9eebb",
+      "symbols": [
+        "ConnectApp",
+        "ConnectApps",
+        "back",
+        "check",
+        "connect",
+        "error",
+        "name",
+        "popup",
+        "shown"
+      ],
+      "imports": [
+        "@/lib/xrogaConnect",
+        "lucide-react",
+        "react"
+      ],
+      "runtimeImports": [
+        "frontend/src/lib/xrogaConnect.ts"
+      ],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:18"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "lucide-react",
+        "react"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:a849bd03e85ab44f9cab",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/controls.tsx",
@@ -93087,7 +93142,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:81"
+        "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:83"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -111574,7 +111629,7 @@
       "id": "surface:eadab31203ff63a7425f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "9f05d1c4996f2ac83d8b31879c9cc32541b4d2ea6938b9036e5a40c0c9e98e69",
+      "sha256": "e0728aad08c0ab84297c13d89993b28231ef366b0beae14a51c510115583a4b0",
       "symbols": [
         "AnswerBlock",
         "BarItem",
@@ -111603,6 +111658,7 @@
         "amounts",
         "answerBlock",
         "app",
+        "apps",
         "asked",
         "at",
         "bars",
@@ -111617,6 +111673,7 @@
         "checklist",
         "choices",
         "coded",
+        "connectApps",
         "date",
         "dayNumber",
         "declared",
@@ -111748,7 +111805,7 @@
         "frontend/src/lib/calculatorMaths.test.ts:4",
         "frontend/src/lib/cardSellers.test.ts:5",
         "frontend/src/lib/companyCards.test.ts:3",
-        "frontend/src/lib/everyBlockDraws.test.ts:128",
+        "frontend/src/lib/everyBlockDraws.test.ts:129",
         "frontend/src/lib/everyBlockDraws.test.ts:7",
         "frontend/src/lib/itemCards.test.ts:7",
         "frontend/src/lib/livePriceNames.test.ts:3",
@@ -122276,8 +122333,8 @@
       "callers": [
         "frontend/src/components/native-openui/upstream/components/markdown.tsx:13",
         "frontend/src/lib/answerNotes.test.ts:3",
-        "frontend/src/lib/everyBlockDraws.test.ts:110",
-        "frontend/src/lib/everyBlockDraws.test.ts:118",
+        "frontend/src/lib/everyBlockDraws.test.ts:111",
+        "frontend/src/lib/everyBlockDraws.test.ts:119",
         "frontend/src/lib/formatAiMarkdown.tsx:14",
         "frontend/src/lib/neverRaw.test.ts:9"
       ],
@@ -131405,6 +131462,7 @@
         "frontend/src/components/integrations/PluginMarketplace.tsx:52",
         "frontend/src/components/integrations/PluginPermissionControl.tsx:13",
         "frontend/src/components/integrations/XrogaConnectPanel.tsx:20",
+        "frontend/src/components/native-openui/upstream/components/connect-apps.tsx:5",
         "frontend/src/components/terminal/IntegrationsModal.tsx:11",
         "frontend/src/components/terminal/ModelAppPermissions.tsx:4",
         "frontend/src/lib/connectReview.security.test.ts:3",
@@ -154221,9 +154279,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:b9e4c4301a36a5b009a9",
+      "id": "finding:a159821e952b7d5d0dac",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 28,
+      "line": 29,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -154231,9 +154289,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:fdab491ae4097910ef92",
+      "id": "finding:307ba6c05bf5f45dd32e",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 109,
+      "line": 110,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",

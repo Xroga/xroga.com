@@ -54,6 +54,7 @@ test('a fence with no name is drawn from its notation, and unnamed code stays co
 });
 
 test('every drawn block kind has a sample', () => {
+  written.connect ??= 'shopify';
   written.progress ??= 'Done: 40% | note';
   written.checklist ??= 'CNIC | original and copy';
   assert.deepEqual([...DRAWN_BLOCKS].sort(), Object.keys(written).sort());

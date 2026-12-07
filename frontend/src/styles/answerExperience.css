@@ -961,3 +961,11 @@
 .xv-price svg { display: block; width: 100%; height: 130px; margin-top: .4rem; color: var(--native-accent, var(--answer-sky, #5c97ff)); }
 .xv-price p { display: flex; justify-content: space-between; margin: .2rem 0 0; font-size: .75rem; opacity: .65; }
 .xv-sellers .xv-seller-name { display: inline-flex; gap: .4rem; align-items: center; min-width: 0; }
+
+/* Apps the reader can connect from the answer */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-connect { list-style: none; margin: .6rem 0; padding: 0; display: grid; gap: .5rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-connect li { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin: 0; padding: .65rem .8rem; border-radius: 14px; border: 1px solid color-mix(in srgb, currentColor 16%, transparent); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-connect strong { flex: 1; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-connect button { padding: .35rem .9rem; border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 28%, transparent); background: transparent; color: inherit; font: inherit; font-size: .85rem; cursor: pointer; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-connect .xv-connected { display: inline-flex; align-items: center; gap: .3rem; font-size: .85rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-connect small { flex-basis: 100%; }

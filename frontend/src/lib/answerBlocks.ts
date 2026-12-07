@@ -65,6 +65,7 @@ export interface CalculatorPlot { label: string; result: string; input: string; 
 /** `words` name the values of a result that is a category or a yes and no. */
 export interface CalculatorResult { name: string; label: string; formula: string; unit: string; words?: Array<{ label: string; value: number }> }
 export type AnswerBlock =
+  | { kind: 'connect'; apps: string[] }
   | { kind: 'calculator'; inputs: CalculatorInput[]; results: CalculatorResult[]; notes?: string[]; plots?: CalculatorPlot[]; keypad?: boolean; maths?: CalculatorMath[] }
   | { kind: 'chart'; type: ChartType; title: string; points: ChartPoint[] }
   | { kind: 'pictures'; items: PictureItem[] }
@@ -399,7 +400,7 @@ export function readableBlockLines(code: string): string[] {
 }
 
 /** Block names the Workspace draws. A block with one of these names is never shown to the reader as code. */
-export const DRAWN_BLOCKS: ReadonlySet<string> = new Set(['calculator', 'chart', 'flow', 'cards', 'places', 'pictures', 'videos', 'stats', 'bars', 'progress', 'checklist', 'timeline']);
+export const DRAWN_BLOCKS: ReadonlySet<string> = new Set(['calculator', 'chart', 'flow', 'cards', 'places', 'pictures', 'videos', 'stats', 'bars', 'progress', 'checklist', 'timeline', 'connect']);
 
 /** Every result that can be worked out, in order; one with no real value is left out, not guessed. */
 export function calculatorResults(inputs: readonly CalculatorInput[], results: readonly CalculatorResult[], entered: Record<string, number>): Record<string, number> {
@@ -436,6 +437,12 @@ function chart(code: string): { type: ChartType; title: string; points: ChartPoi
     amount: amounts[i]! })) };
 }
 
+/** One app per line, as its catalog name: "shopify", "gmail". Anything else on a line is not an app. */
+function connectApps(code: string): string[] | undefined {
+  const apps = [...new Set(code.split('\n').map(line => line.trim().toLowerCase().replace(/^[-*]\s+/, '')).filter(line => /^[a-z0-9][a-z0-9_-]{1,49}$/.test(line)))];
+  return apps.length ? apps.slice(0, 6) : undefined;
+}
+
 export function answerBlock(language: string | undefined, code: string): AnswerBlock | undefined {
   const kind = language?.toLowerCase();
   if (kind === 'calculator') { const found = calculator(code); return found && { kind, ...found }; }
@@ -448,6 +455,7 @@ export function answerBlock(language: string | undefined, code: string): AnswerB
   if (kind === 'progress') { const items = progress(code); return items && { kind, items }; }
   if (kind === 'checklist') { const items = checklist(code); return items && { kind, items }; }
   if (kind === 'cards') { const found = cards(code); return found && { kind, cards: found }; }
+  if (kind === 'connect') { const apps = connectApps(code); return apps && { kind, apps }; }
   if (kind === 'timeline') { const items = timeline(code); return items && { kind, items }; }
 }
 
