@@ -66,10 +66,13 @@
     "frontend/src/lib/answerDownloads.test.ts",
     "frontend/src/lib/answerDownloads.ts",
     "frontend/src/lib/answerNotes.test.ts",
+    "frontend/src/lib/calculatorBareResults.test.ts",
     "frontend/src/lib/calculatorSign.test.ts",
     "frontend/src/lib/companyCards.test.ts",
     "frontend/src/lib/pastedText.test.ts",
     "frontend/src/lib/repairAnswer.ts",
+    "frontend/src/lib/terminal/oneThinkingLine.test.ts",
+    "frontend/src/lib/terminal/processingStream.ts",
     "frontend/src/lib/theme.ts",
     "frontend/src/lib/videoPriority.test.ts",
     "frontend/src/styles/answerExperience.css"

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "25cb32987b96bdbf966c367957b842787aaf9a06",
+  "source_sha": "bb512ee1ee1bbda71c251fcfb514a272c19a2c58",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17546,7 +17546,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "84627e2ec6ddc997e5c57dde017547e492582ac666872eaf3f1c8c21c3027ff1"
+      "sha256": "1e4f838d8d198417724d5245965c991f3a881d4587547808e4fcc0e1c0f40d11"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -24022,7 +24022,7 @@
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "898757b37b04013a8376de46897d623264bd5cbf0990f5991ebb07ec71dd819a"
+      "sha256": "f44281cac1c0d2e66aadbab6f9e72816cf91b6eac55d484126fe6fd955a80c3e"
     },
     {
       "path": "frontend/src/lib/answerCallout.ts",
@@ -25014,7 +25014,7 @@
     },
     {
       "path": "frontend/src/lib/terminal/processingStream.ts",
-      "sha256": "9330fb13dda5f241a4e928ebc47067327ff5fd7504a8c137b2ee38086ec51a0e"
+      "sha256": "e9a059016b105bebd4a48a4e530300cdac44242a41938f4ba29d1e341f40b144"
     },
     {
       "path": "frontend/src/lib/terminal/processingView.ts",
@@ -41968,21 +41968,28 @@
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 230,
+      "line": 231,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 281,
+      "line": 234,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/answerBlocks.ts",
+      "line": 289,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 304,
+      "line": 312,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42605,7 +42612,7 @@
     },
     {
       "path": "frontend/src/lib/terminal/processingStream.ts",
-      "line": 171,
+      "line": 173,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

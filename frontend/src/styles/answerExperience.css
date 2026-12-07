@@ -911,3 +911,9 @@
 @media (max-width: 380px) { :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-inputs { grid-template-columns: minmax(0, 1fr); } }
 
 .xv-place-logo { display: inline-block; vertical-align: -3px; margin-inline-end: .4rem; border-radius: 4px; }
+
+/* Key figures carry colour so the eye finds them: blue by default, or the card's own meaning. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block :is(.xv-stats.xv-stats dd:not(.xv-note), .xv-cards.xv-cards .xv-card-figure) { color: var(--native-accent, var(--answer-sky, #5c97ff)) !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block :is(.xv-stats > div[data-tone="green"] dd:not(.xv-note), .xv-cards.xv-cards > section.xv-row[data-tone="green"] .xv-card-figure) { color: #2fbf6b !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block :is(.xv-stats > div[data-tone="orange"] dd:not(.xv-note), .xv-cards.xv-cards > section.xv-row[data-tone="orange"] .xv-card-figure) { color: #e8963a !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block :is(.xv-stats > div[data-tone="red"] dd:not(.xv-note), .xv-cards.xv-cards > section.xv-row[data-tone="red"] .xv-card-figure) { color: #ef5b5b !important; }

@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-fixes-20261206",
-    "sha": "25cb32987b96bdbf966c367957b842787aaf9a06",
-    "sourceTimestampUtc": "2026-12-07T01:28:07+05:00",
-    "auditStartedUtc": "2026-12-06T22:05:39.069Z",
+    "sha": "bb512ee1ee1bbda71c251fcfb514a272c19a2c58",
+    "sourceTimestampUtc": "2026-12-07T03:08:30+05:00",
+    "auditStartedUtc": "2026-12-07T09:23:44.213Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -7263,7 +7263,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "84627e2ec6ddc997e5c57dde017547e492582ac666872eaf3f1c8c21c3027ff1",
+      "sha256": "1e4f838d8d198417724d5245965c991f3a881d4587547808e4fcc0e1c0f40d11",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -111240,7 +111240,7 @@
       "id": "surface:eadab31203ff63a7425f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "898757b37b04013a8376de46897d623264bd5cbf0990f5991ebb07ec71dd819a",
+      "sha256": "f44281cac1c0d2e66aadbab6f9e72816cf91b6eac55d484126fe6fd955a80c3e",
       "symbols": [
         "AnswerBlock",
         "BarItem",
@@ -111273,6 +111273,7 @@
         "cards",
         "chart",
         "checklist",
+        "declared",
         "drawnFence",
         "filled",
         "formula",
@@ -111328,11 +111329,13 @@
         "signs",
         "stats",
         "tag",
+        "third",
         "timeline",
         "titled",
         "type",
         "unnamed",
         "url",
+        "used",
         "value",
         "values",
         "videos",
@@ -111365,6 +111368,7 @@
         "frontend/src/lib/answerBlocks.test.ts:6",
         "frontend/src/lib/answerFormula.test.ts:4",
         "frontend/src/lib/badgesAndShares.test.ts:8",
+        "frontend/src/lib/calculatorBareResults.test.ts:3",
         "frontend/src/lib/cardSellers.test.ts:5",
         "frontend/src/lib/companyCards.test.ts:3",
         "frontend/src/lib/everyBlockDraws.test.ts:128",
@@ -111388,6 +111392,7 @@
         "frontend/src/lib/answerBlocks.test.ts",
         "frontend/src/lib/answerFormula.test.ts",
         "frontend/src/lib/badgesAndShares.test.ts",
+        "frontend/src/lib/calculatorBareResults.test.ts",
         "frontend/src/lib/cardSellers.test.ts",
         "frontend/src/lib/companyCards.test.ts",
         "frontend/src/lib/everyBlockDraws.test.ts",
@@ -126209,6 +126214,7 @@
         "frontend/src/lib/terminal/activityPresentation.ts:1",
         "frontend/src/lib/terminal/anyPrompt.test.ts:9",
         "frontend/src/lib/terminal/clientSteps.test.ts:6",
+        "frontend/src/lib/terminal/oneThinkingLine.test.ts:3",
         "frontend/src/lib/terminal/processingStream.ts:5"
       ],
       "reachable": true,
@@ -126221,7 +126227,8 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "frontend/src/lib/terminal/anyPrompt.test.ts",
-        "frontend/src/lib/terminal/clientSteps.test.ts"
+        "frontend/src/lib/terminal/clientSteps.test.ts",
+        "frontend/src/lib/terminal/oneThinkingLine.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -126359,7 +126366,7 @@
       "id": "surface:f97bad94eb42e051ed62",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/terminal/processingStream.ts",
-      "sha256": "9330fb13dda5f241a4e928ebc47067327ff5fd7504a8c137b2ee38086ec51a0e",
+      "sha256": "e9a059016b105bebd4a48a4e530300cdac44242a41938f4ba29d1e341f40b144",
       "symbols": [
         "MAX_ENTRIES",
         "PAST",
@@ -126411,7 +126418,8 @@
         "text",
         "thought",
         "tidy",
-        "verb"
+        "verb",
+        "working"
       ],
       "imports": [
         "./activityPresentation",
@@ -126436,6 +126444,7 @@
         "frontend/src/lib/terminal/anyPrompt.test.ts:10",
         "frontend/src/lib/terminal/clientSteps.test.ts:7",
         "frontend/src/lib/terminal/liveLine.test.ts:9",
+        "frontend/src/lib/terminal/oneThinkingLine.test.ts:4",
         "frontend/src/lib/terminal/planTicks.test.ts:10",
         "frontend/src/lib/terminal/processingStream.test.ts:4"
       ],
@@ -126457,6 +126466,7 @@
         "frontend/src/lib/terminal/anyPrompt.test.ts",
         "frontend/src/lib/terminal/clientSteps.test.ts",
         "frontend/src/lib/terminal/liveLine.test.ts",
+        "frontend/src/lib/terminal/oneThinkingLine.test.ts",
         "frontend/src/lib/terminal/planTicks.test.ts",
         "frontend/src/lib/terminal/processingStream.test.ts"
       ],
@@ -153654,7 +153664,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:08c8771777a845b0aff2",
+      "id": "finding:0a11b42c38b575b67c11",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 26,
       "kind": "PLACEHOLDER",
@@ -153664,7 +153674,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:e6f2f6dccb0428de2149",
+      "id": "finding:0f9073d78a18002b1afa",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 107,
       "kind": "PLACEHOLDER",
@@ -167854,6 +167864,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:234bb5555d3c4b9092b7",
+      "sourcePath": "frontend/src/lib/calculatorBareResults.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:536978d4c29902751b2e",
       "sourcePath": "frontend/src/lib/calculatorSign.test.ts",
       "declaredTests": 1,
@@ -169081,6 +169098,13 @@
     {
       "id": "test-suite:4e6c9e98a9c2d2f0678f",
       "sourcePath": "frontend/src/lib/terminal/liveLine.test.ts",
+      "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:19ffab149832cbe5c0bf",
+      "sourcePath": "frontend/src/lib/terminal/oneThinkingLine.test.ts",
       "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []

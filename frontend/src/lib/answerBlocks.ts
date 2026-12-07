@@ -217,7 +217,8 @@ function places(code: string): PlaceItem[] | undefined {
 
 /** Signs people write by hand, read as the formula's own: × ÷ − and a trailing percentage. */
 function writtenFormula(source: string): string {
-  const signs = source.replace(/[×✕]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/(\d+(?:\.\d+)?)\s*%(?!\s*[\w(.])/g, '($1/100)');
+  // "rate == 0 ? a : b" only guards a division by zero; the general case b is the formula.
+  const signs = source.replace(/^\s*[a-z_]\w*\s*={2,3}\s*0\s*\?[^?:]+:/i, '').replace(/[×✕]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/(\d+(?:\.\d+)?)\s*%(?!\s*[\w(.])/g, '($1/100)');
   // Thousands separators, only where no function takes a list of values.
   return /[a-z_]\s*\(/i.test(signs) ? signs : signs.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
 }
@@ -228,7 +229,14 @@ function writtenFormula(source: string): string {
 export function calculator(code: string): { inputs: CalculatorInput[]; results: CalculatorResult[]; notes?: string[] } | undefined {
   const inputs: CalculatorInput[] = [], results: CalculatorResult[] = [];
   const names = new Set<string>();
-  const written = lines(code);
+  const rows = lines(code);
+  // A result written without its leading "=" is still a result when its formula works from other lines' names.
+  const declared = new Set(rows.map(line => line.replace(/^=/, '').split('|')[0]!.trim().toLowerCase()));
+  const written = rows.map(line => {
+    const third = line.split('|')[2]?.trim() ?? '';
+    const used = third.toLowerCase().match(/[a-z_]\w*/g) ?? [];
+    return !line.startsWith('=') && used.some(word => declared.has(word)) && /[-+*/^(]/.test(third) && compileFormula(writtenFormula(third)) ? '= ' + line : line;
+  });
   // A result may use one written after it, so results wait until what they need is known.
   const queue = [...written.filter(line => !line.startsWith('=')), ...written.filter(line => line.startsWith('='))];
   let waiting = 0;
