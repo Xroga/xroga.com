@@ -1,6 +1,6 @@
 # Deployment topology, source and dated evidence
 
-Source SHA: `6323eceba213bfd50eb7c38729fe3ceabc7af33d`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
+Source SHA: `800f94bdb063ac8d32dcb5f37b1d96f01936c9e9`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
 
 | Dependency | Provider | State | Host/resource | Verification |
 | --- | --- | --- | --- | --- |
@@ -141,6 +141,7 @@ Source SHA: `6323eceba213bfd50eb7c38729fe3ceabc7af33d`; exact current source/con
 | endpoint-nextjs-org | Source-defined endpoint nextjs.org | CONFIGURED_BUT_UNVERIFIED | nextjs.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-nodejs-org | Source-defined endpoint nodejs.org | CONFIGURED_BUT_UNVERIFIED | nodejs.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-oauth2-googleapis-com | Source-defined endpoint oauth2.googleapis.com | CONFIGURED_BUT_UNVERIFIED | oauth2.googleapis.com | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-open-er-api-com | Source-defined endpoint open.er-api.com | CONFIGURED_BUT_UNVERIFIED | open.er-api.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-packaging-python-org | Source-defined endpoint packaging.python.org | CONFIGURED_BUT_UNVERIFIED | packaging.python.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-paypal-com | Source-defined endpoint paypal.com | CONFIGURED_BUT_UNVERIFIED | paypal.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-play-google-com | Source-defined endpoint play.google.com | CONFIGURED_BUT_UNVERIFIED | play.google.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -183,6 +184,7 @@ Source SHA: `6323eceba213bfd50eb7c38729fe3ceabc7af33d`; exact current source/con
 | endpoint-www-cloudflare-com | Source-defined endpoint www.cloudflare.com | CONFIGURED_BUT_UNVERIFIED | www.cloudflare.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-www-domainconnect-org | Source-defined endpoint www.domainconnect.org | CONFIGURED_BUT_UNVERIFIED | www.domainconnect.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-www-dropbox-com | Source-defined endpoint www.dropbox.com | CONFIGURED_BUT_UNVERIFIED | www.dropbox.com | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-www-exchangerate-api-com | Source-defined endpoint www.exchangerate-api.com | CONFIGURED_BUT_UNVERIFIED | www.exchangerate-api.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-www-facebook-com | Source-defined endpoint www.facebook.com | CONFIGURED_BUT_UNVERIFIED | www.facebook.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-www-figma-com | Source-defined endpoint www.figma.com | CONFIGURED_BUT_UNVERIFIED | www.figma.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-www-google-com | Source-defined endpoint www.google.com | CONFIGURED_BUT_UNVERIFIED | www.google.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -252,4 +254,4 @@ Historical findings below remain as review obligations, not fresh observations. 
 - P1 RELEASE_CONTROLS_UNENFORCED: Observed main and Production/Preview lack platform protection/restrictions; mandatory user release gates still apply. Owner command: 010; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 - P2 HOST_TOOLCHAIN_DRIFT: Vercel project configured Node 24.x; canonical CI/API image is 22.21.1; Fly host test workflow has no explicit setup-node. Owner command: 006; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 
-1361 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.
+1362 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.

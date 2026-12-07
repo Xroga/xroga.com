@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-fixes-20261206",
-    "sha": "6323eceba213bfd50eb7c38729fe3ceabc7af33d",
-    "sourceTimestampUtc": "2026-12-07T14:26:26+05:00",
-    "auditStartedUtc": "2026-12-07T10:25:45.312Z",
+    "sha": "800f94bdb063ac8d32dcb5f37b1d96f01936c9e9",
+    "sourceTimestampUtc": "2026-12-07T15:28:23+05:00",
+    "auditStartedUtc": "2026-12-07T11:35:13.897Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -7263,7 +7263,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "03cd572e56e46c4739748fefe467937e2fb73693fe46ce70552fa192a97df173",
+      "sha256": "436dd581e366017bb889fccfc20b0db1a60af504db0682cf84ebf15a32a4041b",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -61506,7 +61506,7 @@
       "id": "surface:00069db1d185a39243c5",
       "subsystem": "frontend",
       "sourcePath": "frontend/next.config.mjs",
-      "sha256": "59a48921fb372fb4c98206c1925262ecff6c8937bb0058f3aed4c314142aef2c",
+      "sha256": "fa344ddf443f15a0d1c4d63e4a0c3d6bd52e01ffb1bae74e846c61353cac7c88",
       "symbols": [
         "BROWSER_EMPLOYEES_DEMO_SOURCE",
         "CLARITY_DEMO_SOURCE",
@@ -61566,6 +61566,7 @@
         "declared-host:api.xroga.com",
         "declared-host:c.bing.com",
         "declared-host:cdn.jsdelivr.net",
+        "declared-host:open.er-api.com",
         "declared-host:www.clarity.ms",
         "declared-host:www.googletagmanager.com",
         "declared-host:xroga-drive-prod.f14d36fd540c59ad410272122edc1a7e.r2.cloudflarestorage.com",
@@ -92158,7 +92159,7 @@
       "id": "surface:b8341a7509d16a1adbb5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "01d530e944d5f5f5eebf1f442e59ce366d52e792369e6672c7b988b40614a446",
+      "sha256": "487f11405456aeb22bd37e36a623e091c195339fe4edfd2d15eaa26e10c22838",
       "symbols": [
         "AnswerBlockView",
         "Calculator",
@@ -92167,6 +92168,7 @@
         "Ratings",
         "at",
         "hide",
+        "input",
         "isDifference",
         "named",
         "numbers",
@@ -92175,6 +92177,7 @@
         "ready",
         "resultSign",
         "set",
+        "shown",
         "siteHost",
         "start",
         "values"
@@ -92184,6 +92187,7 @@
         "./answer-checklist",
         "./answer-icon",
         "./answer-videos",
+        "./calculator-maths",
         "./calculator-tools",
         "./flow-canvas",
         "./item-cards",
@@ -92191,6 +92195,7 @@
         "@/lib/answerBlocks",
         "@/lib/brandMarks",
         "@/lib/calculatorFormat",
+        "@/lib/liveRates",
         "lucide-react",
         "react"
       ],
@@ -92199,13 +92204,15 @@
         "frontend/src/components/native-openui/upstream/components/answer-checklist.tsx",
         "frontend/src/components/native-openui/upstream/components/answer-icon.tsx",
         "frontend/src/components/native-openui/upstream/components/answer-videos.tsx",
+        "frontend/src/components/native-openui/upstream/components/calculator-maths.tsx",
         "frontend/src/components/native-openui/upstream/components/calculator-tools.tsx",
         "frontend/src/components/native-openui/upstream/components/flow-canvas.tsx",
         "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
         "frontend/src/components/terminal/SourceLogo.tsx",
         "frontend/src/lib/answerBlocks.ts",
         "frontend/src/lib/brandMarks.tsx",
-        "frontend/src/lib/calculatorFormat.ts"
+        "frontend/src/lib/calculatorFormat.ts",
+        "frontend/src/lib/liveRates.ts"
       ],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx",
@@ -92440,10 +92447,56 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:720c01761f9301721082",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/components/native-openui/upstream/components/calculator-maths.tsx",
+      "sha256": "cfaafd9af1a5a31355183c9b5ee30f2aafc4e886a795aaa6b8fbb23958112da1",
+      "symbols": [
+        "MathLine",
+        "Shown",
+        "live",
+        "rows",
+        "wait"
+      ],
+      "imports": [
+        "@/lib/answerAlgebra",
+        "react"
+      ],
+      "runtimeImports": [
+        "frontend/src/lib/answerAlgebra.ts"
+      ],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:15"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "react"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:3085ccd622cda82feaeb",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/calculator-tools.tsx",
-      "sha256": "414fba949681aa4abc1283d39ec6061daf110c452bd1b77f7c160aadc0426d2f",
+      "sha256": "b60e49bf8636497d63b6f466e2392b59963fc704c759d2a3a5adcdf9ade430f9",
       "symbols": [
         "Curve",
         "KEYS",
@@ -92996,7 +93049,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:77"
+        "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:80"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -111301,14 +111354,76 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:a409babd90952fe97e3a",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/answerAlgebra.ts",
+      "sha256": "5e141ce922d74e1f830dadf8bba79357b8e4e85f039e6421d472cb247f6fd183",
+      "symbols": [
+        "ALLOWED",
+        "AlgebraAnswer",
+        "AlgebraEngine",
+        "args",
+        "call",
+        "char",
+        "decimal",
+        "depth",
+        "exact",
+        "expression",
+        "found",
+        "loadAlgebra",
+        "loaded",
+        "out",
+        "parts",
+        "result",
+        "safeExpression",
+        "solveAlgebra",
+        "written"
+      ],
+      "imports": [
+        "nerdamer"
+      ],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/native-openui/upstream/components/calculator-maths.tsx:4",
+        "frontend/src/lib/answerBlocks.ts:3",
+        "frontend/src/lib/calculatorMaths.test.ts:3"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "nerdamer"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/calculatorMaths.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:eadab31203ff63a7425f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "2ef0ea13720dbafc5e54af155ebac171a6a5742664190278671e3d1e0d434ef1",
+      "sha256": "5a04a76e312dc4a8195d1afe56b25f5271e35173027971c048960eb35ee4b672",
       "symbols": [
         "AnswerBlock",
         "BarItem",
         "CalculatorInput",
+        "CalculatorMath",
         "CalculatorPlot",
         "CalculatorResult",
         "CardAction",
@@ -111347,6 +111462,7 @@
         "declared",
         "divides",
         "drawnFence",
+        "expression",
         "filled",
         "formula",
         "found",
@@ -111369,7 +111485,9 @@
         "line",
         "lines",
         "link",
+        "live",
         "match",
+        "maths",
         "name",
         "named",
         "names",
@@ -111433,10 +111551,12 @@
         "zero"
       ],
       "imports": [
+        "./answerAlgebra",
         "./answerFormula",
         "./answerMarks"
       ],
       "runtimeImports": [
+        "frontend/src/lib/answerAlgebra.ts",
         "frontend/src/lib/answerFormula.ts",
         "frontend/src/lib/answerMarks.ts"
       ],
@@ -111456,6 +111576,7 @@
         "frontend/src/lib/badgesAndShares.test.ts:8",
         "frontend/src/lib/calculatorBareResults.test.ts:3",
         "frontend/src/lib/calculatorKinds.test.ts:3",
+        "frontend/src/lib/calculatorMaths.test.ts:4",
         "frontend/src/lib/cardSellers.test.ts:5",
         "frontend/src/lib/companyCards.test.ts:3",
         "frontend/src/lib/everyBlockDraws.test.ts:128",
@@ -111481,6 +111602,7 @@
         "frontend/src/lib/badgesAndShares.test.ts",
         "frontend/src/lib/calculatorBareResults.test.ts",
         "frontend/src/lib/calculatorKinds.test.ts",
+        "frontend/src/lib/calculatorMaths.test.ts",
         "frontend/src/lib/cardSellers.test.ts",
         "frontend/src/lib/companyCards.test.ts",
         "frontend/src/lib/everyBlockDraws.test.ts",
@@ -117752,6 +117874,52 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "frontend/src/lib/liveIntegrationDiscovery.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:0ade0b6e880310b90f41",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/liveRates.ts",
+      "sha256": "77135595a84238b01c714dad82f421b634f2d0ead0c9f1108a871b1417d8e0c2",
+      "symbols": [
+        "LiveRate",
+        "RATES_SOURCE",
+        "body",
+        "liveRate",
+        "rate",
+        "response"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:16",
+        "frontend/src/lib/calculatorMaths.test.ts:5"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "declared-host:open.er-api.com",
+        "declared-host:www.exchangerate-api.com"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/calculatorMaths.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -153847,7 +154015,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f75765cbad84cc18b2cd",
+      "id": "finding:920508ffbcf7981f00f7",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 107,
       "kind": "PLACEHOLDER",
@@ -168057,6 +168225,13 @@
       "id": "test-suite:888d0915067eb897bdf1",
       "sourcePath": "frontend/src/lib/calculatorKinds.test.ts",
       "declaredTests": 8,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:980fa66305143a24e7c4",
+      "sourcePath": "frontend/src/lib/calculatorMaths.test.ts",
+      "declaredTests": 4,
       "skipLocations": [],
       "focusLocations": []
     },

@@ -59,7 +59,7 @@ export function Keypad() {
         <button type="button" onClick={() => setDegrees(!degrees)} aria-label="Angle unit">{degrees ? "DEG" : "RAD"}</button>
         <button type="button" onClick={() => setTyped("")}>C</button>
         <button type="button" onClick={() => setTyped(typed.slice(0, -1))} aria-label="Delete">⌫</button>
-        {KEYS.map(key => <button type="button" key={key} onClick={() => setTyped(typed + key)}>{key.replace(/\($/, "")}</button>)}
+        {KEYS.map(key => <button type="button" key={key} onClick={() => setTyped(typed + key)}>{key.length > 1 && key.endsWith("(") ? key.slice(0, -1) : key}</button>)}
       </div>
     </div>
   );

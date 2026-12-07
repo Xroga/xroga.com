@@ -929,3 +929,12 @@
 .xv-keypad output { display: block; padding: .4rem .2rem; text-align: end; font-size: 1.25rem; font-weight: 700; color: var(--native-accent, var(--answer-sky, #5c97ff)); overflow-wrap: anywhere; }
 .xv-keypad > div { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; }
 .xv-keypad button { padding: .4rem 0; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); background: color-mix(in srgb, #3b82f6 8%, transparent); color: inherit; cursor: pointer; }
+
+/* Algebra, calculus and matrix lines. */
+.xv-math { margin: .6rem 0; padding: .7rem; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 14px; }
+.xv-math label { display: grid; gap: .3rem; font-size: .82rem; }
+.xv-math input { width: 100%; padding: .4rem .6rem; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); background: transparent; color: inherit; font-family: ui-monospace, monospace; }
+.xv-math output { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding-top: .45rem; font-size: 1.1rem; font-weight: 650; color: var(--native-accent, var(--answer-sky, #5c97ff)); overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
+.xv-math output small { opacity: .75; font-weight: 400; }
+.xv-matrix.xv-matrix { display: inline-table !important; width: max-content !important; min-width: 0 !important; border-inline: 2px solid currentColor; border-radius: 6px; }
+.xv-matrix.xv-matrix td { border: 0 !important; padding: .15rem .6rem !important; text-align: center; }

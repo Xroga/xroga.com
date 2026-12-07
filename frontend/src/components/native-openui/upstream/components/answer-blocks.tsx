@@ -2,7 +2,7 @@
 
 import { calculatorResults, type CalculatorPlot, type AnswerBlock, type CalculatorInput, type CalculatorResult } from "@/lib/answerBlocks";
 import { withBrandMarks } from "@/lib/brandMarks";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AnswerIcon } from "./answer-icon";
 import { ItemCards } from "./item-cards";
 import { AnswerChecklist } from "./answer-checklist";
@@ -12,6 +12,8 @@ import { SourceLogo } from "@/components/terminal/SourceLogo";
 import { Globe, MapPin, Navigation, RotateCcw, Star, X } from "lucide-react";
 import { shownResult } from "@/lib/calculatorFormat";
 import { Curve, Keypad } from "./calculator-tools";
+import { MathLine } from "./calculator-maths";
+import { liveRate, RATES_SOURCE } from "@/lib/liveRates";
 
 const named = (text: string) => withBrandMarks(text) ?? text;
 
@@ -32,6 +34,7 @@ export function AnswerBlockView({ block }: { block: AnswerBlock }) {
   if (block.kind === "calculator") return <>
     {(block.inputs.length && block.results.length) || block.plots ? <Calculator inputs={block.inputs} results={block.results} plots={block.plots} /> : null}
     {block.keypad ? <Keypad /> : null}
+    {block.maths?.map((item, i) => <MathLine key={i} label={item.label} expression={item.expression} />)}
   </>;
   if (block.kind === "chart") return <AnswerChart type={block.type} title={block.title} points={block.points} />;
   if (block.kind === "stats") return (
@@ -156,11 +159,24 @@ export function resultSign(formula: string, value: number | undefined): "positiv
 
 /** A working calculator: the reader changes any input and every result updates at once. */
 function Calculator({ inputs, results, plots }: { inputs: CalculatorInput[]; results: CalculatorResult[]; plots?: CalculatorPlot[] }) {
-  const start = () => Object.fromEntries(inputs.map(input => [input.name, input.date ? shownResult(input.value, "date") : String(input.value)]));
+  const start = () => Object.fromEntries(inputs.map(input => [input.name, input.live ? "" : input.date ? shownResult(input.value, "date") : String(input.value)]));
   const [entered, setEntered] = useState<Record<string, string>>(start);
   const numbers = Object.fromEntries(inputs.map(input => [input.name, input.date ? Date.parse(entered[input.name] + "T00:00:00Z") / 86_400_000 : Number(entered[input.name])]));
   const ready = inputs.every(input => entered[input.name]?.trim() !== "" && Number.isFinite(numbers[input.name]));
   const values = ready ? calculatorResults(inputs, results, numbers) : undefined;
+  const [dated, setDated] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let shown = true;
+    for (const input of inputs) {
+      if (!input.live) continue;
+      void liveRate(input.live.from, input.live.to).then(found => {
+        if (!shown) return;
+        setDated(current => ({ ...current, [input.name]: found ? "Rate of " + found.updated : "Rate unavailable, type one" }));
+        if (found) setEntered(current => current[input.name] ? current : { ...current, [input.name]: String(found.rate) });
+      });
+    }
+    return () => { shown = false; };
+  }, [inputs]);
   const set = (name: string, value: string) => setEntered(current => ({ ...current, [name]: value }));
   return (
     <div className="xv-calculator">
@@ -172,12 +188,13 @@ function Calculator({ inputs, results, plots }: { inputs: CalculatorInput[]; res
             </select>
             : <input type={input.date ? "date" : "number"} inputMode={input.date ? undefined : "decimal"} step={input.date ? undefined : "any"}
               value={entered[input.name] ?? ""} onChange={event => set(input.name, event.target.value)} />}
+          {input.live ? <small>{dated[input.name] ?? "Getting today's rate…"} · <a href={RATES_SOURCE} target="_blank" rel="noopener noreferrer">Rates by Exchange Rate API</a></small> : null}
         </label>)}
       </div>
       <dl className="xv-calc-results" aria-live="polite">
         {results.map((result, i) => <div key={result.name} data-main={i === 0 ? true : undefined}>
           <dt>{result.label}</dt>
-          <dd data-sign={resultSign(result.formula, values?.[result.name])}>{!values ? "Check the inputs" : values[result.name] === undefined ? "No real value" : shownResult(values[result.name]!, result.unit)}</dd>
+          <dd data-sign={resultSign(result.formula, values?.[result.name])}>{!values ? (inputs.some(input => input.live && !entered[input.name]) ? "Waiting for the rate" : "Check the inputs") : values[result.name] === undefined ? "No real value" : shownResult(values[result.name]!, result.unit)}</dd>
         </div>)}
       </dl>
       {ready ? plots?.map(plot => <Curve key={plot.label + plot.result} plot={plot} inputs={inputs} results={results} entered={numbers} />) : null}

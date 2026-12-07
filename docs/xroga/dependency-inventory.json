@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "6323eceba213bfd50eb7c38729fe3ceabc7af33d",
+  "source_sha": "800f94bdb063ac8d32dcb5f37b1d96f01936c9e9",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -5642,6 +5642,40 @@
       "evidence_ids": []
     },
     {
+      "dependency_id": "endpoint-open-er-api-com",
+      "provider": "Source-defined endpoint open.er-api.com",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/lib/liveRates.ts"
+      ],
+      "hostnames": [
+        "open.er-api.com"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/lib/liveRates.ts"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
       "dependency_id": "endpoint-packaging-python-org",
       "provider": "Source-defined endpoint packaging.python.org",
       "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
@@ -7181,6 +7215,40 @@
       "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
       "observability_source": [
         "frontend/src/components/homepage-next/phase1/providerMarks.ts"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
+      "dependency_id": "endpoint-www-exchangerate-api-com",
+      "provider": "Source-defined endpoint www.exchangerate-api.com",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/lib/liveRates.ts"
+      ],
+      "hostnames": [
+        "www.exchangerate-api.com"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/lib/liveRates.ts"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
@@ -17546,7 +17614,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "03cd572e56e46c4739748fefe467937e2fb73693fe46ce70552fa192a97df173"
+      "sha256": "436dd581e366017bb889fccfc20b0db1a60af504db0682cf84ebf15a32a4041b"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -22834,7 +22902,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "01d530e944d5f5f5eebf1f442e59ce366d52e792369e6672c7b988b40614a446"
+      "sha256": "487f11405456aeb22bd37e36a623e091c195339fe4edfd2d15eaa26e10c22838"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-chart.tsx",
@@ -22853,8 +22921,12 @@
       "sha256": "dd9376166e88490e985d58ee6af276ee18558cf8ec615fd54366472283eee123"
     },
     {
+      "path": "frontend/src/components/native-openui/upstream/components/calculator-maths.tsx",
+      "sha256": "cfaafd9af1a5a31355183c9b5ee30f2aafc4e886a795aaa6b8fbb23958112da1"
+    },
+    {
       "path": "frontend/src/components/native-openui/upstream/components/calculator-tools.tsx",
-      "sha256": "414fba949681aa4abc1283d39ec6061daf110c452bd1b77f7c160aadc0426d2f"
+      "sha256": "b60e49bf8636497d63b6f466e2392b59963fc704c759d2a3a5adcdf9ade430f9"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/chart.tsx",
@@ -24025,8 +24097,12 @@
       "sha256": "b448f6c82f8053f1948625134715add2ce80d045db0aff4b8a0c7fe9f0f60a14"
     },
     {
+      "path": "frontend/src/lib/answerAlgebra.ts",
+      "sha256": "5e141ce922d74e1f830dadf8bba79357b8e4e85f039e6421d472cb247f6fd183"
+    },
+    {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "2ef0ea13720dbafc5e54af155ebac171a6a5742664190278671e3d1e0d434ef1"
+      "sha256": "5a04a76e312dc4a8195d1afe56b25f5271e35173027971c048960eb35ee4b672"
     },
     {
       "path": "frontend/src/lib/answerCallout.ts",
@@ -24455,6 +24531,10 @@
     {
       "path": "frontend/src/lib/liveIntegrationDiscovery.ts",
       "sha256": "fde037723c32672aa6e2e556f78d85cbc96a4bfc410986764eaa0737de49d1e6"
+    },
+    {
+      "path": "frontend/src/lib/liveRates.ts",
+      "sha256": "77135595a84238b01c714dad82f421b634f2d0ead0c9f1108a871b1417d8e0c2"
     },
     {
       "path": "frontend/src/lib/localBuild.ts",
@@ -30853,7 +30933,7 @@
       "hostname": "maps.google.com",
       "protocol": "https:",
       "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "line": 108,
+      "line": 111,
       "credentialsInUrl": false
     },
     {
@@ -31469,14 +31549,14 @@
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 213,
+      "line": 216,
       "credentialsInUrl": false
     },
     {
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 214,
+      "line": 217,
       "credentialsInUrl": false
     },
     {
@@ -32233,6 +32313,20 @@
       "protocol": "https:",
       "path": "frontend/src/lib/integrationLogos.ts",
       "line": 64,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "www.exchangerate-api.com",
+      "protocol": "https:",
+      "path": "frontend/src/lib/liveRates.ts",
+      "line": 2,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "open.er-api.com",
+      "protocol": "https:",
+      "path": "frontend/src/lib/liveRates.ts",
+      "line": 9,
       "credentialsInUrl": false
     },
     {
@@ -41968,43 +42062,50 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
-      "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 103,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 262,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 272,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 333,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 351,
+      "path": "frontend/src/lib/answerAlgebra.ts",
+      "line": 5,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 379,
+      "line": 106,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/answerBlocks.ts",
+      "line": 265,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/answerBlocks.ts",
+      "line": 280,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/answerBlocks.ts",
+      "line": 343,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/answerBlocks.ts",
+      "line": 361,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/answerBlocks.ts",
+      "line": 389,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

@@ -137,6 +137,7 @@ flowchart LR
   endpoint_nextjs_org["Source-defined endpoint nextjs.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_nodejs_org["Source-defined endpoint nodejs.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_oauth2_googleapis_com["Source-defined endpoint oauth2.googleapis.com - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_open_er_api_com["Source-defined endpoint open.er-api.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_packaging_python_org["Source-defined endpoint packaging.python.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_paypal_com["Source-defined endpoint paypal.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_play_google_com["Source-defined endpoint play.google.com - CONFIGURED_BUT_UNVERIFIED"]
@@ -179,6 +180,7 @@ flowchart LR
   endpoint_www_cloudflare_com["Source-defined endpoint www.cloudflare.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_www_domainconnect_org["Source-defined endpoint www.domainconnect.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_www_dropbox_com["Source-defined endpoint www.dropbox.com - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_www_exchangerate_api_com["Source-defined endpoint www.exchangerate-api.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_www_facebook_com["Source-defined endpoint www.facebook.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_www_figma_com["Source-defined endpoint www.figma.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_www_google_com["Source-defined endpoint www.google.com - CONFIGURED_BUT_UNVERIFIED"]
@@ -343,6 +345,7 @@ flowchart LR
   frontend -. "source host/reference; unverified" .-> endpoint_nextjs_org
   frontend -. "source host/reference; unverified" .-> endpoint_nodejs_org
   api -. "source host/reference; unverified" .-> endpoint_oauth2_googleapis_com
+  frontend -. "source host/reference; unverified" .-> endpoint_open_er_api_com
   frontend -. "source host/reference; unverified" .-> endpoint_packaging_python_org
   frontend -. "source host/reference; unverified" .-> endpoint_paypal_com
   api -. "source host/reference; unverified" .-> endpoint_play_google_com
@@ -385,6 +388,7 @@ flowchart LR
   frontend -. "source host/reference; unverified" .-> endpoint_www_cloudflare_com
   api -. "source host/reference; unverified" .-> endpoint_www_domainconnect_org
   frontend -. "source host/reference; unverified" .-> endpoint_www_dropbox_com
+  frontend -. "source host/reference; unverified" .-> endpoint_www_exchangerate_api_com
   frontend -. "source host/reference; unverified" .-> endpoint_www_facebook_com
   frontend -. "source host/reference; unverified" .-> endpoint_www_figma_com
   api -. "source host/reference; unverified" .-> endpoint_www_google_com

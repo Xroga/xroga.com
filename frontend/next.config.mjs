@@ -38,6 +38,8 @@ const connectSources = (hostedWorkspace ? [
   'wss://*.supabase.co',
   'https://api.github.com',
   'https://api.vercel.com',
+  // Published exchange rates for calculators in answers.
+  'https://open.er-api.com',
   'https://*.google-analytics.com',
   'https://*.analytics.google.com',
   'https://www.googletagmanager.com',

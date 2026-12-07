@@ -1,5 +1,6 @@
 import { plainOfMarks, takeMark, type AnswerMark } from './answerMarks';
 import { compileFormula } from './answerFormula';
+import { safeExpression } from './answerAlgebra';
 
 /**
  * The shared answer blocks. The model writes plain lines inside a fenced block and the Workspace draws them.
@@ -20,12 +21,14 @@ export interface VideoItem { url: string; title: string; caption: string; id?: s
 export interface PictureItem { url: string; caption: string; page: string; site: string }
 export interface PlaceItem extends AnswerMark { name: string; note: string; map: string; directions: string; address?: string; website?: string; picture?: string; ratings?: PlaceRating[] }
 export interface PlaceRating { score: string; source: string }
-export interface CalculatorInput { name: string; label: string; value: number; unit: string; date?: boolean; options?: Array<{ label: string; value: number }> }
+export interface CalculatorInput { name: string; label: string; value: number; unit: string; date?: boolean; options?: Array<{ label: string; value: number }>; live?: { from: string; to: string } }
+/** An expression for the algebra engine: calculus, equations or matrices. */
+export interface CalculatorMath { label: string; expression: string }
 /** A curve of one result while one input runs between two ends. */
 export interface CalculatorPlot { label: string; result: string; input: string; from: number; to: number; formula?: string }
 export interface CalculatorResult { name: string; label: string; formula: string; unit: string }
 export type AnswerBlock =
-  | { kind: 'calculator'; inputs: CalculatorInput[]; results: CalculatorResult[]; notes?: string[]; plots?: CalculatorPlot[]; keypad?: boolean }
+  | { kind: 'calculator'; inputs: CalculatorInput[]; results: CalculatorResult[]; notes?: string[]; plots?: CalculatorPlot[]; keypad?: boolean; maths?: CalculatorMath[] }
   | { kind: 'chart'; type: ChartType; title: string; points: ChartPoint[] }
   | { kind: 'pictures'; items: PictureItem[] }
   | { kind: 'videos'; items: VideoItem[] }
@@ -257,7 +260,7 @@ function choices(text: string): Array<{ label: string; value: number }> | undefi
 /** "name | Label | starting number | unit" inputs, then "= name | Label | formula | unit" results. A line that cannot
  * work is left out and the rest of the calculator is still drawn; a result is kept only when it evaluates to a finite
  * number with the starting values. */
-export function calculator(code: string): { inputs: CalculatorInput[]; results: CalculatorResult[]; notes?: string[]; plots?: CalculatorPlot[]; keypad?: boolean } | undefined {
+export function calculator(code: string): { inputs: CalculatorInput[]; results: CalculatorResult[]; notes?: string[]; plots?: CalculatorPlot[]; keypad?: boolean; maths?: CalculatorMath[] } | undefined {
   const inputs: CalculatorInput[] = [], results: CalculatorResult[] = [];
   const names = new Set<string>();
   const all = lines(code);
@@ -267,7 +270,12 @@ export function calculator(code: string): { inputs: CalculatorInput[]; results: 
     const found = /^plot\s*\|([^|]*)\|([^|]+)\|\s*([a-z_]\w*)\s+from\s+(\S+)\s+to\s+(\S+)\s*$/i.exec(line);
     return found ? [{ label: plain(found[1]!.trim()), result: found[2]!.trim(), input: found[3]!.toLowerCase(), from: writtenNumber(found[4]!), to: writtenNumber(found[5]!) }] : [];
   });
-  const rows = all.filter(line => !/^plot\s*\|/i.test(line) && !/^(?:keypad|scientific)\b[^|=]*$/i.test(line));
+  const maths = all.flatMap(line => {
+    const [kind = '', label = '', ...rest] = line.split('|').map(part => part.trim());
+    const expression = rest.join('|').trim();
+    return /^math$/i.test(kind) && label && safeExpression(expression) ? [{ label: plain(label).slice(0, 160), expression }] : [];
+  }).slice(0, 12);
+  const rows = all.filter(line => !/^math\s*\|/i.test(line) && !/^plot\s*\|/i.test(line) && !/^(?:keypad|scientific)\b[^|=]*$/i.test(line));
   // A result written without its leading "=" is still a result when its formula works from other lines' names.
   const declared = new Set(rows.map(line => line.replace(/^=/, '').split('|')[0]!.trim().toLowerCase()));
   const written = rows.map(line => {
@@ -298,10 +306,12 @@ export function calculator(code: string): { inputs: CalculatorInput[]; results: 
       results.push(next[next.length - 1]!);
     } else {
       const options = choices(third);
+      // "live USD PKR" is today's published rate, fetched when shown; it is never a number the writer remembered.
+      const live = /^live\s+([A-Za-z]{3})\s*(?:to|in|\/)?\s*([A-Za-z]{3})$/i.exec(third);
       const date = /^\d{4}-\d{2}-\d{2}$/.test(third);
-      const value = options ? options[0]!.value : date ? dayNumber(third) : writtenNumber(third);
+      const value = live ? 1 : options ? options[0]!.value : date ? dayNumber(third) : writtenNumber(third);
       if (!Number.isFinite(value) || inputs.length >= 40) continue;
-      inputs.push({ name: key, label: plain(label).slice(0, 160), value, unit: shownUnit, ...(date ? { date } : {}), ...(options ? { options } : {}) });
+      inputs.push({ name: key, label: plain(label).slice(0, 160), value, unit: shownUnit, ...(date ? { date } : {}), ...(options ? { options } : {}), ...(live ? { live: { from: live[1]!.toUpperCase(), to: live[2]!.toUpperCase() } } : {}) });
     }
     names.add(key);
   }
@@ -320,8 +330,8 @@ export function calculator(code: string): { inputs: CalculatorInput[]; results: 
     });
     return works && formula.toLowerCase() !== plot.input ? [{ ...plot, result: '', formula }] : [];
   }).slice(0, 4);
-  if (!(inputs.length && results.length) && !plots.length && !keypad) return undefined;
-  return { inputs, results, ...(notes.length ? { notes } : {}), ...(plots.length ? { plots } : {}), ...(keypad ? { keypad } : {}) };
+  if (!(inputs.length && results.length) && !plots.length && !keypad && !maths.length) return undefined;
+  return { inputs, results, ...(notes.length ? { notes } : {}), ...(plots.length ? { plots } : {}), ...(keypad ? { keypad } : {}), ...(maths.length ? { maths } : {}) };
 }
 
 /** Whether every result is a formula over names known by then. */
