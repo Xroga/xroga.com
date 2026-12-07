@@ -44,11 +44,19 @@ export function builderStepLimits(step: BuilderStep): { reasoningMode: 'none' | 
 
 const safePath = (name: string) => /^[A-Za-z0-9_.@[(][A-Za-z0-9_ .@()[\]+\-/]{0,190}$/.test(name) && !name.split('/').some(part => !part || part === '..' || part === '.' || part === '.git');
 
-/** Each fenced block that names its file with path=. A longer fence may hold shorter ones, as a Markdown file does. */
+/**
+ * Each fenced block that names its file, with path= on the fence or as a heading just above it. A longer fence may
+ * hold shorter ones, as a Markdown file does.
+ */
 function writtenFiles(text: string): Array<{ path: string; content: string }> {
-  const found: Array<{ path: string; content: string }> = [];
-  for (const [, , path, content] of text.matchAll(/^(`{3,})(?:[^\n`]*?|[^\n`]*\r?\n)path=["']?([^\n"'`]+?)["']?[ \t]*\n([\s\S]*?)^\1[ \t]*$/gm)) found.push({ path: path!.trim(), content: content!.replace(/\n$/, '') });
-  return found;
+  const found: Array<{ at: number; path: string; content: string }> = [];
+  for (const match of text.matchAll(/^(`{3,})(?:[^\n`]*?|[^\n`]*\r?\n)path=["']?([^\n"'`]+?)["']?[ \t]*\n([\s\S]*?)^\1[ \t]*$/gm)) {
+    found.push({ at: match.index, path: match[2]!.trim(), content: match[3]!.replace(/\n$/, '') });
+  }
+  for (const match of text.matchAll(/^#{2,4}[ \t]+`?([^\n`]+?\.[A-Za-z0-9]+)`?[ \t]*\n+(`{3,})[^\n`=]*\n([\s\S]*?)^\2[ \t]*$/gm)) {
+    if (!match[3]!.startsWith('path=')) found.push({ at: match.index, path: match[1]!.trim(), content: match[3]!.replace(/\n$/, '') });
+  }
+  return found.sort((a, b) => a.at - b.at);
 }
 
 export type BuilderReply = { plan: string[] } | { files: Record<string, string>; unapplied?: string[] };

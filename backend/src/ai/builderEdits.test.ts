@@ -35,3 +35,9 @@ test('a builder reply edits the files it was given and reports what it could not
   assert.deepEqual((reply as { files: Record<string, string> }).files, { 'a.js': 'let x = 2;\nlet y = 2;' });
   assert.equal((reply as { unapplied: string[] }).unapplied.length, 1);
 });
+
+test('a file named in a heading above its block is read too', async () => {
+  const { readBuilderStep } = await import('./browserBuilderStep.js');
+  const text = '### a.js\n```js\n<<<<<<< SEARCH\nold\n=======\nnew\n>>>>>>> REPLACE\n```\n\n```css path=b.css\np{}\n```';
+  assert.deepEqual(readBuilderStep('write', text, { 'a.js': 'old' }), { files: { 'a.js': 'new', 'b.css': 'p{}' } });
+});
