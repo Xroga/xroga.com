@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "7b507febec92df88d750f0dfa8fbdbd8ad03c97b7768d038dc78c906e38d8583",
+  "sourceTreeDigest": "cb330e9e6412762d67cebf803355b849583737088c2b84f7eb9218a1f3dd3b5e",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -2714,10 +2714,10 @@
         {
           "path": "docs/xroga/evidence/command-010/COMPOSIO-BOUNDARY-20261028.json",
           "marker": "7b6e1f490ce974fc3971",
-          "sha256": "0abc420db3c1a7a997adeb23d62ed7eaa7ba1f28c1e495e49e6b19fd0cff66db",
+          "sha256": "3e23c6a51d5a42a012ac4ec797f83c85a7936ed4f916ff7bd0065befc62cb11e",
           "builderRouteRebinding": {
-            "previousSha256": "88fc1978b25881867fcb0493c41258a176f1671c4c9a5d1b26966d03c5bc5be1",
-            "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+            "previousSha256": "0abc420db3c1a7a997adeb23d62ed7eaa7ba1f28c1e495e49e6b19fd0cff66db",
+            "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
             "finding": "A pinned record (docs/xroga/evidence/command-010/COMPOSIO-BOUNDARY-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
           }
         },
@@ -2756,7 +2756,12 @@
         {
           "path": "docs/xroga/evidence/command-010/GITHUB-PUBLICATION-20261028.json",
           "marker": "90eeada0337da120131f",
-          "sha256": "68980fc9035e4a86d0223134d34cb97b2e839e138b0faed62faf738c74918287"
+          "sha256": "f25d4839884f9edcc56b279e4839685dc249fadce8ae47434c372ac9ba58964c",
+          "builderRouteRebinding": {
+            "previousSha256": "3620403120d646f859a8007408bb94bc89d82e5707e1b336ed3769a455475c82",
+            "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+            "finding": "A pinned record (docs/xroga/evidence/command-010/GITHUB-PUBLICATION-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+          }
         },
         {
           "path": "backend/src/services/integrations/githubPublication.security.test.ts",
@@ -5000,6 +5005,28 @@
       ]
     },
     {
+      "id": "853fb080d31b94bc3e92",
+      "file": "frontend/src/lib/browserBuilder/modelSteps.ts",
+      "line": 14,
+      "entryPoint": "ask",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "21730256645bbbf52896199c1fe46c0c8f2b99b051855b1571a029749b73ed4c",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIRST_PARTY_SIGNED_IN_XROGA_API_ONE_FIXED_PATH_NO_ARBITRARY_DESTINATION",
+      "tenantAuthority": "SERVER_DERIVES_ACCOUNT_FROM_THE_SESSION_AND_RESERVES_AND_SETTLES_EACH_STEP",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/browserBuilder/transport.test.ts",
+          "marker": "builder steps leave the browser only through the signed-in Xroga API call to one fixed path",
+          "sha256": "465b66b59483c5276052c401a1e27e92af2fbb69dd0a9fdf987d153311d101a6"
+        }
+      ]
+    },
+    {
       "id": "13608654d27d029cbf04",
       "file": "frontend/src/lib/driveUpload.ts",
       "line": 77,
@@ -5517,6 +5544,7 @@
         "3736829b4cae598c6292",
         "f9cea4897b39781b679b",
         "e8a0d676ee1d532a3be6",
+        "853fb080d31b94bc3e92",
         "13608654d27d029cbf04",
         "811d45a99740e2ecccba"
       ]
@@ -5594,8 +5622,8 @@
     }
   ],
   "counts": {
-    "total": 162,
-    "reviewed": 162,
+    "total": 163,
+    "reviewed": 163,
     "pending": 0,
     "unresolvedHighRiskBypasses": 0
   }

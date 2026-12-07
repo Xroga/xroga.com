@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "9ae1ddcaf36a378db260bba3423a60045ff10b3039065c0a94b28416fa60997a",
+  "reviewRegistrySha256": "83ca060c67cce534b8b1fb14c00102fde30d046540b4308c2776a46fde158ed5",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -5564,11 +5564,11 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "6cfb4e499c560cba0365"
+        "id": "1db4c67b7232d276b41d"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "0dff22209e876c03310f"
+        "id": "6e76d073d4f2f18d87cf"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -5576,11 +5576,11 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "651d8b8e3e425d8ee7da"
+        "id": "9c26f4303fb35d45c120"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "ae119418698bac73c49f"
+        "id": "9004fe99b28c1928688d"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -9692,11 +9692,11 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "6cfb4e499c560cba0365"
+        "id": "1db4c67b7232d276b41d"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "0dff22209e876c03310f"
+        "id": "6e76d073d4f2f18d87cf"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -9704,11 +9704,11 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "651d8b8e3e425d8ee7da"
+        "id": "9c26f4303fb35d45c120"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "ae119418698bac73c49f"
+        "id": "9004fe99b28c1928688d"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -24414,7 +24414,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "f868ccf7fe84745d332a979c1d8df01b8697758c1a681f82a3c5ad8e3644ee4d",
+      "sourceSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
       "semanticReview": {
         "authority": "The private integration reader is used only by the existing authenticated GitHub routes and admitted pipeline consumer. Original server actor is retained for canonical token and owner-filtered metadata, then canonical token is re-read after metadata. Missing, disconnected, replaced or unavailable authority returns no integration, before ghFetch. The actual repo-state router uses authenticated req.userId regardless of query actor and passes this exact selected token to its existing repository reader. Fixed owner metadata cannot replace the credential. The provider stub refuses every GET without forwarding any network call.",
         "reason": "Exact original007 caller scope verified at a4bfaddfbc9f4824b8c310087eb1cb892e465c74, successful disposable39278200438/job118147489723 and repeated branch/integrated39278200442. Two exact private consumer read/factory sites, supplementing rather than inheriting the OAuth helper proof. The real Auth/HTTP/database fixture seeds distinct real owners, sees the exact respective synthetic bearer at the actual refusing consumer, rejects anonymous access, and ignores forged opposite-user query parameters. Real database disconnect or replacement during the delivered metadata response and a database outage prevent any provider call. Exact other-owner rows remain unchanged and a current legitimate owner reconnect works. This establishes account selection at the consumer, not live provider success, custody or post-dispatch cancellation guarantees. Earlier review is retained in historicalReview. Independent authority, custody, provider-success, egress, lifecycle and reliability scope remains preserved, not silently certified. This disposition does not authorize live provider actions or blanket recipient factory access.",
@@ -24435,7 +24435,7 @@
       "target": "github_integrations",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "f868ccf7fe84745d332a979c1d8df01b8697758c1a681f82a3c5ad8e3644ee4d",
+      "sourceSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
       "semanticReview": {
         "authority": "The private integration reader is used only by the existing authenticated GitHub routes and admitted pipeline consumer. Original server actor is retained for canonical token and owner-filtered metadata, then canonical token is re-read after metadata. Missing, disconnected, replaced or unavailable authority returns no integration, before ghFetch. The actual repo-state router uses authenticated req.userId regardless of query actor and passes this exact selected token to its existing repository reader. Fixed owner metadata cannot replace the credential. The provider stub refuses every GET without forwarding any network call.",
         "reason": "Exact original007 caller scope verified at a4bfaddfbc9f4824b8c310087eb1cb892e465c74, successful disposable39278200438/job118147489723 and repeated branch/integrated39278200442. Two exact private consumer read/factory sites, supplementing rather than inheriting the OAuth helper proof. The real Auth/HTTP/database fixture seeds distinct real owners, sees the exact respective synthetic bearer at the actual refusing consumer, rejects anonymous access, and ignores forged opposite-user query parameters. Real database disconnect or replacement during the delivered metadata response and a database outage prevent any provider call. Exact other-owner rows remain unchanged and a current legitimate owner reconnect works. This establishes account selection at the consumer, not live provider success, custody or post-dispatch cancellation guarantees. Earlier review is retained in historicalReview. Independent authority, custody, provider-success, egress, lifecycle and reliability scope remains preserved, not silently certified. This disposition does not authorize live provider actions or blanket recipient factory access.",
@@ -24448,15 +24448,15 @@
       }
     },
     {
-      "id": "6cfb4e499c560cba0365",
+      "id": "1db4c67b7232d276b41d",
       "path": "backend/src/services/integrations/githubDeploy.ts",
-      "line": 911,
+      "line": 913,
       "enclosing": "fetchRepoTextFile",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "f868ccf7fe84745d332a979c1d8df01b8697758c1a681f82a3c5ad8e3644ee4d",
+      "sourceSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in fetchRepoTextFile. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations.",
@@ -24469,15 +24469,15 @@
       }
     },
     {
-      "id": "0dff22209e876c03310f",
+      "id": "6e76d073d4f2f18d87cf",
       "path": "backend/src/services/integrations/githubDeploy.ts",
-      "line": 977,
+      "line": 979,
       "enclosing": "decodeRepositoryTextBlob",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "f868ccf7fe84745d332a979c1d8df01b8697758c1a681f82a3c5ad8e3644ee4d",
+      "sourceSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in decodeRepositoryTextBlob. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations.",
@@ -24498,7 +24498,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "8089f58f7f4452c44e44328de23be97e1361bc9e0cb4d917ab5718f9aad3064d",
+      "sourceSha256": "650d65d802667e5b62ea57a3d7a37c37df158de4081902978d7ef0318373a993",
       "semanticReview": {
         "authority": "Exactly these native Buffer.from byte conversions encode approved source, calculate Git object hashes, compare fixed bootstrap content or reject selected credential encodings in outbound paths. No database, table, bucket, RPC, actor or grant is selected.",
         "reason": "Conservative .from AST candidates are not persistence. Current native and transport tests independently enforce owner, secret denial, source digest, canonical approval and effect receipts.",
@@ -24511,7 +24511,7 @@
       }
     },
     {
-      "id": "651d8b8e3e425d8ee7da",
+      "id": "9c26f4303fb35d45c120",
       "path": "backend/src/services/integrations/githubPublication.ts",
       "line": 66,
       "enclosing": "executePublication",
@@ -24519,7 +24519,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "8089f58f7f4452c44e44328de23be97e1361bc9e0cb4d917ab5718f9aad3064d",
+      "sourceSha256": "650d65d802667e5b62ea57a3d7a37c37df158de4081902978d7ef0318373a993",
       "semanticReview": {
         "authority": "Exactly these native Buffer.from byte conversions encode approved source, calculate Git object hashes, compare fixed bootstrap content or reject selected credential encodings in outbound paths. No database, table, bucket, RPC, actor or grant is selected.",
         "reason": "Conservative .from AST candidates are not persistence. Current native and transport tests independently enforce owner, secret denial, source digest, canonical approval and effect receipts.",
@@ -24532,7 +24532,7 @@
       }
     },
     {
-      "id": "ae119418698bac73c49f",
+      "id": "9004fe99b28c1928688d",
       "path": "backend/src/services/integrations/githubPublication.ts",
       "line": 75,
       "enclosing": "executePublication",
@@ -24540,7 +24540,7 @@
       "target": "Initialized by Xroga AI. This marker is removed by the first product commit.\n",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "8089f58f7f4452c44e44328de23be97e1361bc9e0cb4d917ab5718f9aad3064d",
+      "sourceSha256": "650d65d802667e5b62ea57a3d7a37c37df158de4081902978d7ef0318373a993",
       "semanticReview": {
         "authority": "Exactly these native Buffer.from byte conversions encode approved source, calculate Git object hashes, compare fixed bootstrap content or reject selected credential encodings in outbound paths. No database, table, bucket, RPC, actor or grant is selected.",
         "reason": "Conservative .from AST candidates are not persistence. Current native and transport tests independently enforce owner, secret denial, source digest, canonical approval and effect receipts.",

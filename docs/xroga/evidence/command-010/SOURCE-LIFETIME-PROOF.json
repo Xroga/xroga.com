@@ -38,7 +38,7 @@
     {
       "path": "backend/src/services/integrations/githubDeploy.ts",
       "beforeSha256": "79f9f075440d2165e320bdf3d3aced9d5d09cdbded5216d0b1b2f54a5caf777d",
-      "currentSha256": "f868ccf7fe84745d332a979c1d8df01b8697758c1a681f82a3c5ad8e3644ee4d",
+      "currentSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
       "matches": [
         {
           "beforeId": "b4b2b91f3280a140691a",
@@ -58,7 +58,7 @@
         },
         {
           "beforeId": "a6b38f59fd65dcf93b63",
-          "afterId": "6cfb4e499c560cba0365",
+          "afterId": "1db4c67b7232d276b41d",
           "enclosing": "fetchRepoTextFile",
           "kind": "TABLE_OR_BUCKET_CANDIDATE",
           "target": "<dynamic>",
@@ -66,7 +66,7 @@
         },
         {
           "beforeId": "ff18538f080dddb2c506",
-          "afterId": "0dff22209e876c03310f",
+          "afterId": "6e76d073d4f2f18d87cf",
           "enclosing": "decodeRepositoryTextBlob",
           "kind": "TABLE_OR_BUCKET_CANDIDATE",
           "target": "<dynamic>",
@@ -346,7 +346,12 @@
           }
         }
       },
-      "githubPublicationContinuation": "docs/xroga/evidence/command-010/GITHUB-PUBLICATION-20261028.json"
+      "githubPublicationContinuation": "docs/xroga/evidence/command-010/GITHUB-PUBLICATION-20261028.json",
+      "builderRouteRebinding": {
+        "previousSha256": "f868ccf7fe84745d332a979c1d8df01b8697758c1a681f82a3c5ad8e3644ee4d",
+        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "New browser builder (owner asked 2026-12-08 to release)."
+      }
     },
     {
       "path": "backend/src/services/integrations/userProviderKeys.ts",

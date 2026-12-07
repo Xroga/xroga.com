@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "90bb07a786de7ab97d02c52617609c75a1157f8a",
+  "source_sha": "351087b4fd60b158555919d636a5627f9d7a28d8",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -2734,6 +2734,7 @@
       "runtime_owner": "backend/API or explicitly proposed component",
       "config_sources": [
         "frontend/src/components/homepage/integrations/HomepageIntegrationConstellation.tsx",
+        "frontend/src/lib/browserBuilder/programs.ts",
         "frontend/src/lib/liveRates.ts",
         "frontend/src/lib/runPreview.ts"
       ],
@@ -2757,6 +2758,7 @@
       "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
       "observability_source": [
         "frontend/src/components/homepage/integrations/HomepageIntegrationConstellation.tsx",
+        "frontend/src/lib/browserBuilder/programs.ts",
         "frontend/src/lib/liveRates.ts",
         "frontend/src/lib/runPreview.ts"
       ],
@@ -4722,6 +4724,7 @@
         "frontend/src/components/terminal/ProjectsQuickPopover.tsx",
         "frontend/src/components/terminal/WorkspaceIdentityMenu.tsx",
         "frontend/src/components/terminal/WorkspacePeopleControls.tsx",
+        "frontend/src/components/workspace/BrowserBuilder.tsx",
         "frontend/src/context/TerminalChatContext.tsx",
         "frontend/src/lib/aboutContent.ts",
         "frontend/src/lib/chatArchive.ts",
@@ -4786,6 +4789,7 @@
         "frontend/src/components/terminal/ProjectsQuickPopover.tsx",
         "frontend/src/components/terminal/WorkspaceIdentityMenu.tsx",
         "frontend/src/components/terminal/WorkspacePeopleControls.tsx",
+        "frontend/src/components/workspace/BrowserBuilder.tsx",
         "frontend/src/context/TerminalChatContext.tsx",
         "frontend/src/lib/aboutContent.ts",
         "frontend/src/lib/chatArchive.ts",
@@ -6861,6 +6865,7 @@
         "backend/src/synthesis/integrations/domainAutopilot.ts",
         "frontend/src/components/homepage-next/phase1/providerMarks.ts",
         "frontend/src/components/response-experience-v2/entityRegistry.ts",
+        "frontend/src/components/workspace/BrowserBuilder.tsx",
         "frontend/src/lib/premiumBlogs/ai-app-hosting-costs.ts",
         "frontend/src/lib/premiumBlogs/ai-app-preview-works-production-fails.ts",
         "frontend/src/lib/premiumBlogs/ai-modify-existing-website.ts",
@@ -6899,6 +6904,7 @@
         "backend/src/synthesis/integrations/domainAutopilot.ts",
         "frontend/src/components/homepage-next/phase1/providerMarks.ts",
         "frontend/src/components/response-experience-v2/entityRegistry.ts",
+        "frontend/src/components/workspace/BrowserBuilder.tsx",
         "frontend/src/lib/premiumBlogs/ai-app-hosting-costs.ts",
         "frontend/src/lib/premiumBlogs/ai-app-preview-works-production-fails.ts",
         "frontend/src/lib/premiumBlogs/ai-modify-existing-website.ts",
@@ -8712,6 +8718,7 @@
         "backend/src/lib/promptResponseCache.ts",
         "backend/src/lib/resilience/circuitBreaker.ts",
         "backend/src/organicIntelligence/intelligence.ts",
+        "backend/src/routes/browserBuilder.ts",
         "backend/src/routes/browserRuns.ts",
         "backend/src/routes/businessAutomationScheduler.ts",
         "backend/src/routes/businessAutomationWebhook.ts",
@@ -8851,6 +8858,7 @@
         "XROGA_AUTOMATION_SCHEDULER_SERVICE_ACCOUNT",
         "XROGA_BACKGROUND_EXECUTION_PROVIDER",
         "XROGA_BROWSER_AI_MODEL",
+        "XROGA_BROWSER_BUILDER",
         "XROGA_BROWSER_COORDINATOR_SECRET",
         "XROGA_BROWSER_HOST_BIND",
         "XROGA_BROWSER_HOST_MAX_CONCURRENT",
@@ -8953,6 +8961,7 @@
         "backend/src/lib/promptResponseCache.ts",
         "backend/src/lib/resilience/circuitBreaker.ts",
         "backend/src/organicIntelligence/intelligence.ts",
+        "backend/src/routes/browserBuilder.ts",
         "backend/src/routes/browserRuns.ts",
         "backend/src/routes/businessAutomationScheduler.ts",
         "backend/src/routes/businessAutomationWebhook.ts",
@@ -14273,6 +14282,25 @@
       ]
     },
     {
+      "name": "XROGA_BROWSER_BUILDER",
+      "consuming_sources": [
+        "backend/src/routes/browserBuilder.ts"
+      ],
+      "environments": [
+        "backend/operator or inherited system context"
+      ],
+      "secret_class": "RUNTIME_CONFIGURATION",
+      "rotation_owner": "Xroga operations; user-owned integrations require account owner approval",
+      "requiredness": "OPTIONAL_OR_DEFAULTED",
+      "startup_validation": "Source-specific lazy/configuration checks; no secret-value presence or universal startup enforcement claimed",
+      "mechanisms": [
+        "STATIC_ENV_READER"
+      ],
+      "dependency_ids": [
+        "runtime-controls-and-conditional-aliases"
+      ]
+    },
+    {
       "name": "XROGA_BROWSER_COORDINATOR_SECRET",
       "consuming_sources": [
         "backend/src/routes/browserRuns.ts",
@@ -17437,6 +17465,10 @@
       "sha256": "fef8880455587fc084963b6b4355b0a64f53e1eaa0894aa77711ea7798863acc"
     },
     {
+      "path": "backend/src/ai/browserBuilderStep.ts",
+      "sha256": "54eba7f2307009f54b9c874d74c56885e6e0b9e90015aa2f92a68686567b9a85"
+    },
+    {
       "path": "backend/src/ai/buildEffort.ts",
       "sha256": "2eae8ed9dd4a79ffda774cfc59c8d54e8883f8caf3b6c2b2ac6db68109a2f3f4"
     },
@@ -18670,7 +18702,7 @@
     },
     {
       "path": "backend/src/index.ts",
-      "sha256": "4600089032f23876d8f32cfac22e15bafcea841dcf37ebbacaa8c26c20e541a4"
+      "sha256": "bfd12fe4f24c7e49db5ee7d6afc9dbe7f4a95b6c516883359015bdf3fbbfce9b"
     },
     {
       "path": "backend/src/lib/adaptiveOrchestrator.ts",
@@ -19107,6 +19139,10 @@
     {
       "path": "backend/src/routes/billingWebhook.ts",
       "sha256": "a7ab9896df1a729f603a742a1951fd81357562d86ed289bcce64deca45a75f15"
+    },
+    {
+      "path": "backend/src/routes/browserBuilder.ts",
+      "sha256": "59a23444fab1df1174284680b163e4d98c6a0c43afeff1e5838733f40a12f447"
     },
     {
       "path": "backend/src/routes/browserDocuments.ts",
@@ -19842,7 +19878,7 @@
     },
     {
       "path": "backend/src/services/integrations/githubDeploy.ts",
-      "sha256": "f868ccf7fe84745d332a979c1d8df01b8697758c1a681f82a3c5ad8e3644ee4d"
+      "sha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e"
     },
     {
       "path": "backend/src/services/integrations/githubMutationPlan.ts",
@@ -19850,7 +19886,7 @@
     },
     {
       "path": "backend/src/services/integrations/githubPublication.ts",
-      "sha256": "8089f58f7f4452c44e44328de23be97e1361bc9e0cb4d917ab5718f9aad3064d"
+      "sha256": "650d65d802667e5b62ea57a3d7a37c37df158de4081902978d7ef0318373a993"
     },
     {
       "path": "backend/src/services/integrations/githubRepoCreation.ts",
@@ -22650,7 +22686,7 @@
     },
     {
       "path": "frontend/src/components/integrations/PluginPermissionControl.tsx",
-      "sha256": "964eb9dbb8138128b5cb8337a4dc9e1206f7426fa682f7916c0edfecb05cf2a3"
+      "sha256": "aa2482f5627aa8bd64943232c8061a5b07ff0553cc85dfca6d5f881ee7112149"
     },
     {
       "path": "frontend/src/components/integrations/SupabaseConnectPanel.tsx",
@@ -22942,7 +22978,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "c3305e8f6e4e9854cc75ca99e1e8adb31f9a3b994425de82b4473b1077612736"
+      "sha256": "629a90c97584c40aa114e7391f51915a9e773c2722ca314c340e8cc3e2ac2c50"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-chart.tsx",
@@ -24093,12 +24129,16 @@
       "sha256": "81371b6fdd69bf7b4371cf14e1324e88b46f1db5e9a155a920ba2fdbf5f7c429"
     },
     {
+      "path": "frontend/src/components/workspace/BrowserBuilder.tsx",
+      "sha256": "1f42fe196ed2d08de9c8012ce2f48fc55f2b70547ef777c2aa21faf6d969b4aa"
+    },
+    {
       "path": "frontend/src/components/workspace/WorkspaceAuthGate.tsx",
       "sha256": "376adc570528a39311397d527d2d7682b5b62f0b164536119e1931648a97716c"
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "sha256": "1da4adb090b96181dc06cda1c1c57209b9a5239c919003dce9c4ec0dd292f281"
+      "sha256": "9b1197141037e03be5f15f5dab8d4bcd01c19d84e483550ab6059b021dee7838"
     },
     {
       "path": "frontend/src/context/TerminalScrollContext.tsx",
@@ -24150,7 +24190,7 @@
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "e0728aad08c0ab84297c13d89993b28231ef366b0beae14a51c510115583a4b0"
+      "sha256": "4d399b568a851230a883a977694b3304dc82a54a1837a90a59b95f093d63d7ff"
     },
     {
       "path": "frontend/src/lib/answerCallout.ts",
@@ -24203,6 +24243,34 @@
     {
       "path": "frontend/src/lib/brandMarks.tsx",
       "sha256": "baae91692c0c5cf90a5e1119ab3c93feed80b9ee5791623c38f2aee19d350d35"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
+      "sha256": "6c3024c3bd799cfa10eb8e84047345d19355c1cf0ecc56aadc14ca03322f926c"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/loop.ts",
+      "sha256": "dd86a440a88011a13d92dec5e6da044c06fe457c813c14aacf0f8b54e9445d3c"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/modelSteps.ts",
+      "sha256": "9e033c3126e54ed120ac765873498cb708175e20ab27ef6bc57144f6a9cc30a1"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/programs.ts",
+      "sha256": "1e0a490441fba9015da93acb2d1a8e061ab1700c4271e12d20d1b7488eacac8e"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/runner.ts",
+      "sha256": "f22791790b26aa3fe2e5c501b754b8ab2ed4a6bb29b835a900f50222ac09abb6"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/services.ts",
+      "sha256": "43aa4a13d1b1480b30d2fa5fc601fe8b48d32cdf96c222dc2f8e91f5a540c064"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/sessionStore.ts",
+      "sha256": "3091d49cf8e75f807a02e6bb2625681f9da6e39df780dc50fa81b01384d72ef6"
     },
     {
       "path": "frontend/src/lib/browserPush.ts",
@@ -27005,42 +27073,42 @@
       "hostname": "localhost",
       "protocol": "http:",
       "path": "backend/src/index.ts",
-      "line": 121,
-      "credentialsInUrl": false
-    },
-    {
-      "hostname": "xroga.com",
-      "protocol": "https:",
-      "path": "backend/src/index.ts",
       "line": 122,
       "credentialsInUrl": false
     },
     {
-      "hostname": "www.xroga.com",
+      "hostname": "xroga.com",
       "protocol": "https:",
       "path": "backend/src/index.ts",
       "line": 123,
       "credentialsInUrl": false
     },
     {
-      "hostname": "xrogaaicom.vercel.app",
+      "hostname": "www.xroga.com",
       "protocol": "https:",
       "path": "backend/src/index.ts",
       "line": 124,
       "credentialsInUrl": false
     },
     {
-      "hostname": "xroga-api.fly.dev",
+      "hostname": "xrogaaicom.vercel.app",
       "protocol": "https:",
       "path": "backend/src/index.ts",
       "line": 125,
       "credentialsInUrl": false
     },
     {
+      "hostname": "xroga-api.fly.dev",
+      "protocol": "https:",
+      "path": "backend/src/index.ts",
+      "line": 126,
+      "credentialsInUrl": false
+    },
+    {
       "hostname": "xroga.com",
       "protocol": "https:",
       "path": "backend/src/index.ts",
-      "line": 217,
+      "line": 218,
       "credentialsInUrl": false
     },
     {
@@ -28615,14 +28683,14 @@
       "hostname": "api.vercel.com",
       "protocol": "https:",
       "path": "backend/src/services/integrations/githubDeploy.ts",
-      "line": 453,
+      "line": 455,
       "credentialsInUrl": false
     },
     {
       "hostname": "api.vercel.com",
       "protocol": "https:",
       "path": "backend/src/services/integrations/githubDeploy.ts",
-      "line": 486,
+      "line": 488,
       "credentialsInUrl": false
     },
     {
@@ -30981,7 +31049,7 @@
       "hostname": "maps.google.com",
       "protocol": "https:",
       "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "line": 114,
+      "line": 116,
       "credentialsInUrl": false
     },
     {
@@ -31580,10 +31648,24 @@
       "credentialsInUrl": false
     },
     {
+      "hostname": "vercel.com",
+      "protocol": "https:",
+      "path": "frontend/src/components/workspace/BrowserBuilder.tsx",
+      "line": 62,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "github.com",
+      "protocol": "https:",
+      "path": "frontend/src/components/workspace/BrowserBuilder.tsx",
+      "line": 62,
+      "credentialsInUrl": false
+    },
+    {
       "hostname": "github.com",
       "protocol": "https:",
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4231,
+      "line": 4225,
       "credentialsInUrl": false
     },
     {
@@ -31604,14 +31686,14 @@
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 254,
+      "line": 255,
       "credentialsInUrl": false
     },
     {
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 255,
+      "line": 256,
       "credentialsInUrl": false
     },
     {
@@ -31668,6 +31750,13 @@
       "protocol": "https:",
       "path": "frontend/src/lib/brand.ts",
       "line": 22,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/programs.ts",
+      "line": 11,
       "credentialsInUrl": false
     },
     {
@@ -33929,6 +34018,13 @@
     {
       "path": "backend/src/ai/black-hole/webIntelligence.ts",
       "line": 90,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/browserBuilderStep.ts",
+      "line": 46,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -38912,28 +39008,28 @@
     },
     {
       "path": "backend/src/services/integrations/githubDeploy.ts",
-      "line": 1067,
+      "line": 1069,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/services/integrations/githubDeploy.ts",
-      "line": 1101,
+      "line": 1103,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/services/integrations/githubDeploy.ts",
-      "line": 1107,
+      "line": 1109,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/services/integrations/githubDeploy.ts",
-      "line": 1186,
+      "line": 1188,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42090,21 +42186,21 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 710,
+      "line": 715,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2188,
+      "line": 2193,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2221,
+      "line": 2226,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42153,49 +42249,49 @@
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 144,
+      "line": 145,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 303,
+      "line": 304,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 318,
+      "line": 319,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 385,
+      "line": 386,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 403,
+      "line": 404,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 431,
+      "line": 432,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 442,
+      "line": 443,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42239,6 +42335,41 @@
       "path": "frontend/src/lib/brandMarks.tsx",
       "line": 16,
       "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
+      "line": 26,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
+      "line": 27,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/runner.ts",
+      "line": 27,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/runner.ts",
+      "line": 28,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/runner.ts",
+      "line": 29,
+      "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },

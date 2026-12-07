@@ -7,7 +7,7 @@
   ],
   "state": "CODE_COMPLETE",
   "risk": "high",
-  "scope": "Answer presentation: figures the reader compares are shown as stats or tables, an explicit language request lasts for the whole conversation, pasteable text gets its own writing card with working buttons, and the dark workspace skin is plain black. Connected apps: connect from the chat, and the owner-chosen full access default with consequential actions still asked; the Plugins page refreshes connections on return.",
+  "scope": "Answer presentation: figures the reader compares are shown as stats or tables, an explicit language request lasts for the whole conversation, pasteable text gets its own writing card with working buttons, and the dark workspace skin is plain black. Connected apps: connect from the chat, and the owner-chosen full access default with consequential actions still asked; the Plugins page refreshes connections on return. New browser builder (RFC-001): every chat build request is planned, written, run and repaired from the chat in the reader browser; the chat no longer calls the earlier build engine.",
   "changedFiles": [
     "AGENTS.md",
     "backend/src/ai/answerMoment.ts",
@@ -17,6 +17,7 @@
     "backend/src/ai/answerVideos.test.ts",
     "backend/src/ai/answerVideos.ts",
     "backend/src/ai/black-hole/webIntelligence.ts",
+    "backend/src/ai/browserBuilderStep.ts",
     "backend/src/ai/cardPagePhotos.test.ts",
     "backend/src/ai/cardPagePhotos.ts",
     "backend/src/ai/directLookupPrice.test.ts",
@@ -36,10 +37,15 @@
     "backend/src/ai/tenantModelDispatch.test.ts",
     "backend/src/ai/universal/answerThinking.test.ts",
     "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "backend/src/index.ts",
+    "backend/src/routes/browserBuilder.test.ts",
+    "backend/src/routes/browserBuilder.ts",
     "backend/src/routes/phase1.ts",
     "backend/src/services/integrations/businessAutomations.ts",
     "backend/src/services/integrations/businessRead.ts",
     "backend/src/services/integrations/composioClient.ts",
+    "backend/src/services/integrations/githubDeploy.ts",
+    "backend/src/services/integrations/githubPublication.ts",
     "backend/src/services/integrations/oauthPkceStore.revocation.test.ts",
     "backend/src/services/integrations/pluginPermissionPolicy.ts",
     "backend/src/services/integrations/standingConsent.test.ts",
@@ -64,6 +70,7 @@
     "docs/xroga/requirements-ledger.md",
     "docs/xroga/research/source-manifest.json",
     "docs/xroga/research/source-reconciliation.md",
+    "docs/xroga/rfcs/RFC-001-browser-builder-phase-1.md",
     "docs/xroga/runtime-contract.md",
     "docs/xroga/secret-inventory.md",
     "docs/xroga/security/caller-reviews.json",
@@ -92,6 +99,7 @@
     "frontend/src/components/native-openui/upstream/components/markdown.tsx",
     "frontend/src/components/native-openui/upstream/components/price-card.tsx",
     "frontend/src/components/terminal/SwarmMessageLog.tsx",
+    "frontend/src/components/workspace/BrowserBuilder.tsx",
     "frontend/src/context/TerminalChatContext.tsx",
     "frontend/src/lib/answerAlgebra.ts",
     "frontend/src/lib/answerBlocks.ts",
@@ -100,6 +108,20 @@
     "frontend/src/lib/answerFormula.ts",
     "frontend/src/lib/answerNotes.test.ts",
     "frontend/src/lib/api.ts",
+    "frontend/src/lib/browserBuilder/browserCheck.ts",
+    "frontend/src/lib/browserBuilder/loop.test.ts",
+    "frontend/src/lib/browserBuilder/loop.ts",
+    "frontend/src/lib/browserBuilder/modelSteps.ts",
+    "frontend/src/lib/browserBuilder/onlyBuilder.test.ts",
+    "frontend/src/lib/browserBuilder/parts.test.ts",
+    "frontend/src/lib/browserBuilder/programs.test.ts",
+    "frontend/src/lib/browserBuilder/programs.ts",
+    "frontend/src/lib/browserBuilder/runner.test.ts",
+    "frontend/src/lib/browserBuilder/runner.ts",
+    "frontend/src/lib/browserBuilder/services.test.ts",
+    "frontend/src/lib/browserBuilder/services.ts",
+    "frontend/src/lib/browserBuilder/sessionStore.ts",
+    "frontend/src/lib/browserBuilder/transport.test.ts",
     "frontend/src/lib/calculatorBareResults.test.ts",
     "frontend/src/lib/calculatorFormat.ts",
     "frontend/src/lib/calculatorKinds.test.ts",
@@ -136,9 +158,9 @@
     "deprecate": []
   },
   "architecture": {
-    "change": "extends_canonical",
-    "reason": "The existing blocks and picture lookup are extended.",
-    "rfc": null
+    "change": "replacement",
+    "reason": "The browser builder replaces the earlier build engine for chat requests, as the owner asked; rollback is returning to the previous release.",
+    "rfc": "docs/xroga/rfcs/RFC-001-browser-builder-phase-1.md"
   },
   "schemaImpact": {
     "changed": false,
@@ -149,27 +171,27 @@
   "securityImpact": {
     "auth": {
       "changed": false,
-      "description": "No auth change."
+      "description": "No auth change; the builder routes require the signed-in account."
     },
     "tenant": {
       "changed": false,
-      "description": "No tenant change."
+      "description": "No tenant change; builder reads and saves use the verified server identity."
     },
     "approval": {
       "changed": true,
-      "description": "Owner decision 2026-12-07: connected apps default to full access. Reads and everyday create or edit actions use the same one-use confirmation record automatically; delete, payment, communication, publishing and access changes still ask. Always ask and the other saved settings keep working; an unreadable setting falls back to Always ask. The rule that picks everyday actions is word and argument based, not an exact per-tool allowlist."
+      "description": "Owner decision 2026-12-07: connected apps default to full access. Reads and everyday create or edit actions use the same one-use confirmation record automatically; delete, payment, communication, publishing and access changes still ask. Always ask and the other saved settings keep working; an unreadable setting falls back to Always ask. The rule that picks everyday actions is word and argument based, not an exact per-tool allowlist. A build can prepare a new private GitHub repository, which is written only after the existing exact approval."
     },
     "credentials": {
-      "changed": false,
-      "description": "No credentials change."
+      "changed": true,
+      "description": "The signed-in account can read its own Supabase project address and public key to fill build placeholders on its device; no secret key or password is returned and neither value is sent to the model."
     },
     "egress": {
       "changed": true,
-      "description": "Calculators resting on real-world figures now use the existing public web search. The reader browser may read public prices from api.gold-api.com, api.frankfurter.dev, cdn.jsdelivr.net and latest.currency-api.pages.dev, sending only currency codes without credentials."
+      "description": "Calculators resting on real-world figures now use the existing public web search. The reader browser may read public prices from api.gold-api.com, api.frankfurter.dev, cdn.jsdelivr.net and latest.currency-api.pages.dev, sending only currency codes without credentials. The builder reads the selected repository through the account GitHub connection and sends its source, without secret, lock or built files, to the model; React, TypeScript and Python builds load pinned open runtimes and named packages from cdn.jsdelivr.net inside the sealed run frame."
     },
     "cost": {
       "changed": true,
-      "description": "An answer whose calculator has two or more results gets one more model call (a short check of the formulas) through the same reserved and settled path; a failed check keeps the first answer."
+      "description": "An answer whose calculator has two or more results gets one more model call (a short check of the formulas) through the same reserved and settled path; a failed check keeps the first answer. Each builder plan, write and repair step is a model call reserved and settled from the account plan balance."
     },
     "billing": {
       "changed": false,
@@ -236,7 +258,8 @@
   "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
   "knownGaps": [
     "The model decides which shape to use; real replies were checked on staging only for the cases listed in the pull request.",
-    "Not verified on the live site until released."
+    "Not verified on the live site until released.",
+    "Builder: Node servers and Next.js are not run; GitHub, Vercel and Supabase paths and the chat card are not yet tried signed in; the earlier engine code is still present but unused."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [
