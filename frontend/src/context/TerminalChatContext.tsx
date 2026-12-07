@@ -102,7 +102,7 @@ import {
 } from '@/lib/pendingBuildJobs';
 import { dispatchCompanionEvent, operationFromProgress } from '@/lib/companion';
 import { requiresSoftwareExecution } from '@/lib/semanticExecution';
-import { builds } from '@/lib/browserBuilder/runner';
+import { builds, lastBuildId } from '@/lib/browserBuilder/runner';
 import { useBackgroundBuildJobs } from '@/hooks/useBackgroundBuildJobs';
 import { requestBuildNotificationPermission } from '@/lib/buildBrowserNotify';
 import { deriveLandingOutcome } from '@/lib/landingOutcome';
@@ -674,6 +674,9 @@ export function TerminalChatProvider({
   const lightAbortRef = useRef<AbortController | null>(null);
   const [outOfActionsOpen, setOutOfActionsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  // The send path reads the chat as it is now, not as it was when the callback was made.
+  const buildChatRef = useRef(messages);
+  buildChatRef.current = messages;
   const [animatingId, setAnimatingId] = useState<string | null>(null);
   const [pendingReply, setPendingReply] = useState<TerminalChatContextValue['pendingReply']>(null);
   const [swarmActiveAgent, setSwarmActiveAgent] = useState<string | null>(null);
@@ -3020,7 +3023,8 @@ if (semanticSoftwareExecution && !explicitResume && semanticPlan.dispatch !== 'b
   const buildId = crypto.randomUUID();
   fullReply = '```xroga-build\n' + buildId + '\n```';
   builds.setOwner(session.user.id);
-  void builds.start(buildId, displayPrompt);
+  // A later request in the same chat changes the build before it rather than starting over.
+  void builds.start(buildId, displayPrompt, lastBuildId(buildChatRef.current));
   setMessages((current) => current.map((message) =>
     message.id === assistantId ? { ...message, content: fullReply, agent: 'Xroga AI' } : message
   ));

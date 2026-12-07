@@ -25,6 +25,8 @@ export interface BuildSession {
   status: BuildStatus;
   plan: PlanStep[];
   files: BuildFiles;
+  /** The files of the build this one changes, when the reader asked for a change. */
+  base?: BuildFiles;
   check?: CheckResult;
   repairs: number;
   /** Why the reader is needed, in plain words. */
@@ -35,7 +37,7 @@ export interface BuildSession {
 
 export interface BuilderDeps {
   plan(request: string, effort: Effort, signal?: AbortSignal): Promise<string[]>;
-  write(request: string, plan: readonly string[], effort: Effort, signal?: AbortSignal): Promise<BuildFiles>;
+  write(request: string, plan: readonly string[], effort: Effort, signal?: AbortSignal, base?: BuildFiles): Promise<BuildFiles>;
   /** Returns only the files it changes. */
   repair(request: string, files: BuildFiles, failures: readonly string[], effort: Effort, signal?: AbortSignal): Promise<BuildFiles>;
   check(files: BuildFiles, signal?: AbortSignal): Promise<CheckResult>;
@@ -43,8 +45,8 @@ export interface BuilderDeps {
   onChange?(session: BuildSession): void;
 }
 
-export const newBuildSession = (id: string, request: string): BuildSession =>
-  ({ id, request, status: 'planning', plan: [], files: {}, repairs: 0, seen: [] });
+export const newBuildSession = (id: string, request: string, base?: BuildFiles): BuildSession =>
+  ({ id, request, status: 'planning', plan: [], files: {}, repairs: 0, seen: [], ...(base ? { base } : {}) });
 
 /** A small, stable fingerprint; it only has to tell two states of one session apart. */
 function fingerprint(value: unknown): string {
@@ -89,7 +91,9 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const plan: PlanStep[] = titles.map((title, index) => ({ id: 'step-' + index, title, status: index ? 'pending' : 'active' }));
         await keep({ status: 'writing', plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
       } else if (session.status === 'writing') {
-        const files = await deps.write(session.request, session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title), 'none', signal);
+        const written = await deps.write(session.request, session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title), 'none', signal, session.base);
+        // A change returns only what it touched; everything else stays as it was.
+        const files = Object.keys(written).length ? { ...session.base, ...written } : written;
         if (!Object.keys(files).length) { await keep({ status: 'needs_reader', question: 'No files were written. Try again, or describe the request differently.' }); return session; }
         const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
         await keep({ status: 'checking', files, plan });

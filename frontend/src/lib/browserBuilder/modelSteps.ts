@@ -21,7 +21,7 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
       if (!Array.isArray(plan) || !plan.every((item) => typeof item === 'string')) throw new Error('The builder step returned no plan.');
       return plan as string[];
     },
-    write: async (request, plan, _effort, signal) => files((await ask({ step: 'write', request, plan: [...plan] }, signal)).files),
+    write: async (request, plan, _effort, signal, base) => files((await ask({ step: 'write', request, plan: [...plan], ...(base ? { files: base } : {}) }, signal)).files),
     repair: async (request, current, failures, _effort, signal) => files((await ask({ step: 'repair', request, files: current, failures: failures.slice(0, 40) }, signal)).files),
   };
 }

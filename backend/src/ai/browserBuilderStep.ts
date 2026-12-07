@@ -14,7 +14,7 @@ const attempt = z.string().uuid();
 
 export const builderStepSchema = z.discriminatedUnion('step', [
   z.object({ step: z.literal('plan'), attempt, request }).strict(),
-  z.object({ step: z.literal('write'), attempt, request, plan: z.array(z.string().max(300)).max(60) }).strict(),
+  z.object({ step: z.literal('write'), attempt, request, plan: z.array(z.string().max(300)).max(60), files: files.optional() }).strict(),
   z.object({ step: z.literal('repair'), attempt, request, files, failures: z.array(z.string().max(1_000)).min(1).max(40) }).strict(),
 ]);
 export type BuilderStep = z.infer<typeof builderStepSchema>;
@@ -28,7 +28,7 @@ export function builderStepMessages(step: BuilderStep): ChatMessage[] {
   const ask = step.step === 'plan'
     ? `Plan this build as 3 to 8 short steps in plain words. Reply with only a JSON array of strings.\n\nRequest:\n${step.request}`
     : step.step === 'write'
-      ? `${FILES}\n\nRequest:\n${step.request}\n\nPlan:\n${step.plan.map(item => '- ' + item).join('\n')}\n\nBefore replying: every file is a fenced block with path= on its opening line, and the visible text uses the same language and the same alphabet as the request above (a request typed in English letters is answered in English letters, never in another script).`
+      ? `${step.files ? 'The project below already exists. Make the requested change, keep everything else, and return each changed or new file in full. ' : ''}${FILES}\n\nRequest:\n${step.request}\n\nPlan:\n${step.plan.map(item => '- ' + item).join('\n')}\n\nBefore replying: every file is a fenced block with path= on its opening line, and the visible text uses the same language and the same alphabet as the request above (a request typed in English letters is answered in English letters, never in another script).${step.files ? `\n\nFiles:\n${listing(step.files)}` : ''}`
       : `The site below was run in a browser and these problems were found. Fix them, change nothing else, and return each changed file in full. ${FILES}\n\nRequest:\n${step.request}\n\nProblems:\n${step.failures.map(item => '- ' + item).join('\n')}\n\nFiles:\n${listing(step.files)}`;
   return [{ role: 'system', content: SYSTEM }, { role: 'user', content: ask }];
 }

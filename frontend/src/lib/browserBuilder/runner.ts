@@ -6,6 +6,14 @@ import { checkInBrowser } from './browserCheck';
 import { newBuildSession, runBuild, type BuildSession, type BuilderDeps } from './loop';
 import { loadSessions, saveSession } from './sessionStore';
 
+/** The newest build named in a chat, if there is one. */
+export function lastBuildId(messages: ReadonlyArray<{ role: string; content: string }>): string | undefined {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const found = messages[i]!.role === 'assistant' && /^```xroga-build\n([0-9a-f-]{36})\n```/i.exec(messages[i]!.content);
+    if (found) return found[1];
+  }
+}
+
 export interface BuildView { session?: BuildSession; running: boolean; problem?: string }
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -55,7 +63,12 @@ export function createRunner(storage: () => Store, deps: () => Promise<Pick<Buil
       views.clear();
       listeners.forEach((tell) => tell());
     },
-    start: (id: string, request: string) => run(newBuildSession(id, request)),
+    /** `earlier` names the build this request changes; its files are the starting point. */
+    start: (id: string, request: string, earlier?: string) => {
+      const from = earlier ? view(earlier).session : undefined;
+      const base = from && Object.keys(from.files).length ? from.files : undefined;
+      return run(newBuildSession(id, request, base));
+    },
     resume: (id: string) => { const { session, running } = view(id); return session && !running ? run(session) : Promise.resolve(); },
     stop: (id: string) => stops.get(id)?.abort(),
   };
