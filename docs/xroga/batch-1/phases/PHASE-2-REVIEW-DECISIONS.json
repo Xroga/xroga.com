@@ -2762,7 +2762,7 @@
       "relatedSourceBindings": [
         {
           "path": "backend/src/ai/pipeline.ts",
-          "sha256": "5ce91faf8e7d3ed93d8eab02bef3c986a89f1a38c5e7f10a074eee4c09b10f24",
+          "sha256": "37a30453eccf1d7604357d56da44aaec95a5fce1680d5546dc499cf6d65f6821",
           "plainReasoningSourceBinding": {
             "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
             "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
@@ -3038,7 +3038,7 @@
           "builderRouteRebinding": {
             "previousSha256": "939489ba4c15b59a32ec0d5b14192a539107e730a3f1f1ee0d07cd3e5c67e96d",
             "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
-            "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+            "finding": "Calculator answers use the existing second check for every account, through the same reserved and settled model call."
           }
         },
         {

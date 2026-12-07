@@ -33,7 +33,7 @@ export function AnswerBlockView({ block }: { block: AnswerBlock }) {
   if (block.kind === "places") return <PlacesMap items={block.items} />;
   if (block.kind === "videos") return <AnswerVideos items={block.items} />;
   if (block.kind === "calculator") return <>
-    {(block.inputs.length && block.results.length) || block.plots ? <Calculator inputs={block.inputs} results={block.results} plots={block.plots} /> : null}
+    {(block.inputs.length && block.results.length) || block.inputs.some(input => input.live) || block.plots ? <Calculator inputs={block.inputs} results={block.results} plots={block.plots} /> : null}
     {block.keypad ? <Keypad /> : null}
     {block.maths?.map((item, i) => <MathLine key={i} label={item.label} expression={item.expression} />)}
   </>;
@@ -161,7 +161,7 @@ export function resultSign(formula: string, value: number | undefined): "positiv
 /** The date of a live price; the reader can always type their own. */
 function RateNote({ found }: { found: LiveRate | null | undefined }) {
   if (found === undefined) return <small>Getting the latest price…</small>;
-  return <small>{found ? "Live price · " + found.updated : "No price right now. Type one."}</small>;
+  return <small>{found ? (found.live ? "Live price · " : "Price on ") + found.updated : "No price right now. Type one."}</small>;
 }
 
 /** A working calculator: the reader changes any input and every result updates at once. */
@@ -205,7 +205,7 @@ function Calculator({ inputs, results, plots }: { inputs: CalculatorInput[]; res
       <dl className="xv-calc-results" aria-live="polite">
         {results.map((result, i) => <div key={result.name} data-main={i === 0 ? true : undefined}>
           <dt>{result.label}</dt>
-          <dd data-sign={resultSign(result.formula, values?.[result.name])}>{!values ? (inputs.some(input => input.live && !entered[input.name]) ? "Waiting for the rate" : "Check the inputs") : values[result.name] === undefined ? "No real value" : shownResult(values[result.name]!, result.unit)}</dd>
+          <dd data-sign={resultSign(result.formula, values?.[result.name])}>{!values ? (inputs.some(input => input.live && !entered[input.name]) ? "Waiting for the rate" : "Check the inputs") : values[result.name] === undefined ? "No real value" : result.words?.find(word => word.value === values[result.name])?.label ?? shownResult(values[result.name]!, result.unit)}</dd>
         </div>)}
       </dl>
       {ready ? plots?.map(plot => <Curve key={plot.label + plot.result} plot={plot} inputs={inputs} results={results} entered={numbers} />) : null}

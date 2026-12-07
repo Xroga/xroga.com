@@ -39,7 +39,9 @@ const answer = (bodies: Record<string, unknown>) => (async (url: string) => {
 test('a price is only ever a published one, from whichever source answers', async () => {
   assert.equal((await liveRate('USD', 'PKR', answer({ jsdelivr: { date: '2026-12-07', usd: { pkr: 280.5 } } })))!.rate, 280.5);
   assert.deepEqual(await liveRate('USD', 'EUR', answer({ frankfurter: { date: '2026-12-04', rates: { EUR: 0.92 } } })), { rate: 0.92, updated: '2026-12-04' });
-  assert.equal((await liveRate('BTC', 'USD', answer({ coinbase: { data: { amount: '46789.1' } } })))!.rate, 46789.1);
+  const gold = { 'gold-api': { price: 3000, updatedAt: '2026-12-07T10:00:00Z' }, jsdelivr: { date: '2026-12-07', usd: { pkr: 280 } } };
+  assert.deepEqual(await liveRate('XAU', 'PKR', answer(gold)), { rate: 840000, updated: '2026-12-07', live: true });
+  assert.equal((await liveRate('BTC', 'USD', answer({ jsdelivr: { date: '2026-12-06', btc: { usd: 46000 } } })))!.live, undefined);
   assert.equal(await liveRate('USD', 'XXX', answer({ jsdelivr: { date: '2026-12-07', usd: {} } })), undefined);
 });
 
@@ -80,4 +82,17 @@ test('rounding noise in a difference is zero, and a tiny constant is kept', () =
   assert.equal(calculatorValues(trade.inputs, trade.results, {})!.gain, 0);
   const photon = calculator('h | Planck | 6.626e-34\nf | Frequency | 5e14\n= e | Energy | h * f - 0')!;
   assert.ok(calculatorValues(photon.inputs, photon.results, {})!.e! > 3e-19);
+});
+
+test('karat and weight come from the label, and arithmetic after the codes is not applied twice', () => {
+  const live = calculator('price | 22K gold price per gram | live XAU AED * 0.9167 / 31.1035 | AED\n= v | Value | price * 15')!.inputs[0]!.live!;
+  assert.ok(Math.abs(live.per! - (22 / 24) / 31.1034768) < 1e-9);
+  assert.equal(live.weight, '22K, 1 gram');
+});
+
+test('a price alone is shown, and categories are words', () => {
+  assert.equal(calculator('price | Silver price per kg | live XAG INR | INR\n= price | Silver price per kg | price | INR')!.inputs.length, 1);
+  const bmi = calculator('w | Weight | 70\n= band | Category | w < 60 ? 1 : 2 | Underweight=1, Healthy=2\n= heavy | Above 60? | w > 60')!;
+  assert.equal(bmi.results[0]!.words![1]!.label, 'Healthy');
+  assert.equal(bmi.results[1]!.words![0]!.label, 'Yes');
 });

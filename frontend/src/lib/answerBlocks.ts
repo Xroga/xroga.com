@@ -29,16 +29,25 @@ const WEIGHTS: Array<[RegExp, number, string]> = [
 
 /**
  * "live USD PKR" is today's published price, fetched when shown; it is never a number the writer remembered.
- * The second code may be left to the unit. Metals are published per troy ounce, so a label naming another
- * weight (per tola, per gram) is converted here rather than by the writer.
+ * The second code may be left to the unit. Metals are published pure and per troy ounce, so the weight and
+ * karat a label names (22K per gram, per tola) are converted here; arithmetic written after the codes counts
+ * only when the label names neither.
  */
 function liveInput(written: string, label: string, unit: string): CalculatorInput['live'] {
-  const found = /^live\s+([A-Za-z][A-Za-z0-9]{2,4})(?:(?:\s+(?:to|in)\s+|\s*\/\s*|\s+)([A-Za-z][A-Za-z0-9]{2,4}))?$/i.exec(written);
+  const found = /^live\s+([A-Za-z][A-Za-z0-9]{2,4})(?:(?:\s+(?:to|in)\s+|\s*\/\s*|\s+)([A-Za-z][A-Za-z0-9]{2,4}))?((?:\s*[*\/]\s*\d+(?:\.\d+)?)*)$/i.exec(written);
   const from = found?.[1]?.toUpperCase();
   const to = (found?.[2] ?? /^[A-Za-z]{3,5}$/.exec(unit.trim())?.[0])?.toUpperCase();
   if (!from || !to) return;
-  const weight = /^X(?:AU|AG|PT|PD)$/.test(from) ? WEIGHTS.find(([named]) => named.test(label)) : undefined;
-  return { from, to, ...(weight ? { per: weight[1] / OUNCE_GRAMS, weight: weight[2] } : {}) };
+  const metal = /^X(?:AU|AG|PT|PD)$/.test(from);
+  const weight = metal ? WEIGHTS.find(([named]) => named.test(label)) : undefined;
+  const karat = from === 'XAU' ? Number(/\b(\d{1,2})\s*(?:k|kt|karat|carat)\b/i.exec(label)?.[1] ?? 24) : 24;
+  const pure = karat >= 8 && karat < 24 ? karat / 24 : 1;
+  let per = (weight ? weight[1] / OUNCE_GRAMS : 1) * pure;
+  if (!weight && pure === 1) {
+    for (const [, operator, number] of (found![3] ?? '').matchAll(/([*\/])\s*(\d+(?:\.\d+)?)/g)) per = operator === '*' ? per * Number(number) : per / Number(number);
+  }
+  const named = [pure < 1 ? karat + 'K' : '', weight?.[2] ?? (pure < 1 ? '1 troy ounce' : '')].filter(Boolean).join(', ');
+  return { from, to, ...(per !== 1 && per > 0 && Number.isFinite(per) ? { per } : {}), ...(named ? { weight: named } : {}) };
 }
 
 export interface CalculatorInput { name: string; label: string; value: number; unit: string; date?: boolean; options?: Array<{ label: string; value: number }>; live?: { from: string; to: string; per?: number; weight?: string } }
@@ -46,7 +55,8 @@ export interface CalculatorInput { name: string; label: string; value: number; u
 export interface CalculatorMath { label: string; expression: string }
 /** A curve of one result while one input runs between two ends. */
 export interface CalculatorPlot { label: string; result: string; input: string; from: number; to: number; formula?: string }
-export interface CalculatorResult { name: string; label: string; formula: string; unit: string }
+/** `words` name the values of a result that is a category or a yes and no. */
+export interface CalculatorResult { name: string; label: string; formula: string; unit: string; words?: Array<{ label: string; value: number }> }
 export type AnswerBlock =
   | { kind: 'calculator'; inputs: CalculatorInput[]; results: CalculatorResult[]; notes?: string[]; plots?: CalculatorPlot[]; keypad?: boolean; maths?: CalculatorMath[] }
   | { kind: 'chart'; type: ChartType; title: string; points: ChartPoint[] }
@@ -314,7 +324,10 @@ export function calculator(code: string): { inputs: CalculatorInput[]; results: 
     if (!/^[a-z_][a-z0-9_]{0,40}$/.test(key) || names.has(key) || !label) continue;
     const shownUnit = unit.slice(0, 40);
     if (result) {
-      const next = [...results, { name: key, label: plain(label).slice(0, 160), formula: writtenFormula(third), unit: shownUnit }];
+      const formula = writtenFormula(third);
+      // "Underweight=1, Normal=2" in the unit's place, or a bare comparison, is read as words, never as a code.
+      const words = choices(unit) ?? (!unit && /[<>]|==|!=/.test(formula) && !formula.includes('?') ? [{ label: 'Yes', value: 1 }, { label: 'No', value: 0 }] : undefined);
+      const next = [...results, { name: key, label: plain(label).slice(0, 160), formula, unit: words ? '' : shownUnit, ...(words ? { words } : {}) }];
       if (next.length > 40) continue;
       // Every name it uses must already be known; a value outside the real numbers today may work with other inputs.
       if (!usable(inputs, next)) {
@@ -350,7 +363,8 @@ export function calculator(code: string): { inputs: CalculatorInput[]; results: 
     });
     return works && formula.toLowerCase() !== plot.input ? [{ ...plot, result: '', formula }] : [];
   }).slice(0, 4);
-  if (!(inputs.length && results.length) && !plots.length && !keypad && !maths.length) return undefined;
+  // A price that was only asked to be shown needs no result.
+  if (!(inputs.length && results.length) && !inputs.some(input => input.live) && !plots.length && !keypad && !maths.length) return undefined;
   return { inputs, results, ...(notes.length ? { notes } : {}), ...(plots.length ? { plots } : {}), ...(keypad ? { keypad } : {}), ...(maths.length ? { maths } : {}) };
 }
 

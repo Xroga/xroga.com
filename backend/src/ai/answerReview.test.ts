@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { answerReviewEnabled, chooseReviewedAnswer } from './answerReview.js';
+import { answerReviewEnabled, chooseReviewedAnswer, needsCalculatorReview } from './answerReview.js';
 
 test('the second check runs only for listed accounts and is off by default', () => {
   assert.equal(answerReviewEnabled('owner', {}), false);
@@ -17,4 +17,16 @@ test('a safe correction is used and anything else keeps the first answer', () =>
     assert.equal(chooseReviewedAnswer(draft, review, 'stop'), draft, String(review));
   }
   assert.equal(chooseReviewedAnswer(draft, fixed, 'length'), draft);
+});
+
+test('a calculator that works something out is checked, a plain conversion or ordinary answer is not', () => {
+  const block = (...lines: string[]) => 'Text\n\n```calculator\n' + lines.join('\n') + '\n```\n';
+  assert.equal(needsCalculatorReview(block('a | A | 1', '= b | B | a * 2', '= c | C | b + 1')), true);
+  assert.equal(needsCalculatorReview(block('a | A | 1', '= b | B | a * 2')), false);
+  assert.equal(needsCalculatorReview('= 4 is the answer\n= 5 too'), false);
+});
+
+test('a correction that loses the calculator is refused', () => {
+  const draft = '```calculator\na | A | 1\n= b | B | a * 2\n```';
+  assert.equal(chooseReviewedAnswer(draft, 'The calculator is fine in every line as written.', 'stop'), draft);
 });

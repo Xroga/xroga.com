@@ -11,6 +11,8 @@
   "changedFiles": [
     "backend/src/ai/answerMoment.ts",
     "backend/src/ai/answerPictures.ts",
+    "backend/src/ai/answerReview.test.ts",
+    "backend/src/ai/answerReview.ts",
     "backend/src/ai/answerVideos.test.ts",
     "backend/src/ai/answerVideos.ts",
     "backend/src/ai/cardPagePhotos.test.ts",
@@ -131,12 +133,12 @@
       "description": "No credentials change."
     },
     "egress": {
-      "changed": false,
-      "description": "No egress change."
+      "changed": true,
+      "description": "The reader browser may read public prices from api.gold-api.com, api.frankfurter.dev, cdn.jsdelivr.net and latest.currency-api.pages.dev, sending only currency codes without credentials."
     },
     "cost": {
-      "changed": false,
-      "description": "No cost change."
+      "changed": true,
+      "description": "An answer whose calculator has two or more results gets one more model call (the existing second check) through the same reserved and settled path; a failed check keeps the first answer."
     },
     "billing": {
       "changed": false,

@@ -1,6 +1,6 @@
 # Deployment topology, source and dated evidence
 
-Source SHA: `34cbddf95c45870c343f874278f956cb1d6ab65d`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
+Source SHA: `d38cb5dc506176a97bf042e83885400d7876c879`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
 
 | Dependency | Provider | State | Host/resource | Verification |
 | --- | --- | --- | --- | --- |
@@ -32,7 +32,6 @@ Source SHA: `34cbddf95c45870c343f874278f956cb1d6ab65d`; exact current source/con
 | endpoint-api-m-sandbox-paypal-com | Source-defined endpoint api-m.sandbox.paypal.com | CONFIGURED_BUT_UNVERIFIED | api-m.sandbox.paypal.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-apify-com | Source-defined endpoint api.apify.com | CONFIGURED_BUT_UNVERIFIED | api.apify.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-cartesia-ai | Source-defined endpoint api.cartesia.ai | CONFIGURED_BUT_UNVERIFIED | api.cartesia.ai | NOT_INDEPENDENTLY_VERIFIED |
-| endpoint-api-coinbase-com | Source-defined endpoint api.coinbase.com | CONFIGURED_BUT_UNVERIFIED | api.coinbase.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-deepseek-com | Source-defined endpoint api.deepseek.com | CONFIGURED_BUT_UNVERIFIED | api.deepseek.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-dev-runwayml-com | Source-defined endpoint api.dev.runwayml.com | CONFIGURED_BUT_UNVERIFIED | api.dev.runwayml.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-dicebear-com | Source-defined endpoint api.dicebear.com | CONFIGURED_BUT_UNVERIFIED | api.dicebear.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -42,6 +41,7 @@ Source SHA: `34cbddf95c45870c343f874278f956cb1d6ab65d`; exact current source/con
 | endpoint-api-fish-audio | Source-defined endpoint api.fish.audio | CONFIGURED_BUT_UNVERIFIED | api.fish.audio | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-frankfurter-dev | Source-defined endpoint api.frankfurter.dev | CONFIGURED_BUT_UNVERIFIED | api.frankfurter.dev | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-github-com | Source-defined endpoint api.github.com | CONFIGURED_BUT_UNVERIFIED | api.github.com | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-api-gold-api-com | Source-defined endpoint api.gold-api.com | CONFIGURED_BUT_UNVERIFIED | api.gold-api.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-groq-com | Source-defined endpoint api.groq.com | CONFIGURED_BUT_UNVERIFIED | api.groq.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-lemonsqueezy-com | Source-defined endpoint api.lemonsqueezy.com | CONFIGURED_BUT_UNVERIFIED | api.lemonsqueezy.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-lumalabs-ai | Source-defined endpoint api.lumalabs.ai | CONFIGURED_BUT_UNVERIFIED | api.lumalabs.ai | NOT_INDEPENDENTLY_VERIFIED |

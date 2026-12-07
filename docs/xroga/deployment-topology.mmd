@@ -28,7 +28,6 @@ flowchart LR
   endpoint_api_m_sandbox_paypal_com["Source-defined endpoint api-m.sandbox.paypal.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_apify_com["Source-defined endpoint api.apify.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_cartesia_ai["Source-defined endpoint api.cartesia.ai - CONFIGURED_BUT_UNVERIFIED"]
-  endpoint_api_coinbase_com["Source-defined endpoint api.coinbase.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_deepseek_com["Source-defined endpoint api.deepseek.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_dev_runwayml_com["Source-defined endpoint api.dev.runwayml.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_dicebear_com["Source-defined endpoint api.dicebear.com - CONFIGURED_BUT_UNVERIFIED"]
@@ -38,6 +37,7 @@ flowchart LR
   endpoint_api_fish_audio["Source-defined endpoint api.fish.audio - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_frankfurter_dev["Source-defined endpoint api.frankfurter.dev - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_github_com["Source-defined endpoint api.github.com - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_api_gold_api_com["Source-defined endpoint api.gold-api.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_groq_com["Source-defined endpoint api.groq.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_lemonsqueezy_com["Source-defined endpoint api.lemonsqueezy.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_lumalabs_ai["Source-defined endpoint api.lumalabs.ai - CONFIGURED_BUT_UNVERIFIED"]
@@ -237,7 +237,6 @@ flowchart LR
   api -. "source host/reference; unverified" .-> endpoint_api_m_sandbox_paypal_com
   api -. "source host/reference; unverified" .-> endpoint_api_apify_com
   api -. "source host/reference; unverified" .-> endpoint_api_cartesia_ai
-  frontend -. "source host/reference; unverified" .-> endpoint_api_coinbase_com
   api -. "source host/reference; unverified" .-> endpoint_api_deepseek_com
   api -. "source host/reference; unverified" .-> endpoint_api_dev_runwayml_com
   frontend -. "source host/reference; unverified" .-> endpoint_api_dicebear_com
@@ -247,6 +246,7 @@ flowchart LR
   api -. "source host/reference; unverified" .-> endpoint_api_fish_audio
   frontend -. "source host/reference; unverified" .-> endpoint_api_frankfurter_dev
   api -. "source host/reference; unverified" .-> endpoint_api_github_com
+  frontend -. "source host/reference; unverified" .-> endpoint_api_gold_api_com
   frontend -. "source host/reference; unverified" .-> endpoint_api_groq_com
   api -. "source host/reference; unverified" .-> endpoint_api_lemonsqueezy_com
   api -. "source host/reference; unverified" .-> endpoint_api_lumalabs_ai
