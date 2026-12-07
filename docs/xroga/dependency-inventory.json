@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "bb512ee1ee1bbda71c251fcfb514a272c19a2c58",
+  "source_sha": "6323eceba213bfd50eb7c38729fe3ceabc7af33d",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17546,7 +17546,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "1e4f838d8d198417724d5245965c991f3a881d4587547808e4fcc0e1c0f40d11"
+      "sha256": "03cd572e56e46c4739748fefe467937e2fb73693fe46ce70552fa192a97df173"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -22834,7 +22834,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "b69fae79577622aa66022358fb747f7e8273e0e958fd7ba9b48d8b10781bf97b"
+      "sha256": "01d530e944d5f5f5eebf1f442e59ce366d52e792369e6672c7b988b40614a446"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-chart.tsx",
@@ -22851,6 +22851,10 @@
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-videos.tsx",
       "sha256": "dd9376166e88490e985d58ee6af276ee18558cf8ec615fd54366472283eee123"
+    },
+    {
+      "path": "frontend/src/components/native-openui/upstream/components/calculator-tools.tsx",
+      "sha256": "414fba949681aa4abc1283d39ec6061daf110c452bd1b77f7c160aadc0426d2f"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/chart.tsx",
@@ -24022,7 +24026,7 @@
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "f44281cac1c0d2e66aadbab6f9e72816cf91b6eac55d484126fe6fd955a80c3e"
+      "sha256": "2ef0ea13720dbafc5e54af155ebac171a6a5742664190278671e3d1e0d434ef1"
     },
     {
       "path": "frontend/src/lib/answerCallout.ts",
@@ -24034,7 +24038,7 @@
     },
     {
       "path": "frontend/src/lib/answerFormula.ts",
-      "sha256": "54d84c581e6b44a187ff05f48cae5642c661d64a97b96cdf68e5b3ff4855a22f"
+      "sha256": "a0359bde1f557a3cfbefe58a02fd4a31b00941d8f96d365057f95ea8535fe7e2"
     },
     {
       "path": "frontend/src/lib/answerMarks.ts",
@@ -24119,6 +24123,10 @@
     {
       "path": "frontend/src/lib/builderChat.ts",
       "sha256": "1f2d4306df17476b7e21134d13999cf30e14835679fd8046869cb0d3aa714fba"
+    },
+    {
+      "path": "frontend/src/lib/calculatorFormat.ts",
+      "sha256": "08e445c75d89c270811ebc0e8d9fc433cb2a3c97b45309fd6302b7eea25d6de9"
     },
     {
       "path": "frontend/src/lib/capabilityPageArt.ts",
@@ -30845,7 +30853,7 @@
       "hostname": "maps.google.com",
       "protocol": "https:",
       "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "line": 103,
+      "line": 108,
       "credentialsInUrl": false
     },
     {
@@ -31461,14 +31469,14 @@
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 211,
+      "line": 213,
       "credentialsInUrl": false
     },
     {
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 212,
+      "line": 214,
       "credentialsInUrl": false
     },
     {
@@ -41961,35 +41969,42 @@
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 101,
+      "line": 103,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 231,
+      "line": 262,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 234,
+      "line": 272,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 289,
+      "line": 333,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/answerBlocks.ts",
+      "line": 351,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 312,
+      "line": 379,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

@@ -917,3 +917,15 @@
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block :is(.xv-stats > div[data-tone="green"] dd:not(.xv-note), .xv-cards.xv-cards > section.xv-row[data-tone="green"] .xv-card-figure) { color: #2fbf6b !important; }
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block :is(.xv-stats > div[data-tone="orange"] dd:not(.xv-note), .xv-cards.xv-cards > section.xv-row[data-tone="orange"] .xv-card-figure) { color: #e8963a !important; }
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block :is(.xv-stats > div[data-tone="red"] dd:not(.xv-note), .xv-cards.xv-cards > section.xv-row[data-tone="red"] .xv-card-figure) { color: #ef5b5b !important; }
+
+/* Calculator choices, curve and scientific keypad. */
+.xv-calc-inputs select { width: 100%; padding: .35rem .5rem; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); background: var(--background, #000); color: inherit; }
+.xv-calc-plot { grid-column: 1 / -1; margin: 0; color: var(--native-accent, var(--answer-sky, #5c97ff)); }
+.xv-calc-plot svg { display: block; width: 100%; height: 9rem; border-bottom: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
+.xv-calc-plot figcaption, .xv-calc-plot p { color: var(--foreground, inherit); font-size: .78rem; opacity: .8; margin: .25rem 0; }
+.xv-calc-plot p { display: flex; justify-content: space-between; gap: 1rem; }
+.xv-keypad { max-width: 22rem; margin: .75rem 0; padding: .7rem; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 14px; }
+.xv-keypad input { width: 100%; padding: .4rem .6rem; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); background: transparent; color: inherit; font-family: ui-monospace, monospace; }
+.xv-keypad output { display: block; padding: .4rem .2rem; text-align: end; font-size: 1.25rem; font-weight: 700; color: var(--native-accent, var(--answer-sky, #5c97ff)); overflow-wrap: anywhere; }
+.xv-keypad > div { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; }
+.xv-keypad button { padding: .4rem 0; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); background: color-mix(in srgb, #3b82f6 8%, transparent); color: inherit; cursor: pointer; }

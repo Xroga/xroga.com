@@ -8,16 +8,16 @@
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 233,
-    "persistenceCandidates": 1045,
+    "persistenceCandidates": 1046,
     "ownerPredicateCandidates": 275,
-    "reviewRequired": 188,
+    "reviewRequired": 189,
     "reviewedCandidates": 857,
-    "unresolvedSafetyCandidates": 238,
+    "unresolvedSafetyCandidates": 239,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 23
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 188,
+    "REVIEW_REQUIRED": 189,
     "SCOPED_BOUNDARY": 547,
     "NARROW_EXCEPTION": 52,
     "NOT_PERSISTENCE": 208,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 77,
-    "unresolvedCandidateBoundaries": 968,
+    "unresolvedCandidateBoundaries": 969,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -6632,6 +6632,10 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
+        "id": "8746d44d6ab293ea2d2e"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
         "id": "044500473a0fa5b1f775"
       },
       {
@@ -7605,6 +7609,10 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "dd1d78ed7de602caed33"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "8746d44d6ab293ea2d2e"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10705,10 +10713,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1045,
+    "currentCallers": 1046,
     "structuredVerified": 77,
-    "structuredUnproven": 968,
-    "manualUnresolved": 238,
+    "structuredUnproven": 969,
+    "manualUnresolved": 239,
     "manualUnsupported": 730,
     "agreedVerified": 77,
     "proofAwaitingManualReconciliation": 0
@@ -32412,6 +32420,17 @@
           }
         ]
       }
+    },
+    {
+      "id": "8746d44d6ab293ea2d2e",
+      "path": "frontend/src/components/native-openui/upstream/components/calculator-tools.tsx",
+      "line": 12,
+      "enclosing": "Curve",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "414fba949681aa4abc1283d39ec6061daf110c452bd1b77f7c160aadc0426d2f"
     },
     {
       "id": "044500473a0fa5b1f775",

@@ -1,6 +1,6 @@
 "use client";
 
-import { calculatorValues, type AnswerBlock, type CalculatorInput, type CalculatorResult } from "@/lib/answerBlocks";
+import { calculatorResults, type CalculatorPlot, type AnswerBlock, type CalculatorInput, type CalculatorResult } from "@/lib/answerBlocks";
 import { withBrandMarks } from "@/lib/brandMarks";
 import React, { useState } from "react";
 import { AnswerIcon } from "./answer-icon";
@@ -10,6 +10,8 @@ import { AnswerChart } from "./answer-chart";
 import { AnswerVideos } from "./answer-videos";
 import { SourceLogo } from "@/components/terminal/SourceLogo";
 import { Globe, MapPin, Navigation, RotateCcw, Star, X } from "lucide-react";
+import { shownResult } from "@/lib/calculatorFormat";
+import { Curve, Keypad } from "./calculator-tools";
 
 const named = (text: string) => withBrandMarks(text) ?? text;
 
@@ -27,7 +29,10 @@ export function AnswerBlockView({ block }: { block: AnswerBlock }) {
   );
   if (block.kind === "places") return <PlacesMap items={block.items} />;
   if (block.kind === "videos") return <AnswerVideos items={block.items} />;
-  if (block.kind === "calculator") return <Calculator inputs={block.inputs} results={block.results} />;
+  if (block.kind === "calculator") return <>
+    {(block.inputs.length && block.results.length) || block.plots ? <Calculator inputs={block.inputs} results={block.results} plots={block.plots} /> : null}
+    {block.keypad ? <Keypad /> : null}
+  </>;
   if (block.kind === "chart") return <AnswerChart type={block.type} title={block.title} points={block.points} />;
   if (block.kind === "stats") return (
     <dl className="xv-stats">
@@ -142,13 +147,6 @@ function PlacesMap({ items }: { items: PlaceRow[] }) {
   );
 }
 
-const prefixUnit = /^(?:rs\.?|pkr|inr|usd|aed|sar|eur|gbp|\$|€|£|₹)$/i;
-function shown(value: number, unit: string) {
-  const text = new Intl.NumberFormat(undefined, { maximumFractionDigits: Math.abs(value) >= 100 ? 0 : 2 }).format(value);
-  if (!unit) return text;
-  return prefixUnit.test(unit) ? unit + (/^[$€£₹]$/.test(unit) ? "" : " ") + text : text + (unit === "%" ? "%" : " " + unit);
-}
-
 /** A result that is a difference (income minus costs) is a gain or a loss: green when positive, red when negative. Any negative figure is red. */
 const isDifference = (formula: string) => /[\w)]\s*-\s*[\w(]/.test(formula);
 export function resultSign(formula: string, value: number | undefined): "positive" | "negative" | undefined {
@@ -157,27 +155,32 @@ export function resultSign(formula: string, value: number | undefined): "positiv
 }
 
 /** A working calculator: the reader changes any input and every result updates at once. */
-function Calculator({ inputs, results }: { inputs: CalculatorInput[]; results: CalculatorResult[] }) {
-  const start = () => Object.fromEntries(inputs.map(input => [input.name, String(input.value)]));
+function Calculator({ inputs, results, plots }: { inputs: CalculatorInput[]; results: CalculatorResult[]; plots?: CalculatorPlot[] }) {
+  const start = () => Object.fromEntries(inputs.map(input => [input.name, input.date ? shownResult(input.value, "date") : String(input.value)]));
   const [entered, setEntered] = useState<Record<string, string>>(start);
-  const numbers = Object.fromEntries(inputs.map(input => [input.name, Number(entered[input.name])]));
+  const numbers = Object.fromEntries(inputs.map(input => [input.name, input.date ? Date.parse(entered[input.name] + "T00:00:00Z") / 86_400_000 : Number(entered[input.name])]));
   const ready = inputs.every(input => entered[input.name]?.trim() !== "" && Number.isFinite(numbers[input.name]));
-  const values = ready ? calculatorValues(inputs, results, numbers) : undefined;
+  const values = ready ? calculatorResults(inputs, results, numbers) : undefined;
+  const set = (name: string, value: string) => setEntered(current => ({ ...current, [name]: value }));
   return (
     <div className="xv-calculator">
       <div className="xv-calc-inputs">
         {inputs.map(input => <label key={input.name} dir="auto">
           <span>{input.label}{input.unit ? <small>{input.unit}</small> : null}</span>
-          <input type="number" inputMode="decimal" step="any" value={entered[input.name] ?? ""}
-            onChange={event => setEntered(current => ({ ...current, [input.name]: event.target.value }))} />
+          {input.options ? <select value={entered[input.name] ?? ""} onChange={event => set(input.name, event.target.value)}>
+              {input.options.map(option => <option key={option.label} value={String(option.value)}>{option.label}</option>)}
+            </select>
+            : <input type={input.date ? "date" : "number"} inputMode={input.date ? undefined : "decimal"} step={input.date ? undefined : "any"}
+              value={entered[input.name] ?? ""} onChange={event => set(input.name, event.target.value)} />}
         </label>)}
       </div>
       <dl className="xv-calc-results" aria-live="polite">
         {results.map((result, i) => <div key={result.name} data-main={i === 0 ? true : undefined}>
           <dt>{result.label}</dt>
-          <dd data-sign={resultSign(result.formula, values?.[result.name])}>{values ? shown(values[result.name]!, result.unit) : "Check the inputs"}</dd>
+          <dd data-sign={resultSign(result.formula, values?.[result.name])}>{!values ? "Check the inputs" : values[result.name] === undefined ? "No real value" : shownResult(values[result.name]!, result.unit)}</dd>
         </div>)}
       </dl>
+      {ready ? plots?.map(plot => <Curve key={plot.label + plot.result} plot={plot} inputs={inputs} results={results} entered={numbers} />) : null}
       <button type="button" className="xv-calc-reset" onClick={() => setEntered(start())}><RotateCcw size={13} aria-hidden="true" />Reset</button>
     </div>
   );
