@@ -71,3 +71,26 @@ test('an empty plan or no files is a question, never a finished build', async ()
   assert.equal((await runBuild(newBuildSession('s6', ''), world([], { plan: async () => [] }).deps)).status, 'needs_reader');
   assert.equal((await runBuild(newBuildSession('s7', 'Build'), world([], { write: async () => ({}) }).deps)).status, 'needs_reader');
 });
+
+test('a change that could not be applied is repaired even though the old files still run', async () => {
+  const asked: string[][] = [];
+  const { deps } = world([pass, pass], {
+    write: async () => ({ files: {}, unapplied: ['A change to script.js was not made'] }),
+    repair: async (_r, _f, failures) => { asked.push([...failures]); return { 'script.js': 'new' }; },
+  });
+  const done = await runBuild(newBuildSession('s9', 'Change it', { 'script.js': 'old' }), deps);
+  assert.equal(done.status, 'done');
+  assert.equal(done.files['script.js'], 'new');
+  assert.deepEqual(asked, [['A change to script.js was not made']]);
+});
+
+test('a problem that survives a repair asks for a different fix', async () => {
+  const asked: string[][] = [];
+  let version = 0;
+  const { deps } = world([fail('Blank page'), fail('Blank page'), pass], {
+    repair: async (_r, _f, failures) => { asked.push([...failures]); return { 'script.js': 'try ' + ++version }; },
+  });
+  await runBuild(newBuildSession('s10', 'Build'), deps);
+  assert.equal(asked[0]!.length, 1);
+  assert.match(asked[1]![0]!, /different way/);
+});

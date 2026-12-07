@@ -1,12 +1,14 @@
 /**
  * The build, check and repair loop of the browser builder (RFC-001). It holds no authority: the model steps, the
  * running of the site and the saving are given to it, so each can be the reader's browser or the server as the design
- * requires. Nothing calls it yet.
+ * requires.
  */
 export type Effort = 'none' | 'high';
 export type StepStatus = 'pending' | 'active' | 'done' | 'failed';
 export interface PlanStep { id: string; title: string; status: StepStatus }
 export type BuildFiles = Record<string, string>;
+/** What a step wrote; `unapplied` names the changes that could not be put into the files. */
+export type Written = BuildFiles | { files: BuildFiles; unapplied: string[] };
 
 export interface CheckResult {
   /** Problems that stop the build from being called done, each a plain sentence. */
@@ -35,13 +37,15 @@ export interface BuildSession {
   question?: string;
   /** Fingerprints of failures already met, with the files they were met on. */
   seen: string[];
+  /** Changes the last step meant to make that are not in the files yet. */
+  unapplied?: string[];
 }
 
 export interface BuilderDeps {
   plan(request: string, effort: Effort, signal?: AbortSignal): Promise<string[]>;
-  write(request: string, plan: readonly string[], effort: Effort, signal?: AbortSignal, base?: BuildFiles): Promise<BuildFiles>;
+  write(request: string, plan: readonly string[], effort: Effort, signal?: AbortSignal, base?: BuildFiles): Promise<Written>;
   /** Returns only the files it changes. */
-  repair(request: string, files: BuildFiles, failures: readonly string[], effort: Effort, signal?: AbortSignal): Promise<BuildFiles>;
+  repair(request: string, files: BuildFiles, failures: readonly string[], effort: Effort, signal?: AbortSignal): Promise<Written>;
   check(files: BuildFiles, signal?: AbortSignal): Promise<CheckResult>;
   save(session: BuildSession): Promise<void>;
   onChange?(session: BuildSession): void;
@@ -61,6 +65,11 @@ function fingerprint(value: unknown): string {
 const sorted = (files: BuildFiles) => Object.keys(files).sort().map((path) => [path, files[path]]);
 
 const CHECK_STEP = 'check';
+
+const read = (written: Written): { files: BuildFiles; unapplied: string[] } =>
+  Array.isArray((written as { unapplied?: unknown }).unapplied) ? written as { files: BuildFiles; unapplied: string[] } : { files: written as BuildFiles, unapplied: [] };
+
+const AGAIN = 'This problem was still there after the last repair. Find its real cause and fix it a different way.';
 
 function mark(plan: PlanStep[], status: StepStatus, only?: (step: PlanStep) => boolean): PlanStep[] {
   return plan.map((step) => (!only || only(step) ? { ...step, status } : step));
@@ -93,17 +102,19 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const plan: PlanStep[] = titles.map((title, index) => ({ id: 'step-' + index, title, status: index ? 'pending' : 'active' }));
         await keep({ status: 'writing', plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
       } else if (session.status === 'writing') {
-        const written = await deps.write(session.request, session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title), 'none', signal, session.base);
+        const { files: written, unapplied } = read(await deps.write(session.request, session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title), 'none', signal, session.base));
         // A change returns only what it touched; everything else stays as it was.
-        const files = Object.keys(written).length ? { ...session.base, ...written } : written;
+        const files = Object.keys(written).length || unapplied.length ? { ...session.base, ...written } : written;
         if (!Object.keys(files).length) { await keep({ status: 'needs_reader', question: 'No files were written. Try again, or describe the request differently.' }); return session; }
         const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
-        await keep({ status: 'checking', files, plan });
+        await keep({ status: 'checking', files, plan, unapplied });
       } else if (session.status === 'checking') {
-        const check = await deps.check(session.files, signal);
+        const ran = await deps.check(session.files, signal);
         if (stopped()) continue;
+        // A change that is not in the files is a failure even when what is there runs.
+        const check = session.unapplied?.length ? { ...ran, failures: [...session.unapplied, ...ran.failures] } : ran;
         if (!check.failures.length) { await keep({ status: 'done', check, plan: mark(session.plan, 'done') }); return session; }
-        const met = fingerprint([[...check.failures].sort(), sorted(session.files)]);
+        const met = fingerprint([...check.failures].sort()) + '|' + fingerprint(sorted(session.files));
         if (session.seen.includes(met)) {
           await keep({ status: 'needs_reader', check, plan: mark(session.plan, 'failed', (step) => step.id === CHECK_STEP),
             question: 'The same problem is still there and the last repair changed nothing: ' + check.failures[0] });
@@ -111,9 +122,12 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         }
         await keep({ status: 'repairing', check, seen: [...session.seen, met] });
       } else {
-        const changed = await deps.repair(session.request, session.files, session.check?.failures ?? [], 'high', signal);
+        const failures = session.check?.failures ?? [];
+        // The same problem met on different files: the earlier fix did not work.
+        const before = session.seen.slice(0, -1).some((met) => met.startsWith(fingerprint([...failures].sort()) + '|'));
+        const { files: changed, unapplied } = read(await deps.repair(session.request, session.files, before ? [AGAIN, ...failures] : failures, 'high', signal));
         // The same check runs again on whatever came back; unchanged files are caught there.
-        await keep({ status: 'checking', files: { ...session.files, ...changed }, repairs: session.repairs + 1 });
+        await keep({ status: 'checking', files: { ...session.files, ...changed }, repairs: session.repairs + 1, unapplied });
       }
     }
   } catch (error) {
