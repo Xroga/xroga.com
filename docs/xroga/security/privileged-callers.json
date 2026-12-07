@@ -8,16 +8,16 @@
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 233,
-    "persistenceCandidates": 1046,
+    "persistenceCandidates": 1047,
     "ownerPredicateCandidates": 275,
-    "reviewRequired": 189,
+    "reviewRequired": 190,
     "reviewedCandidates": 857,
-    "unresolvedSafetyCandidates": 239,
+    "unresolvedSafetyCandidates": 240,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 23
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 189,
+    "REVIEW_REQUIRED": 190,
     "SCOPED_BOUNDARY": 547,
     "NARROW_EXCEPTION": 52,
     "NOT_PERSISTENCE": 208,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 77,
-    "unresolvedCandidateBoundaries": 969,
+    "unresolvedCandidateBoundaries": 970,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -6684,6 +6684,10 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
+        "id": "970a951ace25afcd778c"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
         "id": "d611351cb4430c1f7755"
       },
       {
@@ -7645,6 +7649,10 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "4d9fcf52aec8d1466aaa"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "970a951ace25afcd778c"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10713,10 +10721,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1046,
+    "currentCallers": 1047,
     "structuredVerified": 77,
-    "structuredUnproven": 969,
-    "manualUnresolved": 239,
+    "structuredUnproven": 970,
+    "manualUnresolved": 240,
     "manualUnsupported": 730,
     "agreedVerified": 77,
     "proofAwaitingManualReconciliation": 0
@@ -32947,6 +32955,17 @@
           }
         ]
       }
+    },
+    {
+      "id": "970a951ace25afcd778c",
+      "path": "frontend/src/lib/liveRates.ts",
+      "line": 54,
+      "enclosing": "rateHistory",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "4196e6872e0dc000b40c15f855f1a9cef493c122f4ee5dca32c92decc5d1da0b"
     },
     {
       "id": "55fba5912dca6ea0285d",

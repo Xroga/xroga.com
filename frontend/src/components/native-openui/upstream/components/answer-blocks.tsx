@@ -13,7 +13,8 @@ import { Globe, MapPin, Navigation, RotateCcw, Star, X } from "lucide-react";
 import { shownResult } from "@/lib/calculatorFormat";
 import { Curve, Keypad } from "./calculator-tools";
 import { MathLine } from "./calculator-maths";
-import { liveRate, RATES_SOURCE } from "@/lib/liveRates";
+import { liveRate, type LiveRate } from "@/lib/liveRates";
+import { PriceCard } from "./price-card";
 
 const named = (text: string) => withBrandMarks(text) ?? text;
 
@@ -157,6 +158,12 @@ export function resultSign(formula: string, value: number | undefined): "positiv
   return value < 0 ? "negative" : isDifference(formula) ? "positive" : undefined;
 }
 
+/** The date of a live price; the reader can always type their own. */
+function RateNote({ found }: { found: LiveRate | null | undefined }) {
+  if (found === undefined) return <small>Getting the latest price…</small>;
+  return <small>{found ? "Live price · " + found.updated : "No price right now. Type one."}</small>;
+}
+
 /** A working calculator: the reader changes any input and every result updates at once. */
 function Calculator({ inputs, results, plots }: { inputs: CalculatorInput[]; results: CalculatorResult[]; plots?: CalculatorPlot[] }) {
   const start = () => Object.fromEntries(inputs.map(input => [input.name, input.live ? "" : input.date ? shownResult(input.value, "date") : String(input.value)]));
@@ -164,22 +171,26 @@ function Calculator({ inputs, results, plots }: { inputs: CalculatorInput[]; res
   const numbers = Object.fromEntries(inputs.map(input => [input.name, input.date ? Date.parse(entered[input.name] + "T00:00:00Z") / 86_400_000 : Number(entered[input.name])]));
   const ready = inputs.every(input => entered[input.name]?.trim() !== "" && Number.isFinite(numbers[input.name]));
   const values = ready ? calculatorResults(inputs, results, numbers) : undefined;
-  const [dated, setDated] = useState<Record<string, string>>({});
+  const [dated, setDated] = useState<Record<string, LiveRate | null>>({});
   useEffect(() => {
     let shown = true;
     for (const input of inputs) {
       if (!input.live) continue;
-      void liveRate(input.live.from, input.live.to).then(found => {
+      const per = input.live.per ?? 1;
+      void liveRate(input.live.from, input.live.to).then(published => {
+        const found = published && { ...published, rate: published.rate * per };
         if (!shown) return;
-        setDated(current => ({ ...current, [input.name]: found ? "Rate of " + found.updated : "Rate unavailable, type one" }));
-        if (found) setEntered(current => current[input.name] ? current : { ...current, [input.name]: String(found.rate) });
+        setDated(current => ({ ...current, [input.name]: found ?? null }));
+        if (found) setEntered(current => current[input.name] ? current : { ...current, [input.name]: String(Number(found.rate.toPrecision(8))) });
       });
     }
     return () => { shown = false; };
   }, [inputs]);
+  const market = inputs.find(input => input.live);
   const set = (name: string, value: string) => setEntered(current => ({ ...current, [name]: value }));
   return (
     <div className="xv-calculator">
+      {market?.live ? <PriceCard {...market.live} now={dated[market.name]} /> : null}
       <div className="xv-calc-inputs">
         {inputs.map(input => <label key={input.name} dir="auto">
           <span>{input.label}{input.unit ? <small>{input.unit}</small> : null}</span>
@@ -188,7 +199,7 @@ function Calculator({ inputs, results, plots }: { inputs: CalculatorInput[]; res
             </select>
             : <input type={input.date ? "date" : "number"} inputMode={input.date ? undefined : "decimal"} step={input.date ? undefined : "any"}
               value={entered[input.name] ?? ""} onChange={event => set(input.name, event.target.value)} />}
-          {input.live ? <small>{dated[input.name] ?? "Getting today's rate…"} · <a href={RATES_SOURCE} target="_blank" rel="noopener noreferrer">Rates by Exchange Rate API</a></small> : null}
+          {input.live ? <RateNote found={dated[input.name]} /> : null}
         </label>)}
       </div>
       <dl className="xv-calc-results" aria-live="polite">

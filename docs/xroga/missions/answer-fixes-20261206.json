@@ -68,6 +68,7 @@
     "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
     "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
     "frontend/src/components/native-openui/upstream/components/markdown.tsx",
+    "frontend/src/components/native-openui/upstream/components/price-card.tsx",
     "frontend/src/components/terminal/SwarmMessageLog.tsx",
     "frontend/src/lib/answerAlgebra.ts",
     "frontend/src/lib/answerBlocks.ts",

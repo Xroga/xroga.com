@@ -1,6 +1,6 @@
 # Deployment topology, source and dated evidence
 
-Source SHA: `88893dbe18f278b6c719990e436818daadacfb53`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
+Source SHA: `34cbddf95c45870c343f874278f956cb1d6ab65d`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
 
 | Dependency | Provider | State | Host/resource | Verification |
 | --- | --- | --- | --- | --- |
@@ -32,6 +32,7 @@ Source SHA: `88893dbe18f278b6c719990e436818daadacfb53`; exact current source/con
 | endpoint-api-m-sandbox-paypal-com | Source-defined endpoint api-m.sandbox.paypal.com | CONFIGURED_BUT_UNVERIFIED | api-m.sandbox.paypal.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-apify-com | Source-defined endpoint api.apify.com | CONFIGURED_BUT_UNVERIFIED | api.apify.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-cartesia-ai | Source-defined endpoint api.cartesia.ai | CONFIGURED_BUT_UNVERIFIED | api.cartesia.ai | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-api-coinbase-com | Source-defined endpoint api.coinbase.com | CONFIGURED_BUT_UNVERIFIED | api.coinbase.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-deepseek-com | Source-defined endpoint api.deepseek.com | CONFIGURED_BUT_UNVERIFIED | api.deepseek.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-dev-runwayml-com | Source-defined endpoint api.dev.runwayml.com | CONFIGURED_BUT_UNVERIFIED | api.dev.runwayml.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-dicebear-com | Source-defined endpoint api.dicebear.com | CONFIGURED_BUT_UNVERIFIED | api.dicebear.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -39,6 +40,7 @@ Source SHA: `88893dbe18f278b6c719990e436818daadacfb53`; exact current source/con
 | endpoint-api-exa-ai | Source-defined endpoint api.exa.ai | CONFIGURED_BUT_UNVERIFIED | api.exa.ai | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-expo-dev | Source-defined endpoint api.expo.dev | CONFIGURED_BUT_UNVERIFIED | api.expo.dev | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-fish-audio | Source-defined endpoint api.fish.audio | CONFIGURED_BUT_UNVERIFIED | api.fish.audio | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-api-frankfurter-dev | Source-defined endpoint api.frankfurter.dev | CONFIGURED_BUT_UNVERIFIED | api.frankfurter.dev | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-github-com | Source-defined endpoint api.github.com | CONFIGURED_BUT_UNVERIFIED | api.github.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-groq-com | Source-defined endpoint api.groq.com | CONFIGURED_BUT_UNVERIFIED | api.groq.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-lemonsqueezy-com | Source-defined endpoint api.lemonsqueezy.com | CONFIGURED_BUT_UNVERIFIED | api.lemonsqueezy.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -125,6 +127,7 @@ Source SHA: `88893dbe18f278b6c719990e436818daadacfb53`; exact current source/con
 | endpoint-iamcredentials-googleapis-com | Source-defined endpoint iamcredentials.googleapis.com | CONFIGURED_BUT_UNVERIFIED | iamcredentials.googleapis.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-islamic-relief-org | Source-defined endpoint islamic-relief.org | CONFIGURED_BUT_UNVERIFIED | islamic-relief.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-jobs-example-com | Source-defined endpoint jobs.example.com | CONFIGURED_BUT_UNVERIFIED | jobs.example.com | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-latest-currency-api-pages-dev | Source-defined endpoint latest.currency-api.pages.dev | CONFIGURED_BUT_UNVERIFIED | latest.currency-api.pages.dev | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-linear-app | Source-defined endpoint linear.app | CONFIGURED_BUT_UNVERIFIED | linear.app | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-localai-io | Source-defined endpoint localai.io | CONFIGURED_BUT_UNVERIFIED | localai.io | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-localhost | Source-defined endpoint localhost | LOCAL_ONLY | localhost | NOT_INDEPENDENTLY_VERIFIED |
@@ -141,7 +144,6 @@ Source SHA: `88893dbe18f278b6c719990e436818daadacfb53`; exact current source/con
 | endpoint-nextjs-org | Source-defined endpoint nextjs.org | CONFIGURED_BUT_UNVERIFIED | nextjs.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-nodejs-org | Source-defined endpoint nodejs.org | CONFIGURED_BUT_UNVERIFIED | nodejs.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-oauth2-googleapis-com | Source-defined endpoint oauth2.googleapis.com | CONFIGURED_BUT_UNVERIFIED | oauth2.googleapis.com | NOT_INDEPENDENTLY_VERIFIED |
-| endpoint-open-er-api-com | Source-defined endpoint open.er-api.com | CONFIGURED_BUT_UNVERIFIED | open.er-api.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-packaging-python-org | Source-defined endpoint packaging.python.org | CONFIGURED_BUT_UNVERIFIED | packaging.python.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-paypal-com | Source-defined endpoint paypal.com | CONFIGURED_BUT_UNVERIFIED | paypal.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-play-google-com | Source-defined endpoint play.google.com | CONFIGURED_BUT_UNVERIFIED | play.google.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -184,7 +186,6 @@ Source SHA: `88893dbe18f278b6c719990e436818daadacfb53`; exact current source/con
 | endpoint-www-cloudflare-com | Source-defined endpoint www.cloudflare.com | CONFIGURED_BUT_UNVERIFIED | www.cloudflare.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-www-domainconnect-org | Source-defined endpoint www.domainconnect.org | CONFIGURED_BUT_UNVERIFIED | www.domainconnect.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-www-dropbox-com | Source-defined endpoint www.dropbox.com | CONFIGURED_BUT_UNVERIFIED | www.dropbox.com | NOT_INDEPENDENTLY_VERIFIED |
-| endpoint-www-exchangerate-api-com | Source-defined endpoint www.exchangerate-api.com | CONFIGURED_BUT_UNVERIFIED | www.exchangerate-api.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-www-facebook-com | Source-defined endpoint www.facebook.com | CONFIGURED_BUT_UNVERIFIED | www.facebook.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-www-figma-com | Source-defined endpoint www.figma.com | CONFIGURED_BUT_UNVERIFIED | www.figma.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-www-google-com | Source-defined endpoint www.google.com | CONFIGURED_BUT_UNVERIFIED | www.google.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -254,4 +255,4 @@ Historical findings below remain as review obligations, not fresh observations. 
 - P1 RELEASE_CONTROLS_UNENFORCED: Observed main and Production/Preview lack platform protection/restrictions; mandatory user release gates still apply. Owner command: 010; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 - P2 HOST_TOOLCHAIN_DRIFT: Vercel project configured Node 24.x; canonical CI/API image is 22.21.1; Fly host test workflow has no explicit setup-node. Owner command: 006; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 
-1362 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.
+1363 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.

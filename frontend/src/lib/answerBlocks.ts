@@ -21,7 +21,27 @@ export interface VideoItem { url: string; title: string; caption: string; id?: s
 export interface PictureItem { url: string; caption: string; page: string; site: string }
 export interface PlaceItem extends AnswerMark { name: string; note: string; map: string; directions: string; address?: string; website?: string; picture?: string; ratings?: PlaceRating[] }
 export interface PlaceRating { score: string; source: string }
-export interface CalculatorInput { name: string; label: string; value: number; unit: string; date?: boolean; options?: Array<{ label: string; value: number }>; live?: { from: string; to: string } }
+const OUNCE_GRAMS = 31.1034768;
+const WEIGHTS: Array<[RegExp, number, string]> = [
+  [/\b10[\s-]*(?:g|gm|gms|grams?)\b/i, 10, '10 grams'], [/\btolas?\b|तोला|تولہ/i, 11.6638038, '1 tola'],
+  [/\b(?:kg|kilos?|kilograms?)\b/i, 1000, '1 kilogram'], [/\b(?:g|gm|grams?)\b/i, 1, '1 gram'],
+];
+
+/**
+ * "live USD PKR" is today's published price, fetched when shown; it is never a number the writer remembered.
+ * The second code may be left to the unit. Metals are published per troy ounce, so a label naming another
+ * weight (per tola, per gram) is converted here rather than by the writer.
+ */
+function liveInput(written: string, label: string, unit: string): CalculatorInput['live'] {
+  const found = /^live\s+([A-Za-z][A-Za-z0-9]{2,4})(?:(?:\s+(?:to|in)\s+|\s*\/\s*|\s+)([A-Za-z][A-Za-z0-9]{2,4}))?$/i.exec(written);
+  const from = found?.[1]?.toUpperCase();
+  const to = (found?.[2] ?? /^[A-Za-z]{3,5}$/.exec(unit.trim())?.[0])?.toUpperCase();
+  if (!from || !to) return;
+  const weight = /^X(?:AU|AG|PT|PD)$/.test(from) ? WEIGHTS.find(([named]) => named.test(label)) : undefined;
+  return { from, to, ...(weight ? { per: weight[1] / OUNCE_GRAMS, weight: weight[2] } : {}) };
+}
+
+export interface CalculatorInput { name: string; label: string; value: number; unit: string; date?: boolean; options?: Array<{ label: string; value: number }>; live?: { from: string; to: string; per?: number; weight?: string } }
 /** An expression for the algebra engine: calculus, equations or matrices. */
 export interface CalculatorMath { label: string; expression: string }
 /** A curve of one result while one input runs between two ends. */
@@ -307,11 +327,11 @@ export function calculator(code: string): { inputs: CalculatorInput[]; results: 
     } else {
       const options = choices(third);
       // "live USD PKR" is today's published rate, fetched when shown; it is never a number the writer remembered.
-      const live = /^live\s+([A-Za-z]{3})\s*(?:to|in|\/)?\s*([A-Za-z]{3})$/i.exec(third);
+      const live = liveInput(third, label, shownUnit);
       const date = /^\d{4}-\d{2}-\d{2}$/.test(third);
       const value = live ? 1 : options ? options[0]!.value : date ? dayNumber(third) : writtenNumber(third);
       if (!Number.isFinite(value) || inputs.length >= 40) continue;
-      inputs.push({ name: key, label: plain(label).slice(0, 160), value, unit: shownUnit, ...(date ? { date } : {}), ...(options ? { options } : {}), ...(live ? { live: { from: live[1]!.toUpperCase(), to: live[2]!.toUpperCase() } } : {}) });
+      inputs.push({ name: key, label: plain(label).slice(0, 160), value, unit: shownUnit, ...(date ? { date } : {}), ...(options ? { options } : {}), ...(live ? { live } : {}) });
     }
     names.add(key);
   }

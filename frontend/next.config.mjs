@@ -39,7 +39,10 @@ const connectSources = (hostedWorkspace ? [
   'https://api.github.com',
   'https://api.vercel.com',
   // Published exchange rates for calculators in answers.
-  'https://open.er-api.com',
+  'https://api.coinbase.com',
+  'https://api.frankfurter.dev',
+  'https://cdn.jsdelivr.net',
+  'https://latest.currency-api.pages.dev',
   'https://*.google-analytics.com',
   'https://*.analytics.google.com',
   'https://www.googletagmanager.com',

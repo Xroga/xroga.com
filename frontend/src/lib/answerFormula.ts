@@ -35,6 +35,12 @@ const FUNCTIONS: Record<string, (...args: number[]) => number> = {
 };
 /** Used only when no input or result carries the same name. */
 const CONSTANTS: Record<string, number> = { pi: Math.PI, e: Math.E, tau: 2 * Math.PI };
+/** 0.1 + 0.2 - 0.3 is not exactly zero in a computer; what is left only from rounding is zero. */
+function added(a: number, b: number): number {
+  const sum = a + b;
+  return Math.abs(sum) <= Math.max(Math.abs(a), Math.abs(b)) * 1e-14 ? 0 : sum;
+}
+
 const SYMBOLS = ['<=', '>=', '==', '!=', '&&', '+', '-', '*', '/', '^', '%', '(', ')', ',', '!', '?', ':', '<', '>'];
 
 function tokenize(source: string): Token[] | undefined {
@@ -93,8 +99,8 @@ export function compileFormula(source: string): ((values: Record<string, number>
   const additive = (depth: number): Node => {
     let left = term(depth);
     for (;;) {
-      if (take('+')) { const l = left, r = term(depth); left = v => l(v) + r(v); }
-      else if (take('-')) { const l = left, r = term(depth); left = v => l(v) - r(v); }
+      if (take('+')) { const l = left, r = term(depth); left = v => added(l(v), r(v)); }
+      else if (take('-')) { const l = left, r = term(depth); left = v => added(l(v), -r(v)); }
       else return left;
     }
   };
