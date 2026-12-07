@@ -32,7 +32,7 @@ async function credentials(userId:string,supplied?:TenantContext,projectId?:stri
 export async function prepareGitHubPush(userId:string,input:ProjectFile[],opts:GitHubPushOptions){
  const {context,token}=await credentials(userId,opts.tenantContext,opts.projectId),files=inspectNativeArtifactSource(input,[token]);
  const snapshot={targetRepo:opts.targetRepo,targetBranch:opts.targetBranch,slug:opts.slug,deletePaths:[...(opts.deletePaths??[])],runId:opts.runId,expectedStartingHeadSha:opts.expectedStartingHeadSha,directWriteAuthorized:opts.directWriteAuthorized===true,allowEmptyBootstrap:opts.allowEmptyBootstrap===true,visibility:opts.visibility??'private'};
- const stored=await getGitHubStorageMeta(userId),selected=snapshot.targetRepo??stored?.default_repo;let repository:string,creating=!selected;
+ const stored=await getGitHubStorageMeta(userId),selected=opts.newRepository?undefined:snapshot.targetRepo??stored?.default_repo;let repository:string,creating=!selected;
  if(selected){const{owner,repo}=parseRepoName(selected);repository=owner+'/'+repo;}
  else{
   const identity=await createGitHubRequestScope(context,token,null,opts.signal);let login:string;try{const user=await readJSON(await ghFetch(token,'/user',undefined,identity.scope));login=user.login;if(!/^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/.test(login))throw denied();}finally{identity.close();}

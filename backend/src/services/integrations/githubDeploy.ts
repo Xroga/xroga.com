@@ -308,6 +308,8 @@ export function describeGitHubWriteFailure(error: unknown): string {
 }
 
 export interface GitHubPushOptions {
+  /** Always create a new repository, even when the account has a default one. */
+  newRepository?: boolean;
   tenantContext?: TenantContext;
   projectId?: string;
   signal?: AbortSignal;

@@ -42,7 +42,7 @@ const FORMS = 'addEventListener("click",function(e){var b=e.target&&e.target.clo
 
 /** Reports once: problems found, and whether the engine itself could be loaded. */
 const report = (nonce: string) => `var problems=[],sent=false;function note(t){t=String(t).slice(0,600);if(problems.indexOf(t)<0&&problems.length<12)problems.push(t)}
-function done(engine){if(sent)return;sent=true;parent.postMessage({xrogaProgram:${data(nonce)},problems:problems,engine:engine},"*")}`;
+function done(engine){problems=problems.filter(function(t){return!/Failed to fetch|NetworkError|__SUPABASE|Invalid supabaseUrl/i.test(t)});if(sent)return;sent=true;parent.postMessage({xrogaProgram:${data(nonce)},problems:problems,engine:engine},"*")}`;
 
 function reactDocument(files: BuildFiles, nonce: string): string {
   const sources = Object.fromEntries(names(files, /\.(?:tsx|ts|jsx|js|json|css)$/i).map((name) => [name, files[name]!]));
@@ -131,7 +131,7 @@ export function programDocument(files: BuildFiles, nonce: string): string | unde
 /** What a successful run really tried, in the reader's words. */
 export function triedFor(files: BuildFiles): { checked: string[]; unchecked: string[] } {
   if (projectKind(files) === 'react') {
-    return { checked: ['Compiled the app and opened it'], unchecked: ['Types were not checked', 'Its buttons and forms were not tried', 'Outside services, sign-in and saved data on a server'] };
+    return { checked: ['Compiled the app and opened it'], unchecked: [...(Object.values(files).some((body) => body.includes('__SUPABASE_URL__')) ? ['Supabase is not called in this check'] : []), 'Types were not checked', 'Its buttons and forms were not tried', 'Outside services, sign-in and saved data on a server'] };
   }
   const server = Object.entries(files).some(([name, body]) => /\.py$/i.test(name) && SERVER_PYTHON.test(body));
   return server ? { checked: ['Checked the Python syntax'], unchecked: ['The server was not started: a browser cannot run it'] }

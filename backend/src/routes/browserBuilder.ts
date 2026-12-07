@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { z } from 'zod';
 import { authMiddleware, type AuthRequest } from '../middleware/auth.js';
 import { requireTenantContext } from '../security/tenantContext.js';
 import { chatCompletionStream, type ChatMessage } from '../ai/openaiCompat.js';
@@ -72,6 +73,43 @@ router.get('/repository', (req, res, next) => {
     return res.json(repositoryForBuilder(await fetchRepositoryTextFilesFromGitHub(context.userId, name, branch, context)));
   } catch {
     return res.status(502).json({ error: 'The repository could not be read. Check the GitHub connection and the branch.' });
+  }
+});
+
+const open = (req: AuthRequest, res: Parameters<Parameters<typeof router.get>[1]>[1], next: () => void) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (closed()) return void res.status(404).json(unavailable);
+  next();
+};
+
+const newRepository = z.object({
+  name: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{2,60}$/),
+  files: z.array(z.object({ path: z.string().min(1).max(200), content: z.string().max(400_000) })).min(1).max(40),
+}).strict();
+
+/** Prepares a new private repository for a build. Nothing is written until the account approves the exact action. */
+router.post('/repository', open, authMiddleware, async (req: AuthRequest, res) => {
+  const body = newRepository.safeParse(req.body);
+  if (!body.success) return res.status(400).json({ error: 'This build cannot be saved as a repository.' });
+  try {
+    const context = requireTenantContext(req.tenantContext);
+    const { pushBuildToGitHub } = await import('../services/integrations/githubDeploy.js');
+    const result = await pushBuildToGitHub(context.userId, body.data.files, { tenantContext: context, slug: body.data.name, newRepository: true, visibility: 'private' });
+    return res.status(result.needsConfirmation ? 202 : 200).json({ needsConfirmation: result.needsConfirmation === true, reviewUrl: (result as { reviewUrl?: string }).reviewUrl, repoName: result.repoName, repoUrl: result.htmlUrl });
+  } catch {
+    return res.status(502).json({ error: 'GitHub could not prepare the repository. Check the GitHub connection.' });
+  }
+});
+
+/** Only the two values a web app is meant to carry: the project address and its public key. */
+router.get('/supabase', open, authMiddleware, async (req: AuthRequest, res) => {
+  try {
+    const context = requireTenantContext(req.tenantContext);
+    const { readUserSupabaseBundle } = await import('../services/integrations/userProviderKeys.js');
+    const bundle = await readUserSupabaseBundle(context.userId);
+    return res.json(bundle?.projectUrl && bundle.anonKey ? { url: bundle.projectUrl, publicKey: bundle.anonKey } : {});
+  } catch {
+    return res.json({});
   }
 });
 
