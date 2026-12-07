@@ -134,11 +134,11 @@
     },
     "egress": {
       "changed": true,
-      "description": "The reader browser may read public prices from api.gold-api.com, api.frankfurter.dev, cdn.jsdelivr.net and latest.currency-api.pages.dev, sending only currency codes without credentials."
+      "description": "Calculators resting on real-world figures now use the existing public web search. The reader browser may read public prices from api.gold-api.com, api.frankfurter.dev, cdn.jsdelivr.net and latest.currency-api.pages.dev, sending only currency codes without credentials."
     },
     "cost": {
       "changed": true,
-      "description": "An answer whose calculator has two or more results gets one more model call (the existing second check) through the same reserved and settled path; a failed check keeps the first answer."
+      "description": "An answer whose calculator has two or more results gets one more model call (a short check of the formulas) through the same reserved and settled path; a failed check keeps the first answer."
     },
     "billing": {
       "changed": false,

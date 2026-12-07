@@ -44,7 +44,7 @@ import { addCardPagePhotos } from './cardPagePhotos.js';
 import { readPageNotes, sharedPageRead } from './pageText.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS, type PresentationResponseFormat } from './responsePresentation.js';
 import { formatsAskedFor, prepareAnswerCoverage } from './answerCoverage.js';
-import { ANSWER_REVIEW_REQUEST, CALCULATOR_REVIEW_REQUEST, answerReviewEnabled, chooseReviewedAnswer, needsCalculatorReview } from './answerReview.js';
+import { ANSWER_REVIEW_REQUEST, CALCULATOR_REVIEW_REQUEST, CALCULATOR_REVIEW_SYSTEM, answerReviewEnabled, applyCalculatorReview, chooseReviewedAnswer, needsCalculatorReview } from './answerReview.js';
 import {prepareSonnetConversation,requestedSonnetReason} from './sonnetApproval.js';
 import {
   buildVisionUserContent,
@@ -1416,16 +1416,18 @@ export async function runChatPipeline(opts: {
   if (mayKeepLook && asked.look !== undefined) await keepStandingLook(opts.userId, asked.look);
   if (native && !directPublicLookup && !opts.approvedResearch && result.finishReason === 'stop' && result.text.trim() && (needsCalculatorReview(result.text) || answerReviewEnabled(opts.userId))) {
     const started = Date.now();
+    const calculation = needsCalculatorReview(result.text);
     const review = await callBuilderStream(route.builder,
-      [{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: userContent }, { role: 'assistant', content: result.text },
-        { role: 'user', content: needsCalculatorReview(result.text) ? CALCULATOR_REVIEW_REQUEST : ANSWER_REVIEW_REQUEST }],
+      [{ role: 'system', content: calculation ? CALCULATOR_REVIEW_SYSTEM : system }, ...(calculation ? [] : historyMsgs), { role: 'user', content: userContent }, { role: 'assistant', content: result.text },
+        { role: 'user', content: calculation ? CALCULATOR_REVIEW_REQUEST : ANSWER_REVIEW_REQUEST }],
       { userId: opts.userId, maxTokens: nativeAnswerBudget, reasoningMode: 'none', tenantContext: opts.tenantContext,
         databaseProjectId: opts.modelScope?.projectId, modelRunAttempt: opts.modelScope?.runAttempt, modelRepository: opts.modelScope?.repository,
         modelConnectedAccountId: publicWebRetrieved ? 'platform' : opts.modelScope?.connectedAccountId, modelMaximumCostMicroUsd: opts.modelScope?.maximumCostMicroUsd,
         modelRevalidateBeforeDispatch: opts.modelScope?.revalidateBeforeDispatch, conservativeInputReservation: publicWebRetrieved,
         signal: publicWebRetrieved ? opts.workspaceSearch?.signal : undefined, temperature: 0.2 },
     ).catch(error => { if (isTerminalModelFailure(error)) throw error; return null; });
-    written = takeStandingLook(chooseReviewedAnswer(written, review?.text, review?.finishReason)).answer;
+    written = calculation ? applyCalculatorReview(written, review?.text, review?.finishReason)
+      : takeStandingLook(chooseReviewedAnswer(written, review?.text, review?.finishReason)).answer;
     console.log('[answer-review]', { milliseconds: Date.now() - started, completed: Boolean(review), changed: written !== asked.answer,
       inputTokens: review?.inputTokens, outputTokens: review?.outputTokens, answerOutputTokens: result.outputTokens });
   }

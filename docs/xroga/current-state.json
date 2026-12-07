@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-fixes-20261206",
-    "sha": "d38cb5dc506176a97bf042e83885400d7876c879",
-    "sourceTimestampUtc": "2026-12-07T18:30:49+05:00",
-    "auditStartedUtc": "2026-12-07T14:32:38.183Z",
+    "sha": "cc135e114d483daa966b164fe6cf3ac135bea8ed",
+    "sourceTimestampUtc": "2026-12-07T19:35:45+05:00",
+    "auditStartedUtc": "2026-12-07T15:16:52.340Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -652,16 +652,22 @@
       "id": "surface:85cb5c61c22eab669b4a",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/answerReview.ts",
-      "sha256": "bd3f83fe88e73ec8965596c9a2c54a64117b3e4dd115431646da6360c5184514",
+      "sha256": "d86448002ae4186ed57c5b23a40e7ebdc3b5c7ab155cbb642deaf8b098cbee87",
       "symbols": [
         "ANSWER_REVIEW_REQUEST",
+        "CALCULATOR_BLOCK",
         "CALCULATOR_REVIEW_REQUEST",
+        "CALCULATOR_REVIEW_SYSTEM",
+        "after",
         "allowed",
         "answerReviewEnabled",
+        "applyCalculatorReview",
+        "at",
+        "before",
         "chooseReviewedAnswer",
         "fences",
         "needsCalculatorReview",
-        "results",
+        "resultLines",
         "revised"
       ],
       "imports": [],
@@ -7266,7 +7272,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "38551b6b231e552d62dcbdc4cda02cb94756dabc2bedf8ec2a8afeb2d1bda612",
+      "sha256": "0bd60cfa0f33209aa19f76041af483db8a6beb26306d7d4d6c2521378c8b5905",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -9102,7 +9108,7 @@
       "id": "surface:90932fa247bf4ae28450",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pipeline.ts",
-      "sha256": "37a30453eccf1d7604357d56da44aaec95a5fce1680d5546dc499cf6d65f6821",
+      "sha256": "34fff50b0ec2d0320839a180f525dc5f49fd456c264b93cbad2ccb4ef922ce54",
       "symbols": [
         "ARCHITECT_MS",
         "BUILDER_FALLBACKS",
@@ -9152,6 +9158,7 @@
         "byPath",
         "cached",
         "cachedSummary",
+        "calculation",
         "callBuilderStream",
         "canDeployVercel",
         "candidates",
@@ -16803,7 +16810,7 @@
       "id": "surface:2caccad5e3c57290edad",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "e6dd33a7a66eef5fd4fecb24e31c821bdd01de7591ba143f9f3f4c2efa34b59d",
+      "sha256": "61c2b63c9bbb113c5ad092f3634b4a9288452782e527103f0b3398ba3d078565",
       "symbols": [
         "GREETINGS",
         "PLANNER_HISTORY_TURNS",
@@ -45376,8 +45383,8 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:4192",
-        "backend/src/ai/pipeline.ts:4195",
+        "backend/src/ai/pipeline.ts:4194",
+        "backend/src/ai/pipeline.ts:4197",
         "backend/src/ai/projectMemory.ts:7",
         "backend/src/ai/sessionMemory.ts:7",
         "backend/src/builder/providerTransports.ts:10",
@@ -45650,7 +45657,7 @@
       ],
       "callers": [
         "backend/src/ai/pipeline.ts:154",
-        "backend/src/ai/pipeline.ts:4191",
+        "backend/src/ai/pipeline.ts:4193",
         "backend/src/ai/tenantModelDispatch.ts:6",
         "backend/src/config/supabaseTransport.security.test.ts:6",
         "backend/src/routes/integrations.ts:19",
@@ -154165,7 +154172,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:4baf7223666aad93b11b",
+      "id": "finding:0458e40bad3666f75873",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 107,
       "kind": "PLACEHOLDER",
