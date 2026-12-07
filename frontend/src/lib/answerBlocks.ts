@@ -27,6 +27,8 @@ const WEIGHTS: Array<[RegExp, number, string]> = [
   [/\b(?:kg|kilos?|kilograms?)\b/i, 1000, '1 kilogram'], [/\b(?:g|gm|grams?)\b/i, 1, '1 gram'],
 ];
 
+const METALS: Record<string, string> = { gold: 'XAU', silver: 'XAG', platinum: 'XPT', palladium: 'XPD' };
+
 /**
  * "live USD PKR" is today's published price, fetched when shown; it is never a number the writer remembered.
  * The second code may be left to the unit. Metals are published pure and per troy ounce, so the weight and
@@ -34,12 +36,17 @@ const WEIGHTS: Array<[RegExp, number, string]> = [
  * only when the label names neither.
  */
 function liveInput(written: string, label: string, unit: string): CalculatorInput['live'] {
-  const found = /^live\s+([A-Za-z][A-Za-z0-9]{2,4})(?:(?:\s+(?:to|in)\s+|\s*\/\s*|\s+)([A-Za-z][A-Za-z0-9]{2,4}))?((?:\s*[*\/]\s*\d+(?:\.\d+)?)*)$/i.exec(written);
+  // A metal may be named instead of coded, and its weight may follow the codes; both mean the same price.
+  const weighed = /\s+per\s+(?:\d+\s*)?[a-z]+(?:\s+ounce)?\s*$/i.exec(written)?.[0] ?? '';
+  const coded = written.slice(0, written.length - weighed.length)
+    .replace(/^(live\s+)(gold|silver|platinum|palladium)\b/i, (_, live: string, metalName: string) => live + METALS[metalName.toLowerCase()]);
+  const labelled = label + weighed;
+  const found = /^live\s+([A-Za-z][A-Za-z0-9]{2,4})(?:(?:\s+(?:to|in)\s+|\s*\/\s*|\s+)([A-Za-z][A-Za-z0-9]{2,4}))?((?:\s*[*\/]\s*\d+(?:\.\d+)?)*)$/i.exec(coded);
   const from = found?.[1]?.toUpperCase();
   const to = (found?.[2] ?? /^[A-Za-z]{3,5}$/.exec(unit.trim())?.[0])?.toUpperCase();
   if (!from || !to) return;
   const metal = /^X(?:AU|AG|PT|PD)$/.test(from);
-  const weight = metal ? WEIGHTS.find(([named]) => named.test(label)) : undefined;
+  const weight = metal ? WEIGHTS.find(([named]) => named.test(labelled)) : undefined;
   const karat = from === 'XAU' ? Number(/\b(\d{1,2})\s*(?:k|kt|karat|carat)\b/i.exec(label)?.[1] ?? 24) : 24;
   const pure = karat >= 8 && karat < 24 ? karat / 24 : 1;
   let per = (weight ? weight[1] / OUNCE_GRAMS : 1) * pure;

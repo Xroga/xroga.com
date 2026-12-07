@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-fixes-20261206",
-    "sha": "e2389a8881ef9749e3ceda3a203565be77b0b62a",
-    "sourceTimestampUtc": "2026-12-07T20:17:57+05:00",
-    "auditStartedUtc": "2026-12-07T17:01:14.379Z",
+    "sha": "ad71ecb6de1d33b54caafa3447594bd127fefccb",
+    "sourceTimestampUtc": "2026-12-07T22:02:15+05:00",
+    "auditStartedUtc": "2026-12-07T17:22:54.896Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -7315,6 +7315,7 @@
       "callers": [
         "backend/src/ai/answerVideos.test.ts:52",
         "backend/src/ai/completeAnswer.test.ts:4",
+        "backend/src/ai/directLookupPrice.test.ts:4",
         "backend/src/ai/itemSellers.test.ts:31",
         "backend/src/ai/nativeOpenUi.test.ts:5",
         "backend/src/ai/nativeOpenUiPrompt.test.ts:3",
@@ -7335,6 +7336,7 @@
       "testCoverage": [
         "backend/src/ai/answerVideos.test.ts",
         "backend/src/ai/completeAnswer.test.ts",
+        "backend/src/ai/directLookupPrice.test.ts",
         "backend/src/ai/itemSellers.test.ts",
         "backend/src/ai/nativeOpenUi.test.ts",
         "backend/src/ai/nativeOpenUiPrompt.test.ts"
@@ -10258,7 +10260,7 @@
       "id": "surface:087b17b9e17fc86ddade",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/prompts.ts",
-      "sha256": "bca493e00d9ef2c5b37f64bbc81a9034367bf611552e1860214fd867447f9037",
+      "sha256": "83e7ef74016c75e3a5dbef832d1a19bc86b1a1a6246d69983a4bb878d325c18d",
       "symbols": [
         "BRIEF_RESEARCH_RESPONSE_RE",
         "BUILDER_SYSTEM",
@@ -10311,6 +10313,7 @@
         "backend/src/ai/answerPictures.test.ts:1",
         "backend/src/ai/completeAnswer.test.ts:5",
         "backend/src/ai/converter.ts:4",
+        "backend/src/ai/directLookupPrice.test.ts:3",
         "backend/src/ai/pipeline.ts:74",
         "backend/src/ai/prompts.test.ts:4",
         "backend/src/ai/richResponsePrompt.test.ts:4",
@@ -10329,6 +10332,7 @@
       "testCoverage": [
         "backend/src/ai/answerPictures.test.ts",
         "backend/src/ai/completeAnswer.test.ts",
+        "backend/src/ai/directLookupPrice.test.ts",
         "backend/src/ai/prompts.test.ts",
         "backend/src/ai/richResponsePrompt.test.ts"
       ],
@@ -111570,7 +111574,7 @@
       "id": "surface:eadab31203ff63a7425f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "bac0c40270c6aecc0fb9ccde95d5ef494010d4bd63e716b72d5817ccd087a04c",
+      "sha256": "9f05d1c4996f2ac83d8b31879c9cc32541b4d2ea6938b9036e5a40c0c9e98e69",
       "symbols": [
         "AnswerBlock",
         "BarItem",
@@ -111584,6 +111588,7 @@
         "ChartPoint",
         "ChartType",
         "DRAWN_BLOCKS",
+        "METALS",
         "OUNCE_GRAMS",
         "PictureItem",
         "PlaceItem",
@@ -111611,6 +111616,7 @@
         "chart",
         "checklist",
         "choices",
+        "coded",
         "date",
         "dayNumber",
         "declared",
@@ -111702,6 +111708,7 @@
         "videos",
         "waiting",
         "website",
+        "weighed",
         "weight",
         "whole",
         "word",
@@ -111744,6 +111751,7 @@
         "frontend/src/lib/everyBlockDraws.test.ts:128",
         "frontend/src/lib/everyBlockDraws.test.ts:7",
         "frontend/src/lib/itemCards.test.ts:7",
+        "frontend/src/lib/livePriceNames.test.ts:3",
         "frontend/src/lib/neverRaw.test.ts:8",
         "frontend/src/lib/offeredPictures.test.ts:3",
         "frontend/src/lib/videoPriority.test.ts:5"
@@ -111769,6 +111777,7 @@
         "frontend/src/lib/companyCards.test.ts",
         "frontend/src/lib/everyBlockDraws.test.ts",
         "frontend/src/lib/itemCards.test.ts",
+        "frontend/src/lib/livePriceNames.test.ts",
         "frontend/src/lib/neverRaw.test.ts",
         "frontend/src/lib/offeredPictures.test.ts",
         "frontend/src/lib/videoPriority.test.ts"
@@ -154232,7 +154241,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:ef7728b704199ffa50d9",
+      "id": "finding:5d66aa1f827d3d907dba",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 61,
       "kind": "PLACEHOLDER",
@@ -154242,7 +154251,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:26a80f67df047d0d308f",
+      "id": "finding:4bf42e9683cbdea4de4f",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 64,
       "kind": "MOCK",
@@ -154252,7 +154261,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:9f8eb0daa9af79aa045a",
+      "id": "finding:02fba3a14932c3c7aec7",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 65,
       "kind": "MOCK",
@@ -154262,7 +154271,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:133eb9f533ba6eceb4ff",
+      "id": "finding:b6f274a1a9065398c0dd",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 65,
       "kind": "SIMULATED",
@@ -154272,7 +154281,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:1a05185df3a700b49178",
+      "id": "finding:f8e4e320d8dcaa0da6a7",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 65,
       "kind": "SIMULATED",
@@ -154282,7 +154291,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:a1624dc5070f5027f1ff",
+      "id": "finding:9963e258ca654c71de58",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 191,
       "kind": "SIMULATED",
@@ -154292,7 +154301,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:1ae8e7b274816a21a297",
+      "id": "finding:abdffec91c07085788c0",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 240,
       "kind": "TODO",
@@ -162346,6 +162355,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:3e55bb16d5ac3ec6df1a",
+      "sourcePath": "backend/src/ai/directLookupPrice.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:d29e455cdec3788e7a72",
       "sourcePath": "backend/src/ai/disabledProviderDispatch.test.ts",
       "declaredTests": 2,
@@ -168908,6 +168924,13 @@
       "id": "test-suite:1223df1b9043c7b64eef",
       "sourcePath": "frontend/src/lib/liveIntegrationDiscovery.test.ts",
       "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:ced7dcc064cafef182fc",
+      "sourcePath": "frontend/src/lib/livePriceNames.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },

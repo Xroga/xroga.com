@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "e2389a8881ef9749e3ceda3a203565be77b0b62a",
+  "source_sha": "ad71ecb6de1d33b54caafa3447594bd127fefccb",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17750,7 +17750,7 @@
     },
     {
       "path": "backend/src/ai/prompts.ts",
-      "sha256": "bca493e00d9ef2c5b37f64bbc81a9034367bf611552e1860214fd867447f9037"
+      "sha256": "83e7ef74016c75e3a5dbef832d1a19bc86b1a1a6246d69983a4bb878d325c18d"
     },
     {
       "path": "backend/src/ai/providerBudget.ts",
@@ -24142,7 +24142,7 @@
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "bac0c40270c6aecc0fb9ccde95d5ef494010d4bd63e716b72d5817ccd087a04c"
+      "sha256": "9f05d1c4996f2ac83d8b31879c9cc32541b4d2ea6938b9036e5a40c0c9e98e69"
     },
     {
       "path": "frontend/src/lib/answerCallout.ts",
@@ -31596,14 +31596,14 @@
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 246,
+      "line": 253,
       "credentialsInUrl": false
     },
     {
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 247,
+      "line": 254,
       "credentialsInUrl": false
     },
     {
@@ -42138,42 +42138,42 @@
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 136,
+      "line": 143,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 295,
+      "line": 302,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 310,
+      "line": 317,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 377,
+      "line": 384,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 395,
+      "line": 402,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 423,
+      "line": 430,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

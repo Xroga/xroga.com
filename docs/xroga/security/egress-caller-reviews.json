@@ -3477,7 +3477,7 @@
         "finding": "Adds one reply field type. The transport and authentication are unchanged."
       },
       "builderRouteRebinding": {
-        "previousSha256": "180a8d8d2fb4b1d6c09a662d9d80733f9f82d6baee1da410d85633bfe5358487",
+        "previousSha256": "f5f9fef467977ab1bebaa6f50a3ea857cebc18b4c5d334c2e945bd198124e0f2",
         "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }

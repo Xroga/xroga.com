@@ -293,7 +293,7 @@
         "finding": "Passes the further queries to the Workspace public search and keeps up to twelve more sources when several searches ran."
       },
       "builderRouteRebinding": {
-        "previousSha256": "8359e9906c3328619cf5583cd9574c878f8e23c1ab9fe391e3eae5c5a6907647",
+        "previousSha256": "fef8880455587fc084963b6b4355b0a64f53e1eaa0894aa77711ea7798863acc",
         "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
@@ -861,7 +861,7 @@
         "finding": "Keeps saved marks rendered, honours a requested language and tidies the build plan."
       },
       "builderRouteRebinding": {
-        "previousSha256": "34fff50b0ec2d0320839a180f525dc5f49fd456c264b93cbad2ccb4ef922ce54",
+        "previousSha256": "e3d7f3e424ab103a51881a57b9af88909ba4799824dbd15347f5047794c1d31f",
         "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
@@ -1146,7 +1146,7 @@
         "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
       },
       "builderRouteRebinding": {
-        "previousSha256": "61c2b63c9bbb113c5ad092f3634b4a9288452782e527103f0b3398ba3d078565",
+        "previousSha256": "0ca42906e234c82475574b353c386907531775517141c09cf47ad37c9a42404a",
         "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
@@ -1610,7 +1610,7 @@
           "finding": "Passes the further queries to the Workspace public search and keeps up to twelve more sources when several searches ran."
         },
         "builderRouteRebinding": {
-          "previousSha256": "8359e9906c3328619cf5583cd9574c878f8e23c1ab9fe391e3eae5c5a6907647",
+          "previousSha256": "fef8880455587fc084963b6b4355b0a64f53e1eaa0894aa77711ea7798863acc",
           "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
           "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
         }

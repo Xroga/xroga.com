@@ -2998,6 +2998,11 @@
           "51b9dde7b10ecd44593d"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "builderRouteRebinding": {
+        "previousSha256": "e3d7f3e424ab103a51881a57b9af88909ba4799824dbd15347f5047794c1d31f",
+        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
     },
     {
@@ -4830,6 +4835,11 @@
           "252154a40fa1d2227c36"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "builderRouteRebinding": {
+        "previousSha256": "e3d7f3e424ab103a51881a57b9af88909ba4799824dbd15347f5047794c1d31f",
+        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
     },
     {
@@ -16584,6 +16594,11 @@
           "dbf2b5a720f5ae54b672"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "builderRouteRebinding": {
+        "previousSha256": "c692af0dd2289db6b9a186fdb3c7472b80dbdf0dadb305721a42196c07eee33b",
+        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
     },
     {

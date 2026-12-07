@@ -6,7 +6,7 @@
       "path": "docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json",
       "archive": "docs/xroga/evidence/command-010/historical/TRANSPORT-LIFETIME-PROOF-87e33b94.json",
       "historicalSha256": "9950d43b6acdd1c5ad4e4bf784ef5115d47af775141905e918525f4ac3cfb4a0",
-      "currentSha256": "81e8a41cd798e8eff25536c76f2dabc3c1535ee7c4e743bff55294d8a3764507",
+      "currentSha256": "e699e8d1b5be4f61541fffbcd4a4222530d9f173cb24f6aee777b48358732e85",
       "beforeStreamedAnswerSha256": "4d397820ded57d188d10be7b161f60cc52ae68c62e3f3c8c3e3e1ac30adc90dd",
       "beforeTxtDownloadRoutingSha256": "2f143e3f6a8962acdde67ce8f5672d676de383232d67dd4691b144dbb5c1ec8e",
       "beforeNamedDocumentPromptFixtureSha256": "80b4ea2aadb2c6b492bad62182fb59e111ccdc5044b001a9db4c0c102563b6c7",
@@ -270,7 +270,7 @@
         "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
       },
       "builderRouteRebinding": {
-        "previousSha256": "a173e0ab5d9ace67bb4f07569d23757ce94a11b857157c1cc3be23624a1599bb",
+        "previousSha256": "622f8df0fb1ecf7c6b0e3d57d2ce11c68961d3d3e73b417a160375a047152a19",
         "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
         "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
       }
@@ -286,7 +286,7 @@
       "path": "docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json",
       "archive": "docs/xroga/evidence/command-010/historical/MODEL-DISPATCH-PROOF-87e33b94.json",
       "historicalSha256": "7b04f1a944b9258329978770b9e273804653d5c7464a4ccfb2ac6c2e6f6849e1",
-      "currentSha256": "f4baee08320c39ddbe6760ad2ec0326168e4d0ea211b9b2205788952048ec34d",
+      "currentSha256": "25baa6ad5527a449090d3deb70936bdefe0d948433175f995d742fd57836012b",
       "beforeNativeOpenUiBenchmarkSha256": "e6f50ffc7aef52b6cc365dfe72ec89183242c2c74976f1dcc2f97ba815f68a22",
       "beforeNativePublicationSha256": "f2467eb712a137ff897be9157c16cf8e17311597f712a83aa0280ca8aed27eac",
       "nativePublicationContinuation": "docs/xroga/evidence/command-010/NATIVE-ARTIFACT-AUTHORITY-20261028.json",
@@ -380,6 +380,11 @@
       "pagePassagesRebinding": {
         "previousSha256": "adf6cb558c5a2b17782f5c73f59ed960a1ec6a8ddd17b2242b50e1db86f24a63",
         "ownerApproval": "On 2026-12-01 the repository owner decided that page reading should be fast, deep and without tight limits. The owner has not separately reviewed these pinned records.",
+        "finding": "A pinned record (docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+      },
+      "builderRouteRebinding": {
+        "previousSha256": "5bd0c6522809bac7cc4ebc2135361c56517be476ea2ae4ec85f149cddd32d066",
+        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
         "finding": "A pinned record (docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
       }
     }

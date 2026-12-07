@@ -3036,7 +3036,7 @@
             "finding": "Keeps saved marks rendered, honours a requested language and tidies the build plan."
           },
           "builderRouteRebinding": {
-            "previousSha256": "34fff50b0ec2d0320839a180f525dc5f49fd456c264b93cbad2ccb4ef922ce54",
+            "previousSha256": "e3d7f3e424ab103a51881a57b9af88909ba4799824dbd15347f5047794c1d31f",
             "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
             "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
           }
