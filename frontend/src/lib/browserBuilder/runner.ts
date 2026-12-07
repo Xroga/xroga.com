@@ -3,6 +3,7 @@
  * it. The chat message only names the build; the work is read from here.
  */
 import { checkInBrowser } from './browserCheck';
+import { projectKind } from './programs';
 import { newBuildSession, runBuild, type BuildSession, type BuilderDeps } from './loop';
 import { loadSessions, saveSession } from './sessionStore';
 
@@ -53,7 +54,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean) =
       const finished = await runBuild(start, {
         ...steps,
         // A repository that is not a plain web page is not claimed to have been run.
-        check: start.repo ? async (files, signal) => (files['package.json'] || !files['index.html'] ? { failures: [], checked: [], unchecked: [NOT_RUN] } : steps.check(files, signal)) : steps.check,
+        check: start.repo ? async (files, signal) => (projectKind(files) === 'other' ? { failures: [], checked: [], unchecked: [NOT_RUN] } : steps.check(files, signal)) : steps.check,
         save: async (next) => saveSession(storage(), mine, next),
         onChange: (next) => { latest = next; show(next, true); },
       }, controller.signal);

@@ -7,6 +7,8 @@ import { buildInlinePreviewDocument } from '@/lib/landingPreview';
 import { downloadProject } from '@/lib/projectZip';
 import { pageFromFiles } from '@/lib/browserBuilder/browserCheck';
 import type { BuildStatus } from '@/lib/browserBuilder/loop';
+import { programDocument } from '@/lib/browserBuilder/programs';
+import { RUN_FRAME } from '@/lib/runPreview';
 import { builds, type BuildView } from '@/lib/browserBuilder/runner';
 
 const STATUS: Record<BuildStatus, string> = {
@@ -24,6 +26,7 @@ export function BrowserBuild({ id }: { id: string }) {
     const page = session && pageFromFiles(session.files);
     return page ? withMemoryStorage(buildInlinePreviewDocument(page.html, page.css, page.js)) : '';
   }, [session]);
+  const program = useMemo(() => (session ? programDocument(session.files, 'preview') : undefined), [session]);
   if (!session) return <p>This build was made in another browser, so its files are not here.</p>;
   const names = Object.keys(session.files).sort();
   const open = !['done', 'needs_reader', 'cancelled'].includes(session.status);
@@ -46,7 +49,9 @@ export function BrowserBuild({ id }: { id: string }) {
     {session.question ? <p>{session.question}</p> : null}
     {problem ? <p role="alert">{problem}</p> : null}
     <ol>{session.plan.map((step) => <li key={step.id}>{step.status === 'done' ? '✓ ' : step.status === 'failed' ? '✕ ' : step.status === 'active' ? '● ' : '○ '}{step.title}</li>)}</ol>
-    {preview ? <iframe title="Preview of the build" sandbox="allow-scripts allow-forms" srcDoc={preview} style={{ width: '100%', height: 480, border: '1px solid #8884', borderRadius: 12, background: '#fff' }} /> : null}
+    {program && !running ? <iframe key={program} title="The build running" sandbox="allow-scripts" src={RUN_FRAME}
+      onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} style={{ width: '100%', height: 480, border: '1px solid #8884', borderRadius: 12, background: '#fff' }} /> : null}
+    {preview && !program ? <iframe title="Preview of the build" sandbox="allow-scripts allow-forms" srcDoc={preview} style={{ width: '100%', height: 480, border: '1px solid #8884', borderRadius: 12, background: '#fff' }} /> : null}
     {session.check && !running ? <details>
       <summary>What was checked</summary>
       <ul>{[...session.check.failures, ...session.check.checked].map((item) => <li key={item}>{item}</li>)}</ul>

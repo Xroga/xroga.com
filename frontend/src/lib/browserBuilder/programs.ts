@@ -1,0 +1,139 @@
+/**
+ * Runs projects that a browser cannot open as they are: React and TypeScript apps, and Python programs. They run in
+ * the same sealed run frame and on the same pinned open runtimes as "Run" on a code block, on the reader's device.
+ * Each document reports what went wrong to the page that opened it.
+ */
+import { PYTHON_RUNTIME } from '@/lib/runPreview';
+import type { BuildFiles } from './loop';
+
+export type ProjectKind = 'site' | 'react' | 'python' | 'other';
+
+const PACKAGES = 'https://cdn.jsdelivr.net/npm/';
+const TYPESCRIPT = PACKAGES + 'typescript@5.9.3/lib/typescript.js';
+/** Frameworks that need their own server or build tool, which this runtime does not have. */
+const OWN_TOOLING = /"(?:next|nuxt|@angular\/core|svelte|vue|astro|@remix-run\/[a-z]+|express|fastify|@nestjs\/core|react-native|expo)"\s*:/;
+const SERVER_PYTHON = /^\s*(?:from|import)\s+(?:flask|fastapi|django|uvicorn|aiohttp|tornado|streamlit)\b/m;
+
+const names = (files: BuildFiles, kind: RegExp) => Object.keys(files).filter((name) => kind.test(name) && !/\.d\.ts$|\.test\.|\.spec\.|\.config\./i.test(name)).sort();
+
+export function reactEntry(files: BuildFiles): string | undefined {
+  return ['src/main.tsx', 'src/main.jsx', 'src/index.tsx', 'src/index.jsx', 'main.tsx', 'main.jsx', 'index.tsx', 'index.jsx', 'src/App.tsx', 'src/App.jsx', 'App.tsx', 'App.jsx']
+    .find((name) => name in files);
+}
+
+export function projectKind(files: BuildFiles): ProjectKind {
+  if (OWN_TOOLING.test(files['package.json'] ?? '')) return 'other';
+  if (reactEntry(files)) return 'react';
+  if (names(files, /\.(?:tsx|jsx|ts)$/i).length) return 'other';
+  if (files['index.html']) return files['package.json'] ? 'other' : 'site';
+  return names(files, /\.py$/i).length ? 'python' : 'other';
+}
+
+const data = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
+const script = (body: string) => '<script>' + body + '</scr' + 'ipt>';
+
+/**
+ * The sealed frame blocks real form posting, which would also stop the app's own submit handler. The submit event is
+ * raised for the app here instead; nothing is ever posted anywhere.
+ */
+const FORMS = 'addEventListener("click",function(e){var b=e.target&&e.target.closest&&e.target.closest("button,input");'
+  + 'if(!b||!b.form||b.type!=="submit"||e.defaultPrevented)return;e.preventDefault();var f=b.form;'
+  + 'if(!f.noValidate&&!b.formNoValidate&&!f.reportValidity())return;f.dispatchEvent(new SubmitEvent("submit",{bubbles:true,cancelable:true,submitter:b}))});';
+
+/** Reports once: problems found, and whether the engine itself could be loaded. */
+const report = (nonce: string) => `var problems=[],sent=false;function note(t){t=String(t).slice(0,600);if(problems.indexOf(t)<0&&problems.length<12)problems.push(t)}
+function done(engine){if(sent)return;sent=true;parent.postMessage({xrogaProgram:${data(nonce)},problems:problems,engine:engine},"*")}`;
+
+function reactDocument(files: BuildFiles, nonce: string): string {
+  const sources = Object.fromEntries(names(files, /\.(?:tsx|ts|jsx|js|json|css)$/i).map((name) => [name, files[name]!]));
+  let versions: Record<string, string> = {};
+  try { versions = { ...JSON.parse(files['package.json'] ?? '{}').dependencies }; } catch { /* an unreadable manifest is reported by the build of its imports */ }
+  const body = (files['index.html'] ?? '<div id="root"></div>').replace(/<!doctype[^>]*>/gi, '').replace(/<\/?(?:html|head|body)(?:\s[^>]*)?>/gi, '')
+    .replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/<(?:meta|title|link)\b[^>]*>(?:[^<]*<\/title>)?/gi, '');
+  const run = `${report(nonce)}
+window.onerror=function(m){note(m)};window.onunhandledrejection=function(e){note(e.reason&&e.reason.message||e.reason)};
+var log=console.error;console.error=function(){var t=[].join.call(arguments," ");if(!/^Warning:/.test(t))note(t);log.apply(console,arguments)};
+var files=${data(sources)},versions=${data(versions)},entry=${data(reactEntry(files))},built={},cache={},outside={};
+function compile(name){var out=ts.transpileModule(files[name],{fileName:name,reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true,allowJs:true}});
+(out.diagnostics||[]).forEach(function(d){note(name+": "+ts.flattenDiagnosticMessageText(d.messageText," "))});return out.outputText.replace(/import\\.meta\\.env/g,"({})")}
+function resolve(from,spec){var parts=spec.indexOf("@/")===0?["src"].concat(spec.slice(2).split("/")):from.split("/").slice(0,-1).concat(spec.split("/")),at=[];
+parts.forEach(function(p){if(p==="..")at.pop();else if(p&&p!==".")at.push(p)});var base=at.join("/");
+return ["",".tsx",".ts",".jsx",".js",".json","/index.tsx","/index.ts","/index.jsx","/index.js"].map(function(e){return base+e}).filter(function(n){return n in files})[0]}
+function local(spec){return spec.charAt(0)==="."||spec.charAt(0)==="/"||spec.indexOf("@/")===0}
+function address(spec){var parts=spec.split("/"),size=spec.charAt(0)==="@"?2:1,name=parts.slice(0,size).join("/"),rest=parts.slice(size).join("/");
+var wanted=(versions[name]||"").replace(/^[^0-9]*/,"");if(name==="react"||name==="react-dom")wanted="18.3.1";
+return ${data(PACKAGES)}+name+(wanted?"@"+wanted:"")+(rest?"/"+rest:"")+"/+esm"}
+function load(name){if(cache[name])return cache[name].exports;var module=cache[name]={exports:{}};
+if(/\\.css$/.test(name)){var style=document.createElement("style");style.textContent=files[name];document.head.appendChild(style);return module.exports}
+if(/\\.json$/.test(name)){module.exports=JSON.parse(files[name]);return module.exports}
+new Function("require","module","exports",built[name])(function(spec){if(!local(spec))return outside[spec];
+var next=resolve(name,spec);if(!next){if(/\\.(png|jpe?g|svg|gif|webp)$/i.test(spec))return {default:""};throw new Error(name+" imports "+spec+", which was never written.")}return load(next)},module,module.exports);return module.exports}
+(async function(){try{
+var wanted={"react":1,"react-dom/client":1,"react/jsx-runtime":1};
+Object.keys(files).filter(function(n){return /\\.(tsx|ts|jsx|js)$/.test(n)}).forEach(function(n){built[n]=compile(n);
+(built[n].match(/require\\(["'][^"']+["']\\)/g)||[]).forEach(function(m){var spec=m.slice(9,-2);if(!local(spec)&&!/\\.css$/.test(spec))wanted[spec]=1})});
+if(problems.length)return done(true);
+await Promise.all(Object.keys(wanted).map(async function(spec){try{var found=await import(address(spec));
+outside[spec]=Object.assign({__esModule:true},found.default&&typeof found.default==="object"?found.default:{},found)}catch(e){note("The package "+spec+" could not be loaded.")}}));
+if(problems.length)return done(true);
+var shown=load(entry),root=document.getElementById("root")||document.body.appendChild(document.createElement("div"));
+if(/(^|\\/)App\\.(tsx|jsx)$/.test(entry)&&shown.default)outside["react-dom/client"].createRoot(root).render(outside["react"].createElement(shown.default));
+setTimeout(function(){if(!problems.length&&!document.body.innerText.trim()&&!document.querySelector("canvas,svg,img,input,button"))note("The app showed nothing on the screen.");done(true)},1500)
+}catch(e){note(e&&e.message||e);done(true)}})();`;
+  return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+    + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style></head><body>' + body + script(FORMS)
+    + `<script src="${TYPESCRIPT}"></scr` + 'ipt>' + script(`if(!window.ts){parent.postMessage({xrogaProgram:${data(nonce)},problems:[],engine:false},"*")}else{${run}}`) + '</body></html>';
+}
+
+function pythonDocument(files: BuildFiles, nonce: string): string {
+  const python = names(files, /\.py$/i);
+  const main = ['main.py', 'app.py', 'run.py'].find((name) => name in files) ?? (python.length === 1 ? python[0] : undefined);
+  const server = python.some((name) => SERVER_PYTHON.test(files[name]!));
+  const worker = `importScripts('${PYTHON_RUNTIME}pyodide.js');
+onmessage = async function (event) {
+  const { files, python, main } = event.data;
+  let engine;
+  try { engine = await loadPyodide({ indexURL: '${PYTHON_RUNTIME}' }); } catch { return postMessage({ engine: false }); }
+  engine.setStdout({ batched: line => postMessage({ line }) });
+  engine.setStderr({ batched: line => postMessage({ line }) });
+  engine.setStdin({ error: true });
+  try {
+    for (const [name, body] of Object.entries(files)) {
+      const folders = name.split('/').slice(0, -1);
+      folders.forEach((_, i) => { try { engine.FS.mkdir(folders.slice(0, i + 1).join('/')); } catch {} });
+      engine.FS.writeFile(name, body);
+    }
+    for (const name of python) engine.globals.get('compile')(files[name], name, 'exec');
+    if (main) { await engine.loadPackagesFromImports(files[main]); await engine.runPythonAsync("import sys\\nsys.path.insert(0, '.')\\n" + "import runpy\\nrunpy.run_path(" + JSON.stringify(main) + ", run_name='__main__')"); }
+  } catch (error) {
+    const text = String(error && error.message || error);
+    // Typed input and packages this runtime lacks are limits of the preview, not faults in the program.
+    if (!/\\[Errno 29\\]|ModuleNotFoundError/.test(text)) postMessage({ problem: text.slice(-600) });
+    else postMessage({ line: text.indexOf('[Errno 29]') >= 0 ? '(It waits for typed input, which this preview cannot give.)' : '(It needs a package this preview does not include.)' });
+  }
+  postMessage({ engine: true });
+};`;
+  const run = `${report(nonce)}
+var out=document.getElementById("out"),state=document.getElementById("state");
+try{var worker=new Worker(URL.createObjectURL(new Blob([${data(worker)}],{type:"text/javascript"})));
+worker.onerror=function(){state.textContent="Python could not be started.";done(false)};
+worker.onmessage=function(e){var m=e.data;if("line" in m)out.textContent+=m.line+"\\n";else if("problem" in m){note(m.problem);out.textContent+=m.problem+"\\n"}else{state.textContent=m.engine?"Finished":"Python could not be started.";done(m.engine)}};
+worker.postMessage(${data({ files, python, main: server ? undefined : main })})}catch(e){state.textContent="This browser could not run it.";done(false)}`;
+  return '<!doctype html><html><head><meta charset="utf-8"><style>html{background:#0d1117;color:#e6edf3}body{font:13px/1.5 ui-monospace,monospace;margin:16px}pre{white-space:pre-wrap}</style></head><body>'
+    + '<p id="state">Starting Python…</p><pre id="out"></pre>' + script(run) + '</body></html>';
+}
+
+export function programDocument(files: BuildFiles, nonce: string): string | undefined {
+  const kind = projectKind(files);
+  return kind === 'react' ? reactDocument(files, nonce) : kind === 'python' ? pythonDocument(files, nonce) : undefined;
+}
+
+/** What a successful run really tried, in the reader's words. */
+export function triedFor(files: BuildFiles): { checked: string[]; unchecked: string[] } {
+  if (projectKind(files) === 'react') {
+    return { checked: ['Compiled the app and opened it'], unchecked: ['Types were not checked', 'Its buttons and forms were not tried', 'Outside services, sign-in and saved data on a server'] };
+  }
+  const server = Object.entries(files).some(([name, body]) => /\.py$/i.test(name) && SERVER_PYTHON.test(body));
+  return server ? { checked: ['Checked the Python syntax'], unchecked: ['The server was not started: a browser cannot run it'] }
+    : { checked: ['Ran the Python program'], unchecked: ['Typed input and outside services'] };
+}

@@ -3,7 +3,9 @@
  * result. Only what was really tried is listed as checked.
  */
 import { CHECK_SANDBOX, previewCheckDocument, readPreviewCheckReport, type PreviewCheckReport } from '@/lib/previewCheck';
+import { RUN_FRAME } from '@/lib/runPreview';
 import type { BuildFiles, CheckResult } from './loop';
+import { programDocument, projectKind, triedFor } from './programs';
 
 const SILENCE_MS = 20_000;
 const NOT_TRIED = ['How it looks (no screenshot is taken yet)', 'Outside services, sign-in and saved data on a server'];
@@ -47,7 +49,49 @@ export function checkFromReport(report: PreviewCheckReport | undefined): CheckRe
   };
 }
 
+/** A first run downloads the runtime, so it is given longer than a plain page. */
+const PROGRAM_MS = 90_000;
+
+async function checkProgram(files: BuildFiles, signal: AbortSignal | undefined, page: Document): Promise<CheckResult> {
+  const nonce = Math.random().toString(36).slice(2);
+  const document = programDocument(files, nonce)!;
+  const frame = page.createElement('iframe');
+  frame.setAttribute('sandbox', 'allow-scripts');
+  frame.setAttribute('aria-hidden', 'true');
+  frame.tabIndex = -1;
+  frame.style.cssText = 'position:fixed;left:-12000px;top:0;width:1024px;height:768px;border:0;pointer-events:none';
+  const view = page.defaultView!;
+  const notRun: CheckResult = { failures: [], checked: [], unchecked: ['The runtime could not be loaded, so it was not run. Check the connection and try again.'] };
+  let timer = 0;
+  let heard: (event: MessageEvent) => void = () => {};
+  let stop = () => {};
+  try {
+    return await new Promise<CheckResult>((resolve, reject) => {
+      heard = (event) => {
+        if (event.source !== frame.contentWindow || event.data?.xrogaProgram !== nonce) return;
+        const problems = Array.isArray(event.data.problems) ? event.data.problems.filter((item: unknown): item is string => typeof item === 'string').slice(0, 12) : [];
+        resolve(!event.data.engine ? notRun : problems.length ? { failures: problems, ...triedFor(files) } : { failures: [], ...triedFor(files) });
+      };
+      stop = () => reject(new Error('Cancelled'));
+      if (signal?.aborted) return stop();
+      signal?.addEventListener('abort', stop, { once: true });
+      view.addEventListener('message', heard);
+      timer = view.setTimeout(() => resolve({ failures: [], checked: [], unchecked: ['It was still running after 90 seconds, so the result was not seen.'] }), PROGRAM_MS);
+      frame.addEventListener('load', () => frame.contentWindow?.postMessage({ xrogaRun: document }, '*'), { once: true });
+      frame.src = RUN_FRAME;
+      page.body.appendChild(frame);
+    });
+  } finally {
+    view.clearTimeout(timer);
+    view.removeEventListener('message', heard);
+    signal?.removeEventListener('abort', stop);
+    frame.remove();
+  }
+}
+
 export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<CheckResult> {
+  const kind = projectKind(files);
+  if (kind === 'react' || kind === 'python') return checkProgram(files, signal, page);
   const missing = missingFiles(files);
   if (missing.length) return { failures: missing, checked: ['Looked for every file the pages point to'], unchecked: NOT_TRIED };
   const site = pageFromFiles(files);

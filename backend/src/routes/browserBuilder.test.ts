@@ -62,3 +62,9 @@ test('a repository is given without secret, lock or built files, and written pat
   const read = readBuilderStep('write', ['a/b.py', '../x', '.git/config'].map(path => `${fence}py path=${path}\n1\n${fence}`).join('\n'));
   assert.deepEqual(Object.keys((read as { files: Record<string, string> }).files), ['a/b.py']);
 });
+
+test('a file name written on the line below the fence is still read', async () => {
+  const { readBuilderStep } = await import('../ai/browserBuilderStep.js');
+  const fence = '`'.repeat(3);
+  assert.deepEqual(readBuilderStep('write', `${fence}python\npath=main.py\nprint(1)\n${fence}`), { files: { 'main.py': 'print(1)' } });
+});
