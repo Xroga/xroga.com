@@ -187,6 +187,8 @@ function Calculator({ inputs, results, plots }: { inputs: CalculatorInput[]; res
     return () => { shown = false; };
   }, [inputs]);
   const market = inputs.find(input => input.live);
+  // A block with only a live line is a price question: the price and its chart, with nothing to fill in.
+  if (market?.live && !results.length && inputs.length === 1) return <div className="xv-calculator"><PriceCard {...market.live} now={dated[market.name]} waiting /></div>;
   const set = (name: string, value: string) => setEntered(current => ({ ...current, [name]: value }));
   return (
     <div className="xv-calculator">

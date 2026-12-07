@@ -46,11 +46,10 @@ test('the mechanical reading of a request is not shown', () => {
   assert.equal(rows.length, 0);
 });
 
-test('each request reads in its own words, and the finished stream drops the filler line', () => {
-  assert.equal(workingText({ goalContract: { deliverables: [{ description: 'A concise four-step launch checklist.' }] } }), 'Preparing: A concise four-step launch checklist');
-  assert.equal(workingText({ goalContract: { desiredOutcome: 'Python palindrome function' } }), 'Preparing: Python palindrome function');
-  assert.equal(workingText({ goalContract: { desiredOutcome: 'HTML page' } }), 'Preparing: HTML page');
-  assert.equal(workingText({}), 'Writing your answer');
+test('the status stays one short line, and the finished stream drops the filler line', () => {
+  const long = 'A detailed comparison of every launch option with costs, risks and a four-step checklist.';
+  assert.equal(workingText({ goalContract: { contextComplexity: 'high' } }), 'Writing your answer');
+  assert.equal(workingText({ goalContract: { desiredOutcome: long } } as Parameters<typeof workingText>[0]), 'Writing your answer');
   const rows = run([
     thoughtFrame('running', READING, {}, CLIENT_READ),
     thoughtFrame('completed', 'Read your message', {}, CLIENT_READ),
@@ -71,8 +70,8 @@ test('a stopped reply reports its time and one failure is counted once', () => {
 });
 
 test('an ordinary chat turn only says it is thinking and keeps no work history', () => {
-  for (const contextComplexity of ['low', 'medium']) assert.equal(workingText({ goalContract: { contextComplexity, desiredOutcome: 'Explain vaccines' } }), 'Thinking');
-  assert.equal(workingText({ goalContract: { contextComplexity: 'high', desiredOutcome: 'Prove the bound' } }), 'Preparing: Prove the bound');
+  for (const contextComplexity of ['low', 'medium']) assert.equal(workingText({ goalContract: { contextComplexity } }), 'Thinking');
+  assert.equal(workingText({ goalContract: { contextComplexity: 'high' } }), 'Writing your answer');
   const plain = run([thoughtFrame('running', READING, {}, CLIENT_READ), thoughtFrame('completed', thoughtDone(900).text), thoughtFrame('completed', 'Prepared your answer', {}, 'preparing-answer')]);
   assert.equal(isRoutineTurn(plain), true);
   assert.equal(isRoutineTurn([...plain, { id: 'n1', label: 'The user is only saying hello.', note: true }]), true);

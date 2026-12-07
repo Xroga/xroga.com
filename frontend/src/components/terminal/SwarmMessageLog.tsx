@@ -3,6 +3,7 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState, useMemo, useCallback, lazy, Suspense } from 'react';
 import { useTerminalChat } from '@/context/TerminalChatContext';
 import { AnswerSourcesContext } from '@/lib/answerSources';
+import { allowSaved } from '@/lib/offeredPictures';
 import { useTerminalScroll } from '@/context/TerminalScrollContext';
 import { useThemeStore } from '@/store/useThemeStore';
 import { useAppStore } from '@/store/useAppStore';
@@ -129,6 +130,12 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
   const jumpHandledRef = useRef<string | null>(null);
   const [searchHit, setSearchHit] = useState<string | null>(null);
   const [activeTurnId, setActiveTurnId] = useState<string | null>(null);
+  // The marker shows which message was jumped to, then gets out of the way.
+  useEffect(() => {
+    if (!searchHit) return;
+    const timer = window.setTimeout(() => setSearchHit(null), 2500);
+    return () => window.clearTimeout(timer);
+  }, [searchHit]);
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
     const root = transcriptScrollRoot(transcriptRef.current);
@@ -458,6 +465,7 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
               !isIncognito && showSuggestions && !isImageOutput
                 ? generateMessageSuggestions(lastUserText, msg.content)
                 : null;
+            if (msg.role === 'assistant') allowSaved(msg.pictureUrls);
             const messagePrompt = promptByAssistantId.get(msg.id) || lastUserText;
             const suppressGreetingActivity = isQuickConversationPrompt(messagePrompt);
             const discoveryBlock = msg.role === 'assistant' && (!isRenderedFeature || featureType === 'xroga.output') && !(msg.id === animatingId && loading)

@@ -503,35 +503,18 @@ export async function runWebIntelligence(
   const [doing, did] = decision.action === 'read' ? ['Reading sources', 'Read sources']
     : decision.action === 'x_research' ? ['Searching X', 'Searched X']
       : ['Searching the web', 'Searched the web'];
-  // The planned query is the user's own request narrowed for search; secrets are removed before display.
-  const query = redactSecrets(decision.queries?.[0] ?? '').replace(/\s+/g, ' ').trim().slice(0, 140);
-  const subject = query ? ` for "${query}"` : '';
-  const step = startProgressStep(`${doing}${subject}`);
+  // One short line. The query and the pages stay out of it; the pages are listed under the step.
+  const step = startProgressStep(doing);
   try {
     const result = await gatherWebIntelligence({ ...input, decision });
     if (result.needsConfirmation) step.done('Web search needs your approval');
     else if (result.sourceCount === 0) step.done(`${did}: no usable sources`);
-    else step.done(`${did}${subject}: ${describeSources(result)}`, result.bundle?.sources);
+    else step.done(did, result.bundle?.sources);
     return result;
   } catch (error) {
     step.fail(`${doing} failed`);
     throw error;
   }
-}
-
-/** "5 sources from nodejs.org, nextjs.org". Public host names only. */
-function describeSources(result: WebIntelligenceResult): string {
-  const hosts: string[] = [];
-  for (const source of result.bundle?.sources ?? []) {
-    try {
-      const host = new URL(source.url).hostname.replace(/^www./, '');
-      if (!hosts.includes(host)) hosts.push(host);
-    } catch {
-      // A source without a parsable address is only counted.
-    }
-  }
-  const count = `${result.sourceCount} ${result.sourceCount === 1 ? 'source' : 'sources'}`;
-  return hosts.length ? `${count} from ${hosts.slice(0, 3).join(', ')}` : count;
 }
 
 async function gatherWebIntelligence(

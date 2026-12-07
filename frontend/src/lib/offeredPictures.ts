@@ -29,6 +29,21 @@ export function rememberPictures(urls: unknown): void {
   try { globalThis.localStorage?.setItem(KEY, JSON.stringify([...offered])); } catch { /* Storage may be full or blocked. */ }
 }
 
+/** The addresses of a saved or fresh answer, kept with that message so a reload or another browser shows them again. */
+export const savedPictures = (urls: unknown): string[] | undefined => {
+  const kept = Array.isArray(urls) ? urls.filter((url): url is string => typeof url === 'string' && url.startsWith('https://') && url.length <= 2_000).slice(0, 120) : [];
+  return kept.length ? kept : undefined;
+};
+
+const allowedLists = new WeakSet<readonly string[]>();
+
+/** Every way a chat comes back (reload, switching chats, another device) draws it here first; each list is read once. */
+export function allowSaved(urls: readonly string[] | undefined): void {
+  if (!urls || allowedLists.has(urls)) return;
+  allowedLists.add(urls);
+  rememberPictures(urls);
+}
+
 export function offeredOnly(block: AnswerBlock | undefined): AnswerBlock | undefined {
   if (block?.kind === 'pictures') {
     const items = block.items.filter(item => list().has(item.url));

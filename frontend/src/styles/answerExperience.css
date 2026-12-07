@@ -953,5 +953,11 @@
 .xv-price figcaption em[data-sign='positive'] { color: #34c77b; }
 .xv-price figcaption em[data-sign='negative'] { color: #f0605d; }
 .xv-price figcaption small { flex-basis: 100%; opacity: .7; }
+.xv-price-range { display: inline-flex; gap: .25rem; margin-left: auto; }
+.xv-price-range button { border: 1px solid currentColor; border-radius: 999px; padding: .05rem .55rem; font-size: .72rem; opacity: .55; }
+.xv-price-range button[aria-pressed='true'] { opacity: 1; }
+.xv-price-wait { grid-column: 1 / -1; margin: 0; opacity: .7; }
+.xv-price svg { touch-action: pan-y; cursor: crosshair; }
 .xv-price svg { display: block; width: 100%; height: 130px; margin-top: .4rem; color: var(--native-accent, var(--answer-sky, #5c97ff)); }
 .xv-price p { display: flex; justify-content: space-between; margin: .2rem 0 0; font-size: .75rem; opacity: .65; }
+.xv-sellers .xv-seller-name { display: inline-flex; gap: .4rem; align-items: center; min-width: 0; }

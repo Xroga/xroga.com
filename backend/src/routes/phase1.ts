@@ -1,3 +1,4 @@
+import { readerPlaceRule } from '../ai/readerContext.js';
 import { readResearchResult, workspaceResearchConfirmationView } from '../services/integrations/researchResult.js';
 import { publicWorkspaceResearchAnswer } from '../ai/researchAnswer.js';
 import {readModelResult} from '../services/integrations/modelResult.js';
@@ -521,6 +522,8 @@ router.post(
             tenantContext: requireTenantContext(req.tenantContext),
 
             message,
+
+            placeRule: readerPlaceRule(req.body?.reader),
 
             history:
               boundedSemanticHistory(

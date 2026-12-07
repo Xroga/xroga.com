@@ -1170,9 +1170,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "34fff50b0ec2d0320839a180f525dc5f49fd456c264b93cbad2ccb4ef922ce54",
+      "sourceSha256": "e3d7f3e424ab103a51881a57b9af88909ba4799824dbd15347f5047794c1d31f",
       "callIds": [
-        "51b9dde7b10ecd44593d"
+        "1cf97f6703fa4ebb1cc1"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -2995,16 +2995,16 @@
       },
       "builderRouteCallRebinding": {
         "previousCallIds": [
-          "564709cc9b8c0582d62b"
+          "51b9dde7b10ecd44593d"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       }
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "34fff50b0ec2d0320839a180f525dc5f49fd456c264b93cbad2ccb4ef922ce54",
+      "sourceSha256": "e3d7f3e424ab103a51881a57b9af88909ba4799824dbd15347f5047794c1d31f",
       "callIds": [
-        "252154a40fa1d2227c36"
+        "96515575352af782e6cf"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -4827,7 +4827,7 @@
       },
       "builderRouteCallRebinding": {
         "previousCallIds": [
-          "c96e9814c9d3e54db880"
+          "252154a40fa1d2227c36"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       }
@@ -16410,9 +16410,9 @@
     },
     {
       "path": "backend/src/routes/phase1.ts",
-      "sourceSha256": "d3376e30c3459f6130a95315bca9f0ee25ac083f628d95a4b0e051d67a915aa9",
+      "sourceSha256": "c692af0dd2289db6b9a186fdb3c7472b80dbdf0dadb305721a42196c07eee33b",
       "callIds": [
-        "dbf2b5a720f5ae54b672"
+        "477c38ada8121619c57b"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in toolUiLink. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -16578,6 +16578,12 @@
         "previousSha256": "6f3c8a5367b3c97fc86685492ba3fc7e0b1424f1b61bec8cfd7d453711c01bfe",
         "ownerApproval": "On 2026-11-29 the repository owner was told in chat that pipeline.ts, phase1.ts and api.ts changed, that their pinned review records would be updated, and that no separate person reviewed the code, and replied \"Yes, update them\". Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "The chat route passes the untrusted reader value from the request body to the chat pipeline, where only a well-formed language tag and a real time zone are used. Identity, tenant, quota and approval handling are unchanged."
+      },
+      "builderRouteCallRebinding": {
+        "previousCallIds": [
+          "dbf2b5a720f5ae54b672"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
       }
     },
     {

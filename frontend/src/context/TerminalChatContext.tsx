@@ -19,7 +19,7 @@ import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { streamSwarmExecute, apiFetch, ApiError, type ChatAttachment, api, phase1ChatWithProgress } from '@/lib/api';
 import { cardsFor, type AttachmentCard } from '@/lib/video/cards';
-import { rememberPictures } from '@/lib/offeredPictures';
+import { rememberPictures, savedPictures } from '@/lib/offeredPictures';
 import { continueInspection } from '@/lib/video/continuation';
 import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
 import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
@@ -496,6 +496,8 @@ export interface ChatMessage {
     publishedAt?: string;
   }>;
   publicWebRetrieved?: true;
+  /** Picture and link addresses the server offered for this answer; without them they are not shown. */
+  pictureUrls?: string[];
   researchReceiptId?: string;
   modelReceiptId?: string;
   hackathonBrief?: import('@/lib/hackathonBrief').HackathonBriefCardData;
@@ -3167,6 +3169,7 @@ if (
                       agent: 'Xroga AI Brain',
                       // A follow-up that rewrites or translates keeps the numbered sources of the answer it repeats.
                       webSources: result.webSources?.length ? result.webSources : earlierSources(current, assistantId, enhanced.content),
+                      pictureUrls: savedPictures([...((firstResult as { pictureUrls?: string[] }).pictureUrls ?? []), ...((result as { pictureUrls?: string[] }).pictureUrls ?? []).filter((url) => !(firstResult as { pictureUrls?: string[] }).pictureUrls?.includes(url))]),
                       publicWebRetrieved: result.publicWebRetrieved,
                       hackathonBrief: result.hackathonBrief,
                     }

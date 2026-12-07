@@ -31,7 +31,7 @@ import { UNREADABLE_NATIVE_ANSWER, completeNativeWorkspaceAnswer, usesNativeWork
 import { presentPublicResearchAnswer } from './researchAnswer.js';
 import { explicitlyRequestsWorkspaceWebSearch } from './workspacePublicSearch.js';
 import { nativeOpenUiPlainPrompt, nativeWrittenPrompt, shownThingsRule } from './nativeOpenUiPrompt.js';
-import { readerCity, readerInstruction } from './readerContext.js';
+import { readerCity, readerCountry, readerInstruction } from './readerContext.js';
 import { addSubjectPictures, collectPictures, pictureInstruction, resolvePictureBlocks, type PagePicture } from './answerPictures.js';
 import { pictureSearch } from './pictureSearch.js';
 import { answerVideos } from './answerVideos.js';
@@ -1298,7 +1298,7 @@ export async function runChatPipeline(opts: {
   const findPages = () => {
     if (!maySearchItems()) return undefined;
     const search = pictureSearch(requireTenantContext(opts.tenantContext), opts.userId, found => linkPages.push(...found));
-    const city = readerCity(opts.reader);
+    const city = [readerCity(opts.reader), readerCountry(opts.reader)].filter(Boolean).join(' ');
     // Sellers near the reader come first.
     return (names: string[], signal: AbortSignal) => search(city ? names.map(name => `${name} ${city}`) : names, signal);
   };

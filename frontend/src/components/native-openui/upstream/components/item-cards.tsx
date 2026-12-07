@@ -14,6 +14,14 @@ const defaultWords: Record<CardAction["kind"], string> = { official: "Official w
 const siteOf = (card: CardItem) => card.website ?? (card.action?.kind === "official" ? card.action.url : undefined);
 const outside = { target: "_blank", rel: "noopener noreferrer" } as const;
 
+/** A seller is recognised by its own logo, and its name opens its page when the server offered one. */
+function SellerName({ name, url }: { name: string; url?: string }) {
+  const page = url && !url.startsWith("https://www.google.com/search?") ? url : undefined;
+  const domain = page ? host(page) : /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(name.trim()) ? name.trim().toLowerCase() : "";
+  const inner = <>{domain ? <SourceLogo domain={domain} size={16} /> : null}{name}</>;
+  return page ? <a className="xv-seller-name" href={page} {...outside}>{inner}</a> : <span className="xv-seller-name">{inner}</span>;
+}
+
 /** The button says what it does, and below it where it goes. It only opens a page. */
 function ActionButton({ action }: { action: CardAction }) {
   return <span className="xv-action">
@@ -109,7 +117,7 @@ export function ItemCards({ cards }: { cards: CardItem[] }) {
             {card.points.length ? <ul>{card.points.map((point, j) => <li key={j}>{point}</li>)}</ul> : null}
             {card.sellers?.length ? <ul className="xv-sellers" aria-label={"Sellers of " + card.title}>
               {card.sellers.map((seller, j) => <li key={j}>
-                <span>{seller.name}</span><b>{seller.price}</b>
+                <SellerName name={seller.name} url={seller.url} /><b>{seller.price}</b>
                 {seller.url && !(card.action?.label && card.action.url === seller.url) ? <a href={seller.url} {...outside} aria-label={"Open " + card.title + " at " + seller.name}><ArrowUpRight size={13} aria-hidden="true" />{seller.url.startsWith("https://www.google.com/search?") ? "Find" : "Buy"}</a> : null}
               </li>)}
             </ul> : null}
