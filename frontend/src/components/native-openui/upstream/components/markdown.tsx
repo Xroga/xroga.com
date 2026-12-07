@@ -1,5 +1,6 @@
 import React, { createContext, Fragment, type ReactNode } from "react";
 import { withBrandMarks } from "@/lib/brandMarks";
+import { SourceLogo } from "@/components/terminal/SourceLogo";
 import { isElementNode, type ElementNode } from "@openuidev/lang-core";
 import katex from "katex";
 import { isPresentationLanguage, publicAnswerText } from "@/lib/publicAnswerText";
@@ -96,7 +97,7 @@ export function inline(text: string, key = "i", renderCitation?: RenderEvidenceC
       out.push(
         citation != null ? <Fragment key={k}>{citation}</Fragment> : href ? (
           <a key={k} className="iui-link" href={href} target="_blank" rel="noopener noreferrer">
-            {inline(label, k)}
+            {linkHost(href) ? <SourceLogo domain={linkHost(href)} size={14} className="xv-link-logo" /> : null}{inline(label, k)}
           </a>
         ) : (
           <Fragment key={k}>{inline(label, k)}</Fragment>
@@ -106,6 +107,11 @@ export function inline(text: string, key = "i", renderCitation?: RenderEvidenceC
     rest = rest.slice(m.index + token.length);
   }
   return out.length === 1 ? out[0] : out;
+}
+
+/** A link's site, so any company or service named as a link shows its own logo, however it is written. */
+function linkHost(href: string): string {
+  try { return new URL(href).hostname.replace(/^www\./, ""); } catch { return ""; }
 }
 
 type Block =

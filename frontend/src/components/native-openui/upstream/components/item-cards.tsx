@@ -6,12 +6,21 @@ import { withBrandMarks } from "@/lib/brandMarks";
 import { SourceLogo } from "@/components/terminal/SourceLogo";
 import React, { lazy, Suspense, useContext, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUpRight, MessageCircle, Search, ShoppingBag, X } from "lucide-react";
+import { ArrowUpRight, Check, Copy, MessageCircle, Search, ShoppingBag, X } from "lucide-react";
 import { AnswerIcon } from "./answer-icon";
 
 const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
 const defaultWords: Record<CardAction["kind"], string> = { official: "Official website", page: "View details", search: "Search the web" };
+const siteOf = (card: CardItem) => card.website ?? (card.action?.kind === "official" ? card.action.url : undefined);
 const outside = { target: "_blank", rel: "noopener noreferrer" } as const;
+
+/** A seller is recognised by its own logo, and its name opens its page when the server offered one. */
+function SellerName({ name, url }: { name: string; url?: string }) {
+  const page = url && !url.startsWith("https://www.google.com/search?") ? url : undefined;
+  const domain = page ? host(page) : /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(name.trim()) ? name.trim().toLowerCase() : "";
+  const inner = <>{domain ? <SourceLogo domain={domain} size={16} /> : null}{name}</>;
+  return page ? <a className="xv-seller-name" href={page} {...outside}>{inner}</a> : <span className="xv-seller-name">{inner}</span>;
+}
 
 /** The button says what it does, and below it where it goes. It only opens a page. */
 function ActionButton({ action }: { action: CardAction }) {
@@ -24,15 +33,27 @@ function ActionButton({ action }: { action: CardAction }) {
   </span>;
 }
 
+/** The thing's own website, its logo, and a button that copies the address. Shown only when the card names a site. */
+function SiteRow({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => { void navigator.clipboard?.writeText(url).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1500); }, () => undefined); };
+  return <span className="xv-site-row">
+    <a href={url} {...outside}><SourceLogo domain={host(url)} size={16} />Website: {host(url)}<ArrowUpRight size={11} aria-hidden="true" /></a>
+    <button type="button" onClick={copy} aria-label={"Copy " + host(url)}>{copied ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}{copied ? "Copied" : "Copy"}</button>
+  </span>;
+}
+
 const ItemReviews = lazy(() => import("./item-reviews"));
 
 /** The photo's place is kept even without a photo, so every row lines up. */
 function Photo({ card, className }: { card: CardItem; className: string }) {
   const [failed, setFailed] = useState(false);
-  if (card.picture && !failed) return <img className={className} src={card.picture} alt={card.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
-  const site = card.website ?? (card.action && card.action.kind !== "search" ? card.action.url : undefined);
+  // A company, tool or service is known by its own logo, never by a stock photo that happens to match its name.
+  const company = Boolean(card.website && !card.action);
+  if (card.picture && !failed && !company) return <img className={className} src={card.picture} alt={card.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
+  const site = siteOf(card) ?? (card.action && card.action.kind !== "search" ? card.action.url : undefined);
   return <span className={className + " xv-row-blank"} aria-hidden="true">
-    {site ? <SourceLogo domain={host(site)} size={32} /> : <AnswerIcon icon={card.icon} tone={card.tone} size={28} fallback={<ShoppingBag size={28} />} />}
+    {site ? <SourceLogo domain={host(site)} size={company ? 48 : 32} /> : <AnswerIcon icon={card.icon} tone={card.tone} size={28} fallback={<ShoppingBag size={28} />} />}
   </span>;
 }
 
@@ -56,6 +77,7 @@ function Details({ card, close }: { card: CardItem; close: () => void }) {
         {card.tag ? <p>{card.tag}</p> : null}
         {card.text.map((line, i) => <p key={i}>{line}</p>)}
         {card.points.length ? <ul>{card.points.map((point, i) => <li key={i}>{point}</li>)}</ul> : null}
+        {siteOf(card) ? <SiteRow url={siteOf(card)!} /> : null}
         {card.action ? <ActionButton action={card.action} /> : null}
         {/* What to know and what people are saying are read here, without leaving the details. */}
         <Suspense fallback={<p className="xv-item-wait">Reading reviews…</p>}><ItemReviews title={card.title} /></Suspense>
@@ -80,7 +102,7 @@ export function ItemCards({ cards }: { cards: CardItem[] }) {
     <div className="xv-cards" data-count={cards.length}>
       {cards.map((card, i) => {
         // A card with a photo or a link is a real thing; plain choices such as plans keep their quiet row.
-        const thing = Boolean(card.picture || card.action || card.website);
+        const thing = Boolean(card.picture || card.action || siteOf(card));
         const title = card.website || card.picture ? card.title : named(card.title);
         return <section key={i} dir="auto" data-tone={card.tone} className="xv-row">
           {thing ? <button type="button" className="xv-row-open" onClick={() => setOpen(i)} aria-label={"Details about " + card.title}><Photo card={card} className="xv-row-media" /></button>
@@ -95,11 +117,11 @@ export function ItemCards({ cards }: { cards: CardItem[] }) {
             {card.points.length ? <ul>{card.points.map((point, j) => <li key={j}>{point}</li>)}</ul> : null}
             {card.sellers?.length ? <ul className="xv-sellers" aria-label={"Sellers of " + card.title}>
               {card.sellers.map((seller, j) => <li key={j}>
-                <span>{seller.name}</span><b>{seller.price}</b>
+                <SellerName name={seller.name} url={seller.url} /><b>{seller.price}</b>
                 {seller.url && !(card.action?.label && card.action.url === seller.url) ? <a href={seller.url} {...outside} aria-label={"Open " + card.title + " at " + seller.name}><ArrowUpRight size={13} aria-hidden="true" />{seller.url.startsWith("https://www.google.com/search?") ? "Find" : "Buy"}</a> : null}
               </li>)}
             </ul> : null}
-            {card.action?.label ? <ActionButton action={card.action} /> : card.website ? <a className="xv-row-site" href={card.website} {...outside}><ArrowUpRight size={13} aria-hidden="true" />Official website</a> : null}
+            {card.action?.label ? <ActionButton action={card.action} /> : siteOf(card) ? <SiteRow url={siteOf(card)!} /> : null}
           </div>
         </section>;
       })}

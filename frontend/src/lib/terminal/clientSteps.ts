@@ -30,19 +30,11 @@ export function isRoutineTurn(rows: ReadonlyArray<{ id: string; label: string; k
     && (Boolean(row.note) || row.kind === 'respond' || ROUTINE_ROW.test(row.id) || /^ready$/i.test(row.label)));
 }
 
-/**
- * What is being prepared, in the words the planner returned for this particular request, kept as written.
- * Different requests therefore read differently; without a description a plain line is used.
- */
-export function workingText(plan: { goalContract?: { contextComplexity?: string; desiredOutcome?: string; deliverables?: ReadonlyArray<{ description?: string }> } }): string {
+/** One short line while the answer is written. The request is never repeated back as a status. */
+export function workingText(plan: { goalContract?: { contextComplexity?: string } }): string {
   // An ordinary chat turn is not a project: it only says that it is thinking.
   const rated = plan.goalContract?.contextComplexity;
-  if (rated === 'low' || rated === 'medium') return 'Thinking';
-  const raw = plan.goalContract?.deliverables?.[0]?.description || plan.goalContract?.desiredOutcome || '';
-  const subject = raw.split(/\s+/).filter(Boolean).join(' ').replace(/[.!?;:,]+$/, '');
-  if (!subject) return 'Writing your answer';
-  const short = subject.length > 90 ? subject.slice(0, 89).split(' ').slice(0, -1).join(' ') + '…' : subject;
-  return 'Preparing: ' + short;
+  return rated === 'low' || rated === 'medium' ? 'Thinking' : 'Writing your answer';
 }
 
 function seconds(ms: number): string {

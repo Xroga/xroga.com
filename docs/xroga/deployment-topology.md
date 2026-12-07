@@ -1,6 +1,6 @@
 # Deployment topology, source and dated evidence
 
-Source SHA: `fadbdaaff504f1df419c273b5cb62b29bd3dc2c5`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
+Source SHA: `90bb07a786de7ab97d02c52617609c75a1157f8a`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
 
 | Dependency | Provider | State | Host/resource | Verification |
 | --- | --- | --- | --- | --- |
@@ -39,7 +39,9 @@ Source SHA: `fadbdaaff504f1df419c273b5cb62b29bd3dc2c5`; exact current source/con
 | endpoint-api-exa-ai | Source-defined endpoint api.exa.ai | CONFIGURED_BUT_UNVERIFIED | api.exa.ai | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-expo-dev | Source-defined endpoint api.expo.dev | CONFIGURED_BUT_UNVERIFIED | api.expo.dev | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-fish-audio | Source-defined endpoint api.fish.audio | CONFIGURED_BUT_UNVERIFIED | api.fish.audio | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-api-frankfurter-dev | Source-defined endpoint api.frankfurter.dev | CONFIGURED_BUT_UNVERIFIED | api.frankfurter.dev | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-github-com | Source-defined endpoint api.github.com | CONFIGURED_BUT_UNVERIFIED | api.github.com | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-api-gold-api-com | Source-defined endpoint api.gold-api.com | CONFIGURED_BUT_UNVERIFIED | api.gold-api.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-groq-com | Source-defined endpoint api.groq.com | CONFIGURED_BUT_UNVERIFIED | api.groq.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-lemonsqueezy-com | Source-defined endpoint api.lemonsqueezy.com | CONFIGURED_BUT_UNVERIFIED | api.lemonsqueezy.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-lumalabs-ai | Source-defined endpoint api.lumalabs.ai | CONFIGURED_BUT_UNVERIFIED | api.lumalabs.ai | NOT_INDEPENDENTLY_VERIFIED |
@@ -125,6 +127,7 @@ Source SHA: `fadbdaaff504f1df419c273b5cb62b29bd3dc2c5`; exact current source/con
 | endpoint-iamcredentials-googleapis-com | Source-defined endpoint iamcredentials.googleapis.com | CONFIGURED_BUT_UNVERIFIED | iamcredentials.googleapis.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-islamic-relief-org | Source-defined endpoint islamic-relief.org | CONFIGURED_BUT_UNVERIFIED | islamic-relief.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-jobs-example-com | Source-defined endpoint jobs.example.com | CONFIGURED_BUT_UNVERIFIED | jobs.example.com | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-latest-currency-api-pages-dev | Source-defined endpoint latest.currency-api.pages.dev | CONFIGURED_BUT_UNVERIFIED | latest.currency-api.pages.dev | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-linear-app | Source-defined endpoint linear.app | CONFIGURED_BUT_UNVERIFIED | linear.app | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-localai-io | Source-defined endpoint localai.io | CONFIGURED_BUT_UNVERIFIED | localai.io | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-localhost | Source-defined endpoint localhost | LOCAL_ONLY | localhost | NOT_INDEPENDENTLY_VERIFIED |
@@ -252,4 +255,4 @@ Historical findings below remain as review obligations, not fresh observations. 
 - P1 RELEASE_CONTROLS_UNENFORCED: Observed main and Production/Preview lack platform protection/restrictions; mandatory user release gates still apply. Owner command: 010; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 - P2 HOST_TOOLCHAIN_DRIFT: Vercel project configured Node 24.x; canonical CI/API image is 22.21.1; Fly host test workflow has no explicit setup-node. Owner command: 006; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 
-1354 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.
+1366 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.

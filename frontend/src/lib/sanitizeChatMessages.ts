@@ -1,3 +1,4 @@
+import { rememberPictures, savedPictures } from './offeredPictures';
 import type { ChatMessage } from '@/context/TerminalChatContext';
 
 import type { HackathonBriefCardData } from '@/lib/hackathonBrief';
@@ -97,6 +98,20 @@ function sanitizeWebSources(raw: unknown): ChatMessage['webSources'] {
   return items.length ? items : undefined;
 }
 
+const isText = (value: unknown) => typeof value === 'string';
+const isList = (value: unknown) => Array.isArray(value) && value.every(item => Boolean(item));
+const isRecord = (value: unknown) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+/** Everything else a message was saved with. Whatever is left off this list disappears on the next reload. */
+const ALSO_SAVED: Array<[keyof ChatMessage, (value: unknown) => boolean]> = [
+  ['attachedFiles', isList], ['modelReceiptId', isText], ['buildStopped', value => value === true], ['stoppedRunId', isText],
+  ['stoppedTodos', isList], ['stoppedPhase', value => typeof value === 'number'], ['stoppedActivityLog', isList],
+  ['originalBuildPrompt', isText], ['githubRepoName', isText],
+  ['capacityUnavailable', value => isRecord(value) && isText((value as { prompt?: unknown }).prompt)],
+  ['updateTrail', value => isRecord(value) && Array.isArray((value as { files?: unknown }).files)],
+];
+const alsoSaved = (m: Record<string, unknown>): Partial<ChatMessage> =>
+  Object.fromEntries(ALSO_SAVED.filter(([key, valid]) => valid(m[key])).map(([key]) => [key, m[key]]));
+
 /** Normalize persisted chat rows so render never crashes on null/invalid fields */
 export function sanitizeChatMessages(messages: unknown): ChatMessage[] {
   if (!Array.isArray(messages)) return [];
@@ -156,9 +171,15 @@ export function sanitizeChatMessages(messages: unknown): ChatMessage[] {
         featureOutput = undefined;
       }
 
+      // Before the answer is drawn again, its own addresses are allowed again in this browser.
+      const pictureUrls = safeRole === 'assistant' ? savedPictures(m.pictureUrls) : undefined;
+      rememberPictures(pictureUrls);
+
       return {
+        ...alsoSaved(m),
         id,
         role: safeRole,
+        ...(pictureUrls ? { pictureUrls } : {}),
         content,
         agent: typeof m.agent === 'string' ? m.agent : undefined,
         createdAt,

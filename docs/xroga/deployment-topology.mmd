@@ -35,7 +35,9 @@ flowchart LR
   endpoint_api_exa_ai["Source-defined endpoint api.exa.ai - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_expo_dev["Source-defined endpoint api.expo.dev - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_fish_audio["Source-defined endpoint api.fish.audio - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_api_frankfurter_dev["Source-defined endpoint api.frankfurter.dev - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_github_com["Source-defined endpoint api.github.com - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_api_gold_api_com["Source-defined endpoint api.gold-api.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_groq_com["Source-defined endpoint api.groq.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_lemonsqueezy_com["Source-defined endpoint api.lemonsqueezy.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_lumalabs_ai["Source-defined endpoint api.lumalabs.ai - CONFIGURED_BUT_UNVERIFIED"]
@@ -121,6 +123,7 @@ flowchart LR
   endpoint_iamcredentials_googleapis_com["Source-defined endpoint iamcredentials.googleapis.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_islamic_relief_org["Source-defined endpoint islamic-relief.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_jobs_example_com["Source-defined endpoint jobs.example.com - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_latest_currency_api_pages_dev["Source-defined endpoint latest.currency-api.pages.dev - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_linear_app["Source-defined endpoint linear.app - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_localai_io["Source-defined endpoint localai.io - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_localhost["Source-defined endpoint localhost - LOCAL_ONLY"]
@@ -241,7 +244,9 @@ flowchart LR
   api -. "source host/reference; unverified" .-> endpoint_api_exa_ai
   api -. "source host/reference; unverified" .-> endpoint_api_expo_dev
   api -. "source host/reference; unverified" .-> endpoint_api_fish_audio
+  frontend -. "source host/reference; unverified" .-> endpoint_api_frankfurter_dev
   api -. "source host/reference; unverified" .-> endpoint_api_github_com
+  frontend -. "source host/reference; unverified" .-> endpoint_api_gold_api_com
   frontend -. "source host/reference; unverified" .-> endpoint_api_groq_com
   api -. "source host/reference; unverified" .-> endpoint_api_lemonsqueezy_com
   api -. "source host/reference; unverified" .-> endpoint_api_lumalabs_ai
@@ -327,6 +332,7 @@ flowchart LR
   api -. "source host/reference; unverified" .-> endpoint_iamcredentials_googleapis_com
   frontend -. "source host/reference; unverified" .-> endpoint_islamic_relief_org
   api -. "source host/reference; unverified" .-> endpoint_jobs_example_com
+  frontend -. "source host/reference; unverified" .-> endpoint_latest_currency_api_pages_dev
   frontend -. "source host/reference; unverified" .-> endpoint_linear_app
   frontend -. "source host/reference; unverified" .-> endpoint_localai_io
   api -. "source host/reference; unverified" .-> endpoint_localhost

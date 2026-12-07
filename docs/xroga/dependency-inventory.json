@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "fadbdaaff504f1df419c273b5cb62b29bd3dc2c5",
+  "source_sha": "90bb07a786de7ab97d02c52617609c75a1157f8a",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -1713,6 +1713,40 @@
       "evidence_ids": []
     },
     {
+      "dependency_id": "endpoint-api-frankfurter-dev",
+      "provider": "Source-defined endpoint api.frankfurter.dev",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/lib/liveRates.ts"
+      ],
+      "hostnames": [
+        "api.frankfurter.dev"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/lib/liveRates.ts"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
       "dependency_id": "endpoint-api-github-com",
       "provider": "Source-defined endpoint api.github.com",
       "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
@@ -1776,6 +1810,40 @@
         "backend/src/services/publish/desktopWorkflow.ts",
         "backend/src/services/publish/electronSecrets.ts",
         "backend/src/services/publish/nonWebShip.ts"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
+      "dependency_id": "endpoint-api-gold-api-com",
+      "provider": "Source-defined endpoint api.gold-api.com",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/lib/liveRates.ts"
+      ],
+      "hostnames": [
+        "api.gold-api.com"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/lib/liveRates.ts"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
@@ -2666,6 +2734,7 @@
       "runtime_owner": "backend/API or explicitly proposed component",
       "config_sources": [
         "frontend/src/components/homepage/integrations/HomepageIntegrationConstellation.tsx",
+        "frontend/src/lib/liveRates.ts",
         "frontend/src/lib/runPreview.ts"
       ],
       "hostnames": [
@@ -2688,6 +2757,7 @@
       "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
       "observability_source": [
         "frontend/src/components/homepage/integrations/HomepageIntegrationConstellation.tsx",
+        "frontend/src/lib/liveRates.ts",
         "frontend/src/lib/runPreview.ts"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
@@ -5006,6 +5076,40 @@
       "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
       "observability_source": [
         "backend/src/lib/apify.ts"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
+      "dependency_id": "endpoint-latest-currency-api-pages-dev",
+      "provider": "Source-defined endpoint latest.currency-api.pages.dev",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/lib/liveRates.ts"
+      ],
+      "hostnames": [
+        "latest.currency-api.pages.dev"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/lib/liveRates.ts"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
@@ -17218,19 +17322,19 @@
     },
     {
       "path": "backend/src/ai/answerMoment.ts",
-      "sha256": "a02825215b1a11d99a444f656138fbc65d14f73de265dd1d740e8ef3b0cc8ed8"
+      "sha256": "c055aba9db3bc02204576031dc048d7d2fc05a6ffa8e286b4b9044000d5a67d2"
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "sha256": "18351b098f98975131054db6b6e63c82e1a04ddac4ff20dc4fe5db184991ad7a"
+      "sha256": "18895e3c3e133e024f396b9c5c5d90a86aa6142260b8309ddb904927fd541329"
     },
     {
       "path": "backend/src/ai/answerReview.ts",
-      "sha256": "772072deeb2867028c1bf987bf6c1df3f8ce8b790814163b25df4ed88a2badee"
+      "sha256": "d86448002ae4186ed57c5b23a40e7ebdc3b5c7ab155cbb642deaf8b098cbee87"
     },
     {
       "path": "backend/src/ai/answerVideos.ts",
-      "sha256": "238023ac2e2bab3c9fae4550ad70e86d1e854e5f7eda520605d1c7d1ef01ffb1"
+      "sha256": "a4ec1680dab4d0cc14cd257ec571e8bdca1a324c17ebb7c68be089563f57a966"
     },
     {
       "path": "backend/src/ai/architect.ts",
@@ -17330,7 +17434,7 @@
     },
     {
       "path": "backend/src/ai/black-hole/webIntelligence.ts",
-      "sha256": "8359e9906c3328619cf5583cd9574c878f8e23c1ab9fe391e3eae5c5a6907647"
+      "sha256": "fef8880455587fc084963b6b4355b0a64f53e1eaa0894aa77711ea7798863acc"
     },
     {
       "path": "backend/src/ai/buildEffort.ts",
@@ -17383,6 +17487,10 @@
     {
       "path": "backend/src/ai/capacityUnavailable.ts",
       "sha256": "2234e932a47fa08069aee03e8d3487d7b585305e1ca177bd721d10ceb9de5ed7"
+    },
+    {
+      "path": "backend/src/ai/cardPagePhotos.ts",
+      "sha256": "02ffcb1d2e9c00fe4d007517c3936ae11c20534768d863224e15efc7abbf7163"
     },
     {
       "path": "backend/src/ai/compileBlockerMessage.ts",
@@ -17466,7 +17574,7 @@
     },
     {
       "path": "backend/src/ai/itemLinks.ts",
-      "sha256": "677aba204eddbf4169d71f610c0d192bee0386c64b584d1caeece1d0bb5a1d1e"
+      "sha256": "4311332ebe1553593a3b7b8212eabc9cefc8ac95f38fa03630591e79275afe26"
     },
     {
       "path": "backend/src/ai/itemPrefetch.ts",
@@ -17514,7 +17622,7 @@
     },
     {
       "path": "backend/src/ai/nativeDocumentDownload.ts",
-      "sha256": "c62c6050e140e1008e2a2e8a447d298b75dfc1ce61c6d418217c6e630e264acf"
+      "sha256": "c0ca616b62b169b363bc0c2fec6afcd681296f966309997eedd5bc76ad676155"
     },
     {
       "path": "backend/src/ai/nativeMarkdown.ts",
@@ -17542,7 +17650,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "32816d55f930aeb10b8c6179a94c32ca236bdfea6f6e6686fe6aa676e3843d1d"
+      "sha256": "f131155808624e2eebb5f1741ba2e58ca7c67ac3bb7a6308d2b967b385fce7cc"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -17570,7 +17678,7 @@
     },
     {
       "path": "backend/src/ai/pageOffers.ts",
-      "sha256": "b057d72d22bfa2dd6f74a9b8dcffcdb85343f821090714007f95316dc3c1695f"
+      "sha256": "6243190ba2fc8f1d2189df76ea1eb27f1144cc3d379254b85907e036a553bc1b"
     },
     {
       "path": "backend/src/ai/pagePassages.ts",
@@ -17618,7 +17726,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "939489ba4c15b59a32ec0d5b14192a539107e730a3f1f1ee0d07cd3e5c67e96d"
+      "sha256": "e3d7f3e424ab103a51881a57b9af88909ba4799824dbd15347f5047794c1d31f"
     },
     {
       "path": "backend/src/ai/postCompletionAccounting.ts",
@@ -17642,7 +17750,7 @@
     },
     {
       "path": "backend/src/ai/prompts.ts",
-      "sha256": "76bfc680b6c8f90359b427f905d2476739832f9e167586e90fcf5aa57d83a7d5"
+      "sha256": "83e7ef74016c75e3a5dbef832d1a19bc86b1a1a6246d69983a4bb878d325c18d"
     },
     {
       "path": "backend/src/ai/providerBudget.ts",
@@ -17682,7 +17790,7 @@
     },
     {
       "path": "backend/src/ai/readerContext.ts",
-      "sha256": "c8ab0dc428698c8abdfeddb5cecd076d323d584606b2df5e190e87d6eaedbfc4"
+      "sha256": "6683080bfda2bf05a9dca81833cba8f7f7812d67441008617d77d300fd0053bb"
     },
     {
       "path": "backend/src/ai/repairController.ts",
@@ -17982,7 +18090,7 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "986664824b451ef230a818964ca08d1c715ee40cf73c8efba72bc877bef57569"
+      "sha256": "0ca42906e234c82475574b353c386907531775517141c09cf47ad37c9a42404a"
     },
     {
       "path": "backend/src/ai/usageAccounting.ts",
@@ -19122,7 +19230,7 @@
     },
     {
       "path": "backend/src/routes/phase1.ts",
-      "sha256": "d3376e30c3459f6130a95315bca9f0ee25ac083f628d95a4b0e051d67a915aa9"
+      "sha256": "f5be2f2a0c37bdd3906cb1c773038ee3809e518d2e918fa6ef0711ea6e750b36"
     },
     {
       "path": "backend/src/routes/phase1BusinessPreflight.ts",
@@ -19642,7 +19750,7 @@
     },
     {
       "path": "backend/src/services/integrations/businessAutomations.ts",
-      "sha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
       "path": "backend/src/services/integrations/businessConnectionIntent.ts",
@@ -19654,7 +19762,7 @@
     },
     {
       "path": "backend/src/services/integrations/businessRead.ts",
-      "sha256": "cc2d685f207705b93a3a8b0724e8b6c0eaac2878ec0fb132dac730e441b3c077"
+      "sha256": "e3173209ffcb6b0d52a5fd655242fe65eac9aa36bdef5cef81ff5eb1621529d5"
     },
     {
       "path": "backend/src/services/integrations/businessWorkflow.ts",
@@ -19666,7 +19774,7 @@
     },
     {
       "path": "backend/src/services/integrations/composioClient.ts",
-      "sha256": "48263936e0eba7c491f982779df5642ce6769ef83cde89c6beacbee2a66e0e10"
+      "sha256": "e7834afe99bc602d9f21ff844ddce13b5b3b54594e24564631d667d025de039c"
     },
     {
       "path": "backend/src/services/integrations/composioControl.ts",
@@ -19790,11 +19898,15 @@
     },
     {
       "path": "backend/src/services/integrations/pluginPermissionPolicy.ts",
-      "sha256": "e2f5003e2bf6f567b9f893812668288e9dfb01e920df0eea7870896cdb3b3b3d"
+      "sha256": "0985a9e43c8d7bf2a0106ae04ece2de19439305aa21200a605ae6c38232b6972"
     },
     {
       "path": "backend/src/services/integrations/researchResult.ts",
       "sha256": "99f84bb120c73ea1a2635d47cf483387761b499d6b461372ecc5f5cbfd1a34c8"
+    },
+    {
+      "path": "backend/src/services/integrations/standingConsent.ts",
+      "sha256": "1f71ae9b814c71c1c68bc4124ed9ccba7bd8746b61704c2b14c91f0cd1f81f8f"
     },
     {
       "path": "backend/src/services/integrations/supabaseAccess.ts",
@@ -21370,11 +21482,11 @@
     },
     {
       "path": "frontend/src/components/automations/ConnectedAppAutomations.tsx",
-      "sha256": "69acb06d9c52e3b695a5e383847393799dacc2a40a77753ea2ccc685c3de9f92"
+      "sha256": "899a71b5cf6022001cfb3c4a1c16d1a3c8a3993d9bd7cc118c84e8a3f1e49e3f"
     },
     {
       "path": "frontend/src/components/automations/Connections.tsx",
-      "sha256": "6ac074b2037e239ae6d66730ba8e90c4da38d388ee419cb4f6ba9732164b4b5a"
+      "sha256": "01e0fe97643722fd68dfcfe89e5c31892b5ff701c7db241c576c6af38657c68e"
     },
     {
       "path": "frontend/src/components/automations/DraftSummary.tsx",
@@ -21390,7 +21502,7 @@
     },
     {
       "path": "frontend/src/components/automations/WorkPacksGallery.tsx",
-      "sha256": "596cfca09e8c01ae6a2803d37b503e38891a4063701fad6247993b4577a3d371"
+      "sha256": "a1c17c8d48d7cef89386d409f99bd2c9420f70893b3a96c3d324c809bd88b179"
     },
     {
       "path": "frontend/src/components/automations/WorkflowEditor.tsx",
@@ -22534,11 +22646,11 @@
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "sha256": "a7b5cbe322688501029f091acfcc1fcbe85b4055a8681171942bf16779bce941"
+      "sha256": "05416eb3bc58bff365198e0b342174c69dcb2d5e9751f57755e32e359eb0fabf"
     },
     {
       "path": "frontend/src/components/integrations/PluginPermissionControl.tsx",
-      "sha256": "5537fd1659cc597876c617ef2de16ce094dfe7906ba9b6308e14e8f96963d178"
+      "sha256": "964eb9dbb8138128b5cb8337a4dc9e1206f7426fa682f7916c0edfecb05cf2a3"
     },
     {
       "path": "frontend/src/components/integrations/SupabaseConnectPanel.tsx",
@@ -22830,7 +22942,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "dffa2920f7d058fc394725f05336ed629fcdc5c3fd53944f6d12e35e87a49501"
+      "sha256": "c3305e8f6e4e9854cc75ca99e1e8adb31f9a3b994425de82b4473b1077612736"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-chart.tsx",
@@ -22846,7 +22958,15 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/answer-videos.tsx",
-      "sha256": "9f434092d83f3e58d5d5517b3a1a6bb97873a9b92405581f7f1c6920297f6917"
+      "sha256": "dd9376166e88490e985d58ee6af276ee18558cf8ec615fd54366472283eee123"
+    },
+    {
+      "path": "frontend/src/components/native-openui/upstream/components/calculator-maths.tsx",
+      "sha256": "bb69ef42b6677ad074b4e15f697055828ac4c4678efa1f17c2865be17cb40ee7"
+    },
+    {
+      "path": "frontend/src/components/native-openui/upstream/components/calculator-tools.tsx",
+      "sha256": "b60e49bf8636497d63b6f466e2392b59963fc704c759d2a3a5adcdf9ade430f9"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/chart.tsx",
@@ -22854,7 +22974,11 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
-      "sha256": "de35e8c37d3a461ae112481df6392e3881cbbc400f23a47eb54814b1d22875e3"
+      "sha256": "5819f6f7632332feb4c2dacfb687093778ddfc5e3e086de07ba4e19dc852a819"
+    },
+    {
+      "path": "frontend/src/components/native-openui/upstream/components/connect-apps.tsx",
+      "sha256": "b4a72045d9c769f9ec7cef8049b17199fb249e643c9b2095c8bc7ec6b6892158"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/controls.tsx",
@@ -22874,7 +22998,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
-      "sha256": "90073dbc63a6f051efad508d4563b6f6722a5abba2f2e49b5026021cd3eab893"
+      "sha256": "4ec5e58b65c1f8893bb5cc8ec49c7d67d161f69ac0cfab0b60a389ab565064bd"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/item-reviews.tsx",
@@ -22886,7 +23010,11 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "sha256": "d426b4906e24a4e1a73b4c5965f35cb7c96ad67529e1339c0389cab4d8add2c7"
+      "sha256": "d0f4485aa92345eea5c763fdf542754f6fe2c51c052d3e37dfb3097c6ceec36e"
+    },
+    {
+      "path": "frontend/src/components/native-openui/upstream/components/price-card.tsx",
+      "sha256": "eb41feae9f7cd01f8735076bdef4cd0723d4125d2fd950b65fdbbe45d982cb60"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/style.ts",
@@ -23614,7 +23742,7 @@
     },
     {
       "path": "frontend/src/components/terminal/SwarmMessageLog.tsx",
-      "sha256": "248576ffbb0c087593aa69907f1c9087869f81a7724f107158683c06c18d9f3d"
+      "sha256": "00338f644a3bfeda5683415d231829f2afc9164f8bd6d2241d81bc93f771d104"
     },
     {
       "path": "frontend/src/components/terminal/TerminalBuildReport.tsx",
@@ -23970,7 +24098,7 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "sha256": "94bcaff1ee077aae672ed228e3133ab7abecbf9f30ffa672f4469832ef3bf89e"
+      "sha256": "1da4adb090b96181dc06cda1c1c57209b9a5239c919003dce9c4ec0dd292f281"
     },
     {
       "path": "frontend/src/context/TerminalScrollContext.tsx",
@@ -24017,8 +24145,12 @@
       "sha256": "b448f6c82f8053f1948625134715add2ce80d045db0aff4b8a0c7fe9f0f60a14"
     },
     {
+      "path": "frontend/src/lib/answerAlgebra.ts",
+      "sha256": "c8dac5683ccff27d4bb03efbfde5f445feb4b904f78712ed715f3c3436f8d340"
+    },
+    {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "0d33c19442c17ac40bda1c406c1c6dc84e4dc01cd68d8967bef119bd178e96ed"
+      "sha256": "e0728aad08c0ab84297c13d89993b28231ef366b0beae14a51c510115583a4b0"
     },
     {
       "path": "frontend/src/lib/answerCallout.ts",
@@ -24026,11 +24158,11 @@
     },
     {
       "path": "frontend/src/lib/answerDownloads.ts",
-      "sha256": "9286404207e055baed9871bebd7faedae9e30b275b141a04078da0115e2b4131"
+      "sha256": "03fed6957a3fd2f62504a62876abc89a1ebec890380a39573c2cf6621f3bfff9"
     },
     {
       "path": "frontend/src/lib/answerFormula.ts",
-      "sha256": "54d84c581e6b44a187ff05f48cae5642c661d64a97b96cdf68e5b3ff4855a22f"
+      "sha256": "c1b37b8ae1eed55d23c8a965edbcab22646a4f5d409dbbba0ee41c04ab2c47fa"
     },
     {
       "path": "frontend/src/lib/answerMarks.ts",
@@ -24042,7 +24174,7 @@
     },
     {
       "path": "frontend/src/lib/api.ts",
-      "sha256": "180a8d8d2fb4b1d6c09a662d9d80733f9f82d6baee1da410d85633bfe5358487"
+      "sha256": "f5f9fef467977ab1bebaa6f50a3ea857cebc18b4c5d334c2e945bd198124e0f2"
     },
     {
       "path": "frontend/src/lib/appLogos.ts",
@@ -24115,6 +24247,10 @@
     {
       "path": "frontend/src/lib/builderChat.ts",
       "sha256": "1f2d4306df17476b7e21134d13999cf30e14835679fd8046869cb0d3aa714fba"
+    },
+    {
+      "path": "frontend/src/lib/calculatorFormat.ts",
+      "sha256": "08e445c75d89c270811ebc0e8d9fc433cb2a3c97b45309fd6302b7eea25d6de9"
     },
     {
       "path": "frontend/src/lib/capabilityPageArt.ts",
@@ -24445,6 +24581,10 @@
       "sha256": "fde037723c32672aa6e2e556f78d85cbc96a4bfc410986764eaa0737de49d1e6"
     },
     {
+      "path": "frontend/src/lib/liveRates.ts",
+      "sha256": "1e49f501aab4168a0cea6443744a6106e5797dfaecdcb91650aff7055cc79c6f"
+    },
+    {
       "path": "frontend/src/lib/localBuild.ts",
       "sha256": "0376a8095d1de6d9339aa627d251c709569683304fe63d171f63b877e1ab9855"
     },
@@ -24510,7 +24650,7 @@
     },
     {
       "path": "frontend/src/lib/offeredPictures.ts",
-      "sha256": "a468b2ff8efd77275a380829d5d7dace0d71580cb111a34d4bbbc57127fb3d28"
+      "sha256": "81d4a88b0b61b9bd970fc28d8b8af302a801fe0ec610fa1b3d4a93ad41650f29"
     },
     {
       "path": "frontend/src/lib/onboarding.ts",
@@ -24738,7 +24878,7 @@
     },
     {
       "path": "frontend/src/lib/repairAnswer.ts",
-      "sha256": "6f268f4163c08c590a14d1bcfd2139446ab170cd68b955ecb028f057280caa98"
+      "sha256": "0591deeb3d8ea1899378ee9410c340a943f149c6c6a378c16fcd2645495a974d"
     },
     {
       "path": "frontend/src/lib/repoAnalysisCache.ts",
@@ -24758,7 +24898,7 @@
     },
     {
       "path": "frontend/src/lib/researchHandoff.ts",
-      "sha256": "c46f226b325d288cee7e89c00640076ca7ac97ce15dbc74222a006349e90da6f"
+      "sha256": "59e65a133ed8418c87c4074681eeb2302900a0db247d9f46ecbcd0cacb4c489b"
     },
     {
       "path": "frontend/src/lib/researchWait.ts",
@@ -24798,7 +24938,7 @@
     },
     {
       "path": "frontend/src/lib/sanitizeChatMessages.ts",
-      "sha256": "f4c33f6f97f8b1543170197ab809c1f567f4e07ed0368cfbddc47d0e5cb72d79"
+      "sha256": "895d49449d2d8e1aaf8bd192d570f0fd94a90b4a185cf7170cf53a7ab596d3bb"
     },
     {
       "path": "frontend/src/lib/savedNativeAnswer.ts",
@@ -24998,7 +25138,7 @@
     },
     {
       "path": "frontend/src/lib/terminal/clientSteps.ts",
-      "sha256": "b4eeff29448bb8615683b2e343ac78888a2d5c94f3c626c9003800b8419e2178"
+      "sha256": "99fd3abaadb0540b13c750d6b38c90b1054f6e641d01cee1135bbbd84a1dee7c"
     },
     {
       "path": "frontend/src/lib/terminal/dictation.ts",
@@ -25010,7 +25150,7 @@
     },
     {
       "path": "frontend/src/lib/terminal/processingStream.ts",
-      "sha256": "9330fb13dda5f241a4e928ebc47067327ff5fd7504a8c137b2ee38086ec51a0e"
+      "sha256": "e9a059016b105bebd4a48a4e530300cdac44242a41938f4ba29d1e341f40b144"
     },
     {
       "path": "frontend/src/lib/terminal/processingView.ts",
@@ -25054,7 +25194,7 @@
     },
     {
       "path": "frontend/src/lib/theme.ts",
-      "sha256": "51b31ed4795b5df324d69250e6fa11df61237796bc58f2f41d0769f305dde0ae"
+      "sha256": "0814f13eb00e856a8d63fa054c19303c44689c8ebd31ac8aeba4c940aca5334c"
     },
     {
       "path": "frontend/src/lib/tokenUsageFromSummary.ts",
@@ -26536,21 +26676,21 @@
       "hostname": "www.youtube.com",
       "protocol": "https:",
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 91,
+      "line": 96,
       "credentialsInUrl": false
     },
     {
       "hostname": "www.youtube.com",
       "protocol": "https:",
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 100,
+      "line": 105,
       "credentialsInUrl": false
     },
     {
       "hostname": "www.youtube.com",
       "protocol": "https:",
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 102,
+      "line": 107,
       "credentialsInUrl": false
     },
     {
@@ -26564,14 +26704,14 @@
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "backend/src/ai/itemLinks.ts",
-      "line": 155,
+      "line": 173,
       "credentialsInUrl": false
     },
     {
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "backend/src/ai/itemLinks.ts",
-      "line": 163,
+      "line": 185,
       "credentialsInUrl": false
     },
     {
@@ -26613,7 +26753,7 @@
       "hostname": "github.com",
       "protocol": "https:",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4407,
+      "line": 4417,
       "credentialsInUrl": false
     },
     {
@@ -27411,7 +27551,7 @@
       "hostname": "xroga.com",
       "protocol": "https:",
       "path": "backend/src/routes/phase1.ts",
-      "line": 180,
+      "line": 183,
       "credentialsInUrl": false
     },
     {
@@ -30841,7 +30981,7 @@
       "hostname": "maps.google.com",
       "protocol": "https:",
       "path": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "line": 98,
+      "line": 114,
       "credentialsInUrl": false
     },
     {
@@ -30862,7 +31002,14 @@
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
-      "line": 99,
+      "line": 19,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "www.google.com",
+      "protocol": "https:",
+      "path": "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
+      "line": 121,
       "credentialsInUrl": false
     },
     {
@@ -31436,7 +31583,7 @@
       "hostname": "github.com",
       "protocol": "https:",
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4228,
+      "line": 4231,
       "credentialsInUrl": false
     },
     {
@@ -31457,14 +31604,14 @@
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 207,
+      "line": 254,
       "credentialsInUrl": false
     },
     {
       "hostname": "www.google.com",
       "protocol": "https:",
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 208,
+      "line": 255,
       "credentialsInUrl": false
     },
     {
@@ -32221,6 +32368,34 @@
       "protocol": "https:",
       "path": "frontend/src/lib/integrationLogos.ts",
       "line": 64,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/liveRates.ts",
+      "line": 19,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "latest.currency-api.pages.dev",
+      "protocol": "https:",
+      "path": "frontend/src/lib/liveRates.ts",
+      "line": 20,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "api.frankfurter.dev",
+      "protocol": "https:",
+      "path": "frontend/src/lib/liveRates.ts",
+      "line": 24,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "api.gold-api.com",
+      "protocol": "https:",
+      "path": "frontend/src/lib/liveRates.ts",
+      "line": 42,
       "credentialsInUrl": false
     },
     {
@@ -33634,7 +33809,7 @@
     },
     {
       "path": "backend/src/ai/answerVideos.ts",
-      "line": 113,
+      "line": 119,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -33853,6 +34028,41 @@
       "path": "backend/src/ai/builderAttempt.ts",
       "line": 68,
       "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/cardPagePhotos.ts",
+      "line": 27,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/cardPagePhotos.ts",
+      "line": 38,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/cardPagePhotos.ts",
+      "line": 43,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/cardPagePhotos.ts",
+      "line": 44,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/cardPagePhotos.ts",
+      "line": 54,
+      "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
@@ -34194,14 +34404,14 @@
     },
     {
       "path": "backend/src/ai/nativeDocumentDownload.ts",
-      "line": 158,
+      "line": 159,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/nativeDocumentDownload.ts",
-      "line": 162,
+      "line": 163,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -34670,21 +34880,21 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 140,
+      "line": 143,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 141,
+      "line": 144,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 170,
+      "line": 173,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -35034,70 +35244,70 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 567,
+      "line": 568,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 597,
+      "line": 598,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 796,
+      "line": 797,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1257,
+      "line": 1258,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1260,
+      "line": 1261,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1845,
+      "line": 1855,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 2601,
+      "line": 2611,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4173,
+      "line": 4183,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4357,
+      "line": 4367,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 5141,
+      "line": 5151,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -35260,6 +35470,13 @@
       "path": "backend/src/ai/quota.ts",
       "line": 87,
       "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/readerContext.ts",
+      "line": 27,
+      "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
@@ -35944,21 +36161,21 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "line": 1248,
+      "line": 1249,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "line": 1356,
+      "line": 1359,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "line": 1682,
+      "line": 1685,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -38827,6 +39044,13 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "backend/src/services/integrations/standingConsent.ts",
+      "line": 9,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "backend/src/services/integrations/supabaseAccess.ts",
       "line": 8,
       "scope": "MODULE_LIFETIME",
@@ -40956,21 +41180,7 @@
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1298,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1332,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1339,
+      "line": 1308,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -40984,98 +41194,112 @@
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1374,
+      "line": 1349,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1441,
+      "line": 1352,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1452,
+      "line": 1384,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1456,
+      "line": 1451,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1493,
+      "line": 1462,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1586,
+      "line": 1466,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1595,
+      "line": 1503,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1680,
+      "line": 1596,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1733,
+      "line": 1605,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1737,
+      "line": 1690,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1752,
+      "line": 1743,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1765,
+      "line": 1747,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 2130,
+      "line": 1762,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 2150,
+      "line": 1775,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
+      "line": 2140,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
+      "line": 2160,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -41278,56 +41502,21 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 38,
+      "line": 39,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 150,
+      "line": 156,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 151,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 243,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 245,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 246,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 247,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 248,
+      "line": 157,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -41335,13 +41524,6 @@
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
       "line": 249,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 250,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -41383,28 +41565,63 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 323,
+      "line": 256,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 354,
+      "line": 257,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 395,
+      "line": 258,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 535,
+      "line": 259,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
+      "line": 260,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
+      "line": 261,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
+      "line": 329,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
+      "line": 360,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
+      "line": 401,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -41418,35 +41635,42 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 556,
+      "line": 547,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 557,
+      "line": 562,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 575,
+      "line": 563,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 576,
+      "line": 581,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "line": 633,
+      "line": 582,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
+      "line": 639,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -41768,7 +41992,7 @@
     },
     {
       "path": "frontend/src/components/terminal/SwarmMessageLog.tsx",
-      "line": 226,
+      "line": 232,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -41866,21 +42090,21 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 708,
+      "line": 710,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2186,
+      "line": 2188,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2219,
+      "line": 2221,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -41921,29 +42145,57 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
-      "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 101,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 226,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 277,
+      "path": "frontend/src/lib/answerAlgebra.ts",
+      "line": 8,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/answerBlocks.ts",
-      "line": 300,
+      "line": 144,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/answerBlocks.ts",
+      "line": 303,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/answerBlocks.ts",
+      "line": 318,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/answerBlocks.ts",
+      "line": 385,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/answerBlocks.ts",
+      "line": 403,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/answerBlocks.ts",
+      "line": 431,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/answerBlocks.ts",
+      "line": 442,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42152,6 +42404,13 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "frontend/src/lib/liveRates.ts",
+      "line": 30,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "frontend/src/lib/localBuild.ts",
       "line": 57,
       "scope": "FUNCTION_LOCAL",
@@ -42356,7 +42615,7 @@
     },
     {
       "path": "frontend/src/lib/repairAnswer.ts",
-      "line": 73,
+      "line": 76,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42370,14 +42629,14 @@
     },
     {
       "path": "frontend/src/lib/researchHandoff.ts",
-      "line": 31,
+      "line": 32,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/researchHandoff.ts",
-      "line": 105,
+      "line": 112,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42419,14 +42678,14 @@
     },
     {
       "path": "frontend/src/lib/sanitizeChatMessages.ts",
-      "line": 19,
+      "line": 20,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/sanitizeChatMessages.ts",
-      "line": 25,
+      "line": 26,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42566,7 +42825,7 @@
     },
     {
       "path": "frontend/src/lib/terminal/processingStream.ts",
-      "line": 171,
+      "line": 173,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

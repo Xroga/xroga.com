@@ -1,0 +1,266 @@
+{
+  "version": "1.0",
+  "missionId": "ANSWER-FIXES-20261206",
+  "baseSha": "89075d63c03632aa4e462a986eab1cfc0e7bdd40",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "Answer presentation: figures the reader compares are shown as stats or tables, an explicit language request lasts for the whole conversation, pasteable text gets its own writing card with working buttons, and the dark workspace skin is plain black. Connected apps: connect from the chat, and the owner-chosen full access default with consequential actions still asked; the Plugins page refreshes connections on return.",
+  "changedFiles": [
+    "AGENTS.md",
+    "backend/src/ai/answerMoment.ts",
+    "backend/src/ai/answerPictures.ts",
+    "backend/src/ai/answerReview.test.ts",
+    "backend/src/ai/answerReview.ts",
+    "backend/src/ai/answerVideos.test.ts",
+    "backend/src/ai/answerVideos.ts",
+    "backend/src/ai/black-hole/webIntelligence.ts",
+    "backend/src/ai/cardPagePhotos.test.ts",
+    "backend/src/ai/cardPagePhotos.ts",
+    "backend/src/ai/directLookupPrice.test.ts",
+    "backend/src/ai/itemLinks.test.ts",
+    "backend/src/ai/itemLinks.ts",
+    "backend/src/ai/nativeDocumentDownload.test.ts",
+    "backend/src/ai/nativeDocumentDownload.ts",
+    "backend/src/ai/nativeOpenUi.test.ts",
+    "backend/src/ai/nativeOpenUiPrompt.test.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/pageOffers.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/prompts.ts",
+    "backend/src/ai/readerContext.ts",
+    "backend/src/ai/readerCountry.test.ts",
+    "backend/src/ai/requestedLanguage.test.ts",
+    "backend/src/ai/tenantModelDispatch.test.ts",
+    "backend/src/ai/universal/answerThinking.test.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "backend/src/routes/phase1.ts",
+    "backend/src/services/integrations/businessAutomations.ts",
+    "backend/src/services/integrations/businessRead.ts",
+    "backend/src/services/integrations/composioClient.ts",
+    "backend/src/services/integrations/oauthPkceStore.revocation.test.ts",
+    "backend/src/services/integrations/pluginPermissionPolicy.ts",
+    "backend/src/services/integrations/standingConsent.test.ts",
+    "backend/src/services/integrations/standingConsent.ts",
+    "docs/xroga/batch-1/phases/PHASE-2-CLOSURE-LEDGER.json",
+    "docs/xroga/batch-1/phases/PHASE-2-REVIEW-DECISIONS.json",
+    "docs/xroga/blockers.md",
+    "docs/xroga/current-state.json",
+    "docs/xroga/current-state.md",
+    "docs/xroga/dependency-inventory.json",
+    "docs/xroga/deployment-topology.md",
+    "docs/xroga/deployment-topology.mmd",
+    "docs/xroga/evidence/command-010/COMPOSIO-BOUNDARY-20261028.json",
+    "docs/xroga/evidence/command-010/CURRENT-PROOF-METADATA-CONTINUATION-20261028.json",
+    "docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json",
+    "docs/xroga/evidence/command-010/SUPABASE-PROVISION-TESTED-SOURCE-20261028.json",
+    "docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json",
+    "docs/xroga/evidence/command-010/browser-20261027/checkpoint.json",
+    "docs/xroga/evidence/command-010/local-20261027/checkpoint.json",
+    "docs/xroga/missions/answer-fixes-20261206.json",
+    "docs/xroga/requirements-ledger.json",
+    "docs/xroga/requirements-ledger.md",
+    "docs/xroga/research/source-manifest.json",
+    "docs/xroga/research/source-reconciliation.md",
+    "docs/xroga/runtime-contract.md",
+    "docs/xroga/secret-inventory.md",
+    "docs/xroga/security/caller-reviews.json",
+    "docs/xroga/security/credential-usage-audit.json",
+    "docs/xroga/security/egress-caller-reviews.json",
+    "docs/xroga/security/egress-callers.json",
+    "docs/xroga/security/privileged-callers.json",
+    "docs/xroga/security/rls-audit.md",
+    "frontend/e2e/command3-auth.spec.ts",
+    "frontend/next.config.mjs",
+    "frontend/package-lock.json",
+    "frontend/package.json",
+    "frontend/src/app/globals.css",
+    "frontend/src/components/automations/ConnectedAppAutomations.tsx",
+    "frontend/src/components/automations/Connections.tsx",
+    "frontend/src/components/automations/WorkPacksGallery.tsx",
+    "frontend/src/components/integrations/PluginMarketplace.tsx",
+    "frontend/src/components/integrations/PluginPermissionControl.tsx",
+    "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
+    "frontend/src/components/native-openui/upstream/components/answer-videos.tsx",
+    "frontend/src/components/native-openui/upstream/components/calculator-maths.tsx",
+    "frontend/src/components/native-openui/upstream/components/calculator-tools.tsx",
+    "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
+    "frontend/src/components/native-openui/upstream/components/connect-apps.tsx",
+    "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
+    "frontend/src/components/native-openui/upstream/components/markdown.tsx",
+    "frontend/src/components/native-openui/upstream/components/price-card.tsx",
+    "frontend/src/components/terminal/SwarmMessageLog.tsx",
+    "frontend/src/context/TerminalChatContext.tsx",
+    "frontend/src/lib/answerAlgebra.ts",
+    "frontend/src/lib/answerBlocks.ts",
+    "frontend/src/lib/answerDownloads.test.ts",
+    "frontend/src/lib/answerDownloads.ts",
+    "frontend/src/lib/answerFormula.ts",
+    "frontend/src/lib/answerNotes.test.ts",
+    "frontend/src/lib/api.ts",
+    "frontend/src/lib/calculatorBareResults.test.ts",
+    "frontend/src/lib/calculatorFormat.ts",
+    "frontend/src/lib/calculatorKinds.test.ts",
+    "frontend/src/lib/calculatorMaths.test.ts",
+    "frontend/src/lib/calculatorSign.test.ts",
+    "frontend/src/lib/companyCards.test.ts",
+    "frontend/src/lib/everyBlockDraws.test.ts",
+    "frontend/src/lib/livePriceNames.test.ts",
+    "frontend/src/lib/liveRates.ts",
+    "frontend/src/lib/offeredPictures.ts",
+    "frontend/src/lib/pastedText.test.ts",
+    "frontend/src/lib/pluginInstalledPermissions.test.ts",
+    "frontend/src/lib/repairAnswer.ts",
+    "frontend/src/lib/researchHandoff.ts",
+    "frontend/src/lib/sanitizeChatMessages.ts",
+    "frontend/src/lib/savedAnswerPictures.test.ts",
+    "frontend/src/lib/terminal/clientSteps.test.ts",
+    "frontend/src/lib/terminal/clientSteps.ts",
+    "frontend/src/lib/terminal/oneThinkingLine.test.ts",
+    "frontend/src/lib/terminal/processingStream.ts",
+    "frontend/src/lib/theme.ts",
+    "frontend/src/lib/videoPriority.test.ts",
+    "frontend/src/styles/answerExperience.css",
+    "package-lock.json"
+  ],
+  "decisions": {
+    "keep": [
+      "One written answer path, offered-picture allow list, tenant identity, search reservation and settlement"
+    ],
+    "extend": [
+      "Answer blocks, picture lookup, answer and planner instructions"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The existing blocks and picture lookup are extended.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant change."
+    },
+    "approval": {
+      "changed": true,
+      "description": "Owner decision 2026-12-07: connected apps default to full access. Reads and everyday create or edit actions use the same one-use confirmation record automatically; delete, payment, communication, publishing and access changes still ask. Always ask and the other saved settings keep working; an unreadable setting falls back to Always ask. The rule that picks everyday actions is word and argument based, not an exact per-tool allowlist."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": true,
+      "description": "Calculators resting on real-world figures now use the existing public web search. The reader browser may read public prices from api.gold-api.com, api.frankfurter.dev, cdn.jsdelivr.net and latest.currency-api.pages.dev, sending only currency codes without credentials."
+    },
+    "cost": {
+      "changed": true,
+      "description": "An answer whose calculator has two or more results gets one more model call (a short check of the formulas) through the same reserved and settled path; a failed check keeps the first answer."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/services/integrations/standingConsent.test.ts",
+      "scope": "Everyday edits run under full access only; deletes, payments, sends, publishing, access changes and sensitive files still ask.",
+      "negative": true,
+      "reference": "backend/src/services/integrations/standingConsent.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/requestedLanguage.test.ts backend/src/ai/nativeOpenUiPrompt.test.ts",
+      "scope": "Language request lasts; prompt asks for figure shapes and one writing card per pasteable part.",
+      "negative": true,
+      "reference": "backend/src/ai/requestedLanguage.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/pastedText.test.ts",
+      "scope": "Short plain text becomes a writing card while commands stay code; dark skin is black.",
+      "negative": true,
+      "reference": "frontend/src/lib/pastedText.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/cardPagePhotos.test.ts backend/src/ai/nativeDocumentDownload.test.ts",
+      "scope": "A card without a photo shows its own seller page cover photo; a file request is understood in any language and script.",
+      "negative": true,
+      "reference": "backend/src/ai/cardPagePhotos.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/answerVideos.test.ts frontend/src/lib/videoPriority.test.ts",
+      "scope": "Videos come three or four at a time with green and orange priority tags in the answer language; card tags follow their tone.",
+      "negative": true,
+      "reference": "frontend/src/lib/videoPriority.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/itemLinks.test.ts",
+      "scope": "A company card keeps its own website when no page of its own was found, so its logo shows; sellers links stay server-owned.",
+      "negative": true,
+      "reference": "backend/src/ai/itemLinks.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/answerNotes.test.ts frontend/src/lib/calculatorSign.test.ts backend/src/ai/universal/answerThinking.test.ts",
+      "scope": "A working note in brackets is never shown; calculator gains are green and losses red; a calculator no longer delays the first words.",
+      "negative": true,
+      "reference": "frontend/src/lib/answerNotes.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/companyCards.test.ts",
+      "scope": "Named companies become cards that keep their website, so the real logo, website row and copy button show.",
+      "negative": true,
+      "reference": "frontend/src/lib/companyCards.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/answerDownloads.test.ts",
+      "scope": "Ordinary answers, however long, get no download control.",
+      "negative": true,
+      "reference": "frontend/src/lib/answerDownloads.test.ts"
+    }
+  ],
+  "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return API traffic, worker Job, fence and website to the previous release.",
+  "knownGaps": [
+    "The model decides which shape to use; real replies were checked on staging only for the cases listed in the pull request.",
+    "Not verified on the live site until released."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/services/integrations/standingConsent.test.ts",
+    "backend/src/ai/requestedLanguage.test.ts",
+    "backend/src/ai/nativeOpenUiPrompt.test.ts",
+    "frontend/src/lib/pastedText.test.ts",
+    "backend/src/ai/cardPagePhotos.test.ts",
+    "frontend/src/lib/videoPriority.test.ts",
+    "frontend/src/lib/companyCards.test.ts",
+    "backend/src/ai/itemLinks.test.ts",
+    "frontend/src/lib/answerNotes.test.ts",
+    "frontend/src/lib/calculatorSign.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Live verification after release."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

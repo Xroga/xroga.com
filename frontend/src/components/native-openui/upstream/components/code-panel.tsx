@@ -30,7 +30,12 @@ export function CodePanel(written: { code: string; language?: string }) {
   const key = language?.toLowerCase() ?? "";
   // Several lines of plain writing, such as a message to send, read as writing rather than code.
   const sendable = key === "writing" || key === "prompt";
-  const prose = ["text", "plaintext", "txt", "message", "email"].includes(key) && (code.trim().includes("\n") || code.trim().length > 90);
+  // Ordinary words in a text fence, even one short line such as a title, are writing the reader will paste, never code.
+  const words = code.trim().split(/\s+/);
+  const plainWords = words.length >= 4 && !/[{};$<>|`\\=]/.test(code) && words.every(word => !/^-\S|^[./~]\S|\/\//.test(word));
+  const prose = ["text", "plaintext", "txt", "message", "email"].includes(key) && (code.trim().includes("\n") || code.trim().length > 90 || plainWords)
+    // A fence with no name that holds ordinary sentences is still words to paste, never code.
+    || key === "" && plainWords && /[a-z]{3,} [a-z]{2,}/i.test(code);
   const writing = sendable || prose;
   // A document with headings, tables or code inside is shown formatted; it is still copied exactly as written.
   const formatted = (sendable || key === "message" || key === "email") && /^(?:#{1,4} |\|.+\|\s*$|\x60{3})/m.test(code)

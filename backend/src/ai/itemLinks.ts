@@ -104,6 +104,20 @@ export function namesNeedingOwnSite(answer: string, pages: readonly LinkPage[]):
   return names.slice(0, OWN_PAGE_SEARCHES);
 }
 
+/** Companies, tools and services whose website the writer does not know and asks the server to find: a card line "@ site". */
+export function namesAskingSite(answer: string, pages: readonly LinkPage[]): string[] {
+  const names: string[] = [];
+  for (const match of answer.matchAll(CARDS)) {
+    let name = '';
+    for (const line of match[3]!.split('\n')) {
+      const text = line.trim();
+      if (text.startsWith('#')) name = cleanName(text);
+      else if (/^@\s*site\b/i.test(text) && name && safeName(name) && !names.includes(name) && !itemPages(name, pages).some(url => isOwnSite(name, url.hostname))) names.push(name);
+    }
+  }
+  return names.slice(0, OWN_PAGE_SEARCHES);
+}
+
 const cleanName = (line: string) => line.replace(/^#+\s*/, '').split('|')[0]!.replace(/\{[^}]*\}|\*\*|\[\d{1,3}\]/g, '').trim().slice(0, 80);
 /** Account, phone and card numbers, addresses and keys are never searched for or put into a link. */
 const safeName = (name: string) => name.length >= 3 && !containsCredentialSecretText(name) && !/@|https?:|\d[\d\s().-]{6,}\d/i.test(name);
@@ -136,6 +150,8 @@ export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answ
       const head = lines[0];
       if (!head?.trim().startsWith('#')) return lines;
       let action: string | undefined;
+      // The website the writer gave for a company or service, kept when the card sells nothing and the server finds no page of its own.
+      let ownSite: string | undefined, askedSite = false;
       const sellers: Array<{ store: string; price: string }> = [];
       // The writer's addresses and action lines are replaced by the server's own.
       const kept = lines.slice(1).filter(line => {
@@ -146,6 +162,8 @@ export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answ
           if (store && sellers.length < SELLERS) sellers.push({ store, price });
           return false;
         }
+        if (/^@\s*site\b/i.test(text)) { askedSite = true; return false; }
+        if (/^https:\/\/\S+$/i.test(text)) { ownSite ??= text; return false; }
         return !/^https?:\/\/\S+$/i.test(text);
       });
       const name = cleanName(head.trim());
@@ -157,11 +175,20 @@ export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answ
         return `${indent}~ ${store} | ${price} | ${url ?? ''}`;
       });
       kept.push(...listed);
-      if (!safeName(name)) return [head, ...kept];
+      // A company, tool or service (a card that sells nothing and has a website, or asked for one) is shown with its own site and logo: the
+      // server's official page when the search found one, otherwise the writer's own address.
+      const company = action === undefined && (ownSite !== undefined || askedSite);
+      const withSite = (extra: string[], site = ownSite) => company && site ? [...extra, site] : extra;
+      if (!safeName(name)) return [head, ...withSite(kept)];
       // A card that names its sellers sends Buy to the first of them, never to some other store.
       const first = listed.map(line => line.split('|')[2]?.trim()).find(Boolean);
       const link = action && first ? { url: first, kind: first.startsWith('https://www.google.com/search?') ? 'search' as const : 'page' as const }
         : chooseLink(name, pages, Boolean(action));
+      if (company) {
+        const site = link?.kind === 'official' ? link.url : ownSite;
+        if (site) urls.push(site);
+        return [head, ...withSite(kept, site)];
+      }
       if (!link) return [head, ...kept];
       urls.push(link.url);
       return [head, `${indent}> ${link.url} | ${action ?? ''} | ${link.kind}`, ...kept];

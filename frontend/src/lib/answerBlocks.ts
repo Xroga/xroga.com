@@ -1,5 +1,6 @@
 import { plainOfMarks, takeMark, type AnswerMark } from './answerMarks';
 import { compileFormula } from './answerFormula';
+import { safeExpression } from './answerAlgebra';
 
 /**
  * The shared answer blocks. The model writes plain lines inside a fenced block and the Workspace draws them.
@@ -16,14 +17,56 @@ export type ChartType = 'bar' | 'line' | 'donut';
 export interface ChartPoint { label: string; value: string; amount: number }
 export interface TimelineItem extends AnswerMark { when: string; title: string; detail: string }
 /** A published video the server found, or the search for it when none matched. */
-export interface VideoItem { url: string; title: string; caption: string; id?: string }
+export interface VideoItem { url: string; title: string; caption: string; id?: string; priority?: 'first' | 'next'; tag?: string }
 export interface PictureItem { url: string; caption: string; page: string; site: string }
 export interface PlaceItem extends AnswerMark { name: string; note: string; map: string; directions: string; address?: string; website?: string; picture?: string; ratings?: PlaceRating[] }
 export interface PlaceRating { score: string; source: string }
-export interface CalculatorInput { name: string; label: string; value: number; unit: string }
-export interface CalculatorResult { name: string; label: string; formula: string; unit: string }
+const OUNCE_GRAMS = 31.1034768;
+const WEIGHTS: Array<[RegExp, number, string]> = [
+  [/\b10[\s-]*(?:g|gm|gms|grams?)\b/i, 10, '10 grams'], [/\btolas?\b|तोला|تولہ/i, 11.6638038, '1 tola'],
+  [/\b(?:kg|kilos?|kilograms?)\b/i, 1000, '1 kilogram'], [/\b(?:g|gm|grams?)\b/i, 1, '1 gram'],
+];
+
+const METALS: Record<string, string> = { gold: 'XAU', silver: 'XAG', platinum: 'XPT', palladium: 'XPD' };
+
+/**
+ * "live USD PKR" is today's published price, fetched when shown; it is never a number the writer remembered.
+ * The second code may be left to the unit. Metals are published pure and per troy ounce, so the weight and
+ * karat a label names (22K per gram, per tola) are converted here; arithmetic written after the codes counts
+ * only when the label names neither.
+ */
+function liveInput(written: string, label: string, unit: string): CalculatorInput['live'] {
+  // A metal may be named instead of coded, and its weight may follow the codes; both mean the same price.
+  const weighed = /\s+per\s+(?:\d+\s*)?[a-z]+(?:\s+ounce)?\s*$/i.exec(written)?.[0] ?? '';
+  const coded = written.slice(0, written.length - weighed.length)
+    .replace(/^(live\s+)(gold|silver|platinum|palladium)\b/i, (_, live: string, metalName: string) => live + METALS[metalName.toLowerCase()]);
+  const labelled = label + weighed;
+  const found = /^live\s+([A-Za-z][A-Za-z0-9]{2,4})(?:(?:\s+(?:to|in)\s+|\s*\/\s*|\s+)([A-Za-z][A-Za-z0-9]{2,4}))?((?:\s*[*\/]\s*\d+(?:\.\d+)?)*)$/i.exec(coded);
+  const from = found?.[1]?.toUpperCase();
+  const to = (found?.[2] ?? /^[A-Za-z]{3,5}$/.exec(unit.trim())?.[0])?.toUpperCase();
+  if (!from || !to) return;
+  const metal = /^X(?:AU|AG|PT|PD)$/.test(from);
+  const weight = metal ? WEIGHTS.find(([named]) => named.test(labelled)) : undefined;
+  const karat = from === 'XAU' ? Number(/\b(\d{1,2})\s*(?:k|kt|karat|carat)\b/i.exec(label)?.[1] ?? 24) : 24;
+  const pure = karat >= 8 && karat < 24 ? karat / 24 : 1;
+  let per = (weight ? weight[1] / OUNCE_GRAMS : 1) * pure;
+  if (!weight && pure === 1) {
+    for (const [, operator, number] of (found![3] ?? '').matchAll(/([*\/])\s*(\d+(?:\.\d+)?)/g)) per = operator === '*' ? per * Number(number) : per / Number(number);
+  }
+  const named = [pure < 1 ? karat + 'K' : '', weight?.[2] ?? (pure < 1 ? '1 troy ounce' : '')].filter(Boolean).join(', ');
+  return { from, to, ...(per !== 1 && per > 0 && Number.isFinite(per) ? { per } : {}), ...(named ? { weight: named } : {}) };
+}
+
+export interface CalculatorInput { name: string; label: string; value: number; unit: string; date?: boolean; options?: Array<{ label: string; value: number }>; live?: { from: string; to: string; per?: number; weight?: string } }
+/** An expression for the algebra engine: calculus, equations or matrices. */
+export interface CalculatorMath { label: string; expression: string }
+/** A curve of one result while one input runs between two ends. */
+export interface CalculatorPlot { label: string; result: string; input: string; from: number; to: number; formula?: string }
+/** `words` name the values of a result that is a category or a yes and no. */
+export interface CalculatorResult { name: string; label: string; formula: string; unit: string; words?: Array<{ label: string; value: number }> }
 export type AnswerBlock =
-  | { kind: 'calculator'; inputs: CalculatorInput[]; results: CalculatorResult[]; notes?: string[] }
+  | { kind: 'connect'; apps: string[] }
+  | { kind: 'calculator'; inputs: CalculatorInput[]; results: CalculatorResult[]; notes?: string[]; plots?: CalculatorPlot[]; keypad?: boolean; maths?: CalculatorMath[] }
   | { kind: 'chart'; type: ChartType; title: string; points: ChartPoint[] }
   | { kind: 'pictures'; items: PictureItem[] }
   | { kind: 'videos'; items: VideoItem[] }
@@ -172,14 +215,18 @@ function pictures(code: string): PictureItem[] | undefined {
 
 /** Lines the server resolved: "video address | title | caption". Only the video site's own addresses are drawn. */
 function videos(code: string): VideoItem[] | undefined {
+  // "tags: first label | next label" is written by the server in the answer's language.
+  const labels = (/^tags\s*:\s*(.+)$/im.exec(code)?.[1] ?? '').split('|').map(part => plain(part.trim())).filter(Boolean);
   const items = code.split(/\r?\n/).flatMap(line => {
-    const [address = '', title = '', caption = ''] = line.split('|').map(part => part.trim());
+    const [address = '', title = '', caption = '', rank = ''] = line.split('|').map(part => part.trim());
     const url = secure(address);
     if (!url || url.hostname !== 'www.youtube.com' || !title) return [];
     const id = url.pathname === '/watch' ? url.searchParams.get('v') ?? '' : '';
     const found = /^[A-Za-z0-9_-]{11}$/.test(id);
     if (!found && url.pathname !== '/results') return [];
-    return [{ url: url.href, title: plain(title), caption: plain(caption), ...(found ? { id } : {}) }];
+    const priority: 'first' | 'next' | undefined = found && rank === 'first' ? 'first' : found && rank === 'next' ? 'next' : undefined;
+    const tag = priority ? labels[priority === 'first' ? 0 : 1] : undefined;
+    return [{ url: url.href, title: plain(title), caption: plain(caption), ...(found ? { id } : {}), ...(priority ? { priority } : {}), ...(tag ? { tag } : {}) }];
   });
   return items.length ? items : undefined;
 }
@@ -211,20 +258,69 @@ function places(code: string): PlaceItem[] | undefined {
   return items.length ? items : undefined;
 }
 
-/** Signs people write by hand, read as the formula's own: × ÷ − and a trailing percentage. */
+/** Signs people write by hand, read as the formula's own: × ÷ − ² √ π ≤ and a trailing percentage. */
 function writtenFormula(source: string): string {
-  const signs = source.replace(/[×✕]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/(\d+(?:\.\d+)?)\s*%(?!\s*[\w(.])/g, '($1/100)');
+  const signs = source.replace(/[×✕·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/π/g, ' pi ').replace(/²/g, '^2').replace(/³/g, '^3')
+    .replace(/√\s*\(/g, 'sqrt(').replace(/√\s*([a-z_]\w*|\d+(?:\.\d+)?)/gi, 'sqrt($1)').replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/≠/g, '!=')
+    .replace(/(\d+(?:\.\d+)?)\s*%(?!\s*[\w(.])/g, '($1/100)');
+  const honest = unguarded(signs);
   // Thousands separators, only where no function takes a list of values.
-  return /[a-z_]\s*\(/i.test(signs) ? signs : signs.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+  return /[a-z_]\s*\(/i.test(honest) ? honest : honest.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+}
+
+/** A 0 standing in for a value that does not exist, such as a root that is not real, would be false: the guard is
+ * dropped so the reader is told there is no value. */
+function unguarded(formula: string): string {
+  const root = /^[^?:]+>=?\s*0\s*\?([^?:]*\b(?:sqrt|ln|log)\b[^?:]*):\s*0\s*$/i.exec(formula);
+  if (root) return root[1]!.trim();
+  const zero = /^\s*([a-z_]\w*)\s*==\s*0\s*\?\s*0\s*:([^?:]+)$/i.exec(formula);
+  const divides = zero && zero[2]!.toLowerCase().split('/').slice(1).some(part => part.split(/[^a-z0-9_]+/).includes(zero[1]!.toLowerCase()));
+  return divides ? zero[2]!.trim() : formula;
+}
+
+/** Days since 1970, so dates can be subtracted and added like numbers. */
+const dayNumber = (text: string) => Date.parse(text + 'T00:00:00Z') / 86_400_000;
+
+/** A written starting number: "$25", "10,000 PKR", "6.674e-11", "6.674 × 10^-11" or "0xFF". */
+function writtenNumber(text: string): number {
+  const joined = text.replace(/(\d)[, ](?=\d{2,3}(?!\d))/g, '$1').replace(/\s*[×x*]\s*10\s*\^\s*\(?\s*([+-]?\d+)\s*\)?/i, 'e$1').replace(/[−–]/g, '-');
+  const found = joined.match(/-?(?:0x[0-9a-f]+|0b[01]+|\d+(?:\.\d+)?(?:e[+-]?\d+)?)/gi);
+  return found?.length === 1 ? Number(found[0]) : Number.NaN;
+}
+
+/** "Monthly=12, Yearly=1": a choice the reader picks, each standing for a number. */
+function choices(text: string): Array<{ label: string; value: number }> | undefined {
+  const parts = text.split(/\s*[;,]\s*(?=[^;,=]+=)/);
+  const found = parts.map(part => /^([^=]{1,60})=\s*(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)$/i.exec(part.trim()));
+  return parts.length > 1 && parts.length <= 40 && found.every(Boolean) ? found.map(m => ({ label: plain(m![1]!.trim()), value: Number(m![2]) })) : undefined;
 }
 
 /** "name | Label | starting number | unit" inputs, then "= name | Label | formula | unit" results. A line that cannot
  * work is left out and the rest of the calculator is still drawn; a result is kept only when it evaluates to a finite
  * number with the starting values. */
-export function calculator(code: string): { inputs: CalculatorInput[]; results: CalculatorResult[]; notes?: string[] } | undefined {
+export function calculator(code: string): { inputs: CalculatorInput[]; results: CalculatorResult[]; notes?: string[]; plots?: CalculatorPlot[]; keypad?: boolean; maths?: CalculatorMath[] } | undefined {
   const inputs: CalculatorInput[] = [], results: CalculatorResult[] = [];
   const names = new Set<string>();
-  const written = lines(code);
+  const all = lines(code);
+  // "keypad" asks for a free scientific calculator; "plot | Title | result | input from A to B" draws a curve.
+  const keypad = all.some(line => /^(?:keypad|scientific)\b[^|=]*$/i.test(line));
+  const asked = all.flatMap(line => {
+    const found = /^plot\s*\|([^|]*)\|([^|]+)\|\s*([a-z_]\w*)\s+from\s+(\S+)\s+to\s+(\S+)\s*$/i.exec(line);
+    return found ? [{ label: plain(found[1]!.trim()), result: found[2]!.trim(), input: found[3]!.toLowerCase(), from: writtenNumber(found[4]!), to: writtenNumber(found[5]!) }] : [];
+  });
+  const maths = all.flatMap(line => {
+    const [kind = '', label = '', ...rest] = line.split('|').map(part => part.trim());
+    const expression = rest.join('|').trim();
+    return /^math$/i.test(kind) && label && safeExpression(expression) ? [{ label: plain(label).slice(0, 160), expression }] : [];
+  }).slice(0, 12);
+  const rows = all.filter(line => !/^math\s*\|/i.test(line) && !/^plot\s*\|/i.test(line) && !/^(?:keypad|scientific)\b[^|=]*$/i.test(line));
+  // A result written without its leading "=" is still a result when its formula works from other lines' names.
+  const declared = new Set(rows.map(line => line.replace(/^=/, '').split('|')[0]!.trim().toLowerCase()));
+  const written = rows.map(line => {
+    const third = line.split('|')[2]?.trim() ?? '';
+    const used = third.toLowerCase().match(/[a-z_]\w*/g) ?? [];
+    return !line.startsWith('=') && used.some(word => declared.has(word)) && /[-+*/^(]/.test(third) && compileFormula(writtenFormula(third)) ? '= ' + line : line;
+  });
   // A result may use one written after it, so results wait until what they need is known.
   const queue = [...written.filter(line => !line.startsWith('=')), ...written.filter(line => line.startsWith('='))];
   let waiting = 0;
@@ -236,9 +332,13 @@ export function calculator(code: string): { inputs: CalculatorInput[]; results: 
     if (!/^[a-z_][a-z0-9_]{0,40}$/.test(key) || names.has(key) || !label) continue;
     const shownUnit = unit.slice(0, 40);
     if (result) {
-      const next = [...results, { name: key, label: plain(label).slice(0, 160), formula: writtenFormula(third), unit: shownUnit }];
+      const formula = writtenFormula(third);
+      // "Underweight=1, Normal=2" in the unit's place, or a bare comparison, is read as words, never as a code.
+      const words = choices(unit) ?? (!unit && /[<>]|==|!=/.test(formula) && !formula.includes('?') ? [{ label: 'Yes', value: 1 }, { label: 'No', value: 0 }] : undefined);
+      const next = [...results, { name: key, label: plain(label).slice(0, 160), formula, unit: words ? '' : shownUnit, ...(words ? { words } : {}) }];
       if (next.length > 40) continue;
-      if (!calculatorValues(inputs, next, Object.fromEntries(inputs.map(input => [input.name, input.value])))) {
+      // Every name it uses must already be known; a value outside the real numbers today may work with other inputs.
+      if (!usable(inputs, next)) {
         // Try again after the others, while the last pass still added something.
         if (waiting++ <= queue.length - at) queue.push(raw);
         continue;
@@ -246,19 +346,45 @@ export function calculator(code: string): { inputs: CalculatorInput[]; results: 
       waiting = 0;
       results.push(next[next.length - 1]!);
     } else {
-      // "$25", "25%" and "10,000" are written numbers too.
-      // One number with any currency or unit words around it, such as "3,000 PKR" or "Rs. 1800".
-      const numbers = third.replace(/(\d)[, ](?=\d{2,3}(?!\d))/g, '$1').match(/-?\d+(?:\.\d+)?/g);
-      const value = numbers?.length === 1 ? Number(numbers[0]) : Number.NaN;
+      const options = choices(third);
+      // "live USD PKR" is today's published rate, fetched when shown; it is never a number the writer remembered.
+      const live = liveInput(third, label, shownUnit);
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(third);
+      const value = live ? 1 : options ? options[0]!.value : date ? dayNumber(third) : writtenNumber(third);
       if (!Number.isFinite(value) || inputs.length >= 40) continue;
-      inputs.push({ name: key, label: plain(label).slice(0, 160), value, unit: shownUnit });
+      inputs.push({ name: key, label: plain(label).slice(0, 160), value, unit: shownUnit, ...(date ? { date } : {}), ...(options ? { options } : {}), ...(live ? { live } : {}) });
     }
     names.add(key);
   }
   // Lines that could not be calculated are still shown, as the words they say.
   const left = written.filter(line => { const name = line.replace(/^=/, '').split('|')[0]!.trim().toLowerCase(); return line.includes('|') && !names.has(name); });
   const notes = readableBlockLines(left.join('\n'));
-  return inputs.length && results.length ? { inputs, results, ...(notes.length ? { notes } : {}) } : undefined;
+  // The third part is a result's name, or the curve's own formula in the running value.
+  const plots = asked.flatMap((plot): CalculatorPlot[] => {
+    if (!(Number.isFinite(plot.from) && Number.isFinite(plot.to) && plot.to > plot.from)) return [];
+    const result = plot.result.toLowerCase();
+    if (results.some(r => r.name === result) && inputs.some(i => i.name === plot.input)) return [{ ...plot, result }];
+    const formula = writtenFormula(plot.result);
+    const known = calculatorResults(inputs, results, {});
+    const works = [0.25, 0.5, 0.75].some(share => {
+      try { return Number.isFinite(compileFormula(formula)?.({ ...known, [plot.input]: plot.from + (plot.to - plot.from) * share })); } catch { return false; }
+    });
+    return works && formula.toLowerCase() !== plot.input ? [{ ...plot, result: '', formula }] : [];
+  }).slice(0, 4);
+  // A price that was only asked to be shown needs no result.
+  if (!(inputs.length && results.length) && !inputs.some(input => input.live) && !plots.length && !keypad && !maths.length) return undefined;
+  return { inputs, results, ...(notes.length ? { notes } : {}), ...(plots.length ? { plots } : {}), ...(keypad ? { keypad } : {}), ...(maths.length ? { maths } : {}) };
+}
+
+/** Whether every result is a formula over names known by then. */
+function usable(inputs: readonly CalculatorInput[], results: readonly CalculatorResult[]): boolean {
+  const values = Object.fromEntries(inputs.map(input => [input.name, input.value]));
+  const known = calculatorResults(inputs, results, values);
+  if (Object.keys(known).length === inputs.length + results.length) return true;
+  const last = results[results.length - 1]!;
+  const names = new Set([...inputs, ...results.slice(0, -1)].map(item => item.name));
+  const words = last.formula.toLowerCase().match(/(?<![\d.\w])[a-z_]\w*(?!\w|\s*\()/g) ?? [];
+  return Boolean(compileFormula(last.formula)) && words.every(word => names.has(word) || ['pi', 'e', 'tau', 'today', 'and', 'or'].includes(word));
 }
 
 /** What the reader sees when a block cannot be drawn: its words as plain lines, never the block's own notation. */
@@ -268,27 +394,32 @@ export function readableBlockLines(code: string): string[] {
       const result = line.startsWith('=');
       const parts = line.replace(/^(?:=|#+|->|→|[-*•])\s*/u, '').replace(/\{[a-z0-9-]+(?:\s+[a-z]+)?\}\s*/gi, '').split('|').map(part => part.trim()).filter(part => part && !/^https?:\/\//i.test(part));
       // A calculator line's short internal name and its formula are not words for the reader.
-      if (parts.length >= 3 && /^[a-z_][a-z0-9_]*$/.test(parts[0]!)) return result ? parts[1]! : parts[1] + ': ' + parts.slice(2).join(' ');
+      if (parts.length >= 3 && /^[a-z_][a-z0-9_]*$/i.test(parts[0]!)) return result ? parts[1]! : parts[1] + ': ' + parts.slice(2).join(' ');
       return parts.join(' \u00b7 ');
     }).filter(Boolean);
 }
 
 /** Block names the Workspace draws. A block with one of these names is never shown to the reader as code. */
-export const DRAWN_BLOCKS: ReadonlySet<string> = new Set(['calculator', 'chart', 'flow', 'cards', 'places', 'pictures', 'videos', 'stats', 'bars', 'progress', 'checklist', 'timeline']);
+export const DRAWN_BLOCKS: ReadonlySet<string> = new Set(['calculator', 'chart', 'flow', 'cards', 'places', 'pictures', 'videos', 'stats', 'bars', 'progress', 'checklist', 'timeline', 'connect']);
 
-/** Every result in order, each able to use the inputs and the results before it. Undefined when any is not a finite number. */
-export function calculatorValues(inputs: readonly CalculatorInput[], results: readonly CalculatorResult[], entered: Record<string, number>): Record<string, number> | undefined {
-  const values: Record<string, number> = {};
+/** Every result that can be worked out, in order; one with no real value is left out, not guessed. */
+export function calculatorResults(inputs: readonly CalculatorInput[], results: readonly CalculatorResult[], entered: Record<string, number>): Record<string, number> {
+  const values: Record<string, number> = { today: Math.floor(Date.now() / 86_400_000) };
   for (const input of inputs) values[input.name] = entered[input.name] ?? input.value;
   for (const result of results) {
-    const formula = compileFormula(result.formula);
-    if (!formula) return;
-    let value: number;
-    try { value = formula(values); } catch { return; }
-    if (!Number.isFinite(value)) return;
-    values[result.name] = value;
+    try {
+      const value = compileFormula(result.formula)?.(values);
+      if (value !== undefined && Number.isFinite(value)) values[result.name] = value;
+    } catch { /* this result has no value with these inputs */ }
   }
+  if (!inputs.some(input => input.name === 'today')) delete values.today;
   return values;
+}
+
+/** All of them, or undefined when any has no value. */
+export function calculatorValues(inputs: readonly CalculatorInput[], results: readonly CalculatorResult[], entered: Record<string, number>): Record<string, number> | undefined {
+  const values = calculatorResults(inputs, results, entered);
+  return results.every(result => Object.hasOwn(values, result.name)) ? values : undefined;
 }
 
 /** "line | Title" (or bar, donut), then "Label: value" rows in one unit. */
@@ -306,6 +437,12 @@ function chart(code: string): { type: ChartType; title: string; points: ChartPoi
     amount: amounts[i]! })) };
 }
 
+/** One app per line, as its catalog name: "shopify", "gmail". Anything else on a line is not an app. */
+function connectApps(code: string): string[] | undefined {
+  const apps = [...new Set(code.split('\n').map(line => line.trim().toLowerCase().replace(/^[-*]\s+/, '')).filter(line => /^[a-z0-9][a-z0-9_-]{1,49}$/.test(line)))];
+  return apps.length ? apps.slice(0, 6) : undefined;
+}
+
 export function answerBlock(language: string | undefined, code: string): AnswerBlock | undefined {
   const kind = language?.toLowerCase();
   if (kind === 'calculator') { const found = calculator(code); return found && { kind, ...found }; }
@@ -318,6 +455,7 @@ export function answerBlock(language: string | undefined, code: string): AnswerB
   if (kind === 'progress') { const items = progress(code); return items && { kind, items }; }
   if (kind === 'checklist') { const items = checklist(code); return items && { kind, items }; }
   if (kind === 'cards') { const found = cards(code); return found && { kind, cards: found }; }
+  if (kind === 'connect') { const apps = connectApps(code); return apps && { kind, apps }; }
   if (kind === 'timeline') { const items = timeline(code); return items && { kind, items }; }
 }
 

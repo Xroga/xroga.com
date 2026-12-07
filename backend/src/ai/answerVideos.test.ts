@@ -39,6 +39,14 @@ test('a finished block is searched once, restricted to the video site', async ()
   assert.deepEqual(asked, [['Alpha Hotel tour site:youtube.com']]);
 });
 
+test('every wanted video is searched on its own', async () => {
+  const asked: string[][] = [];
+  const videos = answerVideos(async (queries) => { asked.push(queries); });
+  videos.follow(block('find: Alpha Hotel tour\nfind: Beta Hotel review'));
+  await videos.finish('', []);
+  assert.deepEqual(asked, [['Alpha Hotel tour site:youtube.com'], ['Beta Hotel review site:youtube.com']]);
+});
+
 test('Xroga knows it can show videos and is told how', async () => {
   const { currentPublicProductTruth } = await import('./universal/productTruth.js');
   const { shownThingsRule } = await import('./nativeOpenUiPrompt.js');
@@ -79,4 +87,14 @@ test('titles the reader can read come first, whatever their language', () => {
   assert.ok(chinese.indexOf('iiiiiiiiiii') >= 0);
   // With nothing else to show, a matching video in another script is still better than none.
   assert.match(resolveVideos('Here it is.\n\n' + ask, pages.slice(0, 1)), /iiiiiiiiiii/);
+});
+
+test('a reader who asks for videos gets up to four, the best match marked to watch first and the rest as next', () => {
+  const pages = ['aaaaaaaaaaa', 'bbbbbbbbbbb', 'ccccccccccc', 'ddddddddddd', 'eeeeeeeeeee'].map((id, i) => ({
+    url: 'https://www.youtube.com/watch?v=' + id, title: 'Alpha Phone 12 review part ' + (i + 1) }));
+  const shown = resolveVideos(block('tags: Watch first | Also good\nfind: Alpha Phone 12 review | Review'), pages);
+  assert.equal(shown.match(/youtube\.com\/watch/g)?.length, 4);
+  assert.equal(shown.match(/ \| first$/gm)?.length, 1);
+  assert.equal(shown.match(/ \| next$/gm)?.length, 3);
+  assert.match(shown, /```videos\ntags: Watch first \| Also good\n/);
 });

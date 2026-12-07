@@ -3,6 +3,7 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState, useMemo, useCallback, lazy, Suspense } from 'react';
 import { useTerminalChat } from '@/context/TerminalChatContext';
 import { AnswerSourcesContext } from '@/lib/answerSources';
+import { allowSaved } from '@/lib/offeredPictures';
 import { useTerminalScroll } from '@/context/TerminalScrollContext';
 import { useThemeStore } from '@/store/useThemeStore';
 import { useAppStore } from '@/store/useAppStore';
@@ -29,7 +30,6 @@ import { ResponseSourceScope } from './ResponseSourceScope';
 import { webSourcesToRichResults } from '@/lib/xrogaWebResultAdapter';
 const XrogaRichResultsView = lazy(() => import('./XrogaRichResultsView').then((module) => ({ default: module.XrogaRichResultsView })));
 import { isCodeBuildProcessing } from '@/lib/codeBuildProcessing';
-import { retrievedWebSourceCount } from '@/lib/researchHandoff';
 import { promptWantsLiveResearch } from '@/lib/researchWait';
 import { shareableDocumentText } from '@/lib/xrogaShareableOutput';
 import { publicAnswerText } from '@/lib/publicAnswerText';
@@ -55,7 +55,7 @@ import {
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { WorkspaceLauncher } from './WorkspaceLauncher';
 import toast from 'react-hot-toast';
-import { Lightbulb, Search, TriangleAlert } from 'lucide-react';
+import { Lightbulb, TriangleAlert } from 'lucide-react';
 import { WorkspaceIdentityMenu } from './WorkspaceIdentityMenu';
 import { AnimatedIcon } from '@/components/icons/animated/AnimatedIcon';
 import { ExpandIcon } from '@/components/icons/animated/ExpandIcon';
@@ -130,6 +130,12 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
   const jumpHandledRef = useRef<string | null>(null);
   const [searchHit, setSearchHit] = useState<string | null>(null);
   const [activeTurnId, setActiveTurnId] = useState<string | null>(null);
+  // The marker shows which message was jumped to, then gets out of the way.
+  useEffect(() => {
+    if (!searchHit) return;
+    const timer = window.setTimeout(() => setSearchHit(null), 2500);
+    return () => window.clearTimeout(timer);
+  }, [searchHit]);
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
     const root = transcriptScrollRoot(transcriptRef.current);
@@ -459,6 +465,7 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
               !isIncognito && showSuggestions && !isImageOutput
                 ? generateMessageSuggestions(lastUserText, msg.content)
                 : null;
+            if (msg.role === 'assistant') allowSaved(msg.pictureUrls);
             const messagePrompt = promptByAssistantId.get(msg.id) || lastUserText;
             const suppressGreetingActivity = isQuickConversationPrompt(messagePrompt);
             const discoveryBlock = msg.role === 'assistant' && (!isRenderedFeature || featureType === 'xroga.output') && !(msg.id === animatingId && loading)
@@ -541,13 +548,6 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
             const nativeShare = nativeProse && (nativeAnswer?.program || msg.webSources?.length || nativeAnswer?.documentDownload)
               ? buildNativeOpenUiShare(nativeProse, nativeAnswer?.program ?? '', msg.webSources, nativeAnswer?.documentDownload) : undefined;
             const nativeCopy = nativeProse ? appendCitationReferences(nativeProse, msg.webSources) : undefined;
-            const webSourceCount = retrievedWebSourceCount(msg);
-            const webEvidence = webSourceCount > 0 ? (
-              <p className="mb-2 flex items-center gap-1.5 text-xs leading-normal text-[var(--foreground)]/70">
-                <Search size={13} aria-hidden="true" />
-                Web evidence · {webSourceCount} {webSourceCount === 1 ? 'source' : 'sources'} retrieved
-              </p>
-            ) : null;
             const answerBody = nativeAnswer ? (
               <ChatErrorBoundary>
                 <NativeWorkspaceAnswer answer={nativeAnswer} sources={msg.webSources} />
@@ -654,7 +654,7 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
                     streaming={msg.id === animatingId && loading}
                     controls={msg.buildStopped || msg.capacityUnavailable || msg.updateTrail || (currentTurn && openInteractionsForTurn(terminalRun.events, msg.content).length) ? <>{msg.buildStopped || msg.capacityUnavailable || msg.updateTrail ? taskControls : null}{currentTurn ? <RequiredInteractionCards interactions={openInteractionsForTurn(terminalRun.events, msg.content)} /> : null}</> : undefined}
                     activity={work}>
-                    {msg.role === 'assistant' ? <>{webEvidence}{answer}</> : null}
+                    {msg.role === 'assistant' ? answer : null}
                   </ConversationTurnV2>
                 ) : <>
                 {msg.role === 'user' && (
@@ -692,7 +692,6 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
                       <div className="py-1 text-left space-y-2">
                         {work}
                         {taskControls}
-                        {webEvidence}
                         {answer}
 
                       </div>

@@ -31,19 +31,20 @@ import { UNREADABLE_NATIVE_ANSWER, completeNativeWorkspaceAnswer, usesNativeWork
 import { presentPublicResearchAnswer } from './researchAnswer.js';
 import { explicitlyRequestsWorkspaceWebSearch } from './workspacePublicSearch.js';
 import { nativeOpenUiPlainPrompt, nativeWrittenPrompt, shownThingsRule } from './nativeOpenUiPrompt.js';
-import { readerCity, readerInstruction } from './readerContext.js';
+import { readerCity, readerCountry, readerInstruction } from './readerContext.js';
 import { addSubjectPictures, collectPictures, pictureInstruction, resolvePictureBlocks, type PagePicture } from './answerPictures.js';
 import { pictureSearch } from './pictureSearch.js';
 import { answerVideos } from './answerVideos.js';
 import { itemPrefetch } from './itemPrefetch.js';
 import { observePartial } from './progressChannel.js';
-import { ownPageAddresses, addItemLinks, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
+import { ownPageAddresses, addItemLinks, namesAskingSite, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { addPagePrices } from './pageOffers.js';
 import { realPhotos } from './photoCheck.js';
+import { addCardPagePhotos } from './cardPagePhotos.js';
 import { readPageNotes, sharedPageRead } from './pageText.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS, type PresentationResponseFormat } from './responsePresentation.js';
 import { formatsAskedFor, prepareAnswerCoverage } from './answerCoverage.js';
-import { ANSWER_REVIEW_REQUEST, answerReviewEnabled, chooseReviewedAnswer } from './answerReview.js';
+import { ANSWER_REVIEW_REQUEST, CALCULATOR_REVIEW_REQUEST, CALCULATOR_REVIEW_SYSTEM, answerReviewEnabled, applyCalculatorReview, chooseReviewedAnswer, needsCalculatorReview } from './answerReview.js';
 import {prepareSonnetConversation,requestedSonnetReason} from './sonnetApproval.js';
 import {
   buildVisionUserContent,
@@ -1033,7 +1034,7 @@ export async function runChatPipeline(opts: {
   const hasAttachments = prepared.hasImages || prepared.hasDocuments;
   if (prepared.hasDocuments) opts.onFilesRead?.(readFileTexts(prepared));
   const readerText = readerInstruction(opts.reader);
-  const readerHint = [readerText, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt)]
+  const readerHint = [readerText, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history)]
     .filter(Boolean).map(rule => '\n\n' + rule).join('');
   const answerGoal = opts.goalContract?.semanticIntent;
   const plannedDownload = answerGoal === 'ANSWER' || answerGoal === 'INVESTIGATE'
@@ -1297,7 +1298,7 @@ export async function runChatPipeline(opts: {
   const findPages = () => {
     if (!maySearchItems()) return undefined;
     const search = pictureSearch(requireTenantContext(opts.tenantContext), opts.userId, found => linkPages.push(...found));
-    const city = readerCity(opts.reader);
+    const city = [readerCity(opts.reader), readerCountry(opts.reader)].filter(Boolean).join(' ');
     // Sellers near the reader come first.
     return (names: string[], signal: AbortSignal) => search(city ? names.map(name => `${name} ${city}`) : names, signal);
   };
@@ -1307,8 +1308,11 @@ export async function runChatPipeline(opts: {
     // Photos and item pages are looked for at the same time, so the reader waits only for the slower one.
     // Items already searched while the answer was written are not searched again.
     const unfound = maySearchItems() ? namesNeedingOwnSite(text, linkPages).filter(name => !prefetch.searched.has(name)).slice(0, Math.max(0, 8 - prefetch.searched.size)) : [];
-    const itemPages = Promise.all([prefetch.pages(), unfound.length
-      ? findPages()!(unfound.map(name => `buy ${name}`), AbortSignal.timeout(4_000))
+    // A company whose website the writer did not know is searched for by name; only a site registered under that name is used.
+    const sites = maySearchItems() ? namesAskingSite(text, linkPages).filter(name => !prefetch.searched.has(name) && !unfound.includes(name)).slice(0, 6) : [];
+    const queries = [...unfound.map(name => `buy ${name}`), ...sites.map(name => `${name} official website`)];
+    const itemPages = Promise.all([prefetch.pages(), queries.length
+      ? findPages()!(queries, AbortSignal.timeout(4_000))
       : Promise.resolve([])]);
     videos.follow(text);
     const [found] = await Promise.all([withSubjectPictures(text, itemPages), itemPages]);
@@ -1320,8 +1324,12 @@ export async function runChatPipeline(opts: {
     itemLinks = linked.urls;
     // Sellers show what their own pages publish; those pages are mostly read already for photos.
     const priced = await addPagePrices(linked.answer, prefetch.read, opts.workspaceSearch?.signal);
+    // A card still without a photo shows the cover photo of its own seller or official page, read with its own time.
+    const photographed = await addCardPagePhotos(priced, shown.pictures, prefetch.read, opts.workspaceSearch?.signal,
+      process.env.NODE_ENV !== 'test' ? found => realPhotos(found, pageRead, opts.workspaceSearch?.signal) : undefined,
+      item => ownPageAddresses(item, linkPages));
     // Videos are found last, so their wait overlaps the photo and page lookups started above.
-    return { ...shown, answer: await videos.finish(priced, linkPages) };
+    return { ...shown, pictures: photographed.pictures, answer: await videos.finish(photographed.answer, linkPages) };
   };
   const withSubjectPictures = async (text: string, itemSearches: Promise<unknown>) => mayShowPictures && process.env.NODE_ENV !== 'test'
     ? addSubjectPictures(text, pictures, prefetch.read, opts.workspaceSearch?.signal, {
@@ -1401,23 +1409,25 @@ export async function runChatPipeline(opts: {
     };
   }
 
-  // The optional second check of the finished answer, under the same reservation and settlement rules as the answer.
+  // The second check of the finished answer (always for a calculator, otherwise optional), under the same reservation and settlement rules as the answer.
   // Its added time and token counts are logged, never any of the request or answer.
   const asked = takeStandingLook(result.text);
   let written = asked.answer;
   if (mayKeepLook && asked.look !== undefined) await keepStandingLook(opts.userId, asked.look);
-  if (native && !directPublicLookup && !opts.approvedResearch && result.finishReason === 'stop' && result.text.trim() && answerReviewEnabled(opts.userId)) {
+  if (native && !directPublicLookup && !opts.approvedResearch && result.finishReason === 'stop' && result.text.trim() && (needsCalculatorReview(result.text) || answerReviewEnabled(opts.userId))) {
     const started = Date.now();
+    const calculation = needsCalculatorReview(result.text);
     const review = await callBuilderStream(route.builder,
-      [{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: userContent }, { role: 'assistant', content: result.text },
-        { role: 'user', content: ANSWER_REVIEW_REQUEST }],
+      [{ role: 'system', content: calculation ? CALCULATOR_REVIEW_SYSTEM : system }, ...(calculation ? [] : historyMsgs), { role: 'user', content: userContent }, { role: 'assistant', content: result.text },
+        { role: 'user', content: calculation ? CALCULATOR_REVIEW_REQUEST : ANSWER_REVIEW_REQUEST }],
       { userId: opts.userId, maxTokens: nativeAnswerBudget, reasoningMode: 'none', tenantContext: opts.tenantContext,
         databaseProjectId: opts.modelScope?.projectId, modelRunAttempt: opts.modelScope?.runAttempt, modelRepository: opts.modelScope?.repository,
         modelConnectedAccountId: publicWebRetrieved ? 'platform' : opts.modelScope?.connectedAccountId, modelMaximumCostMicroUsd: opts.modelScope?.maximumCostMicroUsd,
         modelRevalidateBeforeDispatch: opts.modelScope?.revalidateBeforeDispatch, conservativeInputReservation: publicWebRetrieved,
         signal: publicWebRetrieved ? opts.workspaceSearch?.signal : undefined, temperature: 0.2 },
     ).catch(error => { if (isTerminalModelFailure(error)) throw error; return null; });
-    written = takeStandingLook(chooseReviewedAnswer(written, review?.text, review?.finishReason)).answer;
+    written = calculation ? applyCalculatorReview(written, review?.text, review?.finishReason)
+      : takeStandingLook(chooseReviewedAnswer(written, review?.text, review?.finishReason)).answer;
     console.log('[answer-review]', { milliseconds: Date.now() - started, completed: Boolean(review), changed: written !== asked.answer,
       inputTokens: review?.inputTokens, outputTokens: review?.outputTokens, answerOutputTokens: result.outputTokens });
   }

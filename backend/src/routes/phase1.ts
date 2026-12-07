@@ -1,3 +1,4 @@
+import { readerPlaceRule } from '../ai/readerContext.js';
 import { readResearchResult, workspaceResearchConfirmationView } from '../services/integrations/researchResult.js';
 import { publicWorkspaceResearchAnswer } from '../ai/researchAnswer.js';
 import {readModelResult} from '../services/integrations/modelResult.js';
@@ -101,6 +102,8 @@ import {
   getBusinessActionConfirmation,
 } from '../services/integrations/businessActionConfirmations.js';
 import { confirmedReadResultMarkdown } from '../services/integrations/businessActionResultUi.js';
+import { runsWithoutAsking } from '../services/integrations/standingConsent.js';
+import { getUserPluginPermissionMode } from '../services/integrations/pluginPermissionPolicy.js';
 
 const router =
   Router();
@@ -521,6 +524,8 @@ router.post(
             tenantContext: requireTenantContext(req.tenantContext),
 
             message,
+
+            placeRule: readerPlaceRule(req.body?.reader),
 
             history:
               boundedSemanticHistory(
@@ -1072,6 +1077,19 @@ router.post(
 
             'Xroga Connect could not complete the requested connected-app action.',
           );
+        }
+
+        // With full access, an everyday create or edit uses its one-use approval record at once.
+        if (
+          execution.status === 'confirmation_required' &&
+          runsWithoutAsking(execution.plan, await getUserPluginPermissionMode(userId, execution.plan.toolkit))
+        ) {
+          try {
+            const standing = await createBusinessActionConfirmation(userId, execution.plan);
+            execution = (await confirmBusinessAction(requireTenantContext(req.tenantContext), standing.id)).execution;
+          } catch (error) {
+            throw businessRuntimeFailure(error, 'Xroga Connect could not complete the requested connected-app action.');
+          }
         }
 
         if (

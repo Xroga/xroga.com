@@ -256,7 +256,7 @@
     },
     {
       "path": "backend/src/ai/black-hole/webIntelligence.ts",
-      "sha256": "8359e9906c3328619cf5583cd9574c878f8e23c1ab9fe391e3eae5c5a6907647",
+      "sha256": "fef8880455587fc084963b6b4355b0a64f53e1eaa0894aa77711ea7798863acc",
       "beforeCurrentMetadataReconciliation": {
         "path": "backend/src/ai/black-hole/webIntelligence.ts",
         "sha256": "f7ee10618d7993cc8e827b7f77d23eec06e663232d26a44c598a48825fbb6b7d"
@@ -291,6 +291,11 @@
         "previousSha256": "0d26410da54803a4bb527d53f934892ee85741a68a31ef5865a7ca660b00bc7b",
         "ownerApproval": "On 2026-11-29, after being told that web-search answers search only once and that searching more when a question needs it had still to be built, the repository owner asked for it to be completed end to end, having earlier written \"i gave you full authority and permissions\". The owner is told the cost (each search reserves and settles 750 micro-USD, at most eight per answer) in the report of this change; they were not asked about that figure beforehand. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "Passes the further queries to the Workspace public search and keeps up to twelve more sources when several searches ran."
+      },
+      "builderRouteRebinding": {
+        "previousSha256": "fef8880455587fc084963b6b4355b0a64f53e1eaa0894aa77711ea7798863acc",
+        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
     },
     {
@@ -349,7 +354,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "939489ba4c15b59a32ec0d5b14192a539107e730a3f1f1ee0d07cd3e5c67e96d",
+      "sha256": "e3d7f3e424ab103a51881a57b9af88909ba4799824dbd15347f5047794c1d31f",
       "previousGenericSdkBinding": {
         "sha256": "e5b3b4a3dc538e708fa8c005a8da6584db01b3dd425833373d59decbd2bfcb93",
         "scope": "PRESERVED_PREVIOUS_BINDING_NOT_CURRENT_EXECUTION_PROOF"
@@ -854,6 +859,11 @@
         "previousSha256": "acba1c80bad40e91668369d4281d87c35c1ff81e9578a6365055876a1631ff9f",
         "ownerApproval": "On 2026-12-01 the repository owner decided that the owner reported on 2026-12-01 raw marks, a wrong answer language and an unclear build plan, and asked for fixes. The owner has not separately reviewed these pinned records.",
         "finding": "Keeps saved marks rendered, honours a requested language and tidies the build plan."
+      },
+      "builderRouteRebinding": {
+        "previousSha256": "e3d7f3e424ab103a51881a57b9af88909ba4799824dbd15347f5047794c1d31f",
+        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
     },
     {
@@ -910,7 +920,7 @@
     },
     {
       "path": "backend/src/ai/tenantModelDispatch.test.ts",
-      "sha256": "0110ecd5026efd71f926df4ec50380fdcd62fedba007384c73e6ada4409861f8",
+      "sha256": "7456dc05a4cdd361f3add119d8f9546447c3e9295bd382e204c860f3bcb283e0",
       "beforeNamedDocumentPromptFixtureSha256": "6468973bd3fb562124f9f9e16d83fd1ce23c67cf276060c04aab4fb6a5158483",
       "previousGenericSdkBinding": {
         "sha256": "acb7d3ee286d862c38e386380a20a7632415cd454510076abedca054016f2959",
@@ -985,6 +995,11 @@
         "previousSha256": "701b5ec022375badc70b7e66a45e35824b0969d56e170e2efc89d2dae5c0b0c9",
         "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "The native request assertion now checks the single written-answer instruction and that no separate program is requested; every tenant, account, payload and reservation assertion is unchanged."
+      },
+      "builderRouteRebinding": {
+        "previousSha256": "0110ecd5026efd71f926df4ec50380fdcd62fedba007384c73e6ada4409861f8",
+        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: a calculator answer starts writing at once, so this fake-provider test expects no private reasoning for it."
       }
     },
     {
@@ -998,7 +1013,7 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "986664824b451ef230a818964ca08d1c715ee40cf73c8efba72bc877bef57569",
+      "sha256": "0ca42906e234c82475574b353c386907531775517141c09cf47ad37c9a42404a",
       "beforeTxtDownloadRoutingSha256": "450d77c6f89e9334ef2345d316895580732bda5b614ad3d87d42f4d4643f75fa",
       "beforeInlineCalculatorRoutingSha256": "58e3fa0ea9ec46ed2aa0be0c7aa6ca0777c213059c12f3cd6ecf04a6a2ab6e29",
       "beforePlannerCompletionDiagnosticsSha256": "6ca81b0c9234195e6159d1e03735a21ce50d50cf1e8f71b53cb62199bf95cb26",
@@ -1129,6 +1144,11 @@
         "previousSha256": "76aed2c4c583c9bdc9e5fab73460b3fb6f5c56b4c5546667e99f5c32c397c432",
         "ownerApproval": "On 2026-12-01 the repository owner decided that the owner gave approval and authority on 2026-12-01 to fix these problems, including the GitHub column in the locked credential file, and to release them. The owner has not separately reviewed these pinned records.",
         "finding": "Speeds builds, repairs review findings and removes noise from the workspace."
+      },
+      "builderRouteRebinding": {
+        "previousSha256": "0ca42906e234c82475574b353c386907531775517141c09cf47ad37c9a42404a",
+        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
     },
     {
@@ -1245,10 +1265,15 @@
     },
     {
       "path": "backend/src/services/integrations/businessRead.ts",
-      "sha256": "cc2d685f207705b93a3a8b0724e8b6c0eaac2878ec0fb132dac730e441b3c077",
+      "sha256": "e3173209ffcb6b0d52a5fd655242fe65eac9aa36bdef5cef81ff5eb1621529d5",
       "beforeCurrentMetadataReconciliation": {
         "path": "backend/src/services/integrations/businessRead.ts",
         "sha256": "c051a5b6418a6ec659d62b693c1dec64b3a03a5b81a1a341e83ede8ca2cd24a7"
+      },
+      "builderRouteRebinding": {
+        "previousSha256": "cc2d685f207705b93a3a8b0724e8b6c0eaac2878ec0fb132dac730e441b3c077",
+        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Also: connected-app full access default (owner decision 2026-12-07) and Plugins refresh on return."
       }
     },
     {
@@ -1583,11 +1608,16 @@
       {
         "path": "backend/src/ai/black-hole/webIntelligence.ts",
         "previousSha256": "b3dc5f4a46dc5c86bcd6964dd0740c103b9a322ad161bd67b5188f340da899e7",
-        "currentSha256": "8359e9906c3328619cf5583cd9574c878f8e23c1ab9fe391e3eae5c5a6907647",
+        "currentSha256": "fef8880455587fc084963b6b4355b0a64f53e1eaa0894aa77711ea7798863acc",
         "multiSearchRebinding": {
           "previousSha256": "0d26410da54803a4bb527d53f934892ee85741a68a31ef5865a7ca660b00bc7b",
           "ownerApproval": "On 2026-11-29, after being told that web-search answers search only once and that searching more when a question needs it had still to be built, the repository owner asked for it to be completed end to end, having earlier written \"i gave you full authority and permissions\". The owner is told the cost (each search reserves and settles 750 micro-USD, at most eight per answer) in the report of this change; they were not asked about that figure beforehand. Recorded by the assistant that made the change; no separate human code review is claimed.",
           "finding": "Passes the further queries to the Workspace public search and keeps up to twelve more sources when several searches ran."
+        },
+        "builderRouteRebinding": {
+          "previousSha256": "fef8880455587fc084963b6b4355b0a64f53e1eaa0894aa77711ea7798863acc",
+          "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+          "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
         }
       },
       {
@@ -1598,7 +1628,12 @@
       {
         "path": "backend/src/services/integrations/businessRead.ts",
         "previousSha256": "39a0926d4ffd44f21b9ba166a8579a6ed7febae7693d39057ee2f3bf50092175",
-        "currentSha256": "cc2d685f207705b93a3a8b0724e8b6c0eaac2878ec0fb132dac730e441b3c077"
+        "currentSha256": "e3173209ffcb6b0d52a5fd655242fe65eac9aa36bdef5cef81ff5eb1621529d5",
+        "builderRouteRebinding": {
+          "previousSha256": "cc2d685f207705b93a3a8b0724e8b6c0eaac2878ec0fb132dac730e441b3c077",
+          "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+          "finding": "Also: connected-app full access default (owner decision 2026-12-07) and Plugins refresh on return."
+        }
       }
     ]
   },

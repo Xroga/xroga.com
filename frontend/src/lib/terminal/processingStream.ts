@@ -142,7 +142,9 @@ const MAX_ENTRIES = 40;
 function tidy(entries: StreamEntry[]): StreamEntry[] {
   const thought = entries.some(e => e.type === 'step' && e.id.endsWith(CLIENT_THOUGHT));
   const otherSteps = entries.some(e => e.type === 'step' && !e.id.endsWith(WRAPPER_STEP));
-  return entries.filter(e => !(e.type === 'step' && e.state === 'done' && e.id.endsWith(CLIENT_READ))).filter(e => e.type === 'step'
+  // Once a later line is the one working, a still-open Thinking line only says the same thing twice.
+  const working = entries.some(e => e.type === 'step' && e.state === 'live');
+  return entries.filter(e => !(e.type === 'step' && isClientStep(e.id) && (e.state === 'done' ? e.id.endsWith(CLIENT_READ) : e.state === 'reported' && working))).filter(e => e.type === 'step'
     // The backend's whole-answer line gives way to real work and to the Thinking line.
     ? !(e.id.endsWith(WRAPPER_STEP) && e.state !== 'failed' && (otherSteps || thought))
     : true);

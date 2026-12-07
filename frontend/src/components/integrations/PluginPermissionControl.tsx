@@ -43,7 +43,7 @@ const PERMISSION_OPTIONS: Array<{
     id: 'full_access',
     label: 'Full access',
     description:
-      'Your app permissions remain unchanged. Consequential actions still need exact Xroga approval. Provider and platform safeguards still apply.',
+      'Reads, creating and editing run without asking. Deleting, paying, sending or publishing to others and access changes still need exact Xroga approval. Provider and platform safeguards still apply.',
     highTrust: true,
   },
 ];
@@ -60,7 +60,7 @@ export function PluginPermissionControl({
   pluginName?: string;
 }) {
   const [permissionMode, setPermissionMode] =
-    useState<XrogaPluginPermissionMode>('low_risk');
+    useState<XrogaPluginPermissionMode>('full_access');
   const [permissionLoading, setPermissionLoading] = useState(true);
   const [permissionSaving, setPermissionSaving] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -277,8 +277,8 @@ export function PluginPermissionControl({
       {!compact ? (
         <p className="mt-2 text-[10px] leading-4 text-[var(--text-muted)]">
           {toolkit
-            ? `This setting applies to ${pluginName || 'this Plugin'}. Full access never grants unlimited or unscoped changes. Exact action approval, provider authorization and platform safeguards still apply.`
-            : 'Full access never grants unlimited or unscoped changes. Exact action approval, provider OAuth scopes, account permissions and platform safeguards still apply.'}
+            ? `This setting applies to ${pluginName || 'this Plugin'}. Full access never grants unlimited or unscoped changes. Provider authorization and platform safeguards still apply.`
+            : 'Full access never grants unlimited or unscoped changes. Provider OAuth scopes, account permissions and platform safeguards still apply.'}
         </p>
       ) : null}
     </div>

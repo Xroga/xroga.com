@@ -5058,6 +5058,7 @@ concurrency:
                 attachments,
                 projectContext,
                 projectState,
+                reader: browserReader(),
               }),
           },
         ),

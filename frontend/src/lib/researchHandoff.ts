@@ -1,3 +1,4 @@
+import { savedPictures } from './offeredPictures';
 import { parseXrogaOutput } from './xrogaBlocks';
 import {enhanceAiResponse} from './xrogaResponseDocument';
 import { safeSourceUrl } from './xrogaCitations';
@@ -29,6 +30,12 @@ export function isResearchReceiptId(value: unknown): value is string {
 export function retrievedWebSourceCount(message: Pick<Message, 'role' | 'researchReceiptId' | 'publicWebRetrieved' | 'webSources'>): number {
   if (message.role !== 'assistant' || (message.publicWebRetrieved !== true && !isResearchReceiptId(message.researchReceiptId))) return 0;
   return new Set((message.webSources ?? []).flatMap(source => safeSourceUrl(source.url) ?? [])).size;
+}
+
+// No key at all when there are no pictures, so a saved message reads back exactly as written.
+function keptPictures(answer: object): { pictureUrls?: string[] } {
+  const urls = savedPictures((answer as { pictureUrls?: unknown }).pictureUrls);
+  return urls?.length ? { pictureUrls: urls } : {};
 }
 
 const UNAVAILABLE_NOTICE = '\n\nThe saved research result is currently unavailable.';
@@ -86,7 +93,7 @@ export function attachResearchResult<T extends Message>(message: T, result: Rese
   if(result.answer&&result.receiptId===result.confirmationId&&typeof result.answer.response==='string'
     &&result.answer.response.length<=160_000&&['complete','partial'].includes(result.answer.completion?.status)){
     const answer=enhanceAiResponse(result.answer.response,message.id,result.answer.completion,result.answer.responseSource);
-    return {...message,content:answer.content,featureOutput:answer.output??{type:'chat',content:answer.content},webSources:result.answer.webSources,researchReceiptId:result.receiptId};
+    return {...message,content:answer.content,featureOutput:answer.output??{type:'chat',content:answer.content},webSources:result.answer.webSources,researchReceiptId:result.receiptId,...keptPictures(result.answer)};
   }
   if (result.answerFailure === 'NO_QUALIFYING_SOURCES' && !result.sources.length) {
     const content = 'I found no sources that met your request, so I couldn’t verify an answer.';

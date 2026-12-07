@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addItemLinks, chooseLink, isOwnSite, namesNeedingOwnSite } from './itemLinks.js';
+import { addItemLinks, chooseLink, isOwnSite, namesAskingSite, namesNeedingOwnSite } from './itemLinks.js';
 
 test('only a site registered under the item name is official', () => {
   for (const [name, host] of [['Samsung Galaxy A07', 'www.samsung.com'], ['Vivo Y19s', 'vivo.com.pk'], ['Infinix Hot 50', 'www.infinixmobility.com'],
@@ -49,4 +49,25 @@ test('only items with a button and no own site are searched for, a few at a time
   const text = '```cards\n# Samsung Galaxy A07\n> Buy now\n# Redmi 13\n> Buy now\n# Poco C85\n- no button\n# Card 4111 1111 1111 1111\n> Pay\n```';
   assert.deepEqual(namesNeedingOwnSite(text, pages), ['Samsung Galaxy A07']);
   assert.equal(namesNeedingOwnSite('```cards\n' + Array.from({ length: 9 }, (_, i) => `# Item ${i}0\n> Buy`).join('\n') + '\n```', []).length, 8);
+});
+
+test('a company card keeps the website the writer gave when no page of its own was found, and drops it when the official page was', () => {
+  const cards = '```cards\n# {database green} Acme Cloud | backend\nhttps://acmecloud.example/\nSome text.\n# {sparkles violet} Samsung | maker\nhttps://example.org/\n```';
+  const none = addItemLinks(cards, []).answer;
+  assert.match(none, /\nhttps:\/\/acmecloud\.example\/\n/);
+  const official = addItemLinks(cards, [{ url: 'https://www.samsung.com/pk/', title: 'Samsung' }]).answer;
+  assert.doesNotMatch(official, /https:\/\/example\.org\//);
+  assert.match(official, /\nhttps:\/\/www\.samsung\.com\/pk\/\n/);
+  assert.doesNotMatch(official, />/);
+});
+
+test('a company whose site the writer did not know is searched for, and only a site registered under its name is shown', () => {
+  const cards = '```cards\n# {mail teal} Sendcorex | email delivery\n@ site\n# Day 1\nSee the old town.\n```';
+  assert.deepEqual(namesAskingSite(cards, []), ['Sendcorex']);
+  const found = addItemLinks(cards, [{ url: 'https://sendcorex.com/', title: 'Sendcorex email' }, { url: 'https://blog.example.com/sendcorex-review', title: 'Sendcorex review' }]);
+  assert.match(found.answer, /\nhttps:\/\/sendcorex\.com\/\n/);
+  assert.doesNotMatch(found.answer, /@ site/);
+  const none = addItemLinks(cards, [{ url: 'https://blog.example.com/sendcorex-review', title: 'Sendcorex review' }]).answer;
+  assert.doesNotMatch(none, /@ site|https:/);
+  assert.deepEqual(namesAskingSite(cards, [{ url: 'https://sendcorex.com/', title: 'Sendcorex' }]), []);
 });

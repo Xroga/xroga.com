@@ -1210,6 +1210,16 @@ export function PluginMarketplace() {
     };
   }, [isGuest]);
 
+  // An app connected from the Workspace chat, or in another tab, shows here on return without a reload.
+  useEffect(() => {
+    if (!sessionId) return;
+    const back = () => void xrogaConnect.toolkits(sessionId, { connectedOnly: true })
+      .then((result) => absorbConnections(result.toolkits ?? []))
+      .catch(() => undefined);
+    window.addEventListener('focus', back);
+    return () => window.removeEventListener('focus', back);
+  }, [sessionId]);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
 

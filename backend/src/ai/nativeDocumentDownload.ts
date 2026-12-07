@@ -105,8 +105,9 @@ const namedFormats: Record<NativeDocumentFormat, string> = {
   docx: 'docx|word', pdf: 'pdf', xlsx: 'xlsx|excel', pptx: 'pptx|powerpoint', txt: 'txt|plain[- ]text',
 };
 
-/** The existing planner can interpret file requests in the user's language.
- * A supported format must still appear in the exact quoted request. */
+/** The existing planner can interpret file requests in the user's language and script.
+ * Its quote must be the person's own words. A format written in another script, such as Urdu or Hindi letters,
+ * is accepted as the planner read it; a quote that names a different supported format is refused. */
 export function plannedNativeDocument(prompt: string, obligations: AnswerObligations = []) {
   const downloads = obligations.filter(item => item.origin === 'requested' && item.download);
   if (downloads.length !== 1 || declinesDownload.test(prompt)) return;
@@ -114,7 +115,7 @@ export function plannedNativeDocument(prompt: string, obligations: AnswerObligat
   if (!sourceQuote || !download || !prompt.includes(sourceQuote)) return;
   const mentioned = nativeDocumentFormats.filter(format =>
     new RegExp(`(?<![\\p{L}\\p{N}])(?:${namedFormats[format]})(?![\\p{L}\\p{N}])`, 'iu').test(sourceQuote));
-  return mentioned.length === 1 && mentioned[0] === download.format ? download : undefined;
+  return mentioned.length === 0 || mentioned.length === 1 && mentioned[0] === download.format ? download : undefined;
 }
 
 export function nativeDocumentRequiresAttachment(prompt: string): boolean {

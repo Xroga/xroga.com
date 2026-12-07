@@ -2495,7 +2495,7 @@ export async function upsertComposioTriggerForUser(
     beforeDispatch:async()=>{await approval.beforeDispatch();const current=await resolveComposioTriggerTarget(actor,input);if(current.connectedAccountId!==control.expectedAccount)throw new AuthorityError('COMPOSIO_TRIGGER_ACCOUNT_CHANGED');await approval.check();},
     body: { user_id: composioUserId(userId), connected_account_id:control.expectedAccount,trigger_config: input.triggerConfig },
   },actor);
-  if (!result.trigger_id?.startsWith('ti_')) throw new ComposioClientError('Composio did not return a trigger instance.', { status: 502, code: 'COMPOSIO_TRIGGER_CREATE_FAILED' });
+  if (!result.trigger_id?.startsWith('ti_')) throw new ComposioClientError('Xroga Connect did not return an event subscription.', { status: 502, code: 'COMPOSIO_TRIGGER_CREATE_FAILED' });
   return result.trigger_id;
 }
 

@@ -55,7 +55,10 @@ function completeTables(lines: string[]): string[] {
 const MID_TONE = /([\p{L})\]][ \t]+)\{\s*(blue|green|orange|red|yellow|violet|teal|pink)\s*\}[ \t]*(\p{L}[\p{L}\p{M}-]{0,23})/gu;
 const toneBadges = (line: string) => line.includes('{') && !line.includes('`') ? line.replace(MID_TONE, '$1{=$3 $2}') : line;
 
-const tidy = (lines: string[]) => completeTables(fenceLooseBlocks(lines.map(toneBadges).map(line => line.includes('<') && !line.includes('`')
+/** A line that is only a short bracketed note, such as "[chart? no]", is the writer's own working note and is never shown. A task box,
+ * a number and a link are not notes. */
+const NOTE = /^[ \t]*\[(?![ xX]?\]|\d)[^\]\n()[]{1,40}\][ \t]*$/;
+const tidy = (lines: string[]) => completeTables(fenceLooseBlocks(lines.filter(line => !NOTE.test(line)).map(toneBadges).map(line => line.includes('<') && !line.includes('`')
   ? line.replace(/<br\s*\/?>/gi, ' ').replace(/<(b|strong)>([^<]+)<\/\1>/gi, '**$2**').replace(/<(i|em)>([^<]+)<\/\1>/gi, '*$2*')
     .replace(/<\/?(?:b|i|u|em|strong|span|p|div|sup|sub|font|mark)(?:\s[^<>]*)?>/gi, '')
   : line)));
@@ -69,7 +72,7 @@ const shownKey = (lines: string[]) => {
 };
 
 export function repairAnswerMarkup(text: string): string {
-  if (!/[|<{]|```|~~~/.test(text)) return text;
+  if (!/[|<{[]|```|~~~/.test(text)) return text;
   const shown = new Set<string>();
   let opened = 0;
   const out: string[] = [];
