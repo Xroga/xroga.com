@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import Link from 'next/link';
 import { api, apiFetch } from '@/lib/api';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
 import { buildInlinePreviewDocument } from '@/lib/landingPreview';
@@ -88,7 +89,7 @@ export function BrowserBuild({ id }: { id: string }) {
     </div>
     {saved ? <p>{saved.link ? <a href={saved.link} target="_blank" rel="noreferrer">{saved.note}</a> : saved.note}
       {saved.publish ? <> · <a href={saved.publish} target="_blank" rel="noreferrer">Then publish on Vercel</a></> : null}</p> : null}
-    {needsSupabase && !project.url ? <p>This build saves data in Supabase. <a href="/dashboard/integrations">Connect your Supabase project</a>, then run supabase.sql there.</p> : null}
+    {needsSupabase && !project.url ? <p>This build saves data in Supabase. <Link href="/dashboard/integrations/">Connect your Supabase project</Link>, then run supabase.sql there.</p> : null}
     {(session.repo ? changed : names).map((name) => <details key={name}><summary>{name}</summary><pre style={{ overflow: 'auto', maxHeight: 360 }}><code>{session.files[name]}</code></pre></details>)}
   </section>;
 }
