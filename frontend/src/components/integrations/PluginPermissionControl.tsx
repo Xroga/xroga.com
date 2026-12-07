@@ -25,7 +25,7 @@ const PERMISSION_OPTIONS: Array<{
     id: 'always_ask',
     label: 'Always ask',
     description:
-      'Ask before every change. Read-only requests can still run when you explicitly ask.',
+      'Ask before every change, and before reading your data.',
   },
   {
     id: 'read_only',

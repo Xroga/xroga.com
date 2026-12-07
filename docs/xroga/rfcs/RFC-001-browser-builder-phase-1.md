@@ -60,3 +60,17 @@ Sub-agents, applications that need a server, WordPress, Shopify and connected ap
 
 The new builder stays behind a server switch that is off by default. Rollback is turning it off; the current builder
 remains until the new one passes phase 4. This change is removed by reverting it.
+
+## 2026-12-08: release decision
+
+The repository owner asked for the new builder to be the only builder, started from the chat prompt, and to release it.
+This replaces the rules above where they differ:
+
+- Every chat build request goes to the browser builder; `/workspace/builder` was never released. The earlier engine's
+  code remains, unused by the chat, until it is removed.
+- It also changes a selected GitHub repository, runs React, TypeScript and Python builds on pinned open runtimes in the
+  sealed run frame, prepares a new private repository through the existing GitHub approval, and fills Supabase
+  placeholders on the reader's device.
+- Open gap against INV-09: sessions are kept in the reader's browser only. Durable server records, which this RFC
+  required before release, are not built. A build is not durable evidence and the answer makes no such claim.
+- Rollback is returning to the previous release; `XROGA_BROWSER_BUILDER=off` closes the model route.
