@@ -12,6 +12,7 @@ import { programDocument } from '@/lib/browserBuilder/programs';
 import { RUN_FRAME } from '@/lib/runPreview';
 import { repositoryName, usesSupabase, withSupabase, type SupabasePublic } from '@/lib/browserBuilder/services';
 import { builds, type BuildView } from '@/lib/browserBuilder/runner';
+import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 
 const STATUS: Record<BuildStatus, string> = {
   planning: 'Planning', writing: 'Writing the files', checking: 'Running and checking it', repairing: 'Fixing what failed',
@@ -19,6 +20,17 @@ const STATUS: Record<BuildStatus, string> = {
 };
 const NONE: BuildView = { running: false };
 const button = 'rounded-lg border border-[var(--border,#8884)] px-4 py-2 text-sm';
+
+/** One file of the build. A file that existed before shows what was removed and added; a new one shows itself. */
+function FileView({ name, before, now }: { name: string; before?: string; now: string }) {
+  const change = useMemo(() => (before === undefined || before === now ? undefined : lineChanges(before, now)), [before, now]);
+  return <details>
+    <summary>{name}{change ? ` · +${change.added} −${change.removed}` : ''}</summary>
+    <pre style={{ overflow: 'auto', maxHeight: 360 }}><code>{change
+      ? change.lines.map((line, index) => <span key={index} style={{ display: 'block', background: line.mark === '+' ? '#16a34a33' : line.mark === '-' ? '#dc262633' : undefined }}>{line.mark + ' ' + line.text}</span>)
+      : now}</code></pre>
+  </details>;
+}
 
 /** One build inside the chat answer. It is run and checked in the reader's own browser (RFC-001). */
 export function BrowserBuild({ id }: { id: string }) {
@@ -90,6 +102,6 @@ export function BrowserBuild({ id }: { id: string }) {
     {saved ? <p>{saved.link ? <a href={saved.link} target="_blank" rel="noreferrer">{saved.note}</a> : saved.note}
       {saved.publish ? <> · <a href={saved.publish} target="_blank" rel="noreferrer">Then publish on Vercel</a></> : null}</p> : null}
     {needsSupabase && !project.url ? <p>This build saves data in Supabase. <Link href="/dashboard/integrations/">Connect your Supabase project</Link>, then run supabase.sql there.</p> : null}
-    {(session.repo ? changed : names).map((name) => <details key={name}><summary>{name}</summary><pre style={{ overflow: 'auto', maxHeight: 360 }}><code>{session.files[name]}</code></pre></details>)}
+    {(session.repo ? changed : names).map((name) => <FileView key={name} name={name} before={session.base?.[name]} now={session.files[name]!} />)}
   </section>;
 }

@@ -47,7 +47,7 @@ router.post('/step', (req, res, next) => {
         credentialOverride: dispatch.credentialOverride,
       }),
     });
-    const read = result.finishReason === 'stop' ? readBuilderStep(body.data.step, result.text, 'files' in body.data ? body.data.files : undefined) : undefined;
+    const read = result.finishReason === 'stop' ? readBuilderStep(body.data.step, result.text, 'files' in body.data ? body.data.files : undefined, 'outline' in body.data ? body.data.outline : undefined) : undefined;
     if (!read) return res.status(502).json({ error: 'The builder step returned nothing usable. Try it again.' });
     return res.json(read);
   } catch (error) {

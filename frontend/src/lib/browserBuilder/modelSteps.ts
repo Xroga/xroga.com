@@ -12,9 +12,22 @@ const isFiles = (value: unknown): value is BuildFiles =>
 /** A long error keeps its start and its end, where the cause usually is, within what the server accepts. */
 const shorten = (text: string) => (text.length <= 1_000 ? text : text.slice(0, 480) + '\n…\n' + text.slice(-480));
 
-export function modelSteps(send: SendStep, newAttempt: () => string = () => crypto.randomUUID(), repository = false): Pick<BuilderDeps, 'plan' | 'write' | 'repair'> {
-  const kind = repository ? { repository: true } : {};
-  const ask = async (body: Record<string, unknown>, signal?: AbortSignal) => (await send({ ...body, attempt: newAttempt() }, signal)) as { plan?: unknown; files?: unknown; unapplied?: unknown };
+/** Failures that usually pass on their own (LangGraph's retry rule): the server was busy or the reply was unusable. */
+const PASSING = new Set([429, 502, 503, 504]);
+const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+export function modelSteps(send: SendStep, newAttempt: () => string = () => crypto.randomUUID(), repository = false, outline = '', wait = pause): Pick<BuilderDeps, 'plan' | 'write' | 'repair'> {
+  const kind = repository ? { repository: true, ...(outline ? { outline } : {}) } : {};
+  const ask = async (body: Record<string, unknown>, signal?: AbortSignal) => {
+    for (let tried = 1; ; tried++) {
+      try {
+        return (await send({ ...body, attempt: newAttempt() }, signal)) as { plan?: unknown; files?: unknown; unapplied?: unknown };
+      } catch (error) {
+        if (tried >= 3 || signal?.aborted || !PASSING.has((error as { status?: number }).status ?? 0)) throw error;
+        await wait(1_000 * 2 ** (tried - 1));
+      }
+    }
+  };
   const files = (reply: { files?: unknown; unapplied?: unknown }): Written => {
     if (!isFiles(reply.files)) throw new Error('The builder step returned no files.');
     const missed = Array.isArray(reply.unapplied) ? reply.unapplied.filter((item): item is string => typeof item === 'string') : [];

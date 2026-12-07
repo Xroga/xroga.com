@@ -23,7 +23,7 @@ type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check'>;
 
 const NOT_RUN = 'This project has its own build or run step, which can’t run in the browser yet, so the change was not run.';
 
-export function createRunner(storage: () => Store, deps: (repository: boolean) => Promise<Deps>, readRepository?: (repo: Repo) => Promise<Record<string, string>>) {
+export function createRunner(storage: () => Store, deps: (repository: boolean, outline?: string) => Promise<Deps>, readRepository?: (repo: Repo) => Promise<{ files: Record<string, string>; outline?: string }>) {
   const views = new Map<string, BuildView>();
   const stops = new Map<string, AbortController>();
   const listeners = new Set<() => void>();
@@ -46,11 +46,12 @@ export function createRunner(storage: () => Store, deps: (repository: boolean) =
     try {
       if (start.repo && !start.base) {
         if (!readRepository) throw new Error('The repository could not be read.');
-        latest = start = { ...start, base: await readRepository(start.repo) };
+        const read = await readRepository(start.repo);
+        latest = start = { ...start, base: read.files, repo: { ...start.repo, outline: read.outline } };
         show(start, true);
       }
       saveSession(storage(), mine, start);
-      const steps = await deps(Boolean(start.repo));
+      const steps = await deps(Boolean(start.repo), start.repo?.outline);
       const finished = await runBuild(start, {
         ...steps,
         // A repository that is not a plain web page is not claimed to have been run.
@@ -82,7 +83,8 @@ export function createRunner(storage: () => Store, deps: (repository: boolean) =
       const base = from && Object.keys(from.files).length ? from.files : undefined;
       const same = from && from.repo?.name === repo?.name;
       const session = newBuildSession(id, request, same ? base : undefined);
-      return run(repo ? { ...session, repo } : session);
+      // Files carried over keep the map of the files that were never read.
+      return run(repo ? { ...session, repo: same && base ? { ...repo, outline: from.repo?.outline } : repo } : session);
     },
     resume: (id: string) => { const { session, running } = view(id); return session && !running ? run(session) : Promise.resolve(); },
     stop: (id: string) => stops.get(id)?.abort(),
@@ -91,12 +93,12 @@ export function createRunner(storage: () => Store, deps: (repository: boolean) =
 
 export const builds = createRunner(
   () => window.localStorage,
-  async (repository) => {
+  async (repository, outline) => {
     const [{ apiFetch }, { modelSteps }] = await Promise.all([import('@/lib/api'), import('./modelSteps')]);
-    return { ...modelSteps((body, signal) => apiFetch('/api/browser-builder/step', { method: 'POST', body: JSON.stringify(body), signal }), undefined, repository), check: checkInBrowser };
+    return { ...modelSteps((body, signal) => apiFetch('/api/browser-builder/step', { method: 'POST', body: JSON.stringify(body), signal }), undefined, repository, outline), check: checkInBrowser };
   },
   async (repo) => {
     const { apiFetch } = await import('@/lib/api');
-    return (await apiFetch<{ files: Record<string, string> }>('/api/browser-builder/repository?' + new URLSearchParams({ repo: repo.name, branch: repo.branch }))).files;
+    return apiFetch<{ files: Record<string, string>; outline?: string }>('/api/browser-builder/repository?' + new URLSearchParams({ repo: repo.name, branch: repo.branch }));
   },
 );
