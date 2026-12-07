@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-fixes-20261206",
-    "sha": "934ae801e3d9f0b9a7a352855d1884d5f2b61345",
-    "sourceTimestampUtc": "2026-12-07T22:45:38+05:00",
-    "auditStartedUtc": "2026-12-07T18:10:44.592Z",
+    "sha": "90bb07a786de7ab97d02c52617609c75a1157f8a",
+    "sourceTimestampUtc": "2026-12-07T23:11:51+05:00",
+    "auditStartedUtc": "2026-12-07T19:04:15.489Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -34789,7 +34789,7 @@
       "id": "surface:ab58061e67cd2f877ad4",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "sha256": "c692af0dd2289db6b9a186fdb3c7472b80dbdf0dadb305721a42196c07eee33b",
+      "sha256": "f5be2f2a0c37bdd3906cb1c773038ee3809e518d2e918fa6ef0711ea6e750b36",
       "symbols": [
         "ToolUiConnectionCandidate",
         "ToolUiDescriptor",
@@ -34850,6 +34850,7 @@
         "semanticGoal",
         "session",
         "sourceFiles",
+        "standing",
         "status",
         "toolUiLink",
         "toolkit",
@@ -34884,7 +34885,9 @@
         "../services/integrations/composioClient.js",
         "../services/integrations/githubDeploy.js",
         "../services/integrations/modelResult.js",
+        "../services/integrations/pluginPermissionPolicy.js",
         "../services/integrations/researchResult.js",
+        "../services/integrations/standingConsent.js",
         "express",
         "node:buffer"
       ],
@@ -34912,7 +34915,9 @@
         "backend/src/services/integrations/composioClient.ts",
         "backend/src/services/integrations/githubDeploy.ts",
         "backend/src/services/integrations/modelResult.ts",
-        "backend/src/services/integrations/researchResult.ts"
+        "backend/src/services/integrations/pluginPermissionPolicy.ts",
+        "backend/src/services/integrations/researchResult.ts",
+        "backend/src/services/integrations/standingConsent.ts"
       ],
       "entryPoints": [
         "backend/src/index.ts"
@@ -34931,7 +34936,8 @@
       ],
       "authBoundary": [
         "backend/src/routes/phase1.ts#AuthRequest",
-        "backend/src/routes/phase1.ts#authRelated"
+        "backend/src/routes/phase1.ts#authRelated",
+        "backend/src/routes/phase1.ts#getUserPluginPermissionMode"
       ],
       "tenantBoundary": [],
       "approvalBoundary": [
@@ -34943,6 +34949,7 @@
         "backend/src/routes/phase1.ts#confirmedReadResultMarkdown",
         "backend/src/routes/phase1.ts#createBusinessActionConfirmation",
         "backend/src/routes/phase1.ts#getBusinessActionConfirmation",
+        "backend/src/routes/phase1.ts#getUserPluginPermissionMode",
         "backend/src/routes/phase1.ts#resumeBusinessWorkflowAfterConfirmation",
         "backend/src/routes/phase1.ts#workspaceResearchConfirmationView"
       ],
@@ -40915,6 +40922,7 @@
         "backend/src/services/integrations/businessAction.digest.test.ts:5",
         "backend/src/services/integrations/businessActionConfirmations.claim.test.ts:4",
         "backend/src/services/integrations/businessActionConfirmationsPreview.test.ts:3",
+        "backend/src/services/integrations/businessRead.ts:1149",
         "backend/src/services/integrations/businessWorkflowRuns.ts:4",
         "backend/src/services/integrations/composioAccountSelection.security.test.ts:6",
         "backend/src/services/integrations/composioClient.ts:2734",
@@ -41263,7 +41271,7 @@
       "id": "surface:54da5a37d7716514e311",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "backend/src/services/integrations/businessRead.ts",
-      "sha256": "cc2d685f207705b93a3a8b0724e8b6c0eaac2878ec0fb132dac730e441b3c077",
+      "sha256": "e3173209ffcb6b0d52a5fd655242fe65eac9aa36bdef5cef81ff5eb1621529d5",
       "symbols": [
         "BusinessAppConnectionCandidate",
         "BusinessReadOutcome",
@@ -41283,11 +41291,13 @@
         "candidateToolkits",
         "candidates",
         "completion",
+        "confirmed",
         "connectedSet",
         "connectedTools",
         "connectionCandidate",
         "connectionOutcomeForToolkits",
         "containsUnsafeKeys",
+        "data",
         "discovery",
         "displayToolkitName",
         "error",
@@ -41340,8 +41350,10 @@
         "../../ai/tenantModelDispatch.js",
         "../../ai/universal/semanticRequestPlanner.js",
         "../../security/tenantContext.js",
+        "./businessActionConfirmations.js",
         "./composioClient.js",
-        "./composioSkillGuidance.js"
+        "./composioSkillGuidance.js",
+        "./pluginPermissionPolicy.js"
       ],
       "runtimeImports": [
         "backend/src/ai/black-hole/structuredOutput.ts",
@@ -41351,8 +41363,10 @@
         "backend/src/ai/tenantModelDispatch.ts",
         "backend/src/ai/universal/semanticRequestPlanner.ts",
         "backend/src/security/tenantContext.ts",
+        "backend/src/services/integrations/businessActionConfirmations.ts",
         "backend/src/services/integrations/composioClient.ts",
-        "backend/src/services/integrations/composioSkillGuidance.ts"
+        "backend/src/services/integrations/composioSkillGuidance.ts",
+        "backend/src/services/integrations/pluginPermissionPolicy.ts"
       ],
       "entryPoints": [
         "backend/src/index.ts",
@@ -41368,7 +41382,9 @@
       "externalProviderDependencies": [],
       "authBoundary": [],
       "tenantBoundary": [],
-      "approvalBoundary": [],
+      "approvalBoundary": [
+        "backend/src/services/integrations/businessRead.ts#confirmed"
+      ],
       "costBoundary": [
         "backend/src/services/integrations/businessRead.ts#withTenantModelReservation"
       ],
@@ -44606,7 +44622,7 @@
       "id": "surface:d4b465db7b751a6be58b",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "backend/src/services/integrations/pluginPermissionPolicy.ts",
-      "sha256": "e2f5003e2bf6f567b9f893812668288e9dfb01e920df0eea7870896cdb3b3b3d",
+      "sha256": "0985a9e43c8d7bf2a0106ae04ece2de19439305aa21200a605ae6c38232b6972",
       "symbols": [
         "DEFAULT_MODE",
         "PROVIDER",
@@ -44638,8 +44654,10 @@
       ],
       "callers": [
         "backend/src/routes/integrations.ts:34",
+        "backend/src/routes/phase1.ts:106",
         "backend/src/security/tenantIsolation.local.integration.ts:964",
         "backend/src/services/integrations/businessAction.ts:44",
+        "backend/src/services/integrations/businessRead.ts:1147",
         "backend/src/services/integrations/oauthPkceStore.revocation.test.ts:6"
       ],
       "reachable": true,
@@ -44782,6 +44800,56 @@
       "testCoverage": [
         "backend/src/ai/researchAnswer.test.ts",
         "backend/src/services/integrations/researchResult.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:04c093dafb0580ea95de",
+      "subsystem": "integrations_actions_credentials",
+      "sourcePath": "backend/src/services/integrations/standingConsent.ts",
+      "sha256": "1f71ae9b814c71c1c68bc4124ed9ccba7bd8746b61704c2b14c91f0cd1f81f8f",
+      "symbols": [
+        "ADDRESS",
+        "ASKS",
+        "CONSEQUENTIAL_VALUE",
+        "EVERYDAY",
+        "REACHES_OTHERS",
+        "SENSITIVE_PATH",
+        "action",
+        "reachesOthers",
+        "runsWithoutAsking",
+        "words"
+      ],
+      "imports": [
+        "./pluginPermissionPolicy.js"
+      ],
+      "runtimeImports": [],
+      "entryPoints": [
+        "backend/src/index.ts"
+      ],
+      "callers": [
+        "backend/src/routes/phase1.ts:105",
+        "backend/src/services/integrations/standingConsent.test.ts:3"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [
+        "backend/src/services/integrations/standingConsent.ts#PluginPermissionMode"
+      ],
+      "tenantBoundary": [],
+      "approvalBoundary": [
+        "backend/src/services/integrations/standingConsent.ts#PluginPermissionMode"
+      ],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "backend/src/services/integrations/standingConsent.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -86955,7 +87023,7 @@
       "id": "surface:43ba211779569c2bdc42",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "sha256": "a7b5cbe322688501029f091acfcc1fcbe85b4055a8681171942bf16779bce941",
+      "sha256": "05416eb3bc58bff365198e0b342174c69dcb2d5e9751f57755e32e359eb0fabf",
       "symbols": [
         "BROWSE_PAGE_SIZE",
         "CATEGORY_EXPAND_STEP",
@@ -86988,6 +87056,7 @@
         "allPlugins",
         "allowed",
         "bRank",
+        "back",
         "browsePlugins",
         "byKey",
         "candidates",
@@ -87165,7 +87234,7 @@
       "id": "surface:8cd95fb7b73c05af3831",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "frontend/src/components/integrations/PluginPermissionControl.tsx",
-      "sha256": "5537fd1659cc597876c617ef2de16ce094dfe7906ba9b6308e14e8f96963d178",
+      "sha256": "964eb9dbb8138128b5cb8337a4dc9e1206f7426fa682f7916c0edfecb05cf2a3",
       "symbols": [
         "PERMISSION_OPTIONS",
         "PluginPermissionControl",
@@ -145535,9 +145604,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:965b30c9b07871b526c6",
+      "id": "registration:45dce06a3f05c434d151",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 399,
+      "line": 401,
       "receiver": "router",
       "method": "post",
       "path": "/plan",
@@ -145547,9 +145616,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:c9a27ae1dcc1e808b54f",
+      "id": "registration:d0745f7b0b1d0d380f14",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 642,
+      "line": 644,
       "receiver": "router",
       "method": "post",
       "path": "/chat",
@@ -145559,9 +145628,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:7cf5562a342fd5715929",
+      "id": "registration:6f8576e45b2eab0c859d",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1739,
+      "line": 1754,
       "receiver": "router",
       "method": "post",
       "path": "/business-apps/:toolkit/connect-link",
@@ -145571,9 +145640,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:89c1ea789a8134cde576",
+      "id": "registration:6750d629d1290836f61a",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1861,
+      "line": 1876,
       "receiver": "router",
       "method": "get",
       "path": "/business-workflows/:id",
@@ -145583,9 +145652,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:40a1afa0f128b794c7df",
+      "id": "registration:cc7e86b25bc6d31a0c6b",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1871,
+      "line": 1886,
       "receiver": "router",
       "method": "post",
       "path": "/business-workflows/:id/resume",
@@ -145595,9 +145664,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:3836cb64615308ea4204",
+      "id": "registration:f596bd73c321d13cd8c0",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1882,
+      "line": 1897,
       "receiver": "router",
       "method": "post",
       "path": "/business-workflows/:id/cancel",
@@ -145607,9 +145676,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:70017fb12f95e1948d45",
+      "id": "registration:681431193c8ea1c0d1c0",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1899,
+      "line": 1914,
       "receiver": "router",
       "method": "get",
       "path": "/business-actions/confirmations/:id",
@@ -145619,9 +145688,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:5e780793c5ef1af0c68a",
+      "id": "registration:c04a9054d6068516528c",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1983,
+      "line": 1998,
       "receiver": "router",
       "method": "post",
       "path": "/business-actions/confirmations/:id/confirm",
@@ -145631,9 +145700,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:5d157c4b4c3408f30f60",
+      "id": "registration:7856430670ddb3b41098",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2080,
+      "line": 2095,
       "receiver": "router",
       "method": "post",
       "path": "/business-actions/confirmations/:id/cancel",
@@ -145643,9 +145712,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:080efe05a047969d6a40",
+      "id": "registration:aaeae2d7c4128229e8a9",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2160,
+      "line": 2175,
       "receiver": "router",
       "method": "get",
       "path": "/usage",
@@ -145655,9 +145724,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:f333f8b15a10a655e36a",
+      "id": "registration:29417ba2eba7f5b7b315",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2231,
+      "line": 2246,
       "receiver": "router",
       "method": "get",
       "path": "/economics",
@@ -145667,9 +145736,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:3584b158d9600093f040",
+      "id": "registration:a934f4424c668f77a4f2",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2290,
+      "line": 2305,
       "receiver": "router",
       "method": "post",
       "path": "/emergency-tokens",
@@ -145679,9 +145748,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:e08151774f1e8faec5dc",
+      "id": "registration:0212d71babfddd625e92",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2315,
+      "line": 2330,
       "receiver": "router",
       "method": "get",
       "path": "/health",
@@ -145691,9 +145760,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:883b64b6ce0ea42f1c6c",
+      "id": "registration:1a7a1e326c28cda70875",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2337,
+      "line": 2352,
       "receiver": "router",
       "method": "get",
       "path": "/quota-check",
@@ -147441,10 +147510,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:e4857ca52738c3fa7992",
-      "registrationId": "registration:965b30c9b07871b526c6",
+      "id": "route:1126d0da028bd1d8272c",
+      "registrationId": "registration:45dce06a3f05c434d151",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 399,
+      "line": 401,
       "method": "POST",
       "path": "/api/phase1/plan",
       "mountChain": [
@@ -147458,10 +147527,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:da0f7f17f88d1efafb3d",
-      "registrationId": "registration:c9a27ae1dcc1e808b54f",
+      "id": "route:5269bc4bbf15be20f656",
+      "registrationId": "registration:d0745f7b0b1d0d380f14",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 642,
+      "line": 644,
       "method": "POST",
       "path": "/api/phase1/chat",
       "mountChain": [
@@ -147475,10 +147544,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:32501a1c2bab0b46c8ce",
-      "registrationId": "registration:7cf5562a342fd5715929",
+      "id": "route:a4ce595fa4a6a65d424d",
+      "registrationId": "registration:6f8576e45b2eab0c859d",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1739,
+      "line": 1754,
       "method": "POST",
       "path": "/api/phase1/business-apps/:toolkit/connect-link",
       "mountChain": [
@@ -147492,10 +147561,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:069625906223075c15cf",
-      "registrationId": "registration:89c1ea789a8134cde576",
+      "id": "route:030845a1d2e2e1958a3b",
+      "registrationId": "registration:6750d629d1290836f61a",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1861,
+      "line": 1876,
       "method": "GET",
       "path": "/api/phase1/business-workflows/:id",
       "mountChain": [
@@ -147509,10 +147578,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:9664327484327115eb54",
-      "registrationId": "registration:40a1afa0f128b794c7df",
+      "id": "route:2c75f81485884ed623bb",
+      "registrationId": "registration:cc7e86b25bc6d31a0c6b",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1871,
+      "line": 1886,
       "method": "POST",
       "path": "/api/phase1/business-workflows/:id/resume",
       "mountChain": [
@@ -147526,10 +147595,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:a917fc5f44d36cb1552e",
-      "registrationId": "registration:3836cb64615308ea4204",
+      "id": "route:a9565ce73915f34f5506",
+      "registrationId": "registration:f596bd73c321d13cd8c0",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1882,
+      "line": 1897,
       "method": "POST",
       "path": "/api/phase1/business-workflows/:id/cancel",
       "mountChain": [
@@ -147543,10 +147612,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:19a6f2f9397928feb70b",
-      "registrationId": "registration:70017fb12f95e1948d45",
+      "id": "route:f4592138a8d3ec0886f1",
+      "registrationId": "registration:681431193c8ea1c0d1c0",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1899,
+      "line": 1914,
       "method": "GET",
       "path": "/api/phase1/business-actions/confirmations/:id",
       "mountChain": [
@@ -147560,10 +147629,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:8bc8569b42dbb35efc52",
-      "registrationId": "registration:5e780793c5ef1af0c68a",
+      "id": "route:32ee8befb36336549e4a",
+      "registrationId": "registration:c04a9054d6068516528c",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 1983,
+      "line": 1998,
       "method": "POST",
       "path": "/api/phase1/business-actions/confirmations/:id/confirm",
       "mountChain": [
@@ -147577,10 +147646,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:dc1098cda6ac29a2617c",
-      "registrationId": "registration:5d157c4b4c3408f30f60",
+      "id": "route:6d58cea65d039ce7e3f0",
+      "registrationId": "registration:7856430670ddb3b41098",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2080,
+      "line": 2095,
       "method": "POST",
       "path": "/api/phase1/business-actions/confirmations/:id/cancel",
       "mountChain": [
@@ -147594,10 +147663,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:36ee2185360e431f34c2",
-      "registrationId": "registration:080efe05a047969d6a40",
+      "id": "route:cf2bf5835b12492553a3",
+      "registrationId": "registration:aaeae2d7c4128229e8a9",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2160,
+      "line": 2175,
       "method": "GET",
       "path": "/api/phase1/usage",
       "mountChain": [
@@ -147611,10 +147680,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:f48973dcfe0616cb570c",
-      "registrationId": "registration:f333f8b15a10a655e36a",
+      "id": "route:718ebd169cf38eff3218",
+      "registrationId": "registration:29417ba2eba7f5b7b315",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2231,
+      "line": 2246,
       "method": "GET",
       "path": "/api/phase1/economics",
       "mountChain": [
@@ -147628,10 +147697,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:af691323103581854f22",
-      "registrationId": "registration:3584b158d9600093f040",
+      "id": "route:8a7a08ac7cb674e2415f",
+      "registrationId": "registration:a934f4424c668f77a4f2",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2290,
+      "line": 2305,
       "method": "POST",
       "path": "/api/phase1/emergency-tokens",
       "mountChain": [
@@ -147645,10 +147714,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:b3013eef113b838711e0",
-      "registrationId": "registration:e08151774f1e8faec5dc",
+      "id": "route:377c3256f56cce97cf34",
+      "registrationId": "registration:0212d71babfddd625e92",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2315,
+      "line": 2330,
       "method": "GET",
       "path": "/api/phase1/health",
       "mountChain": [
@@ -147662,10 +147731,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:1584c24adecd8e4e4d3d",
-      "registrationId": "registration:883b64b6ce0ea42f1c6c",
+      "id": "route:35221e921b934d5f00ba",
+      "registrationId": "registration:1a7a1e326c28cda70875",
       "sourcePath": "backend/src/routes/phase1.ts",
-      "line": 2337,
+      "line": 2352,
       "method": "GET",
       "path": "/api/phase1/quota-check",
       "mountChain": [
@@ -156079,9 +156148,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:0225b61458369ae75843",
+      "id": "finding:8426ffb9cca2705f5e5a",
       "sourcePath": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1951,
+      "line": 1961,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -156089,9 +156158,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:c6bb94d8c2f61278e4bb",
+      "id": "finding:c3f1b48c881101cb5680",
       "sourcePath": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1952,
+      "line": 1962,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -156099,9 +156168,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:847ee40e65dc004bda88",
+      "id": "finding:43d9ccf82d337a8252ea",
       "sourcePath": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 2230,
+      "line": 2240,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -159992,23 +160061,23 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:c1514e93009966bd336f",
+      "id": "frontend-call:1d46129eb572933e55af",
       "sourcePath": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1802,
+      "line": 1812,
       "callee": "api.github.oauthUrl",
       "reachable": true
     },
     {
-      "id": "frontend-call:c60b8c09d5b85501d66f",
+      "id": "frontend-call:bfbe880103a560be73ec",
       "sourcePath": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1809,
+      "line": 1819,
       "callee": "api.vercel.oauthUrl",
       "reachable": true
     },
     {
-      "id": "frontend-call:1ef98b40bbbf0e570209",
+      "id": "frontend-call:3bcc36e1e345846158c3",
       "sourcePath": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1817,
+      "line": 1827,
       "callee": "api.supabase.oauthUrl",
       "reachable": true
     },
@@ -166285,6 +166354,13 @@
       "id": "test-suite:8f29106e1cf3c4b63c0a",
       "sourcePath": "backend/src/services/integrations/researchResult.test.ts",
       "declaredTests": 6,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:4c85ee1a76ac32eef718",
+      "sourcePath": "backend/src/services/integrations/standingConsent.test.ts",
+      "declaredTests": 5,
       "skipLocations": [],
       "focusLocations": []
     },

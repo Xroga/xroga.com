@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "934ae801e3d9f0b9a7a352855d1884d5f2b61345",
+  "source_sha": "90bb07a786de7ab97d02c52617609c75a1157f8a",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -19230,7 +19230,7 @@
     },
     {
       "path": "backend/src/routes/phase1.ts",
-      "sha256": "c692af0dd2289db6b9a186fdb3c7472b80dbdf0dadb305721a42196c07eee33b"
+      "sha256": "f5be2f2a0c37bdd3906cb1c773038ee3809e518d2e918fa6ef0711ea6e750b36"
     },
     {
       "path": "backend/src/routes/phase1BusinessPreflight.ts",
@@ -19762,7 +19762,7 @@
     },
     {
       "path": "backend/src/services/integrations/businessRead.ts",
-      "sha256": "cc2d685f207705b93a3a8b0724e8b6c0eaac2878ec0fb132dac730e441b3c077"
+      "sha256": "e3173209ffcb6b0d52a5fd655242fe65eac9aa36bdef5cef81ff5eb1621529d5"
     },
     {
       "path": "backend/src/services/integrations/businessWorkflow.ts",
@@ -19898,11 +19898,15 @@
     },
     {
       "path": "backend/src/services/integrations/pluginPermissionPolicy.ts",
-      "sha256": "e2f5003e2bf6f567b9f893812668288e9dfb01e920df0eea7870896cdb3b3b3d"
+      "sha256": "0985a9e43c8d7bf2a0106ae04ece2de19439305aa21200a605ae6c38232b6972"
     },
     {
       "path": "backend/src/services/integrations/researchResult.ts",
       "sha256": "99f84bb120c73ea1a2635d47cf483387761b499d6b461372ecc5f5cbfd1a34c8"
+    },
+    {
+      "path": "backend/src/services/integrations/standingConsent.ts",
+      "sha256": "1f71ae9b814c71c1c68bc4124ed9ccba7bd8746b61704c2b14c91f0cd1f81f8f"
     },
     {
       "path": "backend/src/services/integrations/supabaseAccess.ts",
@@ -22642,11 +22646,11 @@
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "sha256": "a7b5cbe322688501029f091acfcc1fcbe85b4055a8681171942bf16779bce941"
+      "sha256": "05416eb3bc58bff365198e0b342174c69dcb2d5e9751f57755e32e359eb0fabf"
     },
     {
       "path": "frontend/src/components/integrations/PluginPermissionControl.tsx",
-      "sha256": "5537fd1659cc597876c617ef2de16ce094dfe7906ba9b6308e14e8f96963d178"
+      "sha256": "964eb9dbb8138128b5cb8337a4dc9e1206f7426fa682f7916c0edfecb05cf2a3"
     },
     {
       "path": "frontend/src/components/integrations/SupabaseConnectPanel.tsx",
@@ -27547,7 +27551,7 @@
       "hostname": "xroga.com",
       "protocol": "https:",
       "path": "backend/src/routes/phase1.ts",
-      "line": 181,
+      "line": 183,
       "credentialsInUrl": false
     },
     {
@@ -39040,6 +39044,13 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "backend/src/services/integrations/standingConsent.ts",
+      "line": 9,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "backend/src/services/integrations/supabaseAccess.ts",
       "line": 8,
       "scope": "MODULE_LIFETIME",
@@ -41169,21 +41180,7 @@
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1298,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1332,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1339,
+      "line": 1308,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -41197,98 +41194,112 @@
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1374,
+      "line": 1349,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1441,
+      "line": 1352,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1452,
+      "line": 1384,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1456,
+      "line": 1451,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1493,
+      "line": 1462,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1586,
+      "line": 1466,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1595,
+      "line": 1503,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1680,
+      "line": 1596,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1733,
+      "line": 1605,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1737,
+      "line": 1690,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1752,
+      "line": 1743,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 1765,
+      "line": 1747,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 2130,
+      "line": 1762,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
-      "line": 2150,
+      "line": 1775,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
+      "line": 2140,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/integrations/PluginMarketplace.tsx",
+      "line": 2160,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

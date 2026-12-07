@@ -1143,6 +1143,15 @@ export async function readBusinessData(
 
   if(execution.needsConfirmation){
     if(!execution.confirmation||!execution.reviewUrl)throw new ComposioClientError('The exact read consent was not saved.',{status:503,code:'COMPOSIO_READ_CONSENT_UNAVAILABLE'});
+    // The person asked for this read, and every setting but "Always ask" lets reads run: its one-use record is used at once.
+    const {getUserPluginPermissionMode}=await import('./pluginPermissionPolicy.js');
+    if(input.tenantContext&&await getUserPluginPermissionMode(input.userId,selectedTool.toolkit)!=='always_ask'){
+      const {confirmBusinessAction}=await import('./businessActionConfirmations.js');
+      const confirmed=await confirmBusinessAction(input.tenantContext,execution.confirmation.id);
+      let data:unknown=confirmed.execution.resultText;
+      try{data=JSON.parse(confirmed.execution.resultText);}catch{/* plain text stays as it is */}
+      return{status:'success',toolkit:selectedTool.toolkit,toolSlug:selectedTool.slug,evidenceText:boundedEvidence(data??{})};
+    }
     return{status:'confirmation_required',confirmation:execution.confirmation,reviewUrl:execution.reviewUrl};
   }
 

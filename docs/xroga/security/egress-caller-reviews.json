@@ -3478,7 +3478,7 @@
       },
       "builderRouteRebinding": {
         "previousSha256": "f5f9fef467977ab1bebaa6f50a3ea857cebc18b4c5d334c2e945bd198124e0f2",
-        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
+        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
     },
@@ -4656,10 +4656,10 @@
         {
           "path": "docs/xroga/evidence/command-010/COMPOSIO-BOUNDARY-20261028.json",
           "marker": "7b6e1f490ce974fc3971",
-          "sha256": "88fc1978b25881867fcb0493c41258a176f1671c4c9a5d1b26966d03c5bc5be1",
+          "sha256": "0abc420db3c1a7a997adeb23d62ed7eaa7ba1f28c1e495e49e6b19fd0cff66db",
           "builderRouteRebinding": {
-            "previousSha256": "e96b43ea77ab48b0c3631f8a1f1d2299b062a096222da1315d5c57d934abd89a",
-            "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
+            "previousSha256": "88fc1978b25881867fcb0493c41258a176f1671c4c9a5d1b26966d03c5bc5be1",
+            "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
             "finding": "A pinned record (docs/xroga/evidence/command-010/COMPOSIO-BOUNDARY-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
           }
         },
@@ -4680,8 +4680,8 @@
         }
       ],
       "builderRouteRebinding": {
-        "previousSha256": "48263936e0eba7c491f982779df5642ce6769ef83cde89c6beacbee2a66e0e10",
-        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
+        "previousSha256": "e7834afe99bc602d9f21ff844ddce13b5b3b54594e24564631d667d025de039c",
+        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
     },
@@ -5461,7 +5461,7 @@
       },
       "builderRouteRebinding": {
         "previousSha256": "18895e3c3e133e024f396b9c5c5d90a86aa6142260b8309ddb904927fd541329",
-        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
+        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
     }

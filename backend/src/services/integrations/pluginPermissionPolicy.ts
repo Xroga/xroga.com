@@ -11,7 +11,8 @@ export type PluginPermissionMode =
   | 'full_access';
 
 const PROVIDER = 'xroga_plugin_permission_policy';
-const DEFAULT_MODE: PluginPermissionMode = 'low_risk';
+// Owner decision 2026-12-07: connected apps start with full access; risky actions still ask (see standingConsent).
+const DEFAULT_MODE: PluginPermissionMode = 'full_access';
 
 function isPluginPermissionMode(
   value: unknown,

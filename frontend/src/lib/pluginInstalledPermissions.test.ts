@@ -82,7 +82,7 @@ test('permission choices use honest Xroga approval wording', () => {
   assert.match(permission, /Every consequential change still needs exact approval/);
   assert.match(permission, /Full access/);
   assert.match(permission, /High trust/);
-  assert.match(permission, /Consequential actions still need exact Xroga approval/);
+  assert.match(permission, /access changes still need exact Xroga approval/);
   assert.match(permission, /Full access never grants unlimited or unscoped changes/);
   assert.doesNotMatch(permission, /actions can run without an extra Xroga confirmation/);
   assert.match(permission, /This setting applies to/);

@@ -4753,14 +4753,14 @@
       },
       "builderRouteRebinding": {
         "previousSha256": "e3d7f3e424ab103a51881a57b9af88909ba4799824dbd15347f5047794c1d31f",
-        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
+        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
     },
     {
       "path": "backend/src/routes/phase1.ts",
       "historicalSha256": "ff58f5c490ec150132c684e66ff60cfb2e63196cfc7144ce6938a8705f9b196b",
-      "currentSha256": "c692af0dd2289db6b9a186fdb3c7472b80dbdf0dadb305721a42196c07eee33b",
+      "currentSha256": "f5be2f2a0c37bdd3906cb1c773038ee3809e518d2e918fa6ef0711ea6e750b36",
       "businessModelContinuationBinding": {
         "reference": "b183079ec8a00cb4d7a29a95e8cdfb517da81acb",
         "previousCurrentSha256": "7ad7b1f7dde453a4065e15ba260998fe5841c6992724d03ee299b71c8380c0f5",
@@ -4776,7 +4776,7 @@
         "ebede146c851a085d2b8"
       ],
       "afterIds": [
-        "477c38ada8121619c57b"
+        "49270b7ade29fb97b513"
       ],
       "unchangedNearestBlockSha256": [
         "c2096dbdee542d663ba05ee31829f741533e7ae3a6bd6aae397ced85681a4286"
@@ -5019,14 +5019,14 @@
       },
       "builderRouteCallPositions": {
         "previousAfterIds": [
-          "dbf2b5a720f5ae54b672"
+          "477c38ada8121619c57b"
         ],
         "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
       },
       "builderRouteRebinding": {
         "previousSha256": "c692af0dd2289db6b9a186fdb3c7472b80dbdf0dadb305721a42196c07eee33b",
-        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
-        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Also: connected-app full access default (owner decision 2026-12-07) and Plugins refresh on return."
       }
     },
     {

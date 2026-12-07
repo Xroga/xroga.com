@@ -82,7 +82,7 @@ After the user authorizes, Xroga lists projects, fetches API keys, and runs SQL 
 3. **INV-03 — Backend is authority.** Model text cannot grant permission, ownership, verified provider completion or accounting truth.
 4. **INV-04 — Outcome-specific verification.** A complete result needs its approved acceptance criteria and independent evidence, not a 200 response, UI card or generated snippet.
 5. **INV-05 — Explicit tenant identity.** Derive user/tenant scope from verified server identity and durable authorized ownership, never a request body or model output.
-6. **INV-06 — Consequential authority.** Writes, deletion, communication, publishing, financial activity and sensitive egress need exact account/resource/action scope and the canonical approval boundary.
+6. **INV-06 — Consequential authority.** Writes, deletion, communication, publishing, financial activity and sensitive egress need exact account/resource/action scope and the canonical approval boundary. Owner decision 2026-12-07: with full access (the default) connected-app reads and everyday create/edit actions use that boundary automatically; delete, payment, communication, publishing and access changes still ask the user.
 7. **INV-07 — Bounded cost.** Reserve and settle bounded provider/tool spend through authoritative accounting. Storage quota is separate; process memory is not durable budget truth.
 8. **INV-08 — Protected secrets.** Credentials stay within protected server execution boundaries, not model/client props, public errors, logs or traces. No development encryption key in production.
 9. **INV-09 — Durable evidence.** Long-running work must preserve owner/run/event/evidence state across browser/process interruption; do not claim local caches are durable storage.

@@ -3001,7 +3001,7 @@
       },
       "builderRouteRebinding": {
         "previousSha256": "e3d7f3e424ab103a51881a57b9af88909ba4799824dbd15347f5047794c1d31f",
-        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
+        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
     },
@@ -4838,7 +4838,7 @@
       },
       "builderRouteRebinding": {
         "previousSha256": "e3d7f3e424ab103a51881a57b9af88909ba4799824dbd15347f5047794c1d31f",
-        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
+        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
     },
@@ -16420,9 +16420,9 @@
     },
     {
       "path": "backend/src/routes/phase1.ts",
-      "sourceSha256": "c692af0dd2289db6b9a186fdb3c7472b80dbdf0dadb305721a42196c07eee33b",
+      "sourceSha256": "f5be2f2a0c37bdd3906cb1c773038ee3809e518d2e918fa6ef0711ea6e750b36",
       "callIds": [
-        "477c38ada8121619c57b"
+        "49270b7ade29fb97b513"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in toolUiLink. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -16591,7 +16591,7 @@
       },
       "builderRouteCallRebinding": {
         "previousCallIds": [
-          "dbf2b5a720f5ae54b672"
+          "477c38ada8121619c57b"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       },

@@ -109,7 +109,7 @@ test('shared OAuth requires authority, persists revocation and rejects path trav
     await storeProviderToken(context.userId,'xroga_plugin_permission_policy__snapshot',mutablePolicy);
     assert.equal(rows.get(`${context.userId}/xroga_plugin_permission_policy__snapshot`)?.access_token,'read_only');
     receipt = undefined;
-    assert.equal(await getUserPluginPermissionMode(context.userId, 'github'), 'low_risk');
+    assert.equal(await getUserPluginPermissionMode(context.userId, 'github'), 'full_access');
     await setUserPluginPermissionMode(context, 'full_access');
     assert.equal(await getUserPluginPermissionMode(context.userId, 'github'), 'full_access');
     toolkitOutage = true;

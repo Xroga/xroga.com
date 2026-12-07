@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "1353b8638394f5d0fafacf1903113772706b49b7bbaca901cefa81b6e450700c",
+  "reviewRegistrySha256": "9ae1ddcaf36a378db260bba3423a60045ff10b3039065c0a94b28416fa60997a",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -5000,7 +5000,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "477c38ada8121619c57b"
+        "id": "49270b7ade29fb97b513"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -9196,7 +9196,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "477c38ada8121619c57b"
+        "id": "49270b7ade29fb97b513"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -20687,15 +20687,15 @@
       }
     },
     {
-      "id": "477c38ada8121619c57b",
+      "id": "49270b7ade29fb97b513",
       "path": "backend/src/routes/phase1.ts",
-      "line": 197,
+      "line": 199,
       "enclosing": "toolUiLink",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "c692af0dd2289db6b9a186fdb3c7472b80dbdf0dadb305721a42196c07eee33b",
+      "sourceSha256": "f5be2f2a0c37bdd3906cb1c773038ee3809e518d2e918fa6ef0711ea6e750b36",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in toolUiLink. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",

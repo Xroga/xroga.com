@@ -7,8 +7,9 @@
   ],
   "state": "CODE_COMPLETE",
   "risk": "high",
-  "scope": "Answer presentation: figures the reader compares are shown as stats or tables, an explicit language request lasts for the whole conversation, pasteable text gets its own writing card with working buttons, and the dark workspace skin is plain black.",
+  "scope": "Answer presentation: figures the reader compares are shown as stats or tables, an explicit language request lasts for the whole conversation, pasteable text gets its own writing card with working buttons, and the dark workspace skin is plain black. Connected apps: connect from the chat, and the owner-chosen full access default with consequential actions still asked; the Plugins page refreshes connections on return.",
   "changedFiles": [
+    "AGENTS.md",
     "backend/src/ai/answerMoment.ts",
     "backend/src/ai/answerPictures.ts",
     "backend/src/ai/answerReview.test.ts",
@@ -37,7 +38,12 @@
     "backend/src/ai/universal/semanticRequestPlanner.ts",
     "backend/src/routes/phase1.ts",
     "backend/src/services/integrations/businessAutomations.ts",
+    "backend/src/services/integrations/businessRead.ts",
     "backend/src/services/integrations/composioClient.ts",
+    "backend/src/services/integrations/oauthPkceStore.revocation.test.ts",
+    "backend/src/services/integrations/pluginPermissionPolicy.ts",
+    "backend/src/services/integrations/standingConsent.test.ts",
+    "backend/src/services/integrations/standingConsent.ts",
     "docs/xroga/batch-1/phases/PHASE-2-CLOSURE-LEDGER.json",
     "docs/xroga/batch-1/phases/PHASE-2-REVIEW-DECISIONS.json",
     "docs/xroga/blockers.md",
@@ -46,6 +52,7 @@
     "docs/xroga/dependency-inventory.json",
     "docs/xroga/deployment-topology.md",
     "docs/xroga/deployment-topology.mmd",
+    "docs/xroga/evidence/command-010/COMPOSIO-BOUNDARY-20261028.json",
     "docs/xroga/evidence/command-010/CURRENT-PROOF-METADATA-CONTINUATION-20261028.json",
     "docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json",
     "docs/xroga/evidence/command-010/SUPABASE-PROVISION-TESTED-SOURCE-20261028.json",
@@ -73,6 +80,8 @@
     "frontend/src/components/automations/ConnectedAppAutomations.tsx",
     "frontend/src/components/automations/Connections.tsx",
     "frontend/src/components/automations/WorkPacksGallery.tsx",
+    "frontend/src/components/integrations/PluginMarketplace.tsx",
+    "frontend/src/components/integrations/PluginPermissionControl.tsx",
     "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
     "frontend/src/components/native-openui/upstream/components/answer-videos.tsx",
     "frontend/src/components/native-openui/upstream/components/calculator-maths.tsx",
@@ -102,6 +111,7 @@
     "frontend/src/lib/liveRates.ts",
     "frontend/src/lib/offeredPictures.ts",
     "frontend/src/lib/pastedText.test.ts",
+    "frontend/src/lib/pluginInstalledPermissions.test.ts",
     "frontend/src/lib/repairAnswer.ts",
     "frontend/src/lib/researchHandoff.ts",
     "frontend/src/lib/sanitizeChatMessages.ts",
@@ -146,8 +156,8 @@
       "description": "No tenant change."
     },
     "approval": {
-      "changed": false,
-      "description": "The approval boundary is unchanged."
+      "changed": true,
+      "description": "Owner decision 2026-12-07: connected apps default to full access. Reads and everyday create or edit actions use the same one-use confirmation record automatically; delete, payment, communication, publishing and access changes still ask. Always ask and the other saved settings keep working; an unreadable setting falls back to Always ask. The rule that picks everyday actions is word and argument based, not an exact per-tool allowlist."
     },
     "credentials": {
       "changed": false,
@@ -167,6 +177,12 @@
     }
   },
   "tests": [
+    {
+      "command": "tsx --test backend/src/services/integrations/standingConsent.test.ts",
+      "scope": "Everyday edits run under full access only; deletes, payments, sends, publishing, access changes and sensitive files still ask.",
+      "negative": true,
+      "reference": "backend/src/services/integrations/standingConsent.test.ts"
+    },
     {
       "command": "tsx --test backend/src/ai/requestedLanguage.test.ts backend/src/ai/nativeOpenUiPrompt.test.ts",
       "scope": "Language request lasts; prompt asks for figure shapes and one writing card per pasteable part.",
@@ -224,6 +240,7 @@
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [
+    "backend/src/services/integrations/standingConsent.test.ts",
     "backend/src/ai/requestedLanguage.test.ts",
     "backend/src/ai/nativeOpenUiPrompt.test.ts",
     "frontend/src/lib/pastedText.test.ts",
