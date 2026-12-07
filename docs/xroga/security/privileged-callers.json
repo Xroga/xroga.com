@@ -5312,59 +5312,59 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "9f3addff2bfae8dc38b6"
+        "id": "2cd3b216f0d4ade25a73"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "fc58e3f44da2de0ffef7"
+        "id": "ed1578c51871b545b4b2"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "78958292631d806c2e75"
+        "id": "561c0398d15deb43a3be"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "fb8396c4b8cfbad2f786"
+        "id": "3b1d0b4fa99a52657c0f"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "01d93ccdaa74f6679a94"
+        "id": "6fd242117522ca9de5bb"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "e9ec1dd91a71fb441791"
+        "id": "d62e51b68710b3ae55c9"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "9f17f9274a33f1018ca6"
+        "id": "9643663b61781205f2d1"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "de0a23f4ae80f542fa27"
+        "id": "838b152565c9ec6b011b"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "3e1a53b37ecd4734c2a5"
+        "id": "c0e82f1e57ff0b0ec6c8"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "8086e3b5638b43870379"
+        "id": "073d3319ca54b326a51c"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "9d69b0b74910665a6928"
+        "id": "5acf0ff0fdb4829bf4fe"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "d2999e9bb608981e1ca6"
+        "id": "a7851d7fd4afaf36fc50"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "2d1650b77928b4c7a66f"
+        "id": "ded213c77b72d205d717"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "d79813ca7250e61045ef"
+        "id": "d4876ce207fabaaaae76"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -7180,59 +7180,59 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "9f3addff2bfae8dc38b6"
+        "id": "2cd3b216f0d4ade25a73"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "fc58e3f44da2de0ffef7"
+        "id": "ed1578c51871b545b4b2"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "78958292631d806c2e75"
+        "id": "561c0398d15deb43a3be"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "fb8396c4b8cfbad2f786"
+        "id": "3b1d0b4fa99a52657c0f"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "01d93ccdaa74f6679a94"
+        "id": "6fd242117522ca9de5bb"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "e9ec1dd91a71fb441791"
+        "id": "d62e51b68710b3ae55c9"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "9f17f9274a33f1018ca6"
+        "id": "9643663b61781205f2d1"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "de0a23f4ae80f542fa27"
+        "id": "838b152565c9ec6b011b"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "3e1a53b37ecd4734c2a5"
+        "id": "c0e82f1e57ff0b0ec6c8"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "8086e3b5638b43870379"
+        "id": "073d3319ca54b326a51c"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "9d69b0b74910665a6928"
+        "id": "5acf0ff0fdb4829bf4fe"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "d2999e9bb608981e1ca6"
+        "id": "a7851d7fd4afaf36fc50"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "2d1650b77928b4c7a66f"
+        "id": "ded213c77b72d205d717"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "d79813ca7250e61045ef"
+        "id": "d4876ce207fabaaaae76"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -23212,7 +23212,7 @@
       "target": "business_automation_rules",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
       "id": "5d7362d037362513edbb",
@@ -23223,7 +23223,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
       "id": "ecd218faf6644545c12f",
@@ -23234,7 +23234,7 @@
       "target": "business_automation_rules",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
       "id": "a264b280cfc03ca421e9",
@@ -23245,7 +23245,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
       "id": "f49d08aeef4c8a5273e2",
@@ -23256,7 +23256,7 @@
       "target": "business_automation_events",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
       "id": "63668b00465bc6ca558c",
@@ -23267,7 +23267,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
       "id": "c935151a6a09a47bb7d4",
@@ -23278,7 +23278,7 @@
       "target": "business_automation_rules",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
       "id": "384443dd7680188ee3ff",
@@ -23289,10 +23289,10 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
-      "id": "9f3addff2bfae8dc38b6",
+      "id": "2cd3b216f0d4ade25a73",
       "path": "backend/src/services/integrations/businessAutomations.ts",
       "line": 129,
       "enclosing": "setBusinessAutomationEnabled",
@@ -23300,10 +23300,10 @@
       "target": "business_automation_rules",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
-      "id": "fc58e3f44da2de0ffef7",
+      "id": "ed1578c51871b545b4b2",
       "path": "backend/src/services/integrations/businessAutomations.ts",
       "line": 129,
       "enclosing": "setBusinessAutomationEnabled",
@@ -23311,10 +23311,10 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
-      "id": "78958292631d806c2e75",
+      "id": "561c0398d15deb43a3be",
       "path": "backend/src/services/integrations/businessAutomations.ts",
       "line": 141,
       "enclosing": "claimEvent",
@@ -23322,10 +23322,10 @@
       "target": "business_automation_events",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
-      "id": "fb8396c4b8cfbad2f786",
+      "id": "3b1d0b4fa99a52657c0f",
       "path": "backend/src/services/integrations/businessAutomations.ts",
       "line": 141,
       "enclosing": "claimEvent",
@@ -23333,10 +23333,10 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
-      "id": "01d93ccdaa74f6679a94",
+      "id": "6fd242117522ca9de5bb",
       "path": "backend/src/services/integrations/businessAutomations.ts",
       "line": 156,
       "enclosing": "launchRule",
@@ -23344,10 +23344,10 @@
       "target": "business_automation_events",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
-      "id": "e9ec1dd91a71fb441791",
+      "id": "d62e51b68710b3ae55c9",
       "path": "backend/src/services/integrations/businessAutomations.ts",
       "line": 156,
       "enclosing": "launchRule",
@@ -23355,10 +23355,10 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
-      "id": "9f17f9274a33f1018ca6",
+      "id": "9643663b61781205f2d1",
       "path": "backend/src/services/integrations/businessAutomations.ts",
       "line": 162,
       "enclosing": "launchRule",
@@ -23366,10 +23366,10 @@
       "target": "business_automation_events",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
-      "id": "de0a23f4ae80f542fa27",
+      "id": "838b152565c9ec6b011b",
       "path": "backend/src/services/integrations/businessAutomations.ts",
       "line": 162,
       "enclosing": "launchRule",
@@ -23377,10 +23377,10 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
-      "id": "3e1a53b37ecd4734c2a5",
+      "id": "c0e82f1e57ff0b0ec6c8",
       "path": "backend/src/services/integrations/businessAutomations.ts",
       "line": 172,
       "enclosing": "processDueBusinessAutomations",
@@ -23388,10 +23388,10 @@
       "target": "business_automation_rules",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
-      "id": "8086e3b5638b43870379",
+      "id": "073d3319ca54b326a51c",
       "path": "backend/src/services/integrations/businessAutomations.ts",
       "line": 172,
       "enclosing": "processDueBusinessAutomations",
@@ -23399,10 +23399,10 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
-      "id": "9d69b0b74910665a6928",
+      "id": "5acf0ff0fdb4829bf4fe",
       "path": "backend/src/services/integrations/businessAutomations.ts",
       "line": 184,
       "enclosing": "processDueBusinessAutomations",
@@ -23410,10 +23410,10 @@
       "target": "business_automation_rules",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
-      "id": "d2999e9bb608981e1ca6",
+      "id": "a7851d7fd4afaf36fc50",
       "path": "backend/src/services/integrations/businessAutomations.ts",
       "line": 184,
       "enclosing": "processDueBusinessAutomations",
@@ -23421,10 +23421,10 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
-      "id": "2d1650b77928b4c7a66f",
+      "id": "ded213c77b72d205d717",
       "path": "backend/src/services/integrations/businessAutomations.ts",
       "line": 205,
       "enclosing": "handleBusinessAutomationTrigger",
@@ -23432,10 +23432,10 @@
       "target": "business_automation_rules",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
-      "id": "d79813ca7250e61045ef",
+      "id": "d4876ce207fabaaaae76",
       "path": "backend/src/services/integrations/businessAutomations.ts",
       "line": 205,
       "enclosing": "handleBusinessAutomationTrigger",
@@ -23443,7 +23443,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sourceSha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
       "id": "57b0ef9d8f154a7f4305",

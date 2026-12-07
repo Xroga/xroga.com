@@ -47,7 +47,7 @@ export function Connections({
           <h2>Your tools, working together.</h2>
           <p>
             Managed app discovery and connections use Xroga’s existing
-            Composio-backed plugin runtime.
+            Xroga Connect plugin runtime.
           </p>
         </div>
         <span className={styles.badge}>Existing integration APIs</span>

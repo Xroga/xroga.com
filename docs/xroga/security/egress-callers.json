@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "b1a4c5362430a172c3de3d65c9dae302e257ebb73192b619e8cf797466a7fdca",
+  "sourceTreeDigest": "d701697ee621c5e8a4c67e17290f607125c1c374eae317efddfd6b877f380ca8",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -2714,7 +2714,12 @@
         {
           "path": "docs/xroga/evidence/command-010/COMPOSIO-BOUNDARY-20261028.json",
           "marker": "7b6e1f490ce974fc3971",
-          "sha256": "e96b43ea77ab48b0c3631f8a1f1d2299b062a096222da1315d5c57d934abd89a"
+          "sha256": "88fc1978b25881867fcb0493c41258a176f1671c4c9a5d1b26966d03c5bc5be1",
+          "builderRouteRebinding": {
+            "previousSha256": "e96b43ea77ab48b0c3631f8a1f1d2299b062a096222da1315d5c57d934abd89a",
+            "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). The owner has not separately reviewed these pinned records.",
+            "finding": "A pinned record (docs/xroga/evidence/command-010/COMPOSIO-BOUNDARY-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+          }
         },
         {
           "path": "backend/src/services/integrations/composioControl.security.test.ts",

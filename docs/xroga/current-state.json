@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/answer-fixes-20261206",
-    "sha": "3758b1efe3fe91e6c432c4fce22d1c5cd9195cff",
-    "sourceTimestampUtc": "2026-12-07T22:24:02+05:00",
-    "auditStartedUtc": "2026-12-07T17:44:28.926Z",
+    "sha": "934ae801e3d9f0b9a7a352855d1884d5f2b61345",
+    "sourceTimestampUtc": "2026-12-07T22:45:38+05:00",
+    "auditStartedUtc": "2026-12-07T18:10:44.592Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -7267,7 +7267,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "4c73c1865e6409d0a5ef2d110ad897727d7aa902fe3165979c0b067fc310008c",
+      "sha256": "f131155808624e2eebb5f1741ba2e58ca7c67ac3bb7a6308d2b967b385fce7cc",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -41064,7 +41064,7 @@
       "id": "surface:4c04c576113501619898",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "backend/src/services/integrations/businessAutomations.ts",
-      "sha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0",
+      "sha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c",
       "symbols": [
         "BusinessAutomationEvent",
         "BusinessAutomationRule",
@@ -41542,7 +41542,7 @@
       "id": "surface:8c25c7e0b5b0dd66676d",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "backend/src/services/integrations/composioClient.ts",
-      "sha256": "48263936e0eba7c491f982779df5642ce6769ef83cde89c6beacbee2a66e0e10",
+      "sha256": "e7834afe99bc602d9f21ff844ddce13b5b3b54594e24564631d667d025de039c",
       "symbols": [
         "COMPOSIO_API_BASE",
         "COMPOSIO_CACHE_TTL_MS",
@@ -70409,7 +70409,7 @@
       "id": "surface:cf1ecbf4aeb92d9534bd",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/automations/ConnectedAppAutomations.tsx",
-      "sha256": "69acb06d9c52e3b695a5e383847393799dacc2a40a77753ea2ccc685c3de9f92",
+      "sha256": "899a71b5cf6022001cfb3c4a1c16d1a3c8a3993d9bd7cc118c84e8a3f1e49e3f",
       "symbols": [
         "ConnectedAppAutomations",
         "Rule",
@@ -70464,7 +70464,7 @@
       "id": "surface:8c6d64e5725d222f4529",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/automations/Connections.tsx",
-      "sha256": "6ac074b2037e239ae6d66730ba8e90c4da38d388ee419cb4f6ba9732164b4b5a",
+      "sha256": "01e0fe97643722fd68dfcfe89e5c31892b5ff701c7db241c576c6af38657c68e",
       "symbols": [
         "Connections",
         "Integrations",
@@ -70677,7 +70677,7 @@
       "id": "surface:1f72fccac50a83567bfb",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/automations/WorkPacksGallery.tsx",
-      "sha256": "596cfca09e8c01ae6a2803d37b503e38891a4063701fad6247993b4577a3d371",
+      "sha256": "a1c17c8d48d7cef89386d409f99bd2c9420f70893b3a96c3d324c809bd88b179",
       "symbols": [
         "WorkPacksGallery",
         "detail",
@@ -86403,11 +86403,16 @@
       ],
       "entryPoints": [
         "frontend/src/app/(shell)/dashboard/automations/page.tsx",
-        "frontend/src/app/(shell)/dashboard/integrations/page.tsx"
+        "frontend/src/app/(shell)/dashboard/integrations/page.tsx",
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
         "frontend/src/components/automations/Connections.tsx:16",
-        "frontend/src/components/integrations/PluginMarketplace.tsx:26"
+        "frontend/src/components/integrations/PluginMarketplace.tsx:26",
+        "frontend/src/components/native-openui/upstream/components/connect-apps.tsx:60"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -92854,10 +92859,13 @@
       "id": "surface:8ed984226cfb8985ae86",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/connect-apps.tsx",
-      "sha256": "cb84227247c9ac84156a9320094d8119d5de66ccde5d7e31e19140ed08c9eebb",
+      "sha256": "b4a72045d9c769f9ec7cef8049b17199fb249e643c9b2095c8bc7ec6b6892158",
       "symbols": [
         "ConnectApp",
         "ConnectApps",
+        "ConnectedMark",
+        "CustomMcpForm",
+        "CustomServer",
         "back",
         "check",
         "connect",
@@ -92867,11 +92875,13 @@
         "shown"
       ],
       "imports": [
+        "@/components/integrations/CustomMcpManager",
         "@/lib/xrogaConnect",
         "lucide-react",
         "react"
       ],
       "runtimeImports": [
+        "frontend/src/components/integrations/CustomMcpManager.tsx",
         "frontend/src/lib/xrogaConnect.ts"
       ],
       "entryPoints": [
@@ -152660,7 +152670,7 @@
       "state": "DEAD_OR_UNREACHABLE"
     },
     {
-      "id": "schedule:b8ebeead8e596807a716",
+      "id": "schedule:e51c30270431a0313a21",
       "sourcePath": "backend/src/services/integrations/businessAutomations.ts",
       "line": 221,
       "kind": "setInterval",
@@ -154279,7 +154289,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:a159821e952b7d5d0dac",
+      "id": "finding:fb93b9a7a08b2a9a6740",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 29,
       "kind": "PLACEHOLDER",
@@ -154289,7 +154299,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:307ba6c05bf5f45dd32e",
+      "id": "finding:3c57e3e4c418f8eec261",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 110,
       "kind": "PLACEHOLDER",
@@ -155319,7 +155329,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:393f947bda5dfc37f593",
+      "id": "finding:a2377b0ccd787a18a2b6",
       "sourcePath": "frontend/src/components/automations/ConnectedAppAutomations.tsx",
       "line": 100,
       "kind": "PLACEHOLDER",
@@ -155329,7 +155339,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:84137a71cb31b2e61226",
+      "id": "finding:b0ccfd8635361405653d",
       "sourcePath": "frontend/src/components/automations/ConnectedAppAutomations.tsx",
       "line": 103,
       "kind": "PLACEHOLDER",
@@ -155339,7 +155349,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:246405f3bb0cbb7d77dc",
+      "id": "finding:f1f2f550f2868884c868",
       "sourcePath": "frontend/src/components/automations/ConnectedAppAutomations.tsx",
       "line": 104,
       "kind": "PLACEHOLDER",
@@ -155349,7 +155359,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:2f7048e71879fa568a38",
+      "id": "finding:b706f6f8fdf91820e237",
       "sourcePath": "frontend/src/components/automations/Connections.tsx",
       "line": 87,
       "kind": "PLACEHOLDER",
@@ -155399,7 +155409,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:881ec06d8eb7d535a721",
+      "id": "finding:677b19d79354aaa1cb60",
       "sourcePath": "frontend/src/components/automations/WorkPacksGallery.tsx",
       "line": 19,
       "kind": "PLACEHOLDER",

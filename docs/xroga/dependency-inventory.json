@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "3758b1efe3fe91e6c432c4fce22d1c5cd9195cff",
+  "source_sha": "934ae801e3d9f0b9a7a352855d1884d5f2b61345",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17650,7 +17650,7 @@
     },
     {
       "path": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "4c73c1865e6409d0a5ef2d110ad897727d7aa902fe3165979c0b067fc310008c"
+      "sha256": "f131155808624e2eebb5f1741ba2e58ca7c67ac3bb7a6308d2b967b385fce7cc"
     },
     {
       "path": "backend/src/ai/nativeOpenUiRecovery.ts",
@@ -19750,7 +19750,7 @@
     },
     {
       "path": "backend/src/services/integrations/businessAutomations.ts",
-      "sha256": "4be929bbebe757032e053312b5477c735fa7e68e06099c1157875aad770f43a0"
+      "sha256": "ca1a7e4cae9870c1ffca7c3af474e37b7d1c18d112a07f58fc4417a6a720669c"
     },
     {
       "path": "backend/src/services/integrations/businessConnectionIntent.ts",
@@ -19774,7 +19774,7 @@
     },
     {
       "path": "backend/src/services/integrations/composioClient.ts",
-      "sha256": "48263936e0eba7c491f982779df5642ce6769ef83cde89c6beacbee2a66e0e10"
+      "sha256": "e7834afe99bc602d9f21ff844ddce13b5b3b54594e24564631d667d025de039c"
     },
     {
       "path": "backend/src/services/integrations/composioControl.ts",
@@ -21478,11 +21478,11 @@
     },
     {
       "path": "frontend/src/components/automations/ConnectedAppAutomations.tsx",
-      "sha256": "69acb06d9c52e3b695a5e383847393799dacc2a40a77753ea2ccc685c3de9f92"
+      "sha256": "899a71b5cf6022001cfb3c4a1c16d1a3c8a3993d9bd7cc118c84e8a3f1e49e3f"
     },
     {
       "path": "frontend/src/components/automations/Connections.tsx",
-      "sha256": "6ac074b2037e239ae6d66730ba8e90c4da38d388ee419cb4f6ba9732164b4b5a"
+      "sha256": "01e0fe97643722fd68dfcfe89e5c31892b5ff701c7db241c576c6af38657c68e"
     },
     {
       "path": "frontend/src/components/automations/DraftSummary.tsx",
@@ -21498,7 +21498,7 @@
     },
     {
       "path": "frontend/src/components/automations/WorkPacksGallery.tsx",
-      "sha256": "596cfca09e8c01ae6a2803d37b503e38891a4063701fad6247993b4577a3d371"
+      "sha256": "a1c17c8d48d7cef89386d409f99bd2c9420f70893b3a96c3d324c809bd88b179"
     },
     {
       "path": "frontend/src/components/automations/WorkflowEditor.tsx",
@@ -22974,7 +22974,7 @@
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/connect-apps.tsx",
-      "sha256": "cb84227247c9ac84156a9320094d8119d5de66ccde5d7e31e19140ed08c9eebb"
+      "sha256": "b4a72045d9c769f9ec7cef8049b17199fb249e643c9b2095c8bc7ec6b6892158"
     },
     {
       "path": "frontend/src/components/native-openui/upstream/components/controls.tsx",

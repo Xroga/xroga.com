@@ -56,6 +56,28 @@ function ConnectApp({ slug }: { slug: string }) {
   );
 }
 
+// The same form the integrations screen uses, loaded only when someone opens it.
+const CustomMcpForm = React.lazy(() => import("@/components/integrations/CustomMcpManager").then(module => ({ default: module.CustomMcpCreateForm })));
+
+/** The reader's own MCP server, added without leaving the chat. Keys are typed in its sign-in window, never in a message. */
+function CustomServer() {
+  const [open, setOpen] = useState(false);
+  const [added, setAdded] = useState("");
+  return (
+    <li>
+      <Plug size={22} aria-hidden="true" />
+      <strong>Your own MCP server</strong>
+      {added ? <ConnectedMark /> : <button type="button" aria-expanded={open} onClick={() => setOpen(current => !current)}>{open ? "Close" : "Add"}</button>}
+      {open && !added ? <div className="xv-connect-form"><React.Suspense fallback={<small>Loading…</small>}><CustomMcpForm onCreated={setAdded} /></React.Suspense></div> : null}
+      {added ? <small><a href={"/dashboard/integrations/" + encodeURIComponent(added)}>Open it to check its tools</a></small> : null}
+    </li>
+  );
+}
+
+function ConnectedMark() {
+  return <span className="xv-connected"><Check size={14} aria-hidden="true" />Added</span>;
+}
+
 export function ConnectApps({ apps }: { apps: string[] }) {
-  return <ul className="xv-connect">{apps.map(slug => <ConnectApp key={slug} slug={slug} />)}</ul>;
+  return <ul className="xv-connect">{apps.map(slug => slug === "custom-mcp" ? <CustomServer key={slug} /> : <ConnectApp key={slug} slug={slug} />)}</ul>;
 }
