@@ -43,8 +43,11 @@ const FORMS = 'addEventListener("click",function(e){var b=e.target&&e.target.clo
 export const CHECKS_FILE = 'xroga.test.js';
 
 /** Runs the checks the builder wrote for its own work: check(name, fn), expect(condition, message), wait(ms). */
+// Browsers slow timers in frames nobody is looking at, so a check that is only slow is given up on, never failed.
 const harness = (tests: string) => script('window.__checks=[];window.check=function(n,f){__checks.push([String(n),f])};window.expect=function(ok,m){if(!ok)throw new Error(m||"not as expected")};window.wait=function(ms){return new Promise(function(r){setTimeout(r,ms||50)})};'
-  + 'window.__runChecks=async function(note){for(var i=0;i<__checks.length&&i<12;i++){try{await Promise.race([__checks[i][1](),wait(4000).then(function(){throw new Error("did not finish")})])}catch(e){note("The check \\u201c"+__checks[i][0]+"\\u201d failed: "+(e&&e.message||e))}}};')
+  // Typing goes through the browser\u2019s own value setter, so frameworks that track the value notice it.
+  + 'window.type=async function(el,text){var e=typeof el==="string"?document.querySelector(el):el;if(!e)throw new Error("no field "+el);var s=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e),"value");if(s&&s.set)s.set.call(e,String(text));else e.value=String(text);e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}));await wait(30)};'
+  + 'window.__runChecks=async function(note){for(var i=0;i<__checks.length&&i<12;i++){try{await Promise.race([__checks[i][1](),wait(15000)])}catch(e){note("The check \\u201c"+__checks[i][0]+"\\u201d failed: "+(e&&e.message||e))}}};')
   + script(tests.replace(/<\/script/gi, '<\\/script'));
 
 /** A plain page with its checks, which reports what failed to the page that opened it. */

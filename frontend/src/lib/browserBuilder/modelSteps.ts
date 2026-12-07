@@ -32,6 +32,7 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
     }
   };
   const files = (reply: Reply): Written => {
+    if (typeof reply.question === 'string' && reply.question && !reply.files) return { question: reply.question };
     if (reply.need) return { need: { read: strings(reply.need.read), search: strings(reply.need.search), web: strings(reply.need.web) } };
     if (!isFiles(reply.files)) throw new Error('The builder step returned no files.');
     const missed = strings(reply.unapplied);
@@ -47,7 +48,7 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
     review: async (request, current, signal, history) => strings((await ask({ step: 'review', request, files: current, ...(history?.length ? { history } : {}) }, signal)).findings),
     write: async (request, plan, _effort, signal, base, more) => files(await ask({ step: 'write', request, plan: [...plan], ...(base ? { files: base } : {}), ...more, ...kind }, signal)),
     repair: async (request, current, failures, _effort, signal, more) => {
-      const { written: _, ...rest } = more ?? {};
+      const rest = { ...more, written: undefined };
       return files(await ask({ step: 'repair', request, files: current, failures: failures.slice(0, 40).map(shorten), ...rest, ...kind }, signal));
     },
   };

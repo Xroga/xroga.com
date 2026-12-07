@@ -23,6 +23,15 @@ test('a request to see more is read only when no file was written', () => {
   assert.deepEqual(readBuilderStep('write', need + '\n```js path=a.js\n1\n```'), { files: { 'a.js': '1' } });
 });
 
+test('a reply with no code is passed on as a question', () => {
+  assert.deepEqual(readBuilderStep('write', 'What should it do?'), { question: 'What should it do?' });
+  assert.equal(readBuilderStep('write', '```js\nx\n```'), undefined);
+});
+
+test('files named without code fences are still read', () => {
+  assert.deepEqual(readBuilderStep('write', 'html path=index.html\n<p>a</p>\njson path=package.json\n{}\n'), { files: { 'index.html': '<p>a</p>', 'package.json': '{}' } });
+});
+
 test('a cut-off reply keeps only its complete files', () => {
   assert.deepEqual(readBuilderStep('write', '```js path=a.js\n1\n```\n```js path=b.js\nconst x ='), { files: { 'a.js': '1' } });
 });
