@@ -8,7 +8,12 @@ export type StepStatus = 'pending' | 'active' | 'done' | 'failed';
 export interface PlanStep { id: string; title: string; status: StepStatus }
 export type BuildFiles = Record<string, string>;
 /** What a step wrote; `unapplied` names the changes that could not be put into the files. */
-export type Written = BuildFiles | { files: BuildFiles; unapplied: string[] };
+export type Written = BuildFiles | { files: BuildFiles; unapplied?: string[]; partial?: boolean } | { need: Need };
+/** What the model asked to see before writing. */
+export interface Need { read: string[]; search: string[]; web: string[] }
+/** What a writing or repairing step is given beyond the request and the files. */
+export interface More { skills?: string[]; history?: string[]; notes?: string; written?: string[]; outline?: string }
+export type Planned = string[] | { plan: string[]; skills?: string[]; question?: string };
 
 export interface CheckResult {
   /** Problems that stop the build from being called done, each a plain sentence. */
@@ -39,13 +44,26 @@ export interface BuildSession {
   seen: string[];
   /** Changes the last step meant to make that are not in the files yet. */
   unapplied?: string[];
+  /** The requests that led to this one, oldest first. */
+  history?: string[];
+  /** The builder skills that fit this request. */
+  skills?: string[];
+  /** What was looked up for the step being done. */
+  notes?: string;
+  /** Files completed by replies that were cut off. */
+  written?: string[];
+  /** Whether the result has been compared with the request. */
+  reviewed?: boolean;
 }
 
 export interface BuilderDeps {
-  plan(request: string, effort: Effort, signal?: AbortSignal): Promise<string[]>;
-  write(request: string, plan: readonly string[], effort: Effort, signal?: AbortSignal, base?: BuildFiles): Promise<Written>;
+  plan(request: string, effort: Effort, signal?: AbortSignal, history?: string[]): Promise<Planned>;
+  write(request: string, plan: readonly string[], effort: Effort, signal?: AbortSignal, base?: BuildFiles, more?: More): Promise<Written>;
   /** Returns only the files it changes. */
-  repair(request: string, files: BuildFiles, failures: readonly string[], effort: Effort, signal?: AbortSignal): Promise<Written>;
+  repair(request: string, files: BuildFiles, failures: readonly string[], effort: Effort, signal?: AbortSignal, more?: More): Promise<Written>;
+  /** What the request asked for that the files do not do. */
+  review?(request: string, files: BuildFiles, signal?: AbortSignal, history?: string[]): Promise<string[]>;
+  look?(need: Need, repo: BuildSession['repo'], signal?: AbortSignal): Promise<{ files: BuildFiles; notes: string }>;
   check(files: BuildFiles, signal?: AbortSignal): Promise<CheckResult>;
   save(session: BuildSession): Promise<void>;
   onChange?(session: BuildSession): void;
@@ -66,8 +84,21 @@ const sorted = (files: BuildFiles) => Object.keys(files).sort().map((path) => [p
 
 const CHECK_STEP = 'check';
 
-const read = (written: Written): { files: BuildFiles; unapplied: string[] } =>
-  Array.isArray((written as { unapplied?: unknown }).unapplied) ? written as { files: BuildFiles; unapplied: string[] } : { files: written as BuildFiles, unapplied: [] };
+const read = (written: Written): { files: BuildFiles; unapplied: string[]; partial: boolean; need?: Need } => {
+  const reply = written as { files?: unknown; unapplied?: string[]; partial?: boolean; need?: Need };
+  if (reply.need && typeof reply.need === 'object') return { files: {}, unapplied: [], partial: false, need: reply.need };
+  return reply.files && typeof reply.files === 'object'
+    ? { files: reply.files as BuildFiles, unapplied: reply.unapplied ?? [], partial: Boolean(reply.partial) }
+    : { files: written as BuildFiles, unapplied: [], partial: false };
+};
+
+const more = (session: BuildSession): More => Object.fromEntries(Object.entries({
+  skills: session.skills, history: session.history, notes: session.notes, written: session.written, outline: session.repo?.outline,
+}).filter(([, value]) => value && value.length));
+
+/** Files that were looked up are no longer listed as unread. */
+const without = (outline: string | undefined, files: BuildFiles) =>
+  outline?.split(/\n(?=- )/).filter((entry) => !(entry.slice(2).split('\n')[0]! in files)).join('\n');
 
 const AGAIN = 'This problem was still there after the last repair. Find its real cause and fix it a different way.';
 
@@ -92,28 +123,69 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
     deps.onChange?.(session);
   };
   const stopped = () => Boolean(signal?.aborted);
+  /** One lookup for a step; the answer to a second request for more is to stop and say so. */
+  const lookUp = async (need: Need): Promise<boolean> => {
+    if (session.notes !== undefined || !deps.look) {
+      await keep({ status: 'needs_reader', question: 'The builder could not find what it needed to see. Name the files or give more detail.' });
+      return false;
+    }
+    const found = await deps.look(need, session.repo, signal);
+    const names = Object.keys(found.files);
+    const notes = [found.notes, names.length ? 'Files now shown: ' + names.join(', ') : ''].filter(Boolean).join('\n\n') || 'Nothing was found.';
+    await keep({
+      notes,
+      ...(names.length ? {
+        base: { ...found.files, ...session.base },
+        files: Object.keys(session.files).length ? { ...found.files, ...session.files } : session.files,
+        repo: session.repo && { ...session.repo, outline: without(session.repo.outline, found.files) },
+      } : {}),
+    });
+    return true;
+  };
 
   try {
     while (true) {
       if (stopped()) { await keep({ status: 'cancelled' }); return session; }
       if (session.status === 'planning') {
-        const titles = (await deps.plan(session.request, 'none', signal)).map((title) => title.trim()).filter(Boolean);
+        const planned = await deps.plan(session.request, 'none', signal, session.history);
+        const { plan: steps, skills, question } = Array.isArray(planned) ? { plan: planned, skills: undefined, question: undefined } : planned;
+        if (question) { await keep({ status: 'needs_reader', question }); return session; }
+        const titles = steps.map((title) => title.trim()).filter(Boolean);
         if (!titles.length) { await keep({ status: 'needs_reader', question: 'No plan could be made from this request. Describe what should be built.' }); return session; }
         const plan: PlanStep[] = titles.map((title, index) => ({ id: 'step-' + index, title, status: index ? 'pending' : 'active' }));
-        await keep({ status: 'writing', plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
+        await keep({ status: 'writing', skills, plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
       } else if (session.status === 'writing') {
-        const { files: written, unapplied } = read(await deps.write(session.request, session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title), 'none', signal, session.base));
+        const base = session.written?.length ? session.files : session.base;
+        const { files: written, unapplied, partial, need } = read(await deps.write(session.request, session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title), 'none', signal, base, more(session)));
+        if (need) { if (await lookUp(need)) continue; return session; }
         // A change returns only what it touched; everything else stays as it was.
-        const files = Object.keys(written).length || unapplied.length ? { ...session.base, ...written } : written;
+        const files = Object.keys(written).length || unapplied.length ? { ...base, ...written } : session.written?.length ? session.files : written;
+        // A cut-off reply is continued for as long as it keeps adding files.
+        if (partial && Object.keys(written).some((path) => !session.written?.includes(path))) {
+          await keep({ files, written: [...new Set([...(session.written ?? []), ...Object.keys(written)])], notes: undefined });
+          continue;
+        }
         if (!Object.keys(files).length) { await keep({ status: 'needs_reader', question: 'No files were written. Try again, or describe the request differently.' }); return session; }
         const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
-        await keep({ status: 'checking', files, plan, unapplied });
+        await keep({ status: 'checking', files, plan, unapplied, notes: undefined, written: undefined });
       } else if (session.status === 'checking') {
         const ran = await deps.check(session.files, signal);
         if (stopped()) continue;
         // A change that is not in the files is a failure even when what is there runs.
         const check = session.unapplied?.length ? { ...ran, failures: [...session.unapplied, ...ran.failures] } : ran;
-        if (!check.failures.length) { await keep({ status: 'done', check, plan: mark(session.plan, 'done') }); return session; }
+        if (!check.failures.length) {
+          const compared = 'Compared the result with the request';
+          let result = session.reviewed ? { ...check, checked: [...check.checked, compared] } : check;
+          if (deps.review && !session.reviewed) {
+            // A review that cannot be done is reported, and never undoes a build that runs.
+            const findings = await deps.review(session.request, session.files, signal, session.history).catch(() => undefined);
+            if (stopped()) continue;
+            if (findings?.length) { await keep({ status: 'repairing', reviewed: true, check: { ...check, failures: findings } }); continue; }
+            result = findings ? { ...check, checked: [...check.checked, compared] } : { ...check, unchecked: [...check.unchecked, 'It was not compared with the request'] };
+          }
+          await keep({ status: 'done', check: result, plan: mark(session.plan, 'done') });
+          return session;
+        }
         const met = fingerprint([...check.failures].sort()) + '|' + fingerprint(sorted(session.files));
         if (session.seen.includes(met)) {
           await keep({ status: 'needs_reader', check, plan: mark(session.plan, 'failed', (step) => step.id === CHECK_STEP),
@@ -125,9 +197,10 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const failures = session.check?.failures ?? [];
         // The same problem met on different files: the earlier fix did not work.
         const before = session.seen.slice(0, -1).some((met) => met.startsWith(fingerprint([...failures].sort()) + '|'));
-        const { files: changed, unapplied } = read(await deps.repair(session.request, session.files, before ? [AGAIN, ...failures] : failures, 'high', signal));
+        const { files: changed, unapplied, need } = read(await deps.repair(session.request, session.files, before ? [AGAIN, ...failures] : failures, 'high', signal, more(session)));
+        if (need) { if (await lookUp(need)) continue; return session; }
         // The same check runs again on whatever came back; unchanged files are caught there.
-        await keep({ status: 'checking', files: { ...session.files, ...changed }, repairs: session.repairs + 1, unapplied });
+        await keep({ status: 'checking', files: { ...session.files, ...changed }, repairs: session.repairs + 1, unapplied, notes: undefined });
       }
     }
   } catch (error) {

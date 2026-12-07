@@ -40,6 +40,23 @@ const FORMS = 'addEventListener("click",function(e){var b=e.target&&e.target.clo
   + 'if(!b||!b.form||b.type!=="submit"||e.defaultPrevented)return;e.preventDefault();var f=b.form;'
   + 'if(!f.noValidate&&!b.formNoValidate&&!f.reportValidity())return;f.dispatchEvent(new SubmitEvent("submit",{bubbles:true,cancelable:true,submitter:b}))});';
 
+export const CHECKS_FILE = 'xroga.test.js';
+
+/** Runs the checks the builder wrote for its own work: check(name, fn), expect(condition, message), wait(ms). */
+const harness = (tests: string) => script('window.__checks=[];window.check=function(n,f){__checks.push([String(n),f])};window.expect=function(ok,m){if(!ok)throw new Error(m||"not as expected")};window.wait=function(ms){return new Promise(function(r){setTimeout(r,ms||50)})};'
+  + 'window.__runChecks=async function(note){for(var i=0;i<__checks.length&&i<12;i++){try{await Promise.race([__checks[i][1](),wait(4000).then(function(){throw new Error("did not finish")})])}catch(e){note("The check \\u201c"+__checks[i][0]+"\\u201d failed: "+(e&&e.message||e))}}};')
+  + script(tests.replace(/<\/script/gi, '<\\/script'));
+
+/** A plain page with its checks, which reports what failed to the page that opened it. */
+export function checksDocument(page: string, tests: string, nonce: string): string {
+  const run = `${report(nonce)}
+var ran=false;function go(){if(ran)return;ran=true;__runChecks(note).then(function(){done(true)})}
+window.addEventListener("load",function(){setTimeout(go,300)});setTimeout(go,5000);`;
+  const added = script(FORMS) + harness(tests) + script(run);
+  const end = page.lastIndexOf('</body>');
+  return end < 0 ? page + added : page.slice(0, end) + added + page.slice(end);
+}
+
 /** Reports once: problems found, and whether the engine itself could be loaded. */
 const report = (nonce: string) => `var problems=[],sent=false;function note(t){t=String(t).slice(0,600);if(problems.indexOf(t)<0&&problems.length<12)problems.push(t)}
 function done(engine){problems=problems.filter(function(t){return!/Failed to fetch|NetworkError|__SUPABASE|Invalid supabaseUrl/i.test(t)});if(sent)return;sent=true;parent.postMessage({xrogaProgram:${data(nonce)},problems:problems,engine:engine},"*")}`;
@@ -78,10 +95,10 @@ outside[spec]=Object.assign({__esModule:true},found.default&&typeof found.defaul
 if(problems.length)return done(true);
 var shown=load(entry),root=document.getElementById("root")||document.body.appendChild(document.createElement("div"));
 if(/(^|\\/)App\\.(tsx|jsx)$/.test(entry)&&shown.default)outside["react-dom/client"].createRoot(root).render(outside["react"].createElement(shown.default));
-setTimeout(function(){if(!problems.length&&!document.body.innerText.trim()&&!document.querySelector("canvas,svg,img,input,button"))note("The app showed nothing on the screen.");done(true)},1500)
+setTimeout(function(){if(!problems.length&&!document.body.innerText.trim()&&!document.querySelector("canvas,svg,img,input,button"))note("The app showed nothing on the screen.");if(window.__runChecks&&!problems.length)__runChecks(note).then(function(){done(true)});else done(true)},1500)
 }catch(e){note(e&&e.message||e);done(true)}})();`;
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-    + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style></head><body>' + body + script(FORMS)
+    + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style></head><body>' + body + script(FORMS) + (files[CHECKS_FILE] && nonce !== 'preview' ? harness(files[CHECKS_FILE]) : '')
     + `<script src="${TYPESCRIPT}"></scr` + 'ipt>' + script(`if(!window.ts){parent.postMessage({xrogaProgram:${data(nonce)},problems:[],engine:false},"*")}else{${run}}`) + '</body></html>';
 }
 
@@ -131,7 +148,7 @@ export function programDocument(files: BuildFiles, nonce: string): string | unde
 /** What a successful run really tried, in the reader's words. */
 export function triedFor(files: BuildFiles): { checked: string[]; unchecked: string[] } {
   if (projectKind(files) === 'react') {
-    return { checked: ['Compiled the app and opened it'], unchecked: [...(Object.values(files).some((body) => body.includes('__SUPABASE_URL__')) ? ['Supabase is not called in this check'] : []), 'Types were not checked', 'Its buttons and forms were not tried', 'Outside services, sign-in and saved data on a server'] };
+    return { checked: ['Compiled the app and opened it', ...(files[CHECKS_FILE] ? ['Ran the checks written for it'] : [])], unchecked: [...(Object.values(files).some((body) => body.includes('__SUPABASE_URL__')) ? ['Supabase is not called in this check'] : []), 'Types were not checked', ...(files[CHECKS_FILE] ? [] : ['Its buttons and forms were not tried']), 'Outside services, sign-in and saved data on a server'] };
   }
   const server = Object.entries(files).some(([name, body]) => /\.py$/i.test(name) && SERVER_PYTHON.test(body));
   return server ? { checked: ['Checked the Python syntax'], unchecked: ['The server was not started: a browser cannot run it'] }

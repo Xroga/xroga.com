@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { builderStepLimits, builderStepMessages, builderStepSchema, lookInRepository, readBuilderStep } from './browserBuilderStep.js';
+import { BUILDER_SKILLS, skillGuidance } from './builderSkills.js';
+
+const attempt = '00000000-0000-4000-8000-000000000000';
+
+test('a plan carries the fitting skills, or one question when the request cannot be built', () => {
+  assert.deepEqual(readBuilderStep('plan', '{"steps":["a","b"],"skills":["interface-design"],"question":""}'), { plan: ['a', 'b'], skills: ['interface-design'] });
+  assert.deepEqual(readBuilderStep('plan', '{"steps":[],"skills":[],"question":"What should it do?"}'), { plan: [], question: 'What should it do?' });
+  assert.deepEqual(readBuilderStep('plan', '["a"]'), { plan: ['a'] });
+});
+
+test('a review is a list of unmet items', () => {
+  assert.deepEqual(readBuilderStep('review', '[]'), { findings: [] });
+  assert.deepEqual(readBuilderStep('review', 'Here:\n["Add the total."]'), { findings: ['Add the total.'] });
+  assert.equal(readBuilderStep('review', 'looks fine'), undefined);
+});
+
+test('a request to see more is read only when no file was written', () => {
+  const need = '```need\nweb: leaflet markers\nread: src/a.ts\nsearch: useCart\n```';
+  assert.deepEqual(readBuilderStep('write', need), { need: { read: ['src/a.ts'], search: ['useCart'], web: ['leaflet markers'] } });
+  assert.deepEqual(readBuilderStep('write', need + '\n```js path=a.js\n1\n```'), { files: { 'a.js': '1' } });
+});
+
+test('a cut-off reply keeps only its complete files', () => {
+  assert.deepEqual(readBuilderStep('write', '```js path=a.js\n1\n```\n```js path=b.js\nconst x ='), { files: { 'a.js': '1' } });
+});
+
+test('chosen skills, earlier requests and looked-up notes reach the model; unknown skills do not', () => {
+  const name = Object.keys(BUILDER_SKILLS)[0]!;
+  const step = builderStepSchema.parse({ step: 'write', attempt, request: 'add a total', plan: [], skills: [name, 'nope'], history: ['make a cart'], notes: 'docs here' });
+  const asked = builderStepMessages(step)[1]!.content as string;
+  assert.match(asked, /make a cart/);
+  assert.match(asked, /docs here/);
+  assert.doesNotMatch(asked, /language is need/);
+  assert.equal(skillGuidance(['nope']), '');
+  assert.equal(builderStepLimits(builderStepSchema.parse({ step: 'review', attempt, request: 'x', files: {} })).reasoningMode, 'none');
+});
+
+test('a repository lookup returns named and matching files, never secret files', () => {
+  const snapshot = [{ path: 'a.ts', content: 'useCart()' }, { path: '.env', content: 'KEY=useCart' }, { path: 'b.ts', content: 'b' }];
+  assert.deepEqual(Object.keys(lookInRepository(snapshot, ['b.ts', '.env'], ['usecart'])), ['b.ts', 'a.ts']);
+});

@@ -6,7 +6,7 @@ import { chatCompletionStream, type ChatMessage } from '../ai/openaiCompat.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
-import { builderStepLimits, builderStepMessages, builderStepSchema, readBuilderStep, repositoryForBuilder } from '../ai/browserBuilderStep.js';
+import { builderStepLimits, builderStepMessages, builderStepSchema, lookInRepository, readBuilderStep, repositoryForBuilder } from '../ai/browserBuilderStep.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
 const router = Router();
@@ -47,9 +47,11 @@ router.post('/step', (req, res, next) => {
         credentialOverride: dispatch.credentialOverride,
       }),
     });
-    const read = result.finishReason === 'stop' ? readBuilderStep(body.data.step, result.text, 'files' in body.data ? body.data.files : undefined, 'outline' in body.data ? body.data.outline : undefined) : undefined;
-    if (!read) return res.status(502).json({ error: 'The builder step returned nothing usable. Try it again.' });
-    return res.json(read);
+    // A reply cut off at the output limit keeps its complete files; the next step writes the rest.
+    const cut = result.finishReason === 'length' && body.data.step === 'write';
+    const read = result.finishReason === 'stop' || cut ? readBuilderStep(body.data.step, result.text, 'files' in body.data ? body.data.files : undefined, 'outline' in body.data ? body.data.outline : undefined) : undefined;
+    if (!read || (cut && !('files' in read))) return res.status(502).json({ error: 'The builder step returned nothing usable. Try it again.' });
+    return res.json(cut ? { ...read, partial: true } : read);
   } catch (error) {
     if (controller.signal.aborted || res.destroyed) return;
     const failure = publicRuntimeFailure(error);
@@ -81,6 +83,39 @@ const open = (req: AuthRequest, res: Parameters<Parameters<typeof router.get>[1]
   if (closed()) return void res.status(404).json(unavailable);
   next();
 };
+
+const look = z.object({
+  repo: z.string().regex(/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/).optional(),
+  branch: z.string().min(1).max(100).optional(),
+  read: z.array(z.string().max(300)).max(20).default([]),
+  search: z.array(z.string().max(300)).max(5).default([]),
+  web: z.array(z.string().max(300)).max(3).default([]),
+}).strict();
+
+/** What the model asked to see: files of the account's own repository, and public web results. */
+router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
+  const body = look.safeParse(req.body);
+  if (!body.success) return res.status(400).json({ error: 'This lookup is not valid.' });
+  const { repo, branch, read, search, web } = body.data;
+  try {
+    const context = requireTenantContext(req.tenantContext);
+    let files: Record<string, string> = {};
+    if (repo && (read.length || search.length)) {
+      const { fetchRepositoryTextFilesFromGitHub } = await import('../services/integrations/githubDeploy.js');
+      files = lookInRepository(await fetchRepositoryTextFilesFromGitHub(context.userId, repo, branch ?? 'main', context), read, search);
+    }
+    let notes = '';
+    if (web.length) {
+      const [{ executeWorkspacePublicSearch }, { presentResearchResult }] = await Promise.all([import('../ai/parallelApproval.js'), import('../services/integrations/researchResult.js')]);
+      const searched = await executeWorkspacePublicSearch({ context, userId: context.userId, connectedAccountId: 'platform' }, web[0]!, false, undefined, web[0], web.slice(1), false).catch(() => undefined);
+      notes = searched ? presentResearchResult({ ok: true, operation: 'search', result: searched.result }, undefined).sources.slice(0, 6)
+        .map((source) => `${source.title} (${source.url})\n${source.snippet.slice(0, 1_200)}`).join('\n\n').slice(0, 9_000) : '';
+    }
+    return res.json({ files, notes });
+  } catch {
+    return res.status(502).json({ error: 'The lookup could not be completed.' });
+  }
+});
 
 const newRepository = z.object({
   name: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{2,60}$/),

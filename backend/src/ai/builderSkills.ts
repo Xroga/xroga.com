@@ -1,0 +1,33 @@
+/**
+ * The builder's own skills, written for Xroga. Following the Agent Skills pattern (progressive disclosure), the
+ * planning step sees only each name and description and picks the ones that fit; only those are then read.
+ */
+export interface BuilderSkill { name: string; description: string; body: string }
+
+export const BUILDER_SKILLS: readonly BuilderSkill[] = [
+  { name: 'interface-design', description: 'Anything a person looks at: a website, landing page, app screen or dashboard that should look finished and distinctive.',
+    body: 'Choose one visual direction that fits the subject and keep to it: a type scale, spacing in multiples of 4px, one accent colour, and text contrast of at least 4.5:1. Lead with the content that matters most. Design for a 360px screen first, then widen. Give every control hover, focus and disabled states. Use motion only to explain a change, and turn it off under prefers-reduced-motion. Avoid generic gradients, rows of identical cards and filler text.' },
+  { name: 'forms-and-input', description: 'Forms, sign-up, checkout, booking, search boxes or any typed input.',
+    body: 'Label every field and use the matching input type and autocomplete. Check input when the person leaves a field and again on submit; say next to the field what is wrong and how to fix it. Keep what was typed after an error. Disable the submit button only while sending. Never say something was sent or booked unless it really was.' },
+  { name: 'saved-data', description: 'Lists, notes, trackers, carts or settings that must still be there after reloading.',
+    body: 'Keep one state object and render from it. Save it to localStorage under one versioned key, read it inside try/catch and fall back to an empty state if it is missing or damaged. Give every item a stable id. Provide edit, delete with undo, and an empty state that says what to do first.' },
+  { name: 'calculations-and-money', description: 'Calculators, prices, totals, invoices, conversions, finance or measurements.',
+    body: 'Do money arithmetic in whole minor units and round only for display. Format with Intl.NumberFormat. Handle empty, zero, negative and very large input without showing NaN or Infinity. Show the unit beside every number. Do not invent rates or prices: let the person enter them, with the field clearly labelled.' },
+  { name: 'charts-and-reports', description: 'Charts, graphs, statistics, analytics views or data tables.',
+    body: 'Pick the chart from the question: bars to compare, a line for change over time, a table for exact values. Label axes and units, start bar axes at zero, and give a text summary. Draw with inline SVG for a plain page, or the recharts package in React. Show an empty state when there is no data, and never invent figures.' },
+  { name: 'games-and-animation', description: 'Games, simulations, interactive animation or canvas drawing.',
+    body: 'Run one requestAnimationFrame loop and move things by elapsed time, not by frame. Keep game state apart from drawing. Support keyboard and touch. Provide start, pause, restart and a visible score or state. Resize the canvas for the device pixel ratio.' },
+  { name: 'accounts-and-database', description: 'Sign-in, accounts, or data shared between people, using Supabase.',
+    body: 'Create tables with a user_id referencing auth.users, enable row level security on every table, and write one policy per operation limited to auth.uid() = user_id unless the data is meant to be public. Use only the public key in the app. Show loading, signed-out, empty and error states.' },
+  { name: 'public-apis', description: 'Showing live data from an outside web service.',
+    body: 'Use only services that allow browser requests without a secret key. Show loading, error and retry states, set a timeout with AbortController, and say where the data comes from and when it was fetched. Never fall back to made-up values.' },
+  { name: 'three-d', description: '3D scenes, product viewers, configurators or immersive pages.',
+    body: 'Use the three package (with @react-three/fiber in React). Light the scene with one key and one ambient light, cap the pixel ratio at 2, handle resize, dispose of what is removed, and allow drag to rotate by mouse and touch. Show a plain fallback when WebGL is missing.' },
+  { name: 'debugging', description: 'The request reports something broken, an error message, or behaviour that is wrong.',
+    body: 'Find the cause before changing anything: follow the value that is wrong back to where it is made. Change the cause, not the symptom. Check the nearby cases that share it. Do not remove a feature or hide an error to make it pass.' },
+];
+
+export const skillCatalog = () => BUILDER_SKILLS.map((skill) => `- ${skill.name}: ${skill.description}`).join('\n');
+
+export const skillGuidance = (names: readonly string[] = []) =>
+  BUILDER_SKILLS.filter((skill) => names.includes(skill.name)).map((skill) => `## ${skill.name}\n${skill.body}`).join('\n\n');

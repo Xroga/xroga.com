@@ -12,11 +12,11 @@ test('only changed lines and their neighbours are listed', () => {
 
 test('a busy server is tried again and a refusal is not', async () => {
   let calls = 0;
-  const busy = modelSteps(async () => { if (++calls < 3) throw Object.assign(new Error('busy'), { status: 503 }); return { plan: ['a'] }; }, () => 'id', false, '', async () => {});
+  const busy = modelSteps(async () => { if (++calls < 3) throw Object.assign(new Error('busy'), { status: 503 }); return { plan: ['a'] }; }, () => 'id', false, async () => {});
   assert.deepEqual(await busy.plan('x', 'none'), ['a']);
   assert.equal(calls, 3);
   calls = 0;
-  const refused = modelSteps(async () => { calls++; throw Object.assign(new Error('no balance'), { status: 402 }); }, () => 'id', false, '', async () => {});
+  const refused = modelSteps(async () => { calls++; throw Object.assign(new Error('no balance'), { status: 402 }); }, () => 'id', false, async () => {});
   await assert.rejects(refused.plan('x', 'none'), /no balance/);
   assert.equal(calls, 1);
 });

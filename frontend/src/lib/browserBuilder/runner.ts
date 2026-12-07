@@ -3,6 +3,7 @@
  * it. The chat message only names the build; the work is read from here.
  */
 import { checkInBrowser } from './browserCheck';
+import { staticProblems } from './guards';
 import { projectKind } from './programs';
 import { newBuildSession, runBuild, type BuildSession, type BuilderDeps } from './loop';
 import { loadSessions, saveSession } from './sessionStore';
@@ -19,15 +20,16 @@ export interface BuildView { session?: BuildSession; running: boolean; problem?:
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type Repo = NonNullable<BuildSession['repo']>;
-type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check'>;
+type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'review' | 'look'>;
 
 const NOT_RUN = 'This project has its own build or run step, which can’t run in the browser yet, so the change was not run.';
 
-export function createRunner(storage: () => Store, deps: (repository: boolean, outline?: string) => Promise<Deps>, readRepository?: (repo: Repo) => Promise<{ files: Record<string, string>; outline?: string }>) {
+export function createRunner(storage: () => Store, deps: (repository: boolean) => Promise<Deps>, readRepository?: (repo: Repo) => Promise<{ files: Record<string, string>; outline?: string }>) {
   const views = new Map<string, BuildView>();
   const stops = new Map<string, AbortController>();
   const listeners = new Set<() => void>();
   let owner = '';
+  let picked: string | undefined;
   const put = (id: string, view: BuildView) => { views.set(owner + '/' + id, view); listeners.forEach((tell) => tell()); };
   const view = (id: string): BuildView => {
     const known = views.get(owner + '/' + id);
@@ -51,11 +53,15 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, o
         show(start, true);
       }
       saveSession(storage(), mine, start);
-      const steps = await deps(Boolean(start.repo), start.repo?.outline);
+      const steps = await deps(Boolean(start.repo));
       const finished = await runBuild(start, {
         ...steps,
         // A repository that is not a plain web page is not claimed to have been run.
-        check: start.repo ? async (files, signal) => (projectKind(files) === 'other' ? { failures: [], checked: [], unchecked: [NOT_RUN] } : steps.check(files, signal)) : steps.check,
+        check: async (files, signal) => {
+          const ran = start.repo && projectKind(files) === 'other' ? { failures: [], checked: [], unchecked: [NOT_RUN] } : await steps.check(files, signal);
+          const found = staticProblems(files, latest.base);
+          return found.length ? { ...ran, failures: [...found, ...ran.failures] } : ran;
+        },
         save: async (next) => saveSession(storage(), mine, next),
         onChange: (next) => { latest = next; show(next, true); },
       }, controller.signal);
@@ -72,6 +78,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, o
     /** A different account starts from its own saved builds; the last account's work is stopped. */
     setOwner: (next: string) => {
       if (next === owner) return;
+      picked = undefined;
       stops.forEach((controller) => controller.abort());
       owner = next;
       views.clear();
@@ -79,23 +86,36 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, o
     },
     /** `earlier` names the build this request changes; its files are the starting point. */
     start: (id: string, request: string, earlier?: string, repo?: Repo) => {
-      const from = earlier ? view(earlier).session : undefined;
+      const chosen = picked ?? earlier;
+      picked = undefined;
+      const from = chosen ? view(chosen).session : undefined;
       const base = from && Object.keys(from.files).length ? from.files : undefined;
       const same = from && from.repo?.name === repo?.name;
       const session = newBuildSession(id, request, same ? base : undefined);
       // Files carried over keep the map of the files that were never read.
-      return run(repo ? { ...session, repo: same && base ? { ...repo, outline: from.repo?.outline } : repo } : session);
+      // The first request and the most recent ones are kept, as the ends matter most.
+      const asked = from && same !== false ? [...(from.history ?? []), from.request + (from.question ? ` (you asked: ${from.question})` : '')].map((item) => item.slice(0, 2_000)) : [];
+      const history = asked.length > 12 ? [asked[0]!, ...asked.slice(-11)] : asked;
+      const next = history.length ? { ...session, history } : session;
+      return run(repo ? { ...next, repo: same && base ? { ...repo, outline: from.repo?.outline } : repo } : next);
     },
     resume: (id: string) => { const { session, running } = view(id); return session && !running ? run(session) : Promise.resolve(); },
     stop: (id: string) => stops.get(id)?.abort(),
+    /** The next request changes this build instead of the newest one. */
+    pick: (id: string) => { picked = id; listeners.forEach((tell) => tell()); },
+    picked: () => picked,
   };
 }
 
 export const builds = createRunner(
   () => window.localStorage,
-  async (repository, outline) => {
+  async (repository) => {
     const [{ apiFetch }, { modelSteps }] = await Promise.all([import('@/lib/api'), import('./modelSteps')]);
-    return { ...modelSteps((body, signal) => apiFetch('/api/browser-builder/step', { method: 'POST', body: JSON.stringify(body), signal }), undefined, repository, outline), check: checkInBrowser };
+    return {
+      ...modelSteps((body, signal) => apiFetch('/api/browser-builder/step', { method: 'POST', body: JSON.stringify(body), signal }), undefined, repository),
+      look: (need, repo, signal) => apiFetch('/api/browser-builder/look', { method: 'POST', body: JSON.stringify({ ...need, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal }),
+      check: checkInBrowser,
+    };
   },
   async (repo) => {
     const { apiFetch } = await import('@/lib/api');

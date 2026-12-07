@@ -4,8 +4,10 @@
  */
 import { CHECK_SANDBOX, previewCheckDocument, readPreviewCheckReport, type PreviewCheckReport } from '@/lib/previewCheck';
 import { RUN_FRAME } from '@/lib/runPreview';
+import { withMemoryStorage } from '@/lib/isolatedPreview';
+import { buildInlinePreviewDocument } from '@/lib/landingPreview';
 import type { BuildFiles, CheckResult } from './loop';
-import { programDocument, projectKind, triedFor } from './programs';
+import { CHECKS_FILE, checksDocument, programDocument, projectKind, triedFor } from './programs';
 
 const SILENCE_MS = 20_000;
 const NOT_TRIED = ['How it looks (no screenshot is taken yet)', 'Outside services, sign-in and saved data on a server'];
@@ -52,9 +54,8 @@ export function checkFromReport(report: PreviewCheckReport | undefined): CheckRe
 /** A first run downloads the runtime, so it is given longer than a plain page. */
 const PROGRAM_MS = 90_000;
 
-async function checkProgram(files: BuildFiles, signal: AbortSignal | undefined, page: Document): Promise<CheckResult> {
-  const nonce = Math.random().toString(36).slice(2);
-  const document = programDocument(files, nonce)!;
+/** Runs a document that reports for itself, in a sealed frame: a program in the run frame, or a page's own checks. */
+async function runSealed(files: BuildFiles, document: string, nonce: string, runFrame: boolean, signal: AbortSignal | undefined, page: Document): Promise<CheckResult> {
   const frame = page.createElement('iframe');
   frame.setAttribute('sandbox', 'allow-scripts');
   frame.setAttribute('aria-hidden', 'true');
@@ -77,8 +78,10 @@ async function checkProgram(files: BuildFiles, signal: AbortSignal | undefined, 
       signal?.addEventListener('abort', stop, { once: true });
       view.addEventListener('message', heard);
       timer = view.setTimeout(() => resolve({ failures: [], checked: [], unchecked: ['It was still running after 90 seconds, so the result was not seen.'] }), PROGRAM_MS);
-      frame.addEventListener('load', () => frame.contentWindow?.postMessage({ xrogaRun: document }, '*'), { once: true });
-      frame.src = RUN_FRAME;
+      if (runFrame) {
+        frame.addEventListener('load', () => frame.contentWindow?.postMessage({ xrogaRun: document }, '*'), { once: true });
+        frame.src = RUN_FRAME;
+      } else frame.srcdoc = document;
       page.body.appendChild(frame);
     });
   } finally {
@@ -91,7 +94,19 @@ async function checkProgram(files: BuildFiles, signal: AbortSignal | undefined, 
 
 export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<CheckResult> {
   const kind = projectKind(files);
-  if (kind === 'react' || kind === 'python') return checkProgram(files, signal, page);
+  if (kind === 'react' || kind === 'python') {
+    const nonce = Math.random().toString(36).slice(2);
+    return runSealed(files, programDocument(files, nonce)!, nonce, true, signal, page);
+  }
+  const opened = await checkSite(files, signal, page);
+  const site = pageFromFiles(files);
+  if (opened.failures.length || !site || !files[CHECKS_FILE]) return opened;
+  const nonce = Math.random().toString(36).slice(2);
+  const tried = await runSealed(files, checksDocument(withMemoryStorage(buildInlinePreviewDocument(site.html, site.css, site.js)), files[CHECKS_FILE], nonce), nonce, false, signal, page);
+  return tried.checked.length ? { ...opened, failures: tried.failures, checked: [...opened.checked, 'Ran the checks written for it'] } : opened;
+}
+
+async function checkSite(files: BuildFiles, signal: AbortSignal | undefined, page: Document): Promise<CheckResult> {
   const missing = missingFiles(files);
   if (missing.length) return { failures: missing, checked: ['Looked for every file the pages point to'], unchecked: NOT_TRIED };
   const site = pageFromFiles(files);
