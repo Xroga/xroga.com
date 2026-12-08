@@ -24,7 +24,7 @@ export function isSilent(samples: Float32Array): boolean {
 }
 
 export async function monoAudio(file: File): Promise<Float32Array> {
-  if (file.size > videoLimits.speechBytes) throw new Error('Speech can be read from videos up to 200 MB.');
+  if (file.size > videoLimits.speechBytes) throw new Error('Speech can be read from videos up to 512 MB.');
   const bytes = await file.arrayBuffer();
   const decoder = new AudioContext();
   let decoded: AudioBuffer;

@@ -77,7 +77,13 @@ export async function videoAttachments(entries: readonly VideoEntry[], otherFile
 /** For a follow-up that is about an earlier video: its evidence again, without listing it as a new file. */
 export async function followUpVideoAttachments(videoIds: readonly string[], message: string, signal?: AbortSignal): Promise<ChatAttachment[]> {
   const entries = videoIds.flatMap(id => videoSession.find(id) ?? []);
-  if (!entries.length || !mentionsVideo(message)) return [];
+  if (!videoIds.length || !mentionsVideo(message)) return [];
+  if (!entries.length) {
+    // The page was reloaded, so the videos are gone from this computer's memory: say so rather than answer from recollection.
+    const note = textAttachment('video note.txt', 'The videos attached earlier are no longer open on this page and cannot be watched again. If this question needs anything not already said in the conversation, ask the user to attach the video again. Do not guess what it shows.');
+    showCards(note, []);
+    return [note];
+  }
   const attachments = await videoAttachments(entries, 0, message, signal);
   // A follow-up adds no files; its message only notes which videos it is about.
   attachments.forEach((attachment, i) => showCards(attachment, i ? [] : (cardsFor(attachment) ?? []).map(card => ({ ...card, repeated: true }))));

@@ -21,7 +21,7 @@ export const videoLimits = {
   windowFps: 30,
   windowSamples: 120,
   windowTiles: 16,
-  speechBytes: 200 * 1024 * 1024,
+  speechBytes: 512 * 1024 * 1024,
   speechSeconds: 30 * 60,
   speechChunkSeconds: 60,
   frameWaitMs: 20_000,
