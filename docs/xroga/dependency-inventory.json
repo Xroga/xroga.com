@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "387022a19d68584ff9cd29d0c7cfb9e0c7d06907",
+  "source_sha": "09ae454db8d4d1361188306e864ac5e609fdeef5",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17569,7 +17569,7 @@
     },
     {
       "path": "backend/src/ai/builderEdits.ts",
-      "sha256": "fad950cbfb8bd4e05f7bf45c0e84c237256bce536ee6707182a8ec6d68cb193f"
+      "sha256": "d907b5ec29ec8f72d7a915f54d7a277d032745608c836ec2de60e08de0d32c4b"
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
@@ -24329,7 +24329,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "sha256": "2bf6e35f4211d4b79c28b2d9378f83c21ee3264b384ff2184fd20fb6267c600a"
+      "sha256": "67424f26bedc289950543694ccc76ed8d6f0053a0343a311ff79f67f2c403d4a"
     },
     {
       "path": "frontend/src/lib/browserBuilder/given.ts",
@@ -24357,11 +24357,11 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/programs.ts",
-      "sha256": "43f4608d6b8264c896c4fa84636dae59698d78192ac76bc885de1bfb0f3c4bb9"
+      "sha256": "cf91949c21e6194c28dbf77014a0d813b9eea807e571391ce6d5e7f5e916561a"
     },
     {
       "path": "frontend/src/lib/browserBuilder/runner.ts",
-      "sha256": "2cd8108626356f201922597396a144a3d7683efb115abd1b90d257dce7ea5646"
+      "sha256": "b4e9118f0cb7892d9c235bd1941e5011d2bec6003bca1d564f56f8b53fb93d7a"
     },
     {
       "path": "frontend/src/lib/browserBuilder/services.ts",
@@ -24501,7 +24501,7 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "sha256": "6b56b1e6607963d0aa96067ae8f149c3d21eca574d0c6538add72cfd45d8f761"
+      "sha256": "503b9d8d021307200483a6db60bc1b7fc952573f0cf259d09337a8b33f61ca11"
     },
     {
       "path": "frontend/src/lib/computer/folder.ts",
@@ -42571,6 +42571,20 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/runner.ts",
+      "line": 26,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/runner.ts",
+      "line": 27,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/runner.ts",
       "line": 28,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
@@ -42578,21 +42592,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/runner.ts",
-      "line": 29,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/lib/browserBuilder/runner.ts",
-      "line": 30,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/lib/browserBuilder/runner.ts",
-      "line": 34,
+      "line": 32,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42655,7 +42655,7 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "line": 98,
+      "line": 100,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

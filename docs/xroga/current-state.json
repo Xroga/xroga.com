@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/builder-batch1-20261208",
-    "sha": "387022a19d68584ff9cd29d0c7cfb9e0c7d06907",
-    "sourceTimestampUtc": "2026-12-09T03:16:16+05:00",
-    "auditStartedUtc": "2026-12-08T22:28:07.751Z",
+    "sha": "09ae454db8d4d1361188306e864ac5e609fdeef5",
+    "sourceTimestampUtc": "2026-12-09T03:53:13+05:00",
+    "auditStartedUtc": "2026-12-08T23:03:58.597Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -3576,7 +3576,7 @@
       "id": "surface:4a0e5a77a986fe42a12e",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderEdits.ts",
-      "sha256": "fad950cbfb8bd4e05f7bf45c0e84c237256bce536ee6707182a8ec6d68cb193f",
+      "sha256": "d907b5ec29ec8f72d7a915f54d7a277d032745608c836ec2de60e08de0d32c4b",
       "symbols": [
         "BLOCK",
         "Edit",
@@ -3586,6 +3586,7 @@
         "at",
         "best",
         "closest",
+        "done",
         "found",
         "have",
         "i",
@@ -3597,6 +3598,7 @@
         "places",
         "plain",
         "readEdits",
+        "replace",
         "replacement",
         "score",
         "want",
@@ -113320,8 +113322,8 @@
         "frontend/src/hooks/useAvatarUpdate.ts:4",
         "frontend/src/hooks/useBackgroundBuildJobs.ts:4",
         "frontend/src/hooks/useBuildCompletionAlerts.ts:4",
-        "frontend/src/lib/browserBuilder/runner.ts:117",
-        "frontend/src/lib/browserBuilder/runner.ts:125",
+        "frontend/src/lib/browserBuilder/runner.ts:118",
+        "frontend/src/lib/browserBuilder/runner.ts:127",
         "frontend/src/lib/browserPush.ts:1",
         "frontend/src/lib/builderApi.ts:4",
         "frontend/src/lib/builderApiPhase2.ts:4",
@@ -113751,14 +113753,18 @@
       "id": "surface:59b4982fa6c06a84b18a",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "sha256": "2bf6e35f4211d4b79c28b2d9378f83c21ee3264b384ff2184fd20fb6267c600a",
+      "sha256": "67424f26bedc289950543694ccc76ed8d6f0053a0343a311ff79f67f2c403d4a",
       "symbols": [
+        "NOT_RUN",
         "NOT_TRIED",
         "PROGRAM_MS",
         "SILENCE_MS",
         "checkFromReport",
         "checkInBrowser",
         "checkSite",
+        "checkSyntax",
+        "count",
+        "found",
         "frame",
         "have",
         "heard",
@@ -113776,6 +113782,7 @@
         "opened",
         "pageFromFiles",
         "problems",
+        "readable",
         "report",
         "runSealed",
         "site",
@@ -114125,7 +114132,7 @@
       "callers": [
         "frontend/src/lib/browserBuilder/lineChanges.test.ts:4",
         "frontend/src/lib/browserBuilder/parts.test.ts:5",
-        "frontend/src/lib/browserBuilder/runner.ts:117"
+        "frontend/src/lib/browserBuilder/runner.ts:118"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -114195,7 +114202,7 @@
       "id": "surface:eac5904e3aebad013ee2",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/programs.ts",
-      "sha256": "43f4608d6b8264c896c4fa84636dae59698d78192ac76bc885de1bfb0f3c4bb9",
+      "sha256": "cf91949c21e6194c28dbf77014a0d813b9eea807e571391ce6d5e7f5e916561a",
       "symbols": [
         "CHECKS_FILE",
         "FORMS",
@@ -114203,6 +114210,7 @@
         "OWN_TOOLING",
         "PACKAGES",
         "ProjectKind",
+        "SCRIPTS",
         "SERVER_PYTHON",
         "TYPESCRIPT",
         "added",
@@ -114214,6 +114222,7 @@
         "kind",
         "main",
         "names",
+        "of",
         "programDocument",
         "projectKind",
         "python",
@@ -114223,8 +114232,11 @@
         "report",
         "run",
         "script",
+        "scripts",
         "server",
         "sources",
+        "syntaxDocument",
+        "syntaxFiles",
         "triedFor",
         "versions",
         "worker"
@@ -114251,7 +114263,8 @@
         "frontend/src/lib/browserBuilder/browserCheck.ts:10",
         "frontend/src/lib/browserBuilder/capabilities.test.ts:6",
         "frontend/src/lib/browserBuilder/programs.test.ts:3",
-        "frontend/src/lib/browserBuilder/runner.ts:7"
+        "frontend/src/lib/browserBuilder/runner.ts:7",
+        "frontend/src/lib/browserBuilder/syntax.test.ts:4"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -114265,7 +114278,8 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "frontend/src/lib/browserBuilder/capabilities.test.ts",
-        "frontend/src/lib/browserBuilder/programs.test.ts"
+        "frontend/src/lib/browserBuilder/programs.test.ts",
+        "frontend/src/lib/browserBuilder/syntax.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -114278,16 +114292,16 @@
       "id": "surface:dc11f820014cfd00bc3d",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/runner.ts",
-      "sha256": "2cd8108626356f201922597396a144a3d7683efb115abd1b90d257dce7ea5646",
+      "sha256": "b4e9118f0cb7892d9c235bd1941e5011d2bec6003bca1d564f56f8b53fb93d7a",
       "symbols": [
         "BuildView",
         "Deps",
-        "NOT_RUN",
         "Repo",
         "Store",
         "asked",
         "base",
         "builds",
+        "changed",
         "chosen",
         "controller",
         "createRunner",
@@ -116347,10 +116361,11 @@
       "id": "surface:b593aefb169ec6b96b10",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/agent.ts",
-      "sha256": "6b56b1e6607963d0aa96067ae8f149c3d21eca574d0c6538add72cfd45d8f761",
+      "sha256": "503b9d8d021307200483a6db60bc1b7fc952573f0cf259d09337a8b33f61ca11",
       "symbols": [
         "AgentDeps",
         "BADGES",
+        "CHANGES",
         "FINAL_STATUS",
         "HISTORY_CHARS",
         "KEPT_TURNS",
@@ -116365,6 +116380,7 @@
         "answer",
         "args",
         "askStep",
+        "askedToCheck",
         "attempt",
         "badge",
         "before",
@@ -116373,6 +116389,7 @@
         "i",
         "kept",
         "key",
+        "last",
         "lost",
         "name",
         "path",
@@ -164633,7 +164650,7 @@
     {
       "id": "test-suite:57ed4d5c5ee1ce6ec43b",
       "sourcePath": "backend/src/ai/builderEdits.test.ts",
-      "declaredTests": 8,
+      "declaredTests": 9,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -170889,6 +170906,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:e2de1f8c1569c8f8e59a",
+      "sourcePath": "frontend/src/lib/browserBuilder/syntax.test.ts",
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:1abe30f2d50e681c70a1",
       "sourcePath": "frontend/src/lib/browserBuilder/transport.test.ts",
       "declaredTests": 1,
@@ -171115,7 +171139,14 @@
     {
       "id": "test-suite:b14de67503d4431ba54d",
       "sourcePath": "frontend/src/lib/computer/agent.test.ts",
-      "declaredTests": 8,
+      "declaredTests": 9,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:e1289c8b7186e90bbbfb",
+      "sourcePath": "frontend/src/lib/computer/elevation.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },
