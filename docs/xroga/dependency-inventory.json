@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "e42be02b17470ecb4b329fb3acd24adf5af8d6de",
+  "source_sha": "c112601394c74eaef442b915245096b8729192c0",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17767,7 +17767,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "e3d7f3e424ab103a51881a57b9af88909ba4799824dbd15347f5047794c1d31f"
+      "sha256": "f8918631099e931321e82dddfbc08972ac13ab37c363dc5c42a598a479735ebb"
     },
     {
       "path": "backend/src/ai/postCompletionAccounting.ts",
@@ -18711,7 +18711,7 @@
     },
     {
       "path": "backend/src/index.ts",
-      "sha256": "bfd12fe4f24c7e49db5ee7d6afc9dbe7f4a95b6c516883359015bdf3fbbfce9b"
+      "sha256": "86c9760cbec3b21d61e6ab3df6287b3ebb80ce59a10e14cfeca62f77311c7345"
     },
     {
       "path": "backend/src/lib/adaptiveOrchestrator.ts",
@@ -23795,7 +23795,7 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sha256": "8850f7d0715f65d27e010eef7faafe687f7b5da9dbdbdc31fa582ce1675222c9"
+      "sha256": "f4a8d7a786c334bf0199fca0a8624e883cd6a24f6566d87e3061d7b44c6f68e1"
     },
     {
       "path": "frontend/src/components/terminal/TerminalDock.tsx",
@@ -24379,7 +24379,7 @@
     },
     {
       "path": "frontend/src/lib/chatUploads.ts",
-      "sha256": "88c9eaa6d9170d97340901b5886ef14781d166731acac7d8dc3c963ba5600183"
+      "sha256": "85ba20eaecc459f209e189b1bef042bf7e96c44457941e9288986c963036e8ef"
     },
     {
       "path": "frontend/src/lib/checkoutAdmission.ts",
@@ -24472,6 +24472,10 @@
     {
       "path": "frontend/src/lib/docsContent.ts",
       "sha256": "56684d1ba4a7c958472c49662accf1cdb0269e65f397e36de1e5cc8244d75831"
+    },
+    {
+      "path": "frontend/src/lib/documents.ts",
+      "sha256": "b3d4b9fb9b755899f2cc178335937077bc5b1abd05437c407ca0e12962aa4f95"
     },
     {
       "path": "frontend/src/lib/driveApi.ts",
@@ -25339,11 +25343,11 @@
     },
     {
       "path": "frontend/src/lib/video/decoder.ts",
-      "sha256": "38429aa770cfae7e23819023d5996a5a0386a2eb7e632c8dbadcf30462ba0825"
+      "sha256": "d834891830b800b7cf322abdb3d28b47e09dbff8bf893c63232d52e136d8c550"
     },
     {
       "path": "frontend/src/lib/video/engine.ts",
-      "sha256": "3e44d5c4283520a70ecdc318e5872fce05ae064b36afb97dd2ce8683cbd636b2"
+      "sha256": "78778e9db44e1f679cf588603fd6c11f535c271769fa871be8e0fa56dbc25800"
     },
     {
       "path": "frontend/src/lib/video/evidence.ts",
@@ -25351,7 +25355,7 @@
     },
     {
       "path": "frontend/src/lib/video/limits.ts",
-      "sha256": "d5b259d665b4e95b9a4aff1e550fd91fabcfc750dcddc7fc6bbba5457d1ce1df"
+      "sha256": "5078ebc9078a9adab100c652d5c33aa2c4c4a5b70fbafd14a966eb03be546cf9"
     },
     {
       "path": "frontend/src/lib/video/requests.ts",
@@ -25363,11 +25367,11 @@
     },
     {
       "path": "frontend/src/lib/video/speech.ts",
-      "sha256": "de7df56f2f85f45dbdc79dc7ce6eaf385caf2d0213572eee2ad04e5d3d878fa6"
+      "sha256": "3e551eaef30fdca9e516bbb2f07404fb5fe451c3e75787864e12f6b42b8ff1a3"
     },
     {
       "path": "frontend/src/lib/video/workspace.ts",
-      "sha256": "00c90ad27dec8492c52cef9adfb17d45ccc3616d3a8c01658584aa0dfcae9a05"
+      "sha256": "8846fc066744c62ed14099139901db263578f91fe3d26a9a22c63375d0f13be3"
     },
     {
       "path": "frontend/src/lib/videoRemoved.ts",
@@ -26842,7 +26846,7 @@
       "hostname": "github.com",
       "protocol": "https:",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4417,
+      "line": 4423,
       "credentialsInUrl": false
     },
     {
@@ -27129,7 +27133,7 @@
       "hostname": "xroga.com",
       "protocol": "https:",
       "path": "backend/src/index.ts",
-      "line": 218,
+      "line": 220,
       "credentialsInUrl": false
     },
     {
@@ -35403,49 +35407,49 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1258,
+      "line": 1264,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1261,
+      "line": 1267,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1855,
+      "line": 1861,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 2611,
+      "line": 2617,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4183,
+      "line": 4189,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4367,
+      "line": 4373,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "line": 5151,
+      "line": 5157,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -43096,7 +43100,14 @@
     },
     {
       "path": "frontend/src/lib/video/engine.ts",
-      "line": 149,
+      "line": 26,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/video/engine.ts",
+      "line": 156,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

@@ -359,7 +359,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "e3d7f3e424ab103a51881a57b9af88909ba4799824dbd15347f5047794c1d31f",
+      "sha256": "f8918631099e931321e82dddfbc08972ac13ab37c363dc5c42a598a479735ebb",
       "previousGenericSdkBinding": {
         "sha256": "e5b3b4a3dc538e708fa8c005a8da6584db01b3dd425833373d59decbd2bfcb93",
         "scope": "PRESERVED_PREVIOUS_BINDING_NOT_CURRENT_EXECUTION_PROOF"
@@ -925,7 +925,7 @@
     },
     {
       "path": "backend/src/ai/tenantModelDispatch.test.ts",
-      "sha256": "7456dc05a4cdd361f3add119d8f9546447c3e9295bd382e204c860f3bcb283e0",
+      "sha256": "0c4160473f4b66ce3f0f045bd63d34e2746324eeffd978f6704ccc353b82015c",
       "beforeNamedDocumentPromptFixtureSha256": "6468973bd3fb562124f9f9e16d83fd1ce23c67cf276060c04aab4fb6a5158483",
       "previousGenericSdkBinding": {
         "sha256": "acb7d3ee286d862c38e386380a20a7632415cd454510076abedca054016f2959",

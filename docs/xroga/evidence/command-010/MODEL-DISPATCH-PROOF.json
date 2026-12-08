@@ -9,7 +9,7 @@
     {
       "path": "backend/src/ai/pipeline.ts",
       "historicalSha256": "cd1ad9e6411d48c6b209bbfebf1cc9af56651f96b55132801a7d500b2c1a3477",
-      "currentSha256": "e3d7f3e424ab103a51881a57b9af88909ba4799824dbd15347f5047794c1d31f",
+      "currentSha256": "f8918631099e931321e82dddfbc08972ac13ab37c363dc5c42a598a479735ebb",
       "genericSdkPreviousCurrentBinding": {
         "reference": "2dc69b2b3df123f30e7e6b493266b10b7e2acad8",
         "sha256": "2d10ab54d808d260e209ad391c4d9ae83f2e9f386acbac6111815152b463e1bc",
@@ -24,8 +24,8 @@
         "944a58bb15dca85b3ddd"
       ],
       "afterIds": [
-        "1cf97f6703fa4ebb1cc1",
-        "96515575352af782e6cf"
+        "f4de637ccb9c0c02c3c6",
+        "c43eb3ba73b3acce518c"
       ],
       "unchangedNearestBlockSha256": [
         "121ecd46287fd271b61cc97e84d2b17dce2570e8b82f7a6bdf77a6e4b7133436",
@@ -4746,8 +4746,8 @@
       },
       "builderRouteCallPositions": {
         "previousAfterIds": [
-          "51b9dde7b10ecd44593d",
-          "252154a40fa1d2227c36"
+          "1cf97f6703fa4ebb1cc1",
+          "96515575352af782e6cf"
         ],
         "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
       },

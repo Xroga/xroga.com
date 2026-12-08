@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/builder-batch1-20261208",
-    "sha": "e42be02b17470ecb4b329fb3acd24adf5af8d6de",
-    "sourceTimestampUtc": "2026-12-08T14:10:33+05:00",
-    "auditStartedUtc": "2026-12-08T09:17:35.270Z",
+    "sha": "c112601394c74eaef442b915245096b8729192c0",
+    "sourceTimestampUtc": "2026-12-08T14:50:05+05:00",
+    "auditStartedUtc": "2026-12-08T10:07:11.913Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -9331,7 +9331,7 @@
       "id": "surface:90932fa247bf4ae28450",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pipeline.ts",
-      "sha256": "e3d7f3e424ab103a51881a57b9af88909ba4799824dbd15347f5047794c1d31f",
+      "sha256": "f8918631099e931321e82dddfbc08972ac13ab37c363dc5c42a598a479735ebb",
       "symbols": [
         "ARCHITECT_MS",
         "BUILDER_FALLBACKS",
@@ -9641,6 +9641,7 @@
         "queries",
         "raw",
         "reQaSite",
+        "read",
         "readerHint",
         "readerText",
         "readySite",
@@ -26747,7 +26748,7 @@
       "id": "surface:c20200a666b149a045e3",
       "subsystem": "backend_infrastructure",
       "sourcePath": "backend/src/index.ts",
-      "sha256": "bfd12fe4f24c7e49db5ee7d6afc9dbe7f4a95b6c516883359015bdf3fbbfce9b",
+      "sha256": "86c9760cbec3b21d61e6ab3df6287b3ebb80ce59a10e14cfeca62f77311c7345",
       "symbols": [
         "active",
         "allowedOrigins",
@@ -45808,8 +45809,8 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:4194",
-        "backend/src/ai/pipeline.ts:4197",
+        "backend/src/ai/pipeline.ts:4200",
+        "backend/src/ai/pipeline.ts:4203",
         "backend/src/ai/projectMemory.ts:7",
         "backend/src/ai/sessionMemory.ts:7",
         "backend/src/builder/providerTransports.ts:10",
@@ -46082,7 +46083,7 @@
       ],
       "callers": [
         "backend/src/ai/pipeline.ts:154",
-        "backend/src/ai/pipeline.ts:4193",
+        "backend/src/ai/pipeline.ts:4199",
         "backend/src/ai/tenantModelDispatch.ts:6",
         "backend/src/config/supabaseTransport.security.test.ts:6",
         "backend/src/routes/browserBuilder.ts:155",
@@ -105564,7 +105565,7 @@
       "id": "surface:3a6e395bda32efc304e5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sha256": "8850f7d0715f65d27e010eef7faafe687f7b5da9dbdbdc31fa582ce1675222c9",
+      "sha256": "f4a8d7a786c334bf0199fca0a8624e883cd6a24f6566d87e3061d7b44c6f68e1",
       "symbols": [
         "COMPOSER_PLACEHOLDERS",
         "MIN_INPUT_H",
@@ -115196,29 +115197,43 @@
       "id": "surface:67888adb3c9190f270b7",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/chatUploads.ts",
-      "sha256": "88c9eaa6d9170d97340901b5886ef14781d166731acac7d8dc3c963ba5600183",
+      "sha256": "85ba20eaecc459f209e189b1bef042bf7e96c44457941e9288986c963036e8ef",
       "symbols": [
+        "DOCUMENT_BYTES",
+        "DOCUMENT_CHARS",
         "LONGEST_SIDE",
         "MAX_CHAT_ATTACHMENTS",
+        "MAX_FILE_BYTES",
         "MAX_SEND_BYTES",
         "MAX_VIDEO_BYTES",
+        "PICTURE_SIDE",
         "SMALLER",
         "asDataUrl",
+        "asItIs",
+        "attached",
         "best",
         "bitmap",
         "blob",
         "canvas",
         "chosen",
         "context",
+        "documents",
         "file",
         "fitted",
+        "index",
         "isChatAttachment",
+        "isReadPicture",
         "isShrinkable",
         "isVideoFile",
         "jpeg",
+        "large",
         "others",
+        "oversized",
+        "own",
+        "pageSlots",
         "pictureShare",
         "pictures",
+        "read",
         "reader",
         "ready",
         "readyToSend",
@@ -115226,10 +115241,15 @@
         "share",
         "size",
         "smallEnough",
-        "smaller"
+        "smaller",
+        "tooLarge"
       ],
-      "imports": [],
-      "runtimeImports": [],
+      "imports": [
+        "./documents"
+      ],
+      "runtimeImports": [
+        "frontend/src/lib/documents.ts"
+      ],
       "entryPoints": [
         "frontend/src/app/(shell)/dashboard/automations/page.tsx",
         "frontend/src/app/(shell)/dashboard/projects/page.tsx",
@@ -116544,6 +116564,83 @@
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
       "knownRisk": "Production source contains annotated mock/TODO/placeholder/simulation markers; individual findings classified separately.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:a6c3ae3cee1c669c2e23",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/documents.ts",
+      "sha256": "b3d4b9fb9b755899f2cc178335937077bc5b1abd05437c407ca0e12962aa4f95",
+      "symbols": [
+        "DocumentKind",
+        "PAGE_SIDE",
+        "base",
+        "blob",
+        "canvas",
+        "content",
+        "context",
+        "cut",
+        "documentKind",
+        "error",
+        "images",
+        "length",
+        "loading",
+        "main",
+        "note",
+        "number",
+        "page",
+        "parts",
+        "pdf",
+        "pdfFiles",
+        "pdfjs",
+        "read",
+        "readDocument",
+        "reason",
+        "shown",
+        "slice",
+        "text",
+        "textFile",
+        "viewport",
+        "wordText"
+      ],
+      "imports": [
+        "jszip",
+        "pdfjs-dist/legacy/build/pdf.mjs"
+      ],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(shell)/dashboard/automations/page.tsx",
+        "frontend/src/app/(shell)/dashboard/projects/page.tsx",
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(workspace)/layout.tsx",
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/lib/chatUploads.ts:5",
+        "frontend/src/lib/documents.test.ts:3"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "jszip",
+        "pdfjs-dist/legacy/build/pdf.mjs"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/documents.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
       "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
@@ -130203,7 +130300,7 @@
       "id": "surface:edd2ed514ab8ff210729",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/video/decoder.ts",
-      "sha256": "38429aa770cfae7e23819023d5996a5a0386a2eb7e632c8dbadcf30462ba0825",
+      "sha256": "d834891830b800b7cf322abdb3d28b47e09dbff8bf893c63232d52e136d8c550",
       "symbols": [
         "VideoReader",
         "blob",
@@ -130213,6 +130310,7 @@
         "cell",
         "changed",
         "close",
+        "colours",
         "cols",
         "comparison",
         "contactSheet",
@@ -130222,8 +130320,11 @@
         "differs",
         "done",
         "drawing",
+        "drawn",
         "error",
         "failed",
+        "finish",
+        "finished",
         "first",
         "fit",
         "height",
@@ -130237,26 +130338,31 @@
         "marked",
         "next",
         "openVideo",
+        "passed",
         "picture",
         "pixels",
+        "playThrough",
         "portrait",
         "rgb",
         "right",
         "rows",
         "scale",
         "seek",
+        "seen",
         "settle",
         "sheet",
         "small",
         "smallContext",
         "sought",
         "source",
+        "stall",
         "stopped",
         "target",
         "throwIfStopped",
         "timer",
         "url",
         "video",
+        "watch",
         "width",
         "x",
         "y"
@@ -130303,7 +130409,7 @@
       "id": "surface:ede8bdaa8e710a70dd46",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/video/engine.ts",
-      "sha256": "3e44d5c4283520a70ecdc318e5872fce05ae064b36afb97dd2ce8683cbd636b2",
+      "sha256": "78778e9db44e1f679cf588603fd6c11f535c271769fa871be8e0fa56dbc25800",
       "symbols": [
         "Inspection",
         "VideoIndex",
@@ -130314,7 +130420,6 @@
         "chosen",
         "count",
         "distinct",
-        "drawn",
         "end",
         "extra",
         "file",
@@ -130327,11 +130432,14 @@
         "keyframes",
         "length",
         "middle",
+        "missed",
         "one",
         "open",
         "overviewSheets",
+        "passed",
         "per",
         "picks",
+        "pictures",
         "pool",
         "reader",
         "readers",
@@ -130460,7 +130568,7 @@
       "id": "surface:57b4f535841ee81595c4",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/video/limits.ts",
-      "sha256": "d5b259d665b4e95b9a4aff1e550fd91fabcfc750dcddc7fc6bbba5457d1ce1df",
+      "sha256": "5078ebc9078a9adab100c652d5c33aa2c4c4a5b70fbafd14a966eb03be546cf9",
       "symbols": [
         "videoLimits"
       ],
@@ -130657,7 +130765,7 @@
       "id": "surface:429612c757328a65f922",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/video/speech.ts",
-      "sha256": "de7df56f2f85f45dbdc79dc7ce6eaf385caf2d0213572eee2ad04e5d3d878fa6",
+      "sha256": "3e551eaef30fdca9e516bbb2f07404fb5fe451c3e75787864e12f6b42b8ff1a3",
       "symbols": [
         "RATE",
         "SpeechSegment",
@@ -130732,7 +130840,7 @@
       "id": "surface:ee446a7ccf32593f58d9",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/video/workspace.ts",
-      "sha256": "00c90ad27dec8492c52cef9adfb17d45ccc3616d3a8c01658584aa0dfcae9a05",
+      "sha256": "8846fc066744c62ed14099139901db263578f91fe3d26a9a22c63375d0f13be3",
       "symbols": [
         "asksForSpeech",
         "at",
@@ -130752,6 +130860,7 @@
         "listen",
         "lookCloser",
         "manifest",
+        "note",
         "notes",
         "pictures",
         "plan",
@@ -142870,9 +142979,23 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:774765eccdd995e9a18f",
+      "id": "registration:94e376fb21048c49c338",
       "sourcePath": "backend/src/index.ts",
-      "line": 168,
+      "line": 169,
+      "receiver": "app",
+      "method": "use",
+      "path": "/api/phase1",
+      "handlers": [
+        "express.json()"
+      ],
+      "scope": "module",
+      "functionName": "<module>",
+      "inlineResponse": false
+    },
+    {
+      "id": "registration:c8804a7c935b01130f6b",
+      "sourcePath": "backend/src/index.ts",
+      "line": 170,
       "receiver": "app",
       "method": "use",
       "path": null,
@@ -142884,9 +143007,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:4f8bfcce49eb3a826445",
+      "id": "registration:f644bbf8a7e407635d10",
       "sourcePath": "backend/src/index.ts",
-      "line": 170,
+      "line": 172,
       "receiver": "app",
       "method": "get",
       "path": "/",
@@ -142896,9 +143019,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:49a53583f6a027cb0ad9",
+      "id": "registration:d4e01141a806866dfa0b",
       "sourcePath": "backend/src/index.ts",
-      "line": 185,
+      "line": 187,
       "receiver": "app",
       "method": "use",
       "path": "/api/project-runtime",
@@ -142911,9 +143034,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:131e6836fa71cc8c5536",
+      "id": "registration:c8a47c96a1251424693d",
       "sourcePath": "backend/src/index.ts",
-      "line": 191,
+      "line": 193,
       "receiver": "app",
       "method": "use",
       "path": "/api/delivery",
@@ -142926,9 +143049,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:8dfdec85ac003fd72e93",
+      "id": "registration:ac3173e97e811ac85287",
       "sourcePath": "backend/src/index.ts",
-      "line": 197,
+      "line": 199,
       "receiver": "app",
       "method": "get",
       "path": "/health",
@@ -142938,9 +143061,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:5f9603ca4fc92cae5ff6",
+      "id": "registration:81ae3bd0d8a08dbdb183",
       "sourcePath": "backend/src/index.ts",
-      "line": 201,
+      "line": 203,
       "receiver": "app",
       "method": "get",
       "path": "/ready",
@@ -142952,9 +143075,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:5d448a45fa4a9bccb461",
+      "id": "registration:a01c2e4f1d5602d7ef57",
       "sourcePath": "backend/src/index.ts",
-      "line": 212,
+      "line": 214,
       "receiver": "app",
       "method": "get",
       "path": "/api/health",
@@ -142964,9 +143087,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:3fe0de2d3a65bfa2d02d",
+      "id": "registration:3b187b84647d80f7eb7a",
       "sourcePath": "backend/src/index.ts",
-      "line": 216,
+      "line": 218,
       "receiver": "app",
       "method": "get",
       "path": "/api/config",
@@ -142976,9 +143099,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:01596d089be4b4924cb6",
+      "id": "registration:f175c6de765eb4a6ed1c",
       "sourcePath": "backend/src/index.ts",
-      "line": 225,
+      "line": 227,
       "receiver": "app",
       "method": "use",
       "path": "/chat",
@@ -142990,9 +143113,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:b632f45b4cf9d0f839e5",
+      "id": "registration:ee17055f071dc62835ee",
       "sourcePath": "backend/src/index.ts",
-      "line": 227,
+      "line": 229,
       "receiver": "app",
       "method": "use",
       "path": "/api/swarm",
@@ -143005,9 +143128,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:874c6969ae3c96ab229f",
+      "id": "registration:5e4e3627393a53688004",
       "sourcePath": "backend/src/index.ts",
-      "line": 228,
+      "line": 230,
       "receiver": "app",
       "method": "use",
       "path": "/api/v1",
@@ -143020,9 +143143,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:9fc9473955d8d77950cd",
+      "id": "registration:88f5e6b6efe9a1920d88",
       "sourcePath": "backend/src/index.ts",
-      "line": 229,
+      "line": 231,
       "receiver": "app",
       "method": "use",
       "path": "/api/phase1",
@@ -143039,9 +143162,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:adc9a7f69c4cf995eb29",
+      "id": "registration:5d97dda036fc41de9a3b",
       "sourcePath": "backend/src/index.ts",
-      "line": 238,
+      "line": 240,
       "receiver": "app",
       "method": "use",
       "path": "/api/native-openui",
@@ -143053,9 +143176,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:33e1982508a434c70cc8",
+      "id": "registration:fd3b887a598842d048ec",
       "sourcePath": "backend/src/index.ts",
-      "line": 239,
+      "line": 241,
       "receiver": "app",
       "method": "use",
       "path": "/api/browser-builder",
@@ -143067,9 +143190,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:591031af3c36869a8efa",
+      "id": "registration:f5501940bd61255b1f9e",
       "sourcePath": "backend/src/index.ts",
-      "line": 240,
+      "line": 242,
       "receiver": "app",
       "method": "use",
       "path": "/api/dashboard",
@@ -143082,9 +143205,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:e5e8438e59b827c5065f",
+      "id": "registration:680268d70a56d0b4a658",
       "sourcePath": "backend/src/index.ts",
-      "line": 241,
+      "line": 243,
       "receiver": "app",
       "method": "use",
       "path": "/api/tasks",
@@ -143097,9 +143220,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:d7008b33071844653544",
+      "id": "registration:5d43321052d0870c3481",
       "sourcePath": "backend/src/index.ts",
-      "line": 242,
+      "line": 244,
       "receiver": "app",
       "method": "use",
       "path": "/api/referrals",
@@ -143112,9 +143235,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:cc431af1bad1eff8b2fa",
+      "id": "registration:1652863120a68a53bde9",
       "sourcePath": "backend/src/index.ts",
-      "line": 243,
+      "line": 245,
       "receiver": "app",
       "method": "use",
       "path": "/api/community",
@@ -143126,9 +143249,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:93e0f6f6368d66dac4bb",
+      "id": "registration:7a971150f92795c221b9",
       "sourcePath": "backend/src/index.ts",
-      "line": 245,
+      "line": 247,
       "receiver": "app",
       "method": "use",
       "path": "/api/message-shares",
@@ -143140,9 +143263,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:400b575ff83e1e583224",
+      "id": "registration:d33515ba953b4f88e061",
       "sourcePath": "backend/src/index.ts",
-      "line": 247,
+      "line": 249,
       "receiver": "app",
       "method": "use",
       "path": "/api/teams",
@@ -143155,9 +143278,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:1dd348fbefc9d6e59186",
+      "id": "registration:f90d583e7873bb039be1",
       "sourcePath": "backend/src/index.ts",
-      "line": 248,
+      "line": 250,
       "receiver": "app",
       "method": "use",
       "path": "/api/token-distribution",
@@ -143170,9 +143293,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:3d24db4edad1dfd88b70",
+      "id": "registration:a29fb7a82d4114770869",
       "sourcePath": "backend/src/index.ts",
-      "line": 249,
+      "line": 251,
       "receiver": "app",
       "method": "use",
       "path": "/api/marketplace",
@@ -143185,9 +143308,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:fbb248c4417d41b3e93d",
+      "id": "registration:a19f0be25829abd649da",
       "sourcePath": "backend/src/index.ts",
-      "line": 250,
+      "line": 252,
       "receiver": "app",
       "method": "use",
       "path": "/api/influencer",
@@ -143200,9 +143323,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:97dbea6038aee45a8b73",
+      "id": "registration:a5fd6d18ca4df7ac26cc",
       "sourcePath": "backend/src/index.ts",
-      "line": 251,
+      "line": 253,
       "receiver": "app",
       "method": "use",
       "path": "/api/analytics",
@@ -143215,9 +143338,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:0468ed224d37cda0d137",
+      "id": "registration:b1e5f393aea75013b9b3",
       "sourcePath": "backend/src/index.ts",
-      "line": 252,
+      "line": 254,
       "receiver": "app",
       "method": "use",
       "path": "/api/admin",
@@ -143231,9 +143354,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:b54f90945842a0b1aa14",
+      "id": "registration:687dadce455d817db28e",
       "sourcePath": "backend/src/index.ts",
-      "line": 255,
+      "line": 257,
       "receiver": "app",
       "method": "use",
       "path": "/api/operations",
@@ -143246,9 +143369,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:6742644e05fc84cb1fd5",
+      "id": "registration:a347a3cae3d08121a1dc",
       "sourcePath": "backend/src/index.ts",
-      "line": 256,
+      "line": 258,
       "receiver": "app",
       "method": "use",
       "path": "/api/growth",
@@ -143261,9 +143384,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:5587dbc3cead928462e5",
+      "id": "registration:c9037fe888ee29bc373a",
       "sourcePath": "backend/src/index.ts",
-      "line": 257,
+      "line": 259,
       "receiver": "app",
       "method": "get",
       "path": "/metrics",
@@ -143276,9 +143399,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:c4a1bafe5215e5a92962",
+      "id": "registration:9c4a226f44d3e419ddbe",
       "sourcePath": "backend/src/index.ts",
-      "line": 261,
+      "line": 263,
       "receiver": "app",
       "method": "use",
       "path": "/api/voice",
@@ -143291,9 +143414,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:57e42d4c3ad33e10f3ed",
+      "id": "registration:43e50e703c881e2e47ee",
       "sourcePath": "backend/src/index.ts",
-      "line": 262,
+      "line": 264,
       "receiver": "app",
       "method": "use",
       "path": "/api/chat",
@@ -143306,9 +143429,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:433d139bf5588e19b117",
+      "id": "registration:1fded878002dc0c9ed2b",
       "sourcePath": "backend/src/index.ts",
-      "line": 263,
+      "line": 265,
       "receiver": "app",
       "method": "use",
       "path": "/api/projects",
@@ -143321,9 +143444,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:cd78878d426fd7445a41",
+      "id": "registration:3e3fecb7692fc6c2252c",
       "sourcePath": "backend/src/index.ts",
-      "line": 264,
+      "line": 266,
       "receiver": "app",
       "method": "use",
       "path": "/api/terminal-sessions",
@@ -143336,9 +143459,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:582ebcd5045b73ae7f1f",
+      "id": "registration:46ebd449eddb51584f1e",
       "sourcePath": "backend/src/index.ts",
-      "line": 265,
+      "line": 267,
       "receiver": "app",
       "method": "use",
       "path": "/api/profile",
@@ -143351,9 +143474,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:b608700465b0933727d0",
+      "id": "registration:353748d6360c229c8f70",
       "sourcePath": "backend/src/index.ts",
-      "line": 267,
+      "line": 269,
       "receiver": "app",
       "method": "use",
       "path": "/api/showcase",
@@ -143366,9 +143489,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:78b151eed7cf7190eb7a",
+      "id": "registration:8a4453e311e97232e89a",
       "sourcePath": "backend/src/index.ts",
-      "line": 268,
+      "line": 270,
       "receiver": "app",
       "method": "use",
       "path": "/api/media",
@@ -143381,9 +143504,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:fff9fda5828bc63e0bed",
+      "id": "registration:fc746da1903efc3fe08c",
       "sourcePath": "backend/src/index.ts",
-      "line": 269,
+      "line": 271,
       "receiver": "app",
       "method": "use",
       "path": "/api/drive",
@@ -143396,9 +143519,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:85bbc1f00a4c7151b179",
+      "id": "registration:e01cce40bf521170fc0e",
       "sourcePath": "backend/src/index.ts",
-      "line": 270,
+      "line": 272,
       "receiver": "app",
       "method": "use",
       "path": "/api/browser/runs",
@@ -143411,9 +143534,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:212b5d4fd009ad0efc8b",
+      "id": "registration:2cfe27f27829f6f3182b",
       "sourcePath": "backend/src/index.ts",
-      "line": 271,
+      "line": 273,
       "receiver": "app",
       "method": "use",
       "path": "/api/browser/local",
@@ -143426,9 +143549,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:7febb62e28f4d2defb6a",
+      "id": "registration:c9c18e7571d5f4867262",
       "sourcePath": "backend/src/index.ts",
-      "line": 272,
+      "line": 274,
       "receiver": "app",
       "method": "use",
       "path": "/api/builder",
@@ -143441,9 +143564,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:cbf121fe37f853c5360d",
+      "id": "registration:3063eb44a5f24fe0e9d7",
       "sourcePath": "backend/src/index.ts",
-      "line": 273,
+      "line": 275,
       "receiver": "app",
       "method": "use",
       "path": "/api/capabilities",
@@ -143456,9 +143579,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:4d30f85cdc9a711ef15b",
+      "id": "registration:f540f14abd6dabbf36e6",
       "sourcePath": "backend/src/index.ts",
-      "line": 274,
+      "line": 276,
       "receiver": "app",
       "method": "use",
       "path": "/api/debug",
@@ -143471,9 +143594,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:2a85f90e986b19b63c7e",
+      "id": "registration:96af51bca76a43c5aa71",
       "sourcePath": "backend/src/index.ts",
-      "line": 275,
+      "line": 277,
       "receiver": "app",
       "method": "use",
       "path": "/api/wellbeing",
@@ -143486,9 +143609,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:7196faf21d8567cefedf",
+      "id": "registration:0dd93e29ab43b70c303e",
       "sourcePath": "backend/src/index.ts",
-      "line": 276,
+      "line": 278,
       "receiver": "app",
       "method": "use",
       "path": "/api/github",
@@ -143501,9 +143624,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:0fb8f8cc91dd6a046198",
+      "id": "registration:4920b4b333f279f151db",
       "sourcePath": "backend/src/index.ts",
-      "line": 277,
+      "line": 279,
       "receiver": "app",
       "method": "use",
       "path": "/api/existing-source",
@@ -143516,9 +143639,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:1458cd350e05b68ceb8f",
+      "id": "registration:ae37130fb62bb0500d2c",
       "sourcePath": "backend/src/index.ts",
-      "line": 278,
+      "line": 280,
       "receiver": "app",
       "method": "use",
       "path": "/api/vercel",
@@ -143531,9 +143654,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:a61279cc762637bbbb13",
+      "id": "registration:41f2d580129cbf9d8d8d",
       "sourcePath": "backend/src/index.ts",
-      "line": 279,
+      "line": 281,
       "receiver": "app",
       "method": "use",
       "path": "/api/integrations",
@@ -143546,9 +143669,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:dc08e896fa1fe8d0d0aa",
+      "id": "registration:5463a67e7b53d3916aeb",
       "sourcePath": "backend/src/index.ts",
-      "line": 280,
+      "line": 282,
       "receiver": "app",
       "method": "use",
       "path": "/api/supabase",
@@ -143561,9 +143684,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:6db3018d0e08ef076495",
+      "id": "registration:6161deb914ed9f807d04",
       "sourcePath": "backend/src/index.ts",
-      "line": 281,
+      "line": 283,
       "receiver": "app",
       "method": "use",
       "path": "/api/publish",
@@ -143576,9 +143699,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:d683f077e0fe741d2350",
+      "id": "registration:b3ba15b7578c3f90c20a",
       "sourcePath": "backend/src/index.ts",
-      "line": 282,
+      "line": 284,
       "receiver": "app",
       "method": "get",
       "path": "/auth/github",
@@ -143590,9 +143713,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:23b00b851888cca1ae5a",
+      "id": "registration:7ed8f26a90432273db77",
       "sourcePath": "backend/src/index.ts",
-      "line": 286,
+      "line": 288,
       "receiver": "app",
       "method": "use",
       "path": "/api/notifications",
@@ -143605,9 +143728,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:48034ed01d147d0215a8",
+      "id": "registration:d34f8a307d1ddf71b66d",
       "sourcePath": "backend/src/index.ts",
-      "line": 287,
+      "line": 289,
       "receiver": "app",
       "method": "use",
       "path": "/api/billing",
@@ -143620,9 +143743,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:427411c60f7df033ac4a",
+      "id": "registration:bfd2f18c5165bdca5522",
       "sourcePath": "backend/src/index.ts",
-      "line": 289,
+      "line": 291,
       "receiver": "app",
       "method": "use",
       "path": null,
@@ -143632,9 +143755,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:659876a947792fc3439e",
+      "id": "registration:fcaa5aaa283122809bd7",
       "sourcePath": "backend/src/index.ts",
-      "line": 293,
+      "line": 295,
       "receiver": "app",
       "method": "use",
       "path": null,
@@ -148243,10 +148366,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:4d0bae1da13bad7816ed",
-      "registrationId": "registration:4f8bfcce49eb3a826445",
+      "id": "route:6af3d684db56b9931323",
+      "registrationId": "registration:f644bbf8a7e407635d10",
       "sourcePath": "backend/src/index.ts",
-      "line": 170,
+      "line": 172,
       "method": "GET",
       "path": "/",
       "mountChain": [],
@@ -148263,7 +148386,7 @@
       "method": "GET",
       "path": "/api/project-runtime/:projectId/logs",
       "mountChain": [
-        "backend/src/index.ts:185"
+        "backend/src/index.ts:187"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -148280,7 +148403,7 @@
       "method": "POST",
       "path": "/api/project-runtime/:projectId/restart",
       "mountChain": [
-        "backend/src/index.ts:185"
+        "backend/src/index.ts:187"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -148297,7 +148420,7 @@
       "method": "POST",
       "path": "/api/project-runtime/:projectId/stop",
       "mountChain": [
-        "backend/src/index.ts:185"
+        "backend/src/index.ts:187"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -148314,7 +148437,7 @@
       "method": "GET",
       "path": "/api/project-runtime/:projectId",
       "mountChain": [
-        "backend/src/index.ts:185"
+        "backend/src/index.ts:187"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -148331,7 +148454,7 @@
       "method": "GET",
       "path": "/api/delivery/:projectId/download.zip",
       "mountChain": [
-        "backend/src/index.ts:191"
+        "backend/src/index.ts:193"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -148348,7 +148471,7 @@
       "method": "GET",
       "path": "/api/delivery/:projectId",
       "mountChain": [
-        "backend/src/index.ts:191"
+        "backend/src/index.ts:193"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -148365,7 +148488,7 @@
       "method": "POST",
       "path": "/api/delivery/:projectId/publish",
       "mountChain": [
-        "backend/src/index.ts:191"
+        "backend/src/index.ts:193"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -148382,7 +148505,7 @@
       "method": "POST",
       "path": "/api/delivery/:projectId/deploy",
       "mountChain": [
-        "backend/src/index.ts:191"
+        "backend/src/index.ts:193"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -148392,10 +148515,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:12b66ec66f105f09d20d",
-      "registrationId": "registration:8dfdec85ac003fd72e93",
+      "id": "route:fda180d888e68ecee556",
+      "registrationId": "registration:ac3173e97e811ac85287",
       "sourcePath": "backend/src/index.ts",
-      "line": 197,
+      "line": 199,
       "method": "GET",
       "path": "/health",
       "mountChain": [],
@@ -148405,10 +148528,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:2bd97d74b1db2ae99b35",
-      "registrationId": "registration:5f9603ca4fc92cae5ff6",
+      "id": "route:986d47a262dd24508be5",
+      "registrationId": "registration:81ae3bd0d8a08dbdb183",
       "sourcePath": "backend/src/index.ts",
-      "line": 201,
+      "line": 203,
       "method": "GET",
       "path": "/ready",
       "mountChain": [],
@@ -148418,10 +148541,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:eb306a98dc9177ad3b75",
-      "registrationId": "registration:5d448a45fa4a9bccb461",
+      "id": "route:81d5d35f895379617974",
+      "registrationId": "registration:a01c2e4f1d5602d7ef57",
       "sourcePath": "backend/src/index.ts",
-      "line": 212,
+      "line": 214,
       "method": "GET",
       "path": "/api/health",
       "mountChain": [],
@@ -148431,10 +148554,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:6bc92ba952955bdad6d8",
-      "registrationId": "registration:3fe0de2d3a65bfa2d02d",
+      "id": "route:8283ef06151420e0f6fe",
+      "registrationId": "registration:3b187b84647d80f7eb7a",
       "sourcePath": "backend/src/index.ts",
-      "line": 216,
+      "line": 218,
       "method": "GET",
       "path": "/api/config",
       "mountChain": [],
@@ -148451,7 +148574,7 @@
       "method": "ALL",
       "path": "/chat/*",
       "mountChain": [
-        "backend/src/index.ts:225",
+        "backend/src/index.ts:227",
         "backend/src/routes/simpleChat.ts#default-factory:createRetiredRouter"
       ],
       "authBoundary": [],
@@ -148467,7 +148590,7 @@
       "method": "POST",
       "path": "/api/swarm/execute",
       "mountChain": [
-        "backend/src/index.ts:227"
+        "backend/src/index.ts:229"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -148484,7 +148607,7 @@
       "method": "GET",
       "path": "/api/swarm/history",
       "mountChain": [
-        "backend/src/index.ts:227"
+        "backend/src/index.ts:229"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -148501,7 +148624,7 @@
       "method": "GET",
       "path": "/api/swarm/runs/:runId",
       "mountChain": [
-        "backend/src/index.ts:227"
+        "backend/src/index.ts:229"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -148518,7 +148641,7 @@
       "method": "POST",
       "path": "/api/swarm/runs/:runId/cancel",
       "mountChain": [
-        "backend/src/index.ts:227"
+        "backend/src/index.ts:229"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -148535,7 +148658,7 @@
       "method": "POST",
       "path": "/api/swarm/runs/:runId/conversation",
       "mountChain": [
-        "backend/src/index.ts:227"
+        "backend/src/index.ts:229"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -148552,7 +148675,7 @@
       "method": "PATCH",
       "path": "/api/swarm/runs/:runId/conversation",
       "mountChain": [
-        "backend/src/index.ts:227"
+        "backend/src/index.ts:229"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -148569,7 +148692,7 @@
       "method": "ALL",
       "path": "/api/v1/*",
       "mountChain": [
-        "backend/src/index.ts:228",
+        "backend/src/index.ts:230",
         "backend/src/routes/v1.ts#default-factory:createRetiredRouter"
       ],
       "authBoundary": [
@@ -148587,7 +148710,7 @@
       "method": "POST",
       "path": "/api/phase1/<dynamic:registration:c012586839592a3dfa5f>",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148604,7 +148727,7 @@
       "method": "POST",
       "path": "/api/phase1/chat",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148621,7 +148744,7 @@
       "method": "POST",
       "path": "/api/phase1/plan",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148638,7 +148761,7 @@
       "method": "POST",
       "path": "/api/phase1/plan",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148655,7 +148778,7 @@
       "method": "GET",
       "path": "/api/phase1/business-automations",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148672,7 +148795,7 @@
       "method": "GET",
       "path": "/api/phase1/business-automations/events",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148689,7 +148812,7 @@
       "method": "GET",
       "path": "/api/phase1/business-automations/triggers",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148706,7 +148829,7 @@
       "method": "POST",
       "path": "/api/phase1/business-automations",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148723,7 +148846,7 @@
       "method": "PATCH",
       "path": "/api/phase1/business-automations/:id",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148740,7 +148863,7 @@
       "method": "POST",
       "path": "/api/phase1/plan",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148757,7 +148880,7 @@
       "method": "POST",
       "path": "/api/phase1/chat",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148774,7 +148897,7 @@
       "method": "POST",
       "path": "/api/phase1/business-apps/:toolkit/connect-link",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148791,7 +148914,7 @@
       "method": "GET",
       "path": "/api/phase1/business-workflows/:id",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148808,7 +148931,7 @@
       "method": "POST",
       "path": "/api/phase1/business-workflows/:id/resume",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148825,7 +148948,7 @@
       "method": "POST",
       "path": "/api/phase1/business-workflows/:id/cancel",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148842,7 +148965,7 @@
       "method": "GET",
       "path": "/api/phase1/business-actions/confirmations/:id",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148859,7 +148982,7 @@
       "method": "POST",
       "path": "/api/phase1/business-actions/confirmations/:id/confirm",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148876,7 +148999,7 @@
       "method": "POST",
       "path": "/api/phase1/business-actions/confirmations/:id/cancel",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148893,7 +149016,7 @@
       "method": "GET",
       "path": "/api/phase1/usage",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148910,7 +149033,7 @@
       "method": "GET",
       "path": "/api/phase1/economics",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148927,7 +149050,7 @@
       "method": "POST",
       "path": "/api/phase1/emergency-tokens",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148944,7 +149067,7 @@
       "method": "GET",
       "path": "/api/phase1/health",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148961,7 +149084,7 @@
       "method": "GET",
       "path": "/api/phase1/quota-check",
       "mountChain": [
-        "backend/src/index.ts:229"
+        "backend/src/index.ts:231"
       ],
       "authBoundary": [
         "phase1AuthMiddleware"
@@ -148978,7 +149101,7 @@
       "method": "POST",
       "path": "/api/native-openui/evaluate",
       "mountChain": [
-        "backend/src/index.ts:238"
+        "backend/src/index.ts:240"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -148995,7 +149118,7 @@
       "method": "POST",
       "path": "/api/browser-builder/step",
       "mountChain": [
-        "backend/src/index.ts:239"
+        "backend/src/index.ts:241"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149012,7 +149135,7 @@
       "method": "GET",
       "path": "/api/browser-builder/repository",
       "mountChain": [
-        "backend/src/index.ts:239"
+        "backend/src/index.ts:241"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149029,7 +149152,7 @@
       "method": "POST",
       "path": "/api/browser-builder/look",
       "mountChain": [
-        "backend/src/index.ts:239"
+        "backend/src/index.ts:241"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149046,7 +149169,7 @@
       "method": "POST",
       "path": "/api/browser-builder/repository",
       "mountChain": [
-        "backend/src/index.ts:239"
+        "backend/src/index.ts:241"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149063,7 +149186,7 @@
       "method": "GET",
       "path": "/api/browser-builder/supabase",
       "mountChain": [
-        "backend/src/index.ts:239"
+        "backend/src/index.ts:241"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149080,7 +149203,7 @@
       "method": "GET",
       "path": "/api/dashboard/platform-ready",
       "mountChain": [
-        "backend/src/index.ts:240"
+        "backend/src/index.ts:242"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149097,7 +149220,7 @@
       "method": "GET",
       "path": "/api/dashboard/promo-access",
       "mountChain": [
-        "backend/src/index.ts:240"
+        "backend/src/index.ts:242"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149114,7 +149237,7 @@
       "method": "GET",
       "path": "/api/dashboard/ship-analytics",
       "mountChain": [
-        "backend/src/index.ts:240"
+        "backend/src/index.ts:242"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149131,7 +149254,7 @@
       "method": "GET",
       "path": "/api/dashboard/summary",
       "mountChain": [
-        "backend/src/index.ts:240"
+        "backend/src/index.ts:242"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149148,7 +149271,7 @@
       "method": "POST",
       "path": "/api/dashboard/emergency-tokens",
       "mountChain": [
-        "backend/src/index.ts:240"
+        "backend/src/index.ts:242"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149165,7 +149288,7 @@
       "method": "ALL",
       "path": "/api/tasks/*",
       "mountChain": [
-        "backend/src/index.ts:241",
+        "backend/src/index.ts:243",
         "backend/src/routes/tasks.ts#default-factory:createRetiredRouter"
       ],
       "authBoundary": [
@@ -149183,7 +149306,7 @@
       "method": "GET",
       "path": "/api/referrals/summary",
       "mountChain": [
-        "backend/src/index.ts:242"
+        "backend/src/index.ts:244"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149200,7 +149323,7 @@
       "method": "POST",
       "path": "/api/referrals/apply",
       "mountChain": [
-        "backend/src/index.ts:242"
+        "backend/src/index.ts:244"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149217,7 +149340,7 @@
       "method": "GET",
       "path": "/api/community/me",
       "mountChain": [
-        "backend/src/index.ts:243"
+        "backend/src/index.ts:245"
       ],
       "authBoundary": [
         "optionalAuthMiddleware"
@@ -149234,7 +149357,7 @@
       "method": "GET",
       "path": "/api/community/posts",
       "mountChain": [
-        "backend/src/index.ts:243"
+        "backend/src/index.ts:245"
       ],
       "authBoundary": [
         "optionalAuthMiddleware"
@@ -149251,7 +149374,7 @@
       "method": "GET",
       "path": "/api/community/posts/:postId",
       "mountChain": [
-        "backend/src/index.ts:243"
+        "backend/src/index.ts:245"
       ],
       "authBoundary": [
         "optionalAuthMiddleware"
@@ -149268,7 +149391,7 @@
       "method": "POST",
       "path": "/api/community/posts",
       "mountChain": [
-        "backend/src/index.ts:243"
+        "backend/src/index.ts:245"
       ],
       "authBoundary": [
         "optionalAuthMiddleware"
@@ -149285,7 +149408,7 @@
       "method": "PATCH",
       "path": "/api/community/posts/:postId",
       "mountChain": [
-        "backend/src/index.ts:243"
+        "backend/src/index.ts:245"
       ],
       "authBoundary": [
         "optionalAuthMiddleware"
@@ -149302,7 +149425,7 @@
       "method": "DELETE",
       "path": "/api/community/posts/:postId",
       "mountChain": [
-        "backend/src/index.ts:243"
+        "backend/src/index.ts:245"
       ],
       "authBoundary": [
         "optionalAuthMiddleware"
@@ -149319,7 +149442,7 @@
       "method": "POST",
       "path": "/api/community/posts/:postId/comments",
       "mountChain": [
-        "backend/src/index.ts:243"
+        "backend/src/index.ts:245"
       ],
       "authBoundary": [
         "optionalAuthMiddleware"
@@ -149336,7 +149459,7 @@
       "method": "PATCH",
       "path": "/api/community/comments/:commentId",
       "mountChain": [
-        "backend/src/index.ts:243"
+        "backend/src/index.ts:245"
       ],
       "authBoundary": [
         "optionalAuthMiddleware"
@@ -149353,7 +149476,7 @@
       "method": "DELETE",
       "path": "/api/community/comments/:commentId",
       "mountChain": [
-        "backend/src/index.ts:243"
+        "backend/src/index.ts:245"
       ],
       "authBoundary": [
         "optionalAuthMiddleware"
@@ -149370,7 +149493,7 @@
       "method": "PUT",
       "path": "/api/community/posts/:postId/vote",
       "mountChain": [
-        "backend/src/index.ts:243"
+        "backend/src/index.ts:245"
       ],
       "authBoundary": [
         "optionalAuthMiddleware"
@@ -149387,7 +149510,7 @@
       "method": "DELETE",
       "path": "/api/community/posts/:postId/vote",
       "mountChain": [
-        "backend/src/index.ts:243"
+        "backend/src/index.ts:245"
       ],
       "authBoundary": [
         "optionalAuthMiddleware"
@@ -149404,7 +149527,7 @@
       "method": "GET",
       "path": "/api/community/admin/summary",
       "mountChain": [
-        "backend/src/index.ts:243"
+        "backend/src/index.ts:245"
       ],
       "authBoundary": [
         "optionalAuthMiddleware"
@@ -149421,7 +149544,7 @@
       "method": "PATCH",
       "path": "/api/community/admin/posts/:postId",
       "mountChain": [
-        "backend/src/index.ts:243"
+        "backend/src/index.ts:245"
       ],
       "authBoundary": [
         "optionalAuthMiddleware"
@@ -149438,7 +149561,7 @@
       "method": "GET",
       "path": "/api/community/admin/posts/:postId/notes",
       "mountChain": [
-        "backend/src/index.ts:243"
+        "backend/src/index.ts:245"
       ],
       "authBoundary": [
         "optionalAuthMiddleware"
@@ -149455,7 +149578,7 @@
       "method": "POST",
       "path": "/api/community/admin/posts/:postId/notes",
       "mountChain": [
-        "backend/src/index.ts:243"
+        "backend/src/index.ts:245"
       ],
       "authBoundary": [
         "optionalAuthMiddleware"
@@ -149472,7 +149595,7 @@
       "method": "POST",
       "path": "/api/message-shares",
       "mountChain": [
-        "backend/src/index.ts:245"
+        "backend/src/index.ts:247"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149489,7 +149612,7 @@
       "method": "GET",
       "path": "/api/message-shares/:token",
       "mountChain": [
-        "backend/src/index.ts:245"
+        "backend/src/index.ts:247"
       ],
       "authBoundary": [],
       "reachable": true,
@@ -149504,7 +149627,7 @@
       "method": "DELETE",
       "path": "/api/message-shares/:token",
       "mountChain": [
-        "backend/src/index.ts:245"
+        "backend/src/index.ts:247"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149521,7 +149644,7 @@
       "method": "GET",
       "path": "/api/teams",
       "mountChain": [
-        "backend/src/index.ts:247"
+        "backend/src/index.ts:249"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149538,7 +149661,7 @@
       "method": "POST",
       "path": "/api/teams",
       "mountChain": [
-        "backend/src/index.ts:247"
+        "backend/src/index.ts:249"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149555,7 +149678,7 @@
       "method": "GET",
       "path": "/api/teams/join/:token",
       "mountChain": [
-        "backend/src/index.ts:247"
+        "backend/src/index.ts:249"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149572,7 +149695,7 @@
       "method": "POST",
       "path": "/api/teams/join/:token",
       "mountChain": [
-        "backend/src/index.ts:247"
+        "backend/src/index.ts:249"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149589,7 +149712,7 @@
       "method": "POST",
       "path": "/api/teams/invitations/:id/respond",
       "mountChain": [
-        "backend/src/index.ts:247"
+        "backend/src/index.ts:249"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149606,7 +149729,7 @@
       "method": "DELETE",
       "path": "/api/teams/invitations/:id",
       "mountChain": [
-        "backend/src/index.ts:247"
+        "backend/src/index.ts:249"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149623,7 +149746,7 @@
       "method": "GET",
       "path": "/api/teams/:teamId",
       "mountChain": [
-        "backend/src/index.ts:247"
+        "backend/src/index.ts:249"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149640,7 +149763,7 @@
       "method": "GET",
       "path": "/api/teams/:teamId/activity",
       "mountChain": [
-        "backend/src/index.ts:247"
+        "backend/src/index.ts:249"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149657,7 +149780,7 @@
       "method": "GET",
       "path": "/api/teams/:teamId/search",
       "mountChain": [
-        "backend/src/index.ts:247"
+        "backend/src/index.ts:249"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149674,7 +149797,7 @@
       "method": "POST",
       "path": "/api/teams/:teamId/invitations",
       "mountChain": [
-        "backend/src/index.ts:247"
+        "backend/src/index.ts:249"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149691,7 +149814,7 @@
       "method": "POST",
       "path": "/api/teams/:teamId/links",
       "mountChain": [
-        "backend/src/index.ts:247"
+        "backend/src/index.ts:249"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149708,7 +149831,7 @@
       "method": "DELETE",
       "path": "/api/teams/:teamId/members/:userId",
       "mountChain": [
-        "backend/src/index.ts:247"
+        "backend/src/index.ts:249"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149725,7 +149848,7 @@
       "method": "PATCH",
       "path": "/api/teams/:teamId/members/:userId",
       "mountChain": [
-        "backend/src/index.ts:247"
+        "backend/src/index.ts:249"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149742,7 +149865,7 @@
       "method": "ALL",
       "path": "/api/token-distribution/*",
       "mountChain": [
-        "backend/src/index.ts:248",
+        "backend/src/index.ts:250",
         "backend/src/routes/tokenDistribution.ts#default-factory:createRetiredRouter"
       ],
       "authBoundary": [
@@ -149760,7 +149883,7 @@
       "method": "ALL",
       "path": "/api/marketplace/*",
       "mountChain": [
-        "backend/src/index.ts:249",
+        "backend/src/index.ts:251",
         "backend/src/routes/marketplace.ts#default-factory:createRetiredRouter"
       ],
       "authBoundary": [
@@ -149778,7 +149901,7 @@
       "method": "ALL",
       "path": "/api/influencer/*",
       "mountChain": [
-        "backend/src/index.ts:250",
+        "backend/src/index.ts:252",
         "backend/src/routes/influencer.ts#default-factory:createRetiredRouter"
       ],
       "authBoundary": [
@@ -149796,7 +149919,7 @@
       "method": "ALL",
       "path": "/api/analytics/*",
       "mountChain": [
-        "backend/src/index.ts:251",
+        "backend/src/index.ts:253",
         "backend/src/routes/analytics.ts#default-factory:createRetiredRouter"
       ],
       "authBoundary": [
@@ -149814,7 +149937,7 @@
       "method": "GET",
       "path": "/api/admin/platform-ready",
       "mountChain": [
-        "backend/src/index.ts:252"
+        "backend/src/index.ts:254"
       ],
       "authBoundary": [
         "adminMiddleware",
@@ -149833,7 +149956,7 @@
       "method": "GET",
       "path": "/api/admin/errors",
       "mountChain": [
-        "backend/src/index.ts:252"
+        "backend/src/index.ts:254"
       ],
       "authBoundary": [
         "adminMiddleware",
@@ -149852,7 +149975,7 @@
       "method": "GET",
       "path": "/api/admin/deployments",
       "mountChain": [
-        "backend/src/index.ts:252"
+        "backend/src/index.ts:254"
       ],
       "authBoundary": [
         "adminMiddleware",
@@ -149871,7 +149994,7 @@
       "method": "GET",
       "path": "/api/admin/engineering/diagnostics",
       "mountChain": [
-        "backend/src/index.ts:252",
+        "backend/src/index.ts:254",
         "backend/src/routes/admin.ts:68"
       ],
       "authBoundary": [
@@ -149891,7 +150014,7 @@
       "method": "GET",
       "path": "/api/admin/engineering/limits/:userId",
       "mountChain": [
-        "backend/src/index.ts:252",
+        "backend/src/index.ts:254",
         "backend/src/routes/admin.ts:68"
       ],
       "authBoundary": [
@@ -149911,7 +150034,7 @@
       "method": "PUT",
       "path": "/api/admin/engineering/limits/:userId/:category",
       "mountChain": [
-        "backend/src/index.ts:252",
+        "backend/src/index.ts:254",
         "backend/src/routes/admin.ts:68"
       ],
       "authBoundary": [
@@ -149931,7 +150054,7 @@
       "method": "DELETE",
       "path": "/api/admin/engineering/limits/:userId/:category",
       "mountChain": [
-        "backend/src/index.ts:252",
+        "backend/src/index.ts:254",
         "backend/src/routes/admin.ts:68"
       ],
       "authBoundary": [
@@ -149951,7 +150074,7 @@
       "method": "GET",
       "path": "/api/operations/readiness",
       "mountChain": [
-        "backend/src/index.ts:255"
+        "backend/src/index.ts:257"
       ],
       "authBoundary": [
         "adminMiddleware",
@@ -149969,7 +150092,7 @@
       "method": "GET",
       "path": "/api/operations/portfolio",
       "mountChain": [
-        "backend/src/index.ts:255"
+        "backend/src/index.ts:257"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -149986,7 +150109,7 @@
       "method": "GET",
       "path": "/api/operations/products/:projectId",
       "mountChain": [
-        "backend/src/index.ts:255"
+        "backend/src/index.ts:257"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150003,7 +150126,7 @@
       "method": "GET",
       "path": "/api/operations/resources",
       "mountChain": [
-        "backend/src/index.ts:255"
+        "backend/src/index.ts:257"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150020,7 +150143,7 @@
       "method": "GET",
       "path": "/api/operations/configuration",
       "mountChain": [
-        "backend/src/index.ts:255"
+        "backend/src/index.ts:257"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150037,7 +150160,7 @@
       "method": "GET",
       "path": "/api/operations/slo",
       "mountChain": [
-        "backend/src/index.ts:255"
+        "backend/src/index.ts:257"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150054,7 +150177,7 @@
       "method": "GET",
       "path": "/api/operations/providers",
       "mountChain": [
-        "backend/src/index.ts:255"
+        "backend/src/index.ts:257"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150071,7 +150194,7 @@
       "method": "GET",
       "path": "/api/operations/actions",
       "mountChain": [
-        "backend/src/index.ts:255"
+        "backend/src/index.ts:257"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150088,7 +150211,7 @@
       "method": "POST",
       "path": "/api/operations/actions",
       "mountChain": [
-        "backend/src/index.ts:255"
+        "backend/src/index.ts:257"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150105,7 +150228,7 @@
       "method": "POST",
       "path": "/api/operations/actions/:actionId/approve",
       "mountChain": [
-        "backend/src/index.ts:255"
+        "backend/src/index.ts:257"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150122,7 +150245,7 @@
       "method": "POST",
       "path": "/api/operations/actions/:actionId/confirm",
       "mountChain": [
-        "backend/src/index.ts:255"
+        "backend/src/index.ts:257"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150139,7 +150262,7 @@
       "method": "POST",
       "path": "/api/operations/actions/:actionId/execute",
       "mountChain": [
-        "backend/src/index.ts:255"
+        "backend/src/index.ts:257"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150156,7 +150279,7 @@
       "method": "GET",
       "path": "/api/operations/automation",
       "mountChain": [
-        "backend/src/index.ts:255"
+        "backend/src/index.ts:257"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150173,7 +150296,7 @@
       "method": "POST",
       "path": "/api/operations/automation/rules",
       "mountChain": [
-        "backend/src/index.ts:255"
+        "backend/src/index.ts:257"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150190,7 +150313,7 @@
       "method": "POST",
       "path": "/api/operations/automation/signals",
       "mountChain": [
-        "backend/src/index.ts:255"
+        "backend/src/index.ts:257"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150207,7 +150330,7 @@
       "method": "GET",
       "path": "/api/operations/audit",
       "mountChain": [
-        "backend/src/index.ts:255"
+        "backend/src/index.ts:257"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150224,7 +150347,7 @@
       "method": "GET",
       "path": "/api/operations/evidence",
       "mountChain": [
-        "backend/src/index.ts:255"
+        "backend/src/index.ts:257"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150241,7 +150364,7 @@
       "method": "GET",
       "path": "/api/growth/overview",
       "mountChain": [
-        "backend/src/index.ts:256"
+        "backend/src/index.ts:258"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150258,7 +150381,7 @@
       "method": "POST",
       "path": "/api/growth/events",
       "mountChain": [
-        "backend/src/index.ts:256"
+        "backend/src/index.ts:258"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150275,7 +150398,7 @@
       "method": "POST",
       "path": "/api/growth/identities/link",
       "mountChain": [
-        "backend/src/index.ts:256"
+        "backend/src/index.ts:258"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150292,7 +150415,7 @@
       "method": "POST",
       "path": "/api/growth/activation/definitions",
       "mountChain": [
-        "backend/src/index.ts:256"
+        "backend/src/index.ts:258"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150309,7 +150432,7 @@
       "method": "POST",
       "path": "/api/growth/activation/evaluate",
       "mountChain": [
-        "backend/src/index.ts:256"
+        "backend/src/index.ts:258"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150326,7 +150449,7 @@
       "method": "POST",
       "path": "/api/growth/recommendations/evaluate",
       "mountChain": [
-        "backend/src/index.ts:256"
+        "backend/src/index.ts:258"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150343,7 +150466,7 @@
       "method": "POST",
       "path": "/api/growth/lifecycle/transition",
       "mountChain": [
-        "backend/src/index.ts:256"
+        "backend/src/index.ts:258"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150360,7 +150483,7 @@
       "method": "POST",
       "path": "/api/growth/suppressions",
       "mountChain": [
-        "backend/src/index.ts:256"
+        "backend/src/index.ts:258"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150377,7 +150500,7 @@
       "method": "POST",
       "path": "/api/growth/attribution",
       "mountChain": [
-        "backend/src/index.ts:256"
+        "backend/src/index.ts:258"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150394,7 +150517,7 @@
       "method": "POST",
       "path": "/api/growth/segments",
       "mountChain": [
-        "backend/src/index.ts:256"
+        "backend/src/index.ts:258"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150411,7 +150534,7 @@
       "method": "POST",
       "path": "/api/growth/campaigns",
       "mountChain": [
-        "backend/src/index.ts:256"
+        "backend/src/index.ts:258"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150428,7 +150551,7 @@
       "method": "POST",
       "path": "/api/growth/campaigns/:campaignId/process",
       "mountChain": [
-        "backend/src/index.ts:256"
+        "backend/src/index.ts:258"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150445,7 +150568,7 @@
       "method": "POST",
       "path": "/api/growth/experiments",
       "mountChain": [
-        "backend/src/index.ts:256"
+        "backend/src/index.ts:258"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150462,7 +150585,7 @@
       "method": "POST",
       "path": "/api/growth/experiments/:experimentId/assign",
       "mountChain": [
-        "backend/src/index.ts:256"
+        "backend/src/index.ts:258"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150479,7 +150602,7 @@
       "method": "POST",
       "path": "/api/growth/experiments/assignments/:assignmentId/expose",
       "mountChain": [
-        "backend/src/index.ts:256"
+        "backend/src/index.ts:258"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150496,7 +150619,7 @@
       "method": "POST",
       "path": "/api/growth/experiments/:experimentId/outcomes",
       "mountChain": [
-        "backend/src/index.ts:256"
+        "backend/src/index.ts:258"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150513,7 +150636,7 @@
       "method": "GET",
       "path": "/api/growth/experiments/:experimentId/result",
       "mountChain": [
-        "backend/src/index.ts:256"
+        "backend/src/index.ts:258"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150523,10 +150646,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:ed2a091d3211e38ce4dc",
-      "registrationId": "registration:5587dbc3cead928462e5",
+      "id": "route:833d64c24423bce2fca9",
+      "registrationId": "registration:c9037fe888ee29bc373a",
       "sourcePath": "backend/src/index.ts",
-      "line": 257,
+      "line": 259,
       "method": "GET",
       "path": "/metrics",
       "mountChain": [],
@@ -150546,7 +150669,7 @@
       "method": "POST",
       "path": "/api/voice/transcribe-free",
       "mountChain": [
-        "backend/src/index.ts:261",
+        "backend/src/index.ts:263",
         "backend/src/routes/voice.ts:12"
       ],
       "authBoundary": [
@@ -150564,7 +150687,7 @@
       "method": "POST",
       "path": "/api/voice/transcribe",
       "mountChain": [
-        "backend/src/index.ts:261"
+        "backend/src/index.ts:263"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150581,7 +150704,7 @@
       "method": "ALL",
       "path": "/api/chat/*",
       "mountChain": [
-        "backend/src/index.ts:262",
+        "backend/src/index.ts:264",
         "backend/src/routes/chat.ts#default-factory:createRetiredRouter"
       ],
       "authBoundary": [
@@ -150599,7 +150722,7 @@
       "method": "GET",
       "path": "/api/projects",
       "mountChain": [
-        "backend/src/index.ts:263"
+        "backend/src/index.ts:265"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150616,7 +150739,7 @@
       "method": "GET",
       "path": "/api/projects/:id/files/:fileId/download",
       "mountChain": [
-        "backend/src/index.ts:263"
+        "backend/src/index.ts:265"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150633,7 +150756,7 @@
       "method": "POST",
       "path": "/api/projects/:id/files/:fileId/link",
       "mountChain": [
-        "backend/src/index.ts:263"
+        "backend/src/index.ts:265"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150650,7 +150773,7 @@
       "method": "DELETE",
       "path": "/api/projects/:id/files/:fileId/links",
       "mountChain": [
-        "backend/src/index.ts:263"
+        "backend/src/index.ts:265"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150667,7 +150790,7 @@
       "method": "POST",
       "path": "/api/projects",
       "mountChain": [
-        "backend/src/index.ts:263"
+        "backend/src/index.ts:265"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150684,7 +150807,7 @@
       "method": "DELETE",
       "path": "/api/projects/:id",
       "mountChain": [
-        "backend/src/index.ts:263"
+        "backend/src/index.ts:265"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150701,7 +150824,7 @@
       "method": "GET",
       "path": "/api/projects/:id/files",
       "mountChain": [
-        "backend/src/index.ts:263"
+        "backend/src/index.ts:265"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150718,7 +150841,7 @@
       "method": "GET",
       "path": "/api/projects/:id/code",
       "mountChain": [
-        "backend/src/index.ts:263"
+        "backend/src/index.ts:265"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150735,7 +150858,7 @@
       "method": "GET",
       "path": "/api/projects/:id",
       "mountChain": [
-        "backend/src/index.ts:263"
+        "backend/src/index.ts:265"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150752,7 +150875,7 @@
       "method": "GET",
       "path": "/api/terminal-sessions",
       "mountChain": [
-        "backend/src/index.ts:264"
+        "backend/src/index.ts:266"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150769,7 +150892,7 @@
       "method": "GET",
       "path": "/api/terminal-sessions/:id",
       "mountChain": [
-        "backend/src/index.ts:264"
+        "backend/src/index.ts:266"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150786,7 +150909,7 @@
       "method": "PUT",
       "path": "/api/terminal-sessions/:id",
       "mountChain": [
-        "backend/src/index.ts:264"
+        "backend/src/index.ts:266"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150803,7 +150926,7 @@
       "method": "DELETE",
       "path": "/api/terminal-sessions/:id",
       "mountChain": [
-        "backend/src/index.ts:264"
+        "backend/src/index.ts:266"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150820,7 +150943,7 @@
       "method": "GET",
       "path": "/api/profile",
       "mountChain": [
-        "backend/src/index.ts:265"
+        "backend/src/index.ts:267"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150837,7 +150960,7 @@
       "method": "PATCH",
       "path": "/api/profile",
       "mountChain": [
-        "backend/src/index.ts:265"
+        "backend/src/index.ts:267"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150854,7 +150977,7 @@
       "method": "DELETE",
       "path": "/api/profile",
       "mountChain": [
-        "backend/src/index.ts:265"
+        "backend/src/index.ts:267"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150871,7 +150994,7 @@
       "method": "GET",
       "path": "/api/profile/activity",
       "mountChain": [
-        "backend/src/index.ts:265"
+        "backend/src/index.ts:267"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150888,7 +151011,7 @@
       "method": "POST",
       "path": "/api/showcase/export",
       "mountChain": [
-        "backend/src/index.ts:267"
+        "backend/src/index.ts:269"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150905,7 +151028,7 @@
       "method": "ALL",
       "path": "/api/media/*",
       "mountChain": [
-        "backend/src/index.ts:268",
+        "backend/src/index.ts:270",
         "backend/src/routes/media.ts#default-factory:createRetiredRouter"
       ],
       "authBoundary": [
@@ -150923,7 +151046,7 @@
       "method": "POST",
       "path": "/api/drive/uploads",
       "mountChain": [
-        "backend/src/index.ts:269"
+        "backend/src/index.ts:271"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150940,7 +151063,7 @@
       "method": "POST",
       "path": "/api/drive/uploads/:id/parts",
       "mountChain": [
-        "backend/src/index.ts:269"
+        "backend/src/index.ts:271"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150957,7 +151080,7 @@
       "method": "POST",
       "path": "/api/drive/uploads/:id/complete",
       "mountChain": [
-        "backend/src/index.ts:269"
+        "backend/src/index.ts:271"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150974,7 +151097,7 @@
       "method": "GET",
       "path": "/api/drive/objects",
       "mountChain": [
-        "backend/src/index.ts:269"
+        "backend/src/index.ts:271"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -150991,7 +151114,7 @@
       "method": "GET",
       "path": "/api/drive/objects/:id",
       "mountChain": [
-        "backend/src/index.ts:269"
+        "backend/src/index.ts:271"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151008,7 +151131,7 @@
       "method": "POST",
       "path": "/api/drive/objects/:id/download-url",
       "mountChain": [
-        "backend/src/index.ts:269"
+        "backend/src/index.ts:271"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151025,7 +151148,7 @@
       "method": "DELETE",
       "path": "/api/drive/objects/:id",
       "mountChain": [
-        "backend/src/index.ts:269"
+        "backend/src/index.ts:271"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151042,7 +151165,7 @@
       "method": "POST",
       "path": "/api/browser/runs",
       "mountChain": [
-        "backend/src/index.ts:270"
+        "backend/src/index.ts:272"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151059,7 +151182,7 @@
       "method": "GET",
       "path": "/api/browser/runs/:runId",
       "mountChain": [
-        "backend/src/index.ts:270"
+        "backend/src/index.ts:272"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151076,7 +151199,7 @@
       "method": "DELETE",
       "path": "/api/browser/runs/:runId",
       "mountChain": [
-        "backend/src/index.ts:270"
+        "backend/src/index.ts:272"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151093,7 +151216,7 @@
       "method": "POST",
       "path": "/api/browser/local/runs",
       "mountChain": [
-        "backend/src/index.ts:271"
+        "backend/src/index.ts:273"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151110,7 +151233,7 @@
       "method": "GET",
       "path": "/api/browser/local/session",
       "mountChain": [
-        "backend/src/index.ts:271"
+        "backend/src/index.ts:273"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151127,7 +151250,7 @@
       "method": "POST",
       "path": "/api/browser/local/documents",
       "mountChain": [
-        "backend/src/index.ts:271"
+        "backend/src/index.ts:273"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151144,7 +151267,7 @@
       "method": "GET",
       "path": "/api/browser/local/runs/:runId",
       "mountChain": [
-        "backend/src/index.ts:271"
+        "backend/src/index.ts:273"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151161,7 +151284,7 @@
       "method": "DELETE",
       "path": "/api/browser/local/runs/:runId",
       "mountChain": [
-        "backend/src/index.ts:271"
+        "backend/src/index.ts:273"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151178,7 +151301,7 @@
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/turn",
       "mountChain": [
-        "backend/src/index.ts:271"
+        "backend/src/index.ts:273"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151195,7 +151318,7 @@
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/resume",
       "mountChain": [
-        "backend/src/index.ts:271"
+        "backend/src/index.ts:273"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151212,7 +151335,7 @@
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/finish",
       "mountChain": [
-        "backend/src/index.ts:271"
+        "backend/src/index.ts:273"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151229,7 +151352,7 @@
       "method": "POST",
       "path": "/api/builder/projects",
       "mountChain": [
-        "backend/src/index.ts:272"
+        "backend/src/index.ts:274"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151246,7 +151369,7 @@
       "method": "GET",
       "path": "/api/builder/projects",
       "mountChain": [
-        "backend/src/index.ts:272"
+        "backend/src/index.ts:274"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151263,7 +151386,7 @@
       "method": "GET",
       "path": "/api/builder/conversations/:conversationId/project",
       "mountChain": [
-        "backend/src/index.ts:272"
+        "backend/src/index.ts:274"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151280,7 +151403,7 @@
       "method": "GET",
       "path": "/api/builder/projects/:projectId",
       "mountChain": [
-        "backend/src/index.ts:272"
+        "backend/src/index.ts:274"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151297,7 +151420,7 @@
       "method": "POST",
       "path": "/api/builder/projects/:projectId/cancel",
       "mountChain": [
-        "backend/src/index.ts:272"
+        "backend/src/index.ts:274"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151314,7 +151437,7 @@
       "method": "GET",
       "path": "/api/builder/projects/:projectId/revisions",
       "mountChain": [
-        "backend/src/index.ts:272"
+        "backend/src/index.ts:274"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151331,7 +151454,7 @@
       "method": "GET",
       "path": "/api/builder/projects/:projectId/revisions/:revisionId",
       "mountChain": [
-        "backend/src/index.ts:272"
+        "backend/src/index.ts:274"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151348,7 +151471,7 @@
       "method": "GET",
       "path": "/api/builder/projects/:projectId/files",
       "mountChain": [
-        "backend/src/index.ts:272"
+        "backend/src/index.ts:274"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151365,7 +151488,7 @@
       "method": "GET",
       "path": "/api/capabilities",
       "mountChain": [
-        "backend/src/index.ts:273"
+        "backend/src/index.ts:275"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151382,7 +151505,7 @@
       "method": "POST",
       "path": "/api/capabilities/plan",
       "mountChain": [
-        "backend/src/index.ts:273"
+        "backend/src/index.ts:275"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151399,7 +151522,7 @@
       "method": "ALL",
       "path": "/api/debug/*",
       "mountChain": [
-        "backend/src/index.ts:274",
+        "backend/src/index.ts:276",
         "backend/src/routes/debug.ts#default-factory:createRetiredRouter"
       ],
       "authBoundary": [
@@ -151417,7 +151540,7 @@
       "method": "ALL",
       "path": "/api/wellbeing/*",
       "mountChain": [
-        "backend/src/index.ts:275",
+        "backend/src/index.ts:277",
         "backend/src/routes/wellbeing.ts#default-factory:createRetiredRouter"
       ],
       "authBoundary": [
@@ -151435,7 +151558,7 @@
       "method": "GET",
       "path": "/api/github/oauth",
       "mountChain": [
-        "backend/src/index.ts:276"
+        "backend/src/index.ts:278"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151452,7 +151575,7 @@
       "method": "GET",
       "path": "/api/github/oauth-config",
       "mountChain": [
-        "backend/src/index.ts:276"
+        "backend/src/index.ts:278"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151469,7 +151592,7 @@
       "method": "GET",
       "path": "/api/github/redirect",
       "mountChain": [
-        "backend/src/index.ts:276"
+        "backend/src/index.ts:278"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151486,7 +151609,7 @@
       "method": "POST",
       "path": "/api/github/connect",
       "mountChain": [
-        "backend/src/index.ts:276"
+        "backend/src/index.ts:278"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151503,7 +151626,7 @@
       "method": "GET",
       "path": "/api/github/status",
       "mountChain": [
-        "backend/src/index.ts:276"
+        "backend/src/index.ts:278"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151520,7 +151643,7 @@
       "method": "GET",
       "path": "/api/github/repos",
       "mountChain": [
-        "backend/src/index.ts:276"
+        "backend/src/index.ts:278"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151537,7 +151660,7 @@
       "method": "GET",
       "path": "/api/github/repos/:owner/:repo/branches",
       "mountChain": [
-        "backend/src/index.ts:276"
+        "backend/src/index.ts:278"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151554,7 +151677,7 @@
       "method": "PATCH",
       "path": "/api/github/settings",
       "mountChain": [
-        "backend/src/index.ts:276"
+        "backend/src/index.ts:278"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151571,7 +151694,7 @@
       "method": "DELETE",
       "path": "/api/github/disconnect",
       "mountChain": [
-        "backend/src/index.ts:276"
+        "backend/src/index.ts:278"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151588,7 +151711,7 @@
       "method": "GET",
       "path": "/api/github/analyze",
       "mountChain": [
-        "backend/src/index.ts:276"
+        "backend/src/index.ts:278"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151605,7 +151728,7 @@
       "method": "GET",
       "path": "/api/github/repo-state",
       "mountChain": [
-        "backend/src/index.ts:276"
+        "backend/src/index.ts:278"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151622,7 +151745,7 @@
       "method": "GET",
       "path": "/api/github/build-files",
       "mountChain": [
-        "backend/src/index.ts:276"
+        "backend/src/index.ts:278"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151639,7 +151762,7 @@
       "method": "POST",
       "path": "/api/github/redeploy-preview",
       "mountChain": [
-        "backend/src/index.ts:276"
+        "backend/src/index.ts:278"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151656,7 +151779,7 @@
       "method": "POST",
       "path": "/api/github/push-build",
       "mountChain": [
-        "backend/src/index.ts:276"
+        "backend/src/index.ts:278"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151673,7 +151796,7 @@
       "method": "POST",
       "path": "/api/github/rollback",
       "mountChain": [
-        "backend/src/index.ts:276"
+        "backend/src/index.ts:278"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151690,7 +151813,7 @@
       "method": "GET",
       "path": "/api/existing-source/repositories",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151707,7 +151830,7 @@
       "method": "POST",
       "path": "/api/existing-source/links",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151724,7 +151847,7 @@
       "method": "GET",
       "path": "/api/existing-source/links",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151741,7 +151864,7 @@
       "method": "GET",
       "path": "/api/existing-source/links/:id",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151758,7 +151881,7 @@
       "method": "POST",
       "path": "/api/existing-source/links/:id/refresh",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151775,7 +151898,7 @@
       "method": "DELETE",
       "path": "/api/existing-source/links/:id",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151792,7 +151915,7 @@
       "method": "GET",
       "path": "/api/existing-source/links/:id/directory",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151809,7 +151932,7 @@
       "method": "GET",
       "path": "/api/existing-source/links/:id/index",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151826,7 +151949,7 @@
       "method": "POST",
       "path": "/api/existing-source/links/:id/index",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151843,7 +151966,7 @@
       "method": "GET",
       "path": "/api/existing-source/links/:id/search",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151860,7 +151983,7 @@
       "method": "POST",
       "path": "/api/existing-source/links/:id/locate",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151877,7 +152000,7 @@
       "method": "GET",
       "path": "/api/existing-source/links/:id/neighborhood",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151894,7 +152017,7 @@
       "method": "POST",
       "path": "/api/existing-source/archives",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151911,7 +152034,7 @@
       "method": "POST",
       "path": "/api/existing-source/links/:id/changes",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151928,7 +152051,7 @@
       "method": "GET",
       "path": "/api/existing-source/links/:id/changes",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151945,7 +152068,7 @@
       "method": "GET",
       "path": "/api/existing-source/changes/:changeId",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151962,7 +152085,7 @@
       "method": "POST",
       "path": "/api/existing-source/changes/:changeId/cancel",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151979,7 +152102,7 @@
       "method": "POST",
       "path": "/api/existing-source/changes/:changeId/resume",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -151996,7 +152119,7 @@
       "method": "POST",
       "path": "/api/existing-source/changes/:changeId/deliver",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152013,7 +152136,7 @@
       "method": "GET",
       "path": "/api/existing-source/changes/:changeId/export",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152030,7 +152153,7 @@
       "method": "GET",
       "path": "/api/existing-source/links/:id/file",
       "mountChain": [
-        "backend/src/index.ts:277"
+        "backend/src/index.ts:279"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152047,7 +152170,7 @@
       "method": "GET",
       "path": "/api/vercel/oauth",
       "mountChain": [
-        "backend/src/index.ts:278"
+        "backend/src/index.ts:280"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152064,7 +152187,7 @@
       "method": "POST",
       "path": "/api/vercel/connect",
       "mountChain": [
-        "backend/src/index.ts:278"
+        "backend/src/index.ts:280"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152081,7 +152204,7 @@
       "method": "GET",
       "path": "/api/vercel/status",
       "mountChain": [
-        "backend/src/index.ts:278"
+        "backend/src/index.ts:280"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152098,7 +152221,7 @@
       "method": "DELETE",
       "path": "/api/vercel/disconnect",
       "mountChain": [
-        "backend/src/index.ts:278"
+        "backend/src/index.ts:280"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152115,7 +152238,7 @@
       "method": "GET",
       "path": "/api/vercel/projects",
       "mountChain": [
-        "backend/src/index.ts:278"
+        "backend/src/index.ts:280"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152132,7 +152255,7 @@
       "method": "POST",
       "path": "/api/vercel/deploy",
       "mountChain": [
-        "backend/src/index.ts:278"
+        "backend/src/index.ts:280"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152149,7 +152272,7 @@
       "method": "GET",
       "path": "/api/vercel/domains",
       "mountChain": [
-        "backend/src/index.ts:278"
+        "backend/src/index.ts:280"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152166,7 +152289,7 @@
       "method": "POST",
       "path": "/api/vercel/domains",
       "mountChain": [
-        "backend/src/index.ts:278"
+        "backend/src/index.ts:280"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152183,7 +152306,7 @@
       "method": "POST",
       "path": "/api/vercel/domains/verify",
       "mountChain": [
-        "backend/src/index.ts:278"
+        "backend/src/index.ts:280"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152200,7 +152323,7 @@
       "method": "DELETE",
       "path": "/api/vercel/domains",
       "mountChain": [
-        "backend/src/index.ts:278"
+        "backend/src/index.ts:280"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152217,7 +152340,7 @@
       "method": "GET",
       "path": "/api/integrations/ai-catalog",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152234,7 +152357,7 @@
       "method": "GET",
       "path": "/api/integrations/supabase/status",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152251,7 +152374,7 @@
       "method": "POST",
       "path": "/api/integrations/supabase/list-projects",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152268,7 +152391,7 @@
       "method": "POST",
       "path": "/api/integrations/supabase/one-click",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152285,7 +152408,7 @@
       "method": "POST",
       "path": "/api/integrations/supabase/connect",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152302,7 +152425,7 @@
       "method": "POST",
       "path": "/api/integrations/supabase/provision",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152319,7 +152442,7 @@
       "method": "GET",
       "path": "/api/integrations/provider-keys",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152336,7 +152459,7 @@
       "method": "POST",
       "path": "/api/integrations/provider-keys",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152353,7 +152476,7 @@
       "method": "DELETE",
       "path": "/api/integrations/provider-keys/:provider",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152370,7 +152493,7 @@
       "method": "POST",
       "path": "/api/integrations/sync-vercel-env",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152387,7 +152510,7 @@
       "method": "GET",
       "path": "/api/integrations/xroga-connect/permission-policy",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152404,7 +152527,7 @@
       "method": "PATCH",
       "path": "/api/integrations/xroga-connect/permission-policy",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152421,7 +152544,7 @@
       "method": "GET",
       "path": "/api/integrations/xroga-connect/status",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152438,7 +152561,7 @@
       "method": "GET",
       "path": "/api/integrations/xroga-connect/catalog",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152455,7 +152578,7 @@
       "method": "GET",
       "path": "/api/integrations/xroga-connect/catalog-categories",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152472,7 +152595,7 @@
       "method": "GET",
       "path": "/api/integrations/xroga-connect/catalog/:toolkit/tools",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152489,7 +152612,7 @@
       "method": "GET",
       "path": "/api/integrations/xroga-connect/catalog/:toolkit/triggers",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152506,7 +152629,7 @@
       "method": "GET",
       "path": "/api/integrations/xroga-connect/catalog/:toolkit",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152523,7 +152646,7 @@
       "method": "GET",
       "path": "/api/integrations/xroga-connect/tool-details/:toolSlug",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152540,7 +152663,7 @@
       "method": "POST",
       "path": "/api/integrations/xroga-connect/session",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152557,7 +152680,7 @@
       "method": "POST",
       "path": "/api/integrations/xroga-connect/search",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152574,7 +152697,7 @@
       "method": "POST",
       "path": "/api/integrations/xroga-connect/action-search",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152591,7 +152714,7 @@
       "method": "POST",
       "path": "/api/integrations/xroga-connect/toolkits",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152608,7 +152731,7 @@
       "method": "GET",
       "path": "/api/integrations/xroga-connect/custom-mcp",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152625,7 +152748,7 @@
       "method": "POST",
       "path": "/api/integrations/xroga-connect/custom-mcp",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152642,7 +152765,7 @@
       "method": "POST",
       "path": "/api/integrations/xroga-connect/custom-mcp/:toolkit/sync",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152659,7 +152782,7 @@
       "method": "DELETE",
       "path": "/api/integrations/xroga-connect/custom-mcp/:toolkit",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152676,7 +152799,7 @@
       "method": "POST",
       "path": "/api/integrations/xroga-connect/link",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152693,7 +152816,7 @@
       "method": "POST",
       "path": "/api/integrations/xroga-connect/execute",
       "mountChain": [
-        "backend/src/index.ts:279"
+        "backend/src/index.ts:281"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152710,7 +152833,7 @@
       "method": "GET",
       "path": "/api/supabase/oauth",
       "mountChain": [
-        "backend/src/index.ts:280"
+        "backend/src/index.ts:282"
       ],
       "authBoundary": [
         "authMiddleware",
@@ -152728,7 +152851,7 @@
       "method": "GET",
       "path": "/api/supabase/status",
       "mountChain": [
-        "backend/src/index.ts:280"
+        "backend/src/index.ts:282"
       ],
       "authBoundary": [
         "authMiddleware",
@@ -152746,7 +152869,7 @@
       "method": "POST",
       "path": "/api/supabase/connect",
       "mountChain": [
-        "backend/src/index.ts:280"
+        "backend/src/index.ts:282"
       ],
       "authBoundary": [
         "authMiddleware",
@@ -152764,7 +152887,7 @@
       "method": "GET",
       "path": "/api/supabase/projects",
       "mountChain": [
-        "backend/src/index.ts:280"
+        "backend/src/index.ts:282"
       ],
       "authBoundary": [
         "authMiddleware",
@@ -152782,7 +152905,7 @@
       "method": "POST",
       "path": "/api/supabase/select-project",
       "mountChain": [
-        "backend/src/index.ts:280"
+        "backend/src/index.ts:282"
       ],
       "authBoundary": [
         "authMiddleware",
@@ -152800,7 +152923,7 @@
       "method": "POST",
       "path": "/api/supabase/create-project",
       "mountChain": [
-        "backend/src/index.ts:280"
+        "backend/src/index.ts:282"
       ],
       "authBoundary": [
         "authMiddleware",
@@ -152818,7 +152941,7 @@
       "method": "GET",
       "path": "/api/supabase/organizations",
       "mountChain": [
-        "backend/src/index.ts:280"
+        "backend/src/index.ts:282"
       ],
       "authBoundary": [
         "authMiddleware",
@@ -152836,7 +152959,7 @@
       "method": "DELETE",
       "path": "/api/supabase/disconnect",
       "mountChain": [
-        "backend/src/index.ts:280"
+        "backend/src/index.ts:282"
       ],
       "authBoundary": [
         "authMiddleware",
@@ -152854,7 +152977,7 @@
       "method": "GET",
       "path": "/api/publish/status",
       "mountChain": [
-        "backend/src/index.ts:281"
+        "backend/src/index.ts:283"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152871,7 +152994,7 @@
       "method": "POST",
       "path": "/api/publish/expo-token",
       "mountChain": [
-        "backend/src/index.ts:281"
+        "backend/src/index.ts:283"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152888,7 +153011,7 @@
       "method": "POST",
       "path": "/api/publish/verify-expo",
       "mountChain": [
-        "backend/src/index.ts:281"
+        "backend/src/index.ts:283"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152905,7 +153028,7 @@
       "method": "POST",
       "path": "/api/publish/eas-project",
       "mountChain": [
-        "backend/src/index.ts:281"
+        "backend/src/index.ts:283"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152922,7 +153045,7 @@
       "method": "GET",
       "path": "/api/publish/expo-apps",
       "mountChain": [
-        "backend/src/index.ts:281"
+        "backend/src/index.ts:283"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152939,7 +153062,7 @@
       "method": "POST",
       "path": "/api/publish/eas-publish",
       "mountChain": [
-        "backend/src/index.ts:281"
+        "backend/src/index.ts:283"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152956,7 +153079,7 @@
       "method": "POST",
       "path": "/api/publish/cws-credentials",
       "mountChain": [
-        "backend/src/index.ts:281"
+        "backend/src/index.ts:283"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152973,7 +153096,7 @@
       "method": "POST",
       "path": "/api/publish/cws-oauth/start",
       "mountChain": [
-        "backend/src/index.ts:281"
+        "backend/src/index.ts:283"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -152990,7 +153113,7 @@
       "method": "POST",
       "path": "/api/publish/cws-oauth/callback",
       "mountChain": [
-        "backend/src/index.ts:281"
+        "backend/src/index.ts:283"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153007,7 +153130,7 @@
       "method": "GET",
       "path": "/api/publish/cws-status",
       "mountChain": [
-        "backend/src/index.ts:281"
+        "backend/src/index.ts:283"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153024,7 +153147,7 @@
       "method": "POST",
       "path": "/api/publish/sync-play-credentials",
       "mountChain": [
-        "backend/src/index.ts:281"
+        "backend/src/index.ts:283"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153041,7 +153164,7 @@
       "method": "POST",
       "path": "/api/publish/sync-apple-credentials",
       "mountChain": [
-        "backend/src/index.ts:281"
+        "backend/src/index.ts:283"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153058,7 +153181,7 @@
       "method": "POST",
       "path": "/api/publish/sync-electron-secrets",
       "mountChain": [
-        "backend/src/index.ts:281"
+        "backend/src/index.ts:283"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153075,7 +153198,7 @@
       "method": "POST",
       "path": "/api/publish/sync-electron-secrets/:id/confirm",
       "mountChain": [
-        "backend/src/index.ts:281"
+        "backend/src/index.ts:283"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153092,7 +153215,7 @@
       "method": "GET",
       "path": "/api/publish/eas-builds",
       "mountChain": [
-        "backend/src/index.ts:281"
+        "backend/src/index.ts:283"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153102,10 +153225,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:caccd9717c9c09938f28",
-      "registrationId": "registration:d683f077e0fe741d2350",
+      "id": "route:ba4a71d5dae397754aed",
+      "registrationId": "registration:b3ba15b7578c3f90c20a",
       "sourcePath": "backend/src/index.ts",
-      "line": 282,
+      "line": 284,
       "method": "GET",
       "path": "/auth/github",
       "mountChain": [],
@@ -153124,7 +153247,7 @@
       "method": "GET",
       "path": "/api/notifications",
       "mountChain": [
-        "backend/src/index.ts:286"
+        "backend/src/index.ts:288"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153141,7 +153264,7 @@
       "method": "GET",
       "path": "/api/notifications/unread-count",
       "mountChain": [
-        "backend/src/index.ts:286"
+        "backend/src/index.ts:288"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153158,7 +153281,7 @@
       "method": "GET",
       "path": "/api/notifications/push-key",
       "mountChain": [
-        "backend/src/index.ts:286"
+        "backend/src/index.ts:288"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153175,7 +153298,7 @@
       "method": "POST",
       "path": "/api/notifications/push-subscription",
       "mountChain": [
-        "backend/src/index.ts:286"
+        "backend/src/index.ts:288"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153192,7 +153315,7 @@
       "method": "DELETE",
       "path": "/api/notifications/push-subscription",
       "mountChain": [
-        "backend/src/index.ts:286"
+        "backend/src/index.ts:288"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153209,7 +153332,7 @@
       "method": "PATCH",
       "path": "/api/notifications/:id/read",
       "mountChain": [
-        "backend/src/index.ts:286"
+        "backend/src/index.ts:288"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153226,7 +153349,7 @@
       "method": "PATCH",
       "path": "/api/notifications/read-all",
       "mountChain": [
-        "backend/src/index.ts:286"
+        "backend/src/index.ts:288"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153243,7 +153366,7 @@
       "method": "DELETE",
       "path": "/api/notifications/:id",
       "mountChain": [
-        "backend/src/index.ts:286"
+        "backend/src/index.ts:288"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153260,7 +153383,7 @@
       "method": "GET",
       "path": "/api/billing/plans",
       "mountChain": [
-        "backend/src/index.ts:287"
+        "backend/src/index.ts:289"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153277,7 +153400,7 @@
       "method": "GET",
       "path": "/api/billing/status",
       "mountChain": [
-        "backend/src/index.ts:287"
+        "backend/src/index.ts:289"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153294,7 +153417,7 @@
       "method": "GET",
       "path": "/api/billing/entitlement",
       "mountChain": [
-        "backend/src/index.ts:287"
+        "backend/src/index.ts:289"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153311,7 +153434,7 @@
       "method": "POST",
       "path": "/api/billing/promotion/activate",
       "mountChain": [
-        "backend/src/index.ts:287"
+        "backend/src/index.ts:289"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153328,7 +153451,7 @@
       "method": "POST",
       "path": "/api/billing/pacing",
       "mountChain": [
-        "backend/src/index.ts:287"
+        "backend/src/index.ts:289"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153345,7 +153468,7 @@
       "method": "POST",
       "path": "/api/billing/checkout",
       "mountChain": [
-        "backend/src/index.ts:287"
+        "backend/src/index.ts:289"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153362,7 +153485,7 @@
       "method": "POST",
       "path": "/api/billing/create-checkout",
       "mountChain": [
-        "backend/src/index.ts:287"
+        "backend/src/index.ts:289"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153379,7 +153502,7 @@
       "method": "POST",
       "path": "/api/billing/checkout/:id/confirm",
       "mountChain": [
-        "backend/src/index.ts:287"
+        "backend/src/index.ts:289"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153396,7 +153519,7 @@
       "method": "POST",
       "path": "/api/billing/manage",
       "mountChain": [
-        "backend/src/index.ts:287"
+        "backend/src/index.ts:289"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -153413,7 +153536,7 @@
       "method": "POST",
       "path": "/api/billing/portal",
       "mountChain": [
-        "backend/src/index.ts:287"
+        "backend/src/index.ts:289"
       ],
       "authBoundary": [
         "authMiddleware"
@@ -158796,7 +158919,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:1696215c3b820d111791",
+      "id": "finding:5e2124531eb8b0f85505",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
       "line": 784,
       "kind": "PLACEHOLDER",
@@ -158806,7 +158929,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:023796a8f8ef2af6fa93",
+      "id": "finding:1380109d6a85878b450a",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
       "line": 792,
       "kind": "PLACEHOLDER",
@@ -158816,7 +158939,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:b85504daeb7240595a82",
+      "id": "finding:6a678dd97026750118d8",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
       "line": 792,
       "kind": "PLACEHOLDER",
@@ -170215,6 +170338,13 @@
       "id": "test-suite:b4d2b6601e8836dba607",
       "sourcePath": "frontend/src/lib/customMcp.test.ts",
       "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:7997ce5efee7f52d0643",
+      "sourcePath": "frontend/src/lib/documents.test.ts",
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },

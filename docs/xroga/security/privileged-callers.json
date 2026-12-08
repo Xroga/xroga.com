@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "c55ac527d5023c001911e5bf89dff2d33da3b55f03cb400c57fc82f8995a4e86",
+  "reviewRegistrySha256": "cdf67c8aaa40ad0ba00d070f85b63f960fbd2a45dfc45a0a6e80cfcae9df37e1",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -3972,11 +3972,11 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "1cf97f6703fa4ebb1cc1"
+        "id": "f4de637ccb9c0c02c3c6"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "96515575352af782e6cf"
+        "id": "c43eb3ba73b3acce518c"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6668,7 +6668,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "2fef24b79881a3e7c86a"
+        "id": "10bfe5043118ced339a4"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6780,15 +6780,15 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "008fb18219e0e5d12e0f"
+        "id": "9ef32d74b264ba399e70"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "b8d33fea4205e2df995c"
+        "id": "eb19d175c19bddfda6e4"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "f7770d91f6f4d7762074"
+        "id": "9d5f627184347d4000cd"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -7760,15 +7760,15 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "008fb18219e0e5d12e0f"
+        "id": "9ef32d74b264ba399e70"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "b8d33fea4205e2df995c"
+        "id": "eb19d175c19bddfda6e4"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "f7770d91f6f4d7762074"
+        "id": "9d5f627184347d4000cd"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -7944,11 +7944,11 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "1cf97f6703fa4ebb1cc1"
+        "id": "f4de637ccb9c0c02c3c6"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "96515575352af782e6cf"
+        "id": "c43eb3ba73b3acce518c"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -10708,7 +10708,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "2fef24b79881a3e7c86a"
+        "id": "10bfe5043118ced339a4"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -11763,15 +11763,15 @@
       }
     },
     {
-      "id": "1cf97f6703fa4ebb1cc1",
+      "id": "f4de637ccb9c0c02c3c6",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4185,
+      "line": 4191,
       "enclosing": "runBuildPipeline",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "e3d7f3e424ab103a51881a57b9af88909ba4799824dbd15347f5047794c1d31f",
+      "sourceSha256": "f8918631099e931321e82dddfbc08972ac13ab37c363dc5c42a598a479735ebb",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Native reasoning alignment changes only answer options and their canonical output reservation. These two in-memory conversion expressions remain byte-identical. No new persistence call, authority or security certification is inferred. The tenant dispatch test verifies reservation and wire maxima match.",
@@ -11784,15 +11784,15 @@
       }
     },
     {
-      "id": "96515575352af782e6cf",
+      "id": "c43eb3ba73b3acce518c",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4369,
+      "line": 4375,
       "enclosing": "runBuildPipeline",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "e3d7f3e424ab103a51881a57b9af88909ba4799824dbd15347f5047794c1d31f",
+      "sourceSha256": "f8918631099e931321e82dddfbc08972ac13ab37c363dc5c42a598a479735ebb",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Native reasoning alignment changes only answer options and their canonical output reservation. These two in-memory conversion expressions remain byte-identical. No new persistence call, authority or security certification is inferred. The tenant dispatch test verifies reservation and wire maxima match.",
@@ -32742,7 +32742,7 @@
       }
     },
     {
-      "id": "2fef24b79881a3e7c86a",
+      "id": "10bfe5043118ced339a4",
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
       "line": 399,
       "enclosing": "TerminalChatBar",
@@ -32750,7 +32750,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "8850f7d0715f65d27e010eef7faafe687f7b5da9dbdbdc31fa582ce1675222c9",
+      "sourceSha256": "f4a8d7a786c334bf0199fca0a8624e883cd6a24f6566d87e3061d7b44c6f68e1",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior.",
@@ -33473,37 +33473,37 @@
       "sourceSha256": "ec2eac8bc7a10ef25e1a87382c90b7cb786dce2d8e92bc090934d1089807515d"
     },
     {
-      "id": "008fb18219e0e5d12e0f",
+      "id": "9ef32d74b264ba399e70",
       "path": "frontend/src/lib/video/engine.ts",
-      "line": 27,
+      "line": 38,
       "enclosing": "indexVideo",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "3e44d5c4283520a70ecdc318e5872fce05ae064b36afb97dd2ce8683cbd636b2"
+      "sourceSha256": "78778e9db44e1f679cf588603fd6c11f535c271769fa871be8e0fa56dbc25800"
     },
     {
-      "id": "b8d33fea4205e2df995c",
+      "id": "eb19d175c19bddfda6e4",
       "path": "frontend/src/lib/video/engine.ts",
-      "line": 87,
+      "line": 94,
       "enclosing": "sharedSheets",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "3e44d5c4283520a70ecdc318e5872fce05ae064b36afb97dd2ce8683cbd636b2"
+      "sourceSha256": "78778e9db44e1f679cf588603fd6c11f535c271769fa871be8e0fa56dbc25800"
     },
     {
-      "id": "f7770d91f6f4d7762074",
+      "id": "9d5f627184347d4000cd",
       "path": "frontend/src/lib/video/engine.ts",
-      "line": 143,
+      "line": 150,
       "enclosing": "inspect",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "3e44d5c4283520a70ecdc318e5872fce05ae064b36afb97dd2ce8683cbd636b2"
+      "sourceSha256": "78778e9db44e1f679cf588603fd6c11f535c271769fa871be8e0fa56dbc25800"
     },
     {
       "id": "ea540c7b70a39efc22fc",

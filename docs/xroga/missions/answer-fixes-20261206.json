@@ -106,6 +106,7 @@
     "frontend/src/components/native-openui/upstream/components/markdown.tsx",
     "frontend/src/components/native-openui/upstream/components/price-card.tsx",
     "frontend/src/components/terminal/SwarmMessageLog.tsx",
+    "frontend/src/components/terminal/TerminalChatBar.tsx",
     "frontend/src/components/workspace/BrowserBuilder.tsx",
     "frontend/src/context/TerminalChatContext.tsx",
     "frontend/src/lib/answerAlgebra.ts",
@@ -139,7 +140,10 @@
     "frontend/src/lib/calculatorKinds.test.ts",
     "frontend/src/lib/calculatorMaths.test.ts",
     "frontend/src/lib/calculatorSign.test.ts",
+    "frontend/src/lib/chatUploads.ts",
     "frontend/src/lib/companyCards.test.ts",
+    "frontend/src/lib/documents.test.ts",
+    "frontend/src/lib/documents.ts",
     "frontend/src/lib/everyBlockDraws.test.ts",
     "frontend/src/lib/livePriceNames.test.ts",
     "frontend/src/lib/liveRates.ts",
@@ -155,6 +159,11 @@
     "frontend/src/lib/terminal/oneThinkingLine.test.ts",
     "frontend/src/lib/terminal/processingStream.ts",
     "frontend/src/lib/theme.ts",
+    "frontend/src/lib/video/decoder.ts",
+    "frontend/src/lib/video/engine.ts",
+    "frontend/src/lib/video/limits.ts",
+    "frontend/src/lib/video/speech.ts",
+    "frontend/src/lib/video/workspace.ts",
     "frontend/src/lib/videoPriority.test.ts",
     "frontend/src/styles/answerExperience.css",
     "package-lock.json"
@@ -199,11 +208,11 @@
     },
     "egress": {
       "changed": true,
-      "description": "Calculators resting on real-world figures now use the existing public web search. The reader browser may read public prices from api.gold-api.com, api.frankfurter.dev, cdn.jsdelivr.net and latest.currency-api.pages.dev, sending only currency codes without credentials. The builder reads the selected repository through the account GitHub connection and sends its source, without secret, lock or built files, to the model; React, TypeScript and Python builds load pinned open runtimes and named packages from cdn.jsdelivr.net inside the sealed run frame. A builder lookup sends the model search words to the existing public web search, and reads named files of the selected repository through the account GitHub connection, never secret files. A build now sends the model the files and pictures the person attached to it and up to six earlier chat messages, and reads the public pages whose addresses the request names, with the existing guarded page reader; files holding secret keys are left out."
+      "description": "Calculators resting on real-world figures now use the existing public web search. The reader browser may read public prices from api.gold-api.com, api.frankfurter.dev, cdn.jsdelivr.net and latest.currency-api.pages.dev, sending only currency codes without credentials. The builder reads the selected repository through the account GitHub connection and sends its source, without secret, lock or built files, to the model; React, TypeScript and Python builds load pinned open runtimes and named packages from cdn.jsdelivr.net inside the sealed run frame. A builder lookup sends the model search words to the existing public web search, and reads named files of the selected repository through the account GitHub connection, never secret files. A build now sends the model the files and pictures the person attached to it and up to six earlier chat messages, and reads the public pages whose addresses the request names, with the existing guarded page reader; files holding secret keys are left out. Attached pictures reach the same model at up to 2048 pixels and a larger total size; videos are still read only on the device."
     },
     "cost": {
       "changed": true,
-      "description": "An answer whose calculator has two or more results gets one more model call (a short check of the formulas) through the same reserved and settled path; a failed check keeps the first answer. Each builder plan, write and repair step is a model call reserved and settled from the account plan balance. A finished build gets one more short model call that compares it with the request, through the same reserved and settled path. When the model asks to look something up, the signed-in account runs the existing public web search once for that step."
+      "description": "An answer whose calculator has two or more results gets one more model call (a short check of the formulas) through the same reserved and settled path; a failed check keeps the first answer. Each builder plan, write and repair step is a model call reserved and settled from the account plan balance. A finished build gets one more short model call that compares it with the request, through the same reserved and settled path. When the model asks to look something up, the signed-in account runs the existing public web search once for that step. An answer about attachments that shows nothing within 30 seconds is asked once more through the same reserved and settled path. Ordinary attachment answers no longer ask the model to think first."
     },
     "billing": {
       "changed": false,
