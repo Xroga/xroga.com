@@ -101,3 +101,10 @@ test('a company keeps its real website over a same-named mirror found by the sea
   assert.match(answer, /\nhttps:\/\/supabase\.com\/\n/);
   assert.doesNotMatch(answer, /org\.cn/);
 });
+
+test('ordinary terms in an explanation are not linked to pages that merely mention them', async () => {
+  const { linkNamedItems } = await import('./itemLinks.js');
+  const pages = [{ url: 'https://www.etsy.com/listing/crankshaft', title: 'Crankshaft' }, { url: 'https://shop.example.com/connecting-rod', title: 'Connecting rod' }];
+  const answer = ['- **Crankshaft** turns.', '- **Connecting rod** links the piston.'].join(String.fromCharCode(10));
+  assert.equal(linkNamedItems(answer, pages).answer, answer);
+});

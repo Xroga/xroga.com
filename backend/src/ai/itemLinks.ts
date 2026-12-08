@@ -208,6 +208,12 @@ const WRITTEN_LINK = /\[([^\]\n]{2,90})\]\((https:\/\/[^)\s]{4,600})\)/g;
 /** A bold name that opens a list line or a table row: what that line is about. */
 const LEADING_NAME = /^(\s{0,6}(?:(?:[-*+]|\d{1,2}[.)])\s+|\|\s*))\*\*([^*[\]|`]{4,90}?)(:?)\*\*/;
 
+/** A product, course or service is written as a name: a model number, or several capitalised words. */
+const writtenAsName = (name: string) => {
+  const words = name.trim().split(/\s+/).filter(word => word.length > 3 || /\d/.test(word));
+  return /\d/.test(name) || words.length > 1 && words.every(word => !/^\p{Ll}+$/u.test(word));
+};
+
 /** Such a name opens the page the search found for it, so a course, product or tool named in a list is one tap away.
  * Only found pages are used; a name with none, or already linked, or inside a code block, stays as written. */
 export function linkNamedItems(answer: string, pages: readonly LinkPage[]): { answer: string; urls: string[] } {
@@ -219,7 +225,8 @@ export function linkNamedItems(answer: string, pages: readonly LinkPage[]): { an
     if (!found) return line;
     const [whole, lead, name, colon] = found;
     const link = safeName(name!) ? chooseLink(name!.trim(), pages, false) : undefined;
-    if (!link) return line;
+    // An ordinary term in an explanation ("Piston", "Connecting rod") is only linked to a site of that very name.
+    if (!link || link.kind !== 'official' && !writtenAsName(name!)) return line;
     urls.push(link.url);
     return `${lead}**[${name}](${link.url})${colon}**${line.slice(whole!.length)}`;
   });
