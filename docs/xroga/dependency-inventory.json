@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "5eb9ecf36b13176aadd925b35d34877dbec4f84c",
+  "source_sha": "387022a19d68584ff9cd29d0c7cfb9e0c7d06907",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17609,7 +17609,7 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "18a3553102489b364494c7cc9c22e44129c1b81fe9f53d19f59bc59c57dce42e"
+      "sha256": "f424b2f9bd447c3daf2d9b33c25bdaa77fa544c0e1adb3ad88d5bf5e13bb00eb"
     },
     {
       "path": "backend/src/ai/contextPreparation.ts",
@@ -19265,7 +19265,7 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sha256": "494a9a90b6faa06a77e3f963723545a041a5a7e934c75a6fad8932e067e51455"
+      "sha256": "69a3833efcb69f727ea43f7ce874a2c215a9b85ba7cd54f4023b382d10142366"
     },
     {
       "path": "backend/src/routes/dashboard.ts",
@@ -24213,7 +24213,7 @@
     },
     {
       "path": "frontend/src/components/workspace/BrowserBuilder.tsx",
-      "sha256": "6ef57e674922711903535d2654732fd3e846d1a0ae4ac45cac8140743e89ecce"
+      "sha256": "5152ada4ffdd8cd0660047fa76f34be440ae6b2267b334cb86609bd67b95b6e9"
     },
     {
       "path": "frontend/src/components/workspace/WorkspaceAuthGate.tsx",
@@ -24501,7 +24501,7 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "sha256": "fff471870e1a7136adf276e880e0a4ccd79b8c2675f7efc4e42c8069ee043251"
+      "sha256": "6b56b1e6607963d0aa96067ae8f149c3d21eca574d0c6538add72cfd45d8f761"
     },
     {
       "path": "frontend/src/lib/computer/folder.ts",
@@ -24509,7 +24509,7 @@
     },
     {
       "path": "frontend/src/lib/computer/store.ts",
-      "sha256": "43d123ececd7837987b3993fdcdb70b7261941f95fdc14eccaa8b3a5935f3b2e"
+      "sha256": "2682b617aea40df23477fb288b47939479325345f5da316ad11b82c28c08bbf0"
     },
     {
       "path": "frontend/src/lib/connectableIntegrations.ts",
@@ -42650,6 +42650,13 @@
       "path": "frontend/src/lib/codeHighlight.ts",
       "line": 39,
       "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/computer/agent.ts",
+      "line": 98,
+      "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
