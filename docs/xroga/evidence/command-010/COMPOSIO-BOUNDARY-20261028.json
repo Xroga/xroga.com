@@ -9,7 +9,12 @@
     },
     {
       "path": "backend/src/routes/integrations.ts",
-      "sha256": "e6aab8dfd7f534aeb38932151f6ef807eb71447e4bc2b538e6d01b0585905a21"
+      "sha256": "37a314e74fde7e0c346d686a03b980d3d32f2549194998e516be44dee77934eb",
+      "builderRouteRebinding": {
+        "previousSha256": "e6aab8dfd7f534aeb38932151f6ef807eb71447e4bc2b538e6d01b0585905a21",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      }
     },
     {
       "path": "backend/src/routes/phase1.ts",

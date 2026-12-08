@@ -21030,18 +21030,18 @@
     },
     {
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "callIds": [
         "86ef2fd4e7978d4403fe",
         "0fef437b70958624f811",
         "35748705d2c5685f956f",
         "af9fa89437812bdd73ca",
-        "288caf92ba11e16d8eed",
-        "4b224789557c61aa08aa",
-        "e048987bc4abfb1f8db9",
-        "39c5335d86a238a91087",
-        "1856557f92c741e0f414",
-        "d23d37fea68abdab00bb"
+        "811c4e429243ca30f4d2",
+        "cb05d2fe4ac020b74188",
+        "7cdff8124861bdbe99f0",
+        "c94404896342f403d42b",
+        "c610c3963210867915ca",
+        "897e49fc47db6a06f513"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "saveOAuthConnection is consumed only by the epoch branch of storeProviderToken and saveVercelConnection. Supabase callbacks derive original issued actor and consume its exact one-use session. Vercel callback independently equates context and req.userId, obtains remote account only through the newly exchanged token and carries its consumed revision. Refresh captures exact current owner/provider/revision/refresh before provider I/O and CAS rejects changed authority. The compatibility server rotation branch performs no external exchange. SQL holds exact owner/provider and expiry/revision. loadProviderToken is consumed only by fixed-provider Supabase access/refresh and canonical plugin preferences. Supabase route owners are authenticated req.userId or checked context. Management-token helper consumers are the authenticated integrations route and issued-owner pipeline. Policy getter consumers are authenticated integrations route and business action inputs from authenticated phase1 route or exact owner/digest-checked durable confirmation claim. No token or body owner is substituted by these consumers. No Storage mirror participates in authority.\nThe only production clearProviderToken consumer is clearSupabaseOAuth, which derives userId from original requireTenantContext. Its only route consumer independently checks that context against req.userId before disconnect. Provider is the fixed supabase_oauth constant. The private unexported removePath has only clearProviderToken and clearPkceSession consumers. Both derive validated owner/provider paths, with no traversal characters, in the one fixed private bucket. The remaining PKCE producer chain is separately source-bound above.\nOnly these two SQL/factory sites occur in storeProviderToken policy-preference branch. Epoch token writes return through saveOAuthConnection before these sites. The sole policy setter consumer is the authenticated integrations route, which passes req.tenantContext and validated enum/toolkit, never an owner from its body. Setter requires the original context and derives exact owner and canonical global/toolkit provider namespace. This branch only accepts known preference enum, null refresh token and exact mode/type/scope/toolkit metadata. It validates every persisted owner/provider/value/metadata receipt.",
@@ -21146,7 +21146,7 @@
       },
       "beforeCurrentMainIntegration": {
         "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
-        "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+        "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
         "callIds": [
           "86ef2fd4e7978d4403fe",
           "0fef437b70958624f811",
@@ -21159,13 +21159,33 @@
           "1856557f92c741e0f414",
           "d23d37fea68abdab00bb"
         ],
-        "disposition": "SCOPED_BOUNDARY"
+        "disposition": "SCOPED_BOUNDARY",
+        "builderRouteRebinding": {
+          "previousSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+          "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+          "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+        }
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "builderRouteCallRebinding": {
+        "previousCallIds": [
+          "86ef2fd4e7978d4403fe",
+          "0fef437b70958624f811",
+          "35748705d2c5685f956f",
+          "af9fa89437812bdd73ca",
+          "288caf92ba11e16d8eed",
+          "4b224789557c61aa08aa",
+          "e048987bc4abfb1f8db9",
+          "39c5335d86a238a91087",
+          "1856557f92c741e0f414",
+          "d23d37fea68abdab00bb"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      }
     },
     {
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "callIds": [
         "d1428a2ff470c82a5576",
         "c4d272d36fd17081c885",
@@ -21205,7 +21225,7 @@
       },
       "beforeCurrentMainIntegration": {
         "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
-        "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+        "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
         "callIds": [
           "d1428a2ff470c82a5576",
           "c4d272d36fd17081c885",
@@ -21214,13 +21234,18 @@
           "a51e78385237ffa31bbf",
           "4040b83a9304ebbe0fce"
         ],
-        "disposition": "SCOPED_BOUNDARY"
+        "disposition": "SCOPED_BOUNDARY",
+        "builderRouteRebinding": {
+          "previousSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+          "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+          "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+        }
       },
       "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
     },
     {
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "callIds": [
         "007ea6cd943530023202"
       ],
@@ -21240,17 +21265,22 @@
       ],
       "beforeCurrentMainIntegration": {
         "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
-        "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+        "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
         "callIds": [
           "007ea6cd943530023202"
         ],
-        "disposition": "REVIEWED_GAP"
+        "disposition": "REVIEWED_GAP",
+        "builderRouteRebinding": {
+          "previousSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+          "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+          "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+        }
       },
       "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
     },
     {
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "callIds": [
         "b0706acd19f74cf79aa3"
       ],
@@ -21270,17 +21300,22 @@
       ],
       "beforeCurrentMainIntegration": {
         "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
-        "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+        "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
         "callIds": [
           "b0706acd19f74cf79aa3"
         ],
-        "disposition": "REVIEWED_GAP"
+        "disposition": "REVIEWED_GAP",
+        "builderRouteRebinding": {
+          "previousSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+          "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+          "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+        }
       },
       "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
     },
     {
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "callIds": [
         "0401ef685a68e0335b5b"
       ],
@@ -21300,17 +21335,22 @@
       ],
       "beforeCurrentMainIntegration": {
         "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
-        "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+        "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
         "callIds": [
           "0401ef685a68e0335b5b"
         ],
-        "disposition": "REVIEWED_GAP"
+        "disposition": "REVIEWED_GAP",
+        "builderRouteRebinding": {
+          "previousSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+          "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+          "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+        }
       },
       "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
     },
     {
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "callIds": [
         "7f78c962cb931d03f3ce"
       ],
@@ -21330,19 +21370,24 @@
       ],
       "beforeCurrentMainIntegration": {
         "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
-        "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+        "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
         "callIds": [
           "7f78c962cb931d03f3ce"
         ],
-        "disposition": "REVIEWED_GAP"
+        "disposition": "REVIEWED_GAP",
+        "builderRouteRebinding": {
+          "previousSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+          "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+          "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+        }
       },
       "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
     },
     {
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "callIds": [
-        "6187e7ce8ad7416fb038"
+        "f9e1e74bf551f5b9a595"
       ],
       "disposition": "REVIEWED_GAP",
       "authority": "This persistence expression belongs to the Phase3 authority or CredentialVault cutover. The exact caller remains bound to current source and retains its original actor, owner, project and parent checks. It receives no inherited Phase2 certification.",
@@ -21360,13 +21405,24 @@
       ],
       "beforeCurrentMainIntegration": {
         "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
-        "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+        "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
         "callIds": [
           "6187e7ce8ad7416fb038"
         ],
-        "disposition": "REVIEWED_GAP"
+        "disposition": "REVIEWED_GAP",
+        "builderRouteRebinding": {
+          "previousSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+          "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+          "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+        }
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "builderRouteCallRebinding": {
+        "previousCallIds": [
+          "6187e7ce8ad7416fb038"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      }
     },
     {
       "path": "backend/src/services/integrations/ociKmsCryptoProvider.ts",
@@ -29093,9 +29149,9 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sourceSha256": "de0e524723c8bcfb81f47240a4cdfc083d77666bdfebb33f1f61bb81ee3ee742",
+      "sourceSha256": "eb3f5404938472ecf03e39b9daac1eeeb2a1e89a7c0f5ab034e54168b82be37f",
       "callIds": [
-        "7b9430ba70d349742ed8"
+        "1cc015766d5155f1e2ff"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
@@ -29145,7 +29201,7 @@
       },
       "builderRouteCallRebinding": {
         "previousCallIds": [
-          "10bfe5043118ced339a4"
+          "7b9430ba70d349742ed8"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       },

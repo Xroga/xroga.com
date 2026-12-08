@@ -7461,7 +7461,7 @@
       "id": "B1-P2-d068943836963a9c",
       "family": "credentials-oauth",
       "sourcePath": "backend/src/services/integrations/oauthPkceStore.ts",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "baselineCallerIds": [
         "b8d0ad5c152e8ec1c565",
         "5d90ff0ff5c303419423",
@@ -7491,12 +7491,12 @@
         "eef73c4316c6fbd4b6b8",
         "a51e78385237ffa31bbf",
         "4040b83a9304ebbe0fce",
-        "288caf92ba11e16d8eed",
-        "4b224789557c61aa08aa",
-        "e048987bc4abfb1f8db9",
-        "39c5335d86a238a91087",
-        "1856557f92c741e0f414",
-        "d23d37fea68abdab00bb"
+        "811c4e429243ca30f4d2",
+        "cb05d2fe4ac020b74188",
+        "7cdff8124861bdbe99f0",
+        "c94404896342f403d42b",
+        "c610c3963210867915ca",
+        "897e49fc47db6a06f513"
       ],
       "mapping": [
         {
@@ -7572,42 +7572,42 @@
         {
           "baselineCallerId": "180631f7a6bd706af8d0",
           "currentCallerIds": [
-            "288caf92ba11e16d8eed"
+            "811c4e429243ca30f4d2"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "14438be451fcb7f3bbe1",
           "currentCallerIds": [
-            "4b224789557c61aa08aa"
+            "cb05d2fe4ac020b74188"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "c14b0badea7dd2cc312f",
           "currentCallerIds": [
-            "e048987bc4abfb1f8db9"
+            "7cdff8124861bdbe99f0"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "4325b87a6699a71f0325",
           "currentCallerIds": [
-            "39c5335d86a238a91087"
+            "c94404896342f403d42b"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "7595558fe3d8cbd76faa",
           "currentCallerIds": [
-            "1856557f92c741e0f414"
+            "c610c3963210867915ca"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "3028f7fe3ff9804dd3e6",
           "currentCallerIds": [
-            "d23d37fea68abdab00bb"
+            "897e49fc47db6a06f513"
           ],
           "change": "RETAINED"
         }
@@ -7617,7 +7617,7 @@
       "severity": "UNASSESSED_NOT_AN_EXPLOIT_COUNT",
       "semanticProgress": {
         "packetId": "B1-P2-d068943836963a9c",
-        "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+        "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
         "executionStatus": "IN_PROGRESS",
         "finding": "ALL_SIXTEEN_ISSUED_OWNER_PKCE_TOKEN_AND_STORAGE_CALLS_PROVEN_AT_7BE44030",
         "actorTrace": "index.ts authenticates GitHub, Supabase, Vercel and publishing mounts. Start/callback/disconnect producers require the original issued TenantContext and pass it unchanged to the four fixed provider PKCE wrappers. Store/consume/clear derive only its verified owner. SQL binds exact owner/provider/authorization revision, current one-use state and database expiry. Raw token/policy and shared storage primitives are separate callers and remain unresolved.",
@@ -7723,6 +7723,11 @@
           "historicalSourceSha256": "f66a59e450d7553418e3254fe573eb7d5e8123d47b5922f286c0d9989b21dd36",
           "scope": "Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
           "currentSourceCertification": "NOT_INFERRED_REQUIRES_REGRESSION"
+        },
+        "builderRouteRebinding": {
+          "previousSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+          "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+          "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
         }
       },
       "actor": {

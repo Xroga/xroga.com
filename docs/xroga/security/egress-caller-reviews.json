@@ -4235,7 +4235,12 @@
         {
           "path": "docs/xroga/evidence/command-010/SUPABASE-ORGANIZATION-READ-BOUNDARY-20261028.json",
           "marker": "96fbfea42a399a233486",
-          "sha256": "eeea14a115418fd75240581f27b273f2021340112a4da4db4714f192d7bbc8a7"
+          "sha256": "a12b6635979c07baefb3cc061dd4456c1cbfcfc1ab787a916c90b164de3586fa",
+          "builderRouteRebinding": {
+            "previousSha256": "eeea14a115418fd75240581f27b273f2021340112a4da4db4714f192d7bbc8a7",
+            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+            "finding": "A pinned record (docs/xroga/evidence/command-010/SUPABASE-ORGANIZATION-READ-BOUNDARY-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
+          }
         },
         {
           "path": "backend/src/routes/supabaseOrganizations.security.test.ts",
@@ -4721,9 +4726,9 @@
         {
           "path": "docs/xroga/evidence/command-010/COMPOSIO-BOUNDARY-20261028.json",
           "marker": "7b6e1f490ce974fc3971",
-          "sha256": "13096ce3a82a273709b1b4dd4b677cc7da2d4beaa7ac0a4f2f3161592484a02e",
+          "sha256": "202f61ba2f41d3c8295f0b00f71fdbd454d8ceeb4df84f08c19c4eb2aba40471",
           "builderRouteRebinding": {
-            "previousSha256": "901b9e907489cd2fe1c3c38d4141373d93f0742a5ebcf24caee0c7ad0d3e0be8",
+            "previousSha256": "13096ce3a82a273709b1b4dd4b677cc7da2d4beaa7ac0a4f2f3161592484a02e",
             "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
             "finding": "A pinned record (docs/xroga/evidence/command-010/COMPOSIO-BOUNDARY-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
           }
@@ -5593,7 +5598,7 @@
     {
       "id": "63f1b9000b6b62805349",
       "callSha256": "4558550670f77b6ae46b27498c43079bed413db0531545ce281492e84c39763c",
-      "sourceFileSha256": "b0e2b6f648dc32b8b3b297ab69676ddcbf4096c583dffe26b8c21068ad36de5a",
+      "sourceFileSha256": "26e06c52799ec747feda2b7d99766dfa5a85da3cd114290837f70b693ab1e777",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
       "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
@@ -5613,7 +5618,7 @@
     {
       "id": "29db220c6952ce598d61",
       "callSha256": "81c3cc068f326836db950a865c474537d4d684e6ee8b18c468b41600674918f5",
-      "sourceFileSha256": "de0e524723c8bcfb81f47240a4cdfc083d77666bdfebb33f1f61bb81ee3ee742",
+      "sourceFileSha256": "eb3f5404938472ecf03e39b9daac1eeeb2a1e89a7c0f5ab034e54168b82be37f",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "IN_PAGE_CALL_TO_THE_COMPUTER_STORE_ONLY_WHEN_SIGNED_IN_CONNECTED_AND_PANEL_OPEN",
       "tenantAuthority": "NO_NEW_TRANSPORT_STORE_REACHES_ONLY_THE_LOOPBACK_HELPER_AND_THE_SIGNED_IN_STEP_ROUTE",

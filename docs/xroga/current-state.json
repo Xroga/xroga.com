@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/builder-batch1-20261208",
-    "sha": "cd34130dbb544d540b73227871e82e09c237d757",
-    "sourceTimestampUtc": "2026-12-08T23:09:17+05:00",
-    "auditStartedUtc": "2026-12-08T18:18:40.070Z",
+    "sha": "ce8f9955285be535f10e96328699b3af0675c4d3",
+    "sourceTimestampUtc": "2026-12-09T00:31:45+05:00",
+    "auditStartedUtc": "2026-12-08T19:43:53.622Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -4191,7 +4191,7 @@
       "id": "surface:38e2dc24ce49ddff299e",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerStep.ts",
-      "sha256": "18dbb3e302f6c013e5438bcdca1e76da15884e144b45460f3fc85873dbc8377c",
+      "sha256": "6fa8beb170c2f652be3127bd04b0cc1b0fd49616fd655a58560a7056d306c298",
       "symbols": [
         "COMPUTER_TOOLS",
         "ComputerReply",
@@ -4202,6 +4202,7 @@
         "computerStepSchema",
         "found",
         "invoke",
+        "last",
         "messages",
         "readComputerStep",
         "readMarkupCall",
@@ -33770,7 +33771,7 @@
       "id": "surface:3fa357fa5219e58ecc40",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/computer.ts",
-      "sha256": "9dfceebfd5a80847748631808a2dba3a5863ccb05a85d49985da9104d4b89de9",
+      "sha256": "494a9a90b6faa06a77e3f963723545a041a5a7e934c75a6fad8932e067e51455",
       "symbols": [
         "MAX_TOKENS",
         "body",
@@ -34651,7 +34652,7 @@
       "id": "surface:e651ec704dda3ac3aa42",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "sha256": "e6aab8dfd7f534aeb38932151f6ef807eb71447e4bc2b538e6d01b0585905a21",
+      "sha256": "37a314e74fde7e0c346d686a03b980d3d32f2549194998e516be44dee77934eb",
       "symbols": [
         "bundle",
         "callbackUrl",
@@ -44849,7 +44850,7 @@
       "id": "surface:949ba325e98bab6b63c3",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "backend/src/services/integrations/oauthPkceStore.ts",
-      "sha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "symbols": [
         "BUCKET",
         "PkceSession",
@@ -45130,7 +45131,7 @@
       "id": "surface:d4b465db7b751a6be58b",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "backend/src/services/integrations/pluginPermissionPolicy.ts",
-      "sha256": "0985a9e43c8d7bf2a0106ae04ece2de19439305aa21200a605ae6c38232b6972",
+      "sha256": "a7897e6d5cc75745838176f13fc71037497c1fd7b23ce2de32999cea061a014b",
       "symbols": [
         "DEFAULT_MODE",
         "PROVIDER",
@@ -45321,12 +45322,14 @@
       "id": "surface:04c093dafb0580ea95de",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "backend/src/services/integrations/standingConsent.ts",
-      "sha256": "1f71ae9b814c71c1c68bc4124ed9ccba7bd8746b61704c2b14c91f0cd1f81f8f",
+      "sha256": "370ef2c912b418dd6c3319ca3ff48d3fe8bc86f12459d709a93d40800e133002",
       "symbols": [
         "ADDRESS",
         "ASKS",
         "CONSEQUENTIAL_VALUE",
         "EVERYDAY",
+        "MONEY",
+        "MONEY_APPS",
         "REACHES_OTHERS",
         "SENSITIVE_PATH",
         "action",
@@ -87745,7 +87748,7 @@
       "id": "surface:8cd95fb7b73c05af3831",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "frontend/src/components/integrations/PluginPermissionControl.tsx",
-      "sha256": "aa2482f5627aa8bd64943232c8061a5b07ff0553cc85dfca6d5f881ee7112149",
+      "sha256": "67886faa2edcb0ac40db4d1ac39bb486355df0d7bdcd24e5428eeb55a6349a9e",
       "symbols": [
         "PERMISSION_OPTIONS",
         "PluginPermissionControl",
@@ -89903,7 +89906,7 @@
         "frontend/src/components/team/JoinTeam.tsx:6",
         "frontend/src/components/team/TeamInvitePopup.tsx:6",
         "frontend/src/components/team/TeamWorkspace.tsx:7",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:36",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:37",
         "frontend/src/components/terminal/WorkspaceConversationMenu.tsx:7",
         "frontend/src/components/terminal/WorkspaceLauncher.tsx:10",
         "frontend/src/components/terminal/WorkspacePeopleControls.tsx:9",
@@ -102105,7 +102108,7 @@
         "frontend/src/app/(workspace)/layout.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/TerminalChatBar.tsx:32"
+        "frontend/src/components/terminal/TerminalChatBar.tsx:33"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -102408,7 +102411,7 @@
       ],
       "callers": [
         "frontend/src/components/terminal/HomepageChatBar.tsx:11",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:11"
+        "frontend/src/components/terminal/TerminalChatBar.tsx:12"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -102538,7 +102541,7 @@
         "frontend/src/app/(workspace)/layout.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/TerminalChatBar.tsx:26"
+        "frontend/src/components/terminal/TerminalChatBar.tsx:27"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -102597,7 +102600,7 @@
         "frontend/src/app/(workspace)/layout.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/TerminalChatBar.tsx:22"
+        "frontend/src/components/terminal/TerminalChatBar.tsx:23"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -102980,7 +102983,7 @@
         "frontend/src/app/(workspace)/layout.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/TerminalChatBar.tsx:13"
+        "frontend/src/components/terminal/TerminalChatBar.tsx:14"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -103005,22 +103008,23 @@
       "id": "surface:85bafbbc2f9cc0f75a22",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/ComputerPanel.tsx",
-      "sha256": "dda263ca2f45e246e1e420abc97985786dd2ba3ded0af2d0ac3d61b1ecaa341a",
+      "sha256": "a62d7cf1fa9eabc45bd9f8ba9795e1b89f9d039bb009d79f09740f5eeedd6e41",
       "symbols": [
         "ComputerPanel",
-        "MODES",
         "end",
+        "ready",
         "state",
         "timer",
-        "toggle",
         "useComputer"
       ],
       "imports": [
+        "@/lib/computer/folder",
         "@/lib/computer/store",
         "lucide-react",
         "react"
       ],
       "runtimeImports": [
+        "frontend/src/lib/computer/folder.ts",
         "frontend/src/lib/computer/store.ts"
       ],
       "entryPoints": [
@@ -103028,6 +103032,7 @@
         "frontend/src/app/(workspace)/layout.tsx"
       ],
       "callers": [
+        "frontend/src/components/terminal/ModeMenu.tsx:7",
         "frontend/src/components/terminal/TerminalChatBar.tsx:6"
       ],
       "reachable": true,
@@ -103486,7 +103491,7 @@
         "frontend/src/app/(workspace)/layout.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/TerminalChatBar.tsx:20"
+        "frontend/src/components/terminal/TerminalChatBar.tsx:21"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -103910,7 +103915,7 @@
         "frontend/src/app/software/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/TerminalChatBar.tsx:19",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:20",
         "frontend/src/components/terminal/WorkspaceConnectionsStrip.tsx:9"
       ],
       "reachable": true,
@@ -104203,6 +104208,58 @@
       "persistenceDependencies": [],
       "externalProviderDependencies": [
         "lucide-react"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:d66cdfe725ab08afd169",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/components/terminal/ModeMenu.tsx",
+      "sha256": "2c59e68fb74dfb97b3b14cc652c85583bb75c017dc666ab9e46a4ee06ae40d22",
+      "symbols": [
+        "MODES",
+        "ModeMenu",
+        "away",
+        "box",
+        "escape",
+        "selected",
+        "state"
+      ],
+      "imports": [
+        "./ComputerPanel",
+        "@/lib/computer/store",
+        "lucide-react",
+        "react",
+        "react-hot-toast"
+      ],
+      "runtimeImports": [
+        "frontend/src/components/terminal/ComputerPanel.tsx",
+        "frontend/src/lib/computer/store.ts"
+      ],
+      "entryPoints": [
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(workspace)/layout.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/terminal/TerminalChatBar.tsx:7"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "lucide-react",
+        "react",
+        "react-hot-toast"
       ],
       "authBoundary": [],
       "tenantBoundary": [],
@@ -104583,7 +104640,7 @@
         "frontend/src/app/(workspace)/layout.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/TerminalChatBar.tsx:12"
+        "frontend/src/components/terminal/TerminalChatBar.tsx:13"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -105792,7 +105849,7 @@
       "id": "surface:3a6e395bda32efc304e5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sha256": "de0e524723c8bcfb81f47240a4cdfc083d77666bdfebb33f1f61bb81ee3ee742",
+      "sha256": "eb3f5404938472ecf03e39b9daac1eeeb2a1e89a7c0f5ab034e54168b82be37f",
       "symbols": [
         "COMPOSER_PLACEHOLDERS",
         "MIN_INPUT_H",
@@ -105890,6 +105947,7 @@
         "./ComputerPanel",
         "./GithubRepoModal",
         "./IntegrationsModal",
+        "./ModeMenu",
         "./ProjectsQuickPopover",
         "./VideoShelf",
         "./XrogaVoiceControl",
@@ -105931,6 +105989,7 @@
         "frontend/src/components/terminal/ComputerPanel.tsx",
         "frontend/src/components/terminal/GithubRepoModal.tsx",
         "frontend/src/components/terminal/IntegrationsModal.tsx",
+        "frontend/src/components/terminal/ModeMenu.tsx",
         "frontend/src/components/terminal/ProjectsQuickPopover.tsx",
         "frontend/src/components/terminal/VideoShelf.tsx",
         "frontend/src/components/terminal/XrogaVoiceControl.tsx",
@@ -106594,7 +106653,7 @@
         "frontend/src/app/(workspace)/layout.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/TerminalChatBar.tsx:8"
+        "frontend/src/components/terminal/TerminalChatBar.tsx:9"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -108154,7 +108213,7 @@
       ],
       "callers": [
         "frontend/src/components/terminal/ChatBarButtons.tsx:5",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:42"
+        "frontend/src/components/terminal/TerminalChatBar.tsx:43"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -110239,7 +110298,7 @@
         "frontend/src/components/pricing/PricingCheckoutButton.tsx:8",
         "frontend/src/components/terminal/HomepageChatBar.tsx:9",
         "frontend/src/components/terminal/ProductStartChips.tsx:5",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:21"
+        "frontend/src/components/terminal/TerminalChatBar.tsx:22"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -110927,7 +110986,7 @@
         "frontend/src/components/layout/AppShell.tsx:21",
         "frontend/src/components/layout/Sidebar.tsx:95",
         "frontend/src/components/layout/SidebarProjectHistory.tsx:62",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:37",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:38",
         "frontend/src/components/terminal/WorkspacePeopleControls.tsx:10",
         "frontend/src/context/TerminalChatContext.tsx:84"
       ],
@@ -111525,7 +111584,7 @@
         "frontend/src/components/terminal/ProductStartChips.tsx:4",
         "frontend/src/components/terminal/RepoContextBar.tsx:29",
         "frontend/src/components/terminal/SwarmMessageLog.tsx:4",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:10",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:11",
         "frontend/src/components/terminal/TerminalDock.tsx:19",
         "frontend/src/components/terminal/WorkspaceConversationMenu.tsx:6",
         "frontend/src/components/terminal/WorkspaceIdentityMenu.tsx:15",
@@ -111891,7 +111950,7 @@
         "frontend/src/components/terminal/DevWorkspacePanel.tsx:36",
         "frontend/src/components/terminal/ProjectWorkspaceRail.tsx:6",
         "frontend/src/components/terminal/SwarmMessageLog.tsx:43",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:17",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:18",
         "frontend/src/components/terminal/TerminalDock.tsx:15",
         "frontend/src/components/ui/DownloadAppButton.tsx:8"
       ],
@@ -113203,8 +113262,8 @@
         "frontend/src/components/terminal/ProjectsQuickPopover.tsx:9",
         "frontend/src/components/terminal/RepoContextBar.tsx:6",
         "frontend/src/components/terminal/RepoWorkspaceGateModal.tsx:5",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:18",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:29",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:19",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:30",
         "frontend/src/components/terminal/VercelBuildGateModal.tsx:5",
         "frontend/src/components/terminal/VercelDeployButton.tsx:5",
         "frontend/src/components/terminal/WorkspaceConnectionsStrip.tsx:10",
@@ -115267,7 +115326,7 @@
         "frontend/src/app/(workspace)/layout.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/TerminalChatBar.tsx:35",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:36",
         "frontend/src/lib/chatComposerSizing.test.ts:3"
       ],
       "reachable": true,
@@ -115475,7 +115534,7 @@
       "callers": [
         "frontend/src/app/crypto/CryptoPromptBar.tsx:11",
         "frontend/src/components/terminal/HomepageChatBar.tsx:6",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:28"
+        "frontend/src/components/terminal/TerminalChatBar.tsx:29"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -116045,7 +116104,7 @@
         "frontend/src/app/crypto/CryptoPromptBar.tsx:12",
         "frontend/src/components/companion/CompanionCustomizer.tsx:6",
         "frontend/src/components/terminal/HomepageChatBar.tsx:15",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:31",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:32",
         "frontend/src/context/TerminalChatContext.tsx:103",
         "frontend/src/lib/companion.costumes.test.ts:4",
         "frontend/src/lib/companionCrown.test.ts:4",
@@ -116243,7 +116302,7 @@
       "id": "surface:b593aefb169ec6b96b10",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/agent.ts",
-      "sha256": "f582499009b4b6648088e0759a0b7c83fbf5f939f88e137b832211825df0ff02",
+      "sha256": "7103a69632da280ba5dfe9f75de63b81fefad1112d857a53984c0046b71f09bf",
       "symbols": [
         "AgentDeps",
         "HISTORY_CHARS",
@@ -116261,6 +116320,7 @@
         "last",
         "name",
         "path",
+        "picture",
         "repeated",
         "reply",
         "result",
@@ -116279,7 +116339,7 @@
       ],
       "callers": [
         "frontend/src/lib/computer/agent.test.ts:3",
-        "frontend/src/lib/computer/store.ts:3"
+        "frontend/src/lib/computer/store.ts:4"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -116300,47 +116360,146 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
-      "id": "surface:d9d4649892775c8f84e9",
+      "id": "surface:89a5ebefe5d28e8cbeb7",
       "subsystem": "frontend",
-      "sourcePath": "frontend/src/lib/computer/store.ts",
-      "sha256": "b0e2b6f648dc32b8b3b297ab69676ddcbf4096c583dffe26b8c21068ad36de5a",
+      "sourcePath": "frontend/src/lib/computer/folder.ts",
+      "sha256": "dfde1fe407331bf8aa28b1cbaced0463cd53748c0490ec1a776c7ef343cee013",
       "symbols": [
-        "ComputerState",
-        "HELPER",
-        "KEY_NAME",
-        "Line",
+        "FileHandle",
+        "FolderHandle",
+        "LOOK_BYTES",
         "Mode",
-        "answer",
-        "change",
-        "computer",
-        "connectCommand",
-        "controller",
-        "earlier",
+        "PAGE",
+        "TEXT_CHARS",
+        "all",
+        "blob",
+        "bySize",
+        "canPickFolder",
+        "copy",
+        "count",
+        "describeFolder",
+        "digest",
+        "entry",
+        "entryAt",
         "error",
-        "helper",
+        "file",
+        "files",
+        "folder",
+        "folderAt",
+        "folderTool",
+        "found",
+        "from",
+        "groups",
         "key",
-        "listeners",
-        "pairingKey",
-        "response",
-        "running",
-        "say",
-        "state"
+        "list",
+        "made",
+        "name",
+        "named",
+        "needsApproval",
+        "old",
+        "parent",
+        "part",
+        "parts",
+        "path",
+        "pattern",
+        "pickFolder",
+        "put",
+        "run",
+        "same",
+        "source",
+        "text",
+        "to",
+        "whole",
+        "writable"
       ],
       "imports": [
-        "./agent",
-        "@/lib/api"
+        "./agent"
       ],
-      "runtimeImports": [
-        "frontend/src/lib/api.ts",
-        "frontend/src/lib/computer/agent.ts"
-      ],
+      "runtimeImports": [],
       "entryPoints": [
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx"
       ],
       "callers": [
         "frontend/src/components/terminal/ComputerPanel.tsx:5",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:7"
+        "frontend/src/lib/computer/folder.test.ts:3",
+        "frontend/src/lib/computer/store.ts:5"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [
+        "frontend/src/lib/computer/folder.ts#digest",
+        "frontend/src/lib/computer/folder.ts#needsApproval"
+      ],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/computer/folder.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:d9d4649892775c8f84e9",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/computer/store.ts",
+      "sha256": "26e06c52799ec747feda2b7d99766dfa5a85da3cd114290837f70b693ab1e777",
+      "symbols": [
+        "APP_MODE",
+        "ComputerState",
+        "HELPER",
+        "KEY_NAME",
+        "Line",
+        "READY_NAME",
+        "answer",
+        "before",
+        "change",
+        "computer",
+        "connectFile",
+        "controller",
+        "earlier",
+        "error",
+        "folder",
+        "helper",
+        "inFolder",
+        "key",
+        "link",
+        "listeners",
+        "modeOfApps",
+        "pairingKey",
+        "response",
+        "running",
+        "saved",
+        "say",
+        "state"
+      ],
+      "imports": [
+        "./agent",
+        "./folder",
+        "@/lib/api",
+        "@/lib/xrogaConnect"
+      ],
+      "runtimeImports": [
+        "frontend/src/lib/api.ts",
+        "frontend/src/lib/computer/agent.ts",
+        "frontend/src/lib/computer/folder.ts",
+        "frontend/src/lib/xrogaConnect.ts"
+      ],
+      "entryPoints": [
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(workspace)/layout.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/terminal/ComputerPanel.tsx:6",
+        "frontend/src/components/terminal/ModeMenu.tsx:6",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:8"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -120626,7 +120785,7 @@
       "callers": [
         "frontend/src/components/library/NativeSkillsDirectory.tsx:5",
         "frontend/src/components/terminal/ChatBarActionsMenu.tsx:18",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:44",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:45",
         "frontend/src/lib/nativeWorkSkills.test.ts:4"
       ],
       "reachable": true,
@@ -121455,7 +121614,7 @@
       "callers": [
         "frontend/src/components/terminal/ImageStudioCard.tsx:26",
         "frontend/src/components/terminal/ReasoningAndFollowUps.tsx:6",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:350",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:351",
         "frontend/src/context/TerminalChatContext.tsx:68",
         "frontend/src/lib/pastedText.test.ts:8",
         "frontend/src/lib/phase1Routing.ts:2",
@@ -124243,7 +124402,7 @@
         "frontend/src/components/terminal/RepoContextBar.tsx:10",
         "frontend/src/components/terminal/RepoContextBar.tsx:216",
         "frontend/src/components/terminal/RepoWorkspaceGateModal.tsx:7",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:43",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:44",
         "frontend/src/context/TerminalChatContext.tsx:1983",
         "frontend/src/context/TerminalChatContext.tsx:58",
         "frontend/src/lib/buildDefaultTodos.ts:2",
@@ -124326,7 +124485,7 @@
       "callers": [
         "frontend/src/components/layout/SidebarProjectHistory.tsx:55",
         "frontend/src/components/terminal/RepoWorkspaceGateModal.tsx:9",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:34",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:35",
         "frontend/src/context/TerminalChatContext.tsx:51",
         "frontend/src/lib/restoreRepoTerminal.ts:7",
         "frontend/src/lib/syncRepoTerminalSessions.ts:14",
@@ -129416,7 +129575,7 @@
       ],
       "callers": [
         "frontend/src/components/terminal/HomepageChatBar.tsx:12",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:41",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:42",
         "frontend/src/lib/terminal/voiceRecording.test.ts:3"
       ],
       "reachable": true,
@@ -130366,7 +130525,7 @@
         "frontend/src/components/terminal/StoppedBuildResumeCard.tsx:4",
         "frontend/src/components/terminal/SwarmMessageLog.tsx:45",
         "frontend/src/components/terminal/TerminalBuildReport.tsx:5",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:30",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:31",
         "frontend/src/components/terminal/TerminalDock.tsx:17",
         "frontend/src/components/terminal/TerminalSearchBar.tsx:12",
         "frontend/src/components/terminal/TerminalSkinPicker.tsx:10",
@@ -132785,7 +132944,7 @@
         "frontend/src/app/os-preview/rich-results/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/TerminalChatBar.tsx:40",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:41",
         "frontend/src/components/terminal/XrogaArtifactHeader.tsx:5",
         "frontend/src/components/terminal/XrogaRichBlockView.tsx:15",
         "frontend/src/lib/xrogaRichOutputs.test.ts:6"
@@ -133217,7 +133376,7 @@
       "id": "surface:b706c46ac319bb606f7e",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/xrogaConnect.ts",
-      "sha256": "f21dc8a91d626123ecda91340d33738b9b95f3a6aa0df80fa231c7a1540c835b",
+      "sha256": "af9cc3df42e0d532689229c13fd2b6f6a474ebefa3780ac26c2f462211fee030",
       "symbols": [
         "XrogaConnectAvailabilityMode",
         "XrogaConnectCatalogCategory",
@@ -133274,6 +133433,7 @@
         "frontend/src/components/native-openui/upstream/components/connect-apps.tsx:5",
         "frontend/src/components/terminal/IntegrationsModal.tsx:11",
         "frontend/src/components/terminal/ModelAppPermissions.tsx:4",
+        "frontend/src/lib/computer/store.ts:3",
         "frontend/src/lib/connectReview.security.test.ts:3",
         "frontend/src/lib/formatAiMarkdown.tsx:43"
       ],
@@ -134421,7 +134581,7 @@
       "callers": [
         "frontend/src/components/library/LibraryWorkspace.tsx:8",
         "frontend/src/components/terminal/ChatBarActionsMenu.tsx:10",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:15",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:16",
         "frontend/src/lib/composerTools.test.ts:3"
       ],
       "reachable": true,
@@ -134658,7 +134818,7 @@
         "frontend/src/components/providers/AppProviders.tsx:6",
         "frontend/src/components/settings/PrivacySettingsPanel.tsx:5",
         "frontend/src/components/terminal/SwarmMessageLog.tsx:42",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:16",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:17",
         "frontend/src/components/terminal/TerminalDock.tsx:13",
         "frontend/src/context/TerminalChatContext.tsx:35"
       ],
@@ -145587,7 +145747,7 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:184bd06df88e13b6c277",
+      "id": "registration:87856ecd5a528e009365",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 16,
       "receiver": "router",
@@ -146743,7 +146903,7 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:2880c17e803932add7e3",
+      "id": "registration:6bfa184d8863fd778cba",
       "sourcePath": "backend/src/routes/integrations.ts",
       "line": 1124,
       "receiver": "router",
@@ -146755,9 +146915,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:7a14bd5567a940331316",
+      "id": "registration:3177059b086721b4042d",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1183,
+      "line": 1184,
       "receiver": "router",
       "method": "get",
       "path": "/xroga-connect/status",
@@ -146767,9 +146927,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:b8167e06a115fa6f0b72",
+      "id": "registration:aea79cb8ed71a22857a8",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1201,
+      "line": 1202,
       "receiver": "router",
       "method": "get",
       "path": "/xroga-connect/catalog",
@@ -146779,9 +146939,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:536b68e9d628328fdcd8",
+      "id": "registration:83347b848f0c0175755c",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1307,
+      "line": 1308,
       "receiver": "router",
       "method": "get",
       "path": "/xroga-connect/catalog-categories",
@@ -146791,9 +146951,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:20225f17474973481acf",
+      "id": "registration:8f399d23f0a2db00fc1c",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1326,
+      "line": 1327,
       "receiver": "router",
       "method": "get",
       "path": "/xroga-connect/catalog/:toolkit/tools",
@@ -146803,9 +146963,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:1c75f01f321783254fc1",
+      "id": "registration:b8a609deb4533f7eb10b",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1387,
+      "line": 1388,
       "receiver": "router",
       "method": "get",
       "path": "/xroga-connect/catalog/:toolkit/triggers",
@@ -146815,9 +146975,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:7ee8ba62a5bd12b352fd",
+      "id": "registration:5d76e166f11efcc42195",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1448,
+      "line": 1449,
       "receiver": "router",
       "method": "get",
       "path": "/xroga-connect/catalog/:toolkit",
@@ -146827,9 +146987,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:b8b425a8c7307c1e7a1c",
+      "id": "registration:843a9f9ad79e9e38e5d5",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1510,
+      "line": 1511,
       "receiver": "router",
       "method": "get",
       "path": "/xroga-connect/tool-details/:toolSlug",
@@ -146839,9 +146999,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:f0a6f1fb1fe30cd132ed",
+      "id": "registration:08071a0355f4ddd40b3a",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1567,
+      "line": 1568,
       "receiver": "router",
       "method": "post",
       "path": "/xroga-connect/session",
@@ -146851,9 +147011,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:858a6dccf871bc5039fa",
+      "id": "registration:441be2c822bd152aea9b",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1604,
+      "line": 1605,
       "receiver": "router",
       "method": "post",
       "path": "/xroga-connect/search",
@@ -146863,9 +147023,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:cf9bd4f90ed163e75e89",
+      "id": "registration:02e16172119aa9a59378",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1690,
+      "line": 1691,
       "receiver": "router",
       "method": "post",
       "path": "/xroga-connect/action-search",
@@ -146875,9 +147035,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:0613d8cca0a0cd0ae805",
+      "id": "registration:55ebd75adf507c2dd1c0",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1758,
+      "line": 1759,
       "receiver": "router",
       "method": "post",
       "path": "/xroga-connect/toolkits",
@@ -146887,9 +147047,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:c9d2378ad6c74e328a52",
+      "id": "registration:cade649d5469221eb171",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1823,
+      "line": 1824,
       "receiver": "router",
       "method": "get",
       "path": "/xroga-connect/custom-mcp",
@@ -146899,9 +147059,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:f3a3c202f68d33453fd5",
+      "id": "registration:589ff541710c62c1edcc",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1842,
+      "line": 1843,
       "receiver": "router",
       "method": "post",
       "path": "/xroga-connect/custom-mcp",
@@ -146911,9 +147071,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:9d6f353aa32bfab9bc5a",
+      "id": "registration:148f181d8dbaf2c3119e",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1883,
+      "line": 1884,
       "receiver": "router",
       "method": "post",
       "path": "/xroga-connect/custom-mcp/:toolkit/sync",
@@ -146923,9 +147083,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:8d3be084c7c9fab116ee",
+      "id": "registration:8d92f649dbb84c5dd308",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1938,
+      "line": 1939,
       "receiver": "router",
       "method": "delete",
       "path": "/xroga-connect/custom-mcp/:toolkit",
@@ -146935,9 +147095,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:90d3135fd6b2a7e3e48a",
+      "id": "registration:a74d66c9ea624d7c68d8",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1985,
+      "line": 1986,
       "receiver": "router",
       "method": "post",
       "path": "/xroga-connect/link",
@@ -146947,9 +147107,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:f965eef00543347ee125",
+      "id": "registration:ebd31de89746a2372194",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2082,
+      "line": 2083,
       "receiver": "router",
       "method": "post",
       "path": "/xroga-connect/execute",
@@ -146959,9 +147119,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:fe2fbf8af677321fa12f",
+      "id": "registration:6d09ecb5827ddb552cc2",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2162,
+      "line": 2163,
       "receiver": "router",
       "method": "use",
       "path": "/live-ai",
@@ -146971,9 +147131,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:7dda7c2710c747893e21",
+      "id": "registration:540ccebddf2b3803f370",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2168,
+      "line": 2169,
       "receiver": "router",
       "method": "use",
       "path": "/search",
@@ -149709,8 +149869,8 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:a63d135c822311fd9f2b",
-      "registrationId": "registration:184bd06df88e13b6c277",
+      "id": "route:58e8fcacdf63ba5a1bf1",
+      "registrationId": "registration:87856ecd5a528e009365",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 16,
       "method": "POST",
@@ -153050,8 +153210,8 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:635f700d520d6c33bd1a",
-      "registrationId": "registration:2880c17e803932add7e3",
+      "id": "route:68e4f47bdde489506f67",
+      "registrationId": "registration:6bfa184d8863fd778cba",
       "sourcePath": "backend/src/routes/integrations.ts",
       "line": 1124,
       "method": "PATCH",
@@ -153067,10 +153227,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:a4307ffa12ed7b36df85",
-      "registrationId": "registration:7a14bd5567a940331316",
+      "id": "route:511392d36bc536cfed3d",
+      "registrationId": "registration:3177059b086721b4042d",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1183,
+      "line": 1184,
       "method": "GET",
       "path": "/api/integrations/xroga-connect/status",
       "mountChain": [
@@ -153084,10 +153244,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:1d452abb65ee950d4a9d",
-      "registrationId": "registration:b8167e06a115fa6f0b72",
+      "id": "route:ddb3aff3b0042780d5d6",
+      "registrationId": "registration:aea79cb8ed71a22857a8",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1201,
+      "line": 1202,
       "method": "GET",
       "path": "/api/integrations/xroga-connect/catalog",
       "mountChain": [
@@ -153101,10 +153261,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:bcec998bc682e634bf7d",
-      "registrationId": "registration:536b68e9d628328fdcd8",
+      "id": "route:54aa390318ac0cbad223",
+      "registrationId": "registration:83347b848f0c0175755c",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1307,
+      "line": 1308,
       "method": "GET",
       "path": "/api/integrations/xroga-connect/catalog-categories",
       "mountChain": [
@@ -153118,10 +153278,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:7274c61395e8e17754c9",
-      "registrationId": "registration:20225f17474973481acf",
+      "id": "route:2dcfb1a59439beab6893",
+      "registrationId": "registration:8f399d23f0a2db00fc1c",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1326,
+      "line": 1327,
       "method": "GET",
       "path": "/api/integrations/xroga-connect/catalog/:toolkit/tools",
       "mountChain": [
@@ -153135,10 +153295,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:100dce7df13b23a767b4",
-      "registrationId": "registration:1c75f01f321783254fc1",
+      "id": "route:6c249d03a1d59f500826",
+      "registrationId": "registration:b8a609deb4533f7eb10b",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1387,
+      "line": 1388,
       "method": "GET",
       "path": "/api/integrations/xroga-connect/catalog/:toolkit/triggers",
       "mountChain": [
@@ -153152,10 +153312,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:c057515d49424a79af37",
-      "registrationId": "registration:7ee8ba62a5bd12b352fd",
+      "id": "route:66d150aac8c2daf4473e",
+      "registrationId": "registration:5d76e166f11efcc42195",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1448,
+      "line": 1449,
       "method": "GET",
       "path": "/api/integrations/xroga-connect/catalog/:toolkit",
       "mountChain": [
@@ -153169,10 +153329,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:1d2c2b5c3ae491a58ebb",
-      "registrationId": "registration:b8b425a8c7307c1e7a1c",
+      "id": "route:1bd5cb0085f4d1a44784",
+      "registrationId": "registration:843a9f9ad79e9e38e5d5",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1510,
+      "line": 1511,
       "method": "GET",
       "path": "/api/integrations/xroga-connect/tool-details/:toolSlug",
       "mountChain": [
@@ -153186,10 +153346,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:250d73164f06c6e218a3",
-      "registrationId": "registration:f0a6f1fb1fe30cd132ed",
+      "id": "route:5946aec68e390e5734a2",
+      "registrationId": "registration:08071a0355f4ddd40b3a",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1567,
+      "line": 1568,
       "method": "POST",
       "path": "/api/integrations/xroga-connect/session",
       "mountChain": [
@@ -153203,10 +153363,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:7f206860dcfeb31fcdd9",
-      "registrationId": "registration:858a6dccf871bc5039fa",
+      "id": "route:e570e154113839c55d12",
+      "registrationId": "registration:441be2c822bd152aea9b",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1604,
+      "line": 1605,
       "method": "POST",
       "path": "/api/integrations/xroga-connect/search",
       "mountChain": [
@@ -153220,10 +153380,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:eeb83c290cec4bc4fd42",
-      "registrationId": "registration:cf9bd4f90ed163e75e89",
+      "id": "route:43822454612dd4e22bef",
+      "registrationId": "registration:02e16172119aa9a59378",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1690,
+      "line": 1691,
       "method": "POST",
       "path": "/api/integrations/xroga-connect/action-search",
       "mountChain": [
@@ -153237,10 +153397,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:e334b5937e37e8959c6e",
-      "registrationId": "registration:0613d8cca0a0cd0ae805",
+      "id": "route:62d0c918cd19b10afa5d",
+      "registrationId": "registration:55ebd75adf507c2dd1c0",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1758,
+      "line": 1759,
       "method": "POST",
       "path": "/api/integrations/xroga-connect/toolkits",
       "mountChain": [
@@ -153254,10 +153414,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:b20d19c245a65807b3ad",
-      "registrationId": "registration:c9d2378ad6c74e328a52",
+      "id": "route:c78fe3795ff2c5c3b696",
+      "registrationId": "registration:cade649d5469221eb171",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1823,
+      "line": 1824,
       "method": "GET",
       "path": "/api/integrations/xroga-connect/custom-mcp",
       "mountChain": [
@@ -153271,10 +153431,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:6a75c2128bf92ddd0eee",
-      "registrationId": "registration:f3a3c202f68d33453fd5",
+      "id": "route:143235591afc593c60b5",
+      "registrationId": "registration:589ff541710c62c1edcc",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1842,
+      "line": 1843,
       "method": "POST",
       "path": "/api/integrations/xroga-connect/custom-mcp",
       "mountChain": [
@@ -153288,10 +153448,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:8f9dbb493c84f03a2805",
-      "registrationId": "registration:9d6f353aa32bfab9bc5a",
+      "id": "route:0d99407936a64ced4ed8",
+      "registrationId": "registration:148f181d8dbaf2c3119e",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1883,
+      "line": 1884,
       "method": "POST",
       "path": "/api/integrations/xroga-connect/custom-mcp/:toolkit/sync",
       "mountChain": [
@@ -153305,10 +153465,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:58371b2539a925b4ed2f",
-      "registrationId": "registration:8d3be084c7c9fab116ee",
+      "id": "route:387864c3c223f80e9973",
+      "registrationId": "registration:8d92f649dbb84c5dd308",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1938,
+      "line": 1939,
       "method": "DELETE",
       "path": "/api/integrations/xroga-connect/custom-mcp/:toolkit",
       "mountChain": [
@@ -153322,10 +153482,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:850f61474c494bd38912",
-      "registrationId": "registration:90d3135fd6b2a7e3e48a",
+      "id": "route:795f3abb7ac34164a658",
+      "registrationId": "registration:a74d66c9ea624d7c68d8",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 1985,
+      "line": 1986,
       "method": "POST",
       "path": "/api/integrations/xroga-connect/link",
       "mountChain": [
@@ -153339,10 +153499,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:ad1352f4bb77a3efd2c8",
-      "registrationId": "registration:f965eef00543347ee125",
+      "id": "route:f10d361ffeabaf6b93f6",
+      "registrationId": "registration:ebd31de89746a2372194",
       "sourcePath": "backend/src/routes/integrations.ts",
-      "line": 2082,
+      "line": 2083,
       "method": "POST",
       "path": "/api/integrations/xroga-connect/execute",
       "mountChain": [
@@ -154817,9 +154977,9 @@
       "state": "DEAD_OR_UNREACHABLE"
     },
     {
-      "id": "schedule:ef03c9245891badacfe0",
+      "id": "schedule:82deee744720c0d32a37",
       "sourcePath": "frontend/src/components/terminal/ComputerPanel.tsx",
-      "line": 27,
+      "line": 20,
       "kind": "setInterval",
       "symbol": "ComputerPanel",
       "reachable": true,
@@ -159458,9 +159618,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f58521343ca92ad3a94d",
+      "id": "finding:2fb517bf904db439af69",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 800,
+      "line": 802,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -159468,9 +159628,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:6e4cc229898e8974f716",
+      "id": "finding:7aa9725432bb3317f502",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 808,
+      "line": 810,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -159478,9 +159638,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:a49aec45e3661645dd3f",
+      "id": "finding:34584da78ed03b18aa7a",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 808,
+      "line": 810,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -163004,44 +163164,44 @@
       "reachable": false
     },
     {
-      "id": "frontend-call:efa7bdbec5c0c2803a5f",
+      "id": "frontend-call:6df33ba5961455377807",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 221,
+      "line": 222,
       "callee": "api.github.status().then().catch",
       "reachable": true
     },
     {
-      "id": "frontend-call:9cc0ad52cedd05940578",
+      "id": "frontend-call:85e31ad05c6295ddf03d",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 221,
+      "line": 222,
       "callee": "api.github.status().then",
       "reachable": true
     },
     {
-      "id": "frontend-call:31ccab8fef91a51a5156",
+      "id": "frontend-call:dc5daf808b1d08f77b61",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 221,
+      "line": 222,
       "callee": "api.github.status",
       "reachable": true
     },
     {
-      "id": "frontend-call:ebcbd0e74dca27acef18",
+      "id": "frontend-call:9c0d76d1aa705b7554dd",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 225,
+      "line": 226,
       "callee": "api.vercel.status().then().catch",
       "reachable": true
     },
     {
-      "id": "frontend-call:2e3410a47aa70949c102",
+      "id": "frontend-call:9645f44b8db29986ab1f",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 225,
+      "line": 226,
       "callee": "api.vercel.status().then",
       "reachable": true
     },
     {
-      "id": "frontend-call:e7c87b90560f32601718",
+      "id": "frontend-call:177619e0d0b08d068903",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 225,
+      "line": 226,
       "callee": "api.vercel.status",
       "reachable": true
     },
@@ -163578,9 +163738,9 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:d44947bc5646a0ad03be",
+      "id": "frontend-call:1bf59edf6fa87ab83c4d",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "line": 37,
+      "line": 51,
       "callee": "fetch",
       "reachable": true
     },
@@ -168372,7 +168532,7 @@
     {
       "id": "test-suite:4c85ee1a76ac32eef718",
       "sourcePath": "backend/src/services/integrations/standingConsent.test.ts",
-      "declaredTests": 5,
+      "declaredTests": 6,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -170869,6 +171029,13 @@
     {
       "id": "test-suite:b14de67503d4431ba54d",
       "sourcePath": "frontend/src/lib/computer/agent.test.ts",
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:59875a8cbc8df0974c02",
+      "sourcePath": "frontend/src/lib/computer/folder.test.ts",
       "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []

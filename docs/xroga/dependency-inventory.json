@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "cd34130dbb544d540b73227871e82e09c237d757",
+  "source_sha": "ce8f9955285be535f10e96328699b3af0675c4d3",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17609,7 +17609,7 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "18dbb3e302f6c013e5438bcdca1e76da15884e144b45460f3fc85873dbc8377c"
+      "sha256": "6fa8beb170c2f652be3127bd04b0cc1b0fd49616fd655a58560a7056d306c298"
     },
     {
       "path": "backend/src/ai/contextPreparation.ts",
@@ -19265,7 +19265,7 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sha256": "9dfceebfd5a80847748631808a2dba3a5863ccb05a85d49985da9104d4b89de9"
+      "sha256": "494a9a90b6faa06a77e3f963723545a041a5a7e934c75a6fad8932e067e51455"
     },
     {
       "path": "backend/src/routes/dashboard.ts",
@@ -19309,7 +19309,7 @@
     },
     {
       "path": "backend/src/routes/integrations.ts",
-      "sha256": "e6aab8dfd7f534aeb38932151f6ef807eb71447e4bc2b538e6d01b0585905a21"
+      "sha256": "37a314e74fde7e0c346d686a03b980d3d32f2549194998e516be44dee77934eb"
     },
     {
       "path": "backend/src/routes/localBrowser.ts",
@@ -19997,7 +19997,7 @@
     },
     {
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
-      "sha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96"
+      "sha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94"
     },
     {
       "path": "backend/src/services/integrations/ociKmsCryptoProvider.ts",
@@ -20009,7 +20009,7 @@
     },
     {
       "path": "backend/src/services/integrations/pluginPermissionPolicy.ts",
-      "sha256": "0985a9e43c8d7bf2a0106ae04ece2de19439305aa21200a605ae6c38232b6972"
+      "sha256": "a7897e6d5cc75745838176f13fc71037497c1fd7b23ce2de32999cea061a014b"
     },
     {
       "path": "backend/src/services/integrations/researchResult.ts",
@@ -20017,7 +20017,7 @@
     },
     {
       "path": "backend/src/services/integrations/standingConsent.ts",
-      "sha256": "1f71ae9b814c71c1c68bc4124ed9ccba7bd8746b61704c2b14c91f0cd1f81f8f"
+      "sha256": "370ef2c912b418dd6c3319ca3ff48d3fe8bc86f12459d709a93d40800e133002"
     },
     {
       "path": "backend/src/services/integrations/supabaseAccess.ts",
@@ -22761,7 +22761,7 @@
     },
     {
       "path": "frontend/src/components/integrations/PluginPermissionControl.tsx",
-      "sha256": "aa2482f5627aa8bd64943232c8061a5b07ff0553cc85dfca6d5f881ee7112149"
+      "sha256": "67886faa2edcb0ac40db4d1ac39bb486355df0d7bdcd24e5428eeb55a6349a9e"
     },
     {
       "path": "frontend/src/components/integrations/SupabaseConnectPanel.tsx",
@@ -23697,7 +23697,7 @@
     },
     {
       "path": "frontend/src/components/terminal/ComputerPanel.tsx",
-      "sha256": "dda263ca2f45e246e1e420abc97985786dd2ba3ded0af2d0ac3d61b1ecaa341a"
+      "sha256": "a62d7cf1fa9eabc45bd9f8ba9795e1b89f9d039bb009d79f09740f5eeedd6e41"
     },
     {
       "path": "frontend/src/components/terminal/DevWorkspacePanel.tsx",
@@ -23770,6 +23770,10 @@
     {
       "path": "frontend/src/components/terminal/MessageSuggestionChips.tsx",
       "sha256": "6a657f97a16245fe2c5b5b7e0fe85152561efec8cff1e8463f3057bf93fea5d6"
+    },
+    {
+      "path": "frontend/src/components/terminal/ModeMenu.tsx",
+      "sha256": "2c59e68fb74dfb97b3b14cc652c85583bb75c017dc666ab9e46a4ee06ae40d22"
     },
     {
       "path": "frontend/src/components/terminal/ModelAppPermissions.tsx",
@@ -23865,7 +23869,7 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sha256": "de0e524723c8bcfb81f47240a4cdfc083d77666bdfebb33f1f61bb81ee3ee742"
+      "sha256": "eb3f5404938472ecf03e39b9daac1eeeb2a1e89a7c0f5ab034e54168b82be37f"
     },
     {
       "path": "frontend/src/components/terminal/TerminalDock.tsx",
@@ -24497,11 +24501,15 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "sha256": "f582499009b4b6648088e0759a0b7c83fbf5f939f88e137b832211825df0ff02"
+      "sha256": "7103a69632da280ba5dfe9f75de63b81fefad1112d857a53984c0046b71f09bf"
+    },
+    {
+      "path": "frontend/src/lib/computer/folder.ts",
+      "sha256": "dfde1fe407331bf8aa28b1cbaced0463cd53748c0490ec1a776c7ef343cee013"
     },
     {
       "path": "frontend/src/lib/computer/store.ts",
-      "sha256": "b0e2b6f648dc32b8b3b297ab69676ddcbf4096c583dffe26b8c21068ad36de5a"
+      "sha256": "26e06c52799ec747feda2b7d99766dfa5a85da3cd114290837f70b693ab1e777"
     },
     {
       "path": "frontend/src/lib/connectableIntegrations.ts",
@@ -25573,7 +25581,7 @@
     },
     {
       "path": "frontend/src/lib/xrogaConnect.ts",
-      "sha256": "f21dc8a91d626123ecda91340d33738b9b95f3a6aa0df80fa231c7a1540c835b"
+      "sha256": "af9cc3df42e0d532689229c13fd2b6f6a474ebefa3780ac26c2f462211fee030"
     },
     {
       "path": "frontend/src/lib/xrogaCsv.ts",
@@ -27723,7 +27731,7 @@
       "hostname": "xroga.com",
       "protocol": "https:",
       "path": "backend/src/routes/integrations.ts",
-      "line": 2038,
+      "line": 2039,
       "credentialsInUrl": false
     },
     {
@@ -31895,7 +31903,7 @@
       "hostname": "127.0.0.1",
       "protocol": "http:",
       "path": "frontend/src/lib/computer/store.ts",
-      "line": 5,
+      "line": 7,
       "credentialsInUrl": false
     },
     {
@@ -39315,7 +39323,7 @@
     },
     {
       "path": "backend/src/services/integrations/standingConsent.ts",
-      "line": 9,
+      "line": 10,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42276,14 +42284,14 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 320,
+      "line": 321,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 426,
+      "line": 427,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42646,8 +42654,22 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "frontend/src/lib/computer/folder.ts",
+      "line": 120,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/computer/folder.ts",
+      "line": 122,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "frontend/src/lib/computer/store.ts",
-      "line": 20,
+      "line": 28,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

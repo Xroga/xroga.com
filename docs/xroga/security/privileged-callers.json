@@ -1,23 +1,23 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "40be6e324e873f4f7e6a3b94061c75a517e730666cd2256b49694e5c072f88ca",
+  "reviewRegistrySha256": "7d07a1b88073c852489ddaa9c73dce3fa09f352f9c8fac6ebfc67f0cff89e0fb",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 233,
-    "persistenceCandidates": 1053,
+    "persistenceCandidates": 1054,
     "ownerPredicateCandidates": 275,
-    "reviewRequired": 196,
+    "reviewRequired": 197,
     "reviewedCandidates": 857,
-    "unresolvedSafetyCandidates": 246,
+    "unresolvedSafetyCandidates": 247,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 23
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 196,
+    "REVIEW_REQUIRED": 197,
     "SCOPED_BOUNDARY": 547,
     "NARROW_EXCEPTION": 52,
     "NOT_PERSISTENCE": 208,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 77,
-    "unresolvedCandidateBoundaries": 976,
+    "unresolvedCandidateBoundaries": 977,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -5740,31 +5740,31 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "288caf92ba11e16d8eed"
+        "id": "811c4e429243ca30f4d2"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "4b224789557c61aa08aa"
+        "id": "cb05d2fe4ac020b74188"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "e048987bc4abfb1f8db9"
+        "id": "7cdff8124861bdbe99f0"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "39c5335d86a238a91087"
+        "id": "c94404896342f403d42b"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "6187e7ce8ad7416fb038"
+        "id": "f9e1e74bf551f5b9a595"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "1856557f92c741e0f414"
+        "id": "c610c3963210867915ca"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "d23d37fea68abdab00bb"
+        "id": "897e49fc47db6a06f513"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6672,7 +6672,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "7b9430ba70d349742ed8"
+        "id": "1cc015766d5155f1e2ff"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6688,7 +6688,11 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "4d2531ea45fc95c2bc6a"
+        "id": "c1a23027d79e9a55d129"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "1b0943d834b18821c528"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -7372,7 +7376,7 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "6187e7ce8ad7416fb038"
+        "id": "f9e1e74bf551f5b9a595"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -7688,7 +7692,11 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "4d2531ea45fc95c2bc6a"
+        "id": "c1a23027d79e9a55d129"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "1b0943d834b18821c528"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -9872,27 +9880,27 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "288caf92ba11e16d8eed"
+        "id": "811c4e429243ca30f4d2"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "4b224789557c61aa08aa"
+        "id": "cb05d2fe4ac020b74188"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "e048987bc4abfb1f8db9"
+        "id": "7cdff8124861bdbe99f0"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "39c5335d86a238a91087"
+        "id": "c94404896342f403d42b"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "1856557f92c741e0f414"
+        "id": "c610c3963210867915ca"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "d23d37fea68abdab00bb"
+        "id": "897e49fc47db6a06f513"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -10732,7 +10740,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "7b9430ba70d349742ed8"
+        "id": "1cc015766d5155f1e2ff"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -10769,10 +10777,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1053,
+    "currentCallers": 1054,
     "structuredVerified": 77,
-    "structuredUnproven": 976,
-    "manualUnresolved": 246,
+    "structuredUnproven": 977,
+    "manualUnresolved": 247,
     "manualUnsupported": 730,
     "agreedVerified": 77,
     "proofAwaitingManualReconciliation": 0
@@ -25080,7 +25088,7 @@
       "target": "save_oauth_connection",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "saveOAuthConnection is consumed only by the epoch branch of storeProviderToken and saveVercelConnection. Supabase callbacks derive original issued actor and consume its exact one-use session. Vercel callback independently equates context and req.userId, obtains remote account only through the newly exchanged token and carries its consumed revision. Refresh captures exact current owner/provider/revision/refresh before provider I/O and CAS rejects changed authority. The compatibility server rotation branch performs no external exchange. SQL holds exact owner/provider and expiry/revision. loadProviderToken is consumed only by fixed-provider Supabase access/refresh and canonical plugin preferences. Supabase route owners are authenticated req.userId or checked context. Management-token helper consumers are the authenticated integrations route and issued-owner pipeline. Policy getter consumers are authenticated integrations route and business action inputs from authenticated phase1 route or exact owner/digest-checked durable confirmation claim. No token or body owner is substituted by these consumers. No Storage mirror participates in authority.\nThe only production clearProviderToken consumer is clearSupabaseOAuth, which derives userId from original requireTenantContext. Its only route consumer independently checks that context against req.userId before disconnect. Provider is the fixed supabase_oauth constant. The private unexported removePath has only clearProviderToken and clearPkceSession consumers. Both derive validated owner/provider paths, with no traversal characters, in the one fixed private bucket. The remaining PKCE producer chain is separately source-bound above.\nOnly these two SQL/factory sites occur in storeProviderToken policy-preference branch. Epoch token writes return through saveOAuthConnection before these sites. The sole policy setter consumer is the authenticated integrations route, which passes req.tenantContext and validated enum/toolkit, never an owner from its body. Setter requires the original context and derives exact owner and canonical global/toolkit provider namespace. This branch only accepts known preference enum, null refresh token and exact mode/type/scope/toolkit metadata. It validates every persisted owner/provider/value/metadata receipt.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Four exact token read/save primitive calls only. Real Auth actors, actual wrappers and actual Supabase/Vercel token readers prove owner/provider separation, exact stored provider-account identity, epoch receipt, revoked read denial, stale refresh denial and no legacy resurrection. Actual two-client OAuth epoch and policy tests cover reconnect/callback/refresh winners, current revocation and distinct owner preferences. Remote tokens/account IDs are synthetic. This does not certify all selected-account consumers, provider effects, action approvals, KMS or full007.6.\nExact tenant namespace revocation and cleanup only. Actual wrapper test proves canonical tombstone/revocation, stale refresh denial, own private object removed and foreign private bytes retained. Reads, external accounts, token/policy saves, vault/key custody and cleanup availability beyond the tested receipt remain open. No live credential is removed.\nTenant-owned preference persistence only, not credential custody or an008 action grant. Actual two-owner policy test proves distinct retained values, cloned context denial, own update without foreign change, unsupported generic tokens/refresh rejected and stale private mirrors cannot supply absent authority. Same-owner last-writer-wins is not a cross-tenant defect. Access token reads and epoch credential writer calls remain separately open. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -25105,7 +25113,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "saveOAuthConnection is consumed only by the epoch branch of storeProviderToken and saveVercelConnection. Supabase callbacks derive original issued actor and consume its exact one-use session. Vercel callback independently equates context and req.userId, obtains remote account only through the newly exchanged token and carries its consumed revision. Refresh captures exact current owner/provider/revision/refresh before provider I/O and CAS rejects changed authority. The compatibility server rotation branch performs no external exchange. SQL holds exact owner/provider and expiry/revision. loadProviderToken is consumed only by fixed-provider Supabase access/refresh and canonical plugin preferences. Supabase route owners are authenticated req.userId or checked context. Management-token helper consumers are the authenticated integrations route and issued-owner pipeline. Policy getter consumers are authenticated integrations route and business action inputs from authenticated phase1 route or exact owner/digest-checked durable confirmation claim. No token or body owner is substituted by these consumers. No Storage mirror participates in authority.\nThe only production clearProviderToken consumer is clearSupabaseOAuth, which derives userId from original requireTenantContext. Its only route consumer independently checks that context against req.userId before disconnect. Provider is the fixed supabase_oauth constant. The private unexported removePath has only clearProviderToken and clearPkceSession consumers. Both derive validated owner/provider paths, with no traversal characters, in the one fixed private bucket. The remaining PKCE producer chain is separately source-bound above.\nOnly these two SQL/factory sites occur in storeProviderToken policy-preference branch. Epoch token writes return through saveOAuthConnection before these sites. The sole policy setter consumer is the authenticated integrations route, which passes req.tenantContext and validated enum/toolkit, never an owner from its body. Setter requires the original context and derives exact owner and canonical global/toolkit provider namespace. This branch only accepts known preference enum, null refresh token and exact mode/type/scope/toolkit metadata. It validates every persisted owner/provider/value/metadata receipt.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Four exact token read/save primitive calls only. Real Auth actors, actual wrappers and actual Supabase/Vercel token readers prove owner/provider separation, exact stored provider-account identity, epoch receipt, revoked read denial, stale refresh denial and no legacy resurrection. Actual two-client OAuth epoch and policy tests cover reconnect/callback/refresh winners, current revocation and distinct owner preferences. Remote tokens/account IDs are synthetic. This does not certify all selected-account consumers, provider effects, action approvals, KMS or full007.6.\nExact tenant namespace revocation and cleanup only. Actual wrapper test proves canonical tombstone/revocation, stale refresh denial, own private object removed and foreign private bytes retained. Reads, external accounts, token/policy saves, vault/key custody and cleanup availability beyond the tested receipt remain open. No live credential is removed.\nTenant-owned preference persistence only, not credential custody or an008 action grant. Actual two-owner policy test proves distinct retained values, cloned context denial, own update without foreign change, unsupported generic tokens/refresh rejected and stale private mirrors cannot supply absent authority. Same-owner last-writer-wins is not a cross-tenant defect. Access token reads and epoch credential writer calls remain separately open. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -25130,7 +25138,7 @@
       "target": "prepare_direct_oauth_write",
       "ownerPredicateCandidate": false,
       "review": "REVIEWED_GAP",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "This persistence expression belongs to the Phase3 authority or CredentialVault cutover. The exact caller remains bound to current source and retains its original actor, owner, project and parent checks. It receives no inherited Phase2 certification.",
         "reason": "Current-source Phase3 tests and source-bound CI are required for this added expression. Recording it prevents a stale or unexplained service-role boundary while keeping all original acceptance scopes unchanged.",
@@ -25151,7 +25159,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "REVIEWED_GAP",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "This persistence expression belongs to the Phase3 authority or CredentialVault cutover. The exact caller remains bound to current source and retains its original actor, owner, project and parent checks. It receives no inherited Phase2 certification.",
         "reason": "Current-source Phase3 tests and source-bound CI are required for this added expression. Recording it prevents a stale or unexplained service-role boundary while keeping all original acceptance scopes unchanged.",
@@ -25172,7 +25180,7 @@
       "target": "save_direct_oauth_connection",
       "ownerPredicateCandidate": false,
       "review": "REVIEWED_GAP",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "This persistence expression belongs to the Phase3 authority or CredentialVault cutover. The exact caller remains bound to current source and retains its original actor, owner, project and parent checks. It receives no inherited Phase2 certification.",
         "reason": "Current-source Phase3 tests and source-bound CI are required for this added expression. Recording it prevents a stale or unexplained service-role boundary while keeping all original acceptance scopes unchanged.",
@@ -25193,7 +25201,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "REVIEWED_GAP",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "This persistence expression belongs to the Phase3 authority or CredentialVault cutover. The exact caller remains bound to current source and retains its original actor, owner, project and parent checks. It receives no inherited Phase2 certification.",
         "reason": "Current-source Phase3 tests and source-bound CI are required for this added expression. Recording it prevents a stale or unexplained service-role boundary while keeping all original acceptance scopes unchanged.",
@@ -25214,7 +25222,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "saveOAuthConnection is consumed only by the epoch branch of storeProviderToken and saveVercelConnection. Supabase callbacks derive original issued actor and consume its exact one-use session. Vercel callback independently equates context and req.userId, obtains remote account only through the newly exchanged token and carries its consumed revision. Refresh captures exact current owner/provider/revision/refresh before provider I/O and CAS rejects changed authority. The compatibility server rotation branch performs no external exchange. SQL holds exact owner/provider and expiry/revision. loadProviderToken is consumed only by fixed-provider Supabase access/refresh and canonical plugin preferences. Supabase route owners are authenticated req.userId or checked context. Management-token helper consumers are the authenticated integrations route and issued-owner pipeline. Policy getter consumers are authenticated integrations route and business action inputs from authenticated phase1 route or exact owner/digest-checked durable confirmation claim. No token or body owner is substituted by these consumers. No Storage mirror participates in authority.\nThe only production clearProviderToken consumer is clearSupabaseOAuth, which derives userId from original requireTenantContext. Its only route consumer independently checks that context against req.userId before disconnect. Provider is the fixed supabase_oauth constant. The private unexported removePath has only clearProviderToken and clearPkceSession consumers. Both derive validated owner/provider paths, with no traversal characters, in the one fixed private bucket. The remaining PKCE producer chain is separately source-bound above.\nOnly these two SQL/factory sites occur in storeProviderToken policy-preference branch. Epoch token writes return through saveOAuthConnection before these sites. The sole policy setter consumer is the authenticated integrations route, which passes req.tenantContext and validated enum/toolkit, never an owner from its body. Setter requires the original context and derives exact owner and canonical global/toolkit provider namespace. This branch only accepts known preference enum, null refresh token and exact mode/type/scope/toolkit metadata. It validates every persisted owner/provider/value/metadata receipt.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Four exact token read/save primitive calls only. Real Auth actors, actual wrappers and actual Supabase/Vercel token readers prove owner/provider separation, exact stored provider-account identity, epoch receipt, revoked read denial, stale refresh denial and no legacy resurrection. Actual two-client OAuth epoch and policy tests cover reconnect/callback/refresh winners, current revocation and distinct owner preferences. Remote tokens/account IDs are synthetic. This does not certify all selected-account consumers, provider effects, action approvals, KMS or full007.6.\nExact tenant namespace revocation and cleanup only. Actual wrapper test proves canonical tombstone/revocation, stale refresh denial, own private object removed and foreign private bytes retained. Reads, external accounts, token/policy saves, vault/key custody and cleanup availability beyond the tested receipt remain open. No live credential is removed.\nTenant-owned preference persistence only, not credential custody or an008 action grant. Actual two-owner policy test proves distinct retained values, cloned context denial, own update without foreign change, unsupported generic tokens/refresh rejected and stale private mirrors cannot supply absent authority. Same-owner last-writer-wins is not a cross-tenant defect. Access token reads and epoch credential writer calls remain separately open. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -25239,7 +25247,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "saveOAuthConnection is consumed only by the epoch branch of storeProviderToken and saveVercelConnection. Supabase callbacks derive original issued actor and consume its exact one-use session. Vercel callback independently equates context and req.userId, obtains remote account only through the newly exchanged token and carries its consumed revision. Refresh captures exact current owner/provider/revision/refresh before provider I/O and CAS rejects changed authority. The compatibility server rotation branch performs no external exchange. SQL holds exact owner/provider and expiry/revision. loadProviderToken is consumed only by fixed-provider Supabase access/refresh and canonical plugin preferences. Supabase route owners are authenticated req.userId or checked context. Management-token helper consumers are the authenticated integrations route and issued-owner pipeline. Policy getter consumers are authenticated integrations route and business action inputs from authenticated phase1 route or exact owner/digest-checked durable confirmation claim. No token or body owner is substituted by these consumers. No Storage mirror participates in authority.\nThe only production clearProviderToken consumer is clearSupabaseOAuth, which derives userId from original requireTenantContext. Its only route consumer independently checks that context against req.userId before disconnect. Provider is the fixed supabase_oauth constant. The private unexported removePath has only clearProviderToken and clearPkceSession consumers. Both derive validated owner/provider paths, with no traversal characters, in the one fixed private bucket. The remaining PKCE producer chain is separately source-bound above.\nOnly these two SQL/factory sites occur in storeProviderToken policy-preference branch. Epoch token writes return through saveOAuthConnection before these sites. The sole policy setter consumer is the authenticated integrations route, which passes req.tenantContext and validated enum/toolkit, never an owner from its body. Setter requires the original context and derives exact owner and canonical global/toolkit provider namespace. This branch only accepts known preference enum, null refresh token and exact mode/type/scope/toolkit metadata. It validates every persisted owner/provider/value/metadata receipt.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Four exact token read/save primitive calls only. Real Auth actors, actual wrappers and actual Supabase/Vercel token readers prove owner/provider separation, exact stored provider-account identity, epoch receipt, revoked read denial, stale refresh denial and no legacy resurrection. Actual two-client OAuth epoch and policy tests cover reconnect/callback/refresh winners, current revocation and distinct owner preferences. Remote tokens/account IDs are synthetic. This does not certify all selected-account consumers, provider effects, action approvals, KMS or full007.6.\nExact tenant namespace revocation and cleanup only. Actual wrapper test proves canonical tombstone/revocation, stale refresh denial, own private object removed and foreign private bytes retained. Reads, external accounts, token/policy saves, vault/key custody and cleanup availability beyond the tested receipt remain open. No live credential is removed.\nTenant-owned preference persistence only, not credential custody or an008 action grant. Actual two-owner policy test proves distinct retained values, cloned context denial, own update without foreign change, unsupported generic tokens/refresh rejected and stale private mirrors cannot supply absent authority. Same-owner last-writer-wins is not a cross-tenant defect. Access token reads and epoch credential writer calls remain separately open. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -25264,7 +25272,7 @@
       "target": "getTenantSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "Six issued-context store/consume/clear calls only. authMiddleware verifies the token and issues an uncloneable context. The four authenticated provider producers preserve that context. Wrappers derive only its owner and four fixed session providers. SQL binds owner/provider/revision, current session, one-use state and database expiry. No shared token/storage primitive or external selected account is included.",
         "reason": "Actual disposable39171571259 atd9b13e093bfebdcd99c2b913ca348e5fe4f7c6ce passes164 security and3 browser tests. New wrapper case uses fresh real Auth actors and checks cloned-context rejection, foreign owner/provider/state, exact original receipt, one-use and revocation. Existing two-client case verifies concurrency/expiry/replacement/browser denial. This closes only session ownership, not selected external account, token retrieval, full007.6 criterion,008 grant or009 custody. All original sixteen caller identities remain represented with ten separate open calls. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -25293,7 +25301,7 @@
       "target": "begin_oauth_session",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "Six issued-context store/consume/clear calls only. authMiddleware verifies the token and issues an uncloneable context. The four authenticated provider producers preserve that context. Wrappers derive only its owner and four fixed session providers. SQL binds owner/provider/revision, current session, one-use state and database expiry. No shared token/storage primitive or external selected account is included.",
         "reason": "Actual disposable39171571259 atd9b13e093bfebdcd99c2b913ca348e5fe4f7c6ce passes164 security and3 browser tests. New wrapper case uses fresh real Auth actors and checks cloned-context rejection, foreign owner/provider/state, exact original receipt, one-use and revocation. Existing two-client case verifies concurrency/expiry/replacement/browser denial. This closes only session ownership, not selected external account, token retrieval, full007.6 criterion,008 grant or009 custody. All original sixteen caller identities remain represented with ten separate open calls. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -25322,7 +25330,7 @@
       "target": "getTenantSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "Six issued-context store/consume/clear calls only. authMiddleware verifies the token and issues an uncloneable context. The four authenticated provider producers preserve that context. Wrappers derive only its owner and four fixed session providers. SQL binds owner/provider/revision, current session, one-use state and database expiry. No shared token/storage primitive or external selected account is included.",
         "reason": "Actual disposable39171571259 atd9b13e093bfebdcd99c2b913ca348e5fe4f7c6ce passes164 security and3 browser tests. New wrapper case uses fresh real Auth actors and checks cloned-context rejection, foreign owner/provider/state, exact original receipt, one-use and revocation. Existing two-client case verifies concurrency/expiry/replacement/browser denial. This closes only session ownership, not selected external account, token retrieval, full007.6 criterion,008 grant or009 custody. All original sixteen caller identities remain represented with ten separate open calls. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -25351,7 +25359,7 @@
       "target": "user_integrations",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "Six issued-context store/consume/clear calls only. authMiddleware verifies the token and issues an uncloneable context. The four authenticated provider producers preserve that context. Wrappers derive only its owner and four fixed session providers. SQL binds owner/provider/revision, current session, one-use state and database expiry. No shared token/storage primitive or external selected account is included.",
         "reason": "Actual disposable39171571259 atd9b13e093bfebdcd99c2b913ca348e5fe4f7c6ce passes164 security and3 browser tests. New wrapper case uses fresh real Auth actors and checks cloned-context rejection, foreign owner/provider/state, exact original receipt, one-use and revocation. Existing two-client case verifies concurrency/expiry/replacement/browser denial. This closes only session ownership, not selected external account, token retrieval, full007.6 criterion,008 grant or009 custody. All original sixteen caller identities remain represented with ten separate open calls. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -25380,7 +25388,7 @@
       "target": "consume_oauth_session",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "Six issued-context store/consume/clear calls only. authMiddleware verifies the token and issues an uncloneable context. The four authenticated provider producers preserve that context. Wrappers derive only its owner and four fixed session providers. SQL binds owner/provider/revision, current session, one-use state and database expiry. No shared token/storage primitive or external selected account is included.",
         "reason": "Actual disposable39171571259 atd9b13e093bfebdcd99c2b913ca348e5fe4f7c6ce passes164 security and3 browser tests. New wrapper case uses fresh real Auth actors and checks cloned-context rejection, foreign owner/provider/state, exact original receipt, one-use and revocation. Existing two-client case verifies concurrency/expiry/replacement/browser denial. This closes only session ownership, not selected external account, token retrieval, full007.6 criterion,008 grant or009 custody. All original sixteen caller identities remain represented with ten separate open calls. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -25409,7 +25417,7 @@
       "target": "getTenantSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "Six issued-context store/consume/clear calls only. authMiddleware verifies the token and issues an uncloneable context. The four authenticated provider producers preserve that context. Wrappers derive only its owner and four fixed session providers. SQL binds owner/provider/revision, current session, one-use state and database expiry. No shared token/storage primitive or external selected account is included.",
         "reason": "Actual disposable39171571259 atd9b13e093bfebdcd99c2b913ca348e5fe4f7c6ce passes164 security and3 browser tests. New wrapper case uses fresh real Auth actors and checks cloned-context rejection, foreign owner/provider/state, exact original receipt, one-use and revocation. Existing two-client case verifies concurrency/expiry/replacement/browser denial. This closes only session ownership, not selected external account, token retrieval, full007.6 criterion,008 grant or009 custody. All original sixteen caller identities remain represented with ten separate open calls. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -25430,7 +25438,7 @@
       }
     },
     {
-      "id": "288caf92ba11e16d8eed",
+      "id": "811c4e429243ca30f4d2",
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
       "line": 193,
       "enclosing": "storeProviderToken",
@@ -25438,7 +25446,7 @@
       "target": "user_integrations",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "saveOAuthConnection is consumed only by the epoch branch of storeProviderToken and saveVercelConnection. Supabase callbacks derive original issued actor and consume its exact one-use session. Vercel callback independently equates context and req.userId, obtains remote account only through the newly exchanged token and carries its consumed revision. Refresh captures exact current owner/provider/revision/refresh before provider I/O and CAS rejects changed authority. The compatibility server rotation branch performs no external exchange. SQL holds exact owner/provider and expiry/revision. loadProviderToken is consumed only by fixed-provider Supabase access/refresh and canonical plugin preferences. Supabase route owners are authenticated req.userId or checked context. Management-token helper consumers are the authenticated integrations route and issued-owner pipeline. Policy getter consumers are authenticated integrations route and business action inputs from authenticated phase1 route or exact owner/digest-checked durable confirmation claim. No token or body owner is substituted by these consumers. No Storage mirror participates in authority.\nThe only production clearProviderToken consumer is clearSupabaseOAuth, which derives userId from original requireTenantContext. Its only route consumer independently checks that context against req.userId before disconnect. Provider is the fixed supabase_oauth constant. The private unexported removePath has only clearProviderToken and clearPkceSession consumers. Both derive validated owner/provider paths, with no traversal characters, in the one fixed private bucket. The remaining PKCE producer chain is separately source-bound above.\nOnly these two SQL/factory sites occur in storeProviderToken policy-preference branch. Epoch token writes return through saveOAuthConnection before these sites. The sole policy setter consumer is the authenticated integrations route, which passes req.tenantContext and validated enum/toolkit, never an owner from its body. Setter requires the original context and derives exact owner and canonical global/toolkit provider namespace. This branch only accepts known preference enum, null refresh token and exact mode/type/scope/toolkit metadata. It validates every persisted owner/provider/value/metadata receipt.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Four exact token read/save primitive calls only. Real Auth actors, actual wrappers and actual Supabase/Vercel token readers prove owner/provider separation, exact stored provider-account identity, epoch receipt, revoked read denial, stale refresh denial and no legacy resurrection. Actual two-client OAuth epoch and policy tests cover reconnect/callback/refresh winners, current revocation and distinct owner preferences. Remote tokens/account IDs are synthetic. This does not certify all selected-account consumers, provider effects, action approvals, KMS or full007.6.\nExact tenant namespace revocation and cleanup only. Actual wrapper test proves canonical tombstone/revocation, stale refresh denial, own private object removed and foreign private bytes retained. Reads, external accounts, token/policy saves, vault/key custody and cleanup availability beyond the tested receipt remain open. No live credential is removed.\nTenant-owned preference persistence only, not credential custody or an008 action grant. Actual two-owner policy test proves distinct retained values, cloned context denial, own update without foreign change, unsupported generic tokens/refresh rejected and stale private mirrors cannot supply absent authority. Same-owner last-writer-wins is not a cross-tenant defect. Access token reads and epoch credential writer calls remain separately open. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -25455,7 +25463,7 @@
       }
     },
     {
-      "id": "4b224789557c61aa08aa",
+      "id": "cb05d2fe4ac020b74188",
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
       "line": 193,
       "enclosing": "storeProviderToken",
@@ -25463,7 +25471,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "saveOAuthConnection is consumed only by the epoch branch of storeProviderToken and saveVercelConnection. Supabase callbacks derive original issued actor and consume its exact one-use session. Vercel callback independently equates context and req.userId, obtains remote account only through the newly exchanged token and carries its consumed revision. Refresh captures exact current owner/provider/revision/refresh before provider I/O and CAS rejects changed authority. The compatibility server rotation branch performs no external exchange. SQL holds exact owner/provider and expiry/revision. loadProviderToken is consumed only by fixed-provider Supabase access/refresh and canonical plugin preferences. Supabase route owners are authenticated req.userId or checked context. Management-token helper consumers are the authenticated integrations route and issued-owner pipeline. Policy getter consumers are authenticated integrations route and business action inputs from authenticated phase1 route or exact owner/digest-checked durable confirmation claim. No token or body owner is substituted by these consumers. No Storage mirror participates in authority.\nThe only production clearProviderToken consumer is clearSupabaseOAuth, which derives userId from original requireTenantContext. Its only route consumer independently checks that context against req.userId before disconnect. Provider is the fixed supabase_oauth constant. The private unexported removePath has only clearProviderToken and clearPkceSession consumers. Both derive validated owner/provider paths, with no traversal characters, in the one fixed private bucket. The remaining PKCE producer chain is separately source-bound above.\nOnly these two SQL/factory sites occur in storeProviderToken policy-preference branch. Epoch token writes return through saveOAuthConnection before these sites. The sole policy setter consumer is the authenticated integrations route, which passes req.tenantContext and validated enum/toolkit, never an owner from its body. Setter requires the original context and derives exact owner and canonical global/toolkit provider namespace. This branch only accepts known preference enum, null refresh token and exact mode/type/scope/toolkit metadata. It validates every persisted owner/provider/value/metadata receipt.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Four exact token read/save primitive calls only. Real Auth actors, actual wrappers and actual Supabase/Vercel token readers prove owner/provider separation, exact stored provider-account identity, epoch receipt, revoked read denial, stale refresh denial and no legacy resurrection. Actual two-client OAuth epoch and policy tests cover reconnect/callback/refresh winners, current revocation and distinct owner preferences. Remote tokens/account IDs are synthetic. This does not certify all selected-account consumers, provider effects, action approvals, KMS or full007.6.\nExact tenant namespace revocation and cleanup only. Actual wrapper test proves canonical tombstone/revocation, stale refresh denial, own private object removed and foreign private bytes retained. Reads, external accounts, token/policy saves, vault/key custody and cleanup availability beyond the tested receipt remain open. No live credential is removed.\nTenant-owned preference persistence only, not credential custody or an008 action grant. Actual two-owner policy test proves distinct retained values, cloned context denial, own update without foreign change, unsupported generic tokens/refresh rejected and stale private mirrors cannot supply absent authority. Same-owner last-writer-wins is not a cross-tenant defect. Access token reads and epoch credential writer calls remain separately open. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -25480,7 +25488,7 @@
       }
     },
     {
-      "id": "e048987bc4abfb1f8db9",
+      "id": "7cdff8124861bdbe99f0",
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
       "line": 213,
       "enclosing": "loadProviderToken",
@@ -25488,7 +25496,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "saveOAuthConnection is consumed only by the epoch branch of storeProviderToken and saveVercelConnection. Supabase callbacks derive original issued actor and consume its exact one-use session. Vercel callback independently equates context and req.userId, obtains remote account only through the newly exchanged token and carries its consumed revision. Refresh captures exact current owner/provider/revision/refresh before provider I/O and CAS rejects changed authority. The compatibility server rotation branch performs no external exchange. SQL holds exact owner/provider and expiry/revision. loadProviderToken is consumed only by fixed-provider Supabase access/refresh and canonical plugin preferences. Supabase route owners are authenticated req.userId or checked context. Management-token helper consumers are the authenticated integrations route and issued-owner pipeline. Policy getter consumers are authenticated integrations route and business action inputs from authenticated phase1 route or exact owner/digest-checked durable confirmation claim. No token or body owner is substituted by these consumers. No Storage mirror participates in authority.\nThe only production clearProviderToken consumer is clearSupabaseOAuth, which derives userId from original requireTenantContext. Its only route consumer independently checks that context against req.userId before disconnect. Provider is the fixed supabase_oauth constant. The private unexported removePath has only clearProviderToken and clearPkceSession consumers. Both derive validated owner/provider paths, with no traversal characters, in the one fixed private bucket. The remaining PKCE producer chain is separately source-bound above.\nOnly these two SQL/factory sites occur in storeProviderToken policy-preference branch. Epoch token writes return through saveOAuthConnection before these sites. The sole policy setter consumer is the authenticated integrations route, which passes req.tenantContext and validated enum/toolkit, never an owner from its body. Setter requires the original context and derives exact owner and canonical global/toolkit provider namespace. This branch only accepts known preference enum, null refresh token and exact mode/type/scope/toolkit metadata. It validates every persisted owner/provider/value/metadata receipt.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Four exact token read/save primitive calls only. Real Auth actors, actual wrappers and actual Supabase/Vercel token readers prove owner/provider separation, exact stored provider-account identity, epoch receipt, revoked read denial, stale refresh denial and no legacy resurrection. Actual two-client OAuth epoch and policy tests cover reconnect/callback/refresh winners, current revocation and distinct owner preferences. Remote tokens/account IDs are synthetic. This does not certify all selected-account consumers, provider effects, action approvals, KMS or full007.6.\nExact tenant namespace revocation and cleanup only. Actual wrapper test proves canonical tombstone/revocation, stale refresh denial, own private object removed and foreign private bytes retained. Reads, external accounts, token/policy saves, vault/key custody and cleanup availability beyond the tested receipt remain open. No live credential is removed.\nTenant-owned preference persistence only, not credential custody or an008 action grant. Actual two-owner policy test proves distinct retained values, cloned context denial, own update without foreign change, unsupported generic tokens/refresh rejected and stale private mirrors cannot supply absent authority. Same-owner last-writer-wins is not a cross-tenant defect. Access token reads and epoch credential writer calls remain separately open. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -25505,7 +25513,7 @@
       }
     },
     {
-      "id": "39c5335d86a238a91087",
+      "id": "c94404896342f403d42b",
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
       "line": 214,
       "enclosing": "loadProviderToken",
@@ -25513,7 +25521,7 @@
       "target": "user_integrations",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "saveOAuthConnection is consumed only by the epoch branch of storeProviderToken and saveVercelConnection. Supabase callbacks derive original issued actor and consume its exact one-use session. Vercel callback independently equates context and req.userId, obtains remote account only through the newly exchanged token and carries its consumed revision. Refresh captures exact current owner/provider/revision/refresh before provider I/O and CAS rejects changed authority. The compatibility server rotation branch performs no external exchange. SQL holds exact owner/provider and expiry/revision. loadProviderToken is consumed only by fixed-provider Supabase access/refresh and canonical plugin preferences. Supabase route owners are authenticated req.userId or checked context. Management-token helper consumers are the authenticated integrations route and issued-owner pipeline. Policy getter consumers are authenticated integrations route and business action inputs from authenticated phase1 route or exact owner/digest-checked durable confirmation claim. No token or body owner is substituted by these consumers. No Storage mirror participates in authority.\nThe only production clearProviderToken consumer is clearSupabaseOAuth, which derives userId from original requireTenantContext. Its only route consumer independently checks that context against req.userId before disconnect. Provider is the fixed supabase_oauth constant. The private unexported removePath has only clearProviderToken and clearPkceSession consumers. Both derive validated owner/provider paths, with no traversal characters, in the one fixed private bucket. The remaining PKCE producer chain is separately source-bound above.\nOnly these two SQL/factory sites occur in storeProviderToken policy-preference branch. Epoch token writes return through saveOAuthConnection before these sites. The sole policy setter consumer is the authenticated integrations route, which passes req.tenantContext and validated enum/toolkit, never an owner from its body. Setter requires the original context and derives exact owner and canonical global/toolkit provider namespace. This branch only accepts known preference enum, null refresh token and exact mode/type/scope/toolkit metadata. It validates every persisted owner/provider/value/metadata receipt.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Four exact token read/save primitive calls only. Real Auth actors, actual wrappers and actual Supabase/Vercel token readers prove owner/provider separation, exact stored provider-account identity, epoch receipt, revoked read denial, stale refresh denial and no legacy resurrection. Actual two-client OAuth epoch and policy tests cover reconnect/callback/refresh winners, current revocation and distinct owner preferences. Remote tokens/account IDs are synthetic. This does not certify all selected-account consumers, provider effects, action approvals, KMS or full007.6.\nExact tenant namespace revocation and cleanup only. Actual wrapper test proves canonical tombstone/revocation, stale refresh denial, own private object removed and foreign private bytes retained. Reads, external accounts, token/policy saves, vault/key custody and cleanup availability beyond the tested receipt remain open. No live credential is removed.\nTenant-owned preference persistence only, not credential custody or an008 action grant. Actual two-owner policy test proves distinct retained values, cloned context denial, own update without foreign change, unsupported generic tokens/refresh rejected and stale private mirrors cannot supply absent authority. Same-owner last-writer-wins is not a cross-tenant defect. Access token reads and epoch credential writer calls remain separately open. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -25530,7 +25538,7 @@
       }
     },
     {
-      "id": "6187e7ce8ad7416fb038",
+      "id": "f9e1e74bf551f5b9a595",
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
       "line": 241,
       "enclosing": "loadProviderToken",
@@ -25538,7 +25546,7 @@
       "target": "user_integrations",
       "ownerPredicateCandidate": true,
       "review": "REVIEWED_GAP",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "This persistence expression belongs to the Phase3 authority or CredentialVault cutover. The exact caller remains bound to current source and retains its original actor, owner, project and parent checks. It receives no inherited Phase2 certification.",
         "reason": "Current-source Phase3 tests and source-bound CI are required for this added expression. Recording it prevents a stale or unexplained service-role boundary while keeping all original acceptance scopes unchanged.",
@@ -25551,7 +25559,7 @@
       }
     },
     {
-      "id": "1856557f92c741e0f414",
+      "id": "c610c3963210867915ca",
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
       "line": 281,
       "enclosing": "clearProviderToken",
@@ -25559,7 +25567,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "saveOAuthConnection is consumed only by the epoch branch of storeProviderToken and saveVercelConnection. Supabase callbacks derive original issued actor and consume its exact one-use session. Vercel callback independently equates context and req.userId, obtains remote account only through the newly exchanged token and carries its consumed revision. Refresh captures exact current owner/provider/revision/refresh before provider I/O and CAS rejects changed authority. The compatibility server rotation branch performs no external exchange. SQL holds exact owner/provider and expiry/revision. loadProviderToken is consumed only by fixed-provider Supabase access/refresh and canonical plugin preferences. Supabase route owners are authenticated req.userId or checked context. Management-token helper consumers are the authenticated integrations route and issued-owner pipeline. Policy getter consumers are authenticated integrations route and business action inputs from authenticated phase1 route or exact owner/digest-checked durable confirmation claim. No token or body owner is substituted by these consumers. No Storage mirror participates in authority.\nThe only production clearProviderToken consumer is clearSupabaseOAuth, which derives userId from original requireTenantContext. Its only route consumer independently checks that context against req.userId before disconnect. Provider is the fixed supabase_oauth constant. The private unexported removePath has only clearProviderToken and clearPkceSession consumers. Both derive validated owner/provider paths, with no traversal characters, in the one fixed private bucket. The remaining PKCE producer chain is separately source-bound above.\nOnly these two SQL/factory sites occur in storeProviderToken policy-preference branch. Epoch token writes return through saveOAuthConnection before these sites. The sole policy setter consumer is the authenticated integrations route, which passes req.tenantContext and validated enum/toolkit, never an owner from its body. Setter requires the original context and derives exact owner and canonical global/toolkit provider namespace. This branch only accepts known preference enum, null refresh token and exact mode/type/scope/toolkit metadata. It validates every persisted owner/provider/value/metadata receipt.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Four exact token read/save primitive calls only. Real Auth actors, actual wrappers and actual Supabase/Vercel token readers prove owner/provider separation, exact stored provider-account identity, epoch receipt, revoked read denial, stale refresh denial and no legacy resurrection. Actual two-client OAuth epoch and policy tests cover reconnect/callback/refresh winners, current revocation and distinct owner preferences. Remote tokens/account IDs are synthetic. This does not certify all selected-account consumers, provider effects, action approvals, KMS or full007.6.\nExact tenant namespace revocation and cleanup only. Actual wrapper test proves canonical tombstone/revocation, stale refresh denial, own private object removed and foreign private bytes retained. Reads, external accounts, token/policy saves, vault/key custody and cleanup availability beyond the tested receipt remain open. No live credential is removed.\nTenant-owned preference persistence only, not credential custody or an008 action grant. Actual two-owner policy test proves distinct retained values, cloned context denial, own update without foreign change, unsupported generic tokens/refresh rejected and stale private mirrors cannot supply absent authority. Same-owner last-writer-wins is not a cross-tenant defect. Access token reads and epoch credential writer calls remain separately open. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -25576,7 +25584,7 @@
       }
     },
     {
-      "id": "d23d37fea68abdab00bb",
+      "id": "897e49fc47db6a06f513",
       "path": "backend/src/services/integrations/oauthPkceStore.ts",
       "line": 282,
       "enclosing": "clearProviderToken",
@@ -25584,7 +25592,7 @@
       "target": "user_integrations",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "d0d00b074aee1a1c610abbe6dd2424f8b9f581c3c73f7780619317d69ce7fc96",
+      "sourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
       "semanticReview": {
         "authority": "saveOAuthConnection is consumed only by the epoch branch of storeProviderToken and saveVercelConnection. Supabase callbacks derive original issued actor and consume its exact one-use session. Vercel callback independently equates context and req.userId, obtains remote account only through the newly exchanged token and carries its consumed revision. Refresh captures exact current owner/provider/revision/refresh before provider I/O and CAS rejects changed authority. The compatibility server rotation branch performs no external exchange. SQL holds exact owner/provider and expiry/revision. loadProviderToken is consumed only by fixed-provider Supabase access/refresh and canonical plugin preferences. Supabase route owners are authenticated req.userId or checked context. Management-token helper consumers are the authenticated integrations route and issued-owner pipeline. Policy getter consumers are authenticated integrations route and business action inputs from authenticated phase1 route or exact owner/digest-checked durable confirmation claim. No token or body owner is substituted by these consumers. No Storage mirror participates in authority.\nThe only production clearProviderToken consumer is clearSupabaseOAuth, which derives userId from original requireTenantContext. Its only route consumer independently checks that context against req.userId before disconnect. Provider is the fixed supabase_oauth constant. The private unexported removePath has only clearProviderToken and clearPkceSession consumers. Both derive validated owner/provider paths, with no traversal characters, in the one fixed private bucket. The remaining PKCE producer chain is separately source-bound above.\nOnly these two SQL/factory sites occur in storeProviderToken policy-preference branch. Epoch token writes return through saveOAuthConnection before these sites. The sole policy setter consumer is the authenticated integrations route, which passes req.tenantContext and validated enum/toolkit, never an owner from its body. Setter requires the original context and derives exact owner and canonical global/toolkit provider namespace. This branch only accepts known preference enum, null refresh token and exact mode/type/scope/toolkit metadata. It validates every persisted owner/provider/value/metadata receipt.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Four exact token read/save primitive calls only. Real Auth actors, actual wrappers and actual Supabase/Vercel token readers prove owner/provider separation, exact stored provider-account identity, epoch receipt, revoked read denial, stale refresh denial and no legacy resurrection. Actual two-client OAuth epoch and policy tests cover reconnect/callback/refresh winners, current revocation and distinct owner preferences. Remote tokens/account IDs are synthetic. This does not certify all selected-account consumers, provider effects, action approvals, KMS or full007.6.\nExact tenant namespace revocation and cleanup only. Actual wrapper test proves canonical tombstone/revocation, stale refresh denial, own private object removed and foreign private bytes retained. Reads, external accounts, token/policy saves, vault/key custody and cleanup availability beyond the tested receipt remain open. No live credential is removed.\nTenant-owned preference persistence only, not credential custody or an008 action grant. Actual two-owner policy test proves distinct retained values, cloned context denial, own update without foreign change, unsupported generic tokens/refresh rejected and stale private mirrors cannot supply absent authority. Same-owner last-writer-wins is not a cross-tenant defect. Access token reads and epoch credential writer calls remain separately open. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh.",
@@ -32777,15 +32785,15 @@
       }
     },
     {
-      "id": "7b9430ba70d349742ed8",
+      "id": "1cc015766d5155f1e2ff",
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 414,
+      "line": 415,
       "enclosing": "TerminalChatBar",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "de0e524723c8bcfb81f47240a4cdfc083d77666bdfebb33f1f61bb81ee3ee742",
+      "sourceSha256": "eb3f5404938472ecf03e39b9daac1eeeb2a1e89a7c0f5ab034e54168b82be37f",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior.",
@@ -32946,15 +32954,26 @@
       "sourceSha256": "6cddb6e8398998697b6f1f1eefc86a7a29ed5537a3cffa60f2efc8b7e9976a6b"
     },
     {
-      "id": "4d2531ea45fc95c2bc6a",
+      "id": "c1a23027d79e9a55d129",
+      "path": "frontend/src/lib/computer/folder.ts",
+      "line": 128,
+      "enclosing": "run",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "dfde1fe407331bf8aa28b1cbaced0463cd53748c0490ec1a776c7ef343cee013"
+    },
+    {
+      "id": "1b0943d834b18821c528",
       "path": "frontend/src/lib/computer/store.ts",
-      "line": 28,
+      "line": 36,
       "enclosing": "pairingKey",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "b0e2b6f648dc32b8b3b297ab69676ddcbf4096c583dffe26b8c21068ad36de5a"
+      "sourceSha256": "26e06c52799ec747feda2b7d99766dfa5a85da3cd114290837f70b693ab1e777"
     },
     {
       "id": "fbaca63a90f679479d96",
