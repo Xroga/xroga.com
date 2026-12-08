@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { api, apiFetch } from '@/lib/api';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
@@ -13,6 +13,7 @@ import { RUN_FRAME } from '@/lib/runPreview';
 import { repositoryName, usesSupabase, withSupabase, type SupabasePublic } from '@/lib/browserBuilder/services';
 import { builds, type BuildView } from '@/lib/browserBuilder/runner';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
+import { errorNote, pickedNote, readPointer, withPointer, type Picked } from '@/lib/browserBuilder/pointer';
 
 const STATUS: Record<BuildStatus, string> = {
   planning: 'Planning', writing: 'Writing the files', checking: 'Running and checking it', repairing: 'Fixing what failed',
@@ -37,6 +38,22 @@ export function BrowserBuild({ id }: { id: string }) {
   const { session, running, problem } = useSyncExternalStore(builds.subscribe, () => builds.view(id), () => NONE);
   const [saved, setSaved] = useState<{ note: string; link?: string; busy?: boolean; publish?: string }>();
   const [project, setProject] = useState<SupabasePublic>({});
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [nonce] = useState(() => Math.random().toString(36).slice(2));
+  const [pointing, setPointing] = useState(false);
+  const [part, setPart] = useState<Picked>();
+  const [raised, setRaised] = useState<string>();
+  useEffect(() => {
+    const heard = (event: MessageEvent) => {
+      if (event.source !== frame.current?.contentWindow) return;
+      const got = readPointer(event.data, nonce);
+      if (got?.picked) { setPart(got.picked); setPointing(false); builds.pick(id, pickedNote(got.picked)); }
+      if (got?.error) setRaised(got.error);
+    };
+    window.addEventListener('message', heard);
+    return () => window.removeEventListener('message', heard);
+  }, [id, nonce]);
+  const point = (on: boolean) => { setPointing(on); frame.current?.contentWindow?.postMessage({ xrogaPoint: nonce, on }, '*'); };
   const needsSupabase = Boolean(session && usesSupabase(session.files));
   useEffect(() => {
     if (needsSupabase) void apiFetch<SupabasePublic>('/api/browser-builder/supabase').then(setProject).catch(() => undefined);
@@ -44,8 +61,10 @@ export function BrowserBuild({ id }: { id: string }) {
   const files = useMemo(() => withSupabase(session?.files ?? {}, project), [session, project]);
   const preview = useMemo(() => {
     const page = session && pageFromFiles(files);
-    return page ? withMemoryStorage(buildInlinePreviewDocument(page.html, page.css, page.js)) : '';
-  }, [session, files]);
+    return page ? withPointer(withMemoryStorage(buildInlinePreviewDocument(page.html, page.css, page.js)), nonce) : '';
+  }, [session, files, nonce]);
+  // A new version of the page starts with nothing pointed at or raised.
+  useEffect(() => { setPointing(false); setPart(undefined); setRaised(undefined); }, [preview]);
   const program = useMemo(() => (session ? programDocument(files, 'preview') : undefined), [session, files]);
   if (!session) return <p>This build was made in another browser, so its files are not here.</p>;
   const names = Object.keys(session.files).sort();
@@ -85,7 +104,13 @@ export function BrowserBuild({ id }: { id: string }) {
     <ol>{session.plan.map((step) => <li key={step.id}>{step.status === 'done' ? '✓ ' : step.status === 'failed' ? '✕ ' : step.status === 'active' ? '● ' : '○ '}{step.title}</li>)}</ol>
     {program && !running ? <iframe key={program} title="The build running" sandbox="allow-scripts" src={RUN_FRAME}
       onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} style={{ width: '100%', height: 480, border: '1px solid #8884', borderRadius: 12, background: '#fff' }} /> : null}
-    {preview && !program ? <iframe title="Preview of the build" sandbox="allow-scripts allow-forms" srcDoc={preview} style={{ width: '100%', height: 480, border: '1px solid #8884', borderRadius: 12, background: '#fff' }} /> : null}
+    {preview && !program ? <iframe ref={frame} title="Preview of the build" sandbox="allow-scripts allow-forms" srcDoc={preview} style={{ width: '100%', height: 480, border: '1px solid #8884', borderRadius: 12, background: '#fff' }} /> : null}
+    {preview && !program && !running ? <div className="flex flex-wrap items-center gap-2 text-sm">
+      <button type="button" className={button} aria-pressed={pointing} onClick={() => point(!pointing)}>{pointing ? 'Click a part of the preview (press again to cancel)' : 'Point at a part to change'}</button>
+      {part && builds.picked() === id ? <span>Selected {part.text ? `“${part.text.slice(0, 60)}”` : `a ${part.tag}`}. Type the change below.</span> : null}
+    </div> : null}
+    {raised && !running ? <p role="alert">The preview raised: {raised}{' '}
+      <button type="button" className={button} onClick={() => builds.pick(id, errorNote(raised))}>Fix with my next message</button></p> : null}
     {session.check && !running ? <details>
       <summary>What was checked</summary>
       <ul>{[...session.check.failures, ...session.check.checked].map((item) => <li key={item}>{item}</li>)}</ul>

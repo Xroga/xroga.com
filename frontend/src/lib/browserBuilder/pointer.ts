@@ -1,0 +1,43 @@
+/**
+ * Point at a part of the preview to change it, and hear what the preview raises while the reader uses it. The script
+ * runs inside the sealed preview frame and only sends short descriptions to its own parent. The idea is common to
+ * visual builders (studied in Onlook, Dyad and bolt.diy); the code is Xroga's own.
+ */
+export interface Picked { tag: string; text: string; selector: string; html: string }
+
+const SCRIPT = (nonce: string) => `<script>(function(){
+var N=${JSON.stringify(nonce)},on=false,last=null;
+function send(m){m.xrogaPointer=N;parent.postMessage(m,'*')}
+addEventListener('error',function(e){if(e.message)send({error:String(e.message)})});
+addEventListener('unhandledrejection',function(e){send({error:String((e.reason&&e.reason.message)||e.reason)})});
+function mark(el){if(last)last.style.outline=last.__x||'';last=el;if(el){el.__x=el.style.outline;el.style.outline='2px solid #3b82f6'}}
+function path(el){var out=[];while(el&&el.nodeType===1&&el!==document.body&&out.length<5){if(el.id){out.unshift('#'+el.id);break}
+var s=el.tagName.toLowerCase(),i=1,p=el;while((p=p.previousElementSibling))if(p.tagName===el.tagName)i++;out.unshift(s+':nth-of-type('+i+')');el=el.parentElement}return out.join(' > ')}
+addEventListener('message',function(e){if(e.source!==parent||!e.data||e.data.xrogaPoint!==N)return;on=!!e.data.on;if(!on)mark(null)});
+addEventListener('mouseover',function(e){if(on)mark(e.target)},true);
+addEventListener('click',function(e){if(!on)return;e.preventDefault();e.stopImmediatePropagation();var el=e.target;mark(null);on=false;
+send({picked:{tag:el.tagName.toLowerCase(),text:String(el.innerText||el.getAttribute('alt')||el.getAttribute('aria-label')||'').slice(0,200),selector:path(el),html:String(el.outerHTML).slice(0,800)}})},true);
+})();</script>`;
+
+/** Placed first in the page, so an error raised while it opens is heard too. */
+export function withPointer(page: string, nonce: string): string {
+  return page.includes('<head>') ? page.replace('<head>', () => '<head>' + SCRIPT(nonce)) : SCRIPT(nonce) + page;
+}
+
+const short = (value: unknown, length: number) => (typeof value === 'string' ? value.slice(0, length) : '');
+
+/** What the frame sent, if it is from this preview. The page is the model's own code, so everything is cut to size. */
+export function readPointer(data: unknown, nonce: string): { picked?: Picked; error?: string } | undefined {
+  const message = data as { xrogaPointer?: unknown; picked?: Partial<Picked>; error?: unknown } | null;
+  if (!message || message.xrogaPointer !== nonce) return;
+  if (message.picked) {
+    const { tag, text, selector, html } = message.picked;
+    return { picked: { tag: short(tag, 20), text: short(text, 200).replace(/\s+/g, ' ').trim(), selector: short(selector, 300), html: short(html, 800) } };
+  }
+  return message.error ? { error: short(message.error, 300) } : undefined;
+}
+
+export const pickedNote = (part: Picked) =>
+  `The person pointed at one part of the page. Their request is about this part, so change it and leave the rest as it is.\nElement: <${part.tag}>${part.text ? ` reading “${part.text}”` : ''}\nWhere: ${part.selector}\nIts HTML now:\n${part.html}`;
+
+export const errorNote = (error: string) => `While the person used the preview it raised this error. Fix its cause:\n${error}`;

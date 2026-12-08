@@ -30,6 +30,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
   const listeners = new Set<() => void>();
   let owner = '';
   let picked: string | undefined;
+  let note: string | undefined;
   const given = new Map<string, Given>();
   const put = (id: string, view: BuildView) => { views.set(owner + '/' + id, view); listeners.forEach((tell) => tell()); };
   const view = (id: string): BuildView => {
@@ -79,7 +80,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     /** A different account starts from its own saved builds; the last account's work is stopped. */
     setOwner: (next: string) => {
       if (next === owner) return;
-      picked = undefined;
+      picked = note = undefined;
       stops.forEach((controller) => controller.abort());
       owner = next;
       views.clear();
@@ -87,9 +88,10 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     },
     /** `earlier` names the build this request changes; its files are the starting point. */
     start: (id: string, request: string, earlier?: string, repo?: Repo, with_?: Given) => {
-      if (with_) given.set(id, with_);
+      const told = note ? { ...with_, material: [note, with_?.material].filter(Boolean).join('\n\n') } : with_;
+      if (told) given.set(id, told);
       const chosen = picked ?? earlier;
-      picked = undefined;
+      picked = note = undefined;
       const from = chosen ? view(chosen).session : undefined;
       const base = from && Object.keys(from.files).length ? from.files : undefined;
       const same = from && from.repo?.name === repo?.name;
@@ -104,7 +106,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     resume: (id: string) => { const { session, running } = view(id); return session && !running ? run(session) : Promise.resolve(); },
     stop: (id: string) => stops.get(id)?.abort(),
     /** The next request changes this build instead of the newest one. */
-    pick: (id: string) => { picked = id; listeners.forEach((tell) => tell()); },
+    pick: (id: string, about?: string) => { picked = id; note = about; listeners.forEach((tell) => tell()); },
     picked: () => picked,
   };
 }

@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Script } from 'node:vm';
+import { pickedNote, readPointer, withPointer } from './pointer';
+import { createRunner } from './runner';
+
+test('the pointer script goes first in the page and parses as a script', () => {
+  const page = withPointer('<!DOCTYPE html><html><head><script>boom()</script></head><body></body></html>', 'n1');
+  assert.ok(page.indexOf('xrogaPoint') < page.indexOf('boom()'));
+  const script = /<head><script>([\s\S]*?)<\/script>/.exec(page)![1]!;
+  assert.doesNotThrow(() => new Script(script));
+});
+
+test('only this preview is heard, and what it sends is cut to size', () => {
+  assert.equal(readPointer({ xrogaPointer: 'other', error: 'x' }, 'n1'), undefined);
+  const read = readPointer({ xrogaPointer: 'n1', picked: { tag: 'button', text: ' Sign\n up ', selector: '#go', html: 'h'.repeat(5000) } }, 'n1')!;
+  assert.equal(read.picked!.text, 'Sign up');
+  assert.equal(read.picked!.html.length, 800);
+  assert.match(pickedNote(read.picked!), /<button> reading “Sign up”[\s\S]*#go/);
+});
+
+test('what was pointed at goes with the next change to that build, once', async () => {
+  const seen: Array<string | undefined> = [];
+  const runner = createRunner(() => ({ getItem: () => null, setItem: () => undefined, removeItem: () => undefined }),
+    async (_repository, given) => { seen.push(given?.material); throw new Error('stop here'); });
+  runner.setOwner('a');
+  runner.pick('11111111-1111-1111-1111-111111111111', 'NOTE');
+  await runner.start('22222222-2222-2222-2222-222222222222', 'make it red');
+  await runner.start('33333333-3333-3333-3333-333333333333', 'again');
+  assert.deepEqual(seen, ['NOTE', undefined]);
+});
