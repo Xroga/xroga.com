@@ -2,7 +2,7 @@
  * Runs builds for the chat. A build belongs to this tab, not to one chat view, so reading another chat does not stop
  * it. The chat message only names the build; the work is read from here.
  */
-import { checkInBrowser } from './browserCheck';
+import { checkInBrowser, checkSyntax, NOT_RUN } from './browserCheck';
 import { staticProblems } from './guards';
 import { projectKind } from './programs';
 import { newBuildSession, runBuild, type BuildSession, type BuilderDeps, type Given } from './loop';
@@ -20,9 +20,7 @@ export interface BuildView { session?: BuildSession; running: boolean; problem?:
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type Repo = NonNullable<BuildSession['repo']>;
-type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'review' | 'look'>;
-
-const NOT_RUN = 'This project has its own build or run step, which can’t run in the browser yet, so the change was not run.';
+type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'review' | 'look'> & { syntax?: BuilderDeps['check'] };
 
 export function createRunner(storage: () => Store, deps: (repository: boolean, given?: Given) => Promise<Deps>, readRepository?: (repo: Repo) => Promise<{ files: Record<string, string>; outline?: string }>) {
   const views = new Map<string, BuildView>();
@@ -60,7 +58,10 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
         ...steps,
         // A repository that is not a plain web page is not claimed to have been run.
         check: async (files, signal) => {
-          const ran = start.repo && projectKind(files) === 'other' ? { failures: [], checked: [], unchecked: [NOT_RUN] } : await steps.check(files, signal);
+          // Only what this build touched is read, so mistakes that were already there are not its failures.
+          const changed = () => Object.fromEntries(Object.entries(files).filter(([name, body]) => latest.base?.[name] !== body));
+          const ran = !(start.repo && projectKind(files) === 'other') ? await steps.check(files, signal)
+            : steps.syntax ? await steps.syntax(changed(), signal) : { failures: [], checked: [], unchecked: [NOT_RUN] };
           const found = staticProblems(files, latest.base);
           return found.length ? { ...ran, failures: [...found, ...ran.failures] } : ran;
         },
@@ -119,6 +120,7 @@ export const builds = createRunner(
       ...modelSteps((body, signal) => apiFetch('/api/browser-builder/step', { method: 'POST', body: JSON.stringify(body), signal }), undefined, repository, undefined, given),
       look: (need, repo, signal) => apiFetch('/api/browser-builder/look', { method: 'POST', body: JSON.stringify({ ...need, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal }),
       check: checkInBrowser,
+      syntax: checkSyntax,
     };
   },
   async (repo) => {

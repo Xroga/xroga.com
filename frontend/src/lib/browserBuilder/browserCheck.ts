@@ -7,7 +7,7 @@ import { RUN_FRAME } from '@/lib/runPreview';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
 import { buildInlinePreviewDocument } from '@/lib/landingPreview';
 import type { BuildFiles, CheckResult } from './loop';
-import { CHECKS_FILE, checksDocument, programDocument, projectKind, triedFor } from './programs';
+import { CHECKS_FILE, checksDocument, programDocument, projectKind, syntaxDocument, syntaxFiles, triedFor } from './programs';
 
 const SILENCE_MS = 20_000;
 const NOT_TRIED = ['How it looks (no screenshot is taken yet)', 'Outside services, sign-in and saved data on a server'];
@@ -55,7 +55,7 @@ export function checkFromReport(report: PreviewCheckReport | undefined): CheckRe
 const PROGRAM_MS = 90_000;
 
 /** Runs a document that reports for itself, in a sealed frame: a program in the run frame, or a page's own checks. */
-async function runSealed(files: BuildFiles, document: string, nonce: string, runFrame: boolean, signal: AbortSignal | undefined, page: Document): Promise<CheckResult> {
+async function runSealed(files: BuildFiles, document: string, nonce: string, runFrame: boolean, signal: AbortSignal | undefined, page: Document, tried = triedFor(files)): Promise<CheckResult> {
   const frame = page.createElement('iframe');
   frame.setAttribute('sandbox', 'allow-scripts');
   frame.setAttribute('aria-hidden', 'true');
@@ -71,7 +71,7 @@ async function runSealed(files: BuildFiles, document: string, nonce: string, run
       heard = (event) => {
         if (event.source !== frame.contentWindow || event.data?.xrogaProgram !== nonce) return;
         const problems = Array.isArray(event.data.problems) ? event.data.problems.filter((item: unknown): item is string => typeof item === 'string').slice(0, 12) : [];
-        resolve(!event.data.engine ? notRun : problems.length ? { failures: problems, ...triedFor(files) } : { failures: [], ...triedFor(files) });
+        resolve(!event.data.engine ? notRun : { failures: problems, ...tried });
       };
       stop = () => reject(new Error('Cancelled'));
       if (signal?.aborted) return stop();
@@ -92,12 +92,27 @@ async function runSealed(files: BuildFiles, document: string, nonce: string, run
   }
 }
 
+export const NOT_RUN = 'This project has its own build or run step, which can’t run in the browser yet, so it was not run.';
+
+/** For a project that cannot be run here: a mistake in the syntax is still found and repaired. */
+export async function checkSyntax(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<CheckResult> {
+  const readable = syntaxFiles(files);
+  const count = Object.keys(readable).length;
+  if (!count) return { failures: [], checked: [], unchecked: [NOT_RUN] };
+  const nonce = Math.random().toString(36).slice(2);
+  const tried = { checked: [`Checked the syntax of ${count} ${count === 1 ? 'file' : 'files'}`], unchecked: [NOT_RUN] };
+  const found = await runSealed(readable, syntaxDocument(readable, nonce), nonce, true, signal, page, tried);
+  return found.checked.length ? found : { ...found, unchecked: [NOT_RUN, ...found.unchecked] };
+}
+
 export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<CheckResult> {
   const kind = projectKind(files);
   if (kind === 'react' || kind === 'python') {
     const nonce = Math.random().toString(36).slice(2);
     return runSealed(files, programDocument(files, nonce)!, nonce, true, signal, page);
   }
+  // A server, command-line or other project has no page to open; asking for one would never end.
+  if (kind === 'other' && !pageFromFiles(files) && (files['package.json'] !== undefined || !Object.keys(files).some((name) => /\.(?:css|js)$/i.test(name)))) return checkSyntax(files, signal, page);
   const opened = await checkSite(files, signal, page);
   const site = pageFromFiles(files);
   if (opened.failures.length || !site) return opened;

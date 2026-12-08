@@ -108,7 +108,7 @@ setTimeout(function(){if(!problems.length&&!document.body.innerText.trim()&&!doc
     + `<script src="${TYPESCRIPT}"></scr` + 'ipt>' + script(`if(!window.ts){parent.postMessage({xrogaProgram:${data(nonce)},problems:[],engine:false},"*")}else{${run}}`) + '</body></html>';
 }
 
-function pythonDocument(files: BuildFiles, nonce: string): string {
+function pythonDocument(files: BuildFiles, nonce: string, syntaxOnly = false): string {
   const python = names(files, /\.py$/i);
   const main = ['main.py', 'app.py', 'run.py'].find((name) => name in files) ?? (python.length === 1 ? python[0] : undefined);
   const server = python.some((name) => SERVER_PYTHON.test(files[name]!));
@@ -141,7 +141,7 @@ var out=document.getElementById("out"),state=document.getElementById("state");
 try{var worker=new Worker(URL.createObjectURL(new Blob([${data(worker)}],{type:"text/javascript"})));
 worker.onerror=function(){state.textContent="Python could not be started.";done(false)};
 worker.onmessage=function(e){var m=e.data;if("line" in m)out.textContent+=m.line+"\\n";else if("problem" in m){note(m.problem);out.textContent+=m.problem+"\\n"}else{state.textContent=m.engine?"Finished":"Python could not be started.";done(m.engine)}};
-worker.postMessage(${data({ files, python, main: server ? undefined : main })})}catch(e){state.textContent="This browser could not run it.";done(false)}`;
+worker.postMessage(${data({ files, python, main: server || syntaxOnly ? undefined : main })})}catch(e){state.textContent="This browser could not run it.";done(false)}`;
   return '<!doctype html><html><head><meta charset="utf-8"><style>html{background:#0d1117;color:#e6edf3}body{font:13px/1.5 ui-monospace,monospace;margin:16px}pre{white-space:pre-wrap}</style></head><body>'
     + '<p id="state">Starting Python…</p><pre id="out"></pre>' + script(run) + '</body></html>';
 }
@@ -149,6 +149,24 @@ worker.postMessage(${data({ files, python, main: server ? undefined : main })})}
 export function programDocument(files: BuildFiles, nonce: string): string | undefined {
   const kind = projectKind(files);
   return kind === 'react' ? reactDocument(files, nonce) : kind === 'python' ? pythonDocument(files, nonce) : undefined;
+}
+
+const SCRIPTS = /\.(?:tsx?|jsx?|mjs|cjs|mts|cts)$/i;
+
+/** The files of a project that cannot be run here whose syntax can still be read: scripts first, else Python. */
+export function syntaxFiles(files: BuildFiles): BuildFiles {
+  const of = (kind: RegExp) => Object.fromEntries(Object.entries(files).filter(([name]) => kind.test(name) && !/\.min\.|\.d\.[mc]?ts$|(^|\/)(dist|build|vendor|node_modules)\//i.test(name)));
+  const scripts = of(SCRIPTS);
+  return Object.keys(scripts).length ? scripts : of(/\.py$/i);
+}
+
+/** Reads each file's syntax without running anything (the idea of Aider's lint step). */
+export function syntaxDocument(files: BuildFiles, nonce: string): string {
+  if (Object.keys(files).every((name) => /\.py$/i.test(name))) return pythonDocument(files, nonce, true);
+  const run = `${report(nonce)}
+var files=${data(files)};Object.keys(files).forEach(function(name){var out=ts.transpileModule(files[name],{fileName:name,reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ESNext,module:ts.ModuleKind.ESNext,jsx:ts.JsxEmit.Preserve,allowJs:true,experimentalDecorators:true}});
+(out.diagnostics||[]).filter(function(d){return d.code<2000}).forEach(function(d){var at=d.file&&d.start!==undefined?" line "+(d.file.getLineAndCharacterOfPosition(d.start).line+1):"";note(name+at+": "+ts.flattenDiagnosticMessageText(d.messageText," "))})});done(true)`;
+  return '<!doctype html><html><body>' + `<script src="${TYPESCRIPT}"></scr` + 'ipt>' + script(`if(!window.ts){parent.postMessage({xrogaProgram:${data(nonce)},problems:[],engine:false},"*")}else{${run}}`) + '</body></html>';
 }
 
 /** What a successful run really tried, in the reader's words. */
