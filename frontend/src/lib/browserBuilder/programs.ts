@@ -50,12 +50,15 @@ const harness = (tests: string) => script('window.__checks=[];window.check=funct
   + 'window.__runChecks=async function(note){for(var i=0;i<__checks.length&&i<12;i++){try{await Promise.race([__checks[i][1](),wait(15000)])}catch(e){note("The check \\u201c"+__checks[i][0]+"\\u201d failed: "+(e&&e.message||e))}}};')
   + script(tests.replace(/<\/script/gi, '<\\/script'));
 
+/** What a reader on a phone would see wrong: a page wider than the screen, and pictures that do not load. */
+const LAYOUT = 'window.__layout=function(note){var w=document.documentElement.clientWidth;if(w&&w<600&&document.documentElement.scrollWidth>w+8){var wide=[].filter.call(document.body.querySelectorAll("*"),function(e){return e.getBoundingClientRect().right>w+8})[0];note("On a phone screen the page is wider than the screen"+(wide?" (see <"+wide.tagName.toLowerCase()+(wide.className&&typeof wide.className==="string"?" class=\\""+wide.className+"\\"":"")+">)":"")+". Make it fit.")}[].slice.call(document.images,0,40).forEach(function(i){var s=i.getAttribute("src")||"";if(/^https:/i.test(s)&&i.complete&&!i.naturalWidth)note("The picture "+s.slice(0,200)+" does not load. Use one that exists, or draw it with CSS or SVG.")})};';
+
 /** A plain page with its checks, which reports what failed to the page that opened it. */
 export function checksDocument(page: string, tests: string, nonce: string): string {
   const run = `${report(nonce)}
-var ran=false;function go(){if(ran)return;ran=true;__runChecks(note).then(function(){done(true)})}
+var ran=false;function go(){if(ran)return;ran=true;__layout(note);__runChecks(note).then(function(){done(true)})}
 window.addEventListener("load",function(){setTimeout(go,300)});setTimeout(go,5000);`;
-  const added = script(FORMS) + harness(tests) + script(run);
+  const added = script(FORMS) + script(LAYOUT) + harness(tests) + script(run);
   const end = page.lastIndexOf('</body>');
   return end < 0 ? page + added : page.slice(0, end) + added + page.slice(end);
 }
@@ -98,10 +101,10 @@ outside[spec]=Object.assign({__esModule:true},found.default&&typeof found.defaul
 if(problems.length)return done(true);
 var shown=load(entry),root=document.getElementById("root")||document.body.appendChild(document.createElement("div"));
 if(/(^|\\/)App\\.(tsx|jsx)$/.test(entry)&&shown.default)outside["react-dom/client"].createRoot(root).render(outside["react"].createElement(shown.default));
-setTimeout(function(){if(!problems.length&&!document.body.innerText.trim()&&!document.querySelector("canvas,svg,img,input,button"))note("The app showed nothing on the screen.");if(window.__runChecks&&!problems.length)__runChecks(note).then(function(){done(true)});else done(true)},1500)
+setTimeout(function(){if(!problems.length&&!document.body.innerText.trim()&&!document.querySelector("canvas,svg,img,input,button"))note("The app showed nothing on the screen.");if(window.__layout&&!problems.length)__layout(note);if(window.__runChecks&&!problems.length)__runChecks(note).then(function(){done(true)});else done(true)},1500)
 }catch(e){note(e&&e.message||e);done(true)}})();`;
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-    + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style></head><body>' + body + script(FORMS) + (files[CHECKS_FILE] && nonce !== 'preview' ? harness(files[CHECKS_FILE]) : '')
+    + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style></head><body>' + body + script(FORMS) + (nonce !== 'preview' ? script(LAYOUT) + (files[CHECKS_FILE] ? harness(files[CHECKS_FILE]) : '') : '')
     + `<script src="${TYPESCRIPT}"></scr` + 'ipt>' + script(`if(!window.ts){parent.postMessage({xrogaProgram:${data(nonce)},problems:[],engine:false},"*")}else{${run}}`) + '</body></html>';
 }
 

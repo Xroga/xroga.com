@@ -32,6 +32,10 @@ test('files named without code fences are still read', () => {
   assert.deepEqual(readBuilderStep('write', 'html path=index.html\n<p>a</p>\njson path=package.json\n{}\n'), { files: { 'index.html': '<p>a</p>', 'package.json': '{}' } });
 });
 
+test('one whole page with no name is the home page', () => {
+  assert.deepEqual(readBuilderStep('write', 'Here:\n```html\n<!doctype html><p>a</p>\n```'), { files: { 'index.html': '<!doctype html><p>a</p>' } });
+});
+
 test('a cut-off reply keeps only its complete files', () => {
   assert.deepEqual(readBuilderStep('write', '```js path=a.js\n1\n```\n```js path=b.js\nconst x ='), { files: { 'a.js': '1' } });
 });
@@ -50,4 +54,12 @@ test('chosen skills, earlier requests and looked-up notes reach the model; unkno
 test('a repository lookup returns named and matching files, never secret files', () => {
   const snapshot = [{ path: 'a.ts', content: 'useCart()' }, { path: '.env', content: 'KEY=useCart' }, { path: 'b.ts', content: 'b' }];
   assert.deepEqual(Object.keys(lookInRepository(snapshot, ['b.ts', '.env'], ['usecart'])), ['b.ts', 'a.ts']);
+});
+
+test('attached pictures and text reach the model, and only data is accepted as a file', () => {
+  const step = builderStepSchema.parse({ step: 'write', attempt, request: 'make this', plan: [], material: 'Earlier: tea 2' });
+  const content = builderStepMessages(step, { text: 'FILE menu.txt', images: ['data:image/png;base64,AA=='] })[1]!.content as Array<{ type: string; text?: string }>;
+  assert.equal(content[1]!.type, 'image_url');
+  assert.match(content[0]!.text!, /tea 2[\s\S]*menu\.txt/);
+  assert.equal(builderStepSchema.safeParse({ step: 'plan', attempt, request: 'x', attachments: [{ url: 'https://x.test/a' }] }).success, false);
 });

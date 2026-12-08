@@ -1,0 +1,21 @@
+/**
+ * What goes with a build request: the files attached to it, and what was said in the chat before it, so that
+ * "build that" and a dashboard of figures fetched a moment ago have their content.
+ */
+import type { Given } from './loop';
+
+export function givenWithBuild(
+  history: ReadonlyArray<{ role: string; content: string }> = [],
+  attachments?: ReadonlyArray<{ url: string; name?: string; mimeType?: string }>,
+): Given | undefined {
+  const said = history
+    .map(({ role, content }) => ({ role, content: content.replace(/```xroga-build[\s\S]*?```/g, '').trim() }))
+    .filter((message) => message.content)
+    .slice(-6)
+    .map((message) => `${message.role === 'user' ? 'Person' : 'Xroga'}: ${message.content.slice(0, 6_000)}`)
+    .join('\n\n')
+    .slice(-30_000);
+  // Only files held as data are sent; the server never fetches an address given as a file.
+  const files = (attachments ?? []).filter((file) => file.url.startsWith('data:')).slice(0, 8).map(({ url, name, mimeType }) => ({ url, name, mimeType }));
+  return said || files.length ? { ...(said ? { material: `Earlier in this chat:\n${said}` } : {}), ...(files.length ? { attachments: files } : {}) } : undefined;
+}

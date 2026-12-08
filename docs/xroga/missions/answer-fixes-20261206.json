@@ -117,6 +117,7 @@
     "frontend/src/lib/api.ts",
     "frontend/src/lib/browserBuilder/browserCheck.ts",
     "frontend/src/lib/browserBuilder/capabilities.test.ts",
+    "frontend/src/lib/browserBuilder/given.ts",
     "frontend/src/lib/browserBuilder/guards.ts",
     "frontend/src/lib/browserBuilder/lineChanges.test.ts",
     "frontend/src/lib/browserBuilder/lineChanges.ts",
@@ -198,7 +199,7 @@
     },
     "egress": {
       "changed": true,
-      "description": "Calculators resting on real-world figures now use the existing public web search. The reader browser may read public prices from api.gold-api.com, api.frankfurter.dev, cdn.jsdelivr.net and latest.currency-api.pages.dev, sending only currency codes without credentials. The builder reads the selected repository through the account GitHub connection and sends its source, without secret, lock or built files, to the model; React, TypeScript and Python builds load pinned open runtimes and named packages from cdn.jsdelivr.net inside the sealed run frame. A builder lookup sends the model search words to the existing public web search, and reads named files of the selected repository through the account GitHub connection, never secret files."
+      "description": "Calculators resting on real-world figures now use the existing public web search. The reader browser may read public prices from api.gold-api.com, api.frankfurter.dev, cdn.jsdelivr.net and latest.currency-api.pages.dev, sending only currency codes without credentials. The builder reads the selected repository through the account GitHub connection and sends its source, without secret, lock or built files, to the model; React, TypeScript and Python builds load pinned open runtimes and named packages from cdn.jsdelivr.net inside the sealed run frame. A builder lookup sends the model search words to the existing public web search, and reads named files of the selected repository through the account GitHub connection, never secret files. A build now sends the model the files and pictures the person attached to it and up to six earlier chat messages, and reads the public pages whose addresses the request names, with the existing guarded page reader; files holding secret keys are left out."
     },
     "cost": {
       "changed": true,

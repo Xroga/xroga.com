@@ -6,10 +6,22 @@ import { chatCompletionStream, type ChatMessage } from '../ai/openaiCompat.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
-import { builderStepLimits, builderStepMessages, builderStepSchema, lookInRepository, readBuilderStep, repositoryForBuilder } from '../ai/browserBuilderStep.js';
+import { builderStepLimits, builderStepMessages, builderStepSchema, lookInRepository, readBuilderStep, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
+import { prepareAttachments } from '../ai/attachments.js';
+import { readPageNotes, sharedPageRead } from '../ai/pageText.js';
+import { containsCredentialSecretText } from '../security/egress/dataClassification.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
 const router = Router();
+
+/** Reads what the request points at: the attached files, and the pages whose addresses the person wrote. */
+async function seenBy(step: BuilderStep, signal: AbortSignal): Promise<BuilderSeen> {
+  if (step.step === 'repair') return {};
+  const prepared = step.attachments?.length ? await prepareAttachments(step.attachments, { maxImages: 4, maxDocs: 8, maxDocChars: 60_000 }) : undefined;
+  const documents = (prepared?.documents ?? []).map((file) => `FILE ${file.name}\n${containsCredentialSecretText(file.text) ? '(left out: it holds secret keys)' : file.text}`);
+  const pages = step.step === 'review' || process.env.XROGA_PAGE_READING === '0' ? '' : await readPageNotes(step.request, [], sharedPageRead(signal), signal).catch(() => '');
+  return { text: [documents.join('\n\n').slice(0, 120_000), pages].filter(Boolean).join('\n\n'), images: prepared?.images.map((image) => image.url) };
+}
 /** Open to every signed-in account, paid from its own plan balance. `XROGA_BROWSER_BUILDER=off` closes it. */
 const closed = () => process.env.XROGA_BROWSER_BUILDER?.trim().toLowerCase() === 'off';
 const unavailable = { error: 'The browser builder is unavailable.' };
@@ -28,7 +40,7 @@ router.post('/step', (req, res, next) => {
   try {
     const context = requireTenantContext(req.tenantContext);
     await assertCanUseModel(context.userId, modelId);
-    const messages: ChatMessage[] = builderStepMessages(body.data);
+    const messages: ChatMessage[] = builderStepMessages(body.data, await seenBy(body.data, controller.signal));
     const limits = builderStepLimits(body.data);
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
     const result = await withTenantModelReservation({

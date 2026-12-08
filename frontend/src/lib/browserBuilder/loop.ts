@@ -13,6 +13,8 @@ export type Written = BuildFiles | { files: BuildFiles; unapplied?: string[]; pa
 export interface Need { read: string[]; search: string[]; web: string[] }
 /** What a writing or repairing step is given beyond the request and the files. */
 export interface More { skills?: string[]; history?: string[]; notes?: string; written?: string[]; outline?: string }
+/** Files the person attached and the chat before the request. Kept in memory only. */
+export interface Given { attachments?: Array<{ url: string; name?: string; mimeType?: string }>; material?: string }
 export type Planned = string[] | { plan: string[]; skills?: string[]; question?: string };
 
 export interface CheckResult {

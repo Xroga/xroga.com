@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { givenWithBuild } from './given';
 import { staticProblems } from './guards';
 import { newBuildSession, runBuild, type BuilderDeps, type Written } from './loop';
 import { checksDocument } from './programs';
@@ -71,4 +72,13 @@ test('checks written for a page are added to it and cannot close their own scrip
   const page = checksDocument('<html><body><p>x</p></body></html>', 'check("a", () => "</script>")', 'n');
   assert.match(page, /__runChecks/);
   assert.doesNotMatch(page, /"<\/script>"/);
+});
+
+test('the chat before a build and its attached files go with it; addresses are not sent as files', () => {
+  const given = givenWithBuild([{ role: 'user', content: 'my prices: tea 2' }, { role: 'assistant', content: '```xroga-build\nabc\n```' }],
+    [{ url: 'data:text/plain;base64,aGk=', name: 'a.txt' }, { url: 'https://example.com/a.png' }])!;
+  assert.match(given.material!, /tea 2/);
+  assert.doesNotMatch(given.material!, /xroga-build/);
+  assert.equal(given.attachments!.length, 1);
+  assert.equal(givenWithBuild([], []), undefined);
 });

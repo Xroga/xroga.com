@@ -60,7 +60,7 @@ async function runSealed(files: BuildFiles, document: string, nonce: string, run
   frame.setAttribute('sandbox', 'allow-scripts');
   frame.setAttribute('aria-hidden', 'true');
   frame.tabIndex = -1;
-  frame.style.cssText = 'position:fixed;left:-12000px;top:0;width:1024px;height:768px;border:0;pointer-events:none';
+  frame.style.cssText = 'position:fixed;left:-12000px;top:0;width:390px;height:780px;border:0;pointer-events:none';
   const view = page.defaultView!;
   const notRun: CheckResult = { failures: [], checked: [], unchecked: ['The runtime could not be loaded, so it was not run. Check the connection and try again.'] };
   let timer = 0;
@@ -100,10 +100,10 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
   }
   const opened = await checkSite(files, signal, page);
   const site = pageFromFiles(files);
-  if (opened.failures.length || !site || !files[CHECKS_FILE]) return opened;
+  if (opened.failures.length || !site) return opened;
   const nonce = Math.random().toString(36).slice(2);
-  const tried = await runSealed(files, checksDocument(withMemoryStorage(buildInlinePreviewDocument(site.html, site.css, site.js)), files[CHECKS_FILE], nonce), nonce, false, signal, page);
-  return tried.checked.length ? { ...opened, failures: tried.failures, checked: [...opened.checked, 'Ran the checks written for it'] } : opened;
+  const tried = await runSealed(files, checksDocument(withMemoryStorage(buildInlinePreviewDocument(site.html, site.css, site.js)), files[CHECKS_FILE] ?? '', nonce), nonce, false, signal, page);
+  return tried.checked.length ? { ...opened, failures: tried.failures, checked: [...opened.checked, 'Checked the layout at phone width', ...(files[CHECKS_FILE] ? ['Ran the checks written for it'] : [])] } : opened;
 }
 
 async function checkSite(files: BuildFiles, signal: AbortSignal | undefined, page: Document): Promise<CheckResult> {

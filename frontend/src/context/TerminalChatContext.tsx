@@ -103,6 +103,7 @@ import {
 import { dispatchCompanionEvent, operationFromProgress } from '@/lib/companion';
 import { requiresSoftwareExecution } from '@/lib/semanticExecution';
 import { builds, lastBuildId } from '@/lib/browserBuilder/runner';
+import { givenWithBuild } from '@/lib/browserBuilder/given';
 import { useBackgroundBuildJobs } from '@/hooks/useBackgroundBuildJobs';
 import { requestBuildNotificationPermission } from '@/lib/buildBrowserNotify';
 import { deriveLandingOutcome } from '@/lib/landingOutcome';
@@ -3018,7 +3019,8 @@ const startBrowserBuild = () => {
   builds.setOwner(session.user.id);
   // A later request in the same chat changes the build before it rather than starting over.
   void builds.start(buildId, displayPrompt, lastBuildId(buildChatRef.current),
-    stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined);
+    stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined,
+    givenWithBuild(history, attachments));
   setMessages((current) => current.map((message) =>
     message.id === assistantId ? { ...message, content: fullReply, agent: 'Xroga AI' } : message
   ));
