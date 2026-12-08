@@ -23,6 +23,8 @@ const FINAL_STATUS = [401, 402, 403, 404];
 const BADGES: Partial<Record<Outcome, string>> = { complete: '{=✓ Completed green}', partial: '{=Partly done orange}', blocked: '{=Blocked red}' };
 /** Waiting for a long command or a window gives the same answer many times without being stuck. */
 const MAY_REPEAT = ['output', 'wait'];
+/** Actions whose effect has to be looked at before the task may be called complete (idea: OpenHands' goal judge). */
+const CHANGES = ['write', 'edit', 'mkdir', 'move', 'copy', 'delete', 'zip', 'unzip', 'click', 'type', 'keys', 'mouse', 'run', 'endprocess', 'window', 'clipboard', 'input'];
 const LOST_LIMIT = 4;
 
 const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, reject) => {
@@ -99,6 +101,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   let queue: Array<{ tool: string; args?: Record<string, unknown> }> = [];
   let picture: string | undefined;
   let lost = 0;
+  let askedToCheck = false;
   for (;;) {
     // Actions sent together run one after another; otherwise ask. Asking changes nothing, so it is safe to repeat.
     const queued = queue.shift();
@@ -106,6 +109,13 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     signal.throwIfAborted();
     if (reply.workspace && !turns.length) return null;
     if (reply.done) {
+      // A change nobody looked at afterwards is only a claim: it is sent back once to be checked.
+      const last = turns.at(-1);
+      if (reply.status === 'complete' && !askedToCheck && last && CHANGES.includes(last.tool) && last.tool !== 'run') {
+        askedToCheck = true;
+        last.result += '\n[Not checked yet. Look with a tool that this really happened, then finish.]';
+        continue;
+      }
       // Work that comes back without a status is never shown as finished.
       const badge = BADGES[reply.status ?? (turns.length ? 'partial' : 'question')];
       return badge ? `${badge}\n\n${reply.done}` : reply.done;
