@@ -164,8 +164,9 @@ export function nativeWrittenPrompt(hasSources: boolean): string {
     accessibilityRule,
     comparisonConsistencyRule,
     'For a checklist the reader will tick off, write a Markdown task list with "- [ ]" items.',
-    hasSources ? 'Cite the supplied evidence by its number in square brackets, such as [1], right after the claim it supports. Never add a number that is not in the evidence list.'
+    hasSources ? 'Cite the supplied evidence by its number in square brackets, such as [1], right after the claim it supports. Never add a number that is not in the evidence list. Cite a source once where it matters, never after every line, and never write about the research itself, what it did not cover or what you could not find unless that changes what the reader should do. Include only results about the very thing asked: leave out one that is about a different product, even a similarly named one.'
       : 'Do not claim to fetch evidence or execute tools. Keep calculations consistent with the supplied numbers and units.',
+    'LAST CHECK, for every subject: the answer is scanned, not listened to. Never write it as a talk. No paragraph is longer than two short sentences and no two plain paragraphs follow each other: turn what would be the next one into a table, short one-line points, cards or steps under a short heading. Courses, books, tools, products, places or other named things are never described in running sentences: each is its own line, card or table row that opens with its exact name in bold, then a few words on what sets it apart. Add no calculator unless the person asks to calculate or estimate something or gave figures of their own. A greeting, a short fact or a letter to send stays plain.',
   ].join(' ');
 }
 
