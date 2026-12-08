@@ -58,7 +58,9 @@ const toneBadges = (line: string) => line.includes('{') && !line.includes('`') ?
 /** A line that is only a short bracketed note, such as "[chart? no]", is the writer's own working note and is never shown. A task box,
  * a number and a link are not notes. */
 const NOTE = /^[ \t]*\[(?![ xX]?\]|\d)[^\]\n()[]{1,40}\][ \t]*$/;
-const tidy = (lines: string[]) => completeTables(fenceLooseBlocks(lines.filter(line => !NOTE.test(line)).map(toneBadges).map(line => line.includes('<') && !line.includes('`')
+/** A point that writes its own number inside a bullet is a numbered point, not both. */
+const ownNumber = (line: string) => line.replace(/^([ 	]{0,3})[-*+][ 	]+\*\*(\d{1,3})[.)][ 	]+/, '$1$2. **');
+const tidy = (lines: string[]) => completeTables(fenceLooseBlocks(lines.filter(line => !NOTE.test(line)).map(ownNumber).map(toneBadges).map(line => line.includes('<') && !line.includes('`')
   ? line.replace(/<br\s*\/?>/gi, ' ').replace(/<(b|strong)>([^<]+)<\/\1>/gi, '**$2**').replace(/<(i|em)>([^<]+)<\/\1>/gi, '*$2*')
     .replace(/<\/?(?:b|i|u|em|strong|span|p|div|sup|sub|font|mark)(?:\s[^<>]*)?>/gi, '')
   : line)));
@@ -72,7 +74,7 @@ const shownKey = (lines: string[]) => {
 };
 
 export function repairAnswerMarkup(text: string): string {
-  if (!/[|<{[]|```|~~~/.test(text)) return text;
+  if (!/[|<{[]|```|~~~|^[ 	]{0,3}[-*+][ 	]+\*\*\d/m.test(text)) return text;
   const shown = new Set<string>();
   let opened = 0;
   const out: string[] = [];

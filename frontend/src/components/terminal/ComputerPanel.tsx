@@ -31,7 +31,7 @@ export default function ComputerPanel() {
 
   const toggle = (
     <button type="button" onClick={() => computer.open(!state.open)} aria-pressed={state.open}
-      className="mb-1 inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-2 py-1 text-xs text-[var(--foreground)]">
+      className="mb-1 inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs text-[var(--foreground)]">
       <Monitor size={13} aria-hidden="true" />
       {state.open ? (state.connected ? 'My computer: on' : 'My computer: not connected') : 'Connect my computer'}
     </button>

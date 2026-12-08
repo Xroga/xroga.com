@@ -9,3 +9,8 @@ test('a chart fenced by its shape is drawn as a chart, titled or not', () => {
     assert.equal(answerBlock(fence.language, fence.code)?.kind, 'chart');
   }
 });
+
+test('a bullet that carries its own number is drawn as a numbered point', async () => {
+  const { repairAnswerMarkup } = await import('./repairAnswer');
+  assert.equal(repairAnswerMarkup('- **1. Tax loss**\n  Revenue shrank.\n- **Plain** point'), '1. **Tax loss**\n  Revenue shrank.\n- **Plain** point');
+});
