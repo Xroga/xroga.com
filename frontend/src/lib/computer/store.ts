@@ -142,7 +142,7 @@ export const computer = {
   async run(request: string, earlier: string[], signal: AbortSignal, onStep: (text: string) => void): Promise<string | null> {
     // The full connection, when there is one, can do everything the folder can.
     const inFolder = state.connected ? undefined : folder;
-    let acted = false;
+    const steps: string[] = [];
     try {
       return await runTask({
         step: (turns, stepSignal, picture) => apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 8_000), computer: inFolder ? describeFolder(inFolder.name) : state.computer, earlier, turns, picture }) }),
@@ -154,12 +154,13 @@ export const computer = {
           approveSignal.addEventListener('abort', () => answer(false), { once: true });
           change({ pending: { text: describeCall(name, args), answer } });
         }),
-        onStep: text => { acted = true; onStep(text); },
+        onStep: text => { steps.push(text); onStep(text); },
       }, signal);
     } catch (error) {
       if (signal.aborted) throw error;
-      if (!acted) return null;
-      return `The task stopped before it was finished: ${error instanceof Error ? error.message : 'unknown reason'}`;
+      if (!steps.length) return null;
+      const done = steps.slice(-8).map(step => `- ${step}`).join('\n');
+      return `🔴 **Stopped before finishing**\n\n${error instanceof Error ? error.message : 'Unknown reason.'}\n\nLast steps tried:\n${done}\n\nSay "continue" and Xroga will pick up from here.`;
     } finally {
       if (state.pending) change({ pending: undefined });
     }

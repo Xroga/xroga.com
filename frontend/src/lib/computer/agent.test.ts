@@ -34,3 +34,31 @@ test('an approval shows everything that would run, and a stray path cannot stand
   assert.equal(shown('open', { target: 'notepad' }), 'Open: notepad');
 });
 
+
+const still = { approve: async () => true, onStep: () => {}, pause: async () => {} };
+
+test('passing server problems do not end a task, and the result carries an honest mark', async () => {
+  let asked = 0;
+  const answer = await runTask({ ...still,
+    step: async () => { asked += 1; if (asked < 4) throw Object.assign(new Error('busy'), { status: 502 }); return { done: 'Moved the files.', status: 'complete' }; },
+    tool: async () => ({ ok: true }),
+  }, new AbortController().signal);
+  assert.equal(asked, 4);
+  assert.equal(answer, '✅ **Completed**\n\nMoved the files.');
+});
+
+test('no balance is not retried', async () => {
+  let asked = 0;
+  await assert.rejects(runTask({ ...still, step: async () => { asked += 1; throw Object.assign(new Error('no balance'), { status: 402 }); }, tool: async () => ({ ok: true }) }, new AbortController().signal), /no balance/);
+  assert.equal(asked, 1);
+});
+
+test('a lost answer is reported to the model and the action is not repeated by itself', async () => {
+  let ran = 0;
+  const answer = await runTask({ ...still,
+    step: async turns => turns.length ? { done: turns[0]!.result, status: 'partial' } : { tool: 'move', args: { path: 'a', to: 'b' } },
+    tool: async () => { ran += 1; throw new Error('connection reset'); },
+  }, new AbortController().signal);
+  assert.equal(ran, 1);
+  assert.match(answer!, /^🟠 \*\*Partly done\*\*[\s\S]*may or may not have happened/);
+});

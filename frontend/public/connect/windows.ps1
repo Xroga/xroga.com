@@ -119,7 +119,7 @@ function Test-NeedsApproval([string]$op, $a) {
   switch ($op) {
     { $_ -in 'write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip' } { return $state.mode -eq 'ask' }
     { $_ -in 'delete', 'kill', 'open', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'endprocess', 'clipboard', 'window', 'input', 'record' } { return $true }
-    'run' { return ($state.mode -eq 'ask') -or -not (([string]$a.command) -match $readOnlyCommand) }
+    'run' { return ($state.mode -eq 'ask') -or ($a.admin -eq $true) -or -not (([string]$a.command) -match $readOnlyCommand) }
     default { return $false }
   }
 }
@@ -402,6 +402,17 @@ function Start-Job-Here([string]$file, [string]$arguments, [string]$cwd, $job) {
   $job.copies = @($job.process.StandardOutput.BaseStream.CopyToAsync($job.sinks[0]), $job.process.StandardError.BaseStream.CopyToAsync($job.sinks[1]))
 }
 
+# A script that runs another one with administrator rights. Windows shows its own approval box: only the person at
+# the computer can answer it. The elevated window cannot send output back directly, so it goes through a file.
+function Format-Elevated([string]$shell, [string]$inner, [string]$cwd, [string]$file, [string]$verb = 'RunAs') {
+  $quote = { param($t) "'" + [Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($t) + "'" }
+  $body = "Set-Location -LiteralPath $(& $quote $cwd)`n& {`n$inner`n} *> $(& $quote $file)"
+  $arguments = "-NoProfile -Command $(Format-Argument $body)"
+  $elevate = ''
+  if ($verb) { $elevate = "-Verb $verb" }
+  return "try { `$p = Start-Process -FilePath $(& $quote $shell) -ArgumentList $(& $quote $arguments) $elevate -WindowStyle Hidden -Wait -PassThru -ErrorAction Stop } catch { [Console]::Error.WriteLine('Administrator approval was not given: ' + `$_.Exception.Message); exit 1 }`nif (Test-Path -LiteralPath $(& $quote $file)) { Get-Content -LiteralPath $(& $quote $file); Remove-Item -LiteralPath $(& $quote $file) -Force }`nexit `$p.ExitCode"
+}
+
 function Stop-Tree([int]$id) { & "$env:SystemRoot\System32\taskkill.exe" /PID $id /T /F 2>$null | Out-Null }
 
 function Invoke-Tool([string]$op, $a) {
@@ -648,6 +659,8 @@ function Invoke-Tool([string]$op, $a) {
       $id = $state.next
       $script = "`$ProgressPreference='SilentlyContinue'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; [Console]::InputEncoding=New-Object Text.UTF8Encoding(`$false); `$OutputEncoding=[Text.Encoding]::UTF8`n$command`nif (`$null -ne `$LASTEXITCODE) { exit `$LASTEXITCODE } elseif (-not `$?) { exit 1 }"
       $job = @{ id = $id; command = $command; out = (Join-Path $work "$id.out"); err = (Join-Path $work "$id.err") }
+      $shell = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+      if ($a.admin -eq $true) { $script = "[Console]::OutputEncoding=[Text.Encoding]::UTF8`n" + (Format-Elevated $shell $script $cwd (Join-Path $work "$id.admin")) }
       Start-Job-Here "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -Command $(Format-Argument $script)" $cwd $job
       $state.jobs[$id] = $job
       $wait = 15000

@@ -2,7 +2,8 @@
  * The task loop for the reader's computer (RFC-002). It holds no authority: the server says what to try next, the
  * local helper decides whether it may run, and only the reader's own click marks a call as approved.
  */
-export type Reply = { tool?: string; args?: Record<string, unknown>; say?: string; done?: string; workspace?: boolean };
+export type Outcome = 'complete' | 'partial' | 'blocked' | 'question';
+export type Reply = { tool?: string; args?: Record<string, unknown>; say?: string; done?: string; status?: Outcome; workspace?: boolean };
 export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsApproval?: boolean };
 export interface Turn { tool: string; args: Record<string, unknown>; result: string }
 
@@ -11,6 +12,34 @@ export interface AgentDeps {
   tool(name: string, args: Record<string, unknown>, approved: boolean, signal: AbortSignal): Promise<ToolAnswer>;
   approve(name: string, args: Record<string, unknown>, signal: AbortSignal): Promise<boolean>;
   onStep(text: string): void;
+  pause?(ms: number, signal: AbortSignal): Promise<void>;
+}
+
+/** A passing network or server problem must not end a half-done task, so a step is asked for again, waiting longer. */
+const STEP_WAITS = [1_000, 3_000, 8_000, 15_000, 30_000];
+/** Answers that will not change by asking again: signed out, no balance, not allowed. */
+const FINAL_STATUS = [401, 402, 403, 404];
+const BADGES: Partial<Record<Outcome, string>> = { complete: '✅ **Completed**', partial: '🟠 **Partly done**', blocked: '🔴 **Blocked**' };
+const LOST_LIMIT = 4;
+
+const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, reject) => {
+  if (signal.aborted) return reject(signal.reason);
+  const stop = () => { clearTimeout(timer); reject(signal.reason); };
+  const timer = setTimeout(() => { signal.removeEventListener('abort', stop); resolve(); }, ms);
+  signal.addEventListener('abort', stop, { once: true });
+});
+
+async function askStep(deps: AgentDeps, turns: Turn[], signal: AbortSignal, picture?: string): Promise<Reply> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await deps.step(trimHistory(turns), signal, picture);
+    } catch (error) {
+      signal.throwIfAborted();
+      const wait = STEP_WAITS[attempt];
+      if (wait === undefined || FINAL_STATUS.includes((error as { status?: number }).status ?? 0)) throw error;
+      await (deps.pause ?? sleep)(wait, signal);
+    }
+  }
 }
 
 /** A task has no step limit: the reader's Stop button and plan balance end it. Only what is sent along is bounded. */
@@ -23,7 +52,7 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   const path = String(args.path ?? '');
   // What is approved must be everything that will run: a program's arguments are part of it.
   if (name === 'open') return `Open: ${String(args.target ?? '')}${args.args ? ` with arguments: ${String(args.args)}` : ''}`;
-  if (name === 'run') return `Run: ${String(args.command ?? '')}`;
+  if (name === 'run') return `${args.admin === true ? 'Run as administrator' : 'Run'}: ${String(args.command ?? '')}`;
   if (name === 'type') return `Type into ${String(args.window ?? '')}: ${String(args.text ?? '')}`;
   if (name === 'keys') return `Press ${String(args.keys ?? '')} in ${String(args.window ?? '')}`;
   if (name === 'click') return `Click "${String(args.name ?? '')}" (control ${String(args.id ?? '')})`;
@@ -65,22 +94,34 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   const turns: Turn[] = [];
   let repeated = 0;
   let picture: string | undefined;
+  let lost = 0;
   for (;;) {
-    // Asking for a step changes nothing on the computer, so one unusable answer is asked for again.
-    const reply = await deps.step(trimHistory(turns), signal, picture).catch(() => {
-      signal.throwIfAborted();
-      return deps.step(trimHistory(turns), signal, picture);
-    });
+    // Asking for a step changes nothing on the computer, so it is safe to ask again.
+    const reply = await askStep(deps, turns, signal, picture);
     signal.throwIfAborted();
     if (reply.workspace && !turns.length) return null;
-    if (reply.done) return reply.done;
+    if (reply.done) {
+      const badge = reply.status && BADGES[reply.status];
+      return badge ? `${badge}\n\n${reply.done}` : reply.done;
+    }
     if (!reply.tool) throw new Error('Xroga did not say what to do next.');
     const name = reply.tool, args = reply.args ?? {};
     deps.onStep(reply.say ? `${reply.say} — ${describeCall(name, args)}` : describeCall(name, args));
-    let answer = await deps.tool(name, args, false, signal);
-    if (answer.needsApproval) {
-      if (await deps.approve(name, args, signal)) answer = await deps.tool(name, args, true, signal);
-      else answer = { ok: false, error: 'The person refused this action.' };
+    let answer: ToolAnswer;
+    try {
+      answer = await deps.tool(name, args, false, signal);
+      if (answer.needsApproval) {
+        if (await deps.approve(name, args, signal)) answer = await deps.tool(name, args, true, signal);
+        else answer = { ok: false, error: 'The person refused this action.' };
+      }
+      lost = 0;
+    } catch (error) {
+      signal.throwIfAborted();
+      // The action is never sent again by itself: it may have happened before the answer was lost.
+      lost += 1;
+      if (lost >= LOST_LIMIT) throw new Error('Your computer stopped answering. Open "Connect Xroga" again, then say "continue".');
+      await (deps.pause ?? sleep)(STEP_WAITS[lost - 1]!, signal);
+      answer = { ok: false, error: `No answer from the computer (${error instanceof Error ? error.message : 'unknown reason'}). It may or may not have happened: check before doing it again.` };
     }
     signal.throwIfAborted();
     // A picture travels beside the history, with the next step only.
