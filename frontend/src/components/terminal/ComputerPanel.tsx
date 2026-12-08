@@ -2,13 +2,8 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Monitor, Square, X } from 'lucide-react';
-import { computer, connectCommand, pairingKey, type Mode } from '@/lib/computer/store';
-
-const MODES: ReadonlyArray<{ id: Mode; label: string; about: string }> = [
-  { id: 'auto', label: 'Auto', about: 'Reads and edits on its own. Asks before deleting or running most commands.' },
-  { id: 'ask', label: 'Accept edits', about: 'Reads on its own. Asks before every change or command.' },
-  { id: 'full', label: 'Full access', about: 'Does everything your Windows account can with files, commands and programs, without asking. A file or page it reads could try to mislead it.' },
-];
+import { canPickFolder } from '@/lib/computer/folder';
+import { computer } from '@/lib/computer/store';
 
 export function useComputer() {
   return useSyncExternalStore(computer.subscribe, computer.state, computer.state);
@@ -16,56 +11,44 @@ export function useComputer() {
 
 export default function ComputerPanel() {
   const state = useComputer();
-  const [command, setCommand] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [step, setStep] = useState<'opening' | 'downloaded' | ''>('');
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!state.open) return;
-    setCommand(connectCommand(pairingKey(), window.location.origin));
     void computer.check();
     const timer = setInterval(() => { if (!computer.state().busy) void computer.check(); }, 3_000);
     return () => clearInterval(timer);
   }, [state.open]);
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [state.lines.length, state.pending]);
 
-  const toggle = (
-    <button type="button" onClick={() => computer.open(!state.open)} aria-pressed={state.open}
-      className="mb-1 inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs text-[var(--foreground)]">
-      <Monitor size={13} aria-hidden="true" />
-      {state.open ? (state.connected ? 'My computer: on' : 'My computer: not connected') : 'Connect my computer'}
-    </button>
-  );
-  if (!state.open) return toggle;
+  if (!state.open) return null;
 
+  const ready = state.connected || Boolean(state.folder);
   return (
     <div>
-      {toggle}
       <section aria-label="My computer" className="mb-2 rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 text-sm text-[var(--foreground)]">
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          <div role="radiogroup" aria-label="Permission" className="inline-flex overflow-hidden rounded-lg border border-[var(--border)]">
-            {MODES.map(mode => (
-              <button key={mode.id} type="button" role="radio" aria-checked={state.mode === mode.id} onClick={() => void computer.setMode(mode.id)}
-                className={`px-2.5 py-1 text-xs ${state.mode === mode.id ? 'bg-[var(--foreground)] text-[var(--background)]' : ''}`}>{mode.label}</button>
-            ))}
-          </div>
+          <strong className="inline-flex items-center gap-1.5 text-xs"><Monitor size={13} aria-hidden="true" />
+            {state.connected ? 'My computer: full access' : state.folder ? `Folder: ${state.folder}` : 'My computer'}</strong>
           {state.busy ? <button type="button" onClick={computer.stop} className="inline-flex items-center gap-1 text-xs"><Square size={12} aria-hidden="true" /> Stop</button> : null}
           <span className="flex-1" />
-          {state.connected ? <button type="button" onClick={() => void computer.disconnect()} className="text-xs underline">Disconnect</button> : null}
+          {ready ? <button type="button" onClick={() => void computer.disconnect()} className="text-xs underline">Disconnect</button> : null}
           <button type="button" onClick={() => computer.open(false)} aria-label="Close computer mode"><X size={14} aria-hidden="true" /></button>
         </div>
-        <p className="mb-2 text-xs text-[var(--muted)]">{MODES.find(mode => mode.id === state.mode)!.about}</p>
 
-        {!state.connected ? (
+        {!ready ? (
           <div className="text-xs">
-            <p className="mb-1">Windows: open PowerShell (press Start and type PowerShell), paste this line and press Enter. Keep that window open. If the browser asks to reach this device, choose Allow.</p>
-            <code className="mb-1 block break-all rounded-lg border border-[var(--border)] p-2">{command}</code>
-            <button type="button" className="underline" onClick={() => void navigator.clipboard.writeText(command).then(() => setCopied(true))}>{copied ? 'Copied' : 'Copy line'}</button>
-            <p className="mt-1 text-[var(--muted)]">The line is your private key to this computer. Do not share it.</p>
+            <button type="button" onClick={() => setStep(computer.connect())} className="rounded-lg bg-[var(--foreground)] px-3 py-1.5 font-semibold text-[var(--background)]">Connect my computer</button>
+            <p className="mt-1">{step === 'downloaded' ? 'Open the downloaded file “Connect Xroga” and choose Run (your browser may ask you to keep it first). Keep the window that opens.'
+              : step === 'opening' ? 'Press Open when your browser asks. Keep the window that opens.'
+              : 'Windows. Xroga can then work with files, programs and settings on this computer.'}</p>
+            {step ? <button type="button" className="underline" onClick={() => setStep(computer.connect(true))}>Download the file again</button> : null}
+            {canPickFolder() ? <p className="mt-2"><button type="button" className="underline" onClick={() => void computer.chooseFolder().catch(() => undefined)}>Or share just one folder</button> (nothing to open; files only)</p> : null}
           </div>
         ) : (
           <div className="max-h-64 overflow-y-auto" aria-live="polite">
-            {!state.lines.length ? <p className="text-xs text-[var(--muted)]">Connected. Type your task in the message box below.</p> : null}
+            {!state.lines.length ? <p className="text-xs text-[var(--muted)]">Ready. Type your task in the message box below.</p> : null}
             {state.lines.map((line, i) => (
               <p key={i} className={`mb-1 whitespace-pre-wrap break-words ${line.from === 'step' ? 'text-xs text-[var(--muted)]' : line.from === 'problem' ? 'text-red-500' : line.from === 'you' ? 'font-semibold' : ''}`}>{line.text}</p>
             ))}

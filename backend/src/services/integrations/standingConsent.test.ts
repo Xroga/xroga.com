@@ -45,3 +45,13 @@ test('an ordinary edit that publishes, ends or opens something, or writes a self
   for (const [slug, args] of risky) assert.equal(runsWithoutAsking(plan(slug, args), 'full_access'), false, slug);
   assert.equal(runsWithoutAsking(plan('GITHUB_UPDATE_FILE', { path: 'src/app.ts' }), 'full_access'), true);
 });
+
+test('Full access chosen in the chat bar asks only about money and forced confirmations', () => {
+  const plan = (toolkit: string, toolSlug: string, extra: object = {}) => ({ toolkit, toolSlug, risk: 'destructive', arguments: { to: 'a@example.com' }, ...extra });
+  assert.equal(runsWithoutAsking(plan('gmail', 'GMAIL_SEND_EMAIL'), 'no_ask'), true);
+  assert.equal(runsWithoutAsking(plan('github', 'GITHUB_DELETE_A_REPOSITORY'), 'no_ask'), true);
+  assert.equal(runsWithoutAsking(plan('gmail', 'GMAIL_SEND_EMAIL'), 'full_access'), false);
+  assert.equal(runsWithoutAsking(plan('stripe', 'STRIPE_CREATE_CUSTOMER'), 'no_ask'), false);
+  assert.equal(runsWithoutAsking(plan('shopify', 'SHOPIFY_CREATE_ORDER'), 'no_ask'), false);
+  assert.equal(runsWithoutAsking(plan('gmail', 'GMAIL_SEND_EMAIL', { forceConfirmation: true }), 'no_ask'), false);
+});

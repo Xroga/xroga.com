@@ -65,3 +65,10 @@ Studied for control design (no code copied): glass (MIT), open-agent (MIT), desk
 Added `windows`, `screen`, `click`, `type` and `keys`, using Windows UI Automation and SendKeys. Windows are read as controls and text; there is no screen capture, mouse dragging or drawing. In Auto and Accept edits, click, type and keys ask first. Password boxes are not read. Keys are sent only after the named window itself has the focus, because one program can own several windows. Verified on Windows 11 with a test form, driven by the production model. Windows sometimes refuses to bring a window forward; the call then fails without typing.
 
 Later the same day: added `mouse` (click, double, right, move, scroll, drag), used only when the point shows the named window, and `look`, which reads a window's words with the Pointframe command line tool (MIT). It is downloaded on first use at version 6.7.201 with a fixed SHA-256, with its usage reporting off; the picture is deleted after reading. It is not code-signed. In Auto and Accept edits both ask first.
+
+## Update 2026-12-09: one-click connect, folder access, one permission picker
+
+- "Connect my computer" downloads a plain-text `.cmd` file holding the pairing key. Opened once, the helper also registers `xroga-computer:` for the current Windows user, so the same button can start it later after the browser asks. The clicked address is not passed to the command. Disconnect removes the registration and the stored file. A website still cannot start anything on its own.
+- A reader may instead share one folder through the browser's File System Access API (files only, permanent delete).
+- The chat bar picker (Auto, Accept edits, Full access) sets both the helper mode and the connected-app policy. Full access (`no_ask`, never a default, confirmed once) asks only about money.
+- New tools: copy, zip, unzip, document, processes, endprocess, clipboard, window, wait.

@@ -3,15 +3,22 @@
 # website that holds the pairing key, and enforces the permission mode itself. Nothing is installed.
 # Ideas studied: modelcontextprotocol/servers filesystem (Windows path traps), LocalForge MCP (mode checked
 # where tools run), Desktop Commander MCP (long commands read in pieces). No code was copied.
+# Started from the downloaded Xroga file, it also lets the website's "Connect my computer" button start it again
+# (the browser asks first). Disconnect in Xroga removes that.
 & {
 $ErrorActionPreference = 'Stop'
 $key = $env:XROGA_KEY
 $env:XROGA_KEY = $null   # Commands started later must not be able to read the pairing key.
+$remember = $env:XROGA_REMEMBER -eq '1'
+$env:XROGA_REMEMBER = $null
+$home_ = Join-Path $env:LOCALAPPDATA 'Xroga'
+$starter = Join-Path $home_ 'connect.cmd'
+$protocol = 'HKCU:\Software\Classes\xroga-computer'
 $port = 47820
 if ($env:XROGA_PORT) { $port = [int]$env:XROGA_PORT }
 $origins = @('https://xroga.com', 'https://www.xroga.com')
 if ($env:XROGA_ORIGIN) { $origins = @($env:XROGA_ORIGIN) }
-if (-not $key -or $key.Length -lt 32) { Write-Host 'Open Xroga, choose "Connect my computer" and paste the whole line it gives you.' -ForegroundColor Yellow; return }
+if (-not $key -or $key.Length -lt 32) { Write-Host 'Open Xroga, choose "Connect my computer" and open the file it downloads.' -ForegroundColor Yellow; return }
 
 Add-Type -AssemblyName Microsoft.VisualBasic, UIAutomationClient, UIAutomationTypes, System.Windows.Forms
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -21,7 +28,7 @@ New-Item -ItemType Directory -Path $work | Out-Null
 
 # --- Paths -------------------------------------------------------------------------------------------------
 # Credential stores are never read or changed by the file tools, in any mode.
-$secretPaths = '\\\.ssh(\\|$)|\\\.gnupg(\\|$)|\\\.aws(\\|$)|\\\.azure(\\|$)|\\\.kube(\\|$)|\\gcloud(\\|$)|\\Microsoft\\(Credentials|Protect|Vault|Crypto)(\\|$)|\\User Data(\\|$)|\\Mozilla\\Firefox\\Profiles(\\|$)|\\(id_rsa|id_ed25519|\.git-credentials|\.npmrc|\.netrc)$|\.(pem|pfx|p12|kdbx)$'
+$secretPaths = '\\\.ssh(\\|$)|\\\.gnupg(\\|$)|\\\.aws(\\|$)|\\\.azure(\\|$)|\\\.kube(\\|$)|\\gcloud(\\|$)|\\Microsoft\\(Credentials|Protect|Vault|Crypto)(\\|$)|\\User Data(\\|$)|\\Mozilla\\Firefox\\Profiles(\\|$)|\\Xroga\\connect\.cmd$|\\(id_rsa|id_ed25519|\.git-credentials|\.npmrc|\.netrc)$|\.(pem|pfx|p12|kdbx)$'
 
 # Where a path really leads: every part is followed, so a linked folder higher up or a short 8.3 name
 # cannot hide where it ends.
@@ -110,8 +117,8 @@ $readOnlyCommand = '\A[ 	]*(whoami|hostname|pwd|Get-Date|Get-Location|Get-Proces
 function Test-NeedsApproval([string]$op, $a) {
   if ($state.mode -eq 'full') { return $false }
   switch ($op) {
-    { $_ -in 'write', 'edit', 'mkdir', 'move' } { return $state.mode -eq 'ask' }
-    { $_ -in 'delete', 'kill', 'open', 'click', 'type', 'keys', 'mouse', 'look' } { return $true }
+    { $_ -in 'write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip' } { return $state.mode -eq 'ask' }
+    { $_ -in 'delete', 'kill', 'open', 'click', 'type', 'keys', 'mouse', 'look', 'endprocess', 'clipboard', 'window' } { return $true }
     'run' { return ($state.mode -eq 'ask') -or -not (([string]$a.command) -match $readOnlyCommand) }
     default { return $false }
   }
@@ -426,6 +433,130 @@ function Invoke-Tool([string]$op, $a) {
       else { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($path, 'OnlyErrorDialogs', 'SendToRecycleBin') }
       return @{ path = $path; recycled = $true }
     }
+    'copy' {
+      $from = Resolve-Safe $a.path
+      $to = Resolve-Safe $a.to
+      if (Test-Path -LiteralPath $to) { throw 'Something already exists at the new place; nothing was overwritten.' }
+      if ($to.StartsWith($from.TrimEnd('\') + '\', 'OrdinalIgnoreCase')) { throw 'A folder cannot be copied into itself.' }
+      $parent = Split-Path -Parent $to
+      if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
+      Copy-Item -LiteralPath $from -Destination $to -Recurse -Force
+      return @{ path = $from; to = $to }
+    }
+    'zip' {
+      $from = Resolve-Safe $a.path
+      $to = Resolve-Safe $a.to
+      if (Test-Path -LiteralPath $to) { throw 'Something already exists at the new place; nothing was overwritten.' }
+      Add-Type -AssemblyName System.IO.Compression.FileSystem
+      $parent = Split-Path -Parent $to
+      if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
+      if (Test-Path -LiteralPath $from -PathType Container) {
+        if ($to.StartsWith($from.TrimEnd('\') + '\', 'OrdinalIgnoreCase')) { throw 'Save the zip outside the folder being zipped.' }
+        [IO.Compression.ZipFile]::CreateFromDirectory($from, $to)
+      } else {
+        $archive = [IO.Compression.ZipFile]::Open($to, 'Create')
+        try { $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $from, (Split-Path -Leaf $from)) } finally { $archive.Dispose() }
+      }
+      return @{ zip = $to; bytes = (Get-Item -LiteralPath $to).Length }
+    }
+    'unzip' {
+      $from = Resolve-Safe $a.path
+      $to = Resolve-Safe $a.to
+      if (Test-Path -LiteralPath $to) { throw 'Unzip into a folder that does not exist yet.' }
+      Add-Type -AssemblyName System.IO.Compression.FileSystem
+      [IO.Compression.ZipFile]::ExtractToDirectory($from, $to)
+      return @{ folder = $to }
+    }
+    'document' {
+      $path = Resolve-Safe $a.path
+      $parts = @{ '.docx' = '^word/(document|footnotes)\.xml$'; '.pptx' = '^ppt/slides/slide\d+\.xml$'; '.xlsx' = '^xl/(sharedStrings|worksheets/sheet\d+)\.xml$' }
+      $wanted = $parts[[IO.Path]::GetExtension($path).ToLowerInvariant()]
+      if (-not $wanted) { throw 'This reads .docx, .xlsx and .pptx files. Use read for text files.' }
+      Add-Type -AssemblyName System.IO.Compression.FileSystem
+      $archive = [IO.Compression.ZipFile]::OpenRead($path)
+      $xml = @{}
+      try {
+        foreach ($entry in $archive.Entries) {
+          if ($entry.FullName -notmatch $wanted -or $entry.Length -gt 50MB) { continue }
+          $reader = New-Object IO.StreamReader($entry.Open())
+          try { $xml[$entry.FullName] = [xml]$reader.ReadToEnd() } finally { $reader.Dispose() }
+        }
+      } finally { $archive.Dispose() }
+      $out = New-Object Text.StringBuilder
+      $shared = @()
+      if ($xml['xl/sharedStrings.xml']) { $shared = @($xml['xl/sharedStrings.xml'].SelectNodes("//*[local-name()='si']") | ForEach-Object { $_.InnerText }) }
+      foreach ($name in ($xml.Keys | Where-Object { $_ -ne 'xl/sharedStrings.xml' } | Sort-Object { [int]('0' + ($_ -replace '\D', '')) })) {
+        $null = $out.AppendLine("[$name]")
+        if ($name -like 'xl/*') {
+          foreach ($row in $xml[$name].SelectNodes("//*[local-name()='row']")) {
+            $cells = foreach ($cell in $row.SelectNodes("*[local-name()='c']")) {
+              $value = $cell.InnerText
+              $v = $cell.SelectSingleNode("*[local-name()='v']")
+              if ($v) { $value = $v.InnerText; if ($cell.t -eq 's') { $value = $shared[[int]$value] } }
+              "$($cell.r)=$value"
+            }
+            $null = $out.AppendLine(($cells -join ' | '))
+          }
+        } else {
+          foreach ($para in $xml[$name].SelectNodes("//*[local-name()='p']")) { $null = $out.AppendLine((@($para.SelectNodes(".//*[local-name()='t']") | ForEach-Object { $_.InnerText }) -join '')) }
+        }
+      }
+      $text = $out.ToString()
+      $from = [Math]::Min([Math]::Max(0, [int]$a.from), $text.Length)
+      $take = [Math]::Min(60000, $text.Length - $from)
+      return @{ path = $path; characters = $text.Length; from = $from; text = (Hide-Secrets $text.Substring($from, $take)) }
+    }
+    'processes' {
+      $all = @(Get-Process | Where-Object { -not $a.name -or $_.ProcessName -like "*$($a.name)*" } | Sort-Object WorkingSet64 -Descending)
+      return @{ total = $all.Count; processes = @($all | Select-Object -First 60 | ForEach-Object { @{ id = $_.Id; name = $_.ProcessName; memoryMB = [int]($_.WorkingSet64 / 1MB); window = $_.MainWindowTitle } }) }
+    }
+    'endprocess' {
+      $process = Get-Process -Id ([int]$a.id) -ErrorAction Stop
+      # The name is what the person is shown when asked, so it must be this program's name.
+      if ([string]$a.name -ne $process.ProcessName) { throw "Process $($a.id) is called '$($process.ProcessName)'. Send that exact name." }
+      if ($process.Id -eq $PID -or $process.ProcessName -in 'csrss', 'wininit', 'winlogon', 'services', 'lsass', 'smss', 'System') { throw 'Ending this one would stop Windows or this connection.' }
+      Stop-Process -Id $process.Id -Force -ErrorAction Stop
+      return @{ ended = $process.ProcessName }
+    }
+    'clipboard' {
+      if ($null -ne $a.text) { Set-Clipboard -Value ([string]$a.text); return @{ copied = ([string]$a.text).Length } }
+      $text = [string](Get-Clipboard -Raw)
+      return @{ text = (Hide-Secrets $text.Substring(0, [Math]::Min(60000, $text.Length))) }
+    }
+    'window' {
+      $window = Find-Window $a.window
+      $handle = [IntPtr]$window.element.Current.NativeWindowHandle
+      switch ([string]$a.action) {
+        'focus' { Set-WindowFocus $window }
+        'minimize' { $null = [Xroga.Mouse]::ShowWindow($handle, 6) }
+        'maximize' { $null = [Xroga.Mouse]::ShowWindow($handle, 3) }
+        'restore' { $null = [Xroga.Mouse]::ShowWindow($handle, 9) }
+        # Asked politely, so a program with unsaved work can still offer to save it.
+        'close' { $pattern = $null; if (-not $window.element.TryGetCurrentPattern([Windows.Automation.WindowPattern]::Pattern, [ref]$pattern)) { throw 'This window cannot be closed this way; use keys %{F4}.' }; $pattern.Close() }
+        default { throw 'Action is focus, minimize, maximize, restore or close.' }
+      }
+      return @{ window = $window.title; action = [string]$a.action }
+    }
+    'wait' {
+      $title = [string]$a.window
+      if (-not $title) { throw 'Name the window to wait for.' }
+      $seconds = 20
+      if ($a.seconds) { $seconds = [Math]::Max(1, [Math]::Min(25, [int]$a.seconds)) }
+      $until = (Get-Date).AddSeconds($seconds)
+      do {
+        $there = @(Get-Windows | Where-Object { $_.title.IndexOf($title, [StringComparison]::OrdinalIgnoreCase) -ge 0 })
+        $found = $there.Count -gt 0
+        if ($found -and $a.text) {
+          $found = $false
+          foreach ($control in $there[0].element.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)) {
+            try { if (([string]$control.Current.Name).IndexOf([string]$a.text, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $found = $true; break } } catch {}
+          }
+        }
+        if ($found -ne [bool]$a.gone) { return @{ done = $true } }
+        Start-Sleep -Milliseconds 400
+      } while ((Get-Date) -lt $until)
+      return @{ done = $false; note = 'Not yet. Wait again, or look at the window.' }
+    }
     'run' {
       $command = [string]$a.command
       if (-not $command.Trim()) { throw 'A command is needed.' }
@@ -591,6 +722,7 @@ function Receive-Request($client) {
       Send-Response $stream 200 $origin @{ ok = $true; result = @{ mode = $state.mode } }
     } elseif ($path -eq '/disconnect') {
       $state.stop = $true
+      if (Test-Path -LiteralPath $starter) { Remove-Item -LiteralPath $starter -Force; Remove-Item -LiteralPath $protocol -Recurse -Force -ErrorAction SilentlyContinue }
       Send-Response $stream 200 $origin @{ ok = $true; result = @{} }
     } elseif ($path -eq '/tool') {
       $op = [string]$request.tool
@@ -612,6 +744,18 @@ catch { Write-Host 'Xroga is already connected in another window. Close that win
 Write-Host ''
 Write-Host 'Xroga is connected to this computer.' -ForegroundColor Green
 Write-Host 'Everything it does is listed below. Close this window to disconnect.'
+if ($remember -and $key -match '^[0-9a-f]{32,}$') {
+  try {
+    New-Item -ItemType Directory -Force -Path $home_ | Out-Null
+    Set-Content -LiteralPath $starter -Encoding ASCII -Value @('@echo off', 'title Xroga computer connection', "set `"XROGA_KEY=$key`"", "powershell.exe -NoProfile -Command `"irm $($origins[0])/connect/windows.ps1 | iex`"")
+    New-Item -Path "$protocol\shell\open\command" -Force | Out-Null
+    Set-ItemProperty -Path $protocol -Name '(default)' -Value 'URL:Xroga computer connection'
+    Set-ItemProperty -Path $protocol -Name 'URL Protocol' -Value ''
+    # The address that was clicked is not passed on: any page that opens it can only start this same connection.
+    Set-ItemProperty -Path "$protocol\shell\open\command" -Name '(default)' -Value "`"$env:SystemRoot\System32\cmd.exe`" /c `"`"$starter`"`""
+    Write-Host 'Next time, "Connect my computer" in Xroga is enough.'
+  } catch { Write-Host 'Next time, open the downloaded Xroga file again.' }
+}
 Write-Host ''
 $waiting = New-Object System.Collections.ArrayList
 try {

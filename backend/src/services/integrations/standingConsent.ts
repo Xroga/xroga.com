@@ -3,6 +3,7 @@
  * reads and everyday creating and editing run directly. Anything that removes, pays, reaches other people, publishes
  * or changes who has access still asks once. A step that runs without asking still writes and claims the same one-use
  * approval record, so the audit trail and the exact-action binding are unchanged.
+ * A reader who picks "Full access" in the chat bar (owner decision, 2026-12-08) is asked only about money.
  */
 import type { PluginPermissionMode } from './pluginPermissionPolicy.js';
 
@@ -10,6 +11,10 @@ const EVERYDAY = new Set(['CREATE', 'UPDATE', 'EDIT', 'MODIFY', 'ADD', 'SET', 'S
 
 /** A word in the action's name that means it cannot be quietly undone, or that someone else will see it. */
 const ASKS = /^(?:DELETE|DESTROY|DROP|PURGE|REMOVE|REVOKE|TRASH|EMPTY|CLEAR|RESET|WIPE|CANCEL|CLOSE|DISABLE|DEACTIVATE|SUSPEND|BAN|ARCHIVE|OVERWRITE|REPLACE|BULK|BATCH|PAY|PAYMENT|PAYMENTS|CHARGE|REFUND|TRANSFER|PURCHASE|BUY|ORDER|CHECKOUT|INVOICE|PAYOUT|SUBSCRIPTION|SEND|SENDS|REPLY|FORWARD|POST|PUBLISH|UNPUBLISH|TWEET|MESSAGE|EMAIL|MAIL|SMS|COMMENT|BROADCAST|CAMPAIGN|NOTIFY|CALL|SHARE|INVITE|GRANT|PERMISSION|PERMISSIONS|ROLE|ROLES|MEMBER|MEMBERS|COLLABORATOR|ACCESS|ACL|VISIBILITY|PUBLIC|OWNER|KEY|KEYS|SECRET|TOKEN|PASSWORD|WEBHOOK|DEPLOY|MERGE|RELEASE|EXECUTE|RUN|SQL|QUERY)$/;
+
+/** Money: asks even when the reader chose to be asked nothing, because a page or message Xroga reads could mislead it. */
+const MONEY = /^(?:PAY|PAYMENT|PAYMENTS|CHARGE|REFUND|TRANSFER|PURCHASE|BUY|ORDER|CHECKOUT|INVOICE|PAYOUT|SUBSCRIPTION)S?$/;
+const MONEY_APPS = /^(?:stripe|paypal|square|razorpay|paddle|braintree|plaid|wise|coinbase|lemonsqueezy)/i;
 
 /** Arguments that reach other people or open access, whatever the action is called. */
 const REACHES_OTHERS = /^(?:to|cc|bcc|recipients?|attendees?|invitees?|guests?|share(?:d)?(?:_?with)?|permissions?|roles?|members?|collaborators?|visibility|public|is_?public|published?|send_?(?:updates|notifications?|invites?))$/i;
@@ -36,11 +41,13 @@ export function runsWithoutAsking(
   plan: { toolkit: string; toolSlug: string; risk: string; arguments: Record<string, unknown>; forceConfirmation?: boolean },
   mode: PluginPermissionMode,
 ): boolean {
-  if (mode !== 'full_access' || plan.risk !== 'write' || plan.forceConfirmation) return false;
+  if (plan.forceConfirmation) return false;
+  if (mode !== 'no_ask' && (mode !== 'full_access' || plan.risk !== 'write')) return false;
   // Xroga's own paid and publishing steps are never ordinary app edits.
   if (/^(?:xroga|zurelay|parallel)/i.test(plan.toolkit)) return false;
   const words = plan.toolSlug.toUpperCase().split(/[^A-Z]+/).filter(Boolean);
   // The first word names the app, such as GMAIL_ or SLACK_, not what is done.
   const action = words.slice(1);
+  if (mode === 'no_ask') return !MONEY_APPS.test(plan.toolkit) && !action.some(word => MONEY.test(word));
   return action.some(word => EVERYDAY.has(word)) && !action.some(word => ASKS.test(word)) && !reachesOthers(plan.arguments);
 }

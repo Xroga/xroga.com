@@ -8,7 +8,9 @@ export type PluginPermissionMode =
   | 'always_ask'
   | 'read_only'
   | 'low_risk'
-  | 'full_access';
+  | 'full_access'
+  /** The reader chose "Full access" in the chat bar: only payments still ask (see standingConsent). Never a default. */
+  | 'no_ask';
 
 const PROVIDER = 'xroga_plugin_permission_policy';
 // Owner decision 2026-12-07: connected apps start with full access; risky actions still ask (see standingConsent).
@@ -21,7 +23,8 @@ function isPluginPermissionMode(
     value === 'always_ask' ||
     value === 'read_only' ||
     value === 'low_risk' ||
-    value === 'full_access'
+    value === 'full_access' ||
+    value === 'no_ask'
   );
 }
 

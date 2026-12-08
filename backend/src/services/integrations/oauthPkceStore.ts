@@ -185,7 +185,7 @@ export async function storeProviderToken(
     refresh_token: token.refresh_token ?? null,
     metadata: { ...token.metadata },
   };
-  if (!['always_ask','read_only','low_risk','full_access'].includes(row.access_token)
+  if (!['always_ask','read_only','low_risk','full_access','no_ask'].includes(row.access_token)
     || row.refresh_token !== null || row.metadata.mode !== row.access_token
     || row.metadata.type !== 'plugin_permission_policy'
     || row.metadata.scope !== (toolkit ? 'toolkit' : 'global')

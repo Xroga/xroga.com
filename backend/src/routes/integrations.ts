@@ -1133,6 +1133,7 @@ router.patch(
         'read_only',
         'low_risk',
         'full_access',
+        'no_ask',
       ]),
       toolkit: z
         .string()

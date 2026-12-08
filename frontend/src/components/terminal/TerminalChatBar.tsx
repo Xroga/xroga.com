@@ -4,6 +4,7 @@ import { isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, readyToSend } from
 import { pastedTextFile } from '@/lib/pastedText';
 import { followUpVideoAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
 import ComputerPanel from './ComputerPanel';
+import ModeMenu from './ModeMenu';
 import { computer } from '@/lib/computer/store';
 import { VideoShelf } from './VideoShelf';
 import { useEffect, useRef, useState, useCallback } from 'react';
@@ -281,7 +282,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     lastExternalPrompt.current = text;
 
     // With the computer connected and its panel open, the message is a task for the computer.
-    if (computer.state().open && computer.state().connected && !isGuest && !incognito && !files.length && !videoIds.length) {
+    if (computer.state().open && (computer.state().connected || computer.state().folder) && !isGuest && !incognito && !files.length && !videoIds.length) {
       if (computer.state().busy) { toast.error('A computer task is still running. Stop it first.'); return; }
       setDraft('');
       draftRef.current = '';
@@ -731,6 +732,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
                        setProjectsQuickOpen(false);
                        setIntegrationsOpen(open => !open);
                      }}><Puzzle aria-hidden="true" /><span>Connect Apps</span></button>
+                    {!isGuest ? <ModeMenu /> : null}
                   </div>
                 ) : null
               }
