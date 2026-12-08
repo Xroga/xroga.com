@@ -39,6 +39,14 @@ test('sellers show the page price, a lone shop is listed, and an unreadable page
   assert.match(priced, /~ Blocked \| USD 5 \| https:\/\/blocked\.example\.com\/beta/);
 });
 
+test('a page priced in another currency is not set beside the card figure', async () => {
+  const answer = ['```cards', '# Alpha Lamp', '= $40', '> https://solo.example.pk/alpha-lamp | Buy | page', '~ Big Store | $41 | https://big.example.com/alpha-lamp', '```'].join('\n');
+  const out = await addPagePrices(answer, async url => ({ statusCode: 200, finalUrl: url, contentType: 'text/html',
+    bytes: Buffer.from(structured(product('Alpha Lamp', url.includes('solo') ? { price: 11000, priceCurrency: 'PKR' } : { price: 39, priceCurrency: 'USD' }))) }));
+  assert.doesNotMatch(out, /PKR/);
+  assert.match(out, /~ Big Store \| USD 39 \|/);
+});
+
 test('answers use it with the shared page reader, after links are chosen', () => {
   assert.match(readFileSync(new URL('./pipeline.ts', import.meta.url), 'utf8'), /addPagePrices\(linked\.answer, prefetch\.read, opts\.workspaceSearch\?\.signal\)/);
 });

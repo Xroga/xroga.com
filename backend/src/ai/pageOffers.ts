@@ -68,6 +68,16 @@ export function readOffer(html: string, item: string): PageOffer | undefined {
 const cleanName = (line: string) => line.replace(/^#+\s*/, '').split('|')[0]!.replace(/\{[^}]*\}|\*\*|\[\d{1,3}\]/g, '').trim().slice(0, 80);
 const siteLabel = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
+/** The currencies a card's own figure can mean. Empty when it names none. */
+function cardCurrencies(figure: string): string[] {
+  const code = /\b(USD|EUR|GBP|PKR|INR|AED|SAR|QAR|CAD|AUD|NZD|SGD|HKD|JPY|CNY|BDT|LKR|NPR|TRY|ZAR|NGN|EGP|MYR|IDR|CHF)\b/.exec(figure)?.[1];
+  if (code) return [code];
+  if (figure.includes('$')) return ['USD', 'CAD', 'AUD', 'NZD', 'SGD', 'HKD'];
+  if (figure.includes('£')) return ['GBP'];
+  if (figure.includes('€')) return ['EUR'];
+  return /\bRs\b|₨|₹/i.test(figure) ? ['PKR', 'INR', 'LKR', 'NPR'] : [];
+}
+
 export interface Wanted { item: string; url: string }
 
 /** The pages a finished answer already links to for its items: its sellers and its item buttons. */
@@ -114,17 +124,20 @@ export async function addPagePrices(answer: string, read: PageFetch, signal?: Ab
       if (!head.startsWith('#')) return lines;
       const item = cleanName(head);
       const listed = new Set<string>();
+      // A page priced in another currency than the card's own figure is not put beside it: the two would read as one wrong price.
+      const wantedIn = cardCurrencies(lines.map(line => line.trim()).find(line => line.startsWith('=')) ?? '');
+      const fits = (offer: PageOffer | undefined) => offer && (!wantedIn.length || wantedIn.includes(/[A-Z]{3}/.exec(offer.price)?.[0] ?? '')) ? offer : undefined;
       const priced = lines.map(line => {
         const text = line.trim();
         if (!text.startsWith('~')) return line;
         const [store = '', price = '', url = ''] = text.slice(1).split('|').map(part => part.trim());
-        const offer = offers.get(item + '\n' + url);
+        const offer = fits(offers.get(item + '\n' + url));
         if (url) listed.add(url);
         return `${indent}~ ${store} | ${offer ? shown(offer) : price} | ${url}`;
       });
       for (const line of lines) {
         const url = /^>\s*(https:\/\/\S+)\s*\|/.exec(line.trim())?.[1];
-        const offer = url ? offers.get(item + '\n' + url) : undefined;
+        const offer = url ? fits(offers.get(item + '\n' + url)) : undefined;
         if (url && offer && !listed.has(url)) priced.push(`${indent}~ ${offer.seller ?? siteLabel(url)} | ${shown(offer)} | ${url}`);
       }
       return priced;
