@@ -12,7 +12,6 @@ import { SortableAnswerTable } from '@/components/terminal/SortableAnswerTable';
 import { withBrandMarks } from '@/lib/brandMarks';
 import { splitBadges, takeAccent, takeMark } from '@/lib/answerMarks';
 import { repairAnswerMarkup } from '@/lib/repairAnswer';
-import { asReadingPoints } from '@/lib/readingPoints';
 import { usesWorkspaceMarks, withoutOrphanCitations } from '@/lib/savedNativeAnswer';
 import { MarkdownBlocks } from '@/components/native-openui/upstream/components/markdown';
 import { evidenceCitation } from '@/components/native-openui/evidence';
@@ -1706,7 +1705,7 @@ function PlainAiMarkdown({
   sources?: CitationSource[];
   afterIntro?: React.ReactNode;
 }) {
-  const prepared = asReadingPoints(repairAnswerMarkup(keepTitleLines(content.replace(/\r\n/g, '\n'))));
+  const prepared = repairAnswerMarkup(keepTitleLines(content.replace(/\r\n/g, '\n')));
   // Preserve the model's paragraph boundaries, including a requested single
   // paragraph. Only split blocks when placing an existing action after the intro.
   const normalized = streaming ? prepared : compactConnectedAppConfirmationMarkdown(prepared);
