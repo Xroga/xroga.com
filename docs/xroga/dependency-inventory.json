@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "f303541b3ad38e2fc2dc55b339c5561ede9afef8",
+  "source_sha": "e42be02b17470ecb4b329fb3acd24adf5af8d6de",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17467,7 +17467,7 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "25be869f16d5c7c64d1e9d9a06d4285b5b3c6fce3fea119460495e42ef59552c"
+      "sha256": "bd9c110070531517d5ea75331c2c15c3058875003e7c08fa550dbbdeeb675390"
     },
     {
       "path": "backend/src/ai/buildEffort.ts",
@@ -34039,6 +34039,20 @@
     {
       "path": "backend/src/ai/black-hole/webIntelligence.ts",
       "line": 90,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/browserBuilderStep.ts",
+      "line": 125,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/browserBuilderStep.ts",
+      "line": 147,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
