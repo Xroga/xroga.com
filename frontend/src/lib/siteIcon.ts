@@ -1,5 +1,8 @@
 /** Rules for the cited-source logo route. Kept out of the route file because Next.js route modules export handlers only. */
 export const ICON_HOST = 'https://cdn.deepseek.com/site-icons/';
+/** Asked only when the first host has no icon, so most sites in the world show their own logo. Both hosts are fixed;
+ * only the validated domain name is sent, from the server, with nothing about the reader. */
+export const iconAddresses = (domain: string): string[] => [`${ICON_HOST}${domain}`, `https://icons.duckduckgo.com/ip3/${domain}.ico`];
 export const MAX_ICON_BYTES = 96 * 1024;
 const DOMAIN = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/i;
 
