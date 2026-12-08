@@ -42,9 +42,9 @@ test('details show only the searched pages that name the item, and the follow-up
   assert.match(bar, /'xroga:companion-ask'/);
 });
 
-test('excerpts read as plain words and picture captions show no site label', async () => {
+test('excerpts read as plain words and pictures name their source site', async () => {
   const { plainExcerpt } = await import('./answerSources');
   assert.equal(plainExcerpt('# Prices **now** [shop](https://a.example.com) | list'), 'Prices now shop list');
   const styles = readFileSync(new URL('../styles/answerExperience.css', import.meta.url), 'utf8');
-  assert.match(styles, /\.xv-pictures\.xv-pictures a span small \{ display: none !important; \}/);
+  assert.doesNotMatch(styles, /a span small \{ display: none/);
 });
