@@ -13,9 +13,9 @@ $origins = @('https://xroga.com', 'https://www.xroga.com')
 if ($env:XROGA_ORIGIN) { $origins = @($env:XROGA_ORIGIN) }
 if (-not $key -or $key.Length -lt 32) { Write-Host 'Open Xroga, choose "Connect my computer" and paste the whole line it gives you.' -ForegroundColor Yellow; return }
 
-Add-Type -AssemblyName Microsoft.VisualBasic
+Add-Type -AssemblyName Microsoft.VisualBasic, UIAutomationClient, UIAutomationTypes, System.Windows.Forms
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
-$state = @{ mode = 'ask'; jobs = @{}; next = 0; stop = $false }
+$state = @{ mode = 'ask'; jobs = @{}; controls = @{}; next = 0; stop = $false }
 $work = Join-Path $env:TEMP ('xroga-connect-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 
@@ -111,10 +111,75 @@ function Test-NeedsApproval([string]$op, $a) {
   if ($state.mode -eq 'full') { return $false }
   switch ($op) {
     { $_ -in 'write', 'edit', 'mkdir', 'move' } { return $state.mode -eq 'ask' }
-    { $_ -in 'delete', 'kill', 'open' } { return $true }
+    { $_ -in 'delete', 'kill', 'open', 'click', 'type', 'keys' } { return $true }
     'run' { return ($state.mode -eq 'ask') -or -not (([string]$a.command) -match $readOnlyCommand) }
     default { return $false }
   }
+}
+
+# --- Windows of programs -----------------------------------------------------------------------------------
+# Uses Windows' own accessibility interface (UI Automation): names and controls as text, no pictures of the screen.
+function Get-Windows {
+  $auto = [Windows.Automation.AutomationElement]
+  foreach ($window in $auto::RootElement.FindAll('Children', [Windows.Automation.Condition]::TrueCondition)) {
+    try { $info = $window.Current; if ($info.Name) { @{ element = $window; title = $info.Name; processId = $info.ProcessId } } } catch {}
+  }
+}
+
+# Exactly one window must match, so that nothing is typed into a window the person did not mean.
+function Find-Window([string]$title) {
+  if (-not $title) { throw 'Name the window.' }
+  $all = @(Get-Windows)
+  $found = @($all | Where-Object { $_.title -eq $title })
+  if (-not $found.Count) { $found = @($all | Where-Object { $_.title.IndexOf($title, [StringComparison]::OrdinalIgnoreCase) -ge 0 }) }
+  if (-not $found.Count) { throw "No open window is called '$title'." }
+  if ($found.Count -gt 1) { throw ('Several windows match: ' + (($found | ForEach-Object { $_.title }) -join ' | ')) }
+  return $found[0]
+}
+
+function Get-Control($a) {
+  $control = $state.controls[[int]$a.id]
+  if (-not $control) { throw 'No such control. Look at the window again with screen.' }
+  return $control
+}
+
+# One program can own several windows, so being the same program is not enough: the window itself must be an ancestor.
+function Test-Inside($element, $window) {
+  $walker = [Windows.Automation.TreeWalker]::RawViewWalker
+  while ($element) {
+    if ([Windows.Automation.Automation]::Compare($element, $window.element)) { return $true }
+    $element = $walker.GetParent($element)
+  }
+  return $false
+}
+
+# Keys go to whatever has the focus, so the focus is moved to the window first and checked.
+function Set-WindowFocus($window) {
+  # Windows does not always let a background program move another window forward, so several ordinary ways are tried.
+  foreach ($way in 1..3) {
+    try {
+      if ($way -eq 1) { [Microsoft.VisualBasic.Interaction]::AppActivate($window.title) }
+      elseif ($way -eq 2) { $shown = $window.element.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern); $shown.SetWindowVisualState('Minimized'); $shown.SetWindowVisualState('Normal') }
+      $window.element.SetFocus()
+    } catch {}
+    Start-Sleep -Milliseconds 300
+    if (Test-Inside ([Windows.Automation.AutomationElement]::FocusedElement) $window) { return }
+  }
+  if (-not (Test-Inside ([Windows.Automation.AutomationElement]::FocusedElement) $window)) { throw 'The window could not be brought to the front, so nothing was typed.' }
+}
+
+# Moves the focus to one control. Classic controls refuse that directly, so they are reached with Tab,
+# as a person without a mouse would, and never outside their window.
+function Set-ControlFocus($control, $window) {
+  try { $control.SetFocus() } catch {}
+  for ($step = 0; $step -lt 100; $step++) {
+    Start-Sleep -Milliseconds 40
+    $focused = [Windows.Automation.AutomationElement]::FocusedElement
+    if ([Windows.Automation.Automation]::Compare($focused, $control)) { return }
+    if (-not (Test-Inside $focused $window)) { break }
+    [Windows.Forms.SendKeys]::SendWait('{TAB}')
+  }
+  throw 'That control could not be reached, so nothing was done.'
 }
 
 # --- Tools -------------------------------------------------------------------------------------------------
@@ -303,6 +368,72 @@ function Invoke-Tool([string]$op, $a) {
       if (-not $job.process.HasExited) { Stop-Tree $job.process.Id; $null = $job.process.WaitForExit(5000) }
       return Read-Job $job
     }
+    'windows' { return @{ windows = @(Get-Windows | ForEach-Object { @{ title = $_.title; processId = $_.processId } }) } }
+    'screen' {
+      $window = Find-Window $a.window
+      $all = $window.element.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)
+      $state.controls = @{}
+      $state.window = $window
+      $from = [int]$a.from
+      $list = New-Object System.Collections.ArrayList
+      for ($i = $from; $i -lt $all.Count -and $list.Count -lt 250; $i++) {
+        try {
+          $control = $all[$i]
+          $info = $control.Current
+          $entry = @{ id = $i; type = ($info.ControlType.ProgrammaticName -replace '^ControlType\.', ''); name = $info.Name }
+          # Classic programs report their boxes and buttons as plain panes; the Windows class name says what they are.
+          if ($entry.type -eq 'Pane' -and $info.ClassName -match '(?i)(^|\.)(RichEdit\w*|Edit|Button|ComboBox|ListBox)(\.|$)') { $entry.type = $Matches[2] }
+          $pattern = $null
+          if (-not $info.IsPassword -and $control.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern, [ref]$pattern)) { $value = [string]$pattern.Current.Value; if ($value) { $entry.value = Hide-Secrets $value.Substring(0, [Math]::Min(2000, $value.Length)) } }
+          elseif (-not $info.IsPassword -and $control.TryGetCurrentPattern([Windows.Automation.TextPattern]::Pattern, [ref]$pattern)) { $value = $pattern.DocumentRange.GetText(4000); if ($value) { $entry.value = Hide-Secrets $value } }
+          if (-not $info.IsEnabled) { $entry.disabled = $true }
+          if (-not $entry.name -and -not $entry.value -and $entry.type -in 'Pane', 'Group', 'Custom', 'Image') { continue }
+          $state.controls[$i] = $control
+          $null = $list.Add($entry)
+        } catch {}
+      }
+      return @{ window = $window.title; total = $all.Count; from = $from; next = $i; controls = @($list) }
+    }
+    'click' {
+      $control = Get-Control $a
+      # The name is what the person is shown when asked, so it must be this control's name.
+      if ([string]$a.name -cne [string]$control.Current.Name) { throw "Control $($a.id) is called '$($control.Current.Name)'. Send that exact name." }
+      $pattern = $null
+      if ($control.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) { $pattern.Invoke() }
+      elseif ($control.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) { $pattern.Toggle() }
+      elseif ($control.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern, [ref]$pattern)) { $pattern.Select() }
+      elseif ($control.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) { $pattern.Expand() }
+      elseif ($control.Current.ClassName -match '(?i)(^|\.)Button(\.|$)') {
+        # A classic button is pressed with the space bar, only once it really has the focus.
+        Set-WindowFocus $state.window
+        Set-ControlFocus $control $state.window
+        $name = $control.Current.Name
+        [Windows.Forms.SendKeys]::SendWait(' ')
+        return @{ clicked = $name }
+      }
+      else { $control.SetFocus(); throw 'This control has no direct action. It now has the focus; use keys, for example {ENTER} or a space.' }
+      return @{ clicked = $control.Current.Name }
+    }
+    'type' {
+      $window = Find-Window $a.window
+      if ($null -ne $a.id) {
+        $control = Get-Control $a
+        if (-not (Test-Inside $control $window)) { throw 'That control is not in the named window.' }
+        $pattern = $null
+        if ($control.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern, [ref]$pattern)) { $pattern.SetValue([string]$a.text); return @{ set = $control.Current.Name } }
+      }
+      Set-WindowFocus $window
+      if ($null -ne $a.id) { Set-ControlFocus (Get-Control $a) $window }
+      # Characters that mean something to SendKeys are sent as themselves.
+      $plain = [regex]::Replace(([string]$a.text).Replace("`r`n", "`n"), '[+^%~(){}\[\]]', '{$0}').Replace("`n", '{ENTER}')
+      [Windows.Forms.SendKeys]::SendWait($plain)
+      return @{ typed = ([string]$a.text).Length }
+    }
+    'keys' {
+      Set-WindowFocus (Find-Window $a.window)
+      [Windows.Forms.SendKeys]::SendWait([string]$a.keys)
+      return @{ sent = [string]$a.keys }
+    }
     'open' {
       $target = [string]$a.target
       if (-not $target.Trim()) { throw 'Name what to open: a program, file, folder or web address.' }
@@ -376,6 +507,7 @@ function Receive-Request($client) {
       # "approved" is set by the website only after the person presses Allow; the model cannot send it.
       if ((Test-NeedsApproval $op $a) -and $request.approved -ne $true) { Send-Response $stream 200 $origin @{ ok = $false; needsApproval = $true }; return }
       $shown = [string]$a.path
+      if ($a.window) { $shown = [string]$a.window }
       if ($a.command) { $shown = [string]$a.command } elseif ($a.target) { $shown = ([string]$a.target + ' ' + [string]$a.args).Trim() }
       Write-Host "$(Get-Date -Format HH:mm:ss)  $op  $(Hide-Secrets $shown)"
       Send-Response $stream 200 $origin @{ ok = $true; result = (Invoke-Tool $op $a) }

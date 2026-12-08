@@ -59,3 +59,7 @@ Screen, mouse and keyboard control is **not** included. A version using Windows 
 
 Studied for control design (no code copied): glass (MIT), open-agent (MIT), desktop-mcp (no licence file), lcxl-remote-desk-web (Apache-2.0). NexaDesk (AGPL) and DirectGate (GPL) are ideas only.
 
+
+## Update 2026-12-08: working inside program windows
+
+Added `windows`, `screen`, `click`, `type` and `keys`, using Windows UI Automation and SendKeys. Windows are read as controls and text; there is no screen capture, mouse dragging or drawing. In Auto and Accept edits, click, type and keys ask first. Password boxes are not read. Keys are sent only after the named window itself has the focus, because one program can own several windows. Verified on Windows 11 with a test form, driven by the production model. Windows sometimes refuses to bring a window forward; the call then fails without typing.

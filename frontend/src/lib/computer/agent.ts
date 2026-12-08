@@ -24,6 +24,11 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   // What is approved must be everything that will run: a program's arguments are part of it.
   if (name === 'open') return `Open: ${String(args.target ?? '')}${args.args ? ` with arguments: ${String(args.args)}` : ''}`;
   if (name === 'run') return `Run: ${String(args.command ?? '')}`;
+  if (name === 'type') return `Type into ${String(args.window ?? '')}: ${String(args.text ?? '')}`;
+  if (name === 'keys') return `Press ${String(args.keys ?? '')} in ${String(args.window ?? '')}`;
+  if (name === 'click') return `Click "${String(args.name ?? '')}" (control ${String(args.id ?? '')})`;
+  if (name === 'screen') return `Look at the window ${String(args.window ?? '')}`;
+  if (name === 'windows') return 'Look at the open windows';
   if (name === 'move') return `Move ${path} to ${String(args.to ?? '')}`;
   const verbs: Record<string, string> = { info: 'Look at this computer', list: 'Open', read: 'Read', search: 'Search', largest: 'Measure', duplicates: 'Find duplicates in', write: 'Write', edit: 'Edit', mkdir: 'Create folder', delete: 'Delete (to Recycle Bin)', output: 'Check the running command', kill: 'Stop the running command' };
   return `${verbs[name] ?? name} ${path}`.trim();
