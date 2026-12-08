@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Folder, Globe, Monitor, Power, ShieldAlert, ShieldCheck, ShieldQuestion, SquareTerminal } from 'lucide-react';
+import { Check, Folder, Globe, Monitor, Power, LockOpen, ShieldCheck, SquareTerminal, UserCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { canPickFolder } from '@/lib/computer/folder';
 import { computer, systemOf, type Mode } from '@/lib/computer/store';
@@ -12,16 +12,16 @@ import startStyles from '@/components/dashboard/WorkspaceNewTerminal.module.css'
 import { useComputer } from './ComputerCard';
 import styles from './computer.module.css';
 
-const MODES: ReadonlyArray<{ id: Mode; label: string; about: string; Icon: typeof ShieldAlert }> = [
-  { id: 'ask', label: 'Ask for approval', about: 'Asks you before it changes anything', Icon: ShieldQuestion },
-  { id: 'auto', label: 'Approve for me', about: 'Edits on its own. Asks before deleting, running commands or sending', Icon: ShieldCheck },
-  { id: 'full', label: 'Full access', about: 'Uses your computer, the internet and connected apps without asking', Icon: ShieldAlert },
+const MODES: ReadonlyArray<{ id: Mode; label: string; about: string; Icon: typeof LockOpen }> = [
+  { id: 'ask', label: 'Ask for approval', about: 'You say yes before Xroga changes or runs anything', Icon: UserCheck },
+  { id: 'auto', label: 'Approve for me', about: 'Xroga keeps working and stops only for steps that could cause harm', Icon: ShieldCheck },
+  { id: 'full', label: 'Full access', about: 'Xroga moves freely across your files, the web and your apps', Icon: LockOpen },
 ];
 
 const FULL_INCLUDES = [
-  { Icon: Folder, title: 'Files and folders', text: 'Read, create, change or delete files on your connected computer' },
-  { Icon: SquareTerminal, title: 'Terminal commands', text: 'Run commands, install software and change settings' },
-  { Icon: Globe, title: 'Internet and connected apps', text: 'Open websites, send data and use your connected apps' },
+  { Icon: Folder, title: 'Your files', text: 'Open, create, change and delete them on the connected computer' },
+  { Icon: SquareTerminal, title: 'Programs and terminal', text: 'Run commands, install apps and change how your computer is set up' },
+  { Icon: Globe, title: 'The web and your apps', text: 'Visit sites, send information and act in the apps you connected' },
 ] as const;
 
 /** How much Xroga may do without asking across the Workspace, and the connection to the reader's computer. */
@@ -103,17 +103,17 @@ export default function ModeMenu() {
       {confirming ? createPortal(
         <div className={styles.backdrop} style={palette} onPointerDown={event => { if (event.target === event.currentTarget) setConfirming(false); }}>
           <div className={styles.dialog} role="alertdialog" aria-modal="true" aria-labelledby="xroga-full-title" aria-describedby="xroga-full-about">
-            <h2 id="xroga-full-title"><ShieldAlert aria-hidden="true" />Give Xroga full access?</h2>
-            <p id="xroga-full-about">Xroga will run commands, use the internet and create and edit files without asking you. This includes:</p>
+            <h2 id="xroga-full-title"><LockOpen aria-hidden="true" />Let Xroga work without stopping?</h2>
+            <p id="xroga-full-about">With full access, Xroga finishes the whole task by itself and does not check with you along the way. That covers:</p>
             <ul>
               {FULL_INCLUDES.map(({ Icon, title, text }) => (
                 <li key={title}><span className={styles.tile}><Icon aria-hidden="true" /></span><span><strong>{title}</strong><small>{text}</small></span></li>
               ))}
             </ul>
-            <p>Payments in connected apps still ask you. There are risks, such as losing or exposing data, and a page or file Xroga reads could try to mislead it. You can turn this off at any time.</p>
+            <p>A mistake could delete or expose your data, and a website or file could try to trick Xroga into doing something you never asked for. Payments in your connected apps still need your yes. You can switch this off whenever you like.</p>
             <div className={styles.actions}>
-              <button ref={cancel} type="button" className={styles.secondary} onClick={() => setConfirming(false)}>Cancel</button>
-              <button type="button" className={styles.danger} onClick={() => { setConfirming(false); apply('full'); }}>Give full access</button>
+              <button ref={cancel} type="button" className={styles.secondary} onClick={() => setConfirming(false)}>Not now</button>
+              <button type="button" className={styles.danger} onClick={() => { setConfirming(false); apply('full'); }}>Allow full access</button>
             </div>
           </div>
         </div>, document.body) : null}
