@@ -9,7 +9,8 @@ import { nameTokens } from './pictureMatch.js';
 export interface VideoPage { url: string; title: string }
 
 const BLOCK = /(^|\n)([ \t]{0,8})```videos[^\n]*\n([\s\S]*?)\n[ \t]{0,8}```/g;
-const ASKED = 8, SHOWN = 6, WANTED_VIDEOS = 4, SEARCH_MS = 8_000;
+/** A reader who asks for videos is given at least LEAST of them when that many suitable ones exist, never over SHOWN. */
+const ASKED = 10, SHOWN = 10, WANTED_VIDEOS = 8, LEAST = 5, SEARCH_MS = 8_000;
 /** Words any video title may carry; they say nothing about what the video is. */
 const GENERIC = ['video', 'videos', 'youtube', 'watch', 'official', 'full', 'latest', 'new', 'hd', '4k'];
 /** Words that name a kind of video rather than the thing in it. */
@@ -75,6 +76,13 @@ function fit(query: string, title: string): number {
   return share + specific.filter(token => have.has(token)).length / 5;
 }
 
+/** The words most lines of one block share name its subject: "Supabase" in three Supabase searches. */
+function subjectOf(queries: readonly string[]): string[] {
+  if (queries.length < 2) return [];
+  const lines = queries.map(query => new Set(nameTokens(query).filter(token => !KIND.has(token) && !SHOWS.has(token))));
+  return [...new Set(lines.flatMap(line => [...line]))].filter(token => lines.filter(line => line.has(token)).length * 2 > lines.length);
+}
+
 export function resolveVideos(answer: string, pages: readonly VideoPage[]): string {
   const videos = new Map<string, string>();
   for (const page of pages) { const id = videoId(page.url); if (id && !videos.has(id)) videos.set(id, words(page.title)); }
@@ -83,9 +91,23 @@ export function resolveVideos(answer: string, pages: readonly VideoPage[]): stri
     const searches: string[] = [];
     // Words for the priority tags, written by the answer in the reader's language: "tags: first | next".
     const labels = (/^[-*]?\s*tags\s*:\s*(.+)$/im.exec(body)?.[1] ?? '').split('|').map(words).filter(Boolean).slice(0, 2);
-    // A reader who asks for videos is given three or four, however many lines asked.
-    const perLine = Math.max(2, Math.ceil(WANTED_VIDEOS / Math.max(1, body.split('\n').filter(line => asked(line)).length)));
+    const queries = body.split('\n').flatMap(line => asked(line)?.query ?? []);
+    const perLine = Math.max(2, Math.ceil(WANTED_VIDEOS / Math.max(1, queries.length)));
+    const subject = subjectOf(queries);
+    const about = (title: string) => { const have = new Set(nameTokens(title)); return subject.filter(token => have.has(token)).length * 2 >= subject.length; };
+    const ranked = (query: string) => {
+      const matching = [...videos].map(([id, title]) => ({ id, title, score: fit(query, title) }))
+        .filter(video => video.score > 0 && !used.has(video.id) && about(video.title));
+      // A title in a writing system the reader has not used is shown only when nothing readable matches.
+      const readable = matching.filter(video => by.reads(video.title));
+      return (readable.length ? readable : matching).map(video => ({ ...video, score: video.score + by.familiar(video.title) / 2 }))
+        .sort((a, b) => b.score - a.score);
+    };
     const priority = (count: number) => count === 1 ? 'first' : 'next';
+    // Each video is shown under its own title; words written before it was found could describe another video.
+    // The best match found first is the one to watch first.
+    const show = (video: { id: string; title: string }) => `https://www.youtube.com/watch?v=${video.id} | ${video.title} | | ${priority(used.add(video.id).size)}`;
+    const before = used.size;
     const lines = body.split('\n').flatMap(line => {
       const wanted = asked(line);
       if (!wanted) {
@@ -95,18 +117,20 @@ export function resolveVideos(answer: string, pages: readonly VideoPage[]): stri
         used.add(id);
         return [`https://www.youtube.com/watch?v=${id} | ${videos.get(id) || words(caption)} | ${words(caption)} | ${priority(used.size)}`];
       }
-      const matching = [...videos].map(([id, title]) => ({ id, title, score: fit(wanted.query, title) })).filter(video => video.score > 0 && !used.has(video.id));
-      // A title in a writing system the reader has not used is shown only when nothing readable matches.
-      const readable = matching.filter(video => by.reads(video.title));
-      const best = (readable.length ? readable : matching).map(video => ({ ...video, score: video.score + by.familiar(video.title) / 2 }))
-        .sort((a, b) => b.score - a.score).slice(0, Math.min(perLine, SHOWN - used.size));
-      // Each video is shown under its own title; words written before it was found could describe another video.
-      // The best match found first is the one to watch first.
-      if (best.length) return best.map(video => `https://www.youtube.com/watch?v=${video.id} | ${video.title} | | ${priority(used.add(video.id).size)}`);
+      const best = ranked(wanted.query).slice(0, Math.min(perLine, SHOWN - used.size));
+      if (best.length) return best.map(show);
       // Nothing matched well enough: the reader gets the search itself, never a wrong video.
       searches.push(`https://www.youtube.com/results?search_query=${encodeURIComponent(wanted.query)} | ${wanted.query} | ${wanted.caption}`);
       return [];
     });
+    // Lines that found little are made up from what the other lines' searches returned, one from each in turn.
+    for (let added = true; added && used.size - before < LEAST && used.size < SHOWN;) {
+      added = false;
+      for (const query of queries) {
+        const next = used.size - before < LEAST && used.size < SHOWN ? ranked(query).find(video => by.reads(video.title)) : undefined;
+        if (next) { lines.push(show(next)); added = true; }
+      }
+    }
     // One search button stands in only when no video at all was found.
     if (!lines.length && searches[0]) lines.push(searches[0]);
     const tagged = labels.length && lines.some(line => / \| (?:first|next)$/.test(line)) ? [`tags: ${labels.join(' | ')}`, ...lines] : lines;
@@ -130,6 +154,11 @@ export function answerVideos(search?: (queries: string[], signal: AbortSignal, f
     async finish(answer: string, known: readonly VideoPage[]): Promise<string> {
       follow(answer);
       await Promise.all(pending);
+      const resolved = resolveVideos(answer, [...pages, ...known]);
+      const wanted = videoQueries(answer).slice(0, LEAST);
+      if (!search || !wanted.length || (resolved.match(/youtube\.com\/watch/g)?.length ?? 0) >= LEAST) return resolved;
+      // Too few: the same wishes are searched once more in other words, then everything found is considered together.
+      await Promise.all(wanted.map(query => search([`youtube ${query}`], AbortSignal.timeout(SEARCH_MS), found => pages.push(...found)).catch(() => undefined)));
       return resolveVideos(answer, [...pages, ...known]);
     },
   };

@@ -31,7 +31,7 @@ test('a finished block is searched once, restricted to the video site', async ()
   const asked: string[][] = [];
   const videos = answerVideos(async (queries, _signal, found) => {
     asked.push(queries);
-    found([{ url: 'https://youtu.be/ddddddddddd', title: 'Alpha Hotel tour' }]);
+    found(['ddddddddddd', 'nnnnnnnnnnn', 'ooooooooooo', 'ppppppppppp', 'qqqqqqqqqqq'].map(id => ({ url: 'https://youtu.be/' + id, title: 'Alpha Hotel tour' })));
   });
   const answer = block('find: Alpha Hotel tour');
   videos.follow(answer);
@@ -44,7 +44,7 @@ test('every wanted video is searched on its own', async () => {
   const videos = answerVideos(async (queries) => { asked.push(queries); });
   videos.follow(block('find: Alpha Hotel tour\nfind: Beta Hotel review'));
   await videos.finish('', []);
-  assert.deepEqual(asked, [['Alpha Hotel tour site:youtube.com'], ['Beta Hotel review site:youtube.com']]);
+  assert.deepEqual(asked.slice(0, 2), [['Alpha Hotel tour site:youtube.com'], ['Beta Hotel review site:youtube.com']]);
 });
 
 test('Xroga knows it can show videos and is told how', async () => {
@@ -89,12 +89,36 @@ test('titles the reader can read come first, whatever their language', () => {
   assert.match(resolveVideos('Here it is.\n\n' + ask, pages.slice(0, 1)), /iiiiiiiiiii/);
 });
 
-test('a reader who asks for videos gets up to four, the best match marked to watch first and the rest as next', () => {
-  const pages = ['aaaaaaaaaaa', 'bbbbbbbbbbb', 'ccccccccccc', 'ddddddddddd', 'eeeeeeeeeee'].map((id, i) => ({
-    url: 'https://www.youtube.com/watch?v=' + id, title: 'Alpha Phone 12 review part ' + (i + 1) }));
-  const shown = resolveVideos(block('tags: Watch first | Also good\nfind: Alpha Phone 12 review | Review'), pages);
-  assert.equal(shown.match(/youtube\.com\/watch/g)?.length, 4);
+const alpha = (count: number, name = 'Alpha Phone 12 review part ') => Array.from({ length: count }, (_, i) => ({
+  url: 'https://www.youtube.com/watch?v=' + String.fromCharCode(97 + i).repeat(11), title: name + (i + 1) }));
+const watched = (text: string) => text.match(/youtube\.com\/watch/g)?.length ?? 0;
+
+test('a reader who asks for videos gets at least five and never more than ten, the best marked to watch first', () => {
+  const shown = resolveVideos(block('tags: Watch first | Also good\nfind: Alpha Phone 12 review | Review'), alpha(5));
+  assert.equal(watched(shown), 5);
   assert.equal(shown.match(/ \| first$/gm)?.length, 1);
-  assert.equal(shown.match(/ \| next$/gm)?.length, 3);
+  assert.equal(shown.match(/ \| next$/gm)?.length, 4);
   assert.match(shown, /```videos\ntags: Watch first \| Also good\n/);
+  const many = Array.from({ length: 8 }, (_, i) => 'find: Alpha Phone 12 review ' + ['', 'camera', 'battery', 'screen', 'speed', 'price', 'games', 'design'][i]).join('\n');
+  assert.equal(watched(resolveVideos(block(many), alpha(20))), 10);
+});
+
+test('a video about something else is not shown among videos about one subject', () => {
+  const pages = [
+    { url: 'https://youtu.be/lllllllllll', title: 'Lovable full tutorial for beginners' },
+    { url: 'https://youtu.be/mmmmmmmmmmm', title: 'Supabase full tutorial for beginners' },
+  ];
+  const shown = resolveVideos(block('find: Supabase tutorial beginners\nfind: Supabase auth tutorial\nfind: Supabase storage tutorial'), pages);
+  assert.match(shown, /mmmmmmmmmmm/);
+  assert.doesNotMatch(shown, /lllllllllll/);
+});
+
+test('when fewer than five are found the server searches again before showing them', async () => {
+  const asked: string[] = [];
+  const videos = answerVideos(async ([query], _signal, found) => {
+    asked.push(query!);
+    found(query!.startsWith('youtube ') ? alpha(6) : alpha(2));
+  });
+  assert.equal(watched(await videos.finish(block('find: Alpha Phone 12 review'), [])), 6);
+  assert.deepEqual(asked, ['Alpha Phone 12 review site:youtube.com', 'youtube Alpha Phone 12 review']);
 });
