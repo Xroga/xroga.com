@@ -1,7 +1,4 @@
-/**
- * Xroga's own icons for permission and computer access: one rounded line with a soft fill of the same colour.
- * A raised hand waits for you, a shield with a tick looks after the routine, an open lock means nothing stops it.
- */
+/** Xroga's icons for the computer connection and what full access covers. */
 import type { ReactNode, SVGProps } from 'react';
 
 function Mark({ children, ...props }: SVGProps<SVGSVGElement> & { children: ReactNode }) {
@@ -11,30 +8,6 @@ function Mark({ children, ...props }: SVGProps<SVGSVGElement> & { children: Reac
     </svg>
   );
 }
-
-const SOFT = { fill: 'currentColor', fillOpacity: 0.16 } as const;
-
-export const AskMark = (props: SVGProps<SVGSVGElement>) => (
-  <Mark {...props}>
-    <path {...SOFT} d="M8 12.6V6.4a1.45 1.45 0 0 1 2.9 0V5a1.45 1.45 0 0 1 2.9 0v1.4a1.45 1.45 0 0 1 2.9 0v1.8a1.45 1.45 0 0 1 2.9 0v5.9c0 3.9-2.8 6.7-6.6 6.7-2.5 0-4.1-.9-5.5-3l-2.700-4.1a1.5 1.500 0 0 1 2.4-1.8Z" />
-    <path d="M10.9 6.4v4.8M13.8 6.4v4.8M16.7 8.2v3.600" />
-  </Mark>
-);
-
-export const ApproveMark = (props: SVGProps<SVGSVGElement>) => (
-  <Mark {...props}>
-    <path {...SOFT} d="M12 2.8 19.2 5.600v5.6c0 4.7-2.9 8.100-7.2 10-4.3-1.9-7.2-5.300-7.2-10V5.6Z" />
-    <path d="m8.600 11.9 2.400 2.400 4.600-4.700" strokeWidth="2" />
-  </Mark>
-);
-
-export const FullMark = (props: SVGProps<SVGSVGElement>) => (
-  <Mark {...props}>
-    <rect {...SOFT} x="4.500" y="10.5" width="15" height="10.500" rx="3.500" />
-    <path d="M8 10.5V7.4a4 4 0 0 1 7.800-1.300" />
-    <path d="M12 14.200v3" strokeWidth="2.200" />
-  </Mark>
-);
 
 /** A screen with the connection point that lights up when Xroga reaches it. */
 export const ComputerMark = (props: SVGProps<SVGSVGElement>) => (

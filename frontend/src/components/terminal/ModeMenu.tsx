@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check } from 'lucide-react';
+import { Check, KeyRound, MessageCircleQuestion, UserRoundCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { canPickFolder } from '@/lib/computer/folder';
 import { computer, systemOf, type Mode } from '@/lib/computer/store';
@@ -11,12 +11,12 @@ import { useTerminalPopoverPalette } from '@/components/ui/useTerminalPopoverPal
 import startStyles from '@/components/dashboard/WorkspaceNewTerminal.module.css';
 import { useComputer } from './ComputerCard';
 import styles from './computer.module.css';
-import { ApproveMark, AskMark, CommandMark, ComputerMark, FolderMark, FullMark, LeaveMark, ReachMark } from './computerIcons';
+import { CommandMark, ComputerMark, FolderMark, LeaveMark, ReachMark } from './computerIcons';
 
-const MODES: ReadonlyArray<{ id: Mode; label: string; about: string; Icon: typeof AskMark }> = [
-  { id: 'ask', label: 'Ask for approval', about: 'Asks you before it changes anything', Icon: AskMark },
-  { id: 'auto', label: 'Approve for me', about: 'Edits on its own. Asks before deleting, running commands or sending', Icon: ApproveMark },
-  { id: 'full', label: 'Full access', about: 'Uses your computer, the internet and connected apps without asking', Icon: FullMark },
+const MODES: ReadonlyArray<{ id: Mode; label: string; about: string; Icon: typeof KeyRound }> = [
+  { id: 'ask', label: 'Ask for approval', about: 'Asks you before it changes anything', Icon: MessageCircleQuestion },
+  { id: 'auto', label: 'Approve for me', about: 'Edits on its own. Asks before deleting, running commands or sending', Icon: UserRoundCheck },
+  { id: 'full', label: 'Full access', about: 'Uses your computer, the internet and connected apps without asking', Icon: KeyRound },
 ];
 
 const FULL_INCLUDES = [
@@ -104,7 +104,7 @@ export default function ModeMenu() {
       {confirming ? createPortal(
         <div className={styles.backdrop} style={palette} onPointerDown={event => { if (event.target === event.currentTarget) setConfirming(false); }}>
           <div className={styles.dialog} role="alertdialog" aria-modal="true" aria-labelledby="xroga-full-title" aria-describedby="xroga-full-about">
-            <h2 id="xroga-full-title"><FullMark />Give Xroga full access?</h2>
+            <h2 id="xroga-full-title"><KeyRound aria-hidden="true" />Give Xroga full access?</h2>
             <p id="xroga-full-about">Xroga will run commands, use the internet and create and edit files without asking you. This includes:</p>
             <ul>
               {FULL_INCLUDES.map(({ Icon, title, text }) => (
