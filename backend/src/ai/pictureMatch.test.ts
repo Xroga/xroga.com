@@ -66,7 +66,7 @@ test('the product page photo wins, and an offer graphic is never a photo', async
 
 test('a question about searching is answered by the writer, and an unsearchable request says what to name', async () => {
   const { readFileSync } = await import('node:fs');
-  assert.match(readFileSync(new URL('./universal/semanticRequestPlanner.ts', import.meta.url), 'utf8'), /answered without searching are those[^]*questions about what you are able to do/);
+  assert.match(readFileSync(new URL('./universal/semanticRequestPlanner.ts', import.meta.url), 'utf8'), /Searching is the default, and you decide[^]*questions about what you are able to do/);
   assert.match(readFileSync(new URL('./pipeline.ts', import.meta.url), 'utf8'), /Yes, Xroga can search the web\. Which public topic/);
 });
 
