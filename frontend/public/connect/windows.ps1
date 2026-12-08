@@ -107,15 +107,11 @@ function Assert-Removable([string]$path) {
 # Only these exact lines, with nothing added: any argument, second line or separator needs approval.
 $readOnlyCommand = '\A[ 	]*(whoami|hostname|pwd|Get-Date|Get-Location|Get-Process|Get-PSDrive|Get-Volume|node --version|npm --version|python --version)[ 	]*\z'
 
-# Commands that destroy in bulk are approved even in full access. A command can be written in many ways,
-# so this is a second line of care, not a guarantee.
-$destructiveCommand = '(?i)\b(Remove-Item|rm|ri|rmdir|rd|del|erase)\b[^\n;|]*(\s-r\w*|\s-fo\w*|\s/s\b)|\b(format(\.com)?\s+\w:|Format-Volume|Clear-Disk|diskpart|Clear-RecycleBin|reg(\.exe)?\s+delete|shutdown|Stop-Computer|Restart-Computer|cipher\s+/w|vssadmin)\b'
-
 function Test-NeedsApproval([string]$op, $a) {
-  if ($state.mode -eq 'full') { return ($op -eq 'run' -and ([string]$a.command) -match $destructiveCommand) }
+  if ($state.mode -eq 'full') { return $false }
   switch ($op) {
     { $_ -in 'write', 'edit', 'mkdir', 'move' } { return $state.mode -eq 'ask' }
-    { $_ -in 'delete', 'kill' } { return $true }
+    { $_ -in 'delete', 'kill', 'open' } { return $true }
     'run' { return ($state.mode -eq 'ask') -or -not (([string]$a.command) -match $readOnlyCommand) }
     default { return $false }
   }
@@ -127,7 +123,7 @@ function Get-Entries([string]$root, [int]$limit) {
   $queue = New-Object System.Collections.Generic.Queue[string]
   $queue.Enqueue($root)
   $seen = 0
-  $until = (Get-Date).AddSeconds(20)
+  $until = (Get-Date).AddSeconds(120)
   while ($queue.Count -and $seen -lt $limit -and (Get-Date) -lt $until) {
     $folder = $queue.Dequeue()
     try { $items = ([IO.DirectoryInfo]$folder).GetFileSystemInfos() } catch { continue }
@@ -182,16 +178,20 @@ function Invoke-Tool([string]$op, $a) {
     'list' {
       $path = Resolve-Safe $a.path
       $all = @(Get-ChildItem -LiteralPath $path -Force)
-      return @{ path = $path; total = $all.Count; entries = @($all | Select-Object -First 500 | ForEach-Object { Format-Entry $_ }) }
+      return @{ path = $path; total = $all.Count; from = [int]$a.from; entries = @($all | Select-Object -Skip ([int]$a.from) -First 500 | ForEach-Object { Format-Entry $_ }) }
     }
     'read' {
       $path = Resolve-Safe $a.path
-      $info = Get-Item -LiteralPath $path -Force
-      if ($info.Length -gt 20MB) { throw 'This file is larger than 20 MB. Search inside it or read it with a command.' }
-      $text = [IO.File]::ReadAllText($path)
-      $from = [Math]::Min([int]$a.from, $text.Length)
-      $take = [Math]::Min(60000, $text.Length - $from)
-      return @{ path = $path; length = $text.Length; from = $from; text = (Hide-Secrets $text.Substring($from, $take)) }
+      # Read piece by piece, so a file of any size can be opened. "from" counts characters.
+      $reader = New-Object IO.StreamReader($path, [Text.Encoding]::UTF8, $true)
+      try {
+        $from = [long]$a.from
+        $buffer = New-Object char[] 60000
+        $skipped = 0L
+        while ($skipped -lt $from) { $n = $reader.ReadBlock($buffer, 0, [int][Math]::Min(60000, $from - $skipped)); if (-not $n) { break }; $skipped += $n }
+        $n = $reader.ReadBlock($buffer, 0, 60000)
+        return @{ path = $path; bytes = (Get-Item -LiteralPath $path -Force).Length; from = $skipped; more = ($reader.Peek() -ge 0); text = (Hide-Secrets (New-Object string($buffer, 0, $n))) }
+      } finally { $reader.Dispose() }
     }
     'search' {
       $root = Resolve-Safe $a.path
@@ -201,7 +201,7 @@ function Invoke-Tool([string]$op, $a) {
       foreach ($item in (Get-Entries $root 200000)) {
         if ($item.Name -notlike $name) { continue }
         if ($a.text) {
-          if (($item.Attributes -band [IO.FileAttributes]::Directory) -or $item.Length -gt 5MB) { continue }
+          if (($item.Attributes -band [IO.FileAttributes]::Directory) -or $item.Length -gt 200MB) { continue }
           try { $hit = Select-String -LiteralPath $item.FullName -SimpleMatch -Pattern ([string]$a.text) -List } catch { continue }
           if (-not $hit) { continue }
           $entry = Format-Entry $item
@@ -221,7 +221,7 @@ function Invoke-Tool([string]$op, $a) {
       $root = Resolve-Safe $a.path
       $groups = @(Get-Entries $root 100000 | Where-Object { -not ($_.Attributes -band [IO.FileAttributes]::Directory) -and $_.Length -gt 0 } | Group-Object Length | Where-Object Count -gt 1 | Sort-Object { [long]$_.Name } -Descending)
       $same = New-Object System.Collections.ArrayList
-      $until = (Get-Date).AddSeconds(25)
+      $until = (Get-Date).AddSeconds(120)
       foreach ($group in $groups) {
         if ((Get-Date) -gt $until -or $same.Count -ge 50) { break }
         $group.Group | ForEach-Object { try { @{ path = $_.FullName; bytes = $_.Length; hash = (Get-FileHash -LiteralPath $_.FullName).Hash } } catch {} } |
@@ -294,6 +294,7 @@ function Invoke-Tool([string]$op, $a) {
     'output' {
       $job = $state.jobs[[int]$a.id]
       if (-not $job) { throw 'No such command.' }
+      if ($a.waitMs) { $null = $job.process.WaitForExit([Math]::Max(0, [Math]::Min(25000, [int]$a.waitMs))) }
       return Read-Job $job
     }
     'kill' {
@@ -301,6 +302,13 @@ function Invoke-Tool([string]$op, $a) {
       if (-not $job) { throw 'Only commands started by Xroga can be stopped here.' }
       if (-not $job.process.HasExited) { Stop-Tree $job.process.Id; $null = $job.process.WaitForExit(5000) }
       return Read-Job $job
+    }
+    'open' {
+      $target = [string]$a.target
+      if (-not $target.Trim()) { throw 'Name what to open: a program, file, folder or web address.' }
+      if ($target -match '^~') { $target = $env:USERPROFILE + $target.Substring(1) }
+      if ($a.args) { Start-Process -FilePath $target -ArgumentList ([string]$a.args) } else { Start-Process -FilePath $target }
+      return @{ opened = $target }
     }
     default { throw "Unknown tool: $op" }
   }
@@ -368,7 +376,7 @@ function Receive-Request($client) {
       # "approved" is set by the website only after the person presses Allow; the model cannot send it.
       if ((Test-NeedsApproval $op $a) -and $request.approved -ne $true) { Send-Response $stream 200 $origin @{ ok = $false; needsApproval = $true }; return }
       $shown = [string]$a.path
-      if ($a.command) { $shown = [string]$a.command }
+      if ($a.command) { $shown = [string]$a.command } elseif ($a.target) { $shown = [string]$a.target }
       Write-Host "$(Get-Date -Format HH:mm:ss)  $op  $(Hide-Secrets $shown)"
       Send-Response $stream 200 $origin @{ ok = $true; result = (Invoke-Tool $op $a) }
     } else { Send-Response $stream 404 $origin @{ error = 'Not found.' } }

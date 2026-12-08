@@ -108,9 +108,18 @@ test('the Windows connection works, asks when it must and refuses what it must',
     assert.match((await tool('move', { path, to: `${folder}-moved` })).error ?? '', /refused/, path);
   }
   assert.equal(existsSync(join(home, 'Downloads', 'keep.bin')), true);
-  for (const command of ['Remove-Item -Recurse -Force x', 'rm x -r', 'cmd /c rd /s /q x', 'Clear-RecycleBin']) {
-    assert.equal((await tool('run', { command })).needsApproval, true, command);
-  }
+  // Full access does not ask, also for removing a folder with its contents.
+  mkdirSync(join(folder, 'old', 'deep'), { recursive: true });
+  assert.equal((await tool('run', { command: 'Remove-Item -Recurse -Force old', cwd: folder })).result.exitCode, 0);
+  assert.equal(existsSync(join(folder, 'old')), false);
+  // A file of any size is read in pieces.
+  writeFileSync(join(folder, 'big.log'), `${'x'.repeat(25_000_000)}END`);
+  const piece = (await tool('read', { path: join(folder, 'big.log'), from: 25_000_000 })).result;
+  assert.equal(piece.text, 'END');
+  assert.equal(piece.more, false);
+  await mode('auto');
+  assert.equal((await tool('open', { target: 'notepad' })).needsApproval, true);
+  await mode('full');
   writeFileSync(join(folder, '.env'), 'NAME=app\nAPI_KEY=abc123\n');
   const env = (await tool('read', { path: join(folder, '.env') })).result.text;
   assert.match(env, /NAME=app/);

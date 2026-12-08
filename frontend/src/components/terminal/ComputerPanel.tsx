@@ -7,7 +7,7 @@ import { computer, connectCommand, pairingKey, type Mode } from '@/lib/computer/
 const MODES: ReadonlyArray<{ id: Mode; label: string; about: string }> = [
   { id: 'auto', label: 'Auto', about: 'Reads and edits on its own. Asks before deleting or running most commands.' },
   { id: 'ask', label: 'Accept edits', about: 'Reads on its own. Asks before every change or command.' },
-  { id: 'full', label: 'Full access', about: 'Does everything your Windows account can without asking, except bulk deletion. A file or page it reads could try to mislead it.' },
+  { id: 'full', label: 'Full access', about: 'Does everything your Windows account can with files, commands and programs, without asking. A file or page it reads could try to mislead it.' },
 ];
 
 export function useComputer() {

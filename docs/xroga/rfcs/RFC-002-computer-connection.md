@@ -48,3 +48,14 @@ not audited yet.
 ## Rollback
 
 The helper is a static file and the button is not built. Remove the file; closing the window ends any session.
+
+## Update 2026-12-08: Full access, no caps, and screen control
+
+Owner decision: Full access runs everything without asking, including recursive deletion by command. This replaces the earlier row that still asked for bulk-destructive commands. What stays in every mode: file tools do not open known password and key folders (their contents would go to the model), and the delete and move tools refuse a whole drive, system folder or personal folder. A command run in Full access is bound by neither.
+
+No step limit per task and no file-size limit on reading; the Stop button and the plan balance end a task. Added `open` for programs, files, folders and web addresses.
+
+Screen, mouse and keyboard control is **not** included. A version using Windows UI Automation, SendInput and screen capture was written, and Microsoft Defender blocked the whole helper (`HackTool:PowerShell/EmpireGetScreenshot.C`). We do not disguise code to pass a security product or ask people to weaken it. It needs a signed native helper, reviewed by the vendor if flagged, which is a separate owner decision (certificate cost).
+
+Studied for control design (no code copied): glass (MIT), open-agent (MIT), desktop-mcp (no licence file), lcxl-remote-desk-web (Apache-2.0). NexaDesk (AGPL) and DirectGate (GPL) are ideas only.
+

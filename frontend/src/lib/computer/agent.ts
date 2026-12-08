@@ -13,21 +13,22 @@ export interface AgentDeps {
   onStep(text: string): void;
 }
 
-export const MAX_STEPS = 60;
-const RESULT_CHARS = 20_000;
+/** A task has no step limit: the reader's Stop button and plan balance end it. Only what is sent along is bounded. */
+const KEPT_TURNS = 300;
+const RESULT_CHARS = 59_000;
 /** The whole history travels with each step, so older results are shortened once it grows. */
 const HISTORY_CHARS = 160_000;
 
 export function describeCall(name: string, args: Record<string, unknown>): string {
-  const path = String(args.path ?? '');
+  const path = String(args.path ?? args.target ?? '');
   if (name === 'run') return `Run: ${String(args.command ?? '')}`;
   if (name === 'move') return `Move ${path} to ${String(args.to ?? '')}`;
-  const verbs: Record<string, string> = { info: 'Look at this computer', list: 'Open', read: 'Read', search: 'Search', largest: 'Measure', duplicates: 'Find duplicates in', write: 'Write', edit: 'Edit', mkdir: 'Create folder', delete: 'Delete (to Recycle Bin)', output: 'Check the running command', kill: 'Stop the running command' };
+  const verbs: Record<string, string> = { info: 'Look at this computer', list: 'Open', read: 'Read', search: 'Search', largest: 'Measure', duplicates: 'Find duplicates in', write: 'Write', edit: 'Edit', mkdir: 'Create folder', delete: 'Delete (to Recycle Bin)', output: 'Check the running command', kill: 'Stop the running command', open: 'Open' };
   return `${verbs[name] ?? name} ${path}`.trim();
 }
 
 export function trimHistory(turns: Turn[], limit = HISTORY_CHARS): Turn[] {
-  const kept = turns.map(turn => ({ ...turn }));
+  const kept = turns.slice(-KEPT_TURNS).map(turn => ({ ...turn }));
   let total = kept.reduce((sum, turn) => sum + turn.result.length + JSON.stringify(turn.args).length, 0);
   for (let i = 0; i < kept.length - 2 && total > limit; i += 1) {
     const turn = kept[i]!;
@@ -41,7 +42,8 @@ export function trimHistory(turns: Turn[], limit = HISTORY_CHARS): Turn[] {
 
 export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<string> {
   const turns: Turn[] = [];
-  for (let count = 0; count < MAX_STEPS; count += 1) {
+  let repeated = 0;
+  for (;;) {
     // Asking for a step changes nothing on the computer, so one unusable answer is asked for again.
     const reply = await deps.step(trimHistory(turns), signal).catch(() => {
       signal.throwIfAborted();
@@ -58,8 +60,12 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       else answer = { ok: false, error: 'The person refused this action.' };
     }
     signal.throwIfAborted();
-    const result = answer.ok ? JSON.stringify(answer.result ?? {}) : `Failed: ${answer.error ?? 'unknown reason'}`;
-    turns.push({ tool: name, args, result: result.length > RESULT_CHARS ? `${result.slice(0, RESULT_CHARS)}\n[cut]` : result });
+    let result = answer.ok ? JSON.stringify(answer.result ?? {}) : `Failed: ${answer.error ?? 'unknown reason'}`;
+    if (result.length > RESULT_CHARS) result = `${result.slice(0, RESULT_CHARS)}\n[cut]`;
+    const last = turns.at(-1);
+    repeated = last && last.tool === name && JSON.stringify(last.args) === JSON.stringify(args) && last.result.startsWith(result) ? repeated + 1 : 0;
+    // Not a limit: a call that keeps giving the same result is pointed out so another way is tried.
+    if (repeated >= 2) result += '\n[The same call has given the same result several times. Do something different.]';
+    turns.push({ tool: name, args, result });
   }
-  return `I stopped after ${MAX_STEPS} steps. Ask me to continue and say what is still missing.`;
 }
