@@ -3,8 +3,10 @@ export const videoLimits = {
   videos: 25,
   bytes: 512 * 1024 * 1024,
   seconds: 3 * 60 * 60,
-  /** Videos read at the same time; more would compete for one decoder. */
-  concurrency: 2,
+  /** Videos read at the same time. */
+  concurrency: 4,
+  /** Up to this length a video is played through once at high speed; longer ones are jumped through. */
+  playThroughSeconds: 4 * 60,
   scanSamples: 140,
   /** Copies of one video read side by side during the first pass. */
   readersPerVideo: 4,

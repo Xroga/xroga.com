@@ -1085,7 +1085,8 @@ export async function runChatPipeline(opts: {
       .slice(-200)
       .map((h) => ({ role: h.role, content: h.content }));
 
-    const result = await callBuilderStream(
+    // A provider that stays silent on pictures is asked once more, rather than the reader waiting a minute for an error.
+    const read = (budget?: { firstTokenMs: number }) => callBuilderStream(
       pick.modelId,
       [{ role: 'system', content: system }, ...historyMsgs, userMessage],
       {
@@ -1098,8 +1099,13 @@ export async function runChatPipeline(opts: {
         modelRevalidateBeforeDispatch:opts.modelScope?.revalidateBeforeDispatch,
         // The native program is presentation data. Send only settled prose as a text event.
         onDelta: native ? undefined : opts.onDelta,
+        reasoningMode: answerReasoningMode(native, opts.goalContract), budget,
       },
     );
+    const result = await read({ firstTokenMs: 30_000 }).catch(error => {
+      if ((error as { code?: string })?.code !== 'BUILDER_FIRST_TOKEN_TIMEOUT') throw error;
+      return read();
+    });
 
     const usage = await getUsage(opts.userId);
 

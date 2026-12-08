@@ -57,7 +57,7 @@ export async function videoAttachments(entries: readonly VideoEntry[], otherFile
   if (!entries.length) return [];
   let videos = await settled(entries.map(entry => entry.id), signal);
   if (asksForSpeech(message) && videos.length <= 3) {
-    for (const entry of videos) await listen(entry, signal);
+    await Promise.all(videos.map(entry => listen(entry, signal)));
     videos = await settled(entries.map(entry => entry.id), signal);
   }
   const readable = videos.filter((entry): entry is VideoEntry & { index: NonNullable<VideoEntry['index']> } => Boolean(entry.index));

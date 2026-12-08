@@ -165,6 +165,8 @@ app.use('/api/guest', express.json({ limit: '32kb' }), guestChatRouter);
 if(googleBackgroundSelected()){
   app.post('/internal/canonical-dispatch',express.json({limit:'1kb'}),canonicalDispatchHandler(googleDispatchConfiguration()));
 }
+// A message may carry up to 25 attached pictures.
+app.use('/api/phase1', express.json({ limit: '24mb' }));
 app.use(express.json({ limit: '10mb' }));
 
 app.get('/', (_req, res) => {

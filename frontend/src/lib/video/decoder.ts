@@ -9,6 +9,12 @@ export interface VideoReader {
   frame(time: number, options?: { region?: Region; longest?: number; enlarge?: boolean }): Promise<HTMLCanvasElement>;
   /** A small colour signature of the picture at a moment. */
   signature(time: number): Promise<Uint8Array>;
+  /**
+   * Plays the video once, fast and muted, and hands over the picture as each wanted moment passes.
+   * Jumping to a moment costs the browser far more than playing past it. Resolves with the number of
+   * wanted moments passed; when playing is refused or stalls, the caller reads the rest by jumping.
+   */
+  playThrough(times: readonly number[], take: (time: number, signature: Uint8Array, picture: (longest: number) => HTMLCanvasElement) => void): Promise<number>;
   close(): void;
 }
 
@@ -79,10 +85,7 @@ export async function openVideo(file: File, signal?: AbortSignal): Promise<Video
     throw error;
   }
   const small = canvasOf(SIGNATURE_SIDE, SIGNATURE_SIDE), smallContext = drawing(small, true);
-  return {
-    duration: video.duration, width: video.videoWidth, height: video.videoHeight, close,
-    async frame(time, options = {}) {
-      await seek(time);
+  const drawn = (options: { region?: Region; longest?: number; enlarge?: boolean }) => {
       const [x, y, w, h] = options.region ?? [0, 0, 1, 1];
       const source = { x: x * video.videoWidth, y: y * video.videoHeight, width: Math.max(1, w * video.videoWidth), height: Math.max(1, h * video.videoHeight) };
       const longest = options.longest ?? 1280;
@@ -91,14 +94,61 @@ export async function openVideo(file: File, signal?: AbortSignal): Promise<Video
       const canvas = canvasOf(source.width * scale, source.height * scale);
       drawing(canvas).drawImage(video, source.x, source.y, source.width, source.height, 0, 0, canvas.width, canvas.height);
       return canvas;
+  };
+  const colours = () => {
+    smallContext.drawImage(video, 0, 0, SIGNATURE_SIDE, SIGNATURE_SIDE);
+    const data = smallContext.getImageData(0, 0, SIGNATURE_SIDE, SIGNATURE_SIDE).data;
+    const rgb = new Uint8Array(SIGNATURE_SIDE * SIGNATURE_SIDE * 3);
+    for (let i = 0, j = 0; i < data.length; i += 4, j += 3) { rgb[j] = data[i]!; rgb[j + 1] = data[i + 1]!; rgb[j + 2] = data[i + 2]!; }
+    return rgb;
+  };
+  const playThrough: VideoReader['playThrough'] = async (times, take) => {
+    if (times.length < 2 || !('requestVideoFrameCallback' in video) || document.hidden) return 0;
+    await seek(0);
+    // About thirty pictures a second reach the page, so play no faster than the wanted spacing allows.
+    video.playbackRate = Math.max(1, Math.min(16, (video.duration / times.length) * 30));
+    let passed = 0;
+    await new Promise<void>(resolve => {
+      let stall = 0, finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(stall);
+        video.removeEventListener('ended', finish);
+        signal?.removeEventListener('abort', finish);
+        video.pause();
+        resolve();
+      };
+      const watch = () => { clearTimeout(stall); stall = window.setTimeout(finish, 1_500); };
+      const seen = (_now: number, shown: { mediaTime: number }) => {
+        if (finished) return;
+        watch();
+        if (shown.mediaTime + 0.001 >= times[passed]!) {
+          take(shown.mediaTime, colours(), longest => drawn({ longest }));
+          while (passed < times.length && times[passed]! <= shown.mediaTime + 0.001) passed += 1;
+        }
+        if (passed >= times.length) finish();
+        else video.requestVideoFrameCallback(seen);
+      };
+      video.addEventListener('ended', finish);
+      signal?.addEventListener('abort', finish);
+      watch();
+      video.requestVideoFrameCallback(seen);
+      video.play().catch(finish);
+    });
+    throwIfStopped(signal);
+    // The very last wanted moment can fall after the last picture a finished video hands over.
+    return video.ended ? times.length : passed;
+  };
+  return {
+    duration: video.duration, width: video.videoWidth, height: video.videoHeight, close, playThrough,
+    async frame(time, options = {}) {
+      await seek(time);
+      return drawn(options);
     },
     async signature(time) {
       await seek(time);
-      smallContext.drawImage(video, 0, 0, SIGNATURE_SIDE, SIGNATURE_SIDE);
-      const data = smallContext.getImageData(0, 0, SIGNATURE_SIDE, SIGNATURE_SIDE).data;
-      const rgb = new Uint8Array(SIGNATURE_SIDE * SIGNATURE_SIDE * 3);
-      for (let i = 0, j = 0; i < data.length; i += 4, j += 3) { rgb[j] = data[i]!; rgb[j + 1] = data[i + 1]!; rgb[j + 2] = data[i + 2]!; }
-      return rgb;
+      return colours();
     },
   };
 }

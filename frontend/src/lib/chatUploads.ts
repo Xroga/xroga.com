@@ -4,10 +4,12 @@
  */
 export const MAX_CHAT_ATTACHMENTS = 25;
 export const MAX_VIDEO_BYTES = 512 * 1024 * 1024;
-/** The message and its files travel together in one request the server accepts up to 10 MB. */
-export const MAX_SEND_BYTES = 6_800_000;
+/** The message and its files travel together in one request; as text they grow by a third. */
+export const MAX_SEND_BYTES = 15_000_000;
 const LONGEST_SIDE = 1280;
-const SMALLER: ReadonlyArray<[side: number, quality: number]> = [[LONGEST_SIDE, 0.82], [1024, 0.72], [800, 0.65], [640, 0.55]];
+/** Wide enough to read small print; a larger picture only makes the answer slower. */
+const PICTURE_SIDE = 2048;
+const SMALLER: ReadonlyArray<[side: number, quality: number]> = [[PICTURE_SIDE, 0.85], [1600, 0.8], [1280, 0.75], [1024, 0.7], [800, 0.65]];
 
 export function isVideoFile(file: Pick<File, 'type' | 'name'>): boolean {
   return file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v|ogv)$/i.test(file.name);
@@ -38,19 +40,21 @@ async function jpeg(source: CanvasImageSource, width: number, height: number, na
 
 const isShrinkable = (file: File) => /^image\/(png|jpe?g|webp)$/i.test(file.type);
 
-/** A large picture is reduced until it fits its share of the request; a small one is sent as it is. */
+/** A large picture, in pixels or bytes, is reduced until it is readable and fits its share; a small one is sent as it is. */
 export async function smallEnough(file: File, maxBytes = 350_000): Promise<File> {
-  if (!isShrinkable(file) || file.size <= maxBytes) return file;
+  if (!isShrinkable(file)) return file;
   try {
     const bitmap = await createImageBitmap(file);
-    let best = file;
+    const oversized = Math.max(bitmap.width, bitmap.height) > PICTURE_SIDE;
+    if (!oversized && file.size <= maxBytes) { bitmap.close(); return file; }
+    let best: File | undefined = oversized ? undefined : file;
     for (const [side, quality] of SMALLER) {
       const smaller = await jpeg(bitmap, bitmap.width, bitmap.height, file.name.replace(/\.\w+$/, '') + '.jpg', side, quality);
-      if (smaller.size < best.size) best = smaller;
+      if (!best || smaller.size < best.size) best = smaller;
       if (best.size <= maxBytes) break;
     }
     bitmap.close();
-    return best;
+    return best ?? file;
   } catch {
     return file;
   }
@@ -75,7 +79,8 @@ export async function readyToSend(files: readonly File[]): Promise<Array<{ url: 
   const chosen = files.slice(0, MAX_CHAT_ATTACHMENTS);
   const share = pictureShare(chosen);
   const ready: File[] = [];
-  for (const file of chosen) ready.push(await smallEnough(file, Math.min(share, 1_200_000)));
+  // Prepared a few at a time: faster than one by one, without holding 25 large photos in memory at once.
+  for (let index = 0; index < chosen.length; index += 4) ready.push(...await Promise.all(chosen.slice(index, index + 4).map(file => smallEnough(file, Math.min(share, 700_000)))));
   if (ready.reduce((sum, file) => sum + file.size, 0) > MAX_SEND_BYTES) {
     throw new Error('These files are too large to send together. Send fewer or smaller files.');
   }

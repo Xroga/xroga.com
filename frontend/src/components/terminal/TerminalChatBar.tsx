@@ -312,7 +312,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
           ? await videoAttachments(newVideos, own.length, text)
           : await followUpVideoAttachments(earlierVideos, text);
         const all = [...video, ...own].slice(0, MAX_CHAT_ATTACHMENTS);
-        if (all.reduce((size, attachment) => size + attachment.url.length, 0) > 9_400_000) {
+        if (all.reduce((size, attachment) => size + attachment.url.length, 0) > 21_000_000) {
           throw new Error('These files are too large to send together. Send fewer or smaller files.');
         }
         attachments = all.length ? all : undefined;
