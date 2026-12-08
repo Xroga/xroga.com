@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "6a3981958b4dd7cca82f12f33173a392c356ea9cb4be53d22487ed8bb18aeb66",
+  "sourceTreeDigest": "cfa92533a8b7e381721c7e71f61763dcf5f320e8d3c824576cbfba1b98ec68cb",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -2714,10 +2714,10 @@
         {
           "path": "docs/xroga/evidence/command-010/COMPOSIO-BOUNDARY-20261028.json",
           "marker": "7b6e1f490ce974fc3971",
-          "sha256": "2206d72d6657da195a71061ec3e99725933b8dbc9461be83b77571a5b43efb14",
+          "sha256": "901b9e907489cd2fe1c3c38d4141373d93f0742a5ebcf24caee0c7ad0d3e0be8",
           "builderRouteRebinding": {
-            "previousSha256": "3e23c6a51d5a42a012ac4ec797f83c85a7936ed4f916ff7bd0065befc62cb11e",
-            "ownerApproval": "On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+            "previousSha256": "2206d72d6657da195a71061ec3e99725933b8dbc9461be83b77571a5b43efb14",
+            "ownerApproval": "On 2026-12-08 the owner approved releasing the answer presentation fixes (\"Yes, release\"). On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
             "finding": "A pinned record (docs/xroga/evidence/command-010/COMPOSIO-BOUNDARY-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
           }
         },
@@ -2756,10 +2756,10 @@
         {
           "path": "docs/xroga/evidence/command-010/GITHUB-PUBLICATION-20261028.json",
           "marker": "90eeada0337da120131f",
-          "sha256": "6918c31cc7dee624f3e9718b3aa64591f575b395fb62275abfb51dbebd91b04a",
+          "sha256": "c6a03f9224e009d88b5d9db0afb53d72e0e84f647ad616d50ae4b3cd140ca4d3",
           "builderRouteRebinding": {
-            "previousSha256": "318edb993025a9612def1cc98613b9a042720d239caf3a20b75850786057d450",
-            "ownerApproval": "On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+            "previousSha256": "a48170d60d183fe281a81b76ec5c1d1c8cb4ceb6d5de164f0eeebfe6cc745a81",
+            "ownerApproval": "On 2026-12-08 the owner approved releasing the answer presentation fixes (\"Yes, release\"). On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
             "finding": "A pinned record (docs/xroga/evidence/command-010/GITHUB-PUBLICATION-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
           }
         },
