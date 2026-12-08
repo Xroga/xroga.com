@@ -47,6 +47,11 @@ function closest(lines: string[], wanted: string[]): string {
 }
 
 export function applyEdit(content: string, edit: Edit): { content: string } | { problem: string } {
+  // A file with Windows line endings keeps them (Pi's edit tool): it is matched without them and put back after.
+  if (content.includes('\r\n')) {
+    const done = applyEdit(content.replace(/\r\n/g, '\n'), edit);
+    return 'content' in done ? { content: done.content.replace(/\n/g, '\r\n') } : done;
+  }
   const lines = content.split('\n'), wanted = edit.search.split('\n');
   if (!edit.search.trim()) return { problem: 'the SEARCH part was empty' };
   let replacement = edit.replace === '' ? [] : edit.replace.split('\n');
@@ -59,6 +64,11 @@ export function applyEdit(content: string, edit: Edit): { content: string } | { 
       const indent = missingIndent(lines, wanted, found[0]!)!;
       replacement = replacement.map((line) => (line.trim() ? indent + line : indentOf(line)));
     }
+  }
+  // A stray blank line above the search is a known slip (Aider).
+  if (!found.length && wanted.length > 2 && !wanted[0]!.trim()) {
+    const replace = edit.replace.split('\n');
+    return applyEdit(content, { search: wanted.slice(1).join('\n'), replace: (replace[0]!.trim() ? replace : replace.slice(1)).join('\n') });
   }
   if (found.length > 1) return { problem: `the SEARCH lines appear ${found.length} times; include more lines around them` };
   if (!found.length) {

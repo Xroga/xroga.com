@@ -50,3 +50,8 @@ test('files that did not fit are mapped, and are never overwritten unseen', asyn
   assert.deepEqual(reply.files, {});
   assert.match(reply.unapplied[0]!, /was not shown/);
 });
+
+test('Windows line endings are kept, and a stray blank line above the search is forgiven', () => {
+  assert.deepEqual(applyEdit('a\r\nb\r\nc\r\n', { search: 'b', replace: 'x\ny' }), { content: 'a\r\nx\r\ny\r\nc\r\n' });
+  assert.deepEqual(applyEdit('one\ntwo\nthree', { search: '\ntwo\nthree', replace: '\n2\n3' }), { content: 'one\n2\n3' });
+});
