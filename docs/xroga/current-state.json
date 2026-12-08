@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/builder-batch1-20261208",
-    "sha": "09ae454db8d4d1361188306e864ac5e609fdeef5",
-    "sourceTimestampUtc": "2026-12-09T03:53:13+05:00",
-    "auditStartedUtc": "2026-12-08T23:03:58.597Z",
+    "sha": "f23a4b4436ce9f4a59f429010fd3d2dc1a58db71",
+    "sourceTimestampUtc": "2026-12-09T04:23:03+05:00",
+    "auditStartedUtc": "2026-12-08T23:35:39.275Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -2681,7 +2681,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "bd9c110070531517d5ea75331c2c15c3058875003e7c08fa550dbbdeeb675390",
+      "sha256": "999b243c813eaf1f284ea5070cec7d177aeb03e8cad4fd86db72b79d70d1dda9",
       "symbols": [
         "BuilderNeed",
         "BuilderReply",
@@ -3635,7 +3635,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "902f23129dcecc24f515de09d36201da68db79f016bb0ea585608da528a3a01e",
+      "sha256": "ec6dd05f81a875044a4d3cb5a11a19393f872eab54600a6fc880994f17dc2ec7",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
