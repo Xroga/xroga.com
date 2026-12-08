@@ -29,3 +29,13 @@ test('buying covers tickets, trips and stays too, with photos, priority cards an
     assert.ok(/finish with one calculator block/.test(text));
   }
 });
+
+test('searched and unsearched answers are held to the same reading shape, read last', async () => {
+  const { readingShapeRule, nativeWrittenPrompt } = await import('./nativeOpenUiPrompt.js');
+  const { researchSynthesisPrompt } = await import('./prompts.js');
+  assert.ok(nativeWrittenPrompt(true).endsWith(readingShapeRule));
+  assert.ok(nativeWrittenPrompt(false).endsWith(readingShapeRule));
+  assert.ok(researchSynthesisPrompt('how to renew a passport', '[1] page').endsWith(readingShapeRule));
+  assert.ok(!researchSynthesisPrompt('price of gold today', '[1] page', true).includes(readingShapeRule));
+});
+

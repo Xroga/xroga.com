@@ -2,7 +2,8 @@
 
 import type { CardAction, CardItem } from "@/lib/answerBlocks";
 import { AnswerSourcesContext, plainExcerpt, sourcesAbout } from "@/lib/answerSources";
-import { withBrandMarks } from "@/lib/brandMarks";
+import { brandColor, withBrandMarks } from "@/lib/brandMarks";
+import { appLogo } from "@/lib/appLogos";
 import { SourceLogo } from "@/components/terminal/SourceLogo";
 import React, { lazy, Suspense, useContext, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -52,8 +53,11 @@ function Photo({ card, className }: { card: CardItem; className: string }) {
   const company = Boolean(card.website && !card.action);
   if (card.picture && !failed && !company) return <img className={className} src={card.picture} alt={card.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
   const site = siteOf(card) ?? (card.action && card.action.kind !== "search" ? card.action.url : undefined);
+  // A well-known product is drawn from the logo Xroga carries, so it never depends on its website answering.
+  const local = site ? appLogo(host(site)) : undefined;
   return <span className={className + " xv-row-blank"} aria-hidden="true">
-    {site ? <SourceLogo domain={host(site)} size={company ? 48 : 32} /> : <AnswerIcon icon={card.icon} tone={card.tone} size={28} fallback={<ShoppingBag size={28} />} />}
+    {local ? <span className="xv-brand-tile"><svg viewBox="0 0 24 24" width={52} height={52} fill={brandColor(local.hex) ?? "#16181d"}><path d={local.path} /></svg></span>
+      : site ? <SourceLogo domain={host(site)} size={company ? 48 : 32} /> : <AnswerIcon icon={card.icon} tone={card.tone} size={28} fallback={<ShoppingBag size={28} />} />}
   </span>;
 }
 

@@ -148,6 +148,8 @@ const withoutSources = buildNativeOpenUiPrompt(new Set(), false);
  * (chart, calculator, flow, cards, stats, bars, timeline, places, pictures, tables, copy-ready text). Nothing is
  * produced as a separate program, so no visual can be dropped by a program check or shown twice.
  */
+export const readingShapeRule = 'HOW EVERY ANSWER MUST READ, with or without searched sources, for every subject and reader. It is read on a screen, not heard as a talk. Keep all the useful depth: facts, reasons, figures and expert detail. Say only what the question needs. After a direct opening of a sentence or two, the rest sits under short headings, each opening with an icon such as ## {list-checks} Steps, in the form its content has: named things such as courses, videos, tools, products, services or places are one card, table row or bullet each, opening with the exact name in bold; facts that compare are a table; things done in order are numbered steps or a flow; separate tips, cautions and reasons are bullets with a few bold lead words. Do not follow one plain paragraph with another: the second belongs in one of those forms. A source number goes at the end of the bullet, row or sentence it supports. A greeting, a one-line fact, a story, a letter or other writing the person asked for, and a form the person named, stay in their own natural shape.';
+
 export function nativeWrittenPrompt(hasSources: boolean): string {
   return [
     'Answer the actual request in one readable Markdown answer. Draw every visual, control or tool the answer needs with the code blocks described here, inside the answer, and never write an OpenUI program, a separator line or HTML.',
@@ -166,7 +168,7 @@ export function nativeWrittenPrompt(hasSources: boolean): string {
     'For a checklist the reader will tick off, write a Markdown task list with "- [ ]" items.',
     hasSources ? 'Cite the supplied evidence by its number in square brackets, such as [1], right after the claim it supports. Never add a number that is not in the evidence list. Cite a source once where it matters, never after every line, and never write about the research itself, what it did not cover or what you could not find unless that changes what the reader should do. Include only results about the very thing asked: leave out one that is about a different product, even a similarly named one.'
       : 'Do not claim to fetch evidence or execute tools. Keep calculations consistent with the supplied numbers and units.',
-    'LAST CHECK, for every subject and every kind of reader: keep the full value of the answer, with every useful fact, reason, figure and expert detail, and lay it out so it is enjoyable to read rather than heard as a speech. Be to the point: advanced, specific information about what was asked and nothing random. Give the text a shape that follows its meaning, such as clear headings, short paragraphs with room between them, points that carry their explanation, tables, cards, steps or a diagram, so no part is a wall of words. Never drop or thin out content to make it look shorter. Named things such as courses, books, tools, products or places are easiest to take in when each stands on its own line, card or row that opens with its exact name in bold.',
+    readingShapeRule,
   ].join(' ');
 }
 

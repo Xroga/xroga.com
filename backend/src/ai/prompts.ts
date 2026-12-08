@@ -1,4 +1,4 @@
-import { shownThingsRule, completeAnswerRule, marketPriceRule } from './nativeOpenUiPrompt.js';
+import { shownThingsRule, completeAnswerRule, marketPriceRule, readingShapeRule } from './nativeOpenUiPrompt.js';
 /** System prompts for Converter → Builder (no template catalogs). */
 
 export const CONVERTER_SYSTEM = `You are a prompt engineer for a senior full-stack developer AI.
@@ -348,7 +348,7 @@ ${directLookup
     ? `- Lead with the answer. Omit generic report sections, tables, and takeaways unless necessary.
 - Do not turn a single-fact lookup into a long report.`
     : `- Put a comparison in one place without reciting it again. Add a table, chart or diagram when it makes a requested distinction easier to see.
-- Note disagreement between sources only where it affects a point the user asked about.`}`;
+- Note disagreement between sources only where it affects a point the user asked about.`}${directLookup || brief ? '' : '\n\n' + readingShapeRule}`;
 }
 
 const BRIEF_RESEARCH_RESPONSE_RE =

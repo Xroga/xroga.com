@@ -976,3 +976,6 @@
 
 /* Small print under buttons and place addresses stays readable on light pages. */
 :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block :is(.xv-action > small, small.xv-place-address, .xv-place-address, .xv-places small) { color: #4b5563 !important; }
+
+/* A product's own mark on a white tile, readable on dark and light pages. */
+.xv-brand-tile { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 16px; background: #fff; }
