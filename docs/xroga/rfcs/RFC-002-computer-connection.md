@@ -18,7 +18,7 @@ Status: in progress. Only the Windows helper exists and is tested. Nothing here 
 | Mode | Reading | Create, edit, move | Delete, stop a process | Commands |
 | --- | --- | --- | --- | --- |
 | Accept edits (`ask`) | runs | asks | asks | asks |
-| Auto | runs | runs | asks | simple read-only ones run, others ask |
+| Auto | runs | runs | asks | a few exact status commands run, all others ask |
 | Full access | runs | runs | runs | run, except bulk-destructive ones, which ask |
 
 In every mode: credential stores are not opened by the file tools; whole system and personal folders are not

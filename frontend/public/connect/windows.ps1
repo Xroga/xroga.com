@@ -23,6 +23,37 @@ New-Item -ItemType Directory -Path $work | Out-Null
 # Credential stores are never read or changed by the file tools, in any mode.
 $secretPaths = '\\\.ssh(\\|$)|\\\.gnupg(\\|$)|\\\.aws(\\|$)|\\\.azure(\\|$)|\\\.kube(\\|$)|\\gcloud(\\|$)|\\Microsoft\\(Credentials|Protect|Vault|Crypto)(\\|$)|\\User Data(\\|$)|\\Mozilla\\Firefox\\Profiles(\\|$)|\\(id_rsa|id_ed25519|\.git-credentials|\.npmrc|\.netrc)$|\.(pem|pfx|p12|kdbx)$'
 
+# Where a path really leads: every part is followed, so a linked folder higher up or a short 8.3 name
+# cannot hide where it ends.
+function Get-RealPath([string]$full) {
+  $current = $full.Substring(0, 3)
+  $parts = New-Object System.Collections.Generic.Queue[string]
+  foreach ($part in $full.Substring(3).Split('\')) { if ($part) { $parts.Enqueue($part) } }
+  $links = 0
+  while ($parts.Count) {
+    $part = $parts.Dequeue()
+    $item = $null
+    # Asking the folder for the name returns the entry with its long name, even when asked by its short one.
+    try { $item = @(([IO.DirectoryInfo]$current).GetFileSystemInfos($part))[0] } catch {}
+    if (-not $item) { $current = Join-Path $current $part; continue }
+    $current = $item.FullName
+    if (-not ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+    $link = Get-Item -LiteralPath $current -Force
+    if (-not ($link.LinkType -and $link.Target)) { continue }   # for example a file kept online by OneDrive
+    $links++
+    if ($links -gt 32) { throw 'This path links in a circle.' }
+    $target = [string]@($link.Target)[0] -replace '^\\\?\?\\|^\\\\\?\\', ''
+    if (-not [IO.Path]::IsPathRooted($target)) { $target = Join-Path (Split-Path -Parent $current) $target }
+    $target = [IO.Path]::GetFullPath($target)
+    if ($target -notmatch '^[A-Za-z]:\\') { throw 'Links to network or device places are not followed.' }
+    $rest = @($parts.ToArray())
+    $parts.Clear()
+    foreach ($next in @($target.Substring(3).Split('\')) + $rest) { if ($next) { $parts.Enqueue($next) } }
+    $current = $target.Substring(0, 3)
+  }
+  return $current
+}
+
 function Resolve-Safe([string]$path) {
   if (-not $path) { throw 'A path is needed.' }
   $path = [Environment]::ExpandEnvironmentVariables($path)
@@ -34,14 +65,7 @@ function Resolve-Safe([string]$path) {
   foreach ($part in $full.Substring(3).Split('\')) {
     if ($part -match '^(CON|PRN|AUX|NUL|COM\d|LPT\d)(\.|$)') { throw 'Device names are not files.' }
   }
-  # Short 8.3 names and links must not step around the credential list.
-  $real = $full
-  if (Test-Path -LiteralPath $full) {
-    $item = Get-Item -LiteralPath $full -Force
-    $real = $item.FullName
-    if ($item.LinkType -and $item.Target) { $real = [string]@($item.Target)[0] }
-  }
-  if ($full -match $secretPaths -or $real -match $secretPaths) { throw 'This location holds passwords or keys, so Xroga does not open it.' }
+  if ($full -match $secretPaths -or (Get-RealPath $full) -match $secretPaths) { throw 'This location holds passwords or keys, so Xroga does not open it.' }
   return $full
 }
 
@@ -80,7 +104,8 @@ function Assert-Removable([string]$path) {
 # --- Permission --------------------------------------------------------------------------------------------
 # ask  = every change is approved first. auto = ordinary edits run; deleting and most commands are approved.
 # full = everything runs without asking.
-$readOnlyCommand = '^\s*(dir|ls|Get-ChildItem|Get-Content|type|cat|Get-Process|Get-Service|Get-PSDrive|Get-Volume|Get-Date|Get-Location|pwd|whoami|hostname|where\.exe|git (status|log|diff|branch)|node --version|npm --version|python --version)(\s+[\w\\/.:\-"'' =*]*)?\s*$'
+# Only these exact lines, with nothing added: any argument, second line or separator needs approval.
+$readOnlyCommand = '\A[ 	]*(whoami|hostname|pwd|Get-Date|Get-Location|Get-Process|Get-PSDrive|Get-Volume|node --version|npm --version|python --version)[ 	]*\z'
 
 # Commands that destroy in bulk are approved even in full access. A command can be written in many ways,
 # so this is a second line of care, not a guarantee.
@@ -91,7 +116,7 @@ function Test-NeedsApproval([string]$op, $a) {
   switch ($op) {
     { $_ -in 'write', 'edit', 'mkdir', 'move' } { return $state.mode -eq 'ask' }
     { $_ -in 'delete', 'kill' } { return $true }
-    'run' { return ($state.mode -eq 'ask') -or -not (([string]$a.command) -match $readOnlyCommand) -or (([string]$a.command) -match 'ssh|\.aws|credential|password|\.env') }
+    'run' { return ($state.mode -eq 'ask') -or -not (([string]$a.command) -match $readOnlyCommand) }
     default { return $false }
   }
 }
@@ -108,6 +133,8 @@ function Get-Entries([string]$root, [int]$limit) {
     try { $items = ([IO.DirectoryInfo]$folder).GetFileSystemInfos() } catch { continue }
     foreach ($item in $items) {
       if ($item.FullName -match $secretPaths) { continue }
+      # A linked file is searched only where it really leads is allowed.
+      if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -and (Get-RealPath $item.FullName) -match $secretPaths) { continue }
       $isFolder = [bool]($item.Attributes -band [IO.FileAttributes]::Directory)
       if ($isFolder -and -not ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -and $item.Name -notin 'node_modules', '.git', '$Recycle.Bin', 'Windows') { $queue.Enqueue($item.FullName) }
       $seen++

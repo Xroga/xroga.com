@@ -1,7 +1,7 @@
 // Runs the real Windows connection program against a temporary folder. Windows only.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -63,6 +63,9 @@ test('the Windows connection works, asks when it must and refuses what it must',
   assert.equal((await tool('delete', { path: file })).needsApproval, true);
   assert.equal((await tool('run', { command: 'Remove-Item -Recurse x' })).needsApproval, true);
   assert.equal((await tool('run', { command: 'dir; Remove-Item x' })).needsApproval, true);
+  for (const command of [['whoami', 'Remove-Item x'].join(String.fromCharCode(10)), ['dir', 'calc'].join(String.fromCharCode(13)), 'cat C:/Users/*/.s*/id*', 'git branch -D main', 'git diff --output=x', 'whoami > x', 'dir']) {
+    assert.equal((await tool('run', { command })).needsApproval, true, JSON.stringify(command));
+  }
   assert.equal((await tool('run', { command: 'whoami' })).result.exitCode, 0);
 
   // Full access: everything runs.
@@ -88,6 +91,18 @@ test('the Windows connection works, asks when it must and refuses what it must',
   writeFileSync(join(folder, '.ssh', 'id_rsa'), 'secret');
   assert.match((await tool('read', { path: join(folder, '.ssh', 'id_rsa') })).error, /passwords or keys/);
   assert.match((await tool('read', { path: `${moved}:hidden` })).error, /streams/);
+  // Neither a linked folder higher up the path nor a link to a link gets round it.
+  symlinkSync(join(folder, '.ssh'), join(folder, 'shortcut'), 'junction');
+  symlinkSync(folder, join(home, 'above'), 'junction');
+  writeFileSync(join(folder, '.ssh', 'config'), 'Host secret-host');
+  for (const path of [join(folder, 'shortcut', 'config'), join(home, 'above', 'shortcut', 'config'), join(home, 'above', '.ssh', 'new.txt')]) {
+    assert.match((await tool('read', { path })).error ?? '', /passwords or keys/, path);
+  }
+  assert.equal((await tool('search', { path: folder, text: 'secret-host' })).result.matches.length, 0);
+  // Old short names (SSH~1), where Windows still makes them.
+  const short = execFileSync('cmd.exe', ['/d', '/c', `for %I in ("${join(folder, '.ssh')}") do @echo %~sI`], { encoding: 'utf8', windowsVerbatimArguments: true }).trim();
+  if (/~\d/.test(short.split('\\').pop())) assert.match((await tool('read', { path: `${short}\\config` })).error ?? '', /passwords or keys/, short);
+  else t.diagnostic('short names are off on this drive; that case was not exercised');
   for (const path of [home, join(home, 'Downloads'), folder]) {
     assert.match((await tool('delete', { path })).error ?? '', /refused/, path);
     assert.match((await tool('move', { path, to: `${folder}-moved` })).error ?? '', /refused/, path);
