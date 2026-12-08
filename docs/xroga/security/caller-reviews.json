@@ -1170,9 +1170,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "d05b77df06a005e3b3b94c60ba12e72519bc4718bd23dd61e879851cb3369737",
+      "sourceSha256": "e562ad91494b0764b9a67b1f2fbf1b6453e2054c41c5e9c744d8aa9605548fff",
       "callIds": [
-        "21d7381fa76f66205077"
+        "d957b1adefefb72880f8"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -2995,7 +2995,7 @@
       },
       "builderRouteCallRebinding": {
         "previousCallIds": [
-          "de5252a4ff07d9530bc3"
+          "21d7381fa76f66205077"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       },
@@ -3007,9 +3007,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "d05b77df06a005e3b3b94c60ba12e72519bc4718bd23dd61e879851cb3369737",
+      "sourceSha256": "e562ad91494b0764b9a67b1f2fbf1b6453e2054c41c5e9c744d8aa9605548fff",
       "callIds": [
-        "7b09ec71109320a78635"
+        "f15b12c3817982e29ce3"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -4832,7 +4832,7 @@
       },
       "builderRouteCallRebinding": {
         "previousCallIds": [
-          "99d33bbd700b3d0bf6c3"
+          "7b09ec71109320a78635"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       },
@@ -17012,11 +17012,11 @@
     },
     {
       "path": "backend/src/security/boundedPublicGet.ts",
-      "sourceSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+      "sourceSha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
       "callIds": [
-        "5edde55afe59045f23fa",
-        "0a7782cc9348c8493695",
-        "a7fb0957516986d2f385"
+        "3cfbca243e6cd903b009",
+        "939788d75f751de7fad4",
+        "4cf396c25d8dc5253c52"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Re-traced all listed expressions to the native unshadowed Buffer.from implementation. Each performs local stream, body snapshot, data-URL or DOCX byte conversion. None is a database, storage bucket or service-role receiver.",
@@ -17042,7 +17042,7 @@
       "parallelApprovalContinuation": "docs/xroga/evidence/command-010/PARALLEL-APPROVAL-BOUNDARY-20261028.json",
       "beforeCurrentMainIntegration": {
         "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
-        "sourceSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+        "sourceSha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
         "callIds": [
           "6af2b06e38df82949534",
           "a41efc8d393a9b9579ac",
@@ -17053,6 +17053,11 @@
           "previousSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
           "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
           "finding": "Adds an off-by-default identify option that sends one fixed product User-Agent for public pages that refuse unnamed requests. Default requests keep exactly the previous two headers; DNS pinning, redirects, limits and credential-free behaviour are unchanged."
+        },
+        "builderRouteRebinding": {
+          "previousSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+          "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+          "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
         }
       },
       "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
@@ -17066,6 +17071,14 @@
           "6af2b06e38df82949534",
           "a41efc8d393a9b9579ac",
           "4f182ef8e1a36d664b5c"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "builderRouteCallRebinding": {
+        "previousCallIds": [
+          "5edde55afe59045f23fa",
+          "0a7782cc9348c8493695",
+          "a7fb0957516986d2f385"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       }
@@ -29394,9 +29407,9 @@
     },
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sourceSha256": "cf482d9bacacbb9fb68fab6e83bac2e3907861195ca5100d1fdce4282337888b",
+      "sourceSha256": "c7ff39cc797a50c14b6f0525d7996122a060a133cc815c5d76358ba2949c4abf",
       "callIds": [
-        "b00a380e1f8f07ff6221"
+        "7906dfaede9cbeacbfd2"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in decodeBase64UrlUtf8, with no database or Storage client receiver.",
@@ -29589,6 +29602,12 @@
       "fasterBuildsCallRebinding": {
         "previousCallIds": [
           "ce4dd64476df9366069e"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "builderRouteCallRebinding": {
+        "previousCallIds": [
+          "b00a380e1f8f07ff6221"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
       }

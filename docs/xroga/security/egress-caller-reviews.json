@@ -338,11 +338,16 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
           "namedPhotosRebinding": {
             "previousSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
             "finding": "Adds an off-by-default identify option that sends one fixed product User-Agent for public pages that refuse unnamed requests. Default requests keep exactly the previous two headers; DNS pinning, redirects, limits and credential-free behaviour are unchanged."
+          },
+          "builderRouteRebinding": {
+            "previousSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+            "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
           }
         },
         {
@@ -391,11 +396,16 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
           "namedPhotosRebinding": {
             "previousSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
             "finding": "Adds an off-by-default identify option that sends one fixed product User-Agent for public pages that refuse unnamed requests. Default requests keep exactly the previous two headers; DNS pinning, redirects, limits and credential-free behaviour are unchanged."
+          },
+          "builderRouteRebinding": {
+            "previousSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+            "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
           }
         },
         {
@@ -417,11 +427,16 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
           "namedPhotosRebinding": {
             "previousSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
             "finding": "Adds an off-by-default identify option that sends one fixed product User-Agent for public pages that refuse unnamed requests. Default requests keep exactly the previous two headers; DNS pinning, redirects, limits and credential-free behaviour are unchanged."
+          },
+          "builderRouteRebinding": {
+            "previousSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+            "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
           }
         },
         {
@@ -443,11 +458,16 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
           "namedPhotosRebinding": {
             "previousSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
             "finding": "Adds an off-by-default identify option that sends one fixed product User-Agent for public pages that refuse unnamed requests. Default requests keep exactly the previous two headers; DNS pinning, redirects, limits and credential-free behaviour are unchanged."
+          },
+          "builderRouteRebinding": {
+            "previousSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+            "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
           }
         },
         {
@@ -469,11 +489,16 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
           "namedPhotosRebinding": {
             "previousSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
             "finding": "Adds an off-by-default identify option that sends one fixed product User-Agent for public pages that refuse unnamed requests. Default requests keep exactly the previous two headers; DNS pinning, redirects, limits and credential-free behaviour are unchanged."
+          },
+          "builderRouteRebinding": {
+            "previousSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+            "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
           }
         },
         {
@@ -487,7 +512,7 @@
     {
       "id": "d5061137673f9bba1398",
       "callSha256": "c8768ca6167a37e50c618ec52f56fbf6c610e877785c85bf4e6199f3c67ed791",
-      "sourceFileSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+      "sourceFileSha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
       "disposition": "VERIFIED_GUARD",
       "trust": "URL_TRANSPORT_BOUNDARY_ONLY_NOT_FULL_ACTION_OR_TENANT_CERTIFICATION",
       "tenantAuthority": "EXISTING_CALLER_REQUIREMENTS_RETAINED_NOT_CERTIFIED_BY_URL_TEST",
@@ -495,11 +520,16 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
           "namedPhotosRebinding": {
             "previousSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
             "finding": "Adds an off-by-default identify option that sends one fixed product User-Agent for public pages that refuse unnamed requests. Default requests keep exactly the previous two headers; DNS pinning, redirects, limits and credential-free behaviour are unchanged."
+          },
+          "builderRouteRebinding": {
+            "previousSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+            "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
           }
         },
         {
@@ -523,12 +553,17 @@
         "previousCallSha256": "92cbd751d9f7418596a52898fe4f7afc4532e6d2a82678650962cd461c406822",
         "previousSourceSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
         "finding": "The transport request now adds the fixed product User-Agent only when the caller sets identify; the default request keeps exactly the previous two headers. DNS pinning, redirects, limits and credential-free behaviour are unchanged."
+      },
+      "builderRouteRebinding": {
+        "previousSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
     },
     {
       "id": "73bf2c76c1358dacf6a0",
       "callSha256": "e0582bb3493b1402c331c06ae96b729e681215194f1129938e5edc8bc6b52f4e",
-      "sourceFileSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+      "sourceFileSha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
       "disposition": "VERIFIED_GUARD",
       "trust": "URL_TRANSPORT_BOUNDARY_ONLY_NOT_FULL_ACTION_OR_TENANT_CERTIFICATION",
       "tenantAuthority": "EXISTING_CALLER_REQUIREMENTS_RETAINED_NOT_CERTIFIED_BY_URL_TEST",
@@ -536,11 +571,16 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
           "namedPhotosRebinding": {
             "previousSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
             "finding": "Adds an off-by-default identify option that sends one fixed product User-Agent for public pages that refuse unnamed requests. Default requests keep exactly the previous two headers; DNS pinning, redirects, limits and credential-free behaviour are unchanged."
+          },
+          "builderRouteRebinding": {
+            "previousSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+            "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
           }
         },
         {
@@ -559,6 +599,11 @@
         "previousSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
         "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
         "finding": "Adds an off-by-default identify option that sends one fixed product User-Agent for public pages that refuse unnamed requests. Default requests keep exactly the previous two headers; DNS pinning, redirects, limits and credential-free behaviour are unchanged."
+      },
+      "builderRouteRebinding": {
+        "previousSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
     },
     {
@@ -572,11 +617,16 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
           "namedPhotosRebinding": {
             "previousSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
             "finding": "Adds an off-by-default identify option that sends one fixed product User-Agent for public pages that refuse unnamed requests. Default requests keep exactly the previous two headers; DNS pinning, redirects, limits and credential-free behaviour are unchanged."
+          },
+          "builderRouteRebinding": {
+            "previousSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+            "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
           }
         },
         {
@@ -598,11 +648,16 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
           "namedPhotosRebinding": {
             "previousSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
             "finding": "Adds an off-by-default identify option that sends one fixed product User-Agent for public pages that refuse unnamed requests. Default requests keep exactly the previous two headers; DNS pinning, redirects, limits and credential-free behaviour are unchanged."
+          },
+          "builderRouteRebinding": {
+            "previousSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+            "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
           }
         },
         {
@@ -4514,11 +4569,16 @@
         {
           "path": "docs/xroga/evidence/command-010/PARALLEL-APPROVAL-BOUNDARY-20261028.json",
           "marker": "5baa649b7c2c9b6b6f30",
-          "sha256": "8d054a1cf45382a9b40fdf6e763a9ddcd77aeda38d97bfd704faa751a1732758",
+          "sha256": "34bf1fa68b1717317b311865c717afadb397aca2590d73310543d5e72f9465e4",
           "namedPhotosRebinding": {
             "previousSha256": "850381fd51ae6d892fac329962cf39b55e1bfcbacdd74614dd25abb15e1bbd2a",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
             "finding": "A pinned record (docs/xroga/evidence/command-010/PARALLEL-APPROVAL-BOUNDARY-20261028.json) was rebound for the named photo change; its reviewed content is otherwise unchanged."
+          },
+          "builderRouteRebinding": {
+            "previousSha256": "8d054a1cf45382a9b40fdf6e763a9ddcd77aeda38d97bfd704faa751a1732758",
+            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+            "finding": "A pinned record (docs/xroga/evidence/command-010/PARALLEL-APPROVAL-BOUNDARY-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
           }
         },
         {
@@ -4585,11 +4645,16 @@
         {
           "path": "docs/xroga/evidence/command-010/PARALLEL-APPROVAL-BOUNDARY-20261028.json",
           "marker": "90c62dd04b83e45e1c68",
-          "sha256": "8d054a1cf45382a9b40fdf6e763a9ddcd77aeda38d97bfd704faa751a1732758",
+          "sha256": "34bf1fa68b1717317b311865c717afadb397aca2590d73310543d5e72f9465e4",
           "namedPhotosRebinding": {
             "previousSha256": "850381fd51ae6d892fac329962cf39b55e1bfcbacdd74614dd25abb15e1bbd2a",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
             "finding": "A pinned record (docs/xroga/evidence/command-010/PARALLEL-APPROVAL-BOUNDARY-20261028.json) was rebound for the named photo change; its reviewed content is otherwise unchanged."
+          },
+          "builderRouteRebinding": {
+            "previousSha256": "8d054a1cf45382a9b40fdf6e763a9ddcd77aeda38d97bfd704faa751a1732758",
+            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+            "finding": "A pinned record (docs/xroga/evidence/command-010/PARALLEL-APPROVAL-BOUNDARY-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
           }
         },
         {
@@ -5032,11 +5097,16 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
           "namedPhotosRebinding": {
             "previousSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
             "finding": "Adds an off-by-default identify option that sends one fixed product User-Agent for public pages that refuse unnamed requests. Default requests keep exactly the previous two headers; DNS pinning, redirects, limits and credential-free behaviour are unchanged."
+          },
+          "builderRouteRebinding": {
+            "previousSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+            "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
           }
         },
         {
@@ -5295,11 +5365,16 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "Egress redirect denied",
-          "sha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
           "namedPhotosRebinding": {
             "previousSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
             "finding": "Adds an off-by-default identify option that sends one fixed product User-Agent for public pages that refuse unnamed requests. Default requests keep exactly the previous two headers; DNS pinning, redirects, limits and credential-free behaviour are unchanged."
+          },
+          "builderRouteRebinding": {
+            "previousSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
+            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+            "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
           }
         }
       ],
@@ -5317,7 +5392,7 @@
     {
       "id": "b63cd2fbebbd56d79acd",
       "callSha256": "cc7e8077036b19e9bbaa88f2cd2923445a28777bb27b6139afda17b7693bd095",
-      "sourceFileSha256": "18895e3c3e133e024f396b9c5c5d90a86aa6142260b8309ddb904927fd541329",
+      "sourceFileSha256": "7ddedf2f5a62fba5e402fd83454918252fca9ae67fe4923d71abed734b7f788e",
       "disposition": "VERIFIED_GUARD",
       "trust": "CANONICAL_CREDENTIAL_FREE_PUBLIC_GET_OF_SEARCH_RESULT_PAGES_BOUNDED_BYTES_TIME_AND_REDIRECTS",
       "tenantAuthority": "NO_USER_CREDENTIAL_OR_PRIVATE_DATA_SENT._PAGES_COME_FROM_THE_SAME_REQUEST_PUBLIC_SEARCH.",
@@ -5325,7 +5400,7 @@
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "private and insecure page addresses are refused before any connection",
-          "sha256": "ea8d9756629a870d4cb38f51f89ff42b441221c7aea1a9feca8d57c44424c4ed",
+          "sha256": "c5c8de1734622af2a51a5ce15a5c83345bd34200ffc2762ce2ac04745dbcd133",
           "pagePhotoRebinding": {
             "previousSha256": "ae56bb035be5a6c6fd36027e5c9ee4c174abe857680f8c83633d19695eeb3ded",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
@@ -5342,13 +5417,13 @@
             "finding": "Adds the plain-text picture line test; the earlier refusal tests are unchanged."
           },
           "photoAnswerEvidence": {
-            "previousSha256": "8b3951646cb2255cf8ebe4be62b6be6a127c878c9b4a9275e59f6dcc86b88624"
+            "previousSha256": "ea8d9756629a870d4cb38f51f89ff42b441221c7aea1a9feca8d57c44424c4ed"
           }
         },
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "only offered ids become pictures; typed addresses never survive",
-          "sha256": "ea8d9756629a870d4cb38f51f89ff42b441221c7aea1a9feca8d57c44424c4ed",
+          "sha256": "c5c8de1734622af2a51a5ce15a5c83345bd34200ffc2762ce2ac04745dbcd133",
           "pagePhotoRebinding": {
             "previousSha256": "ae56bb035be5a6c6fd36027e5c9ee4c174abe857680f8c83633d19695eeb3ded",
             "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
@@ -5365,7 +5440,7 @@
             "finding": "Adds the plain-text picture line test; the earlier refusal tests are unchanged."
           },
           "photoAnswerEvidence": {
-            "previousSha256": "8b3951646cb2255cf8ebe4be62b6be6a127c878c9b4a9275e59f6dcc86b88624"
+            "previousSha256": "ea8d9756629a870d4cb38f51f89ff42b441221c7aea1a9feca8d57c44424c4ed"
           }
         }
       ],
