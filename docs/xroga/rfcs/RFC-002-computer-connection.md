@@ -63,3 +63,5 @@ Studied for control design (no code copied): glass (MIT), open-agent (MIT), desk
 ## Update 2026-12-08: working inside program windows
 
 Added `windows`, `screen`, `click`, `type` and `keys`, using Windows UI Automation and SendKeys. Windows are read as controls and text; there is no screen capture, mouse dragging or drawing. In Auto and Accept edits, click, type and keys ask first. Password boxes are not read. Keys are sent only after the named window itself has the focus, because one program can own several windows. Verified on Windows 11 with a test form, driven by the production model. Windows sometimes refuses to bring a window forward; the call then fails without typing.
+
+Later the same day: added `mouse` (click, double, right, move, scroll, drag), used only when the point shows the named window, and `look`, which reads a window's words with the Pointframe command line tool (MIT). It is downloaded on first use at version 6.7.201 with a fixed SHA-256, with its usage reporting off; the picture is deleted after reading. It is not code-signed. In Auto and Accept edits both ask first.

@@ -6,7 +6,7 @@ import { z } from 'zod';
 import type { ChatMessage } from './openaiCompat.js';
 import { withoutCredentialLines } from './safeContext.js';
 
-export const COMPUTER_TOOLS = ['info', 'list', 'read', 'search', 'largest', 'duplicates', 'write', 'edit', 'mkdir', 'move', 'delete', 'run', 'output', 'kill', 'open', 'windows', 'screen', 'click', 'type', 'keys'] as const;
+export const COMPUTER_TOOLS = ['info', 'list', 'read', 'search', 'largest', 'duplicates', 'write', 'edit', 'mkdir', 'move', 'delete', 'run', 'output', 'kill', 'open', 'windows', 'screen', 'click', 'type', 'keys', 'mouse', 'look'] as const;
 
 export const computerStepSchema = z.object({
   attempt: z.string().uuid(),
@@ -43,13 +43,16 @@ windows {}                                titles of the open windows
 screen {window, from?}                    the controls and text inside a window, each with an id (no picture)
 click {id, name}                          press, tick, choose or open a control from the last screen
 type {window, text, id?}                  put text into a control, or type it into the window
+mouse {window, id? or x,y, action?, toId? or toX,toY, amount?}
+                                          click (default), double, right, move, drag or scroll (amount: + up, - down); screen gives each control's place as at [x,y,width,height]
+look {window}                             the words the window shows on screen, read from a picture of it; use when screen shows little
 keys {window, keys}                       key presses in SendKeys form: ^s is Ctrl+S, %{F4} Alt+F4, {ENTER}, {TAB}
 
 Rules:
 - Look before you change: confirm a path exists and what it holds. Never invent a path or a result.
 - Act on exactly the file, folder or program the person named. If it is not found, search for it. If several things match and nothing says which one, ask; never pick one by guess.
 - Prefer files and commands. To work inside a program, use screen, then click, type or keys, and look again with screen to confirm it worked.
-- You read windows as controls and text, not as a picture, and cannot drag or draw. Say plainly when a program shows nothing usable.
+- You never see a picture yourself: screen gives controls and look gives words. Say plainly when neither shows what the task needs.
 - Never type passwords or payment details, and ask before sending, publishing, buying or deleting through a program unless the person asked for exactly that.
 - Install or set up what the task needs yourself; do not hand the person steps you can do.
 - Keep going until the task is complete. If one way fails, try another.

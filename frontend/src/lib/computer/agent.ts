@@ -29,6 +29,8 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'click') return `Click "${String(args.name ?? '')}" (control ${String(args.id ?? '')})`;
   if (name === 'screen') return `Look at the window ${String(args.window ?? '')}`;
   if (name === 'windows') return 'Look at the open windows';
+  if (name === 'mouse') return `Mouse ${String(args.action ?? 'click')} in ${String(args.window ?? '')} at ${args.id !== undefined ? `control ${String(args.id)}` : `${String(args.x)}, ${String(args.y)}`}${args.action === 'drag' ? ` to ${args.toId !== undefined ? `control ${String(args.toId)}` : `${String(args.toX)}, ${String(args.toY)}`}` : ''}`;
+  if (name === 'look') return `Read what the window ${String(args.window ?? '')} shows (fetches the Pointframe reader, 54 MB, the first time)`;
   if (name === 'move') return `Move ${path} to ${String(args.to ?? '')}`;
   const verbs: Record<string, string> = { info: 'Look at this computer', list: 'Open', read: 'Read', search: 'Search', largest: 'Measure', duplicates: 'Find duplicates in', write: 'Write', edit: 'Edit', mkdir: 'Create folder', delete: 'Delete (to Recycle Bin)', output: 'Check the running command', kill: 'Stop the running command' };
   return `${verbs[name] ?? name} ${path}`.trim();

@@ -111,10 +111,62 @@ function Test-NeedsApproval([string]$op, $a) {
   if ($state.mode -eq 'full') { return $false }
   switch ($op) {
     { $_ -in 'write', 'edit', 'mkdir', 'move' } { return $state.mode -eq 'ask' }
-    { $_ -in 'delete', 'kill', 'open', 'click', 'type', 'keys' } { return $true }
+    { $_ -in 'delete', 'kill', 'open', 'click', 'type', 'keys', 'mouse', 'look' } { return $true }
     'run' { return ($state.mode -eq 'ask') -or -not (([string]$a.command) -match $readOnlyCommand) }
     default { return $false }
   }
+}
+
+# --- Mouse -------------------------------------------------------------------------------------------------
+Add-Type -Namespace Xroga -Name Mouse -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr window);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr window, int how);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool IsIconic(System.IntPtr window);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, int data, int extra);
+'@
+$null = [Xroga.Mouse]::SetProcessDPIAware()   # so that positions are the real ones on scaled screens
+
+# A point named by a control or by x and y. It must show the named window: the mouse never lands on another one.
+function Get-Point($window, $id, $x, $y) {
+  if ($null -ne $id) {
+    $box = (Get-Control @{ id = $id }).Current.BoundingRectangle
+    if ($box.IsEmpty) { throw 'That control is not on the screen.' }
+    $x = $box.X + $box.Width / 2; $y = $box.Y + $box.Height / 2
+  }
+  if ($null -eq $x -or $null -eq $y) { throw 'Name a control id, or x and y.' }
+  $there = [Windows.Automation.AutomationElement]::FromPoint((New-Object Windows.Point([double]$x, [double]$y)))
+  if (-not (Test-Inside $there $window)) { throw 'Something else is at that place, so the mouse was not used.' }
+  return @{ x = [int]$x; y = [int]$y }
+}
+
+function Invoke-Mouse($a) {
+  $window = Find-Window $a.window
+  # The point check below is what keeps the mouse inside this window, so a refused keyboard focus does not stop it.
+  try { Set-WindowFocus $window } catch {}
+  $at = Get-Point $window $a.id $a.x $a.y
+  $do = [string]$a.action
+  if (-not $do) { $do = 'click' }
+  $null = [Xroga.Mouse]::SetCursorPos($at.x, $at.y)
+  Start-Sleep -Milliseconds 80
+  $left = { [Xroga.Mouse]::mouse_event(2, 0, 0, 0, 0); [Xroga.Mouse]::mouse_event(4, 0, 0, 0, 0) }
+  switch ($do) {
+    'click' { & $left }
+    'double' { & $left; Start-Sleep -Milliseconds 60; & $left }
+    'right' { [Xroga.Mouse]::mouse_event(8, 0, 0, 0, 0); [Xroga.Mouse]::mouse_event(16, 0, 0, 0, 0) }
+    'move' {}
+    'scroll' { [Xroga.Mouse]::mouse_event(0x800, 0, 0, [int]$a.amount * 120, 0) }
+    'drag' {
+      $to = Get-Point $window $a.toId $a.toX $a.toY
+      [Xroga.Mouse]::mouse_event(2, 0, 0, 0, 0)
+      try {
+        foreach ($step in 1..20) { $null = [Xroga.Mouse]::SetCursorPos($at.x + ($to.x - $at.x) * $step / 20, $at.y + ($to.y - $at.y) * $step / 20); Start-Sleep -Milliseconds 15 }
+      } finally { [Xroga.Mouse]::mouse_event(4, 0, 0, 0, 0) }
+    }
+    default { throw 'The mouse can click, double, right, move, scroll or drag.' }
+  }
+  return @{ action = $do; x = $at.x; y = $at.y }
 }
 
 # --- Windows of programs -----------------------------------------------------------------------------------
@@ -158,6 +210,9 @@ function Set-WindowFocus($window) {
   # Windows does not always let a background program move another window forward, so several ordinary ways are tried.
   foreach ($way in 1..3) {
     try {
+      $handle = [IntPtr]$window.element.Current.NativeWindowHandle
+      if ([Xroga.Mouse]::IsIconic($handle)) { $null = [Xroga.Mouse]::ShowWindow($handle, 9) }
+      $null = [Xroga.Mouse]::SetForegroundWindow($handle)
       if ($way -eq 1) { [Microsoft.VisualBasic.Interaction]::AppActivate($window.title) }
       elseif ($way -eq 2) { $shown = $window.element.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern); $shown.SetWindowVisualState('Minimized'); $shown.SetWindowVisualState('Normal') }
       $window.element.SetFocus()
@@ -180,6 +235,39 @@ function Set-ControlFocus($control, $window) {
     [Windows.Forms.SendKeys]::SendWait('{TAB}')
   }
   throw 'That control could not be reached, so nothing was done.'
+}
+
+# --- Seeing a window ---------------------------------------------------------------------------------------
+# Pointframe (github.com/dimitar-radenkov/Pointframe, MIT) reads the text a window shows. Its published command
+# line tool is fetched the first time, only this exact version, and only if its fingerprint matches.
+function Get-Pointframe {
+  $folder = Join-Path $env:LOCALAPPDATA 'Xroga\pointframe-6.7.201'
+  $exe = Join-Path $folder 'Pointframe.Cli.exe'
+  if (Test-Path -LiteralPath $exe) { return $exe }
+  $zip = Join-Path $work 'pointframe.zip'
+  [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+  $ProgressPreference = 'SilentlyContinue'
+  Invoke-WebRequest -UseBasicParsing -OutFile $zip -Uri 'https://github.com/dimitar-radenkov/Pointframe/releases/download/v6.7.201/Pointframe.Cli-6.7.201-win-x64.zip'
+  $bytes = [Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($zip))
+  if ([BitConverter]::ToString($bytes).Replace('-', '') -ne 'ab5d6dda6094bf8a89f5614b469121e14165977d27239eca8d151bfec581709d') { Remove-Item -LiteralPath $zip; throw 'The screen reading tool did not match its published fingerprint, so it was not used.' }
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
+  [IO.Compression.ZipFile]::ExtractToDirectory($zip, $folder)
+  Remove-Item -LiteralPath $zip
+  return $exe
+}
+
+function Read-Window([string]$title) {
+  $window = Find-Window $title
+  $handle = $window.element.Current.NativeWindowHandle
+  $exe = Get-Pointframe
+  $picture = Join-Path $work 'window.png'
+  $env:POINTFRAME_TELEMETRY_OPTOUT = '1'
+  try {
+    $reply = (& $exe ocr-window --window-id $handle --output $picture | Out-String) | ConvertFrom-Json
+    if (-not $reply.Success) { throw "The window could not be read: $($reply.Error.Code)" }
+    return @{ window = $window.title; text = (Hide-Secrets ([string]$reply.RecognizedText)) }
+  } finally { Remove-Item -LiteralPath $picture -Force -ErrorAction SilentlyContinue }
 }
 
 # --- Tools -------------------------------------------------------------------------------------------------
@@ -387,6 +475,8 @@ function Invoke-Tool([string]$op, $a) {
           if (-not $info.IsPassword -and $control.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern, [ref]$pattern)) { $value = [string]$pattern.Current.Value; if ($value) { $entry.value = Hide-Secrets $value.Substring(0, [Math]::Min(2000, $value.Length)) } }
           elseif (-not $info.IsPassword -and $control.TryGetCurrentPattern([Windows.Automation.TextPattern]::Pattern, [ref]$pattern)) { $value = $pattern.DocumentRange.GetText(4000); if ($value) { $entry.value = Hide-Secrets $value } }
           if (-not $info.IsEnabled) { $entry.disabled = $true }
+          $box = $info.BoundingRectangle
+          if (-not $box.IsEmpty) { $entry.at = @([int]$box.X, [int]$box.Y, [int]$box.Width, [int]$box.Height) }
           if (-not $entry.name -and -not $entry.value -and $entry.type -in 'Pane', 'Group', 'Custom', 'Image') { continue }
           $state.controls[$i] = $control
           $null = $list.Add($entry)
@@ -429,6 +519,8 @@ function Invoke-Tool([string]$op, $a) {
       [Windows.Forms.SendKeys]::SendWait($plain)
       return @{ typed = ([string]$a.text).Length }
     }
+    'mouse' { return Invoke-Mouse $a }
+    'look' { return Read-Window $a.window }
     'keys' {
       Set-WindowFocus (Find-Window $a.window)
       [Windows.Forms.SendKeys]::SendWait([string]$a.keys)
