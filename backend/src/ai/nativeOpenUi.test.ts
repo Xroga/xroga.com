@@ -2,7 +2,8 @@ import { nameDrawnBlocks } from './nativeOpenUi.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NATIVE_UI_MARKER, PARTIAL_NATIVE_PRESENTATION_NOTE, missingNativeFormats, splitNativeOpenUiAnswer, validateNativeOpenUi, validateNativeWorkspaceProgram, type NativeUiDiagnostic } from './nativeOpenUi.js';
-import { nativeOpenUiPlainPrompt, nativeOpenUiPrompt, workspaceNativeOpenUiPrompt } from './nativeOpenUiPrompt.js';
+import { nativeOpenUiPlainPrompt, nativeOpenUiPrompt, nativeWrittenPrompt, readingShapeRule, workspaceNativeOpenUiPrompt } from './nativeOpenUiPrompt.js';
+import { researchSynthesisPrompt } from './prompts.js';
 import { buildNativeOpenUiShare, readNativeOpenUiShare } from './nativeOpenUiShare.js';
 import { readNativeOpenUiRun } from './nativeOpenUiRun.js';
 import { completeNativeWorkspaceAnswer, usesNativeWorkspacePresentation } from './nativeOpenUiWorkspace.js';
@@ -1822,3 +1823,10 @@ test('a day-by-day plan boxed as copy text is drawn as a timeline, and real copy
   assert.equal(nameDrawnBlocks(message), message);
 });
 
+
+test('a short turn and a full turn are written in the same reading shape', () => {
+  for (const prompt of [nativeOpenUiPlainPrompt, nativeWrittenPrompt(false), nativeWrittenPrompt(true), researchSynthesisPrompt('how do tides work', 'evidence')]) {
+    assert.ok(prompt.includes(readingShapeRule));
+    assert.doesNotMatch(prompt, /mostly short text|details in short paragraphs/);
+  }
+});
