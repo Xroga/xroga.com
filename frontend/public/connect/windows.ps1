@@ -20,7 +20,7 @@ $origins = @('https://xroga.com', 'https://www.xroga.com')
 if ($env:XROGA_ORIGIN) { $origins = @($env:XROGA_ORIGIN) }
 if (-not $key -or $key.Length -lt 32) { Write-Host 'Open Xroga, choose "Connect my computer" and open the file it downloads.' -ForegroundColor Yellow; return }
 
-Add-Type -AssemblyName Microsoft.VisualBasic, UIAutomationClient, UIAutomationTypes, System.Windows.Forms
+Add-Type -AssemblyName Microsoft.VisualBasic, UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $state = @{ mode = 'ask'; jobs = @{}; controls = @{}; next = 0; stop = $false }
 $work = Join-Path $env:TEMP ('xroga-connect-' + [guid]::NewGuid().ToString('N'))
@@ -118,10 +118,59 @@ function Test-NeedsApproval([string]$op, $a) {
   if ($state.mode -eq 'full') { return $false }
   switch ($op) {
     { $_ -in 'write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip' } { return $state.mode -eq 'ask' }
-    { $_ -in 'delete', 'kill', 'open', 'click', 'type', 'keys', 'mouse', 'look', 'endprocess', 'clipboard', 'window' } { return $true }
+    { $_ -in 'delete', 'kill', 'open', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'endprocess', 'clipboard', 'window' } { return $true }
     'run' { return ($state.mode -eq 'ask') -or -not (([string]$a.command) -match $readOnlyCommand) }
     default { return $false }
   }
+}
+
+# --- Pictures ----------------------------------------------------------------------------------------------
+# A picture of one window (or the main screen), for the model to look at. It is kept in memory only.
+function Get-Picture([string]$title) {
+  $window = $null; $box = $null
+  if ($title) {
+    $window = Find-Window $title
+    Set-WindowFocus $window
+    Start-Sleep -Milliseconds 250
+    $box = $window.element.Current.BoundingRectangle
+    $screen = [Windows.Forms.SystemInformation]::VirtualScreen
+    $area = [Drawing.Rectangle]::Intersect((New-Object Drawing.Rectangle([int]$box.X, [int]$box.Y, [int]$box.Width, [int]$box.Height)), $screen)
+  } else { $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds }
+  if ($area.Width -lt 1 -or $area.Height -lt 1) { throw 'That window is not on the screen.' }
+  $full = New-Object Drawing.Bitmap($area.Width, $area.Height)
+  $draw = [Drawing.Graphics]::FromImage($full)
+  try { $draw.CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size) } finally { $draw.Dispose() }
+  $scale = [Math]::Max(1.0, [Math]::Max($area.Width / 1400.0, $area.Height / 1000.0))
+  $small = New-Object Drawing.Bitmap($full, [int]($area.Width / $scale), [int]($area.Height / $scale))
+  $full.Dispose()
+  $memory = New-Object IO.MemoryStream
+  try {
+    $small.Save($memory, [Drawing.Imaging.ImageFormat]::Jpeg)
+    $state.shot = @{ window = $window; box = $box; left = $area.X; top = $area.Y; scale = $scale; width = $small.Width; height = $small.Height }
+    return @{ width = $small.Width; height = $small.Height; image = ('data:image/jpeg;base64,' + [Convert]::ToBase64String($memory.ToArray())) }
+  } finally { $memory.Dispose(); $small.Dispose() }
+}
+
+# x,y mean a place in whatever was looked at last: the picture from see, or the positions screen lists.
+function Get-Place($x, $y, $px, $py) {
+  if ($null -ne $px) { return (ConvertFrom-Picture $px $py) }
+  if ($state.shot -and $null -ne $x -and $null -ne $y) { return (ConvertFrom-Picture $x $y) }
+  return @($x, $y)
+}
+
+# A place named on the last picture, as a place on the screen.
+function ConvertFrom-Picture($px, $py) {
+  $shot = $state.shot
+  if (-not $shot) { throw 'Take a picture with see first.' }
+  if ($px -lt 0 -or $py -lt 0 -or $px -ge $shot.width -or $py -ge $shot.height) { throw 'That place is outside the picture.' }
+  # The window may have moved since the picture: the place moves with it. A resized window needs a new picture.
+  $dx = 0; $dy = 0
+  if ($shot.window) {
+    $now = $shot.window.element.Current.BoundingRectangle
+    if ($now.Width -ne $shot.box.Width -or $now.Height -ne $shot.box.Height) { throw 'The window changed size. Take a new picture with see.' }
+    $dx = $now.X - $shot.box.X; $dy = $now.Y - $shot.box.Y
+  }
+  return @(($shot.left + $dx + [double]$px * $shot.scale), ($shot.top + $dy + [double]$py * $shot.scale))
 }
 
 # --- Mouse -------------------------------------------------------------------------------------------------
@@ -152,7 +201,8 @@ function Invoke-Mouse($a) {
   $window = Find-Window $a.window
   # The point check below is what keeps the mouse inside this window, so a refused keyboard focus does not stop it.
   try { Set-WindowFocus $window } catch {}
-  $at = Get-Point $window $a.id $a.x $a.y
+  $x, $y = Get-Place $a.x $a.y $a.px $a.py
+  $at = Get-Point $window $a.id $x $y
   $do = [string]$a.action
   if (-not $do) { $do = 'click' }
   $null = [Xroga.Mouse]::SetCursorPos($at.x, $at.y)
@@ -165,7 +215,8 @@ function Invoke-Mouse($a) {
     'move' {}
     'scroll' { [Xroga.Mouse]::mouse_event(0x800, 0, 0, [int]$a.amount * 120, 0) }
     'drag' {
-      $to = Get-Point $window $a.toId $a.toX $a.toY
+      $toX, $toY = Get-Place $a.toX $a.toY $a.toPx $a.toPy
+      $to = Get-Point $window $a.toId $toX $toY
       [Xroga.Mouse]::mouse_event(2, 0, 0, 0, 0)
       try {
         foreach ($step in 1..20) { $null = [Xroga.Mouse]::SetCursorPos($at.x + ($to.x - $at.x) * $step / 20, $at.y + ($to.y - $at.y) * $step / 20); Start-Sleep -Milliseconds 15 }
@@ -533,7 +584,13 @@ function Invoke-Tool([string]$op, $a) {
         'restore' { $null = [Xroga.Mouse]::ShowWindow($handle, 9) }
         # Asked politely, so a program with unsaved work can still offer to save it.
         'close' { $pattern = $null; if (-not $window.element.TryGetCurrentPattern([Windows.Automation.WindowPattern]::Pattern, [ref]$pattern)) { throw 'This window cannot be closed this way; use keys %{F4}.' }; $pattern.Close() }
-        default { throw 'Action is focus, minimize, maximize, restore or close.' }
+        'place' {
+          $pattern = $null
+          if (-not $window.element.TryGetCurrentPattern([Windows.Automation.TransformPattern]::Pattern, [ref]$pattern)) { throw 'This window cannot be moved or sized.' }
+          if ($null -ne $a.x -and $null -ne $a.y) { $pattern.Move([double]$a.x, [double]$a.y) }
+          if ($a.width -and $a.height) { $pattern.Resize([double]$a.width, [double]$a.height) }
+        }
+        default { throw 'Action is focus, minimize, maximize, restore, close or place.' }
       }
       return @{ window = $window.title; action = [string]$a.action }
     }
@@ -593,6 +650,7 @@ function Invoke-Tool([string]$op, $a) {
       $all = $window.element.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)
       $state.controls = @{}
       $state.window = $window
+      $state.shot = $null
       $from = [int]$a.from
       $list = New-Object System.Collections.ArrayList
       for ($i = $from; $i -lt $all.Count -and $list.Count -lt 250; $i++) {
@@ -650,8 +708,18 @@ function Invoke-Tool([string]$op, $a) {
       [Windows.Forms.SendKeys]::SendWait($plain)
       return @{ typed = ([string]$a.text).Length }
     }
-    'mouse' { return Invoke-Mouse $a }
+    'mouse' {
+      $looking = [bool]$state.shot
+      $done = Invoke-Mouse $a
+      # Working from a picture: send what the window shows now, so the result can be checked at once.
+      if ($looking) {
+        Start-Sleep -Milliseconds 350
+        try { $after = Get-Picture ([string]$a.window); foreach ($name in 'width', 'height', 'image') { $done[$name] = $after[$name] } } catch {}
+      }
+      return $done
+    }
     'look' { return Read-Window $a.window }
+    'see' { return Get-Picture ([string]$a.window) }
     'keys' {
       Set-WindowFocus (Find-Window $a.window)
       [Windows.Forms.SendKeys]::SendWait([string]$a.keys)

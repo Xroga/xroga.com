@@ -36,7 +36,8 @@ router.post('/step', (_req, res, next) => {
         },
       },
       modelId, payload: { messages }, idempotencyKey: body.data.attempt,
-      estimatedInputTokens: Buffer.byteLength(JSON.stringify(messages), 'utf8'),
+      // A picture is billed as a few thousand tokens, not by the length of its encoded text.
+      estimatedInputTokens: Buffer.byteLength(JSON.stringify(messages), 'utf8') - (body.data.picture ? body.data.picture.length - 4_000 : 0),
       maximumOutputTokens: MAX_TOKENS,
       execute: dispatch => chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
         maxTokens: MAX_TOKENS, temperature: 0.2, reasoningMode: 'none',

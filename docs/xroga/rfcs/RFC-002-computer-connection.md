@@ -72,3 +72,5 @@ Later the same day: added `mouse` (click, double, right, move, scroll, drag), us
 - A reader may instead share one folder through the browser's File System Access API (files only, permanent delete).
 - The chat bar picker (Auto, Accept edits, Full access) sets both the helper mode and the connected-app policy. Full access (`no_ask`, never a default, confirmed once) asks only about money.
 - New tools: copy, zip, unzip, document, processes, endprocess, clipboard, window, wait.
+
+- Sight (2026-12-09): `see` sends a JPEG of one named window, or the main screen, to the model with the next step only; it is not stored. `mouse` x,y are pixels of that picture and return a fresh one. `see` needs approval outside Full access.

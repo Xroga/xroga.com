@@ -7,7 +7,7 @@ export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsA
 export interface Turn { tool: string; args: Record<string, unknown>; result: string }
 
 export interface AgentDeps {
-  step(turns: Turn[], signal: AbortSignal): Promise<Reply>;
+  step(turns: Turn[], signal: AbortSignal, picture?: string): Promise<Reply>;
   tool(name: string, args: Record<string, unknown>, approved: boolean, signal: AbortSignal): Promise<ToolAnswer>;
   approve(name: string, args: Record<string, unknown>, signal: AbortSignal): Promise<boolean>;
   onStep(text: string): void;
@@ -29,8 +29,9 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'click') return `Click "${String(args.name ?? '')}" (control ${String(args.id ?? '')})`;
   if (name === 'screen') return `Look at the window ${String(args.window ?? '')}`;
   if (name === 'windows') return 'Look at the open windows';
-  if (name === 'mouse') return `Mouse ${String(args.action ?? 'click')} in ${String(args.window ?? '')} at ${args.id !== undefined ? `control ${String(args.id)}` : `${String(args.x)}, ${String(args.y)}`}${args.action === 'drag' ? ` to ${args.toId !== undefined ? `control ${String(args.toId)}` : `${String(args.toX)}, ${String(args.toY)}`}` : ''}`;
+  if (name === 'mouse') return `Mouse ${String(args.action ?? 'click')} in ${String(args.window ?? '')} at ${args.id !== undefined ? `control ${String(args.id)}` : `${String(args.x ?? args.px)}, ${String(args.y ?? args.py)}`}${args.action === 'drag' ? ` to ${args.toId !== undefined ? `control ${String(args.toId)}` : `${String(args.toX ?? args.toPx)}, ${String(args.toY ?? args.toPy)}`}` : ''}`;
   if (name === 'look') return `Read what the window ${String(args.window ?? '')} shows (fetches the Pointframe reader, 54 MB, the first time)`;
+  if (name === 'see') return args.window ? `Take a picture of the window ${String(args.window)}` : 'Take a picture of the screen';
   if (name === 'copy') return `Copy ${path} to ${String(args.to ?? '')}`;
   if (name === 'zip') return `Zip ${path} into ${String(args.to ?? '')}`;
   if (name === 'unzip') return `Unzip ${path} into ${String(args.to ?? '')}`;
@@ -60,11 +61,12 @@ export function trimHistory(turns: Turn[], limit = HISTORY_CHARS): Turn[] {
 export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<string> {
   const turns: Turn[] = [];
   let repeated = 0;
+  let picture: string | undefined;
   for (;;) {
     // Asking for a step changes nothing on the computer, so one unusable answer is asked for again.
-    const reply = await deps.step(trimHistory(turns), signal).catch(() => {
+    const reply = await deps.step(trimHistory(turns), signal, picture).catch(() => {
       signal.throwIfAborted();
-      return deps.step(trimHistory(turns), signal);
+      return deps.step(trimHistory(turns), signal, picture);
     });
     signal.throwIfAborted();
     if (reply.done) return reply.done;
@@ -77,7 +79,10 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       else answer = { ok: false, error: 'The person refused this action.' };
     }
     signal.throwIfAborted();
-    let result = answer.ok ? JSON.stringify(answer.result ?? {}) : `Failed: ${answer.error ?? 'unknown reason'}`;
+    // A picture travels beside the history, with the next step only.
+    const { image, ...rest } = (answer.result ?? {}) as { image?: unknown };
+    picture = typeof image === 'string' ? image : undefined;
+    let result = answer.ok ? JSON.stringify(rest) : `Failed: ${answer.error ?? 'unknown reason'}`;
     if (result.length > RESULT_CHARS) result = `${result.slice(0, RESULT_CHARS)}\n[cut]`;
     const last = turns.at(-1);
     repeated = last && last.tool === name && JSON.stringify(last.args) === JSON.stringify(args) && last.result.startsWith(result) ? repeated + 1 : 0;

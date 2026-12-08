@@ -133,7 +133,7 @@ export const computer = {
     change({ busy: true });
     try {
       const answer = await runTask({
-        step: (turns, signal) => apiFetch<Reply>('/api/computer/step', { method: 'POST', signal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 8_000), computer: inFolder ? describeFolder(inFolder.name) : state.computer, earlier, turns }) }),
+        step: (turns, signal, picture) => apiFetch<Reply>('/api/computer/step', { method: 'POST', signal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 8_000), computer: inFolder ? describeFolder(inFolder.name) : state.computer, earlier, turns, picture }) }),
         tool: (name, args, approved, signal) => inFolder
           ? folderTool(inFolder, state.mode, name, args, approved, signal)
           : helper('/tool', { tool: name, args, approved }, signal),
