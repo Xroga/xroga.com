@@ -1,6 +1,6 @@
 # RFC-002: Connect my computer
 
-Status: in progress. Only the Windows helper exists and is tested. Nothing here is released.
+Status: in progress, not released. The Windows helper, the Connect button, the three modes and the AI task loop are built and passed a local end-to-end run (real panel, helper and model; stand-in for the signed-in API). Not yet checked: the signed-in route, and Chrome connecting from https://xroga.com to the local helper.
 
 ## Shape
 

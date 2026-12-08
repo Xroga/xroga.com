@@ -1,4 +1,4 @@
-﻿# Xroga computer connection for Windows (RFC-002).
+# Xroga computer connection for Windows (RFC-002).
 # Runs only while this window is open. It listens on this computer only (127.0.0.1), answers only the Xroga
 # website that holds the pairing key, and enforces the permission mode itself. Nothing is installed.
 # Ideas studied: modelcontextprotocol/servers filesystem (Windows path traps), LocalForge MCP (mode checked

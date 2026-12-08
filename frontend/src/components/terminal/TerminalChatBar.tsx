@@ -3,6 +3,8 @@
 import { isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, readyToSend } from '@/lib/chatUploads';
 import { pastedTextFile } from '@/lib/pastedText';
 import { followUpVideoAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
+import ComputerPanel from './ComputerPanel';
+import { computer } from '@/lib/computer/store';
 import { VideoShelf } from './VideoShelf';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useTerminalChat } from '@/context/TerminalChatContext';
@@ -277,6 +279,19 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     draftRef.current = text;
     setPrompt(text);
     lastExternalPrompt.current = text;
+
+    // With the computer connected and its panel open, the message is a task for the computer.
+    if (computer.state().open && computer.state().connected && !isGuest && !incognito && !files.length && !videoIds.length) {
+      if (computer.state().busy) { toast.error('A computer task is still running. Stop it first.'); return; }
+      setDraft('');
+      draftRef.current = '';
+      setPrompt('');
+      lastExternalPrompt.current = '';
+      setSendState('idle');
+      // Sent as typed: a path or a command must not be autocorrected.
+      void computer.send(raw);
+      return;
+    }
 
     if (!(await ensureRepoWorkspace())) {
       setSendState('idle');
@@ -570,6 +585,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
         }}
       />
       <div className="relative">
+        {!isGuest && !incognito ? <ComputerPanel /> : null}
         <ChatbarShell
           ref={shellRef}
           className={cn(

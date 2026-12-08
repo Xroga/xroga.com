@@ -52,7 +52,7 @@ const connectSources = (hostedWorkspace ? [
   configuredApiOrigin,
   driveStorageOrigin,
   ...(authBuildConfiguration.projectRef === 'local-disposable' ? ['http://127.0.0.1:54321', 'ws://127.0.0.1:54321'] : []),
-]).filter(Boolean).join(' ');
+]).concat('http://127.0.0.1:47820').filter(Boolean).join(' ');
 
 const scriptSources = [
   "'self'",
