@@ -44,7 +44,7 @@ test('passing server problems do not end a task, and the result carries an hones
     tool: async () => ({ ok: true }),
   }, new AbortController().signal);
   assert.equal(asked, 4);
-  assert.equal(answer, '✅ **Completed**\n\nMoved the files.');
+  assert.equal(answer, '{=✓ Completed green}\n\nMoved the files.');
 });
 
 test('no balance is not retried', async () => {
@@ -60,5 +60,27 @@ test('a lost answer is reported to the model and the action is not repeated by i
     tool: async () => { ran += 1; throw new Error('connection reset'); },
   }, new AbortController().signal);
   assert.equal(ran, 1);
-  assert.match(answer!, /^🟠 \*\*Partly done\*\*[\s\S]*may or may not have happened/);
+  assert.match(answer!, /^\{=Partly done orange\}[\s\S]*may or may not have happened/);
+});
+
+test('actions sent together run in order, and a failure sends the rest back to be decided again', async () => {
+  const ran: string[] = [];
+  let asked = 0;
+  await runTask({ ...still,
+    step: async () => (asked += 1) === 1 ? { tool: 'mkdir', args: { path: 'a' }, next: [{ tool: 'mkdir', args: { path: 'b' } }, { tool: 'mkdir', args: { path: 'c' } }] } : { done: 'x', status: 'partial' },
+    tool: async (_name, args) => { ran.push(String(args.path)); return { ok: args.path !== 'b' }; },
+  }, new AbortController().signal);
+  assert.deepEqual(ran, ['a', 'b']);
+  assert.equal(asked, 2);
+});
+
+test('going round in circles ends honestly, but waiting for a long command does not', async () => {
+  let ran = 0;
+  const circle = await runTask({ ...still, step: async () => ({ tool: 'list', args: { path: 'a' } }), tool: async () => { ran += 1; return { ok: true, result: {} }; } }, new AbortController().signal);
+  assert.equal(ran, 6);
+  assert.match(circle!, /^\{=Partly done orange\}/);
+  let polls = 0;
+  const waited = await runTask({ ...still, step: async () => polls < 20 ? { tool: 'output', args: { id: 1 } } : { done: 'ready' }, tool: async () => { polls += 1; return { ok: true, result: { running: true } }; } }, new AbortController().signal);
+  assert.equal(polls, 20);
+  assert.match(waited!, /ready/);
 });

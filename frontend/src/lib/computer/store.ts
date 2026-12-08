@@ -160,7 +160,7 @@ export const computer = {
       if (signal.aborted) throw error;
       if (!steps.length) return null;
       const done = steps.slice(-8).map(step => `- ${step}`).join('\n');
-      return `🔴 **Stopped before finishing**\n\n${error instanceof Error ? error.message : 'Unknown reason.'}\n\nLast steps tried:\n${done}\n\nSay "continue" and Xroga will pick up from here.`;
+      return `{=Stopped before finishing red}\n\n${error instanceof Error ? error.message : 'Unknown reason.'}\n\nLast steps tried:\n${done}\n\nSay "continue" and Xroga will pick up from here.`;
     } finally {
       if (state.pending) change({ pending: undefined });
     }

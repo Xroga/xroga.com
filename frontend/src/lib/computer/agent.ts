@@ -3,7 +3,7 @@
  * local helper decides whether it may run, and only the reader's own click marks a call as approved.
  */
 export type Outcome = 'complete' | 'partial' | 'blocked' | 'question';
-export type Reply = { tool?: string; args?: Record<string, unknown>; say?: string; done?: string; status?: Outcome; workspace?: boolean };
+export type Reply = { tool?: string; args?: Record<string, unknown>; say?: string; next?: Array<{ tool: string; args?: Record<string, unknown> }>; done?: string; status?: Outcome; workspace?: boolean };
 export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsApproval?: boolean };
 export interface Turn { tool: string; args: Record<string, unknown>; result: string }
 
@@ -19,7 +19,10 @@ export interface AgentDeps {
 const STEP_WAITS = [1_000, 3_000, 8_000, 15_000, 30_000];
 /** Answers that will not change by asking again: signed out, no balance, not allowed. */
 const FINAL_STATUS = [401, 402, 403, 404];
-const BADGES: Partial<Record<Outcome, string>> = { complete: '✅ **Completed**', partial: '🟠 **Partly done**', blocked: '🔴 **Blocked**' };
+/** Written in the workspace's own badge form, so a result looks like the rest of Xroga's answers. */
+const BADGES: Partial<Record<Outcome, string>> = { complete: '{=✓ Completed green}', partial: '{=Partly done orange}', blocked: '{=Blocked red}' };
+/** Waiting for a long command or a window gives the same answer many times without being stuck. */
+const MAY_REPEAT = ['output', 'wait'];
 const LOST_LIMIT = 4;
 
 const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, reject) => {
@@ -92,12 +95,14 @@ export function trimHistory(turns: Turn[], limit = HISTORY_CHARS): Turn[] {
 /** Gives the finished answer, or null when the message is not about this computer. */
 export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<string | null> {
   const turns: Turn[] = [];
-  let repeated = 0;
+  const seen = new Map<string, number>();
+  let queue: Array<{ tool: string; args?: Record<string, unknown> }> = [];
   let picture: string | undefined;
   let lost = 0;
   for (;;) {
-    // Asking for a step changes nothing on the computer, so it is safe to ask again.
-    const reply = await askStep(deps, turns, signal, picture);
+    // Actions sent together run one after another; otherwise ask. Asking changes nothing, so it is safe to repeat.
+    const queued = queue.shift();
+    const reply: Reply = queued ?? await askStep(deps, turns, signal, picture);
     signal.throwIfAborted();
     if (reply.workspace && !turns.length) return null;
     if (reply.done) {
@@ -107,6 +112,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     }
     if (!reply.tool) throw new Error('Xroga did not say what to do next.');
     const name = reply.tool, args = reply.args ?? {};
+    if (!queued) queue = [...reply.next ?? []];
     deps.onStep(reply.say ? `${reply.say} — ${describeCall(name, args)}` : describeCall(name, args));
     let answer: ToolAnswer;
     try {
@@ -130,10 +136,16 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     picture = typeof image === 'string' ? image : undefined;
     let result = answer.ok ? JSON.stringify(rest) : `Failed: ${answer.error ?? 'unknown reason'}`;
     if (result.length > RESULT_CHARS) result = `${result.slice(0, RESULT_CHARS)}\n[cut]`;
-    const last = turns.at(-1);
-    repeated = last && last.tool === name && JSON.stringify(last.args) === JSON.stringify(args) && last.result.startsWith(result) ? repeated + 1 : 0;
-    // Not a limit: a call that keeps giving the same result is pointed out so another way is tried.
-    if (repeated >= 2) result += '\n[The same call has given the same result several times. Do something different.]';
+    // What follows a failure, or needs a look at a picture first, is decided again.
+    if (!answer.ok || picture || /"exit(?:Code)?":\s*-?[1-9]/.test(result)) queue = [];
+    const key = JSON.stringify([name, args, result]);
+    const times = MAY_REPEAT.includes(name) ? 1 : (seen.get(key) ?? 0) + 1;
+    seen.set(key, times);
+    // Not a step limit: only going round in circles is pointed out, and then ended honestly.
+    if (times >= 3) result += '\n[The same call has given the same result several times. Do something different.]';
     turns.push({ tool: name, args, result });
+    if (times >= 6) {
+      return `${BADGES.partial}\n\nXroga kept getting the same result from one action and stopped instead of going round in circles.\n\n- Last action: ${describeCall(name, args)}\n- It answered: ${result.split('\n')[0]!.slice(0, 300)}\n\nSay "continue", with any detail you can add, and Xroga will carry on another way.`;
+    }
   }
 }

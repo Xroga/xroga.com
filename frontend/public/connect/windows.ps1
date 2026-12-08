@@ -551,7 +551,9 @@ function Invoke-Tool([string]$op, $a) {
       $to = Resolve-Safe $a.to
       if (Test-Path -LiteralPath $to) { throw 'Unzip into a folder that does not exist yet.' }
       Add-Type -AssemblyName System.IO.Compression.FileSystem
-      [IO.Compression.ZipFile]::ExtractToDirectory($from, $to)
+      # The folder did not exist before, so what a failed unpacking leaves behind is removed again.
+      try { [IO.Compression.ZipFile]::ExtractToDirectory($from, $to) }
+      catch { if (Test-Path -LiteralPath $to) { Remove-Item -LiteralPath $to -Recurse -Force }; throw }
       return @{ folder = $to }
     }
     'document' {

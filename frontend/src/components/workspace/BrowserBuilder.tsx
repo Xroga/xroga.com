@@ -98,7 +98,10 @@ export function BrowserBuild({ id }: { id: string }) {
   };
 
   return <section aria-live="polite" style={{ display: 'grid', gap: 12 }}>
-    <strong>{!running && open ? 'Paused' : STATUS[session.status]}</strong>
+    {/* The same badges as every other Xroga answer: green finished, orange waiting or partly done. */}
+    <p>{running ? <strong>{STATUS[session.status]}</strong> : session.status === 'done' && !session.check?.failures.length
+      ? <span className="xv-badge" data-tone="green">✓ Completed</span>
+      : <span className="xv-badge" data-tone="orange">{session.status === 'done' ? 'Partly done' : open ? 'Paused' : STATUS[session.status]}</span>}</p>
     {session.question ? <p>{session.question}</p> : null}
     {problem ? <p role="alert">{problem}</p> : null}
     <ol>{session.plan.map((step) => <li key={step.id}>{step.status === 'done' ? '✓ ' : step.status === 'failed' ? '✕ ' : step.status === 'active' ? '● ' : '○ '}{step.title}</li>)}</ol>

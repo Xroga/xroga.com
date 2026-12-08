@@ -5,7 +5,7 @@ import { chatCompletionStream, type ChatMessage } from '../ai/openaiCompat.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
-import { computerStepMessages, computerStepSchema, readComputerStep } from '../ai/computerStep.js';
+import { computerStepEffort, computerStepMessages, computerStepSchema, readComputerStep } from '../ai/computerStep.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
 const MAX_TOKENS = 12_000;
@@ -27,6 +27,9 @@ router.post('/step', (_req, res, next) => {
     const context = requireTenantContext(req.tenantContext);
     await assertCanUseModel(context.userId, modelId);
     const messages: ChatMessage[] = computerStepMessages(body.data);
+    const effort = computerStepEffort(body.data);
+    // Thinking is billed as output, so a hard step gets room for it.
+    const maxTokens = effort === 'high' ? MAX_TOKENS * 2 : MAX_TOKENS;
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
     const result = await withTenantModelReservation({
       scope: {
@@ -38,9 +41,9 @@ router.post('/step', (_req, res, next) => {
       modelId, payload: { messages }, idempotencyKey: body.data.attempt,
       // A picture is billed as a few thousand tokens, not by the length of its encoded text.
       estimatedInputTokens: Buffer.byteLength(JSON.stringify(messages), 'utf8') - (body.data.picture ? body.data.picture.length - 4_000 : 0),
-      maximumOutputTokens: MAX_TOKENS,
+      maximumOutputTokens: maxTokens,
       execute: dispatch => chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
-        maxTokens: MAX_TOKENS, temperature: 0.2, reasoningMode: 'none',
+        maxTokens, temperature: 0.2, reasoningMode: effort,
         beforeDispatch: dispatch.beforeDispatch, signal: controller.signal,
         credentialOverride: dispatch.credentialOverride,
       }),
