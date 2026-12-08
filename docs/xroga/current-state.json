@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/builder-batch1-20261208",
-    "sha": "b4b31bada26c16ced551c931852ea5e410b22762",
-    "sourceTimestampUtc": "2026-12-08T21:42:25+05:00",
-    "auditStartedUtc": "2026-12-08T16:48:33.108Z",
+    "sha": "12872629203d7f0df011c0ce85ff029230093625",
+    "sourceTimestampUtc": "2026-12-08T22:09:57+05:00",
+    "auditStartedUtc": "2026-12-08T17:14:34.231Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -457,7 +457,7 @@
       "id": "surface:f6c9f3305db44bf8f87c",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/answerPictures.ts",
-      "sha256": "7ddedf2f5a62fba5e402fd83454918252fca9ae67fe4923d71abed734b7f788e",
+      "sha256": "a5b550fe98881bb8a6a8346eeac0bbcb6a3bf00f8459a4aa8280c100ee4ccbae",
       "symbols": [
         "AnswerPicture",
         "BLOCKS",
@@ -5487,7 +5487,7 @@
       "id": "surface:156a1bd566fe45ec2b00",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/itemLinks.ts",
-      "sha256": "d73881bf06152a8139a6b22b41c3f10a67e45311aac752dba50a96c85da33da6",
+      "sha256": "cb2e7fc8fdd558c990ba12a33741b892eefebcf3b831d0e3eca28a2c173e4a5d",
       "symbols": [
         "CARDS",
         "LEADING_NAME",
@@ -5560,7 +5560,9 @@
         "tokens",
         "url",
         "urls",
-        "withSite"
+        "withSite",
+        "words",
+        "writtenAsName"
       ],
       "imports": [
         "../security/egress/dataClassification.js",
@@ -5575,6 +5577,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
+        "backend/src/ai/itemLinks.test.ts:106",
         "backend/src/ai/itemLinks.test.ts:3",
         "backend/src/ai/itemPrefetch.ts:7",
         "backend/src/ai/itemSellers.test.ts:3",
@@ -164650,7 +164653,7 @@
     {
       "id": "test-suite:2c425897fb69db3f38a8",
       "sourcePath": "backend/src/ai/itemLinks.test.ts",
-      "declaredTests": 10,
+      "declaredTests": 11,
       "skipLocations": [],
       "focusLocations": []
     },

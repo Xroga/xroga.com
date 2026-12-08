@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "b4b31bada26c16ced551c931852ea5e410b22762",
+  "source_sha": "12872629203d7f0df011c0ce85ff029230093625",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17413,7 +17413,7 @@
     },
     {
       "path": "backend/src/ai/answerPictures.ts",
-      "sha256": "7ddedf2f5a62fba5e402fd83454918252fca9ae67fe4923d71abed734b7f788e"
+      "sha256": "a5b550fe98881bb8a6a8346eeac0bbcb6a3bf00f8459a4aa8280c100ee4ccbae"
     },
     {
       "path": "backend/src/ai/answerReview.ts",
@@ -17677,7 +17677,7 @@
     },
     {
       "path": "backend/src/ai/itemLinks.ts",
-      "sha256": "d73881bf06152a8139a6b22b41c3f10a67e45311aac752dba50a96c85da33da6"
+      "sha256": "cb2e7fc8fdd558c990ba12a33741b892eefebcf3b831d0e3eca28a2c173e4a5d"
     },
     {
       "path": "backend/src/ai/itemPrefetch.ts",
