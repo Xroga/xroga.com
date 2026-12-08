@@ -30,7 +30,7 @@ import { nativeDocumentDelivery, nativeDocumentPrompt, nativeDocumentRequiresAtt
 import { UNREADABLE_NATIVE_ANSWER, completeNativeWorkspaceAnswer, usesNativeWorkspacePresentation } from './nativeOpenUiWorkspace.js';
 import { presentPublicResearchAnswer } from './researchAnswer.js';
 import { explicitlyRequestsWorkspaceWebSearch } from './workspacePublicSearch.js';
-import { nativeOpenUiPlainPrompt, nativeWrittenPrompt, shownThingsRule } from './nativeOpenUiPrompt.js';
+import { nativeWrittenPrompt, shownThingsRule } from './nativeOpenUiPrompt.js';
 import { readerCity, readerCountry, readerInstruction } from './readerContext.js';
 import { addSubjectPictures, collectPictures, pictureInstruction, resolvePictureBlocks, type PagePicture } from './answerPictures.js';
 import { pictureSearch } from './pictureSearch.js';
@@ -1269,15 +1269,9 @@ export async function runChatPipeline(opts: {
   const presentation = native ? undefined : answerContract.plan;
   const projection = presentation?.length ? createPresentationProjection(presentation) : undefined;
   const format = presentation?.length ? presentationResponseFormat(presentation) : undefined;
-  // Only brief turns without an outline or a specific deliverable can skip the
-  // registry. A prose obligation can still describe an artifact with controls.
-  const plainNative = native && route.kind !== 'research' && !researchBlock && !opts.projectEvidence && !searchWithFiles
-    && !formats.length
-    && opts.goalContract?.semanticIntent === 'ANSWER' && opts.goalContract.contextComplexity === 'low'
-    && opts.goalContract.confidence >= 0.8 && !opts.goalContract.presentationIssue && answerContract.coverage.complete
-    && answerContract.plan.length === 0 && answerContract.requirements.length === 0;
+  // One written path for every Workspace answer, short or long: the same blocks, pictures and layout rules.
   const instructions = directPublicLookup ? DIRECT_RESEARCH_SYSTEM : native
-    ? plainNative ? nativeOpenUiPlainPrompt : nativeWrittenPrompt(Boolean(evidenceIds.size))
+    ? nativeWrittenPrompt(Boolean(evidenceIds.size))
     : chatPresentationSystem(opts.prompt) + (presentation?.length ? '\n\n' + presentationRequestInstructions(presentation) : '');
   // The reader's saved style is fetched while the picture pages are read.
   const standingLook = native && opts.workspaceSearch?.prompt && !opts.approvedResearch && process.env.NODE_ENV !== 'test'
@@ -1358,7 +1352,7 @@ export async function runChatPipeline(opts: {
     + (mayKeepLook ? '\n\n' + STANDING_LOOK_RULE : '') + (savedLook ? '\n\n' + savedLookRule(savedLook) : '')
     + (native ? downloadInstruction : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + withoutCredentialLines(pictureText))
     + (pageNotes && '\n\n' + withoutCredentialLines(pageNotes));
-  const nativeAnswerBudget = plainNative || directPublicLookup
+  const nativeAnswerBudget = directPublicLookup
     ? Math.max(NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentedAnswerMaxTokens(answerContract.plan))
     : nativePresentedAnswerMaxTokens(answerContract.plan);
   timing.writing = Date.now() - startedAt;

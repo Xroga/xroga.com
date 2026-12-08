@@ -48,25 +48,6 @@ const artifactPriorityRule = 'When the user requests an interactive artifact, pu
 /** Every way an answer can be written ends with this, so the page does not change with the route taken. */
 export const readingShapeRule = 'HOW EVERY ANSWER MUST READ, with or without searched sources, for every subject and reader. It is read on a screen, not heard as a talk. Keep all the useful depth: facts, reasons, figures and expert detail. Say only what the question needs. After a direct opening of a sentence or two, the rest sits under short headings, each opening with an icon such as ## {list-checks} Steps, in the form its content has: named things such as courses, videos, tools, products, services or places are one card, table row or bullet each, opening with the exact name in bold; facts that compare are a table; things done in order are numbered steps or a flow; separate tips, cautions and reasons are bullets with a few bold lead words. Do not follow one plain paragraph with another: the second belongs in one of those forms. A source number goes at the end of the bullet, row or sentence it supports. A greeting, a one-line fact, a story, a letter or other writing the person asked for, and a form the person named, stay in their own natural shape.';
 
-export const nativeOpenUiPlainPrompt = [
-  'Answer the actual request directly in readable Markdown. Do not output an OpenUI program for this prose-only turn.',
-  writtenAnswerRule,
-  answerScopeRule,
-  procedureConsistencyRule,
-  sharedDecisionRule,
-  'Use only facts you can support. Qualify uncertain claims and distinguish supplied facts from examples.',
-  readingOrderRule,
-  numericPrecisionRule,
-  dataConsistencyRule,
-  readoutMeaningRule,
-  artifactPriorityRule,
-  technicalPrecisionRule,
-  accessibilityRule,
-  comparisonConsistencyRule,
-  'Do not claim to fetch evidence or execute tools. Keep calculations consistent with the supplied numbers and units.',
-  'For authorization and billing examples, verify that each code example enforces the same role and state checks stated in the answer.',
-  readingShapeRule,
-].join(' ');
 
 const library = catalog.spec as LibrarySpec;
 function buildNativeOpenUiPrompt(kinds: ReadonlySet<string>, hasSources: boolean) {

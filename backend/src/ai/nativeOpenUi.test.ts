@@ -2,7 +2,7 @@ import { nameDrawnBlocks } from './nativeOpenUi.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NATIVE_UI_MARKER, PARTIAL_NATIVE_PRESENTATION_NOTE, missingNativeFormats, splitNativeOpenUiAnswer, validateNativeOpenUi, validateNativeWorkspaceProgram, type NativeUiDiagnostic } from './nativeOpenUi.js';
-import { nativeOpenUiPlainPrompt, nativeOpenUiPrompt, nativeWrittenPrompt, readingShapeRule, workspaceNativeOpenUiPrompt } from './nativeOpenUiPrompt.js';
+import { nativeOpenUiPrompt, nativeWrittenPrompt, readingShapeRule, workspaceNativeOpenUiPrompt } from './nativeOpenUiPrompt.js';
 import { researchSynthesisPrompt } from './prompts.js';
 import { buildNativeOpenUiShare, readNativeOpenUiShare } from './nativeOpenUiShare.js';
 import { readNativeOpenUiRun } from './nativeOpenUiRun.js';
@@ -179,7 +179,7 @@ test('shared calculation references remain usable inside a native layout without
 });
 
 test('the model gets instructions from the native registry and may answer in text', () => {
-  for (const prompt of [nativeOpenUiPlainPrompt, nativeOpenUiPrompt]) {
+  for (const prompt of [nativeWrittenPrompt(false), nativeOpenUiPrompt]) {
     assert.match(prompt, /requested length and format before any default presentation guidance/);
     assert.match(prompt, /Simple questions need just the answer and any essential context/);
     assert.match(prompt, /For complex or detailed requests, preserve each distinct requirement/);
@@ -196,7 +196,7 @@ test('the model gets instructions from the native registry and may answer in tex
     assert.match(prompt, /React supports Date values and Server Functions/);
   }
   for (const name of ['Col(', 'Chart(', 'Slider(', 'Svg(', 'Diagram(', 'Section(', 'Table(', 'Payment(', 'Source(']) assert.ok(nativeOpenUiPrompt.includes(name), name);
-  for (const prompt of [nativeOpenUiPlainPrompt, nativeOpenUiPrompt]) {
+  for (const prompt of [nativeWrittenPrompt(false), nativeOpenUiPrompt]) {
     assert.match(prompt, /judging depth and form from the request/);
     assert.match(prompt, /There is no length limit in either direction/);
     assert.doesNotMatch(prompt, /\d+ to \d+ words|under \d+ words/);
@@ -228,8 +228,8 @@ test('the model gets instructions from the native registry and may answer in tex
 
 test('long workflow guidance distinguishes reading order, handoffs, responsibilities and semantic icons', () => {
   const prompt = workspaceNativeOpenUiPrompt(['prose', 'steps', 'graph'], false);
-  assert.match(nativeOpenUiPlainPrompt, /Answer simple questions directly/);
-  assert.match(nativeOpenUiPlainPrompt, /clearly labeled worked example/);
+  assert.match(nativeWrittenPrompt(false), /Answer simple questions directly/);
+  assert.match(nativeWrittenPrompt(false), /clearly labeled worked example/);
   assert.match(prompt, /responsibility table can show what is automated and what needs human review/);
   assert.match(prompt, /diagram shows where the work goes next/);
   assert.match(prompt, /steps, examples, diagrams, and checklists all follow the same safe order/);
@@ -262,7 +262,7 @@ test('format guidance puts the requested artifact first and keeps extra analysis
 });
 
 test('written answers are sized to the question, and answers that build a visual keep their proven instructions', () => {
-  for (const prompt of [nativeOpenUiPlainPrompt, workspaceNativeOpenUiPrompt([], false), workspaceNativeOpenUiPrompt(['prose', 'table', 'steps'], false),
+  for (const prompt of [nativeWrittenPrompt(false), workspaceNativeOpenUiPrompt([], false), workspaceNativeOpenUiPrompt(['prose', 'table', 'steps'], false),
     workspaceNativeOpenUiPrompt(['prose', 'chart', 'metrics', 'cards'], false), workspaceNativeOpenUiPrompt(['prose', 'calculator'], false)]) {
     assert.match(prompt, /Match the size of the answer to the question/);
     assert.match(prompt, /never cut something that was asked for/);
@@ -1824,8 +1824,8 @@ test('a day-by-day plan boxed as copy text is drawn as a timeline, and real copy
 });
 
 
-test('a short turn and a full turn are written in the same reading shape', () => {
-  for (const prompt of [nativeOpenUiPlainPrompt, nativeWrittenPrompt(false), nativeWrittenPrompt(true), researchSynthesisPrompt('how do tides work', 'evidence')]) {
+test('every writing path ends in the same reading shape', () => {
+  for (const prompt of [nativeWrittenPrompt(false), nativeWrittenPrompt(true), researchSynthesisPrompt('how do tides work', 'evidence')]) {
     assert.ok(prompt.includes(readingShapeRule));
     assert.doesNotMatch(prompt, /mostly short text|details in short paragraphs/);
   }
