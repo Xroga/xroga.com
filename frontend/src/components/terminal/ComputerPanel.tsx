@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Monitor, Square, X } from 'lucide-react';
 import { canPickFolder } from '@/lib/computer/folder';
-import { computer } from '@/lib/computer/store';
+import { computer, systemOf } from '@/lib/computer/store';
 
 export function useComputer() {
   return useSyncExternalStore(computer.subscribe, computer.state, computer.state);
@@ -12,6 +12,8 @@ export function useComputer() {
 export default function ComputerPanel() {
   const state = useComputer();
   const [step, setStep] = useState<'opening' | 'downloaded' | ''>('');
+  const [command, setCommand] = useState('');
+  const [copied, setCopied] = useState(false);
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -25,6 +27,7 @@ export default function ComputerPanel() {
   if (!state.open) return null;
 
   const ready = state.connected || Boolean(state.folder);
+  const system = systemOf(navigator.userAgent);
   return (
     <div>
       <section aria-label="My computer" className="mb-2 rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 text-sm text-[var(--foreground)]">
@@ -39,11 +42,20 @@ export default function ComputerPanel() {
 
         {!ready ? (
           <div className="text-xs">
-            <button type="button" onClick={() => setStep(computer.connect())} className="rounded-lg bg-[var(--foreground)] px-3 py-1.5 font-semibold text-[var(--background)]">Connect my computer</button>
-            <p className="mt-1">{step === 'downloaded' ? 'Open the downloaded file “Connect Xroga” and choose Run (your browser may ask you to keep it first). Keep the window that opens.'
-              : step === 'opening' ? 'Press Open when your browser asks. Keep the window that opens.'
-              : 'Windows. Xroga can then work with files, programs and settings on this computer.'}</p>
-            {step ? <button type="button" className="underline" onClick={() => setStep(computer.connect(true))}>Download the file again</button> : null}
+            {system === 'windows' ? (<>
+              <button type="button" onClick={() => setStep(computer.connect())} className="rounded-lg bg-[var(--foreground)] px-3 py-1.5 font-semibold text-[var(--background)]">Connect my computer</button>
+              <p className="mt-1">{step === 'downloaded' ? 'Open the downloaded file “Connect Xroga” and choose Run (your browser may ask you to keep it first). Keep the window that opens.'
+                : step === 'opening' ? 'Press Open when your browser asks. Keep the window that opens.'
+                : 'Windows. Xroga can then work with files, programs and settings on this computer.'}</p>
+              {step ? <button type="button" className="underline" onClick={() => setStep(computer.connect(true))}>Download the file again</button> : null}
+            </>) : system === 'unix' ? (<>
+              <button type="button" onClick={() => { setCommand(computer.command()); setCopied(false); }} className="rounded-lg bg-[var(--foreground)] px-3 py-1.5 font-semibold text-[var(--background)]">Connect my computer</button>
+              {command ? (<>
+                <p className="mt-1">Open Terminal, paste this line, press Enter and keep that window open. Use Chrome or Edge.</p>
+                <code className="mt-1 block break-all rounded border border-[var(--border)] p-2">{command}</code>
+                <button type="button" className="underline" onClick={() => void navigator.clipboard.writeText(command).then(() => setCopied(true))}>{copied ? 'Copied' : 'Copy'}</button>
+              </>) : <p className="mt-1">Mac and Linux: files and commands. Controlling windows and the mouse works on Windows only.</p>}
+            </>) : <p>Connect from a Windows, Mac or Linux computer.</p>}
             {canPickFolder() ? <p className="mt-2"><button type="button" className="underline" onClick={() => void computer.chooseFolder().catch(() => undefined)}>Or share just one folder</button> (nothing to open; files only)</p> : null}
           </div>
         ) : (

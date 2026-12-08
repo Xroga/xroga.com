@@ -118,7 +118,7 @@ function Test-NeedsApproval([string]$op, $a) {
   if ($state.mode -eq 'full') { return $false }
   switch ($op) {
     { $_ -in 'write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip' } { return $state.mode -eq 'ask' }
-    { $_ -in 'delete', 'kill', 'open', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'endprocess', 'clipboard', 'window' } { return $true }
+    { $_ -in 'delete', 'kill', 'open', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'endprocess', 'clipboard', 'window', 'input', 'record' } { return $true }
     'run' { return ($state.mode -eq 'ask') -or -not (([string]$a.command) -match $readOnlyCommand) }
     default { return $false }
   }
@@ -373,8 +373,33 @@ function Read-Job($job) {
   }
   $done = $job.process.HasExited
   $code = $null
+  if ($done -and $job.copies) {
+    # The last words may still be on their way; once they are in, they are read again below.
+    $copies = $job.copies; $job.copies = $null
+    $null = [Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]$copies, 2000)
+    foreach ($sink in $job.sinks) { $sink.Dispose() }
+    return Read-Job $job
+  }
+  # A recording leaves notes beside the video that nobody asked for.
+  if ($done -and $job.video) { foreach ($extra in '.events.jsonl', '.metadata.json') { Remove-Item -LiteralPath ($job.video + $extra) -Force -ErrorAction SilentlyContinue } }
   if ($done) { $code = $job.process.ExitCode }
   return @{ id = $job.id; running = -not $done; exitCode = $code; output = (Hide-Secrets $text) }
+}
+
+# Quoted the way Windows programs read their command line, so the text arrives exactly as written.
+function Format-Argument([string]$text) { return '"' + (($text -replace '(\\*)"', '$1$1\"') -replace '(\\+)$', '$1$1') + '"' }
+
+# Starts a program whose output is kept in files and whose questions can be answered with input.
+function Start-Job-Here([string]$file, [string]$arguments, [string]$cwd, $job) {
+  $start = New-Object Diagnostics.ProcessStartInfo($file, $arguments)
+  $start.WorkingDirectory = $cwd
+  $start.UseShellExecute = $false
+  $start.RedirectStandardInput = $true
+  $start.RedirectStandardOutput = $true
+  $start.RedirectStandardError = $true
+  $job.process = [Diagnostics.Process]::Start($start)
+  $job.sinks = @(foreach ($name in $job.out, $job.err) { New-Object IO.FileStream($name, 'Create', 'Write', 'ReadWrite', 1) })
+  $job.copies = @($job.process.StandardOutput.BaseStream.CopyToAsync($job.sinks[0]), $job.process.StandardError.BaseStream.CopyToAsync($job.sinks[1]))
 }
 
 function Stop-Tree([int]$id) { & "$env:SystemRoot\System32\taskkill.exe" /PID $id /T /F 2>$null | Out-Null }
@@ -621,16 +646,49 @@ function Invoke-Tool([string]$op, $a) {
       if ($a.cwd) { $cwd = Resolve-Safe $a.cwd }
       $state.next++
       $id = $state.next
-      $script = "`$ProgressPreference='SilentlyContinue'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; `$OutputEncoding=[Text.Encoding]::UTF8`n$command`nif (`$null -ne `$LASTEXITCODE) { exit `$LASTEXITCODE } elseif (-not `$?) { exit 1 }"
-      $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($script))
+      $script = "`$ProgressPreference='SilentlyContinue'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; [Console]::InputEncoding=New-Object Text.UTF8Encoding(`$false); `$OutputEncoding=[Text.Encoding]::UTF8`n$command`nif (`$null -ne `$LASTEXITCODE) { exit `$LASTEXITCODE } elseif (-not `$?) { exit 1 }"
       $job = @{ id = $id; command = $command; out = (Join-Path $work "$id.out"); err = (Join-Path $work "$id.err") }
-      $job.process = Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList '-NoProfile', '-NonInteractive', '-OutputFormat', 'Text', '-EncodedCommand', $encoded -WorkingDirectory $cwd -NoNewWindow -PassThru -RedirectStandardOutput $job.out -RedirectStandardError $job.err
-      $null = $job.process.Handle
+      Start-Job-Here "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -Command $(Format-Argument $script)" $cwd $job
       $state.jobs[$id] = $job
       $wait = 15000
       if ($a.waitMs -ne $null) { $wait = [Math]::Max(0, [Math]::Min(25000, [int]$a.waitMs)) }
       $null = $job.process.WaitForExit($wait)
       return Read-Job $job
+    }
+    'input' {
+      $job = $state.jobs[[int]$a.id]
+      if (-not $job) { throw 'No such command.' }
+      if ($job.process.HasExited) { throw 'That command has already ended.' }
+      $bytes = (New-Object Text.UTF8Encoding($false)).GetBytes(([string]$a.text) + "`r`n")
+      $job.process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+      $job.process.StandardInput.BaseStream.Flush()
+      $null = $job.process.WaitForExit(3000)
+      return Read-Job $job
+    }
+    'record' {
+      $seconds = [int]$a.seconds
+      if ($seconds -lt 1 -or $seconds -gt 3600) { throw 'Say how many seconds to record, from 1 to 3600.' }
+      $path = [string]$a.path
+      if (-not $path) { $path = Join-Path ([Environment]::GetFolderPath('MyVideos')) ('Xroga recording ' + (Get-Date -Format 'yyyy-MM-dd HH-mm-ss') + '.mp4') }
+      $path = Resolve-Safe $path
+      if ($path -notmatch '\.mp4$') { throw 'A recording is saved as an .mp4 file.' }
+      if (Test-Path -LiteralPath $path) { throw 'Something already exists at that place; nothing was overwritten.' }
+      $parent = Split-Path -Parent $path
+      if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
+      $exe = Get-Pointframe
+      $env:POINTFRAME_TELEMETRY_OPTOUT = '1'
+      $state.next++
+      $id = $state.next
+      $job = @{ id = $id; command = 'record'; video = $path; out = (Join-Path $work "$id.out"); err = (Join-Path $work "$id.err") }
+      $monitor = [Windows.Forms.Screen]::PrimaryScreen.DeviceName
+      Start-Job-Here $exe "record --monitor $monitor --seconds $seconds --fps 15 --output `"$path`"" $env:USERPROFILE $job
+      $state.jobs[$id] = $job
+      # A short one is waited for; a long one goes on while other things are done.
+      $null = $job.process.WaitForExit([Math]::Min(25, $seconds + 8) * 1000)
+      if ($job.process.HasExited -and -not (Test-Path -LiteralPath $path)) { throw ('The recording failed: ' + (Read-Job $job).output) }
+      $running = -not $job.process.HasExited
+      $null = Read-Job $job
+      return @{ id = $id; video = $path; seconds = $seconds; running = $running }
     }
     'output' {
       $job = $state.jobs[[int]$a.id]
@@ -840,7 +898,7 @@ try {
   }
 } finally {
   $listener.Stop()
-  foreach ($job in $state.jobs.Values) { if (-not $job.process.HasExited) { Stop-Tree $job.process.Id } }
+  foreach ($job in $state.jobs.Values) { if (-not $job.process.HasExited) { Stop-Tree $job.process.Id; $null = $job.process.WaitForExit(3000) }; $null = Read-Job $job }
   Start-Sleep -Milliseconds 200
   Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
   Write-Host 'Disconnected.'

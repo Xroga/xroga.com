@@ -1,0 +1,510 @@
+# Xroga computer connection for Mac and Linux (RFC-002).
+# Runs only while this Terminal window is open. It listens on this computer only (127.0.0.1), answers only the
+# Xroga website that holds the pairing key, and enforces the permission mode itself. Nothing is installed.
+# Same protocol and rules as connect/windows.ps1. Uses only Python's standard library.
+import hashlib, hmac, json, os, platform, re, shutil, signal, subprocess, sys, tempfile, time, zipfile
+import fnmatch, threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from xml.etree import ElementTree
+
+KEY = os.environ.pop('XROGA_KEY', '')   # Commands started later must not be able to read the pairing key.
+PORT = int(os.environ.get('XROGA_PORT') or 47820)
+ORIGINS = [os.environ['XROGA_ORIGIN']] if os.environ.get('XROGA_ORIGIN') else ['https://xroga.com', 'https://www.xroga.com']
+HOME = os.path.realpath(os.path.expanduser('~'))
+MAC = sys.platform == 'darwin'
+STATE = {'mode': 'ask', 'jobs': {}, 'next': 0, 'stop': False}
+WORK = ''
+ONE_AT_A_TIME = threading.Lock()   # silent spare connections must not block, but tools run one by one
+
+# Credential stores are never read or changed by the file tools, in any mode.
+SECRET_PATHS = re.compile(
+    r'(?i)/(\.ssh|\.gnupg|\.aws|\.azure|\.kube|\.password-store|keychains|keyrings|gcloud)(/|$)'
+    r'|/\.mozilla/firefox(/|$)|/Firefox/Profiles(/|$)|/(Google/Chrome|google-chrome|chromium|BraveSoftware|Microsoft Edge|microsoft-edge)(/|$)'
+    r'|/\.config/xroga(/|$)|/(id_rsa|id_ed25519|\.git-credentials|\.npmrc|\.netrc)$|\.(pem|pfx|p12|kdbx)$|^/etc/(shadow|gshadow|sudoers)')
+SECRET_LINE = re.compile(r'(?im)^(\s*(?:export\s+)?[\w.-]*(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_KEY|CONNECTION_STRING)[\w.-]*\s*[=:]\s*)\S.*$')
+
+
+def hide(text):
+    return SECRET_LINE.sub(r'\1[hidden]', text)
+
+
+def safe(path):
+    if not path:
+        raise ValueError('A path is needed.')
+    path = os.path.expandvars(os.path.expanduser(str(path)))
+    if not os.path.isabs(path):
+        path = os.path.join(HOME, path)
+    full = os.path.normpath(path)
+    # Where it really leads is checked too, so a link cannot hide where it ends.
+    if SECRET_PATHS.search(full) or SECRET_PATHS.search(os.path.realpath(full)):
+        raise ValueError('This location holds passwords or keys, so Xroga does not open it.')
+    return full
+
+
+def assert_removable(path):
+    target = os.path.normpath(path)
+    keep = [HOME] + [os.path.join(HOME, n) for n in ('Desktop', 'Documents', 'Downloads', 'Pictures', 'Videos', 'Movies', 'Music', 'Library', '.config')]
+    system = ('/bin', '/sbin', '/usr', '/etc', '/var', '/boot', '/lib', '/lib64', '/System', '/Library', '/Applications', '/private')
+    holds_one = any(k == target or k.startswith(target.rstrip('/') + '/') for k in keep)
+    in_system = any(target == s or target.startswith(s + '/') for s in system)
+    # Temporary folders live under /var on a Mac.
+    if in_system and not target.startswith(os.path.realpath(tempfile.gettempdir()) + '/'):
+        raise ValueError('Removing or moving system folders is refused.')
+    if target == '/' or holds_one:
+        raise ValueError('Removing or moving this whole folder is refused. Name the files or folders inside it.')
+
+
+READ_ONLY = re.compile(r'\A[ \t]*(whoami|hostname|pwd|date|ps|df|uptime|node --version|npm --version|python3 --version)[ \t]*\Z')
+
+
+def needs_approval(op, a):
+    mode = STATE['mode']
+    if mode == 'full':
+        return False
+    if op in ('write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip'):
+        return mode == 'ask'
+    if op in ('delete', 'kill', 'open', 'endprocess', 'clipboard', 'input'):
+        return True
+    if op == 'run':
+        return mode == 'ask' or not READ_ONLY.match(str(a.get('command', '')))
+    return False
+
+
+def entry(path):
+    info = os.lstat(path)
+    folder = os.path.isdir(path)
+    return {'path': path, 'folder': folder, 'bytes': None if folder else info.st_size,
+            'changed': time.strftime('%Y-%m-%d %H:%M', time.localtime(info.st_mtime))}
+
+
+def walk(root, limit):
+    seen, until = 0, time.time() + 120
+    for folder, folders, files in os.walk(root, onerror=lambda e: None):
+        names = folders + files
+        folders[:] = [n for n in folders if n not in ('node_modules', '.git', '.Trash', 'proc', 'sys', 'dev')
+                      and not SECRET_PATHS.search(os.path.join(folder, n))]
+        for name in names:
+            path = os.path.join(folder, name)
+            if SECRET_PATHS.search(path) or SECRET_PATHS.search(os.path.realpath(path)):
+                continue
+            seen += 1
+            yield path
+        if seen >= limit or time.time() > until:
+            return
+
+
+def plain_files(root, limit):
+    for path in walk(root, limit):
+        if os.path.isfile(path) and not os.path.islink(path):
+            yield path
+
+
+def read_job(job):
+    text = b''
+    for name in (job['out'], job['err']):
+        with open(name, 'rb') as stream:
+            stream.seek(max(0, os.path.getsize(name) - 40000))
+            text += stream.read()
+    code = job['process'].poll()
+    return {'id': job['id'], 'running': code is None, 'exitCode': code, 'output': hide(text.decode('utf-8', 'replace'))}
+
+
+def wait_job(job, milliseconds):
+    try:
+        job['process'].wait(max(0, min(25000, int(milliseconds))) / 1000)
+    except subprocess.TimeoutExpired:
+        pass
+
+
+def stop_tree(job):
+    if job['process'].poll() is None:
+        try:
+            os.killpg(job['process'].pid, signal.SIGKILL)
+        except OSError:
+            pass
+        job['process'].wait()
+
+
+def job_of(a):
+    job = STATE['jobs'].get(int(a.get('id', 0)))
+    if not job:
+        raise ValueError('No such command.')
+    return job
+
+
+def to_trash(path):
+    trash = os.path.join(HOME, '.Trash') if MAC else os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.join(HOME, '.local/share'), 'Trash')
+    files = trash if MAC else os.path.join(trash, 'files')
+    os.makedirs(files, exist_ok=True)
+    name, number = os.path.basename(path), 1
+    while os.path.lexists(os.path.join(files, name)):
+        number += 1
+        name = '%s %d' % (os.path.basename(path), number)
+    if not MAC:
+        os.makedirs(os.path.join(trash, 'info'), exist_ok=True)
+        from urllib.parse import quote
+        with open(os.path.join(trash, 'info', name + '.trashinfo'), 'w') as note:
+            note.write('[Trash Info]\nPath=%s\nDeletionDate=%s\n' % (quote(path), time.strftime('%Y-%m-%dT%H:%M:%S')))
+    shutil.move(path, os.path.join(files, name))
+
+
+def document_text(path):
+    wanted = {'.docx': r'^word/(document|footnotes)\.xml$', '.pptx': r'^ppt/slides/slide\d+\.xml$',
+              '.xlsx': r'^xl/(sharedStrings|worksheets/sheet\d+)\.xml$'}.get(os.path.splitext(path)[1].lower())
+    if not wanted:
+        raise ValueError('This reads .docx, .xlsx and .pptx files. Use read for text files.')
+    xml = {}
+    with zipfile.ZipFile(path) as archive:
+        for item in archive.infolist():
+            if re.match(wanted, item.filename) and item.file_size < 50 * 1024 * 1024:
+                data = archive.read(item)
+                if b'<!DOCTYPE' in data or b'<!ENTITY' in data:   # Office files have neither; both can be abused
+                    raise ValueError('This document is not a normal Office file.')
+                xml[item.filename] = ElementTree.fromstring(data)
+    local = lambda node: node.tag.rsplit('}', 1)[-1]
+    find = lambda node, name: [n for n in node.iter() if local(n) == name]
+    text_of = lambda node: ''.join(node.itertext())
+    shared = [text_of(n) for n in find(xml['xl/sharedStrings.xml'], 'si')] if 'xl/sharedStrings.xml' in xml else []
+    out = []
+    for name in sorted((n for n in xml if n != 'xl/sharedStrings.xml'), key=lambda n: int('0' + re.sub(r'\D', '', n))):
+        out.append('[%s]' % name)
+        if name.startswith('xl/'):
+            for row in find(xml[name], 'row'):
+                cells = []
+                for cell in find(row, 'c'):
+                    values = find(cell, 'v')
+                    value = values[0].text if values else text_of(cell)
+                    if values and cell.get('t') == 's':
+                        value = shared[int(value)]
+                    cells.append('%s=%s' % (cell.get('r'), value))
+                out.append(' | '.join(cells))
+        else:
+            out += [''.join(t.text or '' for t in find(p, 't')) for p in find(xml[name], 'p')]
+    return '\n'.join(out)
+
+
+def clipboard(text):
+    ways = [(['pbcopy'], ['pbpaste'])] if MAC else [(['wl-copy'], ['wl-paste', '-n']), (['xclip', '-selection', 'clipboard'], ['xclip', '-selection', 'clipboard', '-o'])]
+    for put, get in ways:
+        if shutil.which(put[0]):
+            if text is not None:
+                subprocess.run(put, input=text.encode(), check=True, timeout=10)
+                return {'copied': len(text)}
+            got = subprocess.run(get, capture_output=True, timeout=10).stdout.decode('utf-8', 'replace')
+            return {'text': hide(got[:60000])}
+    raise ValueError('This computer has no clipboard tool installed.')
+
+
+def processes():
+    out = subprocess.run(['ps', '-axo', 'pid=,rss=,comm='], capture_output=True, text=True, timeout=20).stdout
+    for line in out.splitlines():
+        parts = line.split(None, 2)
+        if len(parts) == 3:
+            yield {'id': int(parts[0]), 'memoryMB': int(parts[1]) // 1024, 'name': os.path.basename(parts[2]), 'window': ''}
+
+
+def tool(op, a):
+    if op == 'info':
+        disk = shutil.disk_usage(HOME)
+        names = {'desktop': 'Desktop', 'documents': 'Documents', 'pictures': 'Pictures', 'videos': 'Movies' if MAC else 'Videos', 'downloads': 'Downloads'}
+        return {'system': 'macOS' if MAC else 'Linux', 'version': platform.release(), 'user': os.environ.get('USER', ''), 'home': HOME,
+                'mode': STATE['mode'], 'shell': 'bash', 'drives': [{'name': '/', 'freeBytes': disk.free, 'totalBytes': disk.total}],
+                'folders': {k: os.path.join(HOME, v) for k, v in names.items()},
+                'note': 'Window, picture, mouse and recording tools are not available on this system.'}
+    if op == 'list':
+        path = safe(a.get('path'))
+        names = sorted(os.listdir(path))
+        start = int(a.get('from') or 0)
+        return {'path': path, 'total': len(names), 'from': start, 'entries': [entry(os.path.join(path, n)) for n in names[start:start + 500]]}
+    if op == 'read':
+        path = safe(a.get('path'))
+        start = int(a.get('from') or 0)
+        with open(path, encoding='utf-8-sig', errors='replace', newline='') as stream:
+            skipped = 0
+            while skipped < start:
+                piece = stream.read(min(60000, start - skipped))
+                if not piece:
+                    break
+                skipped += len(piece)
+            text = stream.read(60000)
+            return {'path': path, 'bytes': os.path.getsize(path), 'from': skipped, 'more': bool(stream.read(1)), 'text': hide(text)}
+    if op == 'search':
+        root = safe(a.get('path'))
+        name, needle, found = str(a.get('name') or '*'), str(a.get('text') or ''), []
+        for path in walk(root, 200000):
+            if not fnmatch.fnmatch(os.path.basename(path).lower(), name.lower()):
+                continue
+            if needle:
+                if not os.path.isfile(path) or os.path.getsize(path) > 200 * 1024 * 1024:
+                    continue
+                try:
+                    with open(path, encoding='utf-8', errors='ignore') as stream:
+                        line = next((i for i, text in enumerate(stream, 1) if needle.lower() in text.lower()), 0)
+                except OSError:
+                    continue
+                if not line:
+                    continue
+                found.append(dict(entry(path), line=line))
+            else:
+                found.append(entry(path))
+            if len(found) >= 200:
+                break
+        return {'path': root, 'matches': found}
+    if op == 'largest':
+        root = safe(a.get('path'))
+        files = [(os.path.getsize(p), p) for p in plain_files(root, 300000)]
+        return {'path': root, 'files': len(files), 'bytes': sum(s for s, _ in files), 'largest': [entry(p) for _, p in sorted(files, reverse=True)[:40]]}
+    if op == 'duplicates':
+        root = safe(a.get('path'))
+        sizes = {}
+        for path in plain_files(root, 100000):
+            size = os.path.getsize(path)
+            if size:
+                sizes.setdefault(size, []).append(path)
+        same, until = [], time.time() + 120
+        for size in sorted((s for s in sizes if len(sizes[s]) > 1), reverse=True):
+            if time.time() > until or len(same) >= 50:
+                break
+            hashes = {}
+            for path in sizes[size]:
+                try:
+                    digest = hashlib.sha256()
+                    with open(path, 'rb') as stream:
+                        for block in iter(lambda: stream.read(1 << 20), b''):
+                            digest.update(block)
+                    hashes.setdefault(digest.hexdigest(), []).append(path)
+                except OSError:
+                    pass
+            same += [{'bytes': size, 'paths': p} for p in hashes.values() if len(p) > 1]
+        return {'path': root, 'groups': same}
+    if op == 'write':
+        path = safe(a.get('path'))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w', encoding='utf-8', newline='') as stream:
+            stream.write(str(a.get('text') or ''))
+        return {'path': path, 'bytes': os.path.getsize(path)}
+    if op == 'edit':
+        path = safe(a.get('path'))
+        with open(path, encoding='utf-8', newline='') as stream:
+            text = stream.read()
+        old, new = str(a.get('old') or ''), str(a.get('new') or '')
+        if '\r\n' in text:
+            old, new = (s.replace('\r\n', '\n').replace('\n', '\r\n') for s in (old, new))
+        if not old:
+            raise ValueError('The text to replace is empty.')
+        if text.count(old) != 1:
+            raise ValueError('The text to replace was found %d times; it must be found exactly once.' % text.count(old))
+        with open(path, 'w', encoding='utf-8', newline='') as stream:
+            stream.write(text.replace(old, new))
+        return {'path': path}
+    if op == 'mkdir':
+        path = safe(a.get('path'))
+        os.makedirs(path, exist_ok=True)
+        return {'path': path}
+    if op in ('move', 'copy', 'zip', 'unzip'):
+        source, to = safe(a.get('path')), safe(a.get('to'))
+        if os.path.lexists(to):
+            raise ValueError('Something already exists at the new place; nothing was overwritten.')
+        if os.path.isdir(source) and (to + '/').startswith(source.rstrip('/') + '/'):
+            raise ValueError('Choose a place outside the folder itself.')
+        if op == 'move':
+            assert_removable(source)
+        os.makedirs(os.path.dirname(to), exist_ok=True)
+        if op == 'move':
+            shutil.move(source, to)
+            return {'path': source, 'to': to}
+        if op == 'copy':
+            (shutil.copytree(source, to, symlinks=True) if os.path.isdir(source) else shutil.copy2(source, to))
+            return {'path': source, 'to': to}
+        if op == 'zip':
+            with zipfile.ZipFile(to, 'x', zipfile.ZIP_DEFLATED) as archive:
+                if os.path.isdir(source):
+                    for path in plain_files(source, 300000):
+                        archive.write(path, os.path.relpath(path, source))
+                else:
+                    archive.write(source, os.path.basename(source))
+            return {'zip': to, 'bytes': os.path.getsize(to)}
+        with zipfile.ZipFile(source) as archive:
+            archive.extractall(to)
+        return {'folder': to}
+    if op == 'delete':
+        path = safe(a.get('path'))
+        assert_removable(path)
+        to_trash(path)   # the Trash, so that a mistake can be undone
+        return {'path': path, 'recycled': True}
+    if op == 'document':
+        path = safe(a.get('path'))
+        text = document_text(path)
+        start = max(0, min(int(a.get('from') or 0), len(text)))
+        return {'path': path, 'characters': len(text), 'from': start, 'text': hide(text[start:start + 60000])}
+    if op == 'processes':
+        wanted = str(a.get('name') or '').lower()
+        found = sorted((p for p in processes() if wanted in p['name'].lower()), key=lambda p: -p['memoryMB'])
+        return {'total': len(found), 'processes': found[:60]}
+    if op == 'endprocess':
+        number = int(a.get('id', 0))
+        found = next((p for p in processes() if p['id'] == number), None)
+        if not found:
+            raise ValueError('No such process.')
+        if str(a.get('name')) != found['name']:
+            raise ValueError("Process %d is called '%s'. Send that exact name." % (number, found['name']))
+        if number in (1, os.getpid(), os.getppid()):
+            raise ValueError('Ending this one would stop the computer or this connection.')
+        os.kill(number, signal.SIGTERM)
+        return {'ended': found['name']}
+    if op == 'clipboard':
+        return clipboard(None if a.get('text') is None else str(a['text']))
+    if op == 'run':
+        command = str(a.get('command') or '')
+        if not command.strip():
+            raise ValueError('A command is needed.')
+        cwd = safe(a['cwd']) if a.get('cwd') else HOME
+        STATE['next'] += 1
+        number = STATE['next']
+        job = {'id': number, 'out': os.path.join(WORK, '%d.out' % number), 'err': os.path.join(WORK, '%d.err' % number)}
+        with open(job['out'], 'wb') as out, open(job['err'], 'wb') as err:
+            job['process'] = subprocess.Popen(['bash', '-c', command], cwd=cwd, stdin=subprocess.PIPE, stdout=out, stderr=err, start_new_session=True)
+        STATE['jobs'][number] = job
+        wait_job(job, 15000 if a.get('waitMs') is None else a['waitMs'])
+        return read_job(job)
+    if op == 'input':
+        job = job_of(a)
+        if job['process'].poll() is not None:
+            raise ValueError('That command has already ended.')
+        job['process'].stdin.write((str(a.get('text') or '') + '\n').encode())
+        job['process'].stdin.flush()
+        wait_job(job, 3000)
+        return read_job(job)
+    if op == 'output':
+        job = job_of(a)
+        if a.get('waitMs'):
+            wait_job(job, a['waitMs'])
+        return read_job(job)
+    if op == 'kill':
+        job = job_of(a)
+        stop_tree(job)
+        return read_job(job)
+    if op == 'open':
+        target = str(a.get('target') or '').strip()
+        if not target:
+            raise ValueError('Name what to open: a program, file, folder or web address.')
+        target = os.path.expanduser(target)
+        extra = str(a.get('args') or '').split()
+        if MAC:
+            is_thing = os.path.exists(target) or '://' in target
+            line = ['open', target] if is_thing else ['open', '-a', target]
+            if extra:
+                line += ['--args'] + extra
+        elif shutil.which(target):
+            line = [target] + extra
+        else:
+            line = ['xdg-open', target]
+        if not shutil.which(line[0]):
+            raise ValueError('This computer cannot open things from here (%s is missing).' % line[0])
+        subprocess.Popen(line, cwd=HOME, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        return {'opened': target}
+    if op in ('windows', 'window', 'wait', 'screen', 'click', 'type', 'mouse', 'look', 'see', 'keys', 'record'):
+        raise ValueError('Controlling windows, the mouse and recording work on Windows only so far. Use files and commands here.')
+    raise ValueError('Unknown tool: %s' % op)
+
+
+class Handler(BaseHTTPRequestHandler):
+    timeout = 5
+
+    def log_message(self, *args):
+        pass
+
+    def reply(self, status, origin, body=None):
+        data = b'' if body is None else json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(data)))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Connection', 'close')
+        if origin:
+            self.send_header('Access-Control-Allow-Origin', origin)
+            self.send_header('Vary', 'Origin')
+            self.send_header('Access-Control-Allow-Methods', 'POST, OPTIONS')
+            self.send_header('Access-Control-Allow-Headers', 'authorization, content-type')
+            self.send_header('Access-Control-Allow-Private-Network', 'true')
+        self.end_headers()
+        self.wfile.write(data)
+
+    def allowed(self):
+        # A website that points its own name at this computer sends its own Host and Origin, and is refused.
+        origin = self.headers.get('origin', '')
+        if self.headers.get('host') != '127.0.0.1:%d' % PORT or origin not in ORIGINS:
+            self.reply(403, '', {'error': 'refused'})
+            return ''
+        return origin
+
+    def do_OPTIONS(self):
+        origin = self.allowed()
+        if origin:
+            self.reply(204, origin)
+
+    def do_POST(self):
+        origin = self.allowed()
+        if not origin:
+            return
+        given = re.sub('^Bearer ', '', self.headers.get('authorization', ''))
+        if not hmac.compare_digest(given.encode(), KEY.encode()):
+            return self.reply(401, origin, {'error': 'This is not the paired Xroga session.'})
+        length = int(self.headers.get('content-length') or 0)
+        if length < 0 or length > 12 * 1024 * 1024:
+            return self.reply(413, origin, {'error': 'Too large.'})
+        try:
+            request = json.loads(self.rfile.read(length) or b'{}')
+            if self.path == '/mode':
+                if request.get('mode') not in ('ask', 'auto', 'full'):
+                    raise ValueError('Unknown mode.')
+                STATE['mode'] = request['mode']
+                print(time.strftime('%H:%M:%S'), ' mode:', STATE['mode'], flush=True)
+                return self.reply(200, origin, {'ok': True, 'result': {'mode': STATE['mode']}})
+            if self.path == '/disconnect':
+                STATE['stop'] = True
+                return self.reply(200, origin, {'ok': True, 'result': {}})
+            if self.path != '/tool':
+                return self.reply(404, origin, {'error': 'Not found.'})
+            op, a = str(request.get('tool')), request.get('args') or {}
+            # "approved" is set by the website only after the person presses Allow; the model cannot send it.
+            if needs_approval(op, a) and request.get('approved') is not True:
+                return self.reply(200, origin, {'ok': False, 'needsApproval': True})
+            shown = str(a.get('command') or a.get('target') or a.get('path') or '')
+            print(time.strftime('%H:%M:%S'), '', op, '', hide(shown), flush=True)
+            with ONE_AT_A_TIME:
+                result = tool(op, a)
+            self.reply(200, origin, {'ok': True, 'result': result})
+        except Exception as problem:   # the website is told what went wrong
+            self.reply(200, origin, {'ok': False, 'error': str(problem)})
+
+
+def main():
+    global WORK
+    if len(KEY) < 32:
+        print('Open Xroga, choose "Connect my computer" and copy the line it shows.')
+        return
+    try:
+        server = ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
+    except OSError:
+        print('Xroga is already connected in another window. Close that window first.')
+        return
+    WORK = tempfile.mkdtemp(prefix='xroga-connect-')
+    server.timeout = 0.5
+    print('\nXroga is connected to this computer.\nEverything it does is listed below. Close this window to disconnect.\n', flush=True)
+    for name in (signal.SIGHUP, signal.SIGTERM):
+        signal.signal(name, lambda *_: STATE.update(stop=True))
+    try:
+        while not STATE['stop']:
+            server.handle_request()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+        for job in STATE['jobs'].values():
+            stop_tree(job)
+        shutil.rmtree(WORK, ignore_errors=True)
+        print('Disconnected.')
+
+
+main()

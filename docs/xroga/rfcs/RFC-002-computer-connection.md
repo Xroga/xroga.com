@@ -74,3 +74,15 @@ Later the same day: added `mouse` (click, double, right, move, scroll, drag), us
 - New tools: copy, zip, unzip, document, processes, endprocess, clipboard, window, wait.
 
 - Sight (2026-12-09): `see` sends a JPEG of one named window, or the main screen, to the model with the next step only; it is not stored. `mouse` x,y are pixels of that picture and return a fresh one. `see` needs approval outside Full access.
+
+## Update 2026-12-09: answering commands, recording, Mac and Linux
+
+- `input {id, text}` writes one line to a command Xroga started. Needs approval except in Full access.
+- `record {seconds, path?}` records the main screen to .mp4 (Pointframe, no sound). Needs approval except in Full access.
+- `connect/unix.py` (Python standard library only) speaks the same protocol on Mac and Linux: files, documents,
+  processes, clipboard, commands. No window, picture, mouse or recording tools there. It is started by pasting one line
+  into Terminal, because those systems do not run a downloaded script on a double click.
+- Commands are passed to PowerShell as ordinary quoted text (not encoded), so errors come back as plain words.
+- Verified on Windows 11 and on Ubuntu (WSL). Not verified on a Mac.
+- Not built: a live remote desktop (needs a cloud relay: a new control plane with running cost, so a separate decision),
+  administrator prompts, the lock screen, and typing passwords or payment details.

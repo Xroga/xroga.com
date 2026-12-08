@@ -45,6 +45,10 @@ export const connectFile = (key: string, site: string) => [
   `set "XROGA_KEY=${key}"`, 'set "XROGA_REMEMBER=1"',
   `powershell.exe -NoProfile -Command "irm ${site}/connect/windows.ps1 | iex"`, '',
 ].join('\r\n');
+/** Mac and Linux do not run a downloaded script on a double click, so there it is one line for Terminal. */
+export const connectCommand = (key: string, site: string) => `curl -fsSL ${site}/connect/unix.py | XROGA_KEY=${key} python3`;
+export const systemOf = (agent: string): 'windows' | 'unix' | 'phone' =>
+  /Android|iPhone|iPad|iPod/i.test(agent) ? 'phone' : /Mac OS X|Macintosh|Linux|X11/.test(agent) ? 'unix' : 'windows';
 const READY_NAME = 'xroga-computer-ready';
 
 async function helper(path: '/tool' | '/mode' | '/disconnect', body: unknown, signal?: AbortSignal): Promise<ToolAnswer> {
@@ -67,7 +71,7 @@ export const computer = {
       const answer = await helper('/tool', { tool: 'info', args: {} });
       if (!answer.ok) throw new Error(answer.error);
       if (!state.connected) await helper('/mode', { mode: state.mode });
-      localStorage.setItem(READY_NAME, '1');
+      if (systemOf(navigator.userAgent) === 'windows') localStorage.setItem(READY_NAME, '1');
       change({ connected: true, computer: JSON.stringify(answer.result).slice(0, 3_000) });
       return true;
     } catch {
@@ -91,6 +95,7 @@ export const computer = {
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
     return 'downloaded';
   },
+  command: () => connectCommand(pairingKey(), window.location.origin),
   /** Reads the saved choice, so it is the same on every visit. */
   async loadMode() {
     const saved = await xrogaConnect.permissionPolicy.get().catch(() => undefined);

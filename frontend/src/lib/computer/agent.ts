@@ -31,6 +31,8 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'windows') return 'Look at the open windows';
   if (name === 'mouse') return `Mouse ${String(args.action ?? 'click')} in ${String(args.window ?? '')} at ${args.id !== undefined ? `control ${String(args.id)}` : `${String(args.x ?? args.px)}, ${String(args.y ?? args.py)}`}${args.action === 'drag' ? ` to ${args.toId !== undefined ? `control ${String(args.toId)}` : `${String(args.toX ?? args.toPx)}, ${String(args.toY ?? args.toPy)}`}` : ''}`;
   if (name === 'look') return `Read what the window ${String(args.window ?? '')} shows (fetches the Pointframe reader, 54 MB, the first time)`;
+  if (name === 'input') return `Answer the running command: ${String(args.text ?? '')}`;
+  if (name === 'record') return `Record the screen for ${String(args.seconds ?? '?')} seconds${args.path ? ` into ${String(args.path)}` : ' (saved in Videos)'}`;
   if (name === 'see') return args.window ? `Take a picture of the window ${String(args.window)}` : 'Take a picture of the screen';
   if (name === 'copy') return `Copy ${path} to ${String(args.to ?? '')}`;
   if (name === 'zip') return `Zip ${path} into ${String(args.to ?? '')}`;
