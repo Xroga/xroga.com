@@ -803,12 +803,7 @@
           "marker": "async function getIntegration",
           "sourceSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
           "polarity": "NOT_INFERRED_FROM_MARKER",
-          "conclusion": "NOT_CERTIFIED",
-          "builderRouteRebinding": {
-            "previousSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
-            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
-            "finding": "New browser builder (owner asked 2026-12-08 to release)."
-          }
+          "conclusion": "NOT_CERTIFIED"
         }
       ],
       "proofIds": [],
@@ -833,12 +828,7 @@
           "completion": "Phase4 actual egress inventory determines applicable adapter, then proves policy or scoped non-applicability"
         }
       ],
-      "exit": "Exact source-traced server actor and resource/parent/account binding, actual positive and negative evidence, or justified narrow exception. Do not clear later obligations or infer proof from review counts.",
-      "builderRouteRebinding": {
-        "previousSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
-        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
-        "finding": "New browser builder (owner asked 2026-12-08 to release)."
-      }
+      "exit": "Exact source-traced server actor and resource/parent/account binding, actual positive and negative evidence, or justified narrow exception. Do not clear later obligations or infer proof from review counts."
     },
     {
       "id": "B1-P2-47ed76ce09cbb18f",
@@ -6902,14 +6892,9 @@
         {
           "path": "backend/src/ai/pipeline.ts",
           "marker": "loadSessionHistory(opts.userId",
-          "sourceSha256": "50b192ade6c4f88e851ee48bbbb5119c2f7a06e0ab4fa1e5031a40a882c27157",
+          "sourceSha256": "d05b77df06a005e3b3b94c60ba12e72519bc4718bd23dd61e879851cb3369737",
           "polarity": "NOT_INFERRED_FROM_MARKER",
-          "conclusion": "NOT_CERTIFIED",
-          "builderRouteRebinding": {
-            "previousSha256": "50b192ade6c4f88e851ee48bbbb5119c2f7a06e0ab4fa1e5031a40a882c27157",
-            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
-            "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
-          }
+          "conclusion": "NOT_CERTIFIED"
         },
         {
           "path": "backend/src/ai/sessionMemory.ts",
@@ -7034,14 +7019,9 @@
         {
           "path": "backend/src/ai/pipeline.ts",
           "marker": "const saved = await setProjectMemoryDurable({",
-          "sourceSha256": "50b192ade6c4f88e851ee48bbbb5119c2f7a06e0ab4fa1e5031a40a882c27157",
+          "sourceSha256": "d05b77df06a005e3b3b94c60ba12e72519bc4718bd23dd61e879851cb3369737",
           "polarity": "NOT_INFERRED_FROM_MARKER",
-          "conclusion": "NOT_CERTIFIED",
-          "builderRouteRebinding": {
-            "previousSha256": "50b192ade6c4f88e851ee48bbbb5119c2f7a06e0ab4fa1e5031a40a882c27157",
-            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
-            "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
-          }
+          "conclusion": "NOT_CERTIFIED"
         },
         {
           "path": "backend/src/security/recoveryMemoryRead.local.integration.ts",
@@ -8575,7 +8555,7 @@
         "relatedSourceBindings": [
           {
             "path": "backend/src/ai/pipeline.ts",
-            "sha256": "50b192ade6c4f88e851ee48bbbb5119c2f7a06e0ab4fa1e5031a40a882c27157",
+            "sha256": "d05b77df06a005e3b3b94c60ba12e72519bc4718bd23dd61e879851cb3369737",
             "plainReasoningSourceBinding": {
               "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
               "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."

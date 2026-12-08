@@ -7,7 +7,7 @@
   ],
   "state": "CODE_COMPLETE",
   "risk": "high",
-  "scope": "Answer presentation: figures the reader compares are shown as stats or tables, an explicit language request lasts for the whole conversation, pasteable text gets its own writing card with working buttons, and the dark workspace skin is plain black. Connected apps: connect from the chat, and the owner-chosen full access default with consequential actions still asked; the Plugins page refreshes connections on return. New browser builder (RFC-001): every chat build request is planned, written, run and repaired from the chat in the reader browser; the chat no longer calls the earlier build engine. Builder, batch 1: targeted edits, repository map and lookups, built-in skills, own checks, review, continuation of cut-off replies, history and version choice, secret scan. Answer presentation, 2026-12-08: named things are shown with logo cards, pictures, tables and flows; five to ten videos when videos are asked for; listed names open their found page; bigger logos; no paragraph length caps; readable small print on light pages.",
+  "scope": "Answer presentation: figures the reader compares are shown as stats or tables, an explicit language request lasts for the whole conversation, pasteable text gets its own writing card with working buttons, and the dark workspace skin is plain black. Connected apps: connect from the chat, and the owner-chosen full access default with consequential actions still asked; the Plugins page refreshes connections on return. New browser builder (RFC-001): every chat build request is planned, written, run and repaired from the chat in the reader browser; the chat no longer calls the earlier build engine. Builder, batch 1: targeted edits, repository map and lookups, built-in skills, own checks, review, continuation of cut-off replies, history and version choice, secret scan. Answer presentation, 2026-12-08: named things are shown with logo cards, pictures, tables and flows; five to ten videos when videos are asked for; listed names open their found page; bigger logos; no paragraph length caps; readable small print on light pages. Computer access (RFC-002): the reader pastes one PowerShell line to start a helper on their own computer; three permission modes; a signed-in model step route; the browser runs each tool through the helper. No screen, mouse or keyboard control.",
   "changedFiles": [
     "AGENTS.md",
     "backend/src/ai/answerMoment.ts",
@@ -24,6 +24,8 @@
     "backend/src/ai/builderSkills.ts",
     "backend/src/ai/cardPagePhotos.test.ts",
     "backend/src/ai/cardPagePhotos.ts",
+    "backend/src/ai/computerStep.test.ts",
+    "backend/src/ai/computerStep.ts",
     "backend/src/ai/directLookupPrice.test.ts",
     "backend/src/ai/itemLinks.test.ts",
     "backend/src/ai/itemLinks.ts",
@@ -34,6 +36,7 @@
     "backend/src/ai/nativeOpenUiPrompt.ts",
     "backend/src/ai/pageOffers.ts",
     "backend/src/ai/pipeline.ts",
+    "backend/src/ai/prompts.test.ts",
     "backend/src/ai/prompts.ts",
     "backend/src/ai/readerContext.ts",
     "backend/src/ai/readerCountry.test.ts",
@@ -44,6 +47,7 @@
     "backend/src/index.ts",
     "backend/src/routes/browserBuilder.test.ts",
     "backend/src/routes/browserBuilder.ts",
+    "backend/src/routes/computer.ts",
     "backend/src/routes/phase1.ts",
     "backend/src/services/integrations/businessAutomations.ts",
     "backend/src/services/integrations/businessRead.ts",
@@ -78,6 +82,7 @@
     "docs/xroga/research/source-manifest.json",
     "docs/xroga/research/source-reconciliation.md",
     "docs/xroga/rfcs/RFC-001-browser-builder-phase-1.md",
+    "docs/xroga/rfcs/RFC-002-computer-connection.md",
     "docs/xroga/runtime-contract.md",
     "docs/xroga/secret-inventory.md",
     "docs/xroga/security/caller-reviews.json",
@@ -90,6 +95,8 @@
     "frontend/next.config.mjs",
     "frontend/package-lock.json",
     "frontend/package.json",
+    "frontend/public/connect/windows.ps1",
+    "frontend/src/app/api/site-icon/route.ts",
     "frontend/src/app/globals.css",
     "frontend/src/components/automations/ConnectedAppAutomations.tsx",
     "frontend/src/components/automations/Connections.tsx",
@@ -106,6 +113,7 @@
     "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
     "frontend/src/components/native-openui/upstream/components/markdown.tsx",
     "frontend/src/components/native-openui/upstream/components/price-card.tsx",
+    "frontend/src/components/terminal/ComputerPanel.tsx",
     "frontend/src/components/terminal/SwarmMessageLog.tsx",
     "frontend/src/components/terminal/TerminalChatBar.tsx",
     "frontend/src/components/workspace/BrowserBuilder.tsx",
@@ -114,6 +122,7 @@
     "frontend/src/lib/answerBlocks.ts",
     "frontend/src/lib/answerDownloads.test.ts",
     "frontend/src/lib/answerDownloads.ts",
+    "frontend/src/lib/answerFenceNames.test.ts",
     "frontend/src/lib/answerFormula.ts",
     "frontend/src/lib/answerNotes.test.ts",
     "frontend/src/lib/api.ts",
@@ -143,6 +152,10 @@
     "frontend/src/lib/calculatorSign.test.ts",
     "frontend/src/lib/chatUploads.ts",
     "frontend/src/lib/companyCards.test.ts",
+    "frontend/src/lib/computer/agent.test.ts",
+    "frontend/src/lib/computer/agent.ts",
+    "frontend/src/lib/computer/store.ts",
+    "frontend/src/lib/computer/transport.test.ts",
     "frontend/src/lib/documents.test.ts",
     "frontend/src/lib/documents.ts",
     "frontend/src/lib/everyBlockDraws.test.ts",
@@ -155,11 +168,14 @@
     "frontend/src/lib/researchHandoff.ts",
     "frontend/src/lib/sanitizeChatMessages.ts",
     "frontend/src/lib/savedAnswerPictures.test.ts",
+    "frontend/src/lib/siteIcon.test.ts",
+    "frontend/src/lib/siteIcon.ts",
     "frontend/src/lib/terminal/clientSteps.test.ts",
     "frontend/src/lib/terminal/clientSteps.ts",
     "frontend/src/lib/terminal/oneThinkingLine.test.ts",
     "frontend/src/lib/terminal/processingStream.ts",
     "frontend/src/lib/theme.ts",
+    "frontend/src/lib/userScopedCache.ts",
     "frontend/src/lib/video/decoder.ts",
     "frontend/src/lib/video/engine.ts",
     "frontend/src/lib/video/limits.ts",
@@ -167,7 +183,8 @@
     "frontend/src/lib/video/workspace.ts",
     "frontend/src/lib/videoPriority.test.ts",
     "frontend/src/styles/answerExperience.css",
-    "package-lock.json"
+    "package-lock.json",
+    "scripts/computer/windows-runtime.test.mjs"
   ],
   "decisions": {
     "keep": [
@@ -201,19 +218,19 @@
     },
     "approval": {
       "changed": true,
-      "description": "Owner decision 2026-12-07: connected apps default to full access. Reads and everyday create or edit actions use the same one-use confirmation record automatically; delete, payment, communication, publishing and access changes still ask. Always ask and the other saved settings keep working; an unreadable setting falls back to Always ask. The rule that picks everyday actions is word and argument based, not an exact per-tool allowlist. A build can prepare a new private GitHub repository, which is written only after the existing exact approval."
+      "description": "Owner decision 2026-12-07: connected apps default to full access. Reads and everyday create or edit actions use the same one-use confirmation record automatically; delete, payment, communication, publishing and access changes still ask. Always ask and the other saved settings keep working; an unreadable setting falls back to Always ask. The rule that picks everyday actions is word and argument based, not an exact per-tool allowlist. A build can prepare a new private GitHub repository, which is written only after the existing exact approval. Computer access, owner decision 2026-12-08: the local helper enforces the mode. Accept edits asks before changes and commands; Auto asks before deleting and before all but a few exact status commands; Full access runs without asking, so an instruction planted in a file the model reads could be acted on."
     },
     "credentials": {
       "changed": true,
-      "description": "The signed-in account can read its own Supabase project address and public key to fill build placeholders on its device; no secret key or password is returned and neither value is sent to the model."
+      "description": "The signed-in account can read its own Supabase project address and public key to fill build placeholders on its device; no secret key or password is returned and neither value is sent to the model. The computer pairing key is made and kept in the reader browser, cleared with the account cache, and never sent to Xroga servers."
     },
     "egress": {
       "changed": true,
-      "description": "Calculators resting on real-world figures now use the existing public web search. The reader browser may read public prices from api.gold-api.com, api.frankfurter.dev, cdn.jsdelivr.net and latest.currency-api.pages.dev, sending only currency codes without credentials. The builder reads the selected repository through the account GitHub connection and sends its source, without secret, lock or built files, to the model; React, TypeScript and Python builds load pinned open runtimes and named packages from cdn.jsdelivr.net inside the sealed run frame. A builder lookup sends the model search words to the existing public web search, and reads named files of the selected repository through the account GitHub connection, never secret files. A build now sends the model the files and pictures the person attached to it and up to six earlier chat messages, and reads the public pages whose addresses the request names, with the existing guarded page reader; files holding secret keys are left out. Attached pictures reach the same model at up to 2048 pixels and a larger total size; videos are still read only on the device. A link written in an answer can be tapped only when the server offered that exact address: a page a search found, or the plain front page of the thing the link names. A video request may run up to ten searches, and up to five more when too few videos are found."
+      "description": "Calculators resting on real-world figures now use the existing public web search. The reader browser may read public prices from api.gold-api.com, api.frankfurter.dev, cdn.jsdelivr.net and latest.currency-api.pages.dev, sending only currency codes without credentials. The builder reads the selected repository through the account GitHub connection and sends its source, without secret, lock or built files, to the model; React, TypeScript and Python builds load pinned open runtimes and named packages from cdn.jsdelivr.net inside the sealed run frame. A builder lookup sends the model search words to the existing public web search, and reads named files of the selected repository through the account GitHub connection, never secret files. A build now sends the model the files and pictures the person attached to it and up to six earlier chat messages, and reads the public pages whose addresses the request names, with the existing guarded page reader; files holding secret keys are left out. Attached pictures reach the same model at up to 2048 pixels and a larger total size; videos are still read only on the device. A link written in an answer can be tapped only when the server offered that exact address: a page a search found, or the plain front page of the thing the link names. A video request may run up to ten searches, and up to five more when too few videos are found. Computer access: the browser calls a helper on 127.0.0.1:47820 with a random pairing key, and sends the task text, folder listings, file text and command output the task needs to the signed-in model step route and on to the model, with lines that look like credentials removed. When the search provider has no logo for a site, the server asks icons.duckduckgo.com for it, sending only the domain name."
     },
     "cost": {
       "changed": true,
-      "description": "An answer whose calculator has two or more results gets one more model call (a short check of the formulas) through the same reserved and settled path; a failed check keeps the first answer. Each builder plan, write and repair step is a model call reserved and settled from the account plan balance. A finished build gets one more short model call that compares it with the request, through the same reserved and settled path. When the model asks to look something up, the signed-in account runs the existing public web search once for that step. An answer about attachments that shows nothing within 30 seconds is asked once more through the same reserved and settled path. Ordinary attachment answers no longer ask the model to think first. Those video searches use the existing reserved and settled public search."
+      "description": "An answer whose calculator has two or more results gets one more model call (a short check of the formulas) through the same reserved and settled path; a failed check keeps the first answer. Each builder plan, write and repair step is a model call reserved and settled from the account plan balance. A finished build gets one more short model call that compares it with the request, through the same reserved and settled path. When the model asks to look something up, the signed-in account runs the existing public web search once for that step. An answer about attachments that shows nothing within 30 seconds is asked once more through the same reserved and settled path. Ordinary attachment answers no longer ask the model to think first. Those video searches use the existing reserved and settled public search. Each computer task step is a model call reserved and settled from the account plan balance, with no step limit; the account balance and the stop button bound it."
     },
     "billing": {
       "changed": false,
@@ -288,6 +305,7 @@
     "The model decides which shape to use; real replies were checked on staging only for the cases listed in the pull request.",
     "Not verified on the live site until released.",
     "Answers: the model sometimes adds a calculator nobody asked for or skips a picture; live video search, photos and maps are checked only after release.",
+    "Computer access: the signed-in route and the connection from the https site in Chrome are untried; planted instructions in Full access were probed but cannot be ruled out; Windows only.",
     "Builder: Node servers and Next.js are not run; GitHub, Vercel and Supabase paths and the chat card are not yet tried signed in; the earlier engine code is still present but unused."
   ],
   "placeholderClaimsRemaining": [],

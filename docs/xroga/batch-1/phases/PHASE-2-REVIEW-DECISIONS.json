@@ -2762,7 +2762,7 @@
       "relatedSourceBindings": [
         {
           "path": "backend/src/ai/pipeline.ts",
-          "sha256": "50b192ade6c4f88e851ee48bbbb5119c2f7a06e0ab4fa1e5031a40a882c27157",
+          "sha256": "d05b77df06a005e3b3b94c60ba12e72519bc4718bd23dd61e879851cb3369737",
           "plainReasoningSourceBinding": {
             "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
             "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "554197c2ef208dd39d97e86e224444120652b5de723e3ebb40a82726a37f92e5",
+  "sourceTreeDigest": "1bee9089a1ddb2b90bb196e9644a50194812cd4e3073c150089c333b0b6b6537",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -4542,11 +4542,11 @@
     {
       "id": "4f66984cbd60464e857e",
       "file": "frontend/src/app/api/site-icon/route.ts",
-      "line": 17,
+      "line": 18,
       "entryPoint": "GET",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
-      "callSha256": "36089949098e6e6b59627a3ff3c3a416442272ea92bc7a98e17a689f4eaedd62",
+      "callSha256": "000f28ff96c2ec5861ea1a304b4be442dd1315afe0cc44c8bd4190f2db0d056d",
       "destination": "DYNAMIC_OR_SDK_INTERNAL",
       "trust": "URL_TRANSPORT_BOUNDARY_FIXED_HOST_NO_USER_DATA_SENT_RASTER_ONLY_NOT_FULL_ACTION_OR_TENANT_CERTIFICATION",
       "tenantAuthority": "PUBLIC_CACHEABLE_LOGO_BY_VALIDATED_HOSTNAME_NO_TENANT_OR_USER_DATA_IN_REQUEST_OR_RESPONSE",
@@ -4567,7 +4567,12 @@
         {
           "path": "frontend/src/lib/siteIcon.test.ts",
           "marker": "only a plain public hostname can be requested",
-          "sha256": "2916a37259e5450bd13865314cf09927e416524aff33b1544a5dc3107c3fb7b0"
+          "sha256": "d724ac372d093f6ce61ba3f6e39940a3ca7623d0c809a32d303e3d0e52cee104",
+          "secondIconHostRebinding": {
+            "previousSha256": "2916a37259e5450bd13865314cf09927e416524aff33b1544a5dc3107c3fb7b0",
+            "ownerApproval": "On 2026-12-08 the owner asked for real logos on every company and said to release. No separate human code review is claimed.",
+            "finding": "GET /api/site-icon now has a second fixed host, https://icons.duckduckgo.com/ip3/, tried when the first has no logo. Only the validated public domain name is sent; same bounded fetch, size, time, no-redirect and raster-only rules. This supersedes the single-host statement in reviewedOnBranch."
+          }
         }
       ]
     },
@@ -4924,12 +4929,18 @@
       "callee": "computer.send",
       "callSha256": "81c3cc068f326836db950a865c474537d4d684e6ee8b18c468b41600674918f5",
       "destination": "DYNAMIC_OR_SDK_INTERNAL",
-      "trust": "UNREVIEWED_FRONTEND_OR_SHARED_CALLER",
-      "tenantAuthority": "REQUIRES_SOURCE_TRACE",
+      "trust": "IN_PAGE_CALL_TO_THE_COMPUTER_STORE_ONLY_WHEN_SIGNED_IN_CONNECTED_AND_PANEL_OPEN",
+      "tenantAuthority": "NO_NEW_TRANSPORT_STORE_REACHES_ONLY_THE_LOOPBACK_HELPER_AND_THE_SIGNED_IN_STEP_ROUTE",
       "currentProtection": "NOT_CERTIFIED",
       "risk": "HIGH_RISK_PENDING_REVIEW",
-      "disposition": "PENDING_SOURCE_TRACE",
-      "evidence": null
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/transport.test.ts",
+          "marker": "the computer connection calls only the helper on this device and one signed-in Xroga path",
+          "sha256": "43fbdfb0f690b6211102c8e194c99c834f1aab2a2c06ab5f9a64fea2830e867f"
+        }
+      ]
     },
     {
       "id": "c09bb8607fa4d00f23b7",
@@ -5663,8 +5674,8 @@
   ],
   "counts": {
     "total": 165,
-    "reviewed": 164,
-    "pending": 1,
-    "unresolvedHighRiskBypasses": 1
+    "reviewed": 165,
+    "pending": 0,
+    "unresolvedHighRiskBypasses": 0
   }
 }

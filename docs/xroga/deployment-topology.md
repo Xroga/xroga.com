@@ -1,6 +1,6 @@
 # Deployment topology, source and dated evidence
 
-Source SHA: `7549569ce0f229559fb8d94e3baf3f67dd2d3cd7`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
+Source SHA: `6a68fa8482f668df3c5e3d1e8dfb0f170217622d`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
 
 | Dependency | Provider | State | Host/resource | Verification |
 | --- | --- | --- | --- | --- |
@@ -125,6 +125,7 @@ Source SHA: `7549569ce0f229559fb8d94e3baf3f67dd2d3cd7`; exact current source/con
 | endpoint-i-postimg-cc | Source-defined endpoint i.postimg.cc | CONFIGURED_BUT_UNVERIFIED | i.postimg.cc | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-i-ytimg-com | Source-defined endpoint i.ytimg.com | CONFIGURED_BUT_UNVERIFIED | i.ytimg.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-iamcredentials-googleapis-com | Source-defined endpoint iamcredentials.googleapis.com | CONFIGURED_BUT_UNVERIFIED | iamcredentials.googleapis.com | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-icons-duckduckgo-com | Source-defined endpoint icons.duckduckgo.com | CONFIGURED_BUT_UNVERIFIED | icons.duckduckgo.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-islamic-relief-org | Source-defined endpoint islamic-relief.org | CONFIGURED_BUT_UNVERIFIED | islamic-relief.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-jobs-example-com | Source-defined endpoint jobs.example.com | CONFIGURED_BUT_UNVERIFIED | jobs.example.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-latest-currency-api-pages-dev | Source-defined endpoint latest.currency-api.pages.dev | CONFIGURED_BUT_UNVERIFIED | latest.currency-api.pages.dev | NOT_INDEPENDENTLY_VERIFIED |

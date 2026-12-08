@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/builder-batch1-20261208",
-    "sha": "7549569ce0f229559fb8d94e3baf3f67dd2d3cd7",
-    "sourceTimestampUtc": "2026-12-08T17:19:24+05:00",
-    "auditStartedUtc": "2026-12-08T12:25:07.694Z",
+    "sha": "6a68fa8482f668df3c5e3d1e8dfb0f170217622d",
+    "sourceTimestampUtc": "2026-12-08T18:09:28+05:00",
+    "auditStartedUtc": "2026-12-08T13:30:33.656Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -369,7 +369,7 @@
       "callers": [
         "backend/src/ai/answerCoverage.test.ts:3",
         "backend/src/ai/buildOutputRoom.test.ts:1",
-        "backend/src/ai/nativeOpenUi.test.ts:9",
+        "backend/src/ai/nativeOpenUi.test.ts:10",
         "backend/src/ai/pipeline.ts:46",
         "backend/src/ai/presentationRelevance.test.ts:4",
         "backend/src/ai/tenantModelDispatch.test.ts:11"
@@ -7032,7 +7032,7 @@
       ],
       "callers": [
         "backend/src/ai/nativeOpenUi.test.ts:1",
-        "backend/src/ai/nativeOpenUi.test.ts:10",
+        "backend/src/ai/nativeOpenUi.test.ts:11",
         "backend/src/ai/nativeOpenUi.test.ts:4",
         "backend/src/ai/nativeOpenUiEditorial.test.ts:3",
         "backend/src/ai/nativeOpenUiShare.ts:2",
@@ -7566,7 +7566,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "2fca4483091806578a6e92d6091494ad630ac4f9349039c2b91784b97026d971",
+      "sha256": "2dd110322a2ddf66e445c5ded0357d0e210dfc5c501967d0b926bdc507090bfb",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -7580,16 +7580,17 @@
         "componentSelectionRule",
         "connectAppRule",
         "dataConsistencyRule",
+        "drawingCatalogue",
         "general",
         "iconSelectionRule",
         "library",
         "marketPriceRule",
-        "nativeOpenUiPlainPrompt",
         "nativeOpenUiPrompt",
         "nativeWrittenPrompt",
         "numericPrecisionRule",
         "procedureConsistencyRule",
         "readingOrderRule",
+        "readingShapeRule",
         "readoutMeaningRule",
         "selected",
         "sharedDecisionRule",
@@ -7619,6 +7620,7 @@
         "backend/src/ai/itemSellers.test.ts:31",
         "backend/src/ai/nativeOpenUi.test.ts:5",
         "backend/src/ai/nativeOpenUiPrompt.test.ts:3",
+        "backend/src/ai/nativeOpenUiPrompt.test.ts:34",
         "backend/src/ai/pipeline.ts:33",
         "backend/src/ai/prompts.ts:1",
         "backend/src/routes/nativeOpenUiEvaluation.ts:14"
@@ -7721,7 +7723,7 @@
         "frontend/src/app/native-answer-evaluation/page.tsx"
       ],
       "callers": [
-        "backend/src/ai/nativeOpenUi.test.ts:7",
+        "backend/src/ai/nativeOpenUi.test.ts:8",
         "backend/src/routes/nativeOpenUiEvaluation.ts:15",
         "frontend/src/app/native-answer-evaluation/page.tsx:4"
       ],
@@ -7783,7 +7785,7 @@
       ],
       "callers": [
         "backend/src/ai/nativeDocumentDownload.test.ts:30",
-        "backend/src/ai/nativeOpenUi.test.ts:6",
+        "backend/src/ai/nativeOpenUi.test.ts:7",
         "backend/src/ai/nativeOpenUiValues.test.ts:8",
         "backend/src/lib/richShareSnapshot.test.ts:4",
         "backend/src/lib/richShareSnapshot.ts:1",
@@ -8089,7 +8091,7 @@
       ],
       "callers": [
         "backend/src/ai/nativeDocumentDownload.test.ts:31",
-        "backend/src/ai/nativeOpenUi.test.ts:8",
+        "backend/src/ai/nativeOpenUi.test.ts:9",
         "backend/src/ai/nativeOpenUiEditorial.test.ts:5",
         "backend/src/ai/nativeOpenUiValues.test.ts:5",
         "backend/src/ai/pipeline.ts:30",
@@ -9411,7 +9413,7 @@
       "id": "surface:90932fa247bf4ae28450",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pipeline.ts",
-      "sha256": "50b192ade6c4f88e851ee48bbbb5119c2f7a06e0ab4fa1e5031a40a882c27157",
+      "sha256": "d05b77df06a005e3b3b94c60ba12e72519bc4718bd23dd61e879851cb3369737",
       "symbols": [
         "ARCHITECT_MS",
         "BUILDER_FALLBACKS",
@@ -9673,7 +9675,6 @@
         "pictures",
         "pkg",
         "plain",
-        "plainNative",
         "plan",
         "plannedDownload",
         "plannedResearch",
@@ -10567,7 +10568,7 @@
       "id": "surface:087b17b9e17fc86ddade",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/prompts.ts",
-      "sha256": "83e7ef74016c75e3a5dbef832d1a19bc86b1a1a6246d69983a4bb878d325c18d",
+      "sha256": "4a9a356e6b4ebb11215b2977496e69bd5166f6884f8f405d095dc6d295e1aae1",
       "symbols": [
         "BRIEF_RESEARCH_RESPONSE_RE",
         "BUILDER_SYSTEM",
@@ -10621,6 +10622,8 @@
         "backend/src/ai/completeAnswer.test.ts:5",
         "backend/src/ai/converter.ts:4",
         "backend/src/ai/directLookupPrice.test.ts:3",
+        "backend/src/ai/nativeOpenUi.test.ts:6",
+        "backend/src/ai/nativeOpenUiPrompt.test.ts:35",
         "backend/src/ai/pipeline.ts:74",
         "backend/src/ai/prompts.test.ts:4",
         "backend/src/ai/richResponsePrompt.test.ts:4",
@@ -10640,6 +10643,8 @@
         "backend/src/ai/answerPictures.test.ts",
         "backend/src/ai/completeAnswer.test.ts",
         "backend/src/ai/directLookupPrice.test.ts",
+        "backend/src/ai/nativeOpenUi.test.ts",
+        "backend/src/ai/nativeOpenUiPrompt.test.ts",
         "backend/src/ai/prompts.test.ts",
         "backend/src/ai/richResponsePrompt.test.ts"
       ],
@@ -45965,8 +45970,8 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:4201",
-        "backend/src/ai/pipeline.ts:4204",
+        "backend/src/ai/pipeline.ts:4195",
+        "backend/src/ai/pipeline.ts:4198",
         "backend/src/ai/projectMemory.ts:7",
         "backend/src/ai/sessionMemory.ts:7",
         "backend/src/builder/providerTransports.ts:10",
@@ -46239,7 +46244,7 @@
       ],
       "callers": [
         "backend/src/ai/pipeline.ts:154",
-        "backend/src/ai/pipeline.ts:4200",
+        "backend/src/ai/pipeline.ts:4194",
         "backend/src/ai/tenantModelDispatch.ts:6",
         "backend/src/config/supabaseTransport.security.test.ts:6",
         "backend/src/routes/browserBuilder.ts:155",
@@ -65205,9 +65210,10 @@
       "id": "surface:1fe0d43760349d0f04dd",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/app/api/site-icon/route.ts",
-      "sha256": "fee600696475e45a166efb0fe37d4b309b26a2911d7c68d2289542711982c111",
+      "sha256": "abe5d66664c684ffcac551ab072fb73f976c8be487d8d657b607f1bf6cdb2ddd",
       "symbols": [
         "GET",
+        "address",
         "bytes",
         "domain",
         "res",
@@ -92985,7 +92991,7 @@
       "callers": [
         "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:6",
         "frontend/src/components/native-openui/upstream/components/flow-canvas.tsx:11",
-        "frontend/src/components/native-openui/upstream/components/item-cards.tsx:10",
+        "frontend/src/components/native-openui/upstream/components/item-cards.tsx:11",
         "frontend/src/components/native-openui/upstream/components/markdown.tsx:11",
         "frontend/src/lib/formatAiMarkdown.tsx:18",
         "frontend/src/lib/stepIcon.test.ts:8"
@@ -93795,7 +93801,7 @@
       "id": "surface:276cdbfea161bb9f5ade",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
-      "sha256": "4ec5e58b65c1f8893bb5cc8ec49c7d67d161f69ac0cfab0b60a389ab565064bd",
+      "sha256": "20e8407c715e1c76a23767ea42d1ad0aef86143a4e15c8583cf3c929e6cb853b",
       "symbols": [
         "ActionButton",
         "Details",
@@ -93811,6 +93817,7 @@
         "domain",
         "host",
         "inner",
+        "local",
         "named",
         "onKey",
         "outside",
@@ -93827,6 +93834,7 @@
         "@/components/terminal/SourceLogo",
         "@/lib/answerBlocks",
         "@/lib/answerSources",
+        "@/lib/appLogos",
         "@/lib/brandMarks",
         "lucide-react",
         "react",
@@ -93837,6 +93845,7 @@
         "frontend/src/components/native-openui/upstream/components/item-reviews.tsx",
         "frontend/src/components/terminal/SourceLogo.tsx",
         "frontend/src/lib/answerSources.ts",
+        "frontend/src/lib/appLogos.ts",
         "frontend/src/lib/brandMarks.tsx"
       ],
       "entryPoints": [
@@ -93901,7 +93910,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/item-cards.tsx:46"
+        "frontend/src/components/native-openui/upstream/components/item-cards.tsx:47"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -94004,7 +94013,7 @@
       "id": "surface:0fef6875af5860e2f4b4",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "sha256": "0a3a916e8d9fdc5a9a6828fabf58a90e938a61145fb7e824f5d69000fda09eda",
+      "sha256": "6cf4bb813a1bdae363432ae23c9f462cb49aef327058462f281d7aa942a3f09d",
       "symbols": [
         "Block",
         "ChecklistItem",
@@ -94097,6 +94106,7 @@
         "note",
         "number",
         "onlySectionContent",
+        "opened",
         "opening",
         "ordered",
         "out",
@@ -105380,7 +105390,7 @@
       "callers": [
         "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:11",
         "frontend/src/components/native-openui/upstream/components/flow-canvas.tsx:7",
-        "frontend/src/components/native-openui/upstream/components/item-cards.tsx:6",
+        "frontend/src/components/native-openui/upstream/components/item-cards.tsx:7",
         "frontend/src/components/native-openui/upstream/components/markdown.tsx:4",
         "frontend/src/components/terminal/SourceCitation.tsx:9",
         "frontend/src/components/terminal/WebSourcesPanel.tsx:7",
@@ -112349,7 +112359,7 @@
       "id": "surface:eadab31203ff63a7425f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/answerBlocks.ts",
-      "sha256": "4d399b568a851230a883a977694b3304dc82a54a1837a90a59b95f093d63d7ff",
+      "sha256": "c31e06bf98e0979e752d608c121c3f09e73c3e21c61b471ec85d402962897762",
       "symbols": [
         "AnswerBlock",
         "BarItem",
@@ -112518,6 +112528,7 @@
         "frontend/src/components/native-openui/upstream/components/code-panel.tsx:7",
         "frontend/src/lib/answerBlocks.test.ts:1",
         "frontend/src/lib/answerBlocks.test.ts:6",
+        "frontend/src/lib/answerFenceNames.test.ts:3",
         "frontend/src/lib/answerFormula.test.ts:4",
         "frontend/src/lib/badgesAndShares.test.ts:8",
         "frontend/src/lib/calculatorBareResults.test.ts:3",
@@ -112545,6 +112556,7 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "frontend/src/lib/answerBlocks.test.ts",
+        "frontend/src/lib/answerFenceNames.test.ts",
         "frontend/src/lib/answerFormula.test.ts",
         "frontend/src/lib/badgesAndShares.test.ts",
         "frontend/src/lib/calculatorBareResults.test.ts",
@@ -113284,6 +113296,7 @@
       ],
       "callers": [
         "frontend/src/components/native-openui/upstream/components/flow-canvas.tsx:5",
+        "frontend/src/components/native-openui/upstream/components/item-cards.tsx:6",
         "frontend/src/lib/flowSteps.test.ts:1"
       ],
       "reachable": true,
@@ -126418,12 +126431,13 @@
       "id": "surface:b49e209a56228807c617",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/siteIcon.ts",
-      "sha256": "9b250245715cacf9e3638a2301c0be0f68791521fbe14db3e47195f4c57f7890",
+      "sha256": "4036da74c1ca16b23f135a9b0006221563815c2f4a1c67d98637a17311cb2bbf",
       "symbols": [
         "DOMAIN",
         "ICON_HOST",
         "MAX_ICON_BYTES",
         "at",
+        "iconAddresses",
         "isIconDomain",
         "sniffRasterImage"
       ],
@@ -156177,7 +156191,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:7eb2bd6554766bb1c0af",
+      "id": "finding:5523ad743a4295770fb8",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 29,
       "kind": "PLACEHOLDER",
@@ -156187,9 +156201,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:5795997981213c9731dc",
+      "id": "finding:ae6f714c657342c58156",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "line": 110,
+      "line": 98,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -156197,7 +156211,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:5d66aa1f827d3d907dba",
+      "id": "finding:818e8686aac1181ef2b0",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 61,
       "kind": "PLACEHOLDER",
@@ -156207,7 +156221,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:4bf42e9683cbdea4de4f",
+      "id": "finding:d528579e3b516d7962bc",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 64,
       "kind": "MOCK",
@@ -156217,7 +156231,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:02fba3a14932c3c7aec7",
+      "id": "finding:138f13b9c93a132c9ae0",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 65,
       "kind": "MOCK",
@@ -156227,7 +156241,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:b6f274a1a9065398c0dd",
+      "id": "finding:855bd50a15419bc4a016",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 65,
       "kind": "SIMULATED",
@@ -156237,7 +156251,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f8e4e320d8dcaa0da6a7",
+      "id": "finding:f733daae078cc78f58ef",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 65,
       "kind": "SIMULATED",
@@ -156247,7 +156261,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:9963e258ca654c71de58",
+      "id": "finding:e2a9f9401a5a5a26fb11",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 191,
       "kind": "SIMULATED",
@@ -156257,7 +156271,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:abdffec91c07085788c0",
+      "id": "finding:b8b6b4f9a8fc091b94e1",
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 240,
       "kind": "TODO",
@@ -164586,7 +164600,7 @@
     {
       "id": "test-suite:2e491f4d2fcbc11f974c",
       "sourcePath": "backend/src/ai/nativeOpenUi.test.ts",
-      "declaredTests": 105,
+      "declaredTests": 107,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -164600,7 +164614,7 @@
     {
       "id": "test-suite:18e63c22b0e27abe6385",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.test.ts",
-      "declaredTests": 3,
+      "declaredTests": 4,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -170313,6 +170327,13 @@
       "id": "test-suite:ca60ee906fdcea5865f8",
       "sourcePath": "frontend/src/lib/answerDownloads.test.ts",
       "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:fc31b687f71e777eea14",
+      "sourcePath": "frontend/src/lib/answerFenceNames.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },

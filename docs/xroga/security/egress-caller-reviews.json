@@ -5023,7 +5023,7 @@
     },
     {
       "id": "4f66984cbd60464e857e",
-      "callSha256": "36089949098e6e6b59627a3ff3c3a416442272ea92bc7a98e17a689f4eaedd62",
+      "callSha256": "000f28ff96c2ec5861ea1a304b4be442dd1315afe0cc44c8bd4190f2db0d056d",
       "sourceFileSha256": "abe5d66664c684ffcac551ab072fb73f976c8be487d8d657b607f1bf6cdb2ddd",
       "disposition": "VERIFIED_GUARD",
       "trust": "URL_TRANSPORT_BOUNDARY_FIXED_HOST_NO_USER_DATA_SENT_RASTER_ONLY_NOT_FULL_ACTION_OR_TENANT_CERTIFICATION",
@@ -5042,13 +5042,23 @@
         {
           "path": "frontend/src/lib/siteIcon.test.ts",
           "marker": "only a plain public hostname can be requested",
-          "sha256": "2916a37259e5450bd13865314cf09927e416524aff33b1544a5dc3107c3fb7b0"
+          "sha256": "d724ac372d093f6ce61ba3f6e39940a3ca7623d0c809a32d303e3d0e52cee104",
+          "secondIconHostRebinding": {
+            "previousSha256": "2916a37259e5450bd13865314cf09927e416524aff33b1544a5dc3107c3fb7b0",
+            "ownerApproval": "On 2026-12-08 the owner asked for real logos on every company and said to release. No separate human code review is claimed.",
+            "finding": "GET /api/site-icon now has a second fixed host, https://icons.duckduckgo.com/ip3/, tried when the first has no logo. Only the validated public domain name is sent; same bounded fetch, size, time, no-redirect and raster-only rules. This supersedes the single-host statement in reviewedOnBranch."
+          }
         }
       ],
       "reviewedOnBranch": "2026-11-05: GET /api/site-icon connects only to the fixed https://cdn.deepseek.com/site-icons/ host with a hostname that must match a plain public-domain pattern (no IP literals, ports, paths or credentials), through the governed boundedPublicGet with no redirects, a 96 KiB cap and a 6 s timeout. It sends no cookies, user text or identifiers, accepts a reply only when its bytes are a PNG, JPEG, GIF, WebP or ICO (never SVG or HTML), and caches the public logo.",
       "builderRouteRebinding": {
         "previousSha256": "fee600696475e45a166efb0fe37d4b309b26a2911d7c68d2289542711982c111",
         "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      },
+      "builderRouteEgressRebinding": {
+        "previousCallSha256": "36089949098e6e6b59627a3ff3c3a416442272ea92bc7a98e17a689f4eaedd62",
+        "previousSourceSha256": "abe5d66664c684ffcac551ab072fb73f976c8be487d8d657b607f1bf6cdb2ddd",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
     },
@@ -5507,6 +5517,21 @@
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
       "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/transport.test.ts",
+          "marker": "the computer connection calls only the helper on this device and one signed-in Xroga path",
+          "sha256": "43fbdfb0f690b6211102c8e194c99c834f1aab2a2c06ab5f9a64fea2830e867f"
+        }
+      ]
+    },
+    {
+      "id": "29db220c6952ce598d61",
+      "callSha256": "81c3cc068f326836db950a865c474537d4d684e6ee8b18c468b41600674918f5",
+      "sourceFileSha256": "de0e524723c8bcfb81f47240a4cdfc083d77666bdfebb33f1f61bb81ee3ee742",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "IN_PAGE_CALL_TO_THE_COMPUTER_STORE_ONLY_WHEN_SIGNED_IN_CONNECTED_AND_PANEL_OPEN",
+      "tenantAuthority": "NO_NEW_TRANSPORT_STORE_REACHES_ONLY_THE_LOOPBACK_HELPER_AND_THE_SIGNED_IN_STEP_ROUTE",
       "evidence": [
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
