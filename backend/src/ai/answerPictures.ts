@@ -10,7 +10,7 @@ import { boundedPublicGet, publicHttpsUrl, type PublicGetResult } from '../secur
 export interface PagePicture { url: string; about: string; page: string }
 export interface AnswerPicture extends PagePicture { id: string }
 
-const PAGES = 8, PER_PAGE = 8, TOTAL = 32;
+const PAGES = 14, PER_PAGE = 8, TOTAL = 64;
 /** Matching by name reads further into more pages than the short list offered to the writer. */
 const MATCH_PAGES = 14, MATCH_PER_PAGE = 48;
 const decoration = /logo|wordmark|icon|avatar|sprite|pixel|badge|emoji|placeholder|spinner|tracking|advert|author|profile|captcha|flag/i;
@@ -174,7 +174,7 @@ export async function pagePicturesOn(url: string, read: PageFetch, signal?: Abor
 
 /** Every thing an answer shows can get its photo; this only bounds a runaway answer. */
 const SUBJECTS = 60;
-const SUBJECT_TIME_MS = 4_500;
+const SUBJECT_TIME_MS = 7_000;
 const significant = (text: string) => text.toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/ı/g, 'i').split(/[^\p{L}\p{N}]+/u).filter(word => word.length > 1 && !/^(?:the|a|an|of|in|on|and|for|to|at)$/.test(word));
 
 /** The same word, allowing a last-letter spelling difference as in kebab and kebap. */
@@ -299,7 +299,7 @@ export interface PictureSources {
 
 /** How many things may be searched for on the web in one answer, and how long that may take. One search request
  * takes up to eight names, and a few pages are read for each. */
-const SEARCHED_SUBJECTS = 16, SEARCH_BATCH = 8, PAGES_PER_NAME = 3, OWN_PAGES = 2, SEARCH_TIME_MS = 5_000;
+const SEARCHED_SUBJECTS = 48, SEARCH_BATCH = 8, PAGES_PER_NAME = 3, OWN_PAGES = 2, SEARCH_TIME_MS = 6_500;
 
 const within = <T>(work: Promise<T>, signal: AbortSignal, empty: T): Promise<T> => Promise.race([work.catch(() => empty),
   new Promise<T>(resolve => { if (signal.aborted) resolve(empty); else signal.addEventListener('abort', () => resolve(empty), { once: true }); })]);
