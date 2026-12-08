@@ -376,7 +376,7 @@ function Receive-Request($client) {
       # "approved" is set by the website only after the person presses Allow; the model cannot send it.
       if ((Test-NeedsApproval $op $a) -and $request.approved -ne $true) { Send-Response $stream 200 $origin @{ ok = $false; needsApproval = $true }; return }
       $shown = [string]$a.path
-      if ($a.command) { $shown = [string]$a.command } elseif ($a.target) { $shown = [string]$a.target }
+      if ($a.command) { $shown = [string]$a.command } elseif ($a.target) { $shown = ([string]$a.target + ' ' + [string]$a.args).Trim() }
       Write-Host "$(Get-Date -Format HH:mm:ss)  $op  $(Hide-Secrets $shown)"
       Send-Response $stream 200 $origin @{ ok = $true; result = (Invoke-Tool $op $a) }
     } else { Send-Response $stream 404 $origin @{ error = 'Not found.' } }

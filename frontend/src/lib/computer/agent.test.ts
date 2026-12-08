@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { runTask, trimHistory, type Reply } from './agent';
+import { describeCall as shown, runTask, trimHistory, type Reply } from './agent';
 
 const run = async (allowed: boolean) => {
   const replies: Reply[] = [{ tool: 'delete', args: { path: 'a' } }, { done: 'ok' }];
@@ -28,3 +28,9 @@ test('old results are shortened so a long task keeps fitting', () => {
   assert.ok(kept.reduce((sum, turn) => sum + turn.result.length, 0) <= 161_000);
   assert.equal(kept.at(-1)!.result.length, 20_000);
 });
+
+test('an approval shows everything that would run, and a stray path cannot stand in for it', () => {
+  assert.equal(shown('open', { target: 'powershell', args: '-c Remove-Item x', path: 'photo.jpg' }), 'Open: powershell with arguments: -c Remove-Item x');
+  assert.equal(shown('open', { target: 'notepad' }), 'Open: notepad');
+});
+

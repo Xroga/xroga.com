@@ -20,10 +20,12 @@ const RESULT_CHARS = 59_000;
 const HISTORY_CHARS = 160_000;
 
 export function describeCall(name: string, args: Record<string, unknown>): string {
-  const path = String(args.path ?? args.target ?? '');
+  const path = String(args.path ?? '');
+  // What is approved must be everything that will run: a program's arguments are part of it.
+  if (name === 'open') return `Open: ${String(args.target ?? '')}${args.args ? ` with arguments: ${String(args.args)}` : ''}`;
   if (name === 'run') return `Run: ${String(args.command ?? '')}`;
   if (name === 'move') return `Move ${path} to ${String(args.to ?? '')}`;
-  const verbs: Record<string, string> = { info: 'Look at this computer', list: 'Open', read: 'Read', search: 'Search', largest: 'Measure', duplicates: 'Find duplicates in', write: 'Write', edit: 'Edit', mkdir: 'Create folder', delete: 'Delete (to Recycle Bin)', output: 'Check the running command', kill: 'Stop the running command', open: 'Open' };
+  const verbs: Record<string, string> = { info: 'Look at this computer', list: 'Open', read: 'Read', search: 'Search', largest: 'Measure', duplicates: 'Find duplicates in', write: 'Write', edit: 'Edit', mkdir: 'Create folder', delete: 'Delete (to Recycle Bin)', output: 'Check the running command', kill: 'Stop the running command' };
   return `${verbs[name] ?? name} ${path}`.trim();
 }
 
