@@ -77,7 +77,7 @@ test('actual pipeline, completion and SoftwareAgent calls bind tenant, account r
         assert.equal(body.response_format,undefined,'Native OpenUI uses the same request, without the old JSON schema');
         assert.match(body.messages[0].content,/Draw every visual, control or tool/);
         assert.doesNotMatch(body.messages[0].content,/<<<XROGA_OPENUI_V1>>>/,'Workspace answers draw visuals in the text, never as a separate program');
-        assert.equal(body.reasoning_effort, /Draft an email to confirm|Use this research to answer|Explain the architecture, ownership/.test(JSON.stringify(body.messages.at(-1))) ? 'none' : undefined, 'A text or calculator answer starts writing at once; attached files keep the model default');
+        assert.equal(body.reasoning_effort, /Draft an email to confirm|Use this research to answer|Explain the architecture, ownership|--- FILE: /.test(JSON.stringify(body.messages.at(-1))) ? 'none' : undefined, 'Text, calculator and attached-file answers start writing at once');
         assert.ok(body.max_tokens >= 20_480, 'Rich native answers reserve output beyond the reasoning allowance');
       }
       if(mode==='native-plain') {
