@@ -44,6 +44,9 @@ export function allowSaved(urls: readonly string[] | undefined): void {
   rememberPictures(urls);
 }
 
+/** A link written inside an answer opens only when the server offered that exact address. */
+export const offeredLink = (url: string): string | null => url.startsWith('https://') && list().has(url) ? url : null;
+
 export function offeredOnly(block: AnswerBlock | undefined): AnswerBlock | undefined {
   if (block?.kind === 'pictures') {
     const items = block.items.filter(item => list().has(item.url));

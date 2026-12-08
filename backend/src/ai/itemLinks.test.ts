@@ -86,3 +86,11 @@ test('a name that leads a list line or a table row opens the page found for it',
   assert.deepEqual(lines.slice(2), written.split('\n').slice(2));
   assert.equal(urls.length, 2);
 });
+
+test('a written link is approved only for a found page or the plain front page of the thing it names', () => {
+  const written = ['Use [Next.js](https://nextjs.org/) and [the guide](https://docs.example.com/guide).',
+    '[Supabase](https://evil.example.net/) [Stripe](https://stripe.com/?d=secret) [Vercel](https://vercel.com/a/b)'].join('\n');
+  const { answer, urls } = linkNamedItems(written, [{ url: 'https://docs.example.com/guide', title: 'Guide' }]);
+  assert.equal(answer, written);
+  assert.deepEqual(urls, ['https://nextjs.org/', 'https://docs.example.com/guide']);
+});

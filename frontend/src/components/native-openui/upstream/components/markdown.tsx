@@ -1,5 +1,6 @@
 import React, { createContext, Fragment, type ReactNode } from "react";
 import { withBrandMarks } from "@/lib/brandMarks";
+import { offeredLink } from "@/lib/offeredPictures";
 import { SourceLogo } from "@/components/terminal/SourceLogo";
 import { isElementNode, type ElementNode } from "@openuidev/lang-core";
 import katex from "katex";
@@ -90,7 +91,7 @@ export function inline(text: string, key = "i", renderCitation?: RenderEvidenceC
       const destination = rawDestination.startsWith("<") && rawDestination.endsWith(">")
         ? rawDestination.slice(1, -1)
         : rawDestination;
-      const href = webUrl(destination);
+      const href = webUrl(destination) ?? offeredLink(destination);
       const number = /^(\d{1,3})$/.exec(label)?.[1];
       const citation = number ? renderCitation?.(Number(number), destination, cluster) : null;
       if (citation == null) cluster.clear();
