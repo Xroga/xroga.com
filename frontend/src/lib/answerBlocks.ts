@@ -491,6 +491,8 @@ export function drawnFence(code: string, language?: string): { code: string; lan
   const same = word === 'calc' || /(?:^|[-_])calculator$/.test(word) ? 'calculator'
     : /(?:^|[-_])chart$/.test(word) && /^\s*(?:bar|line|donut)\b/i.test(code) ? 'chart' : DRAWN_BLOCKS.has(word) ? word : undefined;
   if (same) return { code, language: same };
+  // A chart fenced by its shape, such as "donut", is that chart.
+  if (['bar', 'line', 'donut'].includes(word)) return { code: /^\s*(?:bar|line|donut)\b/i.test(code) ? code : `${word} |\n${code}`, language: 'chart' };
   if (!['', 'code', 'text', 'plaintext', 'txt'].includes((language ?? '').toLowerCase())) return { code, language };
   const unnamed = notationKind(code);
   if (unnamed) return { code, language: unnamed };

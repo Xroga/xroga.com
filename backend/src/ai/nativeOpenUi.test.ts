@@ -2,7 +2,7 @@ import { nameDrawnBlocks } from './nativeOpenUi.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NATIVE_UI_MARKER, PARTIAL_NATIVE_PRESENTATION_NOTE, missingNativeFormats, splitNativeOpenUiAnswer, validateNativeOpenUi, validateNativeWorkspaceProgram, type NativeUiDiagnostic } from './nativeOpenUi.js';
-import { nativeOpenUiPrompt, nativeWrittenPrompt, readingShapeRule, workspaceNativeOpenUiPrompt } from './nativeOpenUiPrompt.js';
+import { drawingCatalogue, nativeOpenUiPrompt, nativeWrittenPrompt, readingShapeRule, workspaceNativeOpenUiPrompt } from './nativeOpenUiPrompt.js';
 import { researchSynthesisPrompt } from './prompts.js';
 import { buildNativeOpenUiShare, readNativeOpenUiShare } from './nativeOpenUiShare.js';
 import { readNativeOpenUiRun } from './nativeOpenUiRun.js';
@@ -1829,4 +1829,13 @@ test('every writing path ends in the same reading shape', () => {
     assert.ok(prompt.includes(readingShapeRule));
     assert.doesNotMatch(prompt, /mostly short text|details in short paragraphs/);
   }
+});
+
+test('every block the Workspace draws is in the one catalogue every answer is given', async () => {
+  const { readFileSync } = await import('node:fs');
+  const renderer = readFileSync(new URL('../../../frontend/src/lib/answerBlocks.ts', import.meta.url), 'utf8');
+  const drawn = [...renderer.match(/DRAWN_BLOCKS[^\[]*\[([^\]]+)\]/)![1]!.matchAll(/'([a-z-]+)'/g)].map(found => found[1]!).filter(name => name !== 'xroga-build');
+  assert.ok(drawn.length >= 13);
+  for (const name of drawn) assert.match(drawingCatalogue, new RegExp('\\b' + name + '\\b'), name);
+  for (const prompt of [nativeWrittenPrompt(false), nativeWrittenPrompt(true), researchSynthesisPrompt('how do tides work', 'evidence')]) assert.ok(prompt.includes(drawingCatalogue));
 });

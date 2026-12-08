@@ -446,10 +446,17 @@ function blocks(source: string): Block[] {
     if (opening) {
       const [, fence, language] = opening;
       const body: string[] = [];
+      const opened = i;
       for (i++; i < lines.length; i++) {
         const close = /^ {0,3}(\x60{3,}|~{3,})[ \t]*$/.exec(lines[i])?.[1];
         if (close && close[0] === fence[0] && close.length >= fence.length) break;
         body.push(lines[i]);
+      }
+      // A table the writer wrapped in a "table" fence is still a table, not code.
+      if (language.toLowerCase() === "table" && body.some(row => row.trim()) && body.every(row => !row.trim() || row.trim().startsWith("|"))) {
+        lines.splice(opened, i - opened + 1, "", ...body, "");
+        i = opened;
+        continue;
       }
       out.push({ kind: "code", text: body.join("\n"), language });
       i++;
