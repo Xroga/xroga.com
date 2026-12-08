@@ -325,6 +325,20 @@ export async function addSubjectPictures(answer: string, pictures: readonly Answ
   const limit = signal ? AbortSignal.any([signal, timer]) : timer;
   // A few lookups at a time, so a long list is not refused by the photo source for asking all at once.
   const found = new Map<string, Omit<AnswerPicture, 'id'>>();
+  // Pictures an answer asks for by name are looked for across the web's pages too, not only in one reference site.
+  const asked = [...answer.matchAll(BLOCKS)].filter(match => match[3] === 'pictures').flatMap(match =>
+    match[4]!.split(/\n/).flatMap(line => plainSubject(/^[-*]?\s*find\s*:\s*([^|]+)/i.exec(line.trim())?.[1] ?? '') ?? [])).slice(0, SEARCHED_SUBJECTS);
+  const web: PagePicture[] = [];
+  const looked = (async () => {
+    if (!sources.search || !asked.length) return;
+    const time = AbortSignal.timeout(SEARCH_TIME_MS);
+    const bound = signal ? AbortSignal.any([signal, time]) : time;
+    const batches = Array.from({ length: Math.ceil(asked.length / SEARCH_BATCH) }, (_, i) => asked.slice(i * SEARCH_BATCH, (i + 1) * SEARCH_BATCH));
+    await within(Promise.all(batches.map(async batch => {
+      const pages = await within(sources.search!(batch, bound), bound, []);
+      await Promise.all(pages.slice(0, PAGES_PER_NAME * batch.length).map(async url => { web.push(...await pagePicturesOn(url, read, bound)); }));
+    })), bound, []);
+  })();
   // A product is shown with the photo from its own page when the searched pages include one.
   const candidates = sources.candidates ? await within(sources.candidates, limit, []) : [...pictures];
   const taken = new Set<string>();
@@ -355,6 +369,8 @@ export async function addSubjectPictures(answer: string, pictures: readonly Answ
   ]);
   // Something offered to buy or book, or named by model, shows its own page's photo; a place or topic its reference photo.
   for (const [name] of unfound) if (/\d/.test(name) || offered.has(name)) take(name, own.get(name));
+  await looked;
+  for (const [name] of unfound) if (!found.has(name) && asked.includes(plainSubject(name) ?? '')) take(name, namedPagePicture(name, [...candidates, ...web], taken));
   for (const [name] of unfound) if (!found.has(name)) take(name, reference.get(name));
   for (const [name] of unfound) if (!found.has(name)) take(name, own.get(name));
   // Things Wikipedia does not show: first the searched pages, then free photo files, then one search for them by name.
@@ -372,7 +388,7 @@ export async function addSubjectPictures(answer: string, pictures: readonly Answ
       else for (const name of names.slice(1)) covered.add(name.trim());
     });
   }
-  const unseen = missing().filter(name => !covered.has(name)).slice(0, SEARCHED_SUBJECTS);
+  const unseen = missing().filter(name => !covered.has(name) && !asked.includes(plainSubject(name)!)).slice(0, SEARCHED_SUBJECTS);
   if (sources.search && unseen.length) {
     const time = AbortSignal.timeout(SEARCH_TIME_MS);
     const bound = signal ? AbortSignal.any([signal, time]) : time;

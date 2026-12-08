@@ -210,3 +210,11 @@ test('a page about another model number is never used', async () => {
   assert.equal((await addSubjectPictures('```cards\n# Infinix Hot 50\nx\n```', [], read)).pictures.length, 0);
   assert.equal((await addSubjectPictures('```cards\n# Infinix Hot 9 Pro\nx\n```', [], read)).pictures.length, 1);
 });
+
+test('a picture asked for by name comes from the web’s pages when one shows it, before the reference site', async () => {
+  const { addSubjectPictures } = await import('./answerPictures.js');
+  const read = async (url: string) => ({ finalUrl: url, contentType: 'text/html', bytes: Buffer.from(url.includes('museum.example')
+    ? '<article><img src="https://museum.example/colosseum.jpg" alt="The Colosseum in Rome at dawn" width="900"></article>' : '{}') });
+  const shown = await addSubjectPictures('```pictures\nfind: Colosseum | The arena\n```', [], read as never, undefined, { search: async () => ['https://museum.example/rome'] });
+  assert.equal(shown.pictures[0]?.url, 'https://museum.example/colosseum.jpg');
+});

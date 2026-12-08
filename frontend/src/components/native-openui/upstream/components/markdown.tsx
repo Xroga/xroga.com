@@ -12,6 +12,7 @@ import { AnswerIcon, hasIcon } from "./answer-icon";
 import { splitLaterMark, takeAccent, takeMark, type AnswerMark } from "@/lib/answerMarks";
 import { calloutTone } from "@/lib/answerCallout";
 import { repairAnswerMarkup } from "@/lib/repairAnswer";
+import { asReadingLines } from "@/lib/readingLines";
 import { leadParagraph, periodLead, splitBadges } from "@/lib/answerMarks";
 import type { RenderEvidenceCitation } from "../../evidence";
 import { nativeReadableTextKey } from "../../../../../../backend/src/ai/nativeOpenUi";
@@ -433,7 +434,7 @@ export function proseOutsideNativeDocuments(text: string, matches?: MarkdownMatc
 const LIST_ITEM = /^\s{0,3}([-*+]|(\d+)[.)])\s+(.*)$/;
 
 function blocks(source: string): Block[] {
-  const lines = repairAnswerMarkup(publicAnswerText(source).replace(/\r\n?/g, "\n")).split("\n");
+  const lines = asReadingLines(repairAnswerMarkup(publicAnswerText(source).replace(/\r\n?/g, "\n"))).split("\n");
   const out: Block[] = [];
   let i = 0;
   while (i < lines.length) {

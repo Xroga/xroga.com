@@ -53,6 +53,8 @@ export function publicHttpsUrl(raw: string, base?: URL): URL {
 
 function aborted(): Error { return new EgressPolicyError('Egress deadline exceeded'); }
 async function beforeAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  // The work has already started; its own failure must stay handled when the deadline is what is reported.
+  promise.catch(() => {});
   if (signal.aborted) throw aborted();
   let onAbort: () => void = () => {};
   const cancellation = new Promise<never>((_, reject) => {

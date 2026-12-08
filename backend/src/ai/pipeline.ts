@@ -1338,7 +1338,7 @@ export async function runChatPipeline(opts: {
       // Each item's own page, once the searches for those pages have returned.
       ownPages: async name => { await itemSearches.catch(() => undefined); return ownPageAddresses(name, linkPages); },
       // Only an answer that already searched the web searches again, for the things it shows without a photo.
-      search: publicWebRetrieved && opts.tenantContext && !searchWithFiles ? pictureSearch(requireTenantContext(opts.tenantContext), opts.userId, found => linkPages.push(...found)) : undefined,
+      search: (publicWebRetrieved || maySearchItems()) && opts.tenantContext && !searchWithFiles ? pictureSearch(requireTenantContext(opts.tenantContext), opts.userId, found => linkPages.push(...found)) : undefined,
     }) : { answer: text, pictures };
   const videos = answerVideos(maySearchItems() ? (queries, signal, found) => pictureSearch(requireTenantContext(opts.tenantContext), opts.userId, found)(queries, signal) : undefined);
   // Items are looked up while the answer is written.
