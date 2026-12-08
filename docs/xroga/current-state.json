@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/builder-batch1-20261208",
-    "sha": "d7b5a295a7f799f49d6443a79210130eaedd424a",
-    "sourceTimestampUtc": "2026-12-08T22:54:30+05:00",
-    "auditStartedUtc": "2026-12-08T18:00:36.998Z",
+    "sha": "cd34130dbb544d540b73227871e82e09c237d757",
+    "sourceTimestampUtc": "2026-12-08T23:09:17+05:00",
+    "auditStartedUtc": "2026-12-08T18:18:40.070Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -4191,7 +4191,7 @@
       "id": "surface:38e2dc24ce49ddff299e",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerStep.ts",
-      "sha256": "7f874a0ec80725736dec75604c0778b9fdd120f7895dc1433b00aeb33100ba08",
+      "sha256": "18dbb3e302f6c013e5438bcdca1e76da15884e144b45460f3fc85873dbc8377c",
       "symbols": [
         "COMPUTER_TOOLS",
         "ComputerReply",
@@ -116243,7 +116243,7 @@
       "id": "surface:b593aefb169ec6b96b10",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/agent.ts",
-      "sha256": "4b86757ab2ae0cdff5a0b73160b5aa81dab5fb6d2ac22d009edd94a8a5e5e7f9",
+      "sha256": "f582499009b4b6648088e0759a0b7c83fbf5f939f88e137b832211825df0ff02",
       "symbols": [
         "AgentDeps",
         "HISTORY_CHARS",
