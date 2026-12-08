@@ -1,23 +1,23 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "73023f862a25c3524a0e2016bee53c7629cddb61657a57dd6ba739a52ccbac7d",
+  "reviewRegistrySha256": "b0a40bf3e29b53eedc4ccbf2bb9cc67b41120fef4344600de2ec26b639a6880f",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 233,
-    "persistenceCandidates": 1051,
+    "persistenceCandidates": 1052,
     "ownerPredicateCandidates": 275,
-    "reviewRequired": 194,
+    "reviewRequired": 195,
     "reviewedCandidates": 857,
-    "unresolvedSafetyCandidates": 244,
+    "unresolvedSafetyCandidates": 245,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 23
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 194,
+    "REVIEW_REQUIRED": 195,
     "SCOPED_BOUNDARY": 547,
     "NARROW_EXCEPTION": 52,
     "NOT_PERSISTENCE": 208,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 77,
-    "unresolvedCandidateBoundaries": 974,
+    "unresolvedCandidateBoundaries": 975,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -6680,6 +6680,10 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
+        "id": "1f7e9cd0036947ed2829"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
         "id": "4d2531ea45fc95c2bc6a"
       },
       {
@@ -7669,6 +7673,10 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "2aa4104e88385814af87"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "1f7e9cd0036947ed2829"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10753,10 +10761,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1051,
+    "currentCallers": 1052,
     "structuredVerified": 77,
-    "structuredUnproven": 974,
-    "manualUnresolved": 244,
+    "structuredUnproven": 975,
+    "manualUnresolved": 245,
     "manualUnsupported": 730,
     "agreedVerified": 77,
     "proofAwaitingManualReconciliation": 0
@@ -32906,6 +32914,17 @@
           }
         ]
       }
+    },
+    {
+      "id": "1f7e9cd0036947ed2829",
+      "path": "frontend/src/lib/browserBuilder/guards.ts",
+      "line": 19,
+      "enclosing": "openTables",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "6cddb6e8398998697b6f1f1eefc86a7a29ed5537a3cffa60f2efc8b7e9976a6b"
     },
     {
       "id": "4d2531ea45fc95c2bc6a",

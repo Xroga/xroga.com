@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "6a68fa8482f668df3c5e3d1e8dfb0f170217622d",
+  "source_sha": "0f0408700d6a427e7150b96426056fd1cbc7c021",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17781,7 +17781,7 @@
     },
     {
       "path": "backend/src/ai/pageOffers.ts",
-      "sha256": "6243190ba2fc8f1d2189df76ea1eb27f1144cc3d379254b85907e036a553bc1b"
+      "sha256": "faff55b9aa901e9be4a54e90c24e0442e831d51da16babaf0c0089ac12e71032"
     },
     {
       "path": "backend/src/ai/pagePassages.ts",
@@ -24209,7 +24209,7 @@
     },
     {
       "path": "frontend/src/components/workspace/BrowserBuilder.tsx",
-      "sha256": "0c13558eb2f00d23d129f498d471d1183299450c2b6e5d60681840bacd66d5f9"
+      "sha256": "6ef57e674922711903535d2654732fd3e846d1a0ae4ac45cac8140743e89ecce"
     },
     {
       "path": "frontend/src/components/workspace/WorkspaceAuthGate.tsx",
@@ -24333,7 +24333,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/guards.ts",
-      "sha256": "07c7b47bf2a4b0b17b64aa1ba9482c66bf24b2052c2d36753dcf8e07e25b1827"
+      "sha256": "6cddb6e8398998697b6f1f1eefc86a7a29ed5537a3cffa60f2efc8b7e9976a6b"
     },
     {
       "path": "frontend/src/lib/browserBuilder/lineChanges.ts",
@@ -24348,12 +24348,16 @@
       "sha256": "002e6bb4ca3c17829bfd535296112a05fc28ef35a56bf1ade9b99a1aa915e18f"
     },
     {
+      "path": "frontend/src/lib/browserBuilder/pointer.ts",
+      "sha256": "307c06ffe06084d0e163d2ab5937d96dfe317b0b8e009b09686169c5fa3546f1"
+    },
+    {
       "path": "frontend/src/lib/browserBuilder/programs.ts",
       "sha256": "43f4608d6b8264c896c4fa84636dae59698d78192ac76bc885de1bfb0f3c4bb9"
     },
     {
       "path": "frontend/src/lib/browserBuilder/runner.ts",
-      "sha256": "b2263b427a227a4e8a60906913eb1259432256b7b47a890e55619ce77835bde3"
+      "sha256": "2cd8108626356f201922597396a144a3d7683efb115abd1b90d257dce7ea5646"
     },
     {
       "path": "frontend/src/lib/browserBuilder/services.ts",
@@ -31754,14 +31758,14 @@
       "hostname": "vercel.com",
       "protocol": "https:",
       "path": "frontend/src/components/workspace/BrowserBuilder.tsx",
-      "line": 75,
+      "line": 94,
       "credentialsInUrl": false
     },
     {
       "hostname": "github.com",
       "protocol": "https:",
       "path": "frontend/src/components/workspace/BrowserBuilder.tsx",
-      "line": 75,
+      "line": 94,
       "credentialsInUrl": false
     },
     {
@@ -35261,14 +35265,14 @@
     },
     {
       "path": "backend/src/ai/pageOffers.ts",
-      "line": 93,
+      "line": 103,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/pageOffers.ts",
-      "line": 116,
+      "line": 126,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42520,7 +42524,21 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/guards.ts",
-      "line": 16,
+      "line": 20,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/guards.ts",
+      "line": 32,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/guards.ts",
+      "line": 37,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42562,7 +42580,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/runner.ts",
-      "line": 33,
+      "line": 34,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

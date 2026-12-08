@@ -5052,7 +5052,7 @@
       ],
       "reviewedOnBranch": "2026-11-05: GET /api/site-icon connects only to the fixed https://cdn.deepseek.com/site-icons/ host with a hostname that must match a plain public-domain pattern (no IP literals, ports, paths or credentials), through the governed boundedPublicGet with no redirects, a 96 KiB cap and a 6 s timeout. It sends no cookies, user text or identifiers, accepts a reply only when its bytes are a PNG, JPEG, GIF, WebP or ICO (never SVG or HTML), and caches the public logo.",
       "builderRouteRebinding": {
-        "previousSha256": "fee600696475e45a166efb0fe37d4b309b26a2911d7c68d2289542711982c111",
+        "previousSha256": "abe5d66664c684ffcac551ab072fb73f976c8be487d8d657b607f1bf6cdb2ddd",
         "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       },
@@ -5523,7 +5523,12 @@
           "marker": "the computer connection calls only the helper on this device and one signed-in Xroga path",
           "sha256": "43fbdfb0f690b6211102c8e194c99c834f1aab2a2c06ab5f9a64fea2830e867f"
         }
-      ]
+      ],
+      "builderRouteRebinding": {
+        "previousSha256": "b0e2b6f648dc32b8b3b297ab69676ddcbf4096c583dffe26b8c21068ad36de5a",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      }
     },
     {
       "id": "29db220c6952ce598d61",
@@ -5538,7 +5543,12 @@
           "marker": "the computer connection calls only the helper on this device and one signed-in Xroga path",
           "sha256": "43fbdfb0f690b6211102c8e194c99c834f1aab2a2c06ab5f9a64fea2830e867f"
         }
-      ]
+      ],
+      "builderRouteRebinding": {
+        "previousSha256": "de0e524723c8bcfb81f47240a4cdfc083d77666bdfebb33f1f61bb81ee3ee742",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      }
     }
   ]
 }
