@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addItemLinks, chooseLink, isOwnSite, namesAskingSite, namesNeedingOwnSite } from './itemLinks.js';
+import { addItemLinks, chooseLink, isOwnSite, linkNamedItems, namesAskingSite, namesNeedingOwnSite } from './itemLinks.js';
 
 test('only a site registered under the item name is official', () => {
   for (const [name, host] of [['Samsung Galaxy A07', 'www.samsung.com'], ['Vivo Y19s', 'vivo.com.pk'], ['Infinix Hot 50', 'www.infinixmobility.com'],
@@ -70,4 +70,27 @@ test('a company whose site the writer did not know is searched for, and only a s
   const none = addItemLinks(cards, [{ url: 'https://blog.example.com/sendcorex-review', title: 'Sendcorex review' }]).answer;
   assert.doesNotMatch(none, /@ site|https:/);
   assert.deepEqual(namesAskingSite(cards, [{ url: 'https://sendcorex.com/', title: 'Sendcorex' }]), []);
+});
+
+test('a name that leads a list line or a table row opens the page found for it', () => {
+  const pages = [
+    { url: 'https://www.udemy.com/course/supabase-nextjs-bootcamp/', title: 'Supabase and Next.js Bootcamp | Udemy' },
+    { url: 'https://supabase.com/', title: 'Supabase | The Postgres Development Platform' },
+  ];
+  const written = ['- **Supabase and Next.js Bootcamp** teaches auth.', '| **Supabase** | database |', '- **Pricing** is low.',
+    '- **[Supabase](https://supabase.com/docs)** docs', 'We like **Supabase** here.', '```text', '- **Supabase** in code', '```'].join('\n');
+  const { answer, urls } = linkNamedItems(written, pages);
+  const lines = answer.split('\n');
+  assert.equal(lines[0], '- **[Supabase and Next.js Bootcamp](https://www.udemy.com/course/supabase-nextjs-bootcamp/)** teaches auth.');
+  assert.equal(lines[1], '| **[Supabase](https://supabase.com/)** | database |');
+  assert.deepEqual(lines.slice(2), written.split('\n').slice(2));
+  assert.equal(urls.length, 2);
+});
+
+test('a written link is approved only for a found page or the plain front page of the thing it names', () => {
+  const written = ['Use [Next.js](https://nextjs.org/) and [the guide](https://docs.example.com/guide).',
+    '[Supabase](https://evil.example.net/) [Stripe](https://stripe.com/?d=secret) [Vercel](https://vercel.com/a/b)'].join('\n');
+  const { answer, urls } = linkNamedItems(written, [{ url: 'https://docs.example.com/guide', title: 'Guide' }]);
+  assert.equal(answer, written);
+  assert.deepEqual(urls, ['https://nextjs.org/', 'https://docs.example.com/guide']);
 });

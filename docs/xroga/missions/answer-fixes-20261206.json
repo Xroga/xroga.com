@@ -7,7 +7,7 @@
   ],
   "state": "CODE_COMPLETE",
   "risk": "high",
-  "scope": "Answer presentation: figures the reader compares are shown as stats or tables, an explicit language request lasts for the whole conversation, pasteable text gets its own writing card with working buttons, and the dark workspace skin is plain black. Connected apps: connect from the chat, and the owner-chosen full access default with consequential actions still asked; the Plugins page refreshes connections on return. New browser builder (RFC-001): every chat build request is planned, written, run and repaired from the chat in the reader browser; the chat no longer calls the earlier build engine. Builder, batch 1: targeted edits, repository map and lookups, built-in skills, own checks, review, continuation of cut-off replies, history and version choice, secret scan.",
+  "scope": "Answer presentation: figures the reader compares are shown as stats or tables, an explicit language request lasts for the whole conversation, pasteable text gets its own writing card with working buttons, and the dark workspace skin is plain black. Connected apps: connect from the chat, and the owner-chosen full access default with consequential actions still asked; the Plugins page refreshes connections on return. New browser builder (RFC-001): every chat build request is planned, written, run and repaired from the chat in the reader browser; the chat no longer calls the earlier build engine. Builder, batch 1: targeted edits, repository map and lookups, built-in skills, own checks, review, continuation of cut-off replies, history and version choice, secret scan. Answer presentation, 2026-12-08: named things are shown with logo cards, pictures, tables and flows; five to ten videos when videos are asked for; listed names open their found page; bigger logos; no paragraph length caps; readable small print on light pages.",
   "changedFiles": [
     "AGENTS.md",
     "backend/src/ai/answerMoment.ts",
@@ -102,6 +102,7 @@
     "frontend/src/components/native-openui/upstream/components/calculator-tools.tsx",
     "frontend/src/components/native-openui/upstream/components/code-panel.tsx",
     "frontend/src/components/native-openui/upstream/components/connect-apps.tsx",
+    "frontend/src/components/native-openui/upstream/components/flow-canvas.tsx",
     "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
     "frontend/src/components/native-openui/upstream/components/markdown.tsx",
     "frontend/src/components/native-openui/upstream/components/price-card.tsx",
@@ -208,11 +209,11 @@
     },
     "egress": {
       "changed": true,
-      "description": "Calculators resting on real-world figures now use the existing public web search. The reader browser may read public prices from api.gold-api.com, api.frankfurter.dev, cdn.jsdelivr.net and latest.currency-api.pages.dev, sending only currency codes without credentials. The builder reads the selected repository through the account GitHub connection and sends its source, without secret, lock or built files, to the model; React, TypeScript and Python builds load pinned open runtimes and named packages from cdn.jsdelivr.net inside the sealed run frame. A builder lookup sends the model search words to the existing public web search, and reads named files of the selected repository through the account GitHub connection, never secret files. A build now sends the model the files and pictures the person attached to it and up to six earlier chat messages, and reads the public pages whose addresses the request names, with the existing guarded page reader; files holding secret keys are left out. Attached pictures reach the same model at up to 2048 pixels and a larger total size; videos are still read only on the device."
+      "description": "Calculators resting on real-world figures now use the existing public web search. The reader browser may read public prices from api.gold-api.com, api.frankfurter.dev, cdn.jsdelivr.net and latest.currency-api.pages.dev, sending only currency codes without credentials. The builder reads the selected repository through the account GitHub connection and sends its source, without secret, lock or built files, to the model; React, TypeScript and Python builds load pinned open runtimes and named packages from cdn.jsdelivr.net inside the sealed run frame. A builder lookup sends the model search words to the existing public web search, and reads named files of the selected repository through the account GitHub connection, never secret files. A build now sends the model the files and pictures the person attached to it and up to six earlier chat messages, and reads the public pages whose addresses the request names, with the existing guarded page reader; files holding secret keys are left out. Attached pictures reach the same model at up to 2048 pixels and a larger total size; videos are still read only on the device. A link written in an answer can be tapped only when the server offered that exact address: a page a search found, or the plain front page of the thing the link names. A video request may run up to ten searches, and up to five more when too few videos are found."
     },
     "cost": {
       "changed": true,
-      "description": "An answer whose calculator has two or more results gets one more model call (a short check of the formulas) through the same reserved and settled path; a failed check keeps the first answer. Each builder plan, write and repair step is a model call reserved and settled from the account plan balance. A finished build gets one more short model call that compares it with the request, through the same reserved and settled path. When the model asks to look something up, the signed-in account runs the existing public web search once for that step. An answer about attachments that shows nothing within 30 seconds is asked once more through the same reserved and settled path. Ordinary attachment answers no longer ask the model to think first."
+      "description": "An answer whose calculator has two or more results gets one more model call (a short check of the formulas) through the same reserved and settled path; a failed check keeps the first answer. Each builder plan, write and repair step is a model call reserved and settled from the account plan balance. A finished build gets one more short model call that compares it with the request, through the same reserved and settled path. When the model asks to look something up, the signed-in account runs the existing public web search once for that step. An answer about attachments that shows nothing within 30 seconds is asked once more through the same reserved and settled path. Ordinary attachment answers no longer ask the model to think first. Those video searches use the existing reserved and settled public search."
     },
     "billing": {
       "changed": false,
@@ -246,7 +247,7 @@
     },
     {
       "command": "tsx --test backend/src/ai/answerVideos.test.ts frontend/src/lib/videoPriority.test.ts",
-      "scope": "Videos come three or four at a time with green and orange priority tags in the answer language; card tags follow their tone.",
+      "scope": "Videos come with with green and orange priority tags in the answer language; card tags follow their tone.",
       "negative": true,
       "reference": "frontend/src/lib/videoPriority.test.ts"
     },
@@ -273,6 +274,12 @@
       "scope": "Ordinary answers, however long, get no download control.",
       "negative": true,
       "reference": "frontend/src/lib/answerDownloads.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/answerVideos.test.ts backend/src/ai/itemLinks.test.ts",
+      "scope": "Five to ten on-subject videos; only found pages and own front pages are approved as links.",
+      "negative": true,
+      "reference": "backend/src/ai/answerVideos.test.ts"
     }
   ],
   "rollout": "API, build worker, release fence and website together, following docs/operations/builder-worker-release.md.",
@@ -280,6 +287,7 @@
   "knownGaps": [
     "The model decides which shape to use; real replies were checked on staging only for the cases listed in the pull request.",
     "Not verified on the live site until released.",
+    "Answers: the model sometimes adds a calculator nobody asked for or skips a picture; live video search, photos and maps are checked only after release.",
     "Builder: Node servers and Next.js are not run; GitHub, Vercel and Supabase paths and the chat card are not yet tried signed in; the earlier engine code is still present but unused."
   ],
   "placeholderClaimsRemaining": [],

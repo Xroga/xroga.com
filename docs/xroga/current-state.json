@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/builder-batch1-20261208",
-    "sha": "c112601394c74eaef442b915245096b8729192c0",
-    "sourceTimestampUtc": "2026-12-08T14:50:05+05:00",
-    "auditStartedUtc": "2026-12-08T10:07:11.913Z",
+    "branch": "claude/answer-presentation-20261208",
+    "sha": "c3c32861002b4337a232f23beb1677ea0aff5e7f",
+    "sourceTimestampUtc": "2026-12-08T16:51:14+05:00",
+    "auditStartedUtc": "2026-12-08T11:56:45.459Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -702,21 +702,25 @@
       "id": "surface:797691fc0a7259399e74",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/answerVideos.ts",
-      "sha256": "a4ec1680dab4d0cc14cd257ec571e8bdca1a324c17ebb7c68be089563f57a966",
+      "sha256": "8920071d5b1fab72c55c9491d48efcc5e93227c1e9b92a0b8e2cffb4c2bc9951",
       "symbols": [
         "ASKED",
         "BLOCK",
         "GENERIC",
         "KIND",
+        "LEAST",
         "SCRIPTS",
         "SEARCH_MS",
         "SHOWN",
         "SHOWS",
         "VideoPage",
         "WANTED_VIDEOS",
+        "about",
+        "added",
         "all",
         "answerVideos",
         "asked",
+        "before",
         "best",
         "by",
         "fit",
@@ -730,6 +734,7 @@
         "lines",
         "matching",
         "named",
+        "next",
         "page",
         "pages",
         "pending",
@@ -738,16 +743,21 @@
         "prose",
         "queries",
         "query",
+        "ranked",
         "readable",
         "reader",
         "resolveVideos",
+        "resolved",
         "safe",
         "scripts",
         "searched",
         "searches",
         "share",
+        "show",
         "shows",
         "specific",
+        "subject",
+        "subjectOf",
         "tagged",
         "tokens",
         "url",
@@ -5413,9 +5423,10 @@
       "id": "surface:156a1bd566fe45ec2b00",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/itemLinks.ts",
-      "sha256": "4311332ebe1553593a3b7b8212eabc9cefc8ac95f38fa03630591e79275afe26",
+      "sha256": "fe61d6bea9896e1d3e6bea83db07c7cf7715fd76296597a10f5683c7f0474d90",
       "symbols": [
         "CARDS",
+        "LEADING_NAME",
         "LinkKind",
         "LinkPage",
         "NEVER_OFFICIAL",
@@ -5423,6 +5434,7 @@
         "REFERENCE",
         "SELLERS",
         "WORLDWIDE",
+        "WRITTEN_LINK",
         "action",
         "actionWords",
         "addItemLinks",
@@ -5432,12 +5444,14 @@
         "cards",
         "chooseLink",
         "cleanName",
+        "code",
         "company",
         "country",
         "end",
         "first",
         "forms",
         "found",
+        "front",
         "head",
         "hosts",
         "isOwnSite",
@@ -5445,7 +5459,9 @@
         "kept",
         "known",
         "line",
+        "lines",
         "link",
+        "linkNamedItems",
         "listed",
         "local",
         "match",
@@ -6473,7 +6489,7 @@
         "backend/src/ai/researchAnswer.ts:12",
         "backend/src/ai/researchRankingEvidence.ts:1",
         "backend/src/ai/researchWebsiteEvidence.ts:2",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:17",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:18",
         "frontend/src/lib/xrogaFileExports.ts:7"
       ],
       "reachable": true,
@@ -6972,7 +6988,7 @@
         "frontend/src/components/native-openui/NativeWorkspaceAnswer.tsx:18",
         "frontend/src/components/native-openui/upstream/components/chart.tsx:8",
         "frontend/src/components/native-openui/upstream/components/markdown.test.ts:8",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:16",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:17",
         "frontend/src/lib/publicAnswerText.ts:1",
         "frontend/src/lib/visualRecoveryNote.test.ts:7"
       ],
@@ -7487,7 +7503,7 @@
       "id": "surface:a67f0b1fa2dd0f11a67f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
-      "sha256": "f131155808624e2eebb5f1741ba2e58ca7c67ac3bb7a6308d2b967b385fce7cc",
+      "sha256": "2fca4483091806578a6e92d6091494ad630ac4f9349039c2b91784b97026d971",
       "symbols": [
         "PROGRAM_KINDS",
         "accessibilityRule",
@@ -9331,7 +9347,7 @@
       "id": "surface:90932fa247bf4ae28450",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pipeline.ts",
-      "sha256": "f8918631099e931321e82dddfbc08972ac13ab37c363dc5c42a598a479735ebb",
+      "sha256": "50b192ade6c4f88e851ee48bbbb5119c2f7a06e0ab4fa1e5031a40a882c27157",
       "symbols": [
         "ARCHITECT_MS",
         "BUILDER_FALLBACKS",
@@ -9388,6 +9404,7 @@
         "canonicalFiles",
         "canonicalProjectId",
         "canonicalRecovery",
+        "cards",
         "changedFiles",
         "changesFromTrail",
         "changesSummary",
@@ -45809,8 +45826,8 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/pipeline.ts:4200",
-        "backend/src/ai/pipeline.ts:4203",
+        "backend/src/ai/pipeline.ts:4201",
+        "backend/src/ai/pipeline.ts:4204",
         "backend/src/ai/projectMemory.ts:7",
         "backend/src/ai/sessionMemory.ts:7",
         "backend/src/builder/providerTransports.ts:10",
@@ -46083,7 +46100,7 @@
       ],
       "callers": [
         "backend/src/ai/pipeline.ts:154",
-        "backend/src/ai/pipeline.ts:4199",
+        "backend/src/ai/pipeline.ts:4200",
         "backend/src/ai/tenantModelDispatch.ts:6",
         "backend/src/config/supabaseTransport.security.test.ts:6",
         "backend/src/routes/browserBuilder.ts:155",
@@ -92604,7 +92621,7 @@
       "id": "surface:b8341a7509d16a1adbb5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "629a90c97584c40aa114e7391f51915a9e773c2722ca314c340e8cc3e2ac2c50",
+      "sha256": "debe4aafb66e72469f2071db76fb1fa547c5b44f589fbec98ff2fadde1d85069",
       "symbols": [
         "AnswerBlockView",
         "Calculator",
@@ -92830,7 +92847,7 @@
         "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:6",
         "frontend/src/components/native-openui/upstream/components/flow-canvas.tsx:11",
         "frontend/src/components/native-openui/upstream/components/item-cards.tsx:10",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:10",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:11",
         "frontend/src/lib/formatAiMarkdown.tsx:18",
         "frontend/src/lib/stepIcon.test.ts:8"
       ],
@@ -93138,7 +93155,7 @@
       "callers": [
         "frontend/src/components/native-openui/library.tsx:8",
         "frontend/src/components/native-openui/upstream/components/chart.test.ts:5",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:8"
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:9"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -93226,7 +93243,7 @@
       ],
       "callers": [
         "frontend/src/components/native-openui/upstream/components/extra.tsx:8",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:9",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:10",
         "frontend/src/components/response-experience-v2/ProseV2.tsx:8",
         "frontend/src/lib/badgesAndShares.test.ts:6",
         "frontend/src/lib/cardSellers.test.ts:6",
@@ -93507,7 +93524,7 @@
       "id": "surface:a48db3fcfadfbbdd72bf",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/flow-canvas.tsx",
-      "sha256": "9e08f78485459db403d3d27e646f066d0b41b4ebbe93a434606d1f0ce0472363",
+      "sha256": "8837d34426b936635e34f6ab0b50c2417dec5fd221bcf08dbb5edaa367333d31",
       "symbols": [
         "AppLogo",
         "FlowRows",
@@ -93848,7 +93865,7 @@
       "id": "surface:0fef6875af5860e2f4b4",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-      "sha256": "d0f4485aa92345eea5c763fdf542754f6fe2c51c052d3e37dfb3097c6ceec36e",
+      "sha256": "0a3a916e8d9fdc5a9a6828fabf58a90e938a61145fb7e824f5d69000fda09eda",
       "symbols": [
         "Block",
         "ChecklistItem",
@@ -94005,6 +94022,7 @@
         "@/lib/answerCallout",
         "@/lib/answerMarks",
         "@/lib/brandMarks",
+        "@/lib/offeredPictures",
         "@/lib/publicAnswerText",
         "@/lib/repairAnswer",
         "@openuidev/lang-core",
@@ -94022,6 +94040,7 @@
         "frontend/src/lib/answerCallout.ts",
         "frontend/src/lib/answerMarks.ts",
         "frontend/src/lib/brandMarks.tsx",
+        "frontend/src/lib/offeredPictures.ts",
         "frontend/src/lib/publicAnswerText.ts",
         "frontend/src/lib/repairAnswer.ts"
       ],
@@ -94207,7 +94226,7 @@
         "frontend/src/components/native-openui/upstream/components/controls.tsx:16",
         "frontend/src/components/native-openui/upstream/components/extra.tsx:10",
         "frontend/src/components/native-openui/upstream/components/layout.tsx:8",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:7",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:8",
         "frontend/src/components/native-openui/upstream/components/svg.tsx:5",
         "frontend/src/components/native-openui/upstream/components/table.tsx:8",
         "frontend/src/components/native-openui/upstream/components/text.tsx:11"
@@ -105175,7 +105194,7 @@
         "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:11",
         "frontend/src/components/native-openui/upstream/components/flow-canvas.tsx:7",
         "frontend/src/components/native-openui/upstream/components/item-cards.tsx:6",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:3",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:4",
         "frontend/src/components/terminal/SourceCitation.tsx:9",
         "frontend/src/components/terminal/WebSourcesPanel.tsx:7",
         "frontend/src/components/terminal/XrogaRichResultsView.tsx:9",
@@ -112383,7 +112402,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:12",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:13",
         "frontend/src/lib/answerCallout.test.ts:3",
         "frontend/src/lib/formatAiMarkdown.tsx:3"
       ],
@@ -112591,8 +112610,8 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:11",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:14",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:12",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:15",
         "frontend/src/components/terminal/SharedAnswerDownloads.tsx:5",
         "frontend/src/components/terminal/WorkspacePeopleControls.tsx:17",
         "frontend/src/lib/answerAccent.test.ts:6",
@@ -120409,7 +120428,7 @@
       "id": "surface:6e2e882e216a2827ab1b",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/offeredPictures.ts",
-      "sha256": "81d4a88b0b61b9bd970fc28d8b8af302a801fe0ec610fa1b3d4a93ad41650f29",
+      "sha256": "fe9691f688089f6a9b60e57f04b0e8a676ce3d141760f586b9ae35bbce0f8596",
       "symbols": [
         "KEPT",
         "KEY",
@@ -120420,6 +120439,7 @@
         "known",
         "list",
         "offered",
+        "offeredLink",
         "offeredOnly",
         "rememberPictures",
         "saved",
@@ -120446,6 +120466,7 @@
       "callers": [
         "frontend/src/components/native-openui/upstream/components/code-panel.tsx:8",
         "frontend/src/components/native-openui/upstream/components/item-reviews.tsx:5",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:3",
         "frontend/src/components/terminal/SwarmMessageLog.tsx:6",
         "frontend/src/context/TerminalChatContext.tsx:22",
         "frontend/src/lib/itemCards.test.ts:8",
@@ -122920,7 +122941,7 @@
         "frontend/src/components/native-openui/NativeWorkspaceAnswer.tsx:12",
         "frontend/src/components/native-openui/upstream/components/code-panel.tsx:13",
         "frontend/src/components/native-openui/upstream/components/markdown.test.ts:5",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:6",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:7",
         "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx:8",
         "frontend/src/components/terminal/MessageBubbleActions.tsx:18",
         "frontend/src/components/terminal/ReasoningAndFollowUps.tsx:16",
@@ -123636,7 +123657,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:13",
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:14",
         "frontend/src/lib/answerNotes.test.ts:3",
         "frontend/src/lib/everyBlockDraws.test.ts:112",
         "frontend/src/lib/everyBlockDraws.test.ts:120",
@@ -155789,7 +155810,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:fb93b9a7a08b2a9a6740",
+      "id": "finding:7eb2bd6554766bb1c0af",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 29,
       "kind": "PLACEHOLDER",
@@ -155799,7 +155820,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:3c57e3e4c418f8eec261",
+      "id": "finding:5795997981213c9731dc",
       "sourcePath": "backend/src/ai/nativeOpenUiPrompt.ts",
       "line": 110,
       "kind": "PLACEHOLDER",
@@ -163505,7 +163526,7 @@
     {
       "id": "test-suite:2bb7ffbea2433dd412e2",
       "sourcePath": "backend/src/ai/answerVideos.test.ts",
-      "declaredTests": 10,
+      "declaredTests": 12,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -164100,7 +164121,7 @@
     {
       "id": "test-suite:2c425897fb69db3f38a8",
       "sourcePath": "backend/src/ai/itemLinks.test.ts",
-      "declaredTests": 7,
+      "declaredTests": 9,
       "skipLocations": [],
       "focusLocations": []
     },

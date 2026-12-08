@@ -13,7 +13,7 @@ test('the answer is told to show figures people compare and to give each pasteab
 
 test('the writer must show videos itself, give three or four, and mark priority with green and orange', () => {
   assert.ok(/you must add a code block marked videos/.test(shownThingsRule));
-  assert.ok(/three or four different ones/.test(shownThingsRule));
+  assert.ok(/five to ten different ones/.test(shownThingsRule));
   assert.ok(/tags: Watch this first \| Also worth watching/.test(shownThingsRule));
   for (const text of [nativeWrittenPrompt(false), nativeWrittenPrompt(true)]) {
     assert.ok(/green for the best choice, orange for an acceptable one, red for one to stay away from/.test(text));

@@ -37,7 +37,7 @@ import { pictureSearch } from './pictureSearch.js';
 import { answerVideos } from './answerVideos.js';
 import { itemPrefetch } from './itemPrefetch.js';
 import { observePartial } from './progressChannel.js';
-import { ownPageAddresses, addItemLinks, namesAskingSite, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
+import { ownPageAddresses, addItemLinks, linkNamedItems, namesAskingSite, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { addPagePrices } from './pageOffers.js';
 import { realPhotos } from './photoCheck.js';
 import { addCardPagePhotos } from './cardPagePhotos.js';
@@ -1326,8 +1326,9 @@ export async function runChatPipeline(opts: {
     const shown = mayShowPictures && process.env.NODE_ENV !== 'test' ? { ...found, pictures: await realPhotos(found.pictures, pageRead, opts.workspaceSearch?.signal) } : found;
     timing.shown = Date.now() - startedAt;
     if (!mayShowPictures) return shown;
-    const linked = addItemLinks(shown.answer, linkPages);
-    itemLinks = linked.urls;
+    const cards = addItemLinks(shown.answer, linkPages);
+    const linked = linkNamedItems(cards.answer, linkPages);
+    itemLinks = [...cards.urls, ...linked.urls];
     // Sellers show what their own pages publish; those pages are mostly read already for photos.
     const priced = await addPagePrices(linked.answer, prefetch.read, opts.workspaceSearch?.signal);
     // A card still without a photo shows the cover photo of its own seller or official page, read with its own time.
