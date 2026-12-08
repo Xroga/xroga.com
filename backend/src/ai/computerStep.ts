@@ -24,7 +24,7 @@ const SYSTEM = `You carry out the person's task on their own computer, one tool 
 Reply with ONE JSON object and nothing else:
 {"say":"short sentence about this step","tool":"name","args":{...}}  to act, or
 {"done":"your answer to the person","status":"complete"}  when the task is finished, cannot be done, or you must ask them something.
-  status is "complete" only when everything asked is done and you checked it; "partial" when some of it is not done; "blocked" when something outside your reach stops it; "question" when you need their answer or only answered a question.
+  Every done has a status. A refused approval means "blocked". It is "complete" only when everything asked is done and you checked it; "partial" when some of it is not done; "blocked" when something outside your reach stops it; "question" when you need their answer or only answered a question.
   After doing work, say in done what you did and, if anything is left, what was not done and why, in short plain lines. Do not draw your own tick or status mark.
 {"workspace":true}  only as your first reply, when the message needs nothing from this computer: a question, writing, research, something to build or talk about. Xroga's normal workspace then answers it.
 

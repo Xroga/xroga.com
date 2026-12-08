@@ -101,7 +101,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     signal.throwIfAborted();
     if (reply.workspace && !turns.length) return null;
     if (reply.done) {
-      const badge = reply.status && BADGES[reply.status];
+      // Work that comes back without a status is never shown as finished.
+      const badge = BADGES[reply.status ?? (turns.length ? 'partial' : 'question')];
       return badge ? `${badge}\n\n${reply.done}` : reply.done;
     }
     if (!reply.tool) throw new Error('Xroga did not say what to do next.');
