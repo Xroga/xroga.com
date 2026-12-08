@@ -1,0 +1,50 @@
+# RFC-002: Connect my computer
+
+Status: in progress. Only the Windows helper exists and is tested. Nothing here is released.
+
+## Shape
+
+- The reader pastes one line into PowerShell. It runs `frontend/public/connect/windows.ps1`; nothing is installed.
+- The Xroga page talks to the helper directly on `127.0.0.1`. No Xroga server relays files or commands.
+- The agent loop stays in the Xroga page, as in RFC-001. The server only makes the billed model call. The helper
+  only runs tools. This adds no second orchestrator.
+
+## Authority
+
+- Pairing key made by the signed-in page and passed in the pasted line. Every request needs it, an allowed
+  `Origin` and the exact `Host`.
+- The helper holds the mode and enforces it. `approved` is set by the page only after the person presses Allow.
+
+| Mode | Reading | Create, edit, move | Delete, stop a process | Commands |
+| --- | --- | --- | --- | --- |
+| Accept edits (`ask`) | runs | asks | asks | asks |
+| Auto | runs | runs | asks | simple read-only ones run, others ask |
+| Full access | runs | runs | runs | run, except bulk-destructive ones, which ask |
+
+In every mode: credential stores are not opened by the file tools; whole system and personal folders are not
+deleted or moved; deleted files go to the Recycle Bin.
+
+## Known limits
+
+- A command can reach anything the Windows account can. The path rules bind the file tools, not commands, and the
+  destructive-command check can be worded around. Full access therefore trusts the model with the account.
+- Text read from files and pages is untrusted and can try to instruct the model. This is the main risk of Full
+  access and needs an adversarial test before release.
+- Commands do not run with administrator rights. macOS and Linux helpers are not written. No screen, mouse or
+  keyboard control yet.
+
+## Incident, 2026-12-08
+
+The first guard listed protected folders on one line with `+`, which PowerShell joins into one string, so it
+matched nothing. A test aimed a delete at the real user folder; Windows refused the operation and a scan found no
+user folder changed. Rule since: destructive tests run only against a made-up user folder inside a temporary one.
+
+## Sources studied
+
+modelcontextprotocol/servers filesystem, Desktop Commander MCP (MIT), LocalForge MCP (MIT). Ideas only; no code
+copied. `openwebide/openwebide` does not exist at that address. OpenHands and the other listed repositories are
+not audited yet.
+
+## Rollback
+
+The helper is a static file and the button is not built. Remove the file; closing the window ends any session.
