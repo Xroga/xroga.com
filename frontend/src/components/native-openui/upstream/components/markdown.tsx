@@ -97,7 +97,7 @@ export function inline(text: string, key = "i", renderCitation?: RenderEvidenceC
       out.push(
         citation != null ? <Fragment key={k}>{citation}</Fragment> : href ? (
           <a key={k} className="iui-link" href={href} target="_blank" rel="noopener noreferrer">
-            {linkHost(href) ? <SourceLogo domain={linkHost(href)} size={14} className="xv-link-logo" /> : null}{inline(label, k)}
+            {linkHost(href) ? <SourceLogo domain={linkHost(href)} size={20} className="xv-link-logo" /> : null}{inline(label, k)}
           </a>
         ) : (
           <Fragment key={k}>{inline(label, k)}</Fragment>

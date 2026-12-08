@@ -197,3 +197,24 @@ export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answ
   });
   return { answer: rewritten, urls };
 }
+
+/** A bold name that opens a list line or a table row: what that line is about. */
+const LEADING_NAME = /^(\s{0,6}(?:(?:[-*+]|\d{1,2}[.)])\s+|\|\s*))\*\*([^*[\]|`]{4,90}?)(:?)\*\*/;
+
+/** Such a name opens the page the search found for it, so a course, product or tool named in a list is one tap away.
+ * Only found pages are used; a name with none, or already linked, or inside a code block, stays as written. */
+export function linkNamedItems(answer: string, pages: readonly LinkPage[]): { answer: string; urls: string[] } {
+  const urls: string[] = [];
+  let code = false;
+  const lines = answer.split('\n').map(line => {
+    if (/^\s*```/.test(line)) code = !code;
+    const found = code ? null : LEADING_NAME.exec(line);
+    if (!found) return line;
+    const [whole, lead, name, colon] = found;
+    const link = safeName(name!) ? chooseLink(name!.trim(), pages, false) : undefined;
+    if (!link) return line;
+    urls.push(link.url);
+    return `${lead}**[${name}](${link.url})${colon}**${line.slice(whole!.length)}`;
+  });
+  return { answer: lines.join('\n'), urls };
+}

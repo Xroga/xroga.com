@@ -140,7 +140,7 @@ function PlacesMap({ items }: { items: PlaceRow[] }) {
             event.currentTarget.closest(".xv-places-map")?.querySelector(".xv-map-stage")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
           }}>
             {item.picture ? <img className="xv-place-photo" src={item.picture} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={hide} />
-              : siteHost(item.website) ? <SourceLogo domain={siteHost(item.website)!} size={28} className="xv-row-logo" />
+              : siteHost(item.website) ? <SourceLogo domain={siteHost(item.website)!} size={44} className="xv-row-logo" />
               : <AnswerIcon icon={item.icon} tone={item.tone} fallback={<span className="xv-icon" data-tone={item.tone} aria-hidden="true"><MapPin size={18} /></span>} />}
             <span>
               <strong>{item.name}</strong>

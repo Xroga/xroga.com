@@ -17,8 +17,8 @@ function AppLogo({ domain }: { domain: string }) {
   const local = appLogo(domain), name = appName(domain);
   return (
     <span className="xv-node-logo" title={name} role="img" aria-label={name}>
-      {local ? <svg viewBox="0 0 24 24" width={18} height={18} aria-hidden="true" fill={brandColor(local.hex) ?? "#16181d"}><path d={local.path} /></svg>
-        : <SourceLogo domain={domain} size={18} fallback={<b aria-hidden="true">{name.charAt(0)}</b>} />}
+      {local ? <svg viewBox="0 0 24 24" width={26} height={26} aria-hidden="true" fill={brandColor(local.hex) ?? "#16181d"}><path d={local.path} /></svg>
+        : <SourceLogo domain={domain} size={26} fallback={<b aria-hidden="true">{name.charAt(0)}</b>} />}
     </span>
   );
 }
