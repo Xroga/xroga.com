@@ -86,3 +86,11 @@ Later the same day: added `mouse` (click, double, right, move, scroll, drag), us
 - Verified on Windows 11 and on Ubuntu (WSL). Not verified on a Mac.
 - Not built: a live remote desktop (needs a cloud relay: a new control plane with running cost, so a separate decision),
   administrator prompts, the lock screen, and typing passwords or payment details.
+
+## Update 2026-12-09: the computer is part of the Workspace chat
+
+- No separate computer panel or transcript. A message sent while a computer is connected runs as an ordinary Workspace
+  turn: same messages, thinking view and history. Each tool call is an activity row.
+- The model's first reply may be `{"workspace":true}`, which hands the message to the ordinary answer path.
+- "Connect my computer" in the permission menu starts the download at once. A card appears only while connecting or
+  when an action needs Allow.

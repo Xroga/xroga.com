@@ -3,7 +3,7 @@
 import { isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, readyToSend } from '@/lib/chatUploads';
 import { pastedTextFile } from '@/lib/pastedText';
 import { followUpVideoAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
-import ComputerPanel from './ComputerPanel';
+import ComputerCard from './ComputerCard';
 import ModeMenu from './ModeMenu';
 import { computer } from '@/lib/computer/store';
 import { VideoShelf } from './VideoShelf';
@@ -273,26 +273,14 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     e.preventDefault();
     if (composingRef.current) return;
     const raw = (textareaRef.current?.value ?? draft).trim();
-    const text = autocorrectText(raw);
+    // With a computer connected a path or a command may be meant, so the words are left as typed.
+    const text = computer.state().connected || computer.state().folder ? raw : autocorrectText(raw);
     if (!text && files.length === 0 && videoIds.length === 0) return;
     setVoiceEpoch(value => value + 1);
     setDraft(text);
     draftRef.current = text;
     setPrompt(text);
     lastExternalPrompt.current = text;
-
-    // With the computer connected and its panel open, the message is a task for the computer.
-    if (computer.state().open && (computer.state().connected || computer.state().folder) && !isGuest && !incognito && !files.length && !videoIds.length) {
-      if (computer.state().busy) { toast.error('A computer task is still running. Stop it first.'); return; }
-      setDraft('');
-      draftRef.current = '';
-      setPrompt('');
-      lastExternalPrompt.current = '';
-      setSendState('idle');
-      // Sent as typed: a path or a command must not be autocorrected.
-      void computer.send(raw);
-      return;
-    }
 
     if (!(await ensureRepoWorkspace())) {
       setSendState('idle');
@@ -586,7 +574,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
         }}
       />
       <div className="relative">
-        {!isGuest && !incognito ? <ComputerPanel /> : null}
+        {!isGuest && !incognito ? <ComputerCard /> : null}
         <ChatbarShell
           ref={shellRef}
           className={cn(

@@ -80,6 +80,7 @@ import {
 import { runLightLaneChat } from '@/lib/runLightLaneChat';
 import { runGuestLaneChat } from '@/lib/runGuestLaneChat';
 import { CLIENT_READ, READING, STOPPED_REPLY, thoughtDone, thoughtFrame, thoughtStopped, workingText } from '@/lib/terminal/clientSteps';
+import { computer } from '@/lib/computer/store';
 import { useWorkspaceIdentity } from '@/components/layout/WorkspaceIdentityContext';
 import { useWorkspaceAuthGate } from '@/components/workspace/WorkspaceAuthGate';
 import { GitHubBuildGateModal } from '@/components/terminal/GitHubBuildGateModal';
@@ -2932,6 +2933,34 @@ const stopRequestedRunIdRef =
           freshProductIntent,
         );
         startThinking();
+        // With a computer connected, a message about it is carried out here, in this same turn and thinking view.
+        // Anything else carries on below as an ordinary answer.
+        if (!incognito && !attachments?.length && !resumeRunId && await computer.ready()) {
+          let steps = 0;
+          let doing = '';
+          const note = (status: 'running' | 'completed') =>
+            pushTerminalEvent('progress', thoughtFrame(status, doing, {}, `computer-step-${steps}`));
+          const earlier = history.slice(-6).map(turn => `${turn.role === 'user' ? 'Person' : 'You'}: ${turn.content.slice(0, 1_500)}`);
+          const reply = await computer.run(displayPrompt, earlier, controller.signal, step => {
+            if (steps) note('completed');
+            else workOnThought('Working on your computer');
+            steps += 1;
+            doing = step.slice(0, 220);
+            note('running');
+          });
+          if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
+          if (reply !== null) {
+            if (steps) note('completed');
+            finishThinking();
+            fullReply = reply;
+            phase1AnswerSettled = true;
+            setMessages((current) => current.map((message) =>
+              message.id === assistantId ? { ...message, content: reply, agent: 'Xroga AI' } : message
+            ));
+            refreshTokenUsage();
+            return;
+          }
+        }
         // An ordinary answer starts while the plan is still being made. The plan decides whether it is shown.
         const earlyAnswer = canWriteWhilePlanning({
           prompt: displayPrompt,

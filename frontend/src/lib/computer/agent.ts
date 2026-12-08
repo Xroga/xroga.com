@@ -2,7 +2,7 @@
  * The task loop for the reader's computer (RFC-002). It holds no authority: the server says what to try next, the
  * local helper decides whether it may run, and only the reader's own click marks a call as approved.
  */
-export type Reply = { tool?: string; args?: Record<string, unknown>; say?: string; done?: string };
+export type Reply = { tool?: string; args?: Record<string, unknown>; say?: string; done?: string; workspace?: boolean };
 export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsApproval?: boolean };
 export interface Turn { tool: string; args: Record<string, unknown>; result: string }
 
@@ -60,7 +60,8 @@ export function trimHistory(turns: Turn[], limit = HISTORY_CHARS): Turn[] {
   return kept;
 }
 
-export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<string> {
+/** Gives the finished answer, or null when the message is not about this computer. */
+export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<string | null> {
   const turns: Turn[] = [];
   let repeated = 0;
   let picture: string | undefined;
@@ -71,6 +72,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       return deps.step(trimHistory(turns), signal, picture);
     });
     signal.throwIfAborted();
+    if (reply.workspace && !turns.length) return null;
     if (reply.done) return reply.done;
     if (!reply.tool) throw new Error('Xroga did not say what to do next.');
     const name = reply.tool, args = reply.args ?? {};

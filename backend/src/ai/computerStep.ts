@@ -18,12 +18,13 @@ export const computerStepSchema = z.object({
   turns: z.array(z.object({ tool: z.enum(COMPUTER_TOOLS), args: z.record(z.unknown()), result: z.string().max(60_000) }).strict()).max(400),
 }).strict();
 export type ComputerStep = z.infer<typeof computerStepSchema>;
-export type ComputerReply = { tool: (typeof COMPUTER_TOOLS)[number]; args: Record<string, unknown>; say: string } | { done: string };
+export type ComputerReply = { tool: (typeof COMPUTER_TOOLS)[number]; args: Record<string, unknown>; say: string } | { done: string } | { workspace: true };
 
 const SYSTEM = `You carry out the person's task on their own computer, one tool call at a time. "The computer" below says which system it is.
 Reply with ONE JSON object and nothing else:
 {"say":"short sentence about this step","tool":"name","args":{...}}  to act, or
 {"done":"your answer to the person"}  when the task is finished, cannot be done, or you must ask them something.
+{"workspace":true}  only as your first reply, when the message needs nothing from this computer: a question, writing, research, something to build or talk about. Xroga's normal workspace then answers it.
 
 Tools (paths may start with ~ for the user folder):
 info {}                                   drives and personal folders
@@ -115,7 +116,8 @@ function readMarkupCall(text: string): ComputerReply | undefined {
   return readValue({ tool: invoke[1], args: args ?? rest, say, done });
 }
 
-function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?: unknown }): ComputerReply | undefined {
+function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?: unknown; workspace?: unknown }): ComputerReply | undefined {
+  if (value.workspace === true) return { workspace: true };
   if (typeof value.done === 'string' && value.done.trim()) return { done: value.done.trim() };
   const tool = COMPUTER_TOOLS.find(name => name === value.tool);
   if (!tool) return undefined;
@@ -127,7 +129,7 @@ export function readComputerStep(text: string): ComputerReply | undefined {
   if (text.includes('<｜DSML｜')) return readMarkupCall(text);
   const found = text.match(/\{[\s\S]*\}/)?.[0];
   if (!found) return text.trim() ? { done: text.trim() } : undefined;
-  let value: { done?: unknown; tool?: unknown; args?: unknown; say?: unknown };
+  let value: { done?: unknown; tool?: unknown; args?: unknown; say?: unknown; workspace?: unknown };
   try { value = JSON.parse(found); } catch { return undefined; }
   return readValue(value);
 }

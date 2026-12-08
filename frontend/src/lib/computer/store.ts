@@ -1,4 +1,4 @@
-/** The connection to the reader's computer and the task running on it. Only this browser holds the pairing key. */
+/** The connection to the reader's computer. Tasks on it run inside the ordinary Workspace chat. Only this browser holds the pairing key. */
 import { apiFetch } from '@/lib/api';
 import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect';
 import { runTask, describeCall, type Reply, type ToolAnswer } from './agent';
@@ -10,25 +10,22 @@ export type { Mode };
 /** The one choice in the chat bar, as connected apps know it. */
 const APP_MODE: Record<Mode, XrogaPluginPermissionMode> = { auto: 'full_access', ask: 'low_risk', full: 'no_ask' };
 export const modeOfApps = (mode: XrogaPluginPermissionMode): Mode => mode === 'no_ask' ? 'full' : mode === 'full_access' ? 'auto' : 'ask';
-export interface Line { from: 'you' | 'step' | 'xroga' | 'problem'; text: string }
 export interface ComputerState {
-  open: boolean;
   connected: boolean;
   mode: Mode;
-  busy: boolean;
-  lines: Line[];
+  /** An action that waits for the reader's Allow. */
   pending?: { text: string; answer: (allowed: boolean) => void };
+  /** Set from the click on "Connect my computer" until the computer answers. */
+  waiting?: { how: 'file' | 'open' | 'terminal'; command?: string };
   computer: string;
   /** The name of the folder picked in the browser, which needs nothing installed. */
   folder: string;
 }
 
-let state: ComputerState = { open: false, connected: false, mode: 'auto', busy: false, lines: [], computer: '', folder: '' };
+let state: ComputerState = { connected: false, mode: 'auto', computer: '', folder: '' };
 let folder: FolderHandle | undefined;
 const listeners = new Set<() => void>();
 const change = (patch: Partial<ComputerState>) => { state = { ...state, ...patch }; listeners.forEach(listener => listener()); };
-const say = (line: Line) => change({ lines: [...state.lines.slice(-200), line] });
-let running: AbortController | undefined;
 
 export function pairingKey(): string {
   let key = localStorage.getItem(KEY_NAME);
@@ -64,7 +61,6 @@ async function helper(path: '/tool' | '/mode' | '/disconnect', body: unknown, si
 export const computer = {
   state: () => state,
   subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
-  open(open: boolean) { change({ open }); },
   /** Asks the helper whether it is there; quiet when it is not. */
   async check(): Promise<boolean> {
     try {
@@ -72,7 +68,7 @@ export const computer = {
       if (!answer.ok) throw new Error(answer.error);
       if (!state.connected) await helper('/mode', { mode: state.mode });
       if (systemOf(navigator.userAgent) === 'windows') localStorage.setItem(READY_NAME, '1');
-      change({ connected: true, computer: JSON.stringify(answer.result).slice(0, 3_000) });
+      change({ connected: true, waiting: undefined, computer: JSON.stringify(answer.result).slice(0, 3_000) });
       return true;
     } catch {
       if (state.connected) change({ connected: false });
@@ -83,19 +79,32 @@ export const computer = {
    * A website cannot start anything on a computer by itself. The first time, the reader opens the downloaded file;
    * after that Windows can start it from this button, and the browser asks first. Returns what happened.
    */
-  connect(again = false): 'opening' | 'downloaded' {
+  connect(again = false) {
+    if (systemOf(navigator.userAgent) !== 'windows') {
+      const command = connectCommand(pairingKey(), window.location.origin);
+      void navigator.clipboard?.writeText(command).catch(() => undefined);
+      change({ waiting: { how: 'terminal', command } });
+      return;
+    }
     if (!again && localStorage.getItem(READY_NAME)) {
       window.location.href = 'xroga-computer://start';
-      return 'opening';
+      change({ waiting: { how: 'open' } });
+      return;
     }
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([connectFile(pairingKey(), window.location.origin)], { type: 'application/octet-stream' }));
     link.download = 'Connect Xroga.cmd';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-    return 'downloaded';
+    change({ waiting: { how: 'file' } });
   },
-  command: () => connectCommand(pairingKey(), window.location.origin),
+  cancelConnect() { change({ waiting: undefined }); },
+  /** Whether this browser has paired before, so asking the helper is expected. */
+  paired: () => Boolean(localStorage.getItem(KEY_NAME)),
+  /** Whether a message can be tried on the computer or the shared folder right now. */
+  async ready(): Promise<boolean> {
+    return Boolean(state.folder) || (computer.paired() && await computer.check());
+  },
   /** Reads the saved choice, so it is the same on every visit. */
   async loadMode() {
     const saved = await xrogaConnect.permissionPolicy.get().catch(() => undefined);
@@ -105,7 +114,7 @@ export const computer = {
   },
   async chooseFolder() {
     folder = await pickFolder();
-    change({ folder: folder.name, open: true, lines: [] });
+    change({ folder: folder.name, waiting: undefined });
   },
   async setMode(mode: Mode) {
     const before = state.mode;
@@ -118,43 +127,41 @@ export const computer = {
     }
     if (state.connected) await helper('/mode', { mode }).catch(() => change({ connected: false }));
   },
-  stop() { running?.abort(); state.pending?.answer(false); change({ busy: false, pending: undefined }); },
   async disconnect() {
-    computer.stop();
+    state.pending?.answer(false);
     await helper('/disconnect', {}).catch(() => undefined);
     localStorage.removeItem(KEY_NAME);
     localStorage.removeItem(READY_NAME);
     folder = undefined;
-    change({ connected: false, folder: '', lines: [] });
+    change({ connected: false, folder: '', waiting: undefined });
   },
-  async send(request: string) {
-    if (state.busy) return;
-    const earlier = state.lines.filter(line => line.from === 'you' || line.from === 'xroga').slice(-6).map(line => `${line.from === 'you' ? 'Person' : 'You'}: ${line.text.slice(0, 1_500)}`);
+  /**
+   * Carries out one message on the computer, reporting each step. Gives null when the ordinary Workspace should answer
+   * instead: the message is not about the computer, or nothing could be started.
+   */
+  async run(request: string, earlier: string[], signal: AbortSignal, onStep: (text: string) => void): Promise<string | null> {
     // The full connection, when there is one, can do everything the folder can.
     const inFolder = state.connected ? undefined : folder;
-    const controller = new AbortController();
-    running = controller;
-    say({ from: 'you', text: request });
-    change({ busy: true });
+    let acted = false;
     try {
-      const answer = await runTask({
-        step: (turns, signal, picture) => apiFetch<Reply>('/api/computer/step', { method: 'POST', signal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 8_000), computer: inFolder ? describeFolder(inFolder.name) : state.computer, earlier, turns, picture }) }),
-        tool: (name, args, approved, signal) => inFolder
-          ? folderTool(inFolder, state.mode, name, args, approved, signal)
-          : helper('/tool', { tool: name, args, approved }, signal),
-        approve: (name, args, signal) => new Promise<boolean>(resolve => {
+      return await runTask({
+        step: (turns, stepSignal, picture) => apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 8_000), computer: inFolder ? describeFolder(inFolder.name) : state.computer, earlier, turns, picture }) }),
+        tool: (name, args, approved, toolSignal) => inFolder
+          ? folderTool(inFolder, state.mode, name, args, approved, toolSignal)
+          : helper('/tool', { tool: name, args, approved }, toolSignal),
+        approve: (name, args, approveSignal) => new Promise<boolean>(resolve => {
           const answer = (allowed: boolean) => { change({ pending: undefined }); resolve(allowed); };
-          signal.addEventListener('abort', () => answer(false), { once: true });
+          approveSignal.addEventListener('abort', () => answer(false), { once: true });
           change({ pending: { text: describeCall(name, args), answer } });
         }),
-        onStep: text => say({ from: 'step', text }),
-      }, controller.signal);
-      say({ from: 'xroga', text: answer });
+        onStep: text => { acted = true; onStep(text); },
+      }, signal);
     } catch (error) {
-      if (!controller.signal.aborted) say({ from: 'problem', text: error instanceof Error ? error.message : 'The task stopped.' });
-      else say({ from: 'problem', text: 'Stopped.' });
+      if (signal.aborted) throw error;
+      if (!acted) return null;
+      return `The task stopped before it was finished: ${error instanceof Error ? error.message : 'unknown reason'}`;
     } finally {
-      if (running === controller) change({ busy: false, pending: undefined });
+      if (state.pending) change({ pending: undefined });
     }
   },
 };
