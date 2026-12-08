@@ -37,3 +37,7 @@ test('actions sent together are read, unknown ones dropped, and two failures in 
   assert.equal(computerStepEffort({ ...base, turns: [turn('{"exit":0}'), turn('Failed: no')] }), 'none');
   assert.equal(computerStepEffort({ ...base, turns: [turn('{"exit":1}'), turn('Failed: no')] }), 'high');
 });
+
+test('imitated results are never shown as an answer', () => {
+  assert.equal(readComputerStep('<result of list>'), undefined);
+});
