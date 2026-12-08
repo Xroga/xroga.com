@@ -6,7 +6,7 @@
       "path": "docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json",
       "archive": "docs/xroga/evidence/command-010/historical/TRANSPORT-LIFETIME-PROOF-87e33b94.json",
       "historicalSha256": "9950d43b6acdd1c5ad4e4bf784ef5115d47af775141905e918525f4ac3cfb4a0",
-      "currentSha256": "4d890a4de93980f196232dfaad693bf645efda512bc496cdd894673472c0af8c",
+      "currentSha256": "c8fc8f020b64a761f17db5ed9b16fdea7fb782805718967b9974c49fca01a130",
       "beforeStreamedAnswerSha256": "4d397820ded57d188d10be7b161f60cc52ae68c62e3f3c8c3e3e1ac30adc90dd",
       "beforeTxtDownloadRoutingSha256": "2f143e3f6a8962acdde67ce8f5672d676de383232d67dd4691b144dbb5c1ec8e",
       "beforeNamedDocumentPromptFixtureSha256": "80b4ea2aadb2c6b492bad62182fb59e111ccdc5044b001a9db4c0c102563b6c7",
@@ -270,8 +270,8 @@
         "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
       },
       "builderRouteRebinding": {
-        "previousSha256": "a2585151700cf69589added43c8ffac5d82b5292eadf03b4a655f44a08487669",
-        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "previousSha256": "030ea8c4eed739e53dbb17fe5768d1ad7ac47ad074d227adf5bc4af630152571",
+        "ownerApproval": "On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
       },
       "beforeHistoryLimitLedgerSha256": "8c39f5c70ce2e286cf456282fbbaa34d44a872e5d9bb643dbb8c6f3767972e27"
@@ -280,11 +280,11 @@
       "path": "docs/xroga/evidence/command-010/SOURCE-LIFETIME-PROOF.json",
       "archive": "docs/xroga/evidence/command-010/historical/SOURCE-LIFETIME-PROOF-87e33b94.json",
       "historicalSha256": "e34b675dfe7fc24eba51e8c5e06a02ac15495f126c0a58c432207f0592bc0b48",
-      "currentSha256": "91310acfd80bc1a2d7d309c83749f13b6448b8e277ae27b5eb58737fcee057fd",
+      "currentSha256": "8ed61e2e7791d32d08a107a778cd1ccb0367338f9d229f1bd539467f7cf20f03",
       "previousCurrentSha256": "33634a689a7fbc5bce2a9965c6db6e6e91231ef4c0cedfce5ab245da7f2f525c",
       "builderRouteRebinding": {
-        "previousSha256": "fd860f9148c98ac92c1586f1712690a14045e9936dfb54ae8a804502d08e0e75",
-        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "previousSha256": "91310acfd80bc1a2d7d309c83749f13b6448b8e277ae27b5eb58737fcee057fd",
+        "ownerApproval": "On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "A pinned record (docs/xroga/evidence/command-010/SOURCE-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
       },
       "beforeHistoryLimitLedgerSha256": "13e3bd3c61784d35eba5e7cc99ae62a77ece4bc8b2484f2b018091c49ee9dae0"
@@ -293,7 +293,7 @@
       "path": "docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json",
       "archive": "docs/xroga/evidence/command-010/historical/MODEL-DISPATCH-PROOF-87e33b94.json",
       "historicalSha256": "7b04f1a944b9258329978770b9e273804653d5c7464a4ccfb2ac6c2e6f6849e1",
-      "currentSha256": "44520eeccb11357dc8f9f7d8f6d027cfecd73de80d364a0c01869b87e80b3228",
+      "currentSha256": "31a11ef178f9926d0a76d4da09cbb58313a66ea0fa86626f3ad500b41450dde8",
       "beforeNativeOpenUiBenchmarkSha256": "e6f50ffc7aef52b6cc365dfe72ec89183242c2c74976f1dcc2f97ba815f68a22",
       "beforeNativePublicationSha256": "f2467eb712a137ff897be9157c16cf8e17311597f712a83aa0280ca8aed27eac",
       "nativePublicationContinuation": "docs/xroga/evidence/command-010/NATIVE-ARTIFACT-AUTHORITY-20261028.json",
@@ -390,8 +390,8 @@
         "finding": "A pinned record (docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
       },
       "builderRouteRebinding": {
-        "previousSha256": "01ede94f557f2f81b76e1e0c5a51f15ae548219c71441f1c732325e54b2621e3",
-        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "previousSha256": "f580b35f33f135257de237ccda591a978750d3a516be0648ae9fa9b6ee18c633",
+        "ownerApproval": "On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "A pinned record (docs/xroga/evidence/command-010/MODEL-DISPATCH-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
       }
     }

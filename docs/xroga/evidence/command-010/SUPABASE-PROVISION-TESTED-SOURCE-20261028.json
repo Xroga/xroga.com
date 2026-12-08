@@ -3483,7 +3483,7 @@
       "sha256": "0985a9e43c8d7bf2a0106ae04ece2de19439305aa21200a605ae6c38232b6972",
       "builderRouteRebinding": {
         "previousSha256": "0985a9e43c8d7bf2a0106ae04ece2de19439305aa21200a605ae6c38232b6972",
-        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "ownerApproval": "On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "Also: connected-app full access default (owner decision 2026-12-07) and Plugins refresh on return."
       }
     },
@@ -6865,7 +6865,7 @@
       "sha256": "05416eb3bc58bff365198e0b342174c69dcb2d5e9751f57755e32e359eb0fabf",
       "builderRouteRebinding": {
         "previousSha256": "05416eb3bc58bff365198e0b342174c69dcb2d5e9751f57755e32e359eb0fabf",
-        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "ownerApproval": "On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "Also: connected-app full access default (owner decision 2026-12-07) and Plugins refresh on return."
       }
     },
@@ -9272,7 +9272,7 @@
       "sha256": "0814f13eb00e856a8d63fa054c19303c44689c8ebd31ac8aeba4c940aca5334c",
       "builderRouteRebinding": {
         "previousSha256": "0814f13eb00e856a8d63fa054c19303c44689c8ebd31ac8aeba4c940aca5334c",
-        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "ownerApproval": "On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
     },

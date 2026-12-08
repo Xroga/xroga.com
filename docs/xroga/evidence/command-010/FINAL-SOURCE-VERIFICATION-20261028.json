@@ -45,8 +45,8 @@
       "path": "backend/src/services/integrations/githubDeploy.ts",
       "sha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
       "builderRouteRebinding": {
-        "previousSha256": "f868ccf7fe84745d332a979c1d8df01b8697758c1a681f82a3c5ad8e3644ee4d",
-        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "previousSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
+        "ownerApproval": "On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "New browser builder (owner asked 2026-12-08 to release)."
       }
     },
@@ -62,8 +62,8 @@
       "path": "backend/src/services/integrations/githubPublication.ts",
       "sha256": "650d65d802667e5b62ea57a3d7a37c37df158de4081902978d7ef0318373a993",
       "builderRouteRebinding": {
-        "previousSha256": "8089f58f7f4452c44e44328de23be97e1361bc9e0cb4d917ab5718f9aad3064d",
-        "ownerApproval": "On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "previousSha256": "650d65d802667e5b62ea57a3d7a37c37df158de4081902978d7ef0318373a993",
+        "ownerApproval": "On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "New browser builder (owner asked 2026-12-08 to release)."
       }
     },

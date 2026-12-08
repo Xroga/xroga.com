@@ -1,23 +1,23 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "83ca060c67cce534b8b1fb14c00102fde30d046540b4308c2776a46fde158ed5",
+  "reviewRegistrySha256": "c55ac527d5023c001911e5bf89dff2d33da3b55f03cb400c57fc82f8995a4e86",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 233,
-    "persistenceCandidates": 1047,
+    "persistenceCandidates": 1050,
     "ownerPredicateCandidates": 275,
-    "reviewRequired": 190,
+    "reviewRequired": 193,
     "reviewedCandidates": 857,
-    "unresolvedSafetyCandidates": 240,
+    "unresolvedSafetyCandidates": 243,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 23
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 190,
+    "REVIEW_REQUIRED": 193,
     "SCOPED_BOUNDARY": 547,
     "NARROW_EXCEPTION": 52,
     "NOT_PERSISTENCE": 208,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 77,
-    "unresolvedCandidateBoundaries": 970,
+    "unresolvedCandidateBoundaries": 973,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -3872,6 +3872,18 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
+        "id": "4d1af23fcb0beeb131fc"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "27057fa661e433c8f56a"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "ae08d6824285a3ed8cab"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
         "id": "b3b3a1c034dd18ca9c06"
       },
       {
@@ -6845,6 +6857,18 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "fbd9a2ca378fe40c3572"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "4d1af23fcb0beeb131fc"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "27057fa661e433c8f56a"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "ae08d6824285a3ed8cab"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10721,10 +10745,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1047,
+    "currentCallers": 1050,
     "structuredVerified": 77,
-    "structuredUnproven": 970,
-    "manualUnresolved": 240,
+    "structuredUnproven": 973,
+    "manualUnresolved": 243,
     "manualUnsupported": 730,
     "agreedVerified": 77,
     "proofAwaitingManualReconciliation": 0
@@ -10856,6 +10880,39 @@
           }
         ]
       }
+    },
+    {
+      "id": "4d1af23fcb0beeb131fc",
+      "path": "backend/src/ai/browserBuilderStep.ts",
+      "line": 106,
+      "enclosing": "needed",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "3c4386326812976dcc9d5191011f7344d80ca3d3a87186be851623b0be855fa7"
+    },
+    {
+      "id": "27057fa661e433c8f56a",
+      "path": "backend/src/ai/browserBuilderStep.ts",
+      "line": 128,
+      "enclosing": "readBuilderStep",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "3c4386326812976dcc9d5191011f7344d80ca3d3a87186be851623b0be855fa7"
+    },
+    {
+      "id": "ae08d6824285a3ed8cab",
+      "path": "backend/src/ai/browserBuilderStep.ts",
+      "line": 161,
+      "enclosing": "outlineOf",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "3c4386326812976dcc9d5191011f7344d80ca3d3a87186be851623b0be855fa7"
     },
     {
       "id": "cf1ee4207ba21ac496ac",

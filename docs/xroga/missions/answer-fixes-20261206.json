@@ -7,7 +7,7 @@
   ],
   "state": "CODE_COMPLETE",
   "risk": "high",
-  "scope": "Answer presentation: figures the reader compares are shown as stats or tables, an explicit language request lasts for the whole conversation, pasteable text gets its own writing card with working buttons, and the dark workspace skin is plain black. Connected apps: connect from the chat, and the owner-chosen full access default with consequential actions still asked; the Plugins page refreshes connections on return. New browser builder (RFC-001): every chat build request is planned, written, run and repaired from the chat in the reader browser; the chat no longer calls the earlier build engine.",
+  "scope": "Answer presentation: figures the reader compares are shown as stats or tables, an explicit language request lasts for the whole conversation, pasteable text gets its own writing card with working buttons, and the dark workspace skin is plain black. Connected apps: connect from the chat, and the owner-chosen full access default with consequential actions still asked; the Plugins page refreshes connections on return. New browser builder (RFC-001): every chat build request is planned, written, run and repaired from the chat in the reader browser; the chat no longer calls the earlier build engine. Builder, batch 1: targeted edits, repository map and lookups, built-in skills, own checks, review, continuation of cut-off replies, history and version choice, secret scan.",
   "changedFiles": [
     "AGENTS.md",
     "backend/src/ai/answerMoment.ts",
@@ -17,7 +17,11 @@
     "backend/src/ai/answerVideos.test.ts",
     "backend/src/ai/answerVideos.ts",
     "backend/src/ai/black-hole/webIntelligence.ts",
+    "backend/src/ai/browserBuilderStep.test.ts",
     "backend/src/ai/browserBuilderStep.ts",
+    "backend/src/ai/builderEdits.test.ts",
+    "backend/src/ai/builderEdits.ts",
+    "backend/src/ai/builderSkills.ts",
     "backend/src/ai/cardPagePhotos.test.ts",
     "backend/src/ai/cardPagePhotos.ts",
     "backend/src/ai/directLookupPrice.test.ts",
@@ -112,6 +116,10 @@
     "frontend/src/lib/answerNotes.test.ts",
     "frontend/src/lib/api.ts",
     "frontend/src/lib/browserBuilder/browserCheck.ts",
+    "frontend/src/lib/browserBuilder/capabilities.test.ts",
+    "frontend/src/lib/browserBuilder/guards.ts",
+    "frontend/src/lib/browserBuilder/lineChanges.test.ts",
+    "frontend/src/lib/browserBuilder/lineChanges.ts",
     "frontend/src/lib/browserBuilder/loop.test.ts",
     "frontend/src/lib/browserBuilder/loop.ts",
     "frontend/src/lib/browserBuilder/modelSteps.ts",
@@ -190,11 +198,11 @@
     },
     "egress": {
       "changed": true,
-      "description": "Calculators resting on real-world figures now use the existing public web search. The reader browser may read public prices from api.gold-api.com, api.frankfurter.dev, cdn.jsdelivr.net and latest.currency-api.pages.dev, sending only currency codes without credentials. The builder reads the selected repository through the account GitHub connection and sends its source, without secret, lock or built files, to the model; React, TypeScript and Python builds load pinned open runtimes and named packages from cdn.jsdelivr.net inside the sealed run frame."
+      "description": "Calculators resting on real-world figures now use the existing public web search. The reader browser may read public prices from api.gold-api.com, api.frankfurter.dev, cdn.jsdelivr.net and latest.currency-api.pages.dev, sending only currency codes without credentials. The builder reads the selected repository through the account GitHub connection and sends its source, without secret, lock or built files, to the model; React, TypeScript and Python builds load pinned open runtimes and named packages from cdn.jsdelivr.net inside the sealed run frame. A builder lookup sends the model search words to the existing public web search, and reads named files of the selected repository through the account GitHub connection, never secret files."
     },
     "cost": {
       "changed": true,
-      "description": "An answer whose calculator has two or more results gets one more model call (a short check of the formulas) through the same reserved and settled path; a failed check keeps the first answer. Each builder plan, write and repair step is a model call reserved and settled from the account plan balance."
+      "description": "An answer whose calculator has two or more results gets one more model call (a short check of the formulas) through the same reserved and settled path; a failed check keeps the first answer. Each builder plan, write and repair step is a model call reserved and settled from the account plan balance. A finished build gets one more short model call that compares it with the request, through the same reserved and settled path. When the model asks to look something up, the signed-in account runs the existing public web search once for that step."
     },
     "billing": {
       "changed": false,

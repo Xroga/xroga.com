@@ -42,7 +42,7 @@ test('a repair shows the model every file and problem, and only safe files are r
   assert.deepEqual(readBuilderStep('write', reply), { files: { 'script.js': 'start();' } });
   assert.deepEqual(readBuilderStep('plan', 'Here: ["Make the page", "Style it"]'), { plan: ['Make the page', 'Style it'] });
   assert.equal(readBuilderStep('plan', 'no list'), undefined);
-  assert.equal(readBuilderStep('write', 'no files'), undefined);
+  assert.deepEqual(readBuilderStep('write', 'no files'), { question: 'no files' });
 });
 
 test('only a signed-in account spends, from its own balance, through the existing reservation', () => {

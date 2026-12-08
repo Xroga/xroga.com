@@ -2,10 +2,10 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/builder-in-chat-20261208",
-    "sha": "56bc1aa105f0e00062a51e636d321424c17fd61f",
-    "sourceTimestampUtc": "2026-12-08T01:37:37+05:00",
-    "auditStartedUtc": "2026-12-07T20:47:39.924Z",
+    "branch": "claude/builder-batch1-20261208",
+    "sha": "0730921a508c5a969a782337d16b0e6da8c6f46d",
+    "sourceTimestampUtc": "2026-12-08T03:06:35+05:00",
+    "auditStartedUtc": "2026-12-07T22:20:13.182Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -2665,46 +2665,92 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "54eba7f2307009f54b9c874d74c56885e6e0b9e90015aa2f92a68686567b9a85",
+      "sha256": "3c4386326812976dcc9d5191011f7344d80ca3d3a87186be851623b0be855fa7",
       "symbols": [
+        "BuilderNeed",
+        "BuilderReply",
         "BuilderStep",
+        "CHANGE",
+        "DEFINITION",
         "FILES",
         "GENERATED",
+        "NEED",
+        "NEED_FILES",
         "REPOSITORY",
         "SECRET_FILE",
         "SYSTEM",
+        "TESTS",
         "ask",
         "attempt",
+        "block",
+        "body",
         "builderStepLimits",
         "builderStepMessages",
         "builderStepSchema",
+        "defined",
+        "earlier",
+        "edit",
+        "edits",
+        "entry",
+        "extra",
         "file",
         "files",
+        "findings",
+        "first",
         "found",
+        "guidance",
+        "heads",
+        "history",
+        "json",
         "left",
+        "lines",
         "listing",
+        "lookInRepository",
+        "match",
+        "need",
+        "needed",
+        "of",
+        "open",
+        "outline",
+        "outlineOf",
         "path",
+        "picked",
         "plan",
         "readBuilderStep",
         "repositoryForBuilder",
         "request",
+        "rest",
+        "result",
         "safePath",
+        "skills",
+        "steps",
+        "unapplied",
+        "unseen",
         "used",
-        "written",
+        "wanted",
+        "whole",
         "writtenFiles"
       ],
       "imports": [
+        "./builderEdits.js",
+        "./builderSkills.js",
         "./openaiCompat.js",
         "./responsePresentation.js",
         "zod"
       ],
       "runtimeImports": [
+        "backend/src/ai/builderEdits.ts",
+        "backend/src/ai/builderSkills.ts",
         "backend/src/ai/responsePresentation.ts"
       ],
       "entryPoints": [
         "backend/src/index.ts"
       ],
       "callers": [
+        "backend/src/ai/browserBuilderStep.test.ts:3",
+        "backend/src/ai/builderEdits.test.ts:31",
+        "backend/src/ai/builderEdits.test.ts:40",
+        "backend/src/ai/builderEdits.test.ts:46",
         "backend/src/routes/browserBuilder.test.ts:57",
         "backend/src/routes/browserBuilder.test.ts:67",
         "backend/src/routes/browserBuilder.test.ts:8",
@@ -2721,6 +2767,8 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "backend/src/ai/browserBuilderStep.test.ts",
+        "backend/src/ai/builderEdits.test.ts",
         "backend/src/routes/browserBuilder.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -3493,6 +3541,101 @@
         "backend/src/ai/builderAttempt.test.ts",
         "backend/src/ai/openaiCompat.egress.test.ts",
         "backend/src/ai/tenantModelDispatch.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:4a0e5a77a986fe42a12e",
+      "subsystem": "ai_execution",
+      "sourcePath": "backend/src/ai/builderEdits.ts",
+      "sha256": "fad950cbfb8bd4e05f7bf45c0e84c237256bce536ee6707182a8ec6d68cb193f",
+      "symbols": [
+        "BLOCK",
+        "Edit",
+        "LEFT_OUT",
+        "added",
+        "applyEdit",
+        "at",
+        "best",
+        "closest",
+        "found",
+        "have",
+        "i",
+        "indent",
+        "indentOf",
+        "lines",
+        "missingIndent",
+        "near",
+        "places",
+        "plain",
+        "readEdits",
+        "replacement",
+        "score",
+        "want",
+        "wanted"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "backend/src/index.ts"
+      ],
+      "callers": [
+        "backend/src/ai/browserBuilderStep.ts:6",
+        "backend/src/ai/builderEdits.test.ts:3"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "backend/src/ai/builderEdits.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:b206af7f30192cc6a3d8",
+      "subsystem": "ai_execution",
+      "sourcePath": "backend/src/ai/builderSkills.ts",
+      "sha256": "902f23129dcecc24f515de09d36201da68db79f016bb0ea585608da528a3a01e",
+      "symbols": [
+        "BUILDER_SKILLS",
+        "BuilderSkill",
+        "skillCatalog",
+        "skillGuidance"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "backend/src/index.ts"
+      ],
+      "callers": [
+        "backend/src/ai/browserBuilderStep.test.ts:4",
+        "backend/src/ai/browserBuilderStep.ts:7"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "backend/src/ai/browserBuilderStep.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -8478,6 +8621,7 @@
         "backend/src/ai/parallelDispatch.ts:6",
         "backend/src/ai/parallelSearchMerge.test.ts:3",
         "backend/src/ai/pictureSearch.ts:1",
+        "backend/src/routes/browserBuilder.ts:109",
         "backend/src/services/integrations/businessAction.ts:1499"
       ],
       "reachable": true,
@@ -12603,7 +12747,7 @@
         "backend/src/ai/answerCoverage.test.ts:4",
         "backend/src/ai/answerCoverage.ts:2",
         "backend/src/ai/architect.ts:8",
-        "backend/src/ai/browserBuilderStep.ts:7",
+        "backend/src/ai/browserBuilderStep.ts:9",
         "backend/src/ai/converter.ts:5",
         "backend/src/ai/nativeDocumentDownload.test.ts:32",
         "backend/src/ai/openaiCompat.egress.test.ts:11",
@@ -32601,7 +32745,7 @@
       "id": "surface:ea08b096180dea2a6dc7",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "sha256": "59a23444fab1df1174284680b163e4d98c6a0c43afeff1e5838733f40a12f447",
+      "sha256": "df6cb104789495ced241e5bb972fae6f7d30faf80595cc344b02a460ad50125f",
       "symbols": [
         "body",
         "branch",
@@ -32610,28 +32754,35 @@
         "closed",
         "context",
         "controller",
+        "cut",
         "error",
         "failure",
+        "files",
         "limits",
+        "look",
         "messages",
         "modelId",
         "name",
         "newRepository",
+        "notes",
         "open",
         "read",
         "result",
         "router",
+        "searched",
         "unavailable"
       ],
       "imports": [
         "../ai/browserBuilderStep.js",
         "../ai/openaiCompat.js",
+        "../ai/parallelApproval.js",
         "../ai/quota.js",
         "../ai/tenantModelDispatch.js",
         "../ai/universal/runtimeFailure.js",
         "../middleware/auth.js",
         "../security/tenantContext.js",
         "../services/integrations/githubDeploy.js",
+        "../services/integrations/researchResult.js",
         "../services/integrations/userProviderKeys.js",
         "express",
         "zod"
@@ -32639,12 +32790,14 @@
       "runtimeImports": [
         "backend/src/ai/browserBuilderStep.ts",
         "backend/src/ai/openaiCompat.ts",
+        "backend/src/ai/parallelApproval.ts",
         "backend/src/ai/quota.ts",
         "backend/src/ai/tenantModelDispatch.ts",
         "backend/src/ai/universal/runtimeFailure.ts",
         "backend/src/middleware/auth.ts",
         "backend/src/security/tenantContext.ts",
         "backend/src/services/integrations/githubDeploy.ts",
+        "backend/src/services/integrations/researchResult.ts",
         "backend/src/services/integrations/userProviderKeys.ts"
       ],
       "entryPoints": [
@@ -43621,8 +43774,9 @@
         "backend/src/builder/providerTransports.ts:11",
         "backend/src/existingSource/change/production.ts:53",
         "backend/src/lib/publishingTransport.security.test.ts:9",
-        "backend/src/routes/browserBuilder.ts:72",
-        "backend/src/routes/browserBuilder.ts:96",
+        "backend/src/routes/browserBuilder.ts:104",
+        "backend/src/routes/browserBuilder.ts:131",
+        "backend/src/routes/browserBuilder.ts:74",
         "backend/src/routes/github.ts:437",
         "backend/src/routes/github.ts:484",
         "backend/src/routes/github.ts:508",
@@ -44939,6 +45093,7 @@
         "backend/src/ai/pictureSearch.ts:2",
         "backend/src/ai/researchAnswer.test.ts:174",
         "backend/src/ai/researchAnswer.ts:4",
+        "backend/src/routes/browserBuilder.ts:109",
         "backend/src/routes/phase1.ts:2",
         "backend/src/services/integrations/businessActionConfirmations.ts:1",
         "backend/src/services/integrations/researchResult.test.ts:8"
@@ -45909,7 +46064,7 @@
         "backend/src/ai/pipeline.ts:4193",
         "backend/src/ai/tenantModelDispatch.ts:6",
         "backend/src/config/supabaseTransport.security.test.ts:6",
-        "backend/src/routes/browserBuilder.ts:108",
+        "backend/src/routes/browserBuilder.ts:143",
         "backend/src/routes/integrations.ts:19",
         "backend/src/routes/integrations.ts:651",
         "backend/src/routes/publish.ts:18",
@@ -110371,12 +110526,14 @@
       "id": "surface:7e2fb395db474219a49f",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/components/workspace/BrowserBuilder.tsx",
-      "sha256": "8183c93461d1c6c5d34c8789a5bd969fd712615496599a6fb54a3145eceab84d",
+      "sha256": "0c13558eb2f00d23d129f498d471d1183299450c2b6e5d60681840bacd66d5f9",
       "symbols": [
         "BrowserBuild",
+        "FileView",
         "NONE",
         "STATUS",
         "button",
+        "change",
         "changed",
         "error",
         "files",
@@ -110393,6 +110550,7 @@
       "imports": [
         "@/lib/api",
         "@/lib/browserBuilder/browserCheck",
+        "@/lib/browserBuilder/lineChanges",
         "@/lib/browserBuilder/loop",
         "@/lib/browserBuilder/programs",
         "@/lib/browserBuilder/runner",
@@ -110407,6 +110565,7 @@
       "runtimeImports": [
         "frontend/src/lib/api.ts",
         "frontend/src/lib/browserBuilder/browserCheck.ts",
+        "frontend/src/lib/browserBuilder/lineChanges.ts",
         "frontend/src/lib/browserBuilder/programs.ts",
         "frontend/src/lib/browserBuilder/runner.ts",
         "frontend/src/lib/browserBuilder/services.ts",
@@ -112794,8 +112953,8 @@
         "frontend/src/hooks/useAvatarUpdate.ts:4",
         "frontend/src/hooks/useBackgroundBuildJobs.ts:4",
         "frontend/src/hooks/useBuildCompletionAlerts.ts:4",
-        "frontend/src/lib/browserBuilder/runner.ts:95",
-        "frontend/src/lib/browserBuilder/runner.ts:99",
+        "frontend/src/lib/browserBuilder/runner.ts:113",
+        "frontend/src/lib/browserBuilder/runner.ts:121",
         "frontend/src/lib/browserPush.ts:1",
         "frontend/src/lib/builderApi.ts:4",
         "frontend/src/lib/builderApiPhase2.ts:4",
@@ -113223,15 +113382,14 @@
       "id": "surface:59b4982fa6c06a84b18a",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "sha256": "6c3024c3bd799cfa10eb8e84047345d19355c1cf0ecc56aadc14ca03322f926c",
+      "sha256": "f261d77986bc585ad2e49b17ec6e42855e39bba8d239e7bb56cb6972a776d961",
       "symbols": [
         "NOT_TRIED",
         "PROGRAM_MS",
         "SILENCE_MS",
         "checkFromReport",
         "checkInBrowser",
-        "checkProgram",
-        "document",
+        "checkSite",
         "frame",
         "have",
         "heard",
@@ -113246,24 +113404,31 @@
         "names",
         "nonce",
         "notRun",
+        "opened",
         "pageFromFiles",
         "problems",
         "report",
+        "runSealed",
         "site",
         "steps",
         "stop",
         "timer",
+        "tried",
         "view",
         "wait"
       ],
       "imports": [
         "./loop",
         "./programs",
+        "@/lib/isolatedPreview",
+        "@/lib/landingPreview",
         "@/lib/previewCheck",
         "@/lib/runPreview"
       ],
       "runtimeImports": [
         "frontend/src/lib/browserBuilder/programs.ts",
+        "frontend/src/lib/isolatedPreview.ts",
+        "frontend/src/lib/landingPreview.ts",
         "frontend/src/lib/previewCheck.ts",
         "frontend/src/lib/runPreview.ts"
       ],
@@ -113301,90 +113466,15 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
-      "id": "surface:9d078d6ec4efbfbce191",
+      "id": "surface:c8c84ebf500ffb2bd2f4",
       "subsystem": "browser_sandbox",
-      "sourcePath": "frontend/src/lib/browserBuilder/loop.ts",
-      "sha256": "dd86a440a88011a13d92dec5e6da044c06fe457c813c14aacf0f8b54e9445d3c",
+      "sourcePath": "frontend/src/lib/browserBuilder/guards.ts",
+      "sha256": "07c7b47bf2a4b0b17b64aa1ba9482c66bf24b2052c2d36753dcf8e07e25b1827",
       "symbols": [
-        "BuildFiles",
-        "BuildSession",
-        "BuildStatus",
-        "BuilderDeps",
-        "CHECK_STEP",
-        "CheckResult",
-        "Effort",
-        "PlanStep",
-        "StepStatus",
-        "changed",
-        "check",
-        "error",
-        "files",
-        "fingerprint",
-        "hash",
-        "i",
-        "keep",
-        "mark",
-        "met",
-        "newBuildSession",
-        "plan",
-        "reason",
-        "resumeAt",
-        "runBuild",
-        "session",
-        "sorted",
-        "stopped",
-        "text",
-        "titles",
-        "written"
-      ],
-      "imports": [],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(shell)/dashboard/automations/page.tsx",
-        "frontend/src/app/(shell)/dashboard/projects/page.tsx",
-        "frontend/src/app/(shell)/layout.tsx",
-        "frontend/src/app/(workspace)/layout.tsx",
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/native-answer-evaluation/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx",
-        "frontend/src/app/share/[token]/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/lib/browserBuilder/loop.test.ts:3",
-        "frontend/src/lib/browserBuilder/parts.test.ts:4",
-        "frontend/src/lib/browserBuilder/runner.ts:7"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [
-        "frontend/src/lib/browserBuilder/loop.test.ts",
-        "frontend/src/lib/browserBuilder/parts.test.ts"
-      ],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:ce01f4eccd55ebe9b8e4",
-      "subsystem": "browser_sandbox",
-      "sourcePath": "frontend/src/lib/browserBuilder/modelSteps.ts",
-      "sha256": "9e033c3126e54ed120ac765873498cb708175e20ab27ef6bc57144f6a9cc30a1",
-      "symbols": [
-        "SendStep",
-        "ask",
-        "files",
-        "isFiles",
-        "kind",
-        "modelSteps"
+        "SECRETS",
+        "before",
+        "problems",
+        "staticProblems"
       ],
       "imports": [
         "./loop"
@@ -113401,8 +113491,8 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/parts.test.ts:5",
-        "frontend/src/lib/browserBuilder/runner.ts:95"
+        "frontend/src/lib/browserBuilder/capabilities.test.ts:3",
+        "frontend/src/lib/browserBuilder/runner.ts:6"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -113413,6 +113503,214 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "frontend/src/lib/browserBuilder/capabilities.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:d92fba65d42f42b2bbc9",
+      "subsystem": "browser_sandbox",
+      "sourcePath": "frontend/src/lib/browserBuilder/lineChanges.ts",
+      "sha256": "183ec809d599d0188300cba7457e457043a6f2d6faea60e3fe7b7fed30a6a510",
+      "symbols": [
+        "ChangedLine",
+        "a",
+        "all",
+        "b",
+        "end",
+        "i",
+        "j",
+        "lineChanges",
+        "lines",
+        "middle",
+        "near",
+        "same",
+        "start",
+        "table",
+        "width",
+        "x",
+        "y"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/workspace/BrowserBuilder.tsx:15",
+        "frontend/src/lib/browserBuilder/lineChanges.test.ts:3"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/browserBuilder/lineChanges.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:9d078d6ec4efbfbce191",
+      "subsystem": "browser_sandbox",
+      "sourcePath": "frontend/src/lib/browserBuilder/loop.ts",
+      "sha256": "7ffdecaa081c047bc8d6acdb94800cb1fc40bbde20df1da49d1ff31371612ca7",
+      "symbols": [
+        "AGAIN",
+        "BuildFiles",
+        "BuildSession",
+        "BuildStatus",
+        "BuilderDeps",
+        "CHECK_STEP",
+        "CheckResult",
+        "Effort",
+        "More",
+        "Need",
+        "PlanStep",
+        "Planned",
+        "StepStatus",
+        "Written",
+        "base",
+        "before",
+        "check",
+        "compared",
+        "error",
+        "failures",
+        "files",
+        "findings",
+        "fingerprint",
+        "found",
+        "hash",
+        "i",
+        "keep",
+        "lookUp",
+        "mark",
+        "met",
+        "more",
+        "names",
+        "newBuildSession",
+        "notes",
+        "plan",
+        "planned",
+        "ran",
+        "read",
+        "reason",
+        "reply",
+        "result",
+        "resumeAt",
+        "runBuild",
+        "session",
+        "sorted",
+        "stopped",
+        "text",
+        "titles",
+        "without"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(shell)/dashboard/automations/page.tsx",
+        "frontend/src/app/(shell)/dashboard/projects/page.tsx",
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(workspace)/layout.tsx",
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/lib/browserBuilder/capabilities.test.ts:4",
+        "frontend/src/lib/browserBuilder/loop.test.ts:3",
+        "frontend/src/lib/browserBuilder/parts.test.ts:4",
+        "frontend/src/lib/browserBuilder/runner.ts:8"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/browserBuilder/capabilities.test.ts",
+        "frontend/src/lib/browserBuilder/loop.test.ts",
+        "frontend/src/lib/browserBuilder/parts.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:ce01f4eccd55ebe9b8e4",
+      "subsystem": "browser_sandbox",
+      "sourcePath": "frontend/src/lib/browserBuilder/modelSteps.ts",
+      "sha256": "8efa8ab6a17cf192b1c7ca61288d846fb467ead02c41ae1728971443b4ac031d",
+      "symbols": [
+        "PASSING",
+        "Reply",
+        "SendStep",
+        "ask",
+        "error",
+        "files",
+        "isFiles",
+        "kind",
+        "missed",
+        "modelSteps",
+        "pause",
+        "rest",
+        "shorten",
+        "strings",
+        "tried"
+      ],
+      "imports": [
+        "./loop"
+      ],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(shell)/dashboard/automations/page.tsx",
+        "frontend/src/app/(shell)/dashboard/projects/page.tsx",
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(workspace)/layout.tsx",
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/lib/browserBuilder/lineChanges.test.ts:4",
+        "frontend/src/lib/browserBuilder/parts.test.ts:5",
+        "frontend/src/lib/browserBuilder/runner.ts:113"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/browserBuilder/lineChanges.test.ts",
         "frontend/src/lib/browserBuilder/parts.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -113426,16 +113724,21 @@
       "id": "surface:eac5904e3aebad013ee2",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/programs.ts",
-      "sha256": "1e0a490441fba9015da93acb2d1a8e061ab1700c4271e12d20d1b7488eacac8e",
+      "sha256": "8029c6d47d78a0e827d1e7833e0e4794dc349896fb383876b15f88fa67d137cd",
       "symbols": [
+        "CHECKS_FILE",
         "FORMS",
         "OWN_TOOLING",
         "PACKAGES",
         "ProjectKind",
         "SERVER_PYTHON",
         "TYPESCRIPT",
+        "added",
         "body",
+        "checksDocument",
         "data",
+        "end",
+        "harness",
         "kind",
         "main",
         "names",
@@ -113473,9 +113776,10 @@
       ],
       "callers": [
         "frontend/src/components/workspace/BrowserBuilder.tsx:11",
-        "frontend/src/lib/browserBuilder/browserCheck.ts:8",
+        "frontend/src/lib/browserBuilder/browserCheck.ts:10",
+        "frontend/src/lib/browserBuilder/capabilities.test.ts:5",
         "frontend/src/lib/browserBuilder/programs.test.ts:3",
-        "frontend/src/lib/browserBuilder/runner.ts:6"
+        "frontend/src/lib/browserBuilder/runner.ts:7"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -113488,6 +113792,7 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "frontend/src/lib/browserBuilder/capabilities.test.ts",
         "frontend/src/lib/browserBuilder/programs.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -113501,29 +113806,36 @@
       "id": "surface:dc11f820014cfd00bc3d",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/runner.ts",
-      "sha256": "f22791790b26aa3fe2e5c501b754b8ab2ed4a6bb29b835a900f50222ac09abb6",
+      "sha256": "4c3b78d1559ccc17fe02fdd8eff30864b79e2e9ef371fa2b15e1842d97ccc301",
       "symbols": [
         "BuildView",
         "Deps",
         "NOT_RUN",
         "Repo",
         "Store",
+        "asked",
         "base",
         "builds",
+        "chosen",
         "controller",
         "createRunner",
         "error",
         "finished",
         "found",
         "from",
+        "history",
         "i",
         "known",
         "lastBuildId",
         "latest",
         "listeners",
         "mine",
+        "next",
         "owner",
+        "picked",
         "put",
+        "ran",
+        "read",
         "run",
         "same",
         "saved",
@@ -113536,6 +113848,7 @@
       ],
       "imports": [
         "./browserCheck",
+        "./guards",
         "./loop",
         "./modelSteps",
         "./programs",
@@ -113545,6 +113858,7 @@
       "runtimeImports": [
         "frontend/src/lib/api.ts",
         "frontend/src/lib/browserBuilder/browserCheck.ts",
+        "frontend/src/lib/browserBuilder/guards.ts",
         "frontend/src/lib/browserBuilder/loop.ts",
         "frontend/src/lib/browserBuilder/modelSteps.ts",
         "frontend/src/lib/browserBuilder/programs.ts",
@@ -113563,6 +113877,7 @@
       "callers": [
         "frontend/src/components/workspace/BrowserBuilder.tsx:14",
         "frontend/src/context/TerminalChatContext.tsx:105",
+        "frontend/src/lib/browserBuilder/capabilities.test.ts:6",
         "frontend/src/lib/browserBuilder/runner.test.ts:3"
       ],
       "reachable": true,
@@ -113574,6 +113889,7 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "frontend/src/lib/browserBuilder/capabilities.test.ts",
         "frontend/src/lib/browserBuilder/runner.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -113656,7 +113972,7 @@
       ],
       "callers": [
         "frontend/src/lib/browserBuilder/parts.test.ts:6",
-        "frontend/src/lib/browserBuilder/runner.ts:8"
+        "frontend/src/lib/browserBuilder/runner.ts:9"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -118370,6 +118686,7 @@
       "callers": [
         "frontend/src/components/terminal/DevWorkspacePanel.tsx:31",
         "frontend/src/components/workspace/BrowserBuilder.tsx:6",
+        "frontend/src/lib/browserBuilder/browserCheck.ts:7",
         "frontend/src/lib/builtPreviewIsolation.test.ts:5",
         "frontend/src/lib/previewCheck.ts:7"
       ],
@@ -118695,6 +119012,7 @@
         "frontend/src/components/terminal/FullscreenPreviewModal.tsx:6",
         "frontend/src/components/terminal/ProjectPreviewDock.tsx:6",
         "frontend/src/components/workspace/BrowserBuilder.tsx:7",
+        "frontend/src/lib/browserBuilder/browserCheck.ts:8",
         "frontend/src/lib/previewCheck.ts:6"
       ],
       "reachable": true,
@@ -143474,7 +143792,7 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:5d2a4ecc0407c956056f",
+      "id": "registration:5ba007d28ec4a197d6d3",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
       "line": 17,
       "receiver": "router",
@@ -143488,9 +143806,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:359c4d1a63da5c5d67cd",
+      "id": "registration:b41de3446f8ff3dced6b",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 63,
+      "line": 65,
       "receiver": "router",
       "method": "get",
       "path": "/repository",
@@ -143502,9 +143820,24 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:7405838c7619e21bae2b",
+      "id": "registration:ac4507bee112857d5e3c",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 91,
+      "line": 96,
+      "receiver": "router",
+      "method": "post",
+      "path": "/look",
+      "handlers": [
+        "open",
+        "authMiddleware"
+      ],
+      "scope": "module",
+      "functionName": "<module>",
+      "inlineResponse": true
+    },
+    {
+      "id": "registration:a3a80688447aaf5da4fd",
+      "sourcePath": "backend/src/routes/browserBuilder.ts",
+      "line": 126,
       "receiver": "router",
       "method": "post",
       "path": "/repository",
@@ -143517,9 +143850,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:a5da4b703a5fa0cedc40",
+      "id": "registration:0f9e12c28463b6bc0c76",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 105,
+      "line": 140,
       "receiver": "router",
       "method": "get",
       "path": "/supabase",
@@ -148583,8 +148916,8 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:35c60d7cffbbdb164b5e",
-      "registrationId": "registration:5d2a4ecc0407c956056f",
+      "id": "route:c549629537237eafd460",
+      "registrationId": "registration:5ba007d28ec4a197d6d3",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
       "line": 17,
       "method": "POST",
@@ -148600,10 +148933,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:7d9fef1ad8d22a80814b",
-      "registrationId": "registration:359c4d1a63da5c5d67cd",
+      "id": "route:a3d089a2320286fe9cf1",
+      "registrationId": "registration:b41de3446f8ff3dced6b",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 63,
+      "line": 65,
       "method": "GET",
       "path": "/api/browser-builder/repository",
       "mountChain": [
@@ -148617,10 +148950,27 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:b1089e6c2e66b6ba767d",
-      "registrationId": "registration:7405838c7619e21bae2b",
+      "id": "route:ecd71bafae5671d82cf6",
+      "registrationId": "registration:ac4507bee112857d5e3c",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 91,
+      "line": 96,
+      "method": "POST",
+      "path": "/api/browser-builder/look",
+      "mountChain": [
+        "backend/src/index.ts:239"
+      ],
+      "authBoundary": [
+        "authMiddleware"
+      ],
+      "reachable": true,
+      "state": "IMPLEMENTED_AND_REACHABLE",
+      "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
+    },
+    {
+      "id": "route:f733e1b5c32e81eda44b",
+      "registrationId": "registration:a3a80688447aaf5da4fd",
+      "sourcePath": "backend/src/routes/browserBuilder.ts",
+      "line": 126,
       "method": "POST",
       "path": "/api/browser-builder/repository",
       "mountChain": [
@@ -148634,10 +148984,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:b9a70341e393b3d56e4f",
-      "registrationId": "registration:a5da4b703a5fa0cedc40",
+      "id": "route:e806ddcd6517087bc362",
+      "registrationId": "registration:0f9e12c28463b6bc0c76",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 105,
+      "line": 140,
       "method": "GET",
       "path": "/api/browser-builder/supabase",
       "mountChain": [
@@ -162074,9 +162424,9 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:74112e56a5ca0d1d87d1",
+      "id": "frontend-call:61ac112291ccd593c6b3",
       "sourcePath": "frontend/src/components/workspace/BrowserBuilder.tsx",
-      "line": 47,
+      "line": 59,
       "callee": "api.github.pushBuild",
       "reachable": true
     },
@@ -163210,6 +163560,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:81f70af2ad9d34a9f065",
+      "sourcePath": "backend/src/ai/browserBuilderStep.test.ts",
+      "declaredTests": 8,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:9427271f8893b735c560",
       "sourcePath": "backend/src/ai/budgetOwnerBoundary.test.ts",
       "declaredTests": 1,
@@ -163283,6 +163640,13 @@
       "id": "test-suite:abc526f31202310bc2c6",
       "sourcePath": "backend/src/ai/builderAttempt.test.ts",
       "declaredTests": 25,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:57ed4d5c5ee1ce6ec43b",
+      "sourcePath": "backend/src/ai/builderEdits.test.ts",
+      "declaredTests": 8,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -169454,9 +169818,23 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:379e4b082dc1bd2721d7",
+      "sourcePath": "frontend/src/lib/browserBuilder/capabilities.test.ts",
+      "declaredTests": 7,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:9090b9f7312493ed1bab",
+      "sourcePath": "frontend/src/lib/browserBuilder/lineChanges.test.ts",
+      "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:696f2fdca6751d5ead21",
       "sourcePath": "frontend/src/lib/browserBuilder/loop.test.ts",
-      "declaredTests": 6,
+      "declaredTests": 8,
       "skipLocations": [],
       "focusLocations": []
     },
