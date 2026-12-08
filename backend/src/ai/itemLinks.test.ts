@@ -94,3 +94,10 @@ test('a written link is approved only for a found page or the plain front page o
   assert.equal(answer, written);
   assert.deepEqual(urls, ['https://nextjs.org/', 'https://docs.example.com/guide']);
 });
+
+test('a company keeps its real website over a same-named mirror found by the search', () => {
+  const pages = [{ url: 'https://supabase.org.cn/docs/guides/database/tables', title: 'Supabase tables' }];
+  const { answer } = addItemLinks('```cards\n# Supabase | backend\nhttps://supabase.com/\n```', pages);
+  assert.match(answer, /\nhttps:\/\/supabase\.com\/\n/);
+  assert.doesNotMatch(answer, /org\.cn/);
+});

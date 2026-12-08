@@ -42,7 +42,8 @@ export function videoQueries(answer: string): string[] {
 }
 
 /** Words in a title that show the video presents the thing, rather than only mentioning where something happened. */
-const SHOWS = new Set(['review', 'reviews', 'tour', 'walkthrough', 'inside', 'unboxing', 'guide', 'tutorial', 'demo', 'test', 'overview', 'comparison', 'how']);
+const SHOWS = new Set(['review', 'reviews', 'tour', 'walkthrough', 'inside', 'unboxing', 'guide', 'tutorial', 'demo', 'test', 'overview', 'comparison', 'how',
+  'course', 'crash', 'learn', 'beginner', 'beginners', 'explained', 'introduction', 'intro', 'lesson', 'masterclass', 'recipe']);
 
 const SCRIPTS = ['Latin', 'Cyrillic', 'Greek', 'Arabic', 'Hebrew', 'Devanagari', 'Bengali', 'Gurmukhi', 'Gujarati', 'Oriya', 'Tamil', 'Telugu', 'Kannada',
   'Malayalam', 'Sinhala', 'Thai', 'Lao', 'Myanmar', 'Khmer', 'Georgian', 'Armenian', 'Ethiopic', 'Han', 'Hiragana', 'Katakana', 'Hangul']
@@ -131,6 +132,14 @@ export function resolveVideos(answer: string, pages: readonly VideoPage[]): stri
         if (next) { lines.push(show(next)); added = true; }
       }
     }
+    // Still short: any found video whose title names the whole shared subject is on it, whatever else it is called.
+    if (subject.length) {
+      const named = [...videos].filter(([id, title]) => { if (used.has(id) || !by.reads(title)) return false; const have = nameTokens(title); return subject.every(token => have.includes(token)) && have.some(token => SHOWS.has(token)); });
+      for (const [id, title] of named) {
+        if (used.size - before >= LEAST || used.size >= SHOWN) break;
+        lines.push(show({ id, title }));
+      }
+    }
     // One search button stands in only when no video at all was found.
     if (!lines.length && searches[0]) lines.push(searches[0]);
     const tagged = labels.length && lines.some(line => / \| (?:first|next)$/.test(line)) ? [`tags: ${labels.join(' | ')}`, ...lines] : lines;
@@ -155,11 +164,18 @@ export function answerVideos(search?: (queries: string[], signal: AbortSignal, f
       follow(answer);
       await Promise.all(pending);
       const resolved = resolveVideos(answer, [...pages, ...known]);
+      const count = (text: string) => text.match(/youtube\.com\/watch/g)?.length ?? 0;
+      // Counts only, so a short list on the live site can be explained.
+      const report = (text: string) => {
+        if (videoQueries(answer).length) console.info('[answer-videos]', JSON.stringify({ wished: videoQueries(answer).length,
+          found: new Set([...pages, ...known].flatMap(page => videoId(page.url) ?? [])).size, shown: count(text) }));
+        return text;
+      };
       const wanted = videoQueries(answer).slice(0, LEAST);
-      if (!search || !wanted.length || (resolved.match(/youtube\.com\/watch/g)?.length ?? 0) >= LEAST) return resolved;
+      if (!search || !wanted.length || count(resolved) >= LEAST) return report(resolved);
       // Too few: the same wishes are searched once more in other words, then everything found is considered together.
       await Promise.all(wanted.map(query => search([`youtube ${query}`], AbortSignal.timeout(SEARCH_MS), found => pages.push(...found)).catch(() => undefined)));
-      return resolveVideos(answer, [...pages, ...known]);
+      return report(resolveVideos(answer, [...pages, ...known]));
     },
   };
 }

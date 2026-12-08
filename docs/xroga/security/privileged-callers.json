@@ -1,23 +1,23 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "ed5cd2773c48ea38ac4690ca4307eac2645c5e0c41f326bfe126eca5bd058891",
+  "reviewRegistrySha256": "9c94e0ff99bfa62b361b2a4b01a80984ebc9465de166d2358f43c21232820920",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 233,
-    "persistenceCandidates": 1050,
+    "persistenceCandidates": 1051,
     "ownerPredicateCandidates": 275,
-    "reviewRequired": 193,
+    "reviewRequired": 194,
     "reviewedCandidates": 857,
-    "unresolvedSafetyCandidates": 243,
+    "unresolvedSafetyCandidates": 244,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 23
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 193,
+    "REVIEW_REQUIRED": 194,
     "SCOPED_BOUNDARY": 547,
     "NARROW_EXCEPTION": 52,
     "NOT_PERSISTENCE": 208,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 77,
-    "unresolvedCandidateBoundaries": 973,
+    "unresolvedCandidateBoundaries": 974,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -6668,7 +6668,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "10bfe5043118ced339a4"
+        "id": "7b9430ba70d349742ed8"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6677,6 +6677,10 @@
       {
         "code": "MISSING_CALLER_REVIEW",
         "id": "8e9b157c7d4fd26ad135"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "4d2531ea45fc95c2bc6a"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -7665,6 +7669,10 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "2aa4104e88385814af87"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "4d2531ea45fc95c2bc6a"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10708,7 +10716,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "10bfe5043118ced339a4"
+        "id": "7b9430ba70d349742ed8"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -10745,10 +10753,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1050,
+    "currentCallers": 1051,
     "structuredVerified": 77,
-    "structuredUnproven": 973,
-    "manualUnresolved": 243,
+    "structuredUnproven": 974,
+    "manualUnresolved": 244,
     "manualUnsupported": 730,
     "agreedVerified": 77,
     "proofAwaitingManualReconciliation": 0
@@ -32742,15 +32750,15 @@
       }
     },
     {
-      "id": "10bfe5043118ced339a4",
+      "id": "7b9430ba70d349742ed8",
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 399,
+      "line": 414,
       "enclosing": "TerminalChatBar",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "f4a8d7a786c334bf0199fca0a8624e883cd6a24f6566d87e3061d7b44c6f68e1",
+      "sourceSha256": "de0e524723c8bcfb81f47240a4cdfc083d77666bdfebb33f1f61bb81ee3ee742",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior.",
@@ -32898,6 +32906,17 @@
           }
         ]
       }
+    },
+    {
+      "id": "4d2531ea45fc95c2bc6a",
+      "path": "frontend/src/lib/computer/store.ts",
+      "line": 28,
+      "enclosing": "pairingKey",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "b0e2b6f648dc32b8b3b297ab69676ddcbf4096c583dffe26b8c21068ad36de5a"
     },
     {
       "id": "fbaca63a90f679479d96",

@@ -122,3 +122,11 @@ test('when fewer than five are found the server searches again before showing th
   assert.equal(watched(await videos.finish(block('find: Alpha Phone 12 review'), [])), 6);
   assert.deepEqual(asked, ['Alpha Phone 12 review site:youtube.com', 'youtube Alpha Phone 12 review']);
 });
+
+test('videos about the shared subject make up the five even when their titles use other words', () => {
+  const titles = ['Supabase Crash Course', 'Learn Supabase in one hour', 'Supabase for beginners', 'Supabase explained', 'Supabase masterclass', 'Lovable crash course'];
+  const pages = titles.map((title, i) => ({ url: 'https://youtu.be/' + String.fromCharCode(97 + i).repeat(11), title }));
+  const shown = resolveVideos(block('find: Supabase full getting started tutorial\nfind: Supabase authentication tutorial\nfind: Supabase storage tutorial'), pages);
+  assert.equal(watched(shown), 5);
+  assert.doesNotMatch(shown, /Lovable/);
+});

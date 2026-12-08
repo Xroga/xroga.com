@@ -83,7 +83,9 @@ export function chooseLink(name: string, pages: readonly LinkPage[], wantsAction
   const local = searchedCountry(pages);
   // A shop of another country is never offered when the search shows where the reader is buying.
   const found = itemPages(name, pages).filter(url => !local || !country(url.hostname) || country(url.hostname) === local);
-  const official = found.find(url => isOwnSite(name, url.hostname));
+  const own = found.filter(url => isOwnSite(name, url.hostname));
+  // A worldwide address comes before a country copy of the same name.
+  const official = own.find(url => !country(url.hostname)) ?? own[0];
   if (official) return { url: official.href, kind: 'official' };
   if (found[0]) return { url: found[0].href, kind: 'page' };
   if (!wantsAction) return;
@@ -185,7 +187,10 @@ export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answ
       const link = action && first ? { url: first, kind: first.startsWith('https://www.google.com/search?') ? 'search' as const : 'page' as const }
         : chooseLink(name, pages, Boolean(action));
       if (company) {
-        const site = link?.kind === 'official' ? link.url : ownSite;
+        // The writer's own address stands when it is registered under the company's name: a search can return a
+        // same-named mirror in another country. Otherwise the official page the search found.
+        const given = ownSite ? secure(ownSite) : undefined;
+        const site = given && isOwnSite(name, given.hostname) ? ownSite : link?.kind === 'official' ? link.url : ownSite;
         if (site) urls.push(site);
         return [head, ...withSite(kept, site)];
       }
