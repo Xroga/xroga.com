@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "7d07a1b88073c852489ddaa9c73dce3fa09f352f9c8fac6ebfc67f0cff89e0fb",
+  "reviewRegistrySha256": "8ad3a6386b87dd2ad86b7c2974e065125741aac1fa5d783b37b38e38c4fcf75a",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -6672,7 +6672,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "1cc015766d5155f1e2ff"
+        "id": "a3e7e919a92eed861753"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6692,7 +6692,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "1b0943d834b18821c528"
+        "id": "dfb1bd4f368818e5764f"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -7696,7 +7696,7 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "1b0943d834b18821c528"
+        "id": "dfb1bd4f368818e5764f"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10740,7 +10740,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "1cc015766d5155f1e2ff"
+        "id": "a3e7e919a92eed861753"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -32785,15 +32785,15 @@
       }
     },
     {
-      "id": "1cc015766d5155f1e2ff",
+      "id": "a3e7e919a92eed861753",
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 415,
+      "line": 403,
       "enclosing": "TerminalChatBar",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "eb3f5404938472ecf03e39b9daac1eeeb2a1e89a7c0f5ab034e54168b82be37f",
+      "sourceSha256": "b6a63524a6010646a85e55371dbc8f99f19046d3403cc648a84a49a59145bbd1",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior.",
@@ -32965,15 +32965,15 @@
       "sourceSha256": "dfde1fe407331bf8aa28b1cbaced0463cd53748c0490ec1a776c7ef343cee013"
     },
     {
-      "id": "1b0943d834b18821c528",
+      "id": "dfb1bd4f368818e5764f",
       "path": "frontend/src/lib/computer/store.ts",
-      "line": 36,
+      "line": 33,
       "enclosing": "pairingKey",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4ad8ea023b0237ef9db6b85a4180c5667f298772f660208ddd190c80d8ea9790"
+      "sourceSha256": "7e85bc708d1e962827da9cb26e285d7ddbd60e902d525d7957bcaf5db331a46a"
     },
     {
       "id": "fbaca63a90f679479d96",

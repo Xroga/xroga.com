@@ -120,8 +120,8 @@
     }
   ],
   "counts": {
-    "total": 165,
-    "reviewed": 165,
+    "total": 164,
+    "reviewed": 164,
     "pending": 0,
     "unresolvedHighRiskReviewCandidates": 0
   },

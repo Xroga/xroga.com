@@ -29149,9 +29149,9 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sourceSha256": "eb3f5404938472ecf03e39b9daac1eeeb2a1e89a7c0f5ab034e54168b82be37f",
+      "sourceSha256": "b6a63524a6010646a85e55371dbc8f99f19046d3403cc648a84a49a59145bbd1",
       "callIds": [
-        "1cc015766d5155f1e2ff"
+        "a3e7e919a92eed861753"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
@@ -29209,6 +29209,13 @@
         "previousSha256": "de0e524723c8bcfb81f47240a4cdfc083d77666bdfebb33f1f61bb81ee3ee742",
         "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      },
+      "computerChatRebinding": {
+        "previousSha256": "b6a63524a6010646a85e55371dbc8f99f19046d3403cc648a84a49a59145bbd1",
+        "previousCallIds": [
+          "1cc015766d5155f1e2ff"
+        ],
+        "finding": "Computer tasks moved into the normal chat; this in-memory Array.from conversion is unchanged."
       }
     },
     {

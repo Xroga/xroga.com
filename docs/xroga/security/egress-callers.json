@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "be2901bd777e9d9acea42896a110b02c7e1dedf39fb2cacc598bc42688a3b453",
+  "sourceTreeDigest": "86a1d2b4c91601943e725d793d789cb292c32a2bf5574116eab322b45fb803d7",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -4991,28 +4991,6 @@
       ]
     },
     {
-      "id": "29db220c6952ce598d61",
-      "file": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 293,
-      "entryPoint": "handleSubmit",
-      "transport": "send",
-      "callee": "computer.send",
-      "callSha256": "81c3cc068f326836db950a865c474537d4d684e6ee8b18c468b41600674918f5",
-      "destination": "DYNAMIC_OR_SDK_INTERNAL",
-      "trust": "IN_PAGE_CALL_TO_THE_COMPUTER_STORE_ONLY_WHEN_SIGNED_IN_CONNECTED_AND_PANEL_OPEN",
-      "tenantAuthority": "NO_NEW_TRANSPORT_STORE_REACHES_ONLY_THE_LOOPBACK_HELPER_AND_THE_SIGNED_IN_STEP_ROUTE",
-      "currentProtection": "NOT_CERTIFIED",
-      "risk": "HIGH_RISK_PENDING_REVIEW",
-      "disposition": "REVIEWED_FIXED_DEPENDENCY",
-      "evidence": [
-        {
-          "path": "frontend/src/lib/computer/transport.test.ts",
-          "marker": "the computer connection calls only the helper on this device and one signed-in Xroga path",
-          "sha256": "43fbdfb0f690b6211102c8e194c99c834f1aab2a2c06ab5f9a64fea2830e867f"
-        }
-      ]
-    },
-    {
       "id": "c09bb8607fa4d00f23b7",
       "file": "frontend/src/lib/api.ts",
       "line": 1448,
@@ -5126,7 +5104,7 @@
     {
       "id": "63f1b9000b6b62805349",
       "file": "frontend/src/lib/computer/store.ts",
-      "line": 55,
+      "line": 52,
       "entryPoint": "helper",
       "transport": "fetch",
       "callee": "fetch",
@@ -5664,7 +5642,6 @@
         "3736829b4cae598c6292",
         "f9cea4897b39781b679b",
         "e8a0d676ee1d532a3be6",
-        "29db220c6952ce598d61",
         "853fb080d31b94bc3e92",
         "13608654d27d029cbf04",
         "811d45a99740e2ecccba"
@@ -5743,8 +5720,8 @@
     }
   ],
   "counts": {
-    "total": 165,
-    "reviewed": 165,
+    "total": 164,
+    "reviewed": 164,
     "pending": 0,
     "unresolvedHighRiskBypasses": 0
   }

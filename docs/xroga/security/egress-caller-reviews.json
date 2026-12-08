@@ -5598,7 +5598,7 @@
     {
       "id": "63f1b9000b6b62805349",
       "callSha256": "4558550670f77b6ae46b27498c43079bed413db0531545ce281492e84c39763c",
-      "sourceFileSha256": "4ad8ea023b0237ef9db6b85a4180c5667f298772f660208ddd190c80d8ea9790",
+      "sourceFileSha256": "7e85bc708d1e962827da9cb26e285d7ddbd60e902d525d7957bcaf5db331a46a",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
       "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
@@ -5616,27 +5616,7 @@
       },
       "builderRouteEgressRebinding": {
         "previousCallSha256": "4558550670f77b6ae46b27498c43079bed413db0531545ce281492e84c39763c",
-        "previousSourceSha256": "26e06c52799ec747feda2b7d99766dfa5a85da3cd114290837f70b693ab1e777",
-        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
-      }
-    },
-    {
-      "id": "29db220c6952ce598d61",
-      "callSha256": "81c3cc068f326836db950a865c474537d4d684e6ee8b18c468b41600674918f5",
-      "sourceFileSha256": "eb3f5404938472ecf03e39b9daac1eeeb2a1e89a7c0f5ab034e54168b82be37f",
-      "disposition": "REVIEWED_FIXED_DEPENDENCY",
-      "trust": "IN_PAGE_CALL_TO_THE_COMPUTER_STORE_ONLY_WHEN_SIGNED_IN_CONNECTED_AND_PANEL_OPEN",
-      "tenantAuthority": "NO_NEW_TRANSPORT_STORE_REACHES_ONLY_THE_LOOPBACK_HELPER_AND_THE_SIGNED_IN_STEP_ROUTE",
-      "evidence": [
-        {
-          "path": "frontend/src/lib/computer/transport.test.ts",
-          "marker": "the computer connection calls only the helper on this device and one signed-in Xroga path",
-          "sha256": "43fbdfb0f690b6211102c8e194c99c834f1aab2a2c06ab5f9a64fea2830e867f"
-        }
-      ],
-      "builderRouteRebinding": {
-        "previousSha256": "de0e524723c8bcfb81f47240a4cdfc083d77666bdfebb33f1f61bb81ee3ee742",
-        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "previousSourceSha256": "4ad8ea023b0237ef9db6b85a4180c5667f298772f660208ddd190c80d8ea9790",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
     }
