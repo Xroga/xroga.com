@@ -3,7 +3,7 @@
 # Xroga website that holds the pairing key, and enforces the permission mode itself. Nothing is installed.
 # Same protocol and rules as connect/windows.ps1. Uses only Python's standard library.
 import hashlib, hmac, json, os, platform, re, shutil, signal, subprocess, sys, tempfile, time, zipfile
-import fnmatch, threading
+import fnmatch, shlex, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from xml.etree import ElementTree
 
@@ -66,8 +66,18 @@ def needs_approval(op, a):
     if op in ('delete', 'kill', 'open', 'endprocess', 'clipboard', 'input'):
         return True
     if op == 'run':
-        return mode == 'ask' or not READ_ONLY.match(str(a.get('command', '')))
+        return mode == 'ask' or a.get('admin') is True or not READ_ONLY.match(str(a.get('command', '')))
     return False
+
+
+def elevated(command, cwd):
+    """The system's own password window asks the person; the password never reaches Xroga."""
+    script = 'cd %s && %s' % (shlex.quote(cwd), command)
+    if MAC:
+        return ['osascript', '-e', 'do shell script %s with administrator privileges' % json.dumps(script, ensure_ascii=False)]
+    if shutil.which('pkexec'):
+        return ['pkexec', 'bash', '-c', script]
+    raise ValueError('This computer has no window for giving administrator permission (pkexec is missing), so this step was not run.')
 
 
 def entry(path):
@@ -359,11 +369,12 @@ def tool(op, a):
         if not command.strip():
             raise ValueError('A command is needed.')
         cwd = safe(a['cwd']) if a.get('cwd') else HOME
+        line = elevated(command, cwd) if a.get('admin') is True else ['bash', '-c', command]
         STATE['next'] += 1
         number = STATE['next']
         job = {'id': number, 'out': os.path.join(WORK, '%d.out' % number), 'err': os.path.join(WORK, '%d.err' % number)}
         with open(job['out'], 'wb') as out, open(job['err'], 'wb') as err:
-            job['process'] = subprocess.Popen(['bash', '-c', command], cwd=cwd, stdin=subprocess.PIPE, stdout=out, stderr=err, start_new_session=True)
+            job['process'] = subprocess.Popen(line, cwd=cwd, stdin=subprocess.PIPE, stdout=out, stderr=err, start_new_session=True)
         STATE['jobs'][number] = job
         wait_job(job, 15000 if a.get('waitMs') is None else a['waitMs'])
         return read_job(job)
