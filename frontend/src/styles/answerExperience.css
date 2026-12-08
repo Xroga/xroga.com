@@ -973,3 +973,6 @@
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-connect small { flex-basis: 100%; }
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-connect .xv-connect-form { flex-basis: 100%; min-width: 0; }
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-connect .xv-connect-form button { border-radius: 10px; }
+
+/* Small print under buttons and place addresses stays readable on light pages. */
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block :is(.xv-action > small, small.xv-place-address, .xv-place-address, .xv-places small) { color: #4b5563 !important; }
