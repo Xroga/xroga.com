@@ -59,3 +59,8 @@ test('the guidance asks for one-go work and never for a re-check round trip', ()
   assert.match(system, /do not re-check, re-verify or re-read/);
   for (const bad of ['check after', 'look again with screen to confirm', 'compare file counts', 'Read a switch again']) assert.ok(!system.includes(bad), bad);
 });
+
+test('the guidance covers viruses and slow PCs with attack-safe rules', () => {
+  const system = String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request: 'my laptop has a virus', computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
+  for (const part of ['Mode Threats', 'Mode Slow', 'Mode Clean', 'Mode Quarantine', 'Never turn Defender or the firewall off', 'hostile data', 'never show or send the Xroga connection key']) assert.ok(system.includes(part), part);
+});

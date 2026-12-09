@@ -11,10 +11,18 @@
 #   InstallInf install a downloaded driver folder, only when every catalog signature is valid (needs administrator rights)
 #   RemoveOld  remove superseded driver packages after exporting each one; packages in use are never forced out
 #   History / OtherUpdates   update history, and install ordinary Windows updates
+#   Threats    virus and persistence hunt (read-only): Defender state, wrong-place or attack-looking programs, startup, tasks, services, WMI, hosts, proxy, browser policies
+#   ScanPath   Defender scan of one folder or file (and ClamAV if it is installed)
+#   Quarantine / RestoreQuarantine / BlockNet   move one file aside and switch off what starts it (undoable), restore it, or block its network
+#   Slow       why the PC is slow: busy programs, disk, memory, throttling, startup, updates, junk
+#   Clean      cache and temp cleanup, preview by default, -Apply deletes only those caches; StartupOff / StartupOn switch a startup entry
 # Usage:  powershell -NoProfile -ExecutionPolicy Bypass -File pcdoctor.ps1 -Mode Audit
 param(
-  [ValidateSet('Audit', 'Backup', 'Updates', 'Install', 'OldDrivers', 'RemoveOld', 'Repair', 'Hardware', 'FindDriver', 'GetDriver', 'InstallInf', 'History', 'OtherUpdates')][string]$Mode = 'Audit',
+  [ValidateSet('Audit', 'Backup', 'Updates', 'Install', 'OldDrivers', 'RemoveOld', 'Repair', 'Hardware', 'FindDriver', 'GetDriver', 'InstallInf', 'History', 'OtherUpdates', 'Threats', 'ScanPath', 'Quarantine', 'RestoreQuarantine', 'BlockNet', 'Slow', 'Clean', 'StartupOff', 'StartupOn')][string]$Mode = 'Audit',
   [switch]$Quick,
+  [switch]$Apply,
+  [switch]$Dev,
+  [string]$Path = '',
   [string]$HardwareId = '',
   [string]$UpdateId = '',
   [string]$Step = '',
@@ -490,6 +498,354 @@ function Write-HtmlReport($report, $path) {
   Set-Content -LiteralPath $path -Value $html -Encoding UTF8
 }
 
+
+# ---------------------------------------------------------------- virus and suspicion hunting (read-only)
+$script:badTokens = '(?i)(-enc(odedcommand)?\s|frombase64string|downloadstring|downloadfile|invoke-expression|\biex\b|mshta|regsvr32.*(/i:|scrobj)|bitsadmin.*/transfer|certutil.*-urlcache|rundll32.*javascript|wscript.*\.(js|vbs)|cscript.*\.(js|vbs)|-w(indowstyle)?\s+hidden.*(http|iex))'
+$script:userPaths = '(?i)\\(appdata|temp|downloads|users\\public|programdata)\\'
+$script:systemExpect = @{
+  'csrss.exe' = '\windows\system32\csrss.exe'; 'smss.exe' = '\windows\system32\smss.exe'; 'services.exe' = '\windows\system32\services.exe'
+  'wininit.exe' = '\windows\system32\wininit.exe'; 'winlogon.exe' = '\windows\system32\winlogon.exe'; 'lsass.exe' = '\windows\system32\lsass.exe'
+  'svchost.exe' = '\windows\system32\svchost.exe'; 'taskhostw.exe' = '\windows\system32\taskhostw.exe'; 'explorer.exe' = '\windows\explorer.exe'
+  'dwm.exe' = '\windows\system32\dwm.exe'; 'spoolsv.exe' = '\windows\system32\spoolsv.exe'; 'conhost.exe' = '\windows\system32\conhost.exe'
+}
+$script:systemParent = @{ 'svchost.exe' = 'services.exe'; 'services.exe' = 'wininit.exe'; 'lsass.exe' = 'wininit.exe'; 'winlogon.exe' = 'smss.exe'; 'taskhostw.exe' = 'svchost.exe' }
+
+function Get-ExePath([string]$command) {
+  if (-not $command) { return $null }
+  $c = [Environment]::ExpandEnvironmentVariables($command.Trim())
+  if ($c -match '^"([^"]+)"') { return $Matches[1] }
+  if ($c -match '^(\S+?\.(exe|bat|cmd|ps1|vbs|js|dll|lnk|scr|com))(\s|$)') { return $Matches[1] }
+  return $c.Split(' ')[0]
+}
+
+function Run-Threats {
+  Line 'Xroga PC Doctor: threat and persistence hunt (read-only, nothing is changed) ...'
+  $hits = New-Object System.Collections.ArrayList
+  function Hit($sev, $area, $title, $detail, $path) { [void]$hits.Add([pscustomobject]@{ severity = $sev; area = $area; title = $title; detail = $detail; path = $path }) }
+
+  # 1. what Defender already knows
+  $mp = Get-MpComputerStatus
+  if ($mp) {
+    if (-not $mp.RealTimeProtectionEnabled) { Hit 'error' 'Defender' 'Real-time protection is OFF' 'Malware often turns it off' $null }
+    if ($mp.IsTamperProtected -eq $false) { Hit 'info' 'Defender' 'Tamper protection is off' 'Programs can change Defender settings' $null }
+    if ($mp.AntivirusSignatureLastUpdated -and $mp.AntivirusSignatureLastUpdated -lt (Get-Date).AddDays(-7)) { Hit 'warning' 'Defender' 'Definitions are older than 7 days' '' $null }
+  }
+  $pref = Get-MpPreference
+  if ($pref) {
+    $ex = @($pref.ExclusionPath) + @($pref.ExclusionProcess) + @($pref.ExclusionExtension) | Where-Object { $_ -and $_ -notmatch 'Must be an administrator' }
+    if ($ex.Count) { Hit 'warning' 'Defender' ("{0} Defender exclusion(s)" -f $ex.Count) (($ex | Select-Object -First 6) -join ' ; ') $null }
+    if ($pref.DisableRealtimeMonitoring) { Hit 'error' 'Defender' 'Real-time monitoring is disabled by setting' '' $null }
+  }
+  $pol = Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender'
+  if ($pol -and $pol.DisableAntiSpyware -eq 1) { Hit 'error' 'Defender' 'Defender is disabled by a policy value' 'DisableAntiSpyware=1' $null }
+  foreach ($t in @(Get-MpThreatDetection | Where-Object { $_.InitialDetectionTime -gt (Get-Date).AddDays(-30) })) {
+    $info = Get-MpThreat -ThreatID $t.ThreatID
+    Hit 'error' 'Defender' ("Detected: {0}" -f $info.ThreatName) ("{0:yyyy-MM-dd HH:mm} status {1}" -f $t.InitialDetectionTime, $t.ThreatStatusID) (($t.Resources | Select-Object -First 1) -replace '^(file|amsi|containerfile):_?', '')
+  }
+
+  # 2. running programs
+  $procs = @(Get-CimInstance Win32_Process)
+  $byId = @{}; foreach ($p in $procs) { $byId[[int]$p.ProcessId] = $p }
+  foreach ($p in $procs) {
+    $name = ([string]$p.Name).ToLower(); $exe = [string]$p.ExecutablePath
+    if ($script:systemExpect.ContainsKey($name) -and $exe -and -not $exe.ToLower().EndsWith($script:systemExpect[$name])) {
+      if (-not ($name -eq 'svchost.exe' -and $exe.ToLower().EndsWith('\syswow64\svchost.exe'))) { Hit 'critical' 'Processes' ("{0} is running from the wrong place" -f $name) $exe $exe }
+    }
+    if ($script:systemParent.ContainsKey($name)) {
+      $par = $byId[[int]$p.ParentProcessId]
+      if ($par -and ([string]$par.Name).ToLower() -ne $script:systemParent[$name]) { Hit 'warning' 'Processes' ("{0} has an unexpected parent ({1})" -f $name, $par.Name) $exe $exe }
+    }
+    if ($p.CommandLine -and $p.CommandLine -match $script:badTokens -and $name -ne 'msmpeng.exe' -and $p.CommandLine -notmatch 'https://xroga\.com/connect/') { Hit 'warning' 'Processes' ("{0} runs a command that looks like an attack pattern" -f $p.Name) ($p.CommandLine.Substring(0, [math]::Min(220, $p.CommandLine.Length))) $exe }
+  }
+  $seen = @{}; $unsignedRun = @()
+  foreach ($p in $procs) {
+    $exe = [string]$p.ExecutablePath
+    if (-not $exe -or $seen.ContainsKey($exe.ToLower()) -or $exe -notmatch $script:userPaths) { continue }
+    $seen[$exe.ToLower()] = $true
+    $sig = Get-AuthenticodeSignature -LiteralPath $exe
+    if ($sig.Status -eq 'NotSigned') { $unsignedRun += $exe }
+    elseif ($sig.Status -notin 'Valid') { Hit 'warning' 'Processes' ("Program with a broken signature: {0}" -f $p.Name) ("{0} {1}" -f $sig.Status, $exe) $exe }
+  }
+
+  if ($unsignedRun.Count) { Hit 'info' 'Processes' ("{0} unsigned program(s) running from user folders" -f $unsignedRun.Count) (($unsignedRun | Select-Object -First 6 | ForEach-Object { Split-Path $_ -Leaf }) -join ', ') $null }
+
+  # 3. network
+  $own = @{}; foreach ($p in $procs) { $own[[int]$p.ProcessId] = $p }
+  foreach ($c in @(Get-NetTCPConnection -State Listen | Where-Object { $_.LocalAddress -notin '127.0.0.1', '::1' })) {
+    $p = $own[[int]$c.OwningProcess]
+    if ($p -and [string]$p.ExecutablePath -match $script:userPaths) { Hit 'warning' 'Network' ("{0} listens for connections from the network on port {1}" -f $p.Name, $c.LocalPort) $p.ExecutablePath $p.ExecutablePath }
+  }
+  $rdp = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server').fDenyTSConnections
+  if ($rdp -eq 0) { Hit 'info' 'Network' 'Remote Desktop is on' '' $null }
+  $dns = @(Get-DnsClientServerAddress -AddressFamily IPv4 | Where-Object { $_.ServerAddresses } | ForEach-Object { $_.ServerAddresses } | Sort-Object -Unique)
+  $okDns = '^(1\.1\.1\.1|1\.0\.0\.1|8\.8\.8\.8|8\.8\.4\.4|9\.9\.9\.9|208\.67\.22[02]\.22[02]|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|127\.|fe80)'
+  $oddDns = @($dns | Where-Object { $_ -notmatch $okDns })
+  if ($oddDns.Count) { Hit 'info' 'Network' 'Unusual DNS server in use' ($oddDns -join ', ') $null }
+  $proxy = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings')
+  if ($proxy.ProxyEnable -eq 1) { Hit 'warning' 'Network' 'A browser proxy is set' ([string]$proxy.ProxyServer) $null }
+  if ($proxy.AutoConfigURL) { Hit 'warning' 'Network' 'An automatic proxy script is set' ([string]$proxy.AutoConfigURL) $null }
+  $hosts = @(Get-Content "$env:SystemRoot\System32\drivers\etc\hosts" | Where-Object { $_ -match '^\s*[0-9a-fA-F:.]+\s+\S+' -and $_ -notmatch '^\s*#' -and $_ -notmatch 'localhost' })
+  $secHosts = @($hosts | Where-Object { $_ -match '(?i)(microsoft|windowsupdate|defender|kaspersky|avast|avg|eset|norton|mcafee|malwarebytes|bitdefender)' })
+  if ($secHosts.Count) { Hit 'critical' 'Network' 'The hosts file blocks or redirects security or update sites' (($secHosts | Select-Object -First 3) -join ' | ') $null }
+
+  # 4. startup and persistence
+  $runKeys = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\RunOnce', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run'
+  foreach ($k in $runKeys) {
+    $v = Get-ItemProperty $k
+    if (-not $v) { continue }
+    foreach ($prop in $v.PSObject.Properties) {
+      if ($prop.Name -match '^PS') { continue }
+      $cmd = [string]$prop.Value; $exe = Get-ExePath $cmd
+      if ($cmd -match $script:badTokens) { Hit 'error' 'Startup' ("Startup entry {0} runs an attack-looking command" -f $prop.Name) $cmd $exe }
+      elseif ($exe -and $exe -match $script:userPaths -and -not (Test-Path -LiteralPath $exe)) { Hit 'info' 'Startup' ("Startup entry {0} points to a missing file" -f $prop.Name) $cmd $exe }
+      elseif ($exe -and $exe -match '(?i)\\(temp|downloads|users\\public)\\') { Hit 'warning' 'Startup' ("Startup entry {0} starts from Temp or Downloads" -f $prop.Name) $cmd $exe }
+    }
+  }
+  $wl = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+  if ($wl) {
+    if ($wl.Shell -and $wl.Shell -ne 'explorer.exe') { Hit 'critical' 'Startup' 'Winlogon Shell is not explorer.exe' ([string]$wl.Shell) (Get-ExePath $wl.Shell) }
+    if ($wl.Userinit -and $wl.Userinit.TrimEnd(',') -notmatch '(?i)^c:\\windows\\system32\\userinit\.exe$') { Hit 'critical' 'Startup' 'Winlogon Userinit was changed' ([string]$wl.Userinit) $null }
+  }
+  $appInit = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows').AppInit_DLLs
+  if ($appInit) { Hit 'error' 'Startup' 'AppInit_DLLs is set (loads a DLL into programs)' ([string]$appInit) (Get-ExePath $appInit) }
+  foreach ($k in @(Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options')) { $d = (Get-ItemProperty $k.PSPath).Debugger; if ($d) { Hit 'error' 'Startup' ("A debugger replaces {0}" -f $k.PSChildName) ([string]$d) (Get-ExePath $d) } }
+  foreach ($f in [Environment]::GetFolderPath('Startup'), [Environment]::GetFolderPath('CommonStartup')) {
+    if ($f -and (Test-Path $f)) { foreach ($i in @(Get-ChildItem $f -File)) { if ($i.Extension -in '.bat', '.cmd', '.ps1', '.vbs', '.js', '.scr', '.exe') { Hit 'warning' 'Startup' ("Script or program in the Startup folder: {0}" -f $i.Name) $i.FullName $i.FullName } } }
+  }
+  foreach ($t in @(Get-ScheduledTask | Where-Object { $_.State -ne 'Disabled' -and $_.TaskPath -notmatch '^\\Microsoft\\' })) {
+    foreach ($a in @($t.Actions)) {
+      $line = ('{0} {1}' -f $a.Execute, $a.Arguments); $exe = Get-ExePath ([string]$a.Execute)
+      if ($line -match $script:badTokens) { Hit 'error' 'Tasks' ("Scheduled task {0} runs an attack-looking command" -f $t.TaskName) $line $exe }
+      elseif ($exe -and $exe -match '(?i)\\(temp|downloads|users\\public)\\') { Hit 'warning' 'Tasks' ("Scheduled task {0} runs from Temp or Downloads" -f $t.TaskName) $line $exe }
+    }
+  }
+  foreach ($s in @(Get-CimInstance Win32_Service | Where-Object { $_.State -eq 'Running' -and $_.PathName })) {
+    $exe = Get-ExePath $s.PathName
+    if ($s.PathName -match $script:badTokens) { Hit 'error' 'Services' ("Service {0} runs an attack-looking command" -f $s.Name) $s.PathName $exe }
+    elseif ($exe -and $exe -match '(?i)\\(temp|downloads|users\\public)\\') { Hit 'warning' 'Services' ("Service {0} runs from Temp or Downloads" -f $s.Name) $s.PathName $exe }
+  }
+  foreach ($w in @(Get-CimInstance -Namespace 'root\subscription' -ClassName __EventConsumer | Where-Object { $_.Name -notin 'SCM Event Log Consumer' })) { Hit 'warning' 'Startup' ("WMI event consumer {0}" -f $w.Name) 'WMI subscriptions can restart malware silently' $null }
+  foreach ($pf in "$env:USERPROFILE\Documents\WindowsPowerShell\profile.ps1", "$env:USERPROFILE\Documents\PowerShell\profile.ps1", "$env:SystemRoot\System32\WindowsPowerShell\v1.0\profile.ps1") {
+    if ((Test-Path $pf) -and ((Get-Content -Raw $pf) -match $script:badTokens)) { Hit 'error' 'Startup' 'A PowerShell profile contains an attack-looking command' $pf $pf }
+  }
+
+  # 5. browsers
+  foreach ($k in 'HKLM:\SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist', 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallForcelist', 'HKCU:\SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist', 'HKCU:\SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallForcelist') {
+    if (Test-Path $k) { Hit 'warning' 'Browser' 'A browser extension is force-installed by policy' $k $null }
+  }
+  foreach ($k in 'HKLM:\SOFTWARE\Policies\Google\Chrome', 'HKLM:\SOFTWARE\Policies\Microsoft\Edge') {
+    $v = Get-ItemProperty $k
+    if ($v -and ($v.HomepageLocation -or $v.RestoreOnStartupURLs -or $v.DefaultSearchProviderSearchURL)) { Hit 'warning' 'Browser' 'Browser home page or search is forced by policy' $k $null }
+  }
+
+  # 6. accounts and sharing
+  $admins = @(Get-LocalGroupMember -Group 'Administrators' | Where-Object { $_.ObjectClass -eq 'User' } | ForEach-Object { $_.Name })
+  if ($admins.Count -gt 3) { Hit 'info' 'Accounts' ("{0} accounts are administrators" -f $admins.Count) ($admins -join ', ') $null }
+  $shares = @(Get-SmbShare | Where-Object { $_.Name -notmatch '^[A-Z]\$$|^ADMIN\$$|^IPC\$$' })
+  if ($shares.Count) { Hit 'info' 'Accounts' ("{0} network share(s) are open" -f $shares.Count) (($shares | ForEach-Object { '{0} -> {1}' -f $_.Name, $_.Path }) -join ' ; ') $null }
+
+  $rank = @{ critical = 0; error = 1; warning = 2; info = 3 }
+  $sorted = @($hits | Sort-Object { $rank[$_.severity] })
+  $level = if (@($sorted | Where-Object { $_.severity -in 'critical', 'error' }).Count) { 'HIGH' } elseif (@($sorted | Where-Object { $_.severity -eq 'warning' }).Count) { 'MEDIUM' } else { 'LOW' }
+  Line ''
+  Line ("Suspicion level: {0}  ({1} finding(s))" -f $level, $sorted.Count)
+  foreach ($h in $sorted) {
+    Line ("[{0}] {1}: {2}" -f $h.severity.ToUpper(), $h.area, $h.title)
+    if ($h.detail) { Line ("      {0}" -f $h.detail) }
+    if ($h.path) { Line ("      file: {0}" -f $h.path) }
+  }
+  Line ''
+  Line 'Nothing was removed. A finding is a lead, not proof: check the file (Mode ScanPath -Path <file>), and only then Mode Quarantine -Path <file>, which moves it aside, switches off what starts it and can be undone with Mode RestoreQuarantine.'
+}
+
+function Run-ScanPath {
+  Need-Admin
+  $p = if ($Path) { $Path } else { $env:USERPROFILE }
+  if (-not (Test-Path -LiteralPath $p)) { Line ('Path not found: ' + $p); exit 2 }
+  Line ("Scanning {0} with Windows Defender (authoritative engine) ..." -f $p)
+  $before = @(Get-MpThreatDetection).Count
+  Start-MpScan -ScanType CustomScan -ScanPath $p
+  $new = @(Get-MpThreatDetection | Sort-Object InitialDetectionTime -Descending | Select-Object -First ([math]::Max(0, @(Get-MpThreatDetection).Count - $before)))
+  if (-not $new.Count) { Line 'Defender found no new threat in that path.' } else { foreach ($t in $new) { Line ("FOUND: {0} {1}" -f (Get-MpThreat -ThreatID $t.ThreatID).ThreatName, (($t.Resources | Select-Object -First 1) -replace '^file:_', '')) } }
+  $clam = Get-Command clamscan.exe
+  if ($clam) { Line 'ClamAV second opinion:'; & $clam.Source --recursive --infected --no-summary "$p" 2>&1 | Select-Object -First 40 | ForEach-Object { Line $_ } } else { Line 'ClamAV is not installed, so only Defender was used. A second engine is optional.' }
+}
+
+function Run-Quarantine {
+  if (-not $Path -or -not (Test-Path -LiteralPath $Path)) { Line 'Quarantine needs -Path of an existing file.'; exit 2 }
+  $full = (Resolve-Path -LiteralPath $Path).Path
+  if ($full -match '(?i)^c:\\windows\\') { Line 'REFUSED: files inside C:\Windows are never moved by this tool. Use sfc and DISM instead.'; exit 5 }
+  if ($full -match '(?i)\\xroga\\connect|\\Xroga\\') { Line 'REFUSED: that path belongs to Xroga itself.'; exit 5 }
+  $qdir = Join-Path $env:ProgramData 'Xroga\Quarantine'
+  New-Item -ItemType Directory -Force -Path $qdir | Out-Null
+  $hash = (Get-FileHash -LiteralPath $full -Algorithm SHA256).Hash
+  $actions = New-Object System.Collections.ArrayList
+  # 1 stop what is running from this file
+  foreach ($pr in @(Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath -ieq $full })) { Stop-Process -Id $pr.ProcessId -Force; [void]$actions.Add("stopped process $($pr.ProcessId)") }
+  # 2 switch off what starts it (reversible)
+  foreach ($k in 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run') {
+    $v = Get-ItemProperty $k
+    if (-not $v) { continue }
+    foreach ($prop in $v.PSObject.Properties) {
+      if ($prop.Name -match '^PS') { continue }
+      if ((Get-ExePath ([string]$prop.Value)) -ieq $full) {
+        if ($k -like 'HKLM*' -and -not $isAdmin) { [void]$actions.Add("could NOT remove $k\$($prop.Name): needs admin"); continue }
+        [void]$actions.Add([pscustomobject]@{ type = 'run'; key = $k; name = $prop.Name; value = [string]$prop.Value })
+        Remove-ItemProperty -Path $k -Name $prop.Name
+      }
+    }
+  }
+  foreach ($t in @(Get-ScheduledTask | Where-Object { $_.State -ne 'Disabled' })) {
+    foreach ($a in @($t.Actions)) { if ((Get-ExePath ([string]$a.Execute)) -ieq $full) { try { Disable-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -ErrorAction Stop | Out-Null; [void]$actions.Add([pscustomobject]@{ type = 'task'; name = $t.TaskName; path = $t.TaskPath }) } catch { [void]$actions.Add("could NOT disable task $($t.TaskName): needs admin") } } }
+  }
+  foreach ($s in @(Get-CimInstance Win32_Service | Where-Object { $_.PathName })) {
+    if ((Get-ExePath $s.PathName) -ieq $full) { try { Stop-Service -Name $s.Name -Force -ErrorAction Stop; Set-Service -Name $s.Name -StartupType Disabled -ErrorAction Stop; [void]$actions.Add([pscustomobject]@{ type = 'service'; name = $s.Name; mode = $s.StartMode }) } catch { [void]$actions.Add("could NOT disable service $($s.Name): needs admin") } }
+  }
+  foreach ($f in [Environment]::GetFolderPath('Startup'), [Environment]::GetFolderPath('CommonStartup')) {
+    if ($f -and (Test-Path $f)) { foreach ($i in @(Get-ChildItem $f -File)) { if ($i.FullName -ieq $full) { [void]$actions.Add("file is in a Startup folder (it is moved below)") } } }
+  }
+  # 3 move the file aside under a name that cannot run
+  $target = Join-Path $qdir ("{0}.xrq" -f $hash.Substring(0, 16))
+  Move-Item -LiteralPath $full -Destination $target -Force
+  $meta = [pscustomobject]@{ originalPath = $full; sha256 = $hash; movedAt = (Get-Date).ToString('o'); stored = $target; actions = @($actions) }
+  ($meta | ConvertTo-Json -Depth 5) | Set-Content -LiteralPath ($target + '.json') -Encoding UTF8
+  Line ("Quarantined: {0}" -f $full)
+  Line ("Stored as {0} (SHA256 {1}). Nothing was deleted." -f $target, $hash)
+  foreach ($a in $actions) { Line ("  - {0}" -f $(if ($a -is [string]) { $a } else { '{0} {1}' -f $a.type, $a.name })) }
+  Line ("Undo with: Mode RestoreQuarantine -Path {0}" -f $target)
+}
+function Run-RestoreQuarantine {
+  if (-not $Path -or -not (Test-Path -LiteralPath ($Path + '.json'))) { Line 'RestoreQuarantine needs -Path of the stored .xrq file.'; exit 2 }
+  $m = Get-Content -Raw -LiteralPath ($Path + '.json') | ConvertFrom-Json
+  New-Item -ItemType Directory -Force -Path (Split-Path $m.originalPath) | Out-Null
+  Move-Item -LiteralPath $Path -Destination $m.originalPath -Force
+  foreach ($a in @($m.actions)) {
+    if ($a.type -eq 'run') { Set-ItemProperty -Path $a.key -Name $a.name -Value $a.value }
+    elseif ($a.type -eq 'task') { Enable-ScheduledTask -TaskName $a.name -TaskPath $a.path | Out-Null }
+    elseif ($a.type -eq 'service') { Set-Service -Name $a.name -StartupType $a.mode }
+  }
+  Remove-Item -LiteralPath ($Path + '.json') -Force
+  Line ("Restored to {0}. Startup entries, tasks and services were put back." -f $m.originalPath)
+}
+function Run-BlockNet {
+  Need-Admin
+  if (-not $Path -or -not (Test-Path -LiteralPath $Path)) { Line 'BlockNet needs -Path of the program.'; exit 2 }
+  $n = Split-Path $Path -Leaf
+  New-NetFirewallRule -DisplayName "Xroga block $n" -Direction Outbound -Action Block -Program $Path | Out-Null
+  New-NetFirewallRule -DisplayName "Xroga block $n" -Direction Inbound -Action Block -Program $Path | Out-Null
+  Line ("{0} can no longer use the network. Undo: Remove-NetFirewallRule -DisplayName 'Xroga block {0}'" -f $n)
+}
+
+# ---------------------------------------------------------------- slow computer
+function Run-Slow {
+  Line 'Xroga PC Doctor: why is this PC slow? (read-only) ...'
+  $causes = New-Object System.Collections.ArrayList
+  function Cause($sev, $title, $detail, $fix) { [void]$causes.Add([pscustomobject]@{ severity = $sev; title = $title; detail = $detail; fix = $fix }) }
+  $cores = [int](Get-CimInstance Win32_ComputerSystem).NumberOfLogicalProcessors
+  $a = @{}; Get-Process | ForEach-Object { $a[$_.Id] = $_ }
+  $cpu1 = @{}; foreach ($p in $a.Values) { if ($p.CPU -ne $null) { $cpu1[$p.Id] = $p.CPU } }
+  $disk = Get-Counter '\PhysicalDisk(_Total)\% Disk Time', '\PhysicalDisk(_Total)\Avg. Disk Queue Length', '\Processor Information(_Total)\% Processor Performance' -SampleInterval 1 -MaxSamples 4 -ErrorAction SilentlyContinue
+  $b = Get-Process
+  $busy = @($b | Where-Object { $cpu1.ContainsKey($_.Id) -and $_.CPU -ne $null } | ForEach-Object { [pscustomobject]@{ name = $_.ProcessName; id = $_.Id; cpu = [math]::Round(($_.CPU - $cpu1[$_.Id]) / 4 / $cores * 100, 1); memMB = [math]::Round($_.WorkingSet64 / 1MB) } } | Sort-Object cpu -Descending | Select-Object -First 5)
+  $totalCpu = [math]::Round(($busy | Measure-Object cpu -Sum).Sum, 1)
+  $avg = @{}
+  foreach ($n in 'Disk Time', 'Queue Length', 'Processor Performance') { $vals = $disk.CounterSamples | Where-Object { $_.Path -like "*$n*" } | ForEach-Object { $_.CookedValue }; $avg[$n] = if ($vals) { [math]::Round(($vals | Measure-Object -Average).Average, 1) } else { $null } }
+  Line ("Busiest now: " + (($busy | ForEach-Object { '{0} {1}% CPU {2} MB' -f $_.name, $_.cpu, $_.memMB }) -join ' | '))
+  $known = @{ 'MsMpEng' = 'Windows Defender is scanning; it ends by itself, let it finish'; 'TiWorker' = 'Windows is installing updates; wait or finish the restart'; 'TrustedInstaller' = 'Windows is installing updates'; 'SearchIndexer' = 'Windows is indexing files; it settles on its own'; 'OneDrive' = 'OneDrive is syncing a lot of files'; 'MicrosoftEdgeUpdate' = 'Edge is updating'; 'CompatTelRunner' = 'Windows telemetry check'; 'WmiPrvSE' = 'A program is hammering WMI queries'; 'svchost' = 'a Windows service; find which with tasklist /svc' }
+  foreach ($x in $busy) { if ($x.cpu -ge 25) { $why = if ($known.ContainsKey($x.name)) { $known[$x.name] } else { 'this program is using a large part of the processor' }; Cause 'warning' ("{0} uses {1}% of the processor" -f $x.name, $x.cpu) $why ("If it is not needed, close it (endprocess id {0}); if it never settles, check it with Mode Threats" -f $x.id) } }
+  $mem = Get-CimInstance Win32_OperatingSystem
+  $usedPct = [math]::Round(100 * ($mem.TotalVisibleMemorySize - $mem.FreePhysicalMemory) / $mem.TotalVisibleMemorySize, 1)
+  $topMem = @(Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 3 | ForEach-Object { '{0} {1} MB' -f $_.ProcessName, [math]::Round($_.WorkingSet64 / 1MB) })
+  if ($usedPct -ge 85) { Cause 'error' ("Memory is {0}% full" -f $usedPct) ("Biggest: " + ($topMem -join ', ')) 'Close those programs or restart; very full memory makes everything crawl' }
+  if ($avg['Disk Time'] -ge 85) { Cause 'error' ("The disk is busy {0}% of the time" -f $avg['Disk Time']) 'Programs wait for the disk. On a hard drive this is the classic cause of a slow PC' 'Pause OneDrive/updates, check Mode Audit storage health, and an SSD fixes it for good' }
+  if ($avg['Processor Performance'] -ne $null -and $avg['Processor Performance'] -lt 45 -and $totalCpu -gt 30) { Cause 'warning' ("The processor runs at {0}% of its speed while busy" -f $avg['Processor Performance']) 'It is throttled by heat or by the power plan' 'Clean vents, plug in the charger, use the Balanced power plan (Repair -Step power-balanced)' }
+  $plan = (powercfg /getactivescheme) -join ' '
+  if ($plan -match '(?i)power saver') { Cause 'warning' 'The Power saver plan is on' $plan 'Repair -Step power-balanced' }
+  $c = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$env:SystemDrive'"
+  $freePct = [math]::Round(100 * $c.FreeSpace / $c.Size, 1)
+  if ($freePct -lt 10) { Cause 'error' ("The system drive has only {0}% free" -f $freePct) 'Windows needs room for updates, the page file and temporary files' 'Mode Clean (preview first), then Mode Clean -Apply' }
+  $startup = @(Get-CimInstance Win32_StartupCommand)
+  if ($startup.Count -gt 12) { Cause 'warning' ("{0} programs start with Windows" -f $startup.Count) (($startup | Select-Object -First 8 | ForEach-Object { $_.Name }) -join ', ') 'Mode StartupOff -DeviceId <name> switches one off and can be undone with StartupOn' }
+  $up = ((Get-Date) - $mem.LastBootUpTime).TotalDays
+  if ($up -gt 10) { Cause 'info' ("The PC has not restarted for {0} days" -f [math]::Round($up)) 'Memory leaks and half-finished updates pile up' 'Restart when the person agrees' }
+  $mp = Get-MpComputerStatus
+  if ($mp -and ($mp.QuickScanOverdue -or $mp.FullScanOverdue)) { Cause 'info' 'Defender scans are overdue' '' 'Repair -Step defender-quick' }
+  $pending = (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')
+  if ($pending) { Cause 'warning' 'Windows is waiting for a restart to finish updates' '' 'Restart' }
+  $tempBytes = 0; foreach ($p in $env:TEMP, "$env:SystemRoot\Temp") { if (Test-Path $p) { $tempBytes += (Get-ChildItem $p -Recurse -File -Force | Measure-Object Length -Sum).Sum } }
+  if ($tempBytes -gt 3GB) { Cause 'info' ("{0} GB of temporary files" -f [math]::Round($tempBytes / 1GB, 1)) '' 'Mode Clean' }
+  $susp = @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine -match $script:badTokens -and $_.Name -notmatch 'MsMpEng' -and $_.CommandLine -notmatch 'https://xroga\.com/connect/' })
+  if ($susp.Count) { Cause 'error' 'Programs are running commands that look like an attack' (($susp | Select-Object -First 2 | ForEach-Object { $_.Name }) -join ', ') 'Run Mode Threats now; a slow PC with this pattern can be a virus (miner or botnet)' }
+  Line ''
+  if (-not $causes.Count) { Line 'No single cause stands out. The PC may just be old: check Mode Audit for storage and memory.' }
+  $rank = @{ error = 0; warning = 1; info = 2 }
+  foreach ($x in ($causes | Sort-Object { $rank[$_.severity] })) { Line ("[{0}] {1}" -f $x.severity.ToUpper(), $x.title); if ($x.detail) { Line ("      {0}" -f $x.detail) }; Line ("      fix: {0}" -f $x.fix) }
+}
+
+# ---------------------------------------------------------------- safe cleanup with preview
+function Get-CleanTargets {
+  $t = New-Object System.Collections.ArrayList
+  function T($cat, $path, $needsAdmin) { if ($path -and (Test-Path -Path $path)) { [void]$t.Add([pscustomobject]@{ category = $cat; path = $path; admin = $needsAdmin }) } }
+  T 'Temporary files (yours)' $env:TEMP $false
+  T 'Temporary files (Windows)' "$env:SystemRoot\Temp" $true
+  T 'Windows Update downloads' "$env:SystemRoot\SoftwareDistribution\Download" $true
+  T 'Delivery Optimization cache' "$env:SystemRoot\ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache" $true
+  T 'Error reports' "$env:ProgramData\Microsoft\Windows\WER\ReportArchive" $true
+  T 'Error reports' "$env:ProgramData\Microsoft\Windows\WER\ReportQueue" $true
+  T 'Crash dumps (yours)' "$env:LOCALAPPDATA\CrashDumps" $false
+  T 'Thumbnail cache' "$env:LOCALAPPDATA\Microsoft\Windows\Explorer\thumbcache_*.db" $false
+  foreach ($b in @(@('Edge', "$env:LOCALAPPDATA\Microsoft\Edge\User Data"), @('Chrome', "$env:LOCALAPPDATA\Google\Chrome\User Data"), @('Brave', "$env:LOCALAPPDATA\BraveSoftware\Brave-Browser\User Data"))) {
+    if (Test-Path $b[1]) { foreach ($prof in @(Get-ChildItem $b[1] -Directory | Where-Object { $_.Name -eq 'Default' -or $_.Name -like 'Profile *' })) { foreach ($sub in 'Cache', 'Code Cache', 'GPUCache', 'Service Worker\CacheStorage') { T ("$($b[0]) cache (logins, history and bookmarks are kept)") (Join-Path $prof.FullName $sub) $false } } }
+  }
+  foreach ($ff in @(Get-ChildItem "$env:LOCALAPPDATA\Mozilla\Firefox\Profiles" -Directory)) { T 'Firefox cache (logins, history and bookmarks are kept)' (Join-Path $ff.FullName 'cache2') $false }
+  if ($Dev) { T 'npm cache' "$env:LOCALAPPDATA\npm-cache" $false; T 'pip cache' "$env:LOCALAPPDATA\pip\Cache" $false; T 'NuGet web cache' "$env:LOCALAPPDATA\NuGet\v3-cache" $false }
+  return $t
+}
+function Run-Clean {
+  Line ('Xroga PC Doctor: cleanup {0}' -f $(if ($Apply) { '(DELETING the listed caches)' } else { '(preview only; add -Apply to delete)' }))
+  $targets = @(Get-CleanTargets)
+  $roots = "$env:TEMP", "$env:SystemRoot\Temp", "$env:SystemRoot\SoftwareDistribution\Download", "$env:SystemRoot\ServiceProfiles", "$env:ProgramData\Microsoft\Windows\WER", "$env:LOCALAPPDATA"
+  $totalBytes = 0; $freed = 0; $skipped = @(); $sums = @{}
+  $drive = Get-PSDrive -Name ($env:SystemDrive.TrimEnd(':'))
+  $freeBefore = $drive.Free
+  foreach ($x in $targets) {
+    if ($x.admin -and -not $isAdmin) { $skipped += $x.category; continue }
+    $items = @(Get-ChildItem -Path $x.path -Force)
+    # Temporary folders are shared with running programs (and with Xroga's own work): only files untouched for 2 days go, like Windows Disk Cleanup.
+    $aged = $x.category -like 'Temporary*'
+    $files = @(Get-ChildItem -Path $x.path -Recurse -File -Force | Where-Object { -not $aged -or $_.LastWriteTime -lt (Get-Date).AddDays(-2) })
+    $bytes = ($files | Measure-Object Length -Sum).Sum
+    if (-not $bytes) { continue }
+    $totalBytes += $bytes
+    $sums[$x.category] = [double]$sums[$x.category] + $bytes
+    if ($Apply) {
+      $inside = $false; foreach ($r in $roots) { if (([IO.Path]::GetFullPath($(if ($x.path -match '\*') { Split-Path $x.path } else { $x.path }))).StartsWith([IO.Path]::GetFullPath($r), 'OrdinalIgnoreCase')) { $inside = $true } }
+      if (-not $inside) { Line '      skipped: outside the allowed cache folders'; continue }
+      if ($aged) { foreach ($f in $files) { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction SilentlyContinue } }
+      else { foreach ($i in $items) { Remove-Item -LiteralPath $i.FullName -Recurse -Force -ErrorAction SilentlyContinue } }
+    }
+  }
+  foreach ($k in ($sums.Keys | Sort-Object { -$sums[$_] })) { Line ("{0,8:N0} MB  {1}" -f ($sums[$k] / 1MB), $k) }
+  Line ''
+  if ($Apply) { $freeAfter = (Get-PSDrive -Name ($env:SystemDrive.TrimEnd(':'))).Free; Line ("Freed about {0} MB (files in use were left alone). Documents, photos, downloads, the Recycle Bin, passwords, cookies and browsing history were not touched." -f [math]::Round(($freeAfter - $freeBefore) / 1MB)) }
+  else { Line ("About {0} MB can be cleared. Nothing was deleted. Personal files, downloads, the Recycle Bin, passwords, cookies and history are never in this list." -f [math]::Round($totalBytes / 1MB)) }
+  if ($skipped.Count) { Line ("Needs administrator rights, skipped: " + (($skipped | Select-Object -Unique) -join ', ')) }
+}
+function Set-StartupState([bool]$on) {
+  if (-not $DeviceId) { Line 'This needs -DeviceId <startup entry name> as shown by Mode Slow or Mode Threats.'; exit 2 }
+  $done = $false
+  foreach ($pair in @(@('HKCU:\Software\Microsoft\Windows\CurrentVersion\Run', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run', $false), @('HKLM:\Software\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run', $true))) {
+    if ($null -ne (Get-ItemProperty $pair[0]).$DeviceId) {
+      if ($pair[2] -and -not $isAdmin) { Line 'That entry is for all users and needs administrator rights.'; exit 3 }
+      if (-not (Test-Path $pair[1])) { New-Item -Path $pair[1] -Force | Out-Null }
+      $bytes = if ($on) { [byte[]](2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) } else { [byte[]](3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }
+      Set-ItemProperty -Path $pair[1] -Name $DeviceId -Value $bytes -Type Binary
+      Line ("Startup entry {0} is now {1}. Nothing was deleted." -f $DeviceId, $(if ($on) { 'ON' } else { 'OFF' })); $done = $true
+    }
+  }
+  if (-not $done) { Line ("No startup entry named {0} in the Run keys." -f $DeviceId) }
+}
+
 # ---------------------------------------------------------------- modes
 function Run-Audit {
   Line ('Xroga PC Doctor: auditing this PC (read-only{0}) ...' -f $(if ($Quick) { ', quick' } else { '' }))
@@ -686,5 +1042,14 @@ switch ($Mode) {
   'InstallInf' { Run-InstallInf }
   'History' { Run-History }
   'OtherUpdates' { Run-OtherUpdates }
+  'Threats' { Run-Threats }
+  'ScanPath' { Run-ScanPath }
+  'Quarantine' { Run-Quarantine }
+  'RestoreQuarantine' { Run-RestoreQuarantine }
+  'BlockNet' { Run-BlockNet }
+  'Slow' { Run-Slow }
+  'Clean' { Run-Clean }
+  'StartupOff' { Set-StartupState $false }
+  'StartupOn' { Set-StartupState $true }
   'Repair' { Run-Repair }
 }

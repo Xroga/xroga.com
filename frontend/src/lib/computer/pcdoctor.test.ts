@@ -20,3 +20,15 @@ test('the PC Doctor script has every mode, never deletes drivers, and refuses ad
   assert.match(script, /pnputil\.exe \/export-driver/);
   assert.match(script, /Checkpoint-Computer/);
 });
+
+test('the security and speed modes quarantine instead of deleting and never weaken Defender', () => {
+  for (const mode of ['Threats', 'ScanPath', 'Quarantine', 'RestoreQuarantine', 'BlockNet', 'Slow', 'Clean', 'StartupOff', 'StartupOn']) assert.ok(script.includes(`'${mode}'`), mode);
+  const quarantine = script.slice(script.indexOf('function Run-Quarantine'), script.indexOf('function Run-RestoreQuarantine'));
+  assert.match(quarantine, /Move-Item -LiteralPath \$full/);
+  assert.ok(!/Remove-Item -LiteralPath \$full/.test(quarantine), 'the file itself is never deleted');
+  assert.ok(quarantine.includes('REFUSED: files inside C:\\Windows'));
+  assert.ok(!/Set-MpPreference|Add-MpPreference|DisableRealtimeMonitoring\s*\$true|netsh advfirewall set .* off/i.test(script), 'Defender and the firewall are never weakened');
+  assert.match(script, /AddDays\(-2\)/);
+  const clean = script.slice(script.indexOf('function Get-CleanTargets'), script.indexOf('function Run-Clean'));
+  for (const personal of ['Recycle', 'Downloads', 'Documents', 'Desktop', 'Pictures']) assert.ok(!clean.includes(personal) || personal === 'Downloads' && clean.includes('Windows Update downloads'), personal);
+});
