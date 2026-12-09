@@ -119,7 +119,7 @@ function Test-NeedsApproval([string]$op, $a) {
   switch ($op) {
     { $_ -in 'write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip' } { return $state.mode -eq 'ask' }
     { $_ -in 'delete', 'kill', 'open', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'ocr', 'registry', 'endprocess', 'clipboard', 'window', 'input', 'record' } { return $true }
-    'run' { return ($state.mode -eq 'ask') -or ($a.admin -eq $true) -or -not (([string]$a.command) -match $readOnlyCommand) }
+    'run' { return ($state.mode -eq 'ask') -or (($a.admin -eq $true) -and -not (Test-AdminSession)) -or -not (([string]$a.command) -match $readOnlyCommand) }
     default { return $false }
   }
 }
@@ -460,6 +460,98 @@ function Format-Elevated([string]$shell, [string]$inner, [string]$cwd, [string]$
   return "try { `$p = Start-Process -FilePath $(& $quote $shell) -ArgumentList $(& $quote $arguments) $elevate -WindowStyle Hidden -Wait -PassThru -ErrorAction Stop } catch { [Console]::Error.WriteLine('Administrator approval was not given: ' + `$_.Exception.Message); exit 1 }`nif (Test-Path -LiteralPath $(& $quote $file)) { Get-Content -LiteralPath $(& $quote $file); Remove-Item -LiteralPath $(& $quote $file) -Force }`nexit `$p.ExitCode"
 }
 
+# --- Administrator session ---------------------------------------------------------------------------------
+# Windows asks the person once. After they say yes, administrator commands in this connection run without asking
+# again, through one worker that only this helper can talk to. Closing the connection ends the worker.
+$adminWorker = @'
+# Xroga administrator worker. Started once, by the person's own approval on the Windows box. It takes commands only from
+# the one Xroga connection that started it: a private pipe that only this user may open, a secret held only in memory,
+# and it ends when that connection closes or its helper is gone.
+param([string]$Config)
+$ErrorActionPreference = 'Stop'
+$c = Get-Content -Raw -LiteralPath $Config | ConvertFrom-Json
+Remove-Item -LiteralPath $Config -Force
+function Test-Parent { return [bool](Get-Process -Id $c.parent -ErrorAction SilentlyContinue) }
+$sid = New-Object Security.Principal.SecurityIdentifier($c.sid)
+$rules = New-Object IO.Pipes.PipeSecurity
+$rules.AddAccessRule((New-Object IO.Pipes.PipeAccessRule($sid, 'ReadWrite', 'Allow')))
+$rules.AddAccessRule((New-Object IO.Pipes.PipeAccessRule([Security.Principal.WindowsIdentity]::GetCurrent().User, 'FullControl', 'Allow')))
+while ($true) {
+  if (-not (Test-Parent)) { exit 0 }
+  $server = New-Object IO.Pipes.NamedPipeServerStream($c.pipe, 'InOut', 1, 'Byte', 'Asynchronous', 4096, 4096, $rules)
+  try {
+    $wait = $server.BeginWaitForConnection($null, $null)
+    while (-not $wait.AsyncWaitHandle.WaitOne(1000)) { if (-not (Test-Parent)) { exit 0 } }
+    $server.EndWaitForConnection($wait)
+    $reader = New-Object IO.StreamReader($server); $writer = New-Object IO.StreamWriter($server); $writer.AutoFlush = $true
+    $line = $reader.ReadLine()
+    $req = $null; try { $req = $line | ConvertFrom-Json } catch {}
+    if (-not $req -or $req.secret -ne $c.secret) { $writer.WriteLine('{"error":"Not allowed."}'); continue }
+    if ($req.ping) { $writer.WriteLine('{"exit":0}'); continue }
+    if ($req.quit) { $writer.WriteLine('{"exit":0}'); exit 0 }
+    $err = $req.out + '.err'
+    $p = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $req.script -WorkingDirectory $req.cwd -RedirectStandardOutput $req.out -RedirectStandardError $err -WindowStyle Hidden -PassThru
+    while (-not $p.HasExited) {
+      Start-Sleep -Milliseconds 300
+      if (-not $server.IsConnected -or -not (Test-Parent)) { & (Join-Path $env:SystemRoot 'System32\taskkill.exe') /PID $p.Id /T /F 2>$null | Out-Null; break }
+    }
+    if (Test-Path -LiteralPath $err) { Add-Content -LiteralPath $req.out -Value (Get-Content -Raw -LiteralPath $err); Remove-Item -LiteralPath $err -Force }
+    if ($server.IsConnected) { $writer.WriteLine((@{ exit = $(if ($p.HasExited) { $p.ExitCode } else { 1 }) } | ConvertTo-Json -Compress)) }
+  } catch { } finally { $server.Dispose() }
+}
+
+'@
+
+function Test-AdminSession { return [bool]($state.admin -and $state.admin.pipe) }
+
+function Send-AdminRequest($req, [int]$connectMs) {
+  $client = New-Object IO.Pipes.NamedPipeClientStream('.', $state.admin.pipe, 'InOut')
+  try {
+    $client.Connect($connectMs)
+    $writer = New-Object IO.StreamWriter($client); $writer.AutoFlush = $true; $reader = New-Object IO.StreamReader($client)
+    $writer.WriteLine((@{ secret = $state.admin.secret } + $req | ConvertTo-Json -Compress))
+    return $reader.ReadLine()
+  } finally { $client.Dispose() }
+}
+
+function Start-AdminSession([string]$verb = 'RunAs') {
+  if (Test-AdminSession) { try { $null = Send-AdminRequest @{ ping = $true } 1500; return } catch { $state.admin = $null } }
+  $bytes = New-Object byte[] 32
+  $rng = New-Object Security.Cryptography.RNGCryptoServiceProvider; $rng.GetBytes($bytes); $rng.Dispose()
+  $secret = [Convert]::ToBase64String($bytes)
+  $pipe = 'xroga-admin-' + [guid]::NewGuid().ToString('N')
+  $scriptFile = Join-Path $work 'admin-worker.ps1'
+  $config = Join-Path $work 'admin-worker.json'
+  Set-Content -LiteralPath $scriptFile -Value $adminWorker -Encoding UTF8
+  $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+  Set-Content -LiteralPath $config -Value (@{ pipe = $pipe; secret = $secret; parent = $PID; sid = $me } | ConvertTo-Json -Compress) -Encoding UTF8
+  $state.admin = @{ pipe = $pipe; secret = $secret }
+  $shell = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+  $arguments = "-NoProfile -ExecutionPolicy Bypass -File $(Format-Argument $scriptFile) -Config $(Format-Argument $config)"
+  try {
+    if ($verb) { Start-Process -FilePath $shell -ArgumentList $arguments -Verb $verb -WindowStyle Hidden -ErrorAction Stop | Out-Null }
+    else { Start-Process -FilePath $shell -ArgumentList $arguments -WindowStyle Hidden -ErrorAction Stop | Out-Null }
+  } catch { $state.admin = $null; throw "Administrator approval was not given: $($_.Exception.Message)" }
+  $until = (Get-Date).AddSeconds(90)
+  while ((Get-Date) -lt $until) {
+    try { $null = Send-AdminRequest @{ ping = $true } 800; return } catch { Start-Sleep -Milliseconds 300 }
+  }
+  $state.admin = $null
+  throw 'Administrator approval was not given in time.'
+}
+
+function Stop-AdminSession {
+  if (-not (Test-AdminSession)) { return }
+  try { $null = Send-AdminRequest @{ quit = $true } 1500 } catch {}
+  $state.admin = $null
+}
+
+# The program a command runs as: it hands the command to the administrator worker and returns what it printed.
+function Format-AdminClient([string]$commandFile, [string]$cwd, [string]$outFile) {
+  $quote = { param($t) "'" + [Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($t) + "'" }
+  return "`$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; `$secret=[Console]::In.ReadLine(); `$c=New-Object IO.Pipes.NamedPipeClientStream('.',$(& $quote $state.admin.pipe),'InOut'); try { `$c.Connect(15000) } catch { [Console]::Error.WriteLine('The administrator session is not running.'); exit 1 }; `$w=New-Object IO.StreamWriter(`$c); `$w.AutoFlush=`$true; `$r=New-Object IO.StreamReader(`$c); `$w.WriteLine((@{secret=`$secret;script=$(& $quote $commandFile);cwd=$(& $quote $cwd);out=$(& $quote $outFile)}|ConvertTo-Json -Compress)); `$reply=`$r.ReadLine()|ConvertFrom-Json; if (`$reply.error) { [Console]::Error.WriteLine(`$reply.error); exit 1 }; if (Test-Path -LiteralPath $(& $quote $outFile)) { Get-Content -LiteralPath $(& $quote $outFile); Remove-Item -LiteralPath $(& $quote $outFile) -Force }; exit `$reply.exit"
+}
+
 function Stop-Tree([int]$id) { & "$env:SystemRoot\System32\taskkill.exe" /PID $id /T /F 2>$null | Out-Null }
 
 function Invoke-Tool([string]$op, $a) {
@@ -709,8 +801,14 @@ function Invoke-Tool([string]$op, $a) {
       $script = "`$ProgressPreference='SilentlyContinue'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; [Console]::InputEncoding=New-Object Text.UTF8Encoding(`$false); `$OutputEncoding=[Text.Encoding]::UTF8`n$command`nif (`$null -ne `$LASTEXITCODE) { exit `$LASTEXITCODE } elseif (-not `$?) { exit 1 }"
       $job = @{ id = $id; command = $command; out = (Join-Path $work "$id.out"); err = (Join-Path $work "$id.err") }
       $shell = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-      if ($a.admin -eq $true) { $script = "[Console]::OutputEncoding=[Text.Encoding]::UTF8`n" + (Format-Elevated $shell $script $cwd (Join-Path $work "$id.admin")) }
+      if ($a.admin -eq $true) {
+        Start-AdminSession
+        $commandFile = Join-Path $work "$id.admin.ps1"
+        Set-Content -LiteralPath $commandFile -Value $script -Encoding UTF8
+        $script = Format-AdminClient $commandFile $cwd (Join-Path $work "$id.admin")
+      }
       Start-Job-Here "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -Command $(Format-Argument $script)" $cwd $job
+      if ($a.admin -eq $true) { $job.process.StandardInput.WriteLine($state.admin.secret); $job.process.StandardInput.Flush() }
       $state.jobs[$id] = $job
       $wait = 15000
       if ($a.waitMs -ne $null) { $wait = [Math]::Max(0, [Math]::Min(25000, [int]$a.waitMs)) }
@@ -969,6 +1067,7 @@ try {
     Start-Sleep -Milliseconds 15
   }
 } finally {
+  Stop-AdminSession
   $listener.Stop()
   foreach ($job in $state.jobs.Values) { if (-not $job.process.HasExited) { Stop-Tree $job.process.Id; $null = $job.process.WaitForExit(3000) }; $null = Read-Job $job }
   Start-Sleep -Milliseconds 200
