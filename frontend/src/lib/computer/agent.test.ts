@@ -146,8 +146,26 @@ test('the thinking view is told working out, doing and did, in that order, for e
     tool: async () => ({ ok: true, result: {} }),
     approve: async () => true,
     onStep: () => undefined,
-    onProgress: event => events.push(event.phase === 'thinking' ? 'thinking' : `${event.phase}:${event.phase === 'doing' ? event.doing : event.did}`),
+    onProgress: event => { if (event.phase === 'thinking') events.push('thinking'); else if (event.phase === 'doing') events.push(`doing:${event.doing}`); else if (event.phase === 'did') events.push(`did:${event.did}`); },
     pause: async () => undefined,
   }, new AbortController().signal);
   assert.deepEqual(events, ['thinking', 'doing:Reading the note', 'did:Read b.txt', 'thinking']);
+});
+
+test('a plan, the step being worked on, and the end of the plan are reported for the thinking view', async () => {
+  const events: string[] = [];
+  const replies: Reply[] = [
+    { tool: 'list', args: { path: 'C:/a' }, plan: ['Find it', 'Save it'], step: 1 },
+    { tool: 'copy', args: { path: 'C:/a/x', to: 'C:/b' }, step: 2 },
+    { done: 'ok', status: 'complete' },
+  ];
+  await runTask({
+    step: async () => replies.shift()!,
+    tool: async () => ({ ok: true, result: {} }),
+    approve: async () => true,
+    onStep: () => undefined,
+    onProgress: event => { if (event.phase === 'plan') events.push(`plan:${event.items.join('|')}`); else if (event.phase === 'planStep') events.push(`step:${event.index}`); else if (event.phase === 'planEnd') events.push(`end:${event.complete}`); },
+    pause: async () => undefined,
+  }, new AbortController().signal);
+  assert.deepEqual(events, ['plan:Find it|Save it', 'step:1', 'step:2', 'end:true']);
 });

@@ -7,6 +7,11 @@ export type StepKind = 'read' | 'check' | 'command' | 'look' | 'change' | 'drive
 export interface StepLabel { doing: string; did: string; kind: StepKind }
 export type Progress =
   | { phase: 'thinking' }
+  /** A plan for a complex task: what will be done, in order, one short line each. */
+  | { phase: 'plan'; items: string[] }
+  /** The 1-based plan step the next action belongs to; earlier steps are finished. */
+  | { phase: 'planStep'; index: number }
+  | { phase: 'planEnd'; complete: boolean }
   | ({ phase: 'doing' } & StepLabel)
   | ({ phase: 'did'; ok: boolean } & StepLabel);
 

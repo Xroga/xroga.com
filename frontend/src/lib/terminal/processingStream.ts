@@ -179,7 +179,7 @@ export function buildProcessingStream(rows: readonly XrogaActivityPresentation[]
       if (text && !seenNotes.has(text)) {
         seenNotes.add(text);
         entries.push({ type: 'note', id: row.id, text, plan: row.planStep, planNumber: row.planStep ? ++planned : undefined,
-          planStatus: row.planStep && row.planStage ? statuses[row.planStage] : undefined });
+          planStatus: row.planStep ? (row.planStatus ?? (row.planStage ? statuses[row.planStage] : undefined)) : undefined });
       }
       continue;
     }

@@ -192,6 +192,8 @@
     "frontend/src/lib/computer/handoff.ts",
     "frontend/src/lib/computer/learned.ts",
     "frontend/src/lib/computer/mac.test.ts",
+    "frontend/src/lib/computer/narration.test.ts",
+    "frontend/src/lib/computer/narration.ts",
     "frontend/src/lib/computer/pcdoctor.test.ts",
     "frontend/src/lib/computer/saveBuild.test.ts",
     "frontend/src/lib/computer/saveBuild.ts",

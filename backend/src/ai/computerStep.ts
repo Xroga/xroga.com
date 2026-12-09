@@ -21,13 +21,14 @@ export const computerStepSchema = z.object({
 }).strict();
 export type ComputerStep = z.infer<typeof computerStepSchema>;
 type Call = { tool: (typeof COMPUTER_TOOLS)[number]; args: Record<string, unknown> };
-export type ComputerReply = (Call & { say: string; next?: Call[] }) | { done: string; status?: 'complete' | 'partial' | 'blocked' | 'question'; remaining?: string[] } | { workspace: true };
+export type ComputerReply = (Call & { say: string; next?: Call[]; plan?: string[]; step?: number }) | { done: string; status?: 'complete' | 'partial' | 'blocked' | 'question'; remaining?: string[] } | { workspace: true };
 
 const SYSTEM = `You carry out the person's task on their own computer, one tool call at a time. "The computer" below says which system it is.
 Reply with ONE JSON object and nothing else:
 {"say":"one first-person line about this step","tool":"name","args":{...}}  to act, or
 {"done":"your answer to the person","status":"complete"}  when the task is finished, cannot be done, or you must ask them something.
   Every done has a status. A refused approval means "blocked". It is "complete" only when everything asked is done and you checked it; "partial" when some of it is not done; "blocked" when something outside your reach stops it; "question" when you need their answer or only answered a question.
+  Plan only a complex task, one with many distinct steps, several programs or sites, or work that will take a while. Send it once, with your first action, as "plan":["short step",...] and "step":1. Each plan line is one outcome the person can follow, in their language, in a few words ("Find the invoice in Downloads", "Save it in Documents", "Check it opens"), never a tool name, never reasoning or answer text. Add "step":N to each action to say which plan step it belongs to; Xroga ticks the earlier steps off. If the situation changes send a new "plan". A simple task has no plan.
   "say" is shown to the person in the thinking view as you work, like a colleague narrating: where you are, what you see, what you do next ("I'm in the Downloads folder, looking for the invoice", "I found it, opening it now"). Present tense, plain, specific to this step, never a generic phrase.
   After doing work, write done as a short presentation in the person's language: what you did (the results and where they are, with exact paths and links), what you did not do and why, and what they can do next if anything. Short plain lines, no tick or badge. After doing work, say in done what you did and, if anything is left, what was not done and why, in short plain lines. Xroga draws the status badge from "status", so never write a tick or a done, finished or tidy badge of your own, at the start or the end.
 {"workspace":true}  only as your first reply, when the message needs nothing from this computer: a question, writing, research, something to build or talk about. Xroga's normal workspace then answers it.
@@ -171,7 +172,7 @@ function readMarkupCall(text: string): ComputerReply | undefined {
   return readValue({ tool: invoke[1], args: args ?? rest, say, done, status });
 }
 
-function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?: unknown; workspace?: unknown; status?: unknown; next?: unknown; remaining?: unknown }): ComputerReply | undefined {
+function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?: unknown; workspace?: unknown; status?: unknown; next?: unknown; remaining?: unknown; plan?: unknown; step?: unknown }): ComputerReply | undefined {
   if (value.workspace === true) return { workspace: true };
   if (typeof value.done === 'string' && value.done.trim()) {
     const status = (['complete', 'partial', 'blocked', 'question'] as const).find(name => name === value.status);
@@ -181,7 +182,7 @@ function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?
   // The model sometimes sends only the grouped actions: the first of them is then this step.
   if (value.tool === undefined && Array.isArray(value.next) && value.next.length) {
     const [first, ...others] = value.next as Array<{ tool?: unknown; args?: unknown }>;
-    return readValue({ tool: first?.tool, args: first?.args, say: value.say, next: others });
+    return readValue({ tool: first?.tool, args: first?.args, say: value.say, next: others, plan: value.plan, step: value.step });
   }
   const tool = COMPUTER_TOOLS.find(name => name === value.tool);
   if (!tool) return undefined;
@@ -190,7 +191,9 @@ function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?
     const name = COMPUTER_TOOLS.find(known => known === item?.tool);
     return name ? [{ tool: name, args: item.args && typeof item.args === 'object' && !Array.isArray(item.args) ? item.args as Record<string, unknown> : {} }] : [];
   });
-  return { tool, args, say: typeof value.say === 'string' ? value.say.slice(0, 300) : '', ...(next.length ? { next } : {}) };
+  const plan = Array.isArray(value.plan) ? value.plan.filter((item): item is string => typeof item === 'string' && item.trim() !== '').map(item => item.replace(/\s+/g, ' ').trim()) : [];
+  const step = typeof value.step === 'number' && Number.isInteger(value.step) && value.step >= 1 ? value.step : undefined;
+  return { tool, args, say: typeof value.say === 'string' ? value.say.slice(0, 300) : '', ...(next.length ? { next } : {}), ...(plan.length ? { plan } : {}), ...(step ? { step } : {}) };
 }
 
 /** The complete JSON objects written one after another in a reply, ignoring anything between them. */

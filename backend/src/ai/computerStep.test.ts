@@ -202,3 +202,12 @@ test('steps are narrated for the thinking view and the final answer is a present
   assert.ok(system.includes('shown to the person in the thinking view'));
   assert.ok(system.includes('what you did not do and why'));
 });
+
+test('a plan with its current step is read from the first action, and a simple task has none', () => {
+  const planned = readComputerStep('{"say":"Starting","tool":"list","args":{"path":"~"},"plan":["Find the invoice","Save it in Documents"," "],"step":1}');
+  assert.deepEqual(planned, { tool: 'list', args: { path: '~' }, say: 'Starting', plan: ['Find the invoice', 'Save it in Documents'], step: 1 });
+  const simple = readComputerStep('{"say":"Looking","tool":"list","args":{"path":"~"}}') as Record<string, unknown>;
+  assert.equal('plan' in simple, false);
+  assert.equal('step' in simple, false);
+  assert.ok(ask('move my invoices into one folder and zip them').includes('A simple task has no plan'));
+});

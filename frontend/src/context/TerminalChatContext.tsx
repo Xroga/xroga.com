@@ -2944,8 +2944,20 @@ const stopRequestedRunIdRef =
           const row = (status: 'running' | 'completed' | 'failed', text: string, id = `computer-step-${steps}`) =>
             pushTerminalEvent('progress', thoughtFrame(status, text, {}, id));
           const earlier = history.slice(-6).map(turn => `${turn.role === 'user' ? 'Person' : 'You'}: ${turn.content.slice(0, 1_500)}`);
+          // A plan appears only for a complex task. Each line is ticked off as the work moves to the next step.
+          let plan: string[] = [];
+          let planAt = 0;
+          const planRow = (index: number, planStatus: 'pending' | 'active' | 'done' | 'failed') => pushTerminalEvent('progress', {
+            agent: 'session', status: 'reasoning_summary', activityId: `computer-plan-${index}`,
+            message: plan[index], swarmActivity: plan[index], planStep: true, planStatus,
+          });
+          const showPlan = (current: number, last?: 'done' | 'failed') => plan.forEach((_, index) =>
+            planRow(index, index < current - 1 ? 'done' : index === current - 1 ? (last ?? 'active') : 'pending'));
           const reply = await computer.run(displayPrompt, earlier, controller.signal, () => undefined, displayPrompt, event => {
-            if (event.phase === 'thinking') workOnThought(steps ? 'Working out the next step' : 'Working on your computer');
+            if (event.phase === 'plan') { plan = event.items; planAt = Math.max(1, planAt); showPlan(planAt); }
+            else if (event.phase === 'planStep') { planAt = event.index; showPlan(planAt); }
+            else if (event.phase === 'planEnd') { if (plan.length) showPlan(event.complete ? plan.length + 1 : planAt, event.complete ? undefined : 'failed'); }
+            else if (event.phase === 'thinking') workOnThought(steps ? 'Working out the next step' : 'Working on your computer');
             else if (event.phase === 'doing') { steps += 1; workOnThought(event.doing); row('running', event.doing); }
             else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`); }
           });

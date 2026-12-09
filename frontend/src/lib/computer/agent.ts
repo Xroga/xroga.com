@@ -3,7 +3,7 @@
  * local helper decides whether it may run, and only the reader's own click marks a call as approved.
  */
 export type Outcome = 'complete' | 'partial' | 'blocked' | 'question';
-export type Reply = { tool?: string; args?: Record<string, unknown>; say?: string; next?: Array<{ tool: string; args?: Record<string, unknown> }>; done?: string; status?: Outcome; remaining?: string[]; workspace?: boolean };
+export type Reply = { tool?: string; args?: Record<string, unknown>; say?: string; next?: Array<{ tool: string; args?: Record<string, unknown> }>; plan?: string[]; step?: number; done?: string; status?: Outcome; remaining?: string[]; workspace?: boolean };
 export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsApproval?: boolean };
 import { stepLabel, type Progress } from './narration';
 
@@ -128,6 +128,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   let queue: Array<{ tool: string; args?: Record<string, unknown> }> = [];
   let picture: string | undefined;
   let lost = 0;
+  let planAt = 0;
   for (;;) {
     // Actions sent together run one after another; otherwise ask. Asking changes nothing, so it is safe to repeat.
     const queued = queue.shift();
@@ -139,6 +140,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       // No forced extra round trip: the model is told to put its check inside the same batch as the change,
       // and the answer is never shown as finished unless it says "complete".
       // Work that comes back without a status is never shown as finished.
+      deps.onProgress?.({ phase: 'planEnd', complete: reply.status === 'complete' });
       deps.finish?.(reply);
       if (reply.status === 'complete') deps.learn?.(turns);
       const badge = BADGES[reply.status ?? (turns.length ? 'partial' : 'question')];
@@ -147,6 +149,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     if (!reply.tool) throw new Error('Xroga did not say what to do next.');
     const name = reply.tool, args = reply.args ?? {};
     if (!queued) queue = [...reply.next ?? []];
+    if (reply.plan?.length) deps.onProgress?.({ phase: 'plan', items: reply.plan });
+    if (reply.step && reply.step !== planAt) { planAt = reply.step; deps.onProgress?.({ phase: 'planStep', index: reply.step }); }
     const label = stepLabel(name, args, reply.say);
     deps.onProgress?.({ phase: 'doing', ...label });
     deps.onStep(reply.say ? `${reply.say} — ${describeCall(name, args)}` : describeCall(name, args));
