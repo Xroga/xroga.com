@@ -20,6 +20,12 @@ $origins = @('https://xroga.com', 'https://www.xroga.com')
 if ($env:XROGA_ORIGIN) { $origins = @($env:XROGA_ORIGIN) }
 if (-not $key -or $key.Length -lt 32) { Write-Host 'Open Xroga, choose "Connect my computer" and open the file it downloads.' -ForegroundColor Yellow; return }
 
+if ($PSVersionTable.PSVersion.Major -lt 5) {
+  Write-Host ('This computer has an old PowerShell (version ' + $PSVersionTable.PSVersion + '), common on Windows 7 and 8.') -ForegroundColor Yellow
+  Write-Host 'Install "Windows Management Framework 5.1" from Microsoft (search for it by that name on microsoft.com), restart, and connect again.' -ForegroundColor Yellow
+  Write-Host 'Windows 7 also needs Service Pack 1 and .NET Framework 4.5.2 for it.' -ForegroundColor Yellow
+  return
+}
 Add-Type -AssemblyName Microsoft.VisualBasic, UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $state = @{ mode = 'ask'; jobs = @{}; controls = @{}; next = 0; stop = $false }
@@ -201,6 +207,10 @@ function Get-SelfCheck {
   Add-Check 'Internet' $net 'ping 1.1.1.1' 'Check the network connection'
   $winget = $null -ne (Get-Command winget -ErrorAction SilentlyContinue)
   Add-Check 'winget (installs)' $winget 'package manager' 'Install App Installer from the Microsoft Store'
+  $os = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue
+  Add-Check 'Windows version' ($null -ne $os) ("$($os.Caption) build $($os.BuildNumber), $($env:PROCESSOR_ARCHITECTURE), language $((Get-Culture).Name)") ''
+  $av = @(); try { $av = @(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction Stop | ForEach-Object { $_.displayName }) } catch {}
+  Add-Check 'Antivirus products' ($av.Count -gt 0) ($(if ($av.Count) { $av -join ', ' } else { 'none reported by Windows Security Center' })) 'Turn on Windows Security (Microsoft Defender) or install an antivirus'
   $defender = $null -ne (Get-Command Get-MpComputerStatus -ErrorAction SilentlyContinue)
   Add-Check 'Defender cmdlets' $defender 'security scans' 'Windows Defender is managed by another antivirus or removed'
   $free = [math]::Round((Get-PSDrive -Name ($env:SystemDrive.TrimEnd(':')) -ErrorAction SilentlyContinue).Free / 1GB, 1)
