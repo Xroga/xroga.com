@@ -3,8 +3,10 @@
  * once it is done, and a one-line count at the end ("Ran 9 commands, read 2 items"). The exact action, with every
  * argument, is still what the person approves; these lines are only for following the work.
  */
+import { iconForCommand, iconForFile, iconForTarget, type StepIconKey } from '../terminal/stepIcons';
+
 export type StepKind = 'read' | 'check' | 'command' | 'look' | 'change' | 'drive' | 'browser' | 'build' | 'other';
-export interface StepLabel { doing: string; did: string; kind: StepKind }
+export interface StepLabel { doing: string; did: string; kind: StepKind; icon: StepIconKey }
 export type Progress =
   | { phase: 'thinking' }
   /** A plan for a complex task: what will be done, in order, one short line each. */
@@ -29,33 +31,33 @@ export function stepLabel(tool: string, args: Record<string, unknown>, say?: str
   const target = base(args.path ?? args.target);
   let label: StepLabel;
   switch (tool) {
-    case 'list': label = { doing: `Opening ${target}`, did: `Looked in ${target}`, kind: 'read' }; break;
-    case 'read': label = { doing: `Reading ${target}`, did: `Read ${target}`, kind: 'read' }; break;
-    case 'search': label = { doing: `Searching ${target}`, did: `Searched ${target}`, kind: 'read' }; break;
-    case 'largest': label = { doing: `Measuring ${target}`, did: `Measured ${target}`, kind: 'read' }; break;
-    case 'duplicates': label = { doing: `Looking for duplicates in ${target}`, did: `Checked ${target} for duplicates`, kind: 'read' }; break;
+    case 'list': label = { doing: `Opening ${target}`, did: `Looked in ${target}`, kind: 'read', icon: 'folder-open' }; break;
+    case 'read': label = { doing: `Reading ${target}`, did: `Read ${target}`, kind: 'read', icon: iconForFile(String(args.path ?? '')) }; break;
+    case 'search': label = { doing: `Searching ${target}`, did: `Searched ${target}`, kind: 'read', icon: 'file-search' }; break;
+    case 'largest': label = { doing: `Measuring ${target}`, did: `Measured ${target}`, kind: 'read', icon: 'hard-drive' }; break;
+    case 'duplicates': label = { doing: `Looking for duplicates in ${target}`, did: `Checked ${target} for duplicates`, kind: 'read', icon: 'copy' }; break;
     case 'info': case 'selfcheck': case 'processes': case 'registry': case 'displays':
-      label = { doing: 'Checking this computer', did: 'Checked this computer', kind: 'check' }; break;
+      label = { doing: 'Checking this computer', did: 'Checked this computer', kind: 'check', icon: tool === 'processes' ? 'activity' : tool === 'registry' ? 'sliders' : tool === 'displays' ? 'monitor' : tool === 'selfcheck' ? 'shield' : 'cpu' }; break;
     case 'run': {
       const command = clip(String(args.command ?? ''), 48);
-      label = { doing: command ? `Running ${command}` : 'Running a command', did: command ? `Ran ${command}` : 'Ran a command', kind: 'command' }; break;
+      label = { doing: command ? `Running ${command}` : 'Running a command', did: command ? `Ran ${command}` : 'Ran a command', kind: 'command', icon: iconForCommand(String(args.command ?? '')) }; break;
     }
-    case 'open': label = { doing: `Opening ${target}`, did: `Opened ${target}`, kind: 'command' }; break;
-    case 'endprocess': label = { doing: `Stopping ${clip(String(args.name ?? 'a program'), 40)}`, did: `Stopped ${clip(String(args.name ?? 'a program'), 40)}`, kind: 'command' }; break;
-    case 'write': case 'edit': label = { doing: `Writing ${target}`, did: `Wrote ${target}`, kind: 'change' }; break;
-    case 'mkdir': label = { doing: `Making the folder ${target}`, did: `Made the folder ${target}`, kind: 'change' }; break;
-    case 'copy': label = { doing: `Copying ${target}`, did: `Copied ${target}`, kind: 'change' }; break;
-    case 'move': label = { doing: `Moving ${target}`, did: `Moved ${target}`, kind: 'change' }; break;
-    case 'zip': label = { doing: `Zipping ${target}`, did: `Zipped ${target}`, kind: 'change' }; break;
-    case 'unzip': label = { doing: `Unzipping ${target}`, did: `Unzipped ${target}`, kind: 'change' }; break;
-    case 'delete': label = { doing: `Deleting ${target}`, did: `Deleted ${target}`, kind: 'change' }; break;
+    case 'open': label = { doing: `Opening ${target}`, did: `Opened ${target}`, kind: 'command', icon: iconForTarget(String(args.target ?? '')) }; break;
+    case 'endprocess': label = { doing: `Stopping ${clip(String(args.name ?? 'a program'), 40)}`, did: `Stopped ${clip(String(args.name ?? 'a program'), 40)}`, kind: 'command', icon: 'power' }; break;
+    case 'write': case 'edit': label = { doing: `Writing ${target}`, did: `Wrote ${target}`, kind: 'change', icon: 'file-pen' }; break;
+    case 'mkdir': label = { doing: `Making the folder ${target}`, did: `Made the folder ${target}`, kind: 'change', icon: 'folder-plus' }; break;
+    case 'copy': label = { doing: `Copying ${target}`, did: `Copied ${target}`, kind: 'change', icon: 'copy' }; break;
+    case 'move': label = { doing: `Moving ${target}`, did: `Moved ${target}`, kind: 'change', icon: 'move' }; break;
+    case 'zip': label = { doing: `Zipping ${target}`, did: `Zipped ${target}`, kind: 'change', icon: 'archive' }; break;
+    case 'unzip': label = { doing: `Unzipping ${target}`, did: `Unzipped ${target}`, kind: 'change', icon: 'unarchive' }; break;
+    case 'delete': label = { doing: `Deleting ${target}`, did: `Deleted ${target}`, kind: 'change', icon: 'trash' }; break;
     case 'see': case 'screen': case 'windows': case 'ocr': case 'look': case 'record':
-      label = { doing: 'Looking at the screen', did: 'Looked at the screen', kind: 'look' }; break;
+      label = { doing: 'Looking at the screen', did: 'Looked at the screen', kind: 'look', icon: tool === 'ocr' || tool === 'look' ? 'scan-text' : tool === 'record' ? 'video' : tool === 'see' ? 'camera' : tool === 'windows' ? 'app-window' : 'monitor' }; break;
     case 'click': case 'type': case 'keys': case 'mouse': case 'window': case 'clipboard': case 'input': case 'wait':
-      label = { doing: 'Working in the window', did: 'Worked in the window', kind: 'drive' }; break;
-    case 'browser': label = { doing: 'Handing a web job to the browser', did: 'Browser did the web job', kind: 'browser' }; break;
-    case 'save_build': label = { doing: 'Saving the project on this computer', did: 'Saved the project on this computer', kind: 'build' }; break;
-    default: label = { doing: `Working (${tool})`, did: `Worked (${tool})`, kind: 'other' };
+      label = { doing: 'Working in the window', did: 'Worked in the window', kind: 'drive', icon: tool === 'type' || tool === 'keys' || tool === 'input' ? 'keyboard' : tool === 'clipboard' ? 'clipboard' : tool === 'window' || tool === 'wait' ? 'app-window' : 'pointer' }; break;
+    case 'browser': label = { doing: 'Handing a web job to the browser', did: 'Browser did the web job', kind: 'browser', icon: 'globe' }; break;
+    case 'save_build': label = { doing: 'Saving the project on this computer', did: 'Saved the project on this computer', kind: 'build', icon: 'folder-down' }; break;
+    default: label = { doing: `Working (${tool})`, did: `Worked (${tool})`, kind: 'other', icon: 'cog' };
   }
   // The model's own short line says it best while the step runs; a long one is left to the answer.
   const spoken = (say ?? '').replace(/\s+/g, ' ').trim().replace(/[.:]$/, '');

@@ -1,3 +1,4 @@
+import { isStepIcon, type StepIconKey } from './stepIcons';
 import { isClientStep } from './clientSteps';
 import type { TerminalEvent } from './terminalEvent';
 import { redactTerminalText } from './terminalRedaction';
@@ -21,6 +22,8 @@ export interface XrogaActivityPresentation {
   planStage?: 'search' | 'answer';
   /** Where one step of a plan written for this task stands, reported by the worker doing it. */
   planStatus?: 'pending' | 'active' | 'done' | 'failed';
+  /** The picture the worker named for this step, when it knew exactly what the step was. */
+  icon?: StepIconKey;
   /** Public pages this step used, as reported by the backend. */
   sources?: Array<{ title: string; url: string }>;
   label: string;
@@ -232,6 +235,7 @@ export function presentTerminalEvent(event: TerminalEvent): XrogaActivityPresent
     planStep: event.canonical?.metadata?.planStep === true ? true : undefined,
     planStage: event.canonical?.metadata?.planStage === 'search' || event.canonical?.metadata?.planStage === 'answer'
       ? event.canonical.metadata.planStage : undefined,
+    icon: isStepIcon(event.canonical?.metadata?.icon) ? event.canonical!.metadata!.icon as StepIconKey : undefined,
     planStatus: ['pending', 'active', 'done', 'failed'].includes(String(event.canonical?.metadata?.planStatus))
       ? event.canonical!.metadata!.planStatus as 'pending' | 'active' | 'done' | 'failed' : undefined,
     sources: typeof event.canonical?.metadata?.sources === 'string'

@@ -1,3 +1,4 @@
+import { isStepIcon } from './terminal/stepIcons';
 import { rememberPictures, savedPictures } from './offeredPictures';
 import type { ChatMessage } from '@/context/TerminalChatContext';
 
@@ -61,6 +62,7 @@ function sanitizeExecutionActivity(raw: unknown): ChatMessage['executionActivity
     // A written note stays with the answer, so it keeps its flags and its full on-screen length.
     note: item.note === true ? true : undefined,
     planStep: item.planStep === true ? true : undefined,
+    icon: isStepIcon(item.icon) ? item.icon : undefined,
     planStatus: ['pending', 'active', 'done', 'failed'].includes(String(item.planStatus)) ? item.planStatus : undefined,
     planStage: item.planStage === 'search' || item.planStage === 'answer' ? item.planStage : undefined,
     sources: safePages(item.sources),

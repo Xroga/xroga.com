@@ -1,4 +1,5 @@
-import type { XrogaActivityPresentation } from './activityPresentation';
+import type { XrogaActivityKind, XrogaActivityPresentation } from './activityPresentation';
+import type { StepIconKey } from './stepIcons';
 import { publicActivityText } from './activityPresentation';
 import { familyOf, type TimelineFamily } from './activityTimeline';
 import { redactTerminalText } from './terminalRedaction';
@@ -24,7 +25,7 @@ export interface StreamEvidence {
 }
 
 export interface StreamStep {
-  type: 'step'; id: string; text: string; state: StreamLineState; family: TimelineFamily; detail?: string;
+  type: 'step'; id: string; text: string; state: StreamLineState; family: TimelineFamily; kind?: XrogaActivityKind; icon?: StepIconKey; detail?: string;
   /** Present only when the row really carries something to open. */
   evidence?: StreamEvidence;
 }
@@ -202,7 +203,7 @@ export function buildProcessingStream(rows: readonly XrogaActivityPresentation[]
     // The request summary is long; it opens under its line instead of trailing it.
     const detail = row.kind === 'command' || row.kind === 'test' ? '' : clean(row.detail, 120);
     entries.push({
-      type: 'step', id: row.id, text, state,
+      type: 'step', id: row.id, text, state, kind: row.kind, icon: row.icon,
       // Web pages being read belong with the search that found them, not with project files.
       family: row.kind === 'read-source' || row.kind === 'open-source' ? 'research' : familyOf(row.kind),
       detail: detail && !text.toLowerCase().includes(detail.toLowerCase()) ? detail : undefined,

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import type { TimelineFamily } from '@/lib/terminal/activityTimeline';
 import type { ProcessingChecklistItem, ProcessingTone, ProcessingView } from '@/lib/terminal/processingView';
+import { stepIcon } from './stepIcon';
 import styles from './processing.module.css';
 
 /** One icon per kind of real work. The icon names the work; its colour (see processing.module.css) names the state. */
@@ -78,7 +79,7 @@ function SwapText({ text, className, reduced }: { text: string; className?: stri
 export function ProcessingSurface({ view, tone, listOnly = false }: { view: ProcessingView; tone?: ProcessingTone; listOnly?: boolean }) {
   const reduced = useReducedMotion() ?? false;
   const [userOpen, setUserOpen] = useState<boolean | null>(null);
-  const Icon = FAMILY_ICON[view.family] ?? Brain;
+  const Icon = stepIcon(view, FAMILY_ICON[view.family] ?? Brain);
   const checklist = view.checklist;
   const finished = checklist?.filter(item => item.status === 'done').length ?? 0;
   const current = checklist?.findLast(item => item.status === 'active') ?? null;

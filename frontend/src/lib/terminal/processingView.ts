@@ -1,4 +1,5 @@
 import type { SwarmTodoItem } from '../swarm';
+import type { StepIconKey } from './stepIcons';
 import type { XrogaActivityKind, XrogaActivityPresentation } from './activityPresentation';
 import { publicActivityText } from './activityPresentation';
 import { familyOf, type TimelineFamily } from './activityTimeline';
@@ -37,6 +38,9 @@ export interface ProcessingView {
   /** One or two natural sentences describing what is really happening now. */
   paragraph: string;
   family: TimelineFamily | 'start';
+  /** What the live step really is, so its picture can be exact instead of one of a few families. */
+  kind?: XrogaActivityKind;
+  icon?: StepIconKey;
   tone: ProcessingTone;
   /** Present only for genuinely multi-stage requests with a backend-supplied plan. */
   checklist: ProcessingChecklistItem[] | null;
@@ -206,6 +210,8 @@ export function buildProcessingView(options: BuildProcessingViewOptions): Proces
     heading,
     paragraph,
     family,
+    kind: active.kind,
+    icon: active.icon,
     tone: toneFor(active),
     checklist,
     checklistSource,

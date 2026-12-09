@@ -2941,8 +2941,8 @@ const stopRequestedRunIdRef =
           // The header says what is happening now; each step keeps one short line of its own, like a colleague narrating.
           let steps = 0;
           const kinds: StepKind[] = [];
-          const row = (status: 'running' | 'completed' | 'failed', text: string, id = `computer-step-${steps}`) =>
-            pushTerminalEvent('progress', thoughtFrame(status, text, {}, id));
+          const row = (status: 'running' | 'completed' | 'failed', text: string, id = `computer-step-${steps}`, icon?: string) =>
+            pushTerminalEvent('progress', { ...thoughtFrame(status, text, {}, id), ...(icon ? { icon } : {}) });
           const earlier = history.slice(-6).map(turn => `${turn.role === 'user' ? 'Person' : 'You'}: ${turn.content.slice(0, 1_500)}`);
           // A plan appears only for a complex task. Each line is ticked off as the work moves to the next step.
           let plan: string[] = [];
@@ -2958,8 +2958,8 @@ const stopRequestedRunIdRef =
             else if (event.phase === 'planStep') { planAt = event.index; showPlan(planAt); }
             else if (event.phase === 'planEnd') { if (plan.length) showPlan(event.complete ? plan.length + 1 : planAt, event.complete ? undefined : 'failed'); }
             else if (event.phase === 'thinking') workOnThought(steps ? 'Working out the next step' : 'Working on your computer');
-            else if (event.phase === 'doing') { steps += 1; workOnThought(event.doing); row('running', event.doing); }
-            else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`); }
+            else if (event.phase === 'doing') { steps += 1; workOnThought(event.doing); row('running', event.doing, undefined, event.icon); }
+            else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, undefined, event.icon); }
           });
           if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
           if (reply !== null) {

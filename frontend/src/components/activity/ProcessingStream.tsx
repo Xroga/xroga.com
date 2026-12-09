@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { formatElapsed, type TimelineFamily } from '@/lib/terminal/activityTimeline';
 import { groupStream, type PlanStatus, type StreamEntry, type StreamEvidence, type StreamStep } from '@/lib/terminal/processingStream';
+import { stepIcon } from './stepIcon';
 import styles from './processing.module.css';
 
 const ICON: Record<TimelineFamily, LucideIcon> = {
@@ -76,7 +77,7 @@ export function useOpenRows(): OpenRows {
 
 function StepLine({ step, rows }: { step: StreamStep; rows: OpenRows }) {
   const open = rows.ids.has(step.id);
-  const Icon = ICON[step.family];
+  const Icon = stepIcon(step, ICON[step.family]);
   const body = (
     <>
       <Icon className={styles.lineIcon} aria-hidden="true" />

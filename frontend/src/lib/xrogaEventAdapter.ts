@@ -1,3 +1,4 @@
+import { isStepIcon } from './terminal/stepIcons';
 import type { SoftwareRunEvent } from './swarm';
 import type { XrogaCanonicalEvent, XrogaEventStatus, XrogaEventType } from './xrogaEvent';
 
@@ -153,6 +154,7 @@ export function adaptToXrogaEvent(input: XrogaEventAdapterInput): XrogaCanonical
       rawEvent: input.rawEvent,
       ...(!software && isNote(input.rawEvent, input.payload) ? { note: true } : {}),
       ...(!software && isNote(input.rawEvent, input.payload) && input.payload.planStep === true ? { planStep: true } : {}),
+      ...(!software && isStepIcon(input.payload.icon) ? { icon: input.payload.icon } : {}),
       ...(!software && isNote(input.rawEvent, input.payload) && input.payload.planStep === true && ['pending', 'active', 'done', 'failed'].includes(String(input.payload.planStatus)) ? { planStatus: String(input.payload.planStatus) } : {}),
       ...(!software && isNote(input.rawEvent, input.payload) && (input.payload.planStage === 'search' || input.payload.planStage === 'answer') ? { planStage: input.payload.planStage } : {}),
       ...(!software && stepSources(input.payload.sources).length ? { sources: JSON.stringify(stepSources(input.payload.sources)) } : {}),

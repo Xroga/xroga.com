@@ -4,7 +4,7 @@ import { stepLabel, summarizeSteps } from './narration';
 
 test('steps get short present and past lines, whatever the path length', () => {
   const label = stepLabel('read', { path: 'C:/Users/hp/Documents/site/src/store.ts' });
-  assert.deepEqual(label, { doing: 'Reading store.ts', did: 'Read store.ts', kind: 'read' });
+  assert.deepEqual(label, { doing: 'Reading store.ts', did: 'Read store.ts', kind: 'read', icon: 'file-code' });
   assert.equal(stepLabel('run', { command: 'winget list --upgrade-available --accept-source-agreements --disable-interactivity' }).did.length < 60, true);
   assert.equal(stepLabel('save_build', { to: 'D:\site' }).kind, 'build');
   assert.equal(stepLabel('browser', { task: 'x' }).kind, 'browser');
