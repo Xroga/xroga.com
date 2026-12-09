@@ -140,7 +140,7 @@ test('a completed task reports its steps for learning, and a partial one does no
 
 test('the thinking view is told working out, doing and did, in that order, for each step', async () => {
   const events: string[] = [];
-  const replies = [{ tool: 'read', args: { path: 'C:\a\b.txt' }, say: 'Reading the note' }, { done: 'ok', status: 'complete' as const }];
+  const replies = [{ tool: 'read', args: { path: 'C:/a/b.txt' }, say: 'Reading the note' }, { done: 'ok', status: 'complete' as const }];
   await runTask({
     step: async () => replies.shift()!,
     tool: async () => ({ ok: true, result: {} }),
