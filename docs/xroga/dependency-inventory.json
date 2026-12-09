@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "38ec8b88b14874bdbb370d09170845fb6762e617",
+  "source_sha": "ac0b5d994fbf7cef14ada68cf99d2dd60fbb4012",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -23901,7 +23901,7 @@
     },
     {
       "path": "frontend/src/components/terminal/UsageMeter.tsx",
-      "sha256": "3131aff0ceba12d29da2b26cb87f820ce5be81080b116d2f59f907e568473f40"
+      "sha256": "615af92ddd4a24f58a770a6d193367bf9a8f12ec0eb494b7969e44100a759654"
     },
     {
       "path": "frontend/src/components/terminal/VariantThumbGrid.tsx",
@@ -24029,7 +24029,7 @@
     },
     {
       "path": "frontend/src/components/terminal/usageGauge.ts",
-      "sha256": "fe22d9586b7f76d6429d47c48b23f3cbaf0c85788f84ed554d0a4715bd2c7864"
+      "sha256": "50e7788cb487fe864f600ac110ab0e65a624cd6e89316bf298730a1c4d34aa08"
     },
     {
       "path": "frontend/src/components/ui/AnchoredPortalPopover.tsx",

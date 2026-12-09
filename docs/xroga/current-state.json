@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/builder-batch1-20261208",
-    "sha": "38ec8b88b14874bdbb370d09170845fb6762e617",
-    "sourceTimestampUtc": "2026-12-09T15:26:11+05:00",
-    "auditStartedUtc": "2026-12-09T10:33:19.163Z",
+    "sha": "ac0b5d994fbf7cef14ada68cf99d2dd60fbb4012",
+    "sourceTimestampUtc": "2026-12-09T16:25:29+05:00",
+    "auditStartedUtc": "2026-12-09T11:34:07.152Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -104326,15 +104326,11 @@
         "frontend/src/components/terminal/WorkspaceControls.module.css",
         "frontend/src/lib/xrogaConnect.ts"
       ],
-      "entryPoints": [
-        "frontend/src/app/(shell)/layout.tsx",
-        "frontend/src/app/(workspace)/layout.tsx"
-      ],
+      "entryPoints": [],
       "callers": [
-        "frontend/src/components/terminal/BlackHoleVButton.tsx:8",
-        "frontend/src/components/terminal/UsageMeter.tsx:6"
+        "frontend/src/components/terminal/BlackHoleVButton.tsx:8"
       ],
-      "reachable": true,
+      "reachable": false,
       "persistenceDependencies": [],
       "externalProviderDependencies": [
         "react"
@@ -104349,11 +104345,11 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
       "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
@@ -106503,7 +106499,7 @@
       "id": "surface:4e3ff2c489e8fda9f71f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/UsageMeter.tsx",
-      "sha256": "3131aff0ceba12d29da2b26cb87f820ce5be81080b116d2f59f907e568473f40",
+      "sha256": "615af92ddd4a24f58a770a6d193367bf9a8f12ec0eb494b7969e44100a759654",
       "symbols": [
         "Gauge",
         "Row",
@@ -106519,7 +106515,6 @@
         "used"
       ],
       "imports": [
-        "./ModelAppPermissions",
         "./usageGauge",
         "./usageMeter.module.css",
         "@/components/ui/ChatBarPortalPopover",
@@ -106527,7 +106522,6 @@
         "react"
       ],
       "runtimeImports": [
-        "frontend/src/components/terminal/ModelAppPermissions.tsx",
         "frontend/src/components/terminal/usageGauge.ts",
         "frontend/src/components/terminal/usageMeter.module.css",
         "frontend/src/components/ui/ChatBarPortalPopover.tsx",
@@ -106545,13 +106539,9 @@
       "externalProviderDependencies": [
         "react"
       ],
-      "authBoundary": [
-        "frontend/src/components/terminal/UsageMeter.tsx#ModelAppPermissions"
-      ],
+      "authBoundary": [],
       "tenantBoundary": [],
-      "approvalBoundary": [
-        "frontend/src/components/terminal/UsageMeter.tsx#ModelAppPermissions"
-      ],
+      "approvalBoundary": [],
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [],
@@ -108674,7 +108664,7 @@
       "id": "surface:6f916f3a5fdb616a71c1",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/usageGauge.ts",
-      "sha256": "fe22d9586b7f76d6429d47c48b23f3cbaf0c85788f84ed554d0a4715bd2c7864",
+      "sha256": "50e7788cb487fe864f600ac110ab0e65a624cd6e89316bf298730a1c4d34aa08",
       "symbols": [
         "usageTone",
         "usedPercent"
@@ -108686,7 +108676,7 @@
         "frontend/src/app/(workspace)/layout.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/UsageMeter.tsx:8",
+        "frontend/src/components/terminal/UsageMeter.tsx:7",
         "frontend/src/lib/usageMeter.test.ts:3"
       ],
       "reachable": true,
@@ -163417,23 +163407,23 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:fef65d7f3fe17ef51f7c",
+      "id": "frontend-call:8b23c650061a7622504f",
       "sourcePath": "frontend/src/components/terminal/UsageMeter.tsx",
-      "line": 46,
+      "line": 45,
       "callee": "api.billing.entitlement().then().catch",
       "reachable": true
     },
     {
-      "id": "frontend-call:0ec96ba9ee545f4f91c9",
+      "id": "frontend-call:e0763418584b578b3c5d",
       "sourcePath": "frontend/src/components/terminal/UsageMeter.tsx",
-      "line": 46,
+      "line": 45,
       "callee": "api.billing.entitlement().then",
       "reachable": true
     },
     {
-      "id": "frontend-call:f2fec78f9191dc1d26da",
+      "id": "frontend-call:25495c6bc221b01be663",
       "sourcePath": "frontend/src/components/terminal/UsageMeter.tsx",
-      "line": 46,
+      "line": 45,
       "callee": "api.billing.entitlement",
       "reachable": true
     },
