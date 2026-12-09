@@ -185,6 +185,7 @@
     "frontend/src/lib/computer/elevation.test.ts",
     "frontend/src/lib/computer/folder.test.ts",
     "frontend/src/lib/computer/folder.ts",
+    "frontend/src/lib/computer/learned.ts",
     "frontend/src/lib/computer/mac.test.ts",
     "frontend/src/lib/computer/pcdoctor.test.ts",
     "frontend/src/lib/computer/store.ts",

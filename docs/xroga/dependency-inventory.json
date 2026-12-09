@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "917c7195f329a3a99c0dde57fed13f612ae95c2b",
+  "source_sha": "6e6378bf78df73be9978c1cb6bb4cc625cd3f9e4",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17609,11 +17609,11 @@
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "sha256": "777c7df90eec6b6075208f60410919703ce16072f909f8d21ee6deb368ce6842"
+      "sha256": "b8bdae137e91a3804950aec37466bf8c9aba7e173c61ed056a9e4a0ee9634d66"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "9488db3750da11463372aec258ea295f7fc43bf85c8edc28ef4be13933907d50"
+      "sha256": "bb5019c9c16bbcebe62249b1eca051964a156bb75e06ff75813155993a4daf62"
     },
     {
       "path": "backend/src/ai/contextPreparation.ts",
@@ -24513,15 +24513,19 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "sha256": "a4c0baf636aedf8ad7824610a498c1a4b2b396235f3eb1e0a4d6c1b89b309524"
+      "sha256": "22f0e97e19bcd46daf1f6ef345d78f43ba6608aa908881ef2bedccb06bf8e245"
     },
     {
       "path": "frontend/src/lib/computer/folder.ts",
       "sha256": "dfde1fe407331bf8aa28b1cbaced0463cd53748c0490ec1a776c7ef343cee013"
     },
     {
+      "path": "frontend/src/lib/computer/learned.ts",
+      "sha256": "f409f74640f14740b0690090511ca08dd05840663ca64da2a44917654ccb4677"
+    },
+    {
       "path": "frontend/src/lib/computer/store.ts",
-      "sha256": "75aa4af6694f9d34de19454dfb0dd089d278a422c546fdd99c808c182de962f6"
+      "sha256": "c98c21a8fec1d801b674e96c9e054d4d3af3b7d8aa3b12a13fbbf412bd4d2a4d"
     },
     {
       "path": "frontend/src/lib/connectableIntegrations.ts",
@@ -25421,7 +25425,7 @@
     },
     {
       "path": "frontend/src/lib/userScopedCache.ts",
-      "sha256": "ef0675c2f6c7a61aed56eef7c3328ed90ac34ad82913495d24fea0b817e55adf"
+      "sha256": "aeb8350dca0557034b2b1d78c1d69aa6f0deccdd27012d6ba80d12e1c8851aac"
     },
     {
       "path": "frontend/src/lib/utils.ts",
@@ -31915,7 +31919,7 @@
       "hostname": "127.0.0.1",
       "protocol": "http:",
       "path": "frontend/src/lib/computer/store.ts",
-      "line": 7,
+      "line": 8,
       "credentialsInUrl": false
     },
     {
@@ -42695,7 +42699,7 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "line": 116,
+      "line": 123,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42715,8 +42719,15 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "frontend/src/lib/computer/learned.ts",
+      "line": 12,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "frontend/src/lib/computer/store.ts",
-      "line": 27,
+      "line": 28,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
