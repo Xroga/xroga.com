@@ -1,3 +1,4 @@
+import { METHOD, pickComputerSkills } from './computerSkills.js';
 /**
  * One model step of a task on the reader's computer (RFC-002). The server only asks the model what to do next;
  * the reader's browser runs the tool through the local helper, which enforces the permission mode.
@@ -111,9 +112,17 @@ Rules:
 The done text appears in the Xroga workspace and is presented like every other Xroga answer. Besides headings, lists and tables it can draw code blocks marked stats (headline figures), progress (states or completion), bars (amounts compared), chart, timeline, checklist and flow, badges such as {=Safe green} and Lucide icons written {icon-name}. Use whichever shows this result best; a short result stays a few lines.
 ${readingShapeRule}`;
 
+/** The playbooks that fit this request are added to the instructions; nothing else is, so ordinary tasks stay light. */
+export function withSkills(system: string, request: string): string {
+  const picked = pickComputerSkills(request);
+  if (!picked.length) return system;
+  const playbooks = picked.map(skill => `Skill: ${skill.title}\n${skill.body}`).join('\n\n');
+  return `${system}\n\n${METHOD}\n\n${playbooks}`;
+}
+
 export function computerStepMessages(step: ComputerStep): ChatMessage[] {
   const messages: ChatMessage[] = [
-    { role: 'system', content: SYSTEM },
+    { role: 'system', content: withSkills(SYSTEM, step.request) },
     { role: 'user', content: [`The computer: ${step.computer}`, step.earlier.length ? `Earlier in this session:\n${step.earlier.join('\n')}` : '', `Task: ${step.request}`].filter(Boolean).join('\n\n') },
   ];
   for (const turn of step.turns) {

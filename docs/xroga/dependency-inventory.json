@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "58efa3e8114fc3c08b6c7ac112f3e01f46dee408",
+  "source_sha": "1b0c9aa7f979ddc7f24131dfc9b0c315fdcdb863",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17609,7 +17609,7 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "f5a5fa37949e84357574f364da8e69c10b272e1731f13d566942ca8410a37e67"
+      "sha256": "9e3daf79d9ee4f8aeddede77922d1e95000126b7aacacd94eadb00c563deb94d"
     },
     {
       "path": "backend/src/ai/contextPreparation.ts",
@@ -19265,7 +19265,7 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sha256": "69a3833efcb69f727ea43f7ce874a2c215a9b85ba7cd54f4023b382d10142366"
+      "sha256": "7e476867653c1be4e55d4d1ae9c61a7e0200f6e740383fa85b08c200aa90bb17"
     },
     {
       "path": "backend/src/routes/dashboard.ts",
@@ -24509,7 +24509,7 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "sha256": "81dfffc8fbf7d60f62ba9795b7b4e71d0a0b91e73ae2236e3b6290e032ef7534"
+      "sha256": "a4c0baf636aedf8ad7824610a498c1a4b2b396235f3eb1e0a4d6c1b89b309524"
     },
     {
       "path": "frontend/src/lib/computer/folder.ts",
@@ -42663,7 +42663,7 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "line": 115,
+      "line": 116,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

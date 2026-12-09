@@ -178,6 +178,7 @@
     "frontend/src/lib/calculatorSign.test.ts",
     "frontend/src/lib/chatUploads.ts",
     "frontend/src/lib/companyCards.test.ts",
+    "frontend/src/lib/computer/adminSession.test.ts",
     "frontend/src/lib/computer/agent.test.ts",
     "frontend/src/lib/computer/agent.ts",
     "frontend/src/lib/computer/elevation.test.ts",

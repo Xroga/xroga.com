@@ -81,3 +81,32 @@ test('the guidance matches heavy work to the hardware the computer reports', () 
   assert.ok(system.includes('graphics cards with memory'));
   assert.ok(system.includes('no dedicated graphics card'));
 });
+
+import { COMPUTER_SKILLS, pickComputerSkills } from './computerSkills.js';
+const ask = (request: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request, computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
+
+test('forty skills exist, with unique ids', () => {
+  assert.equal(COMPUTER_SKILLS.length, 40);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 40);
+});
+
+test('the right playbooks are chosen from plain requests, and plain tasks get none', () => {
+  const top = (request: string) => pickComputerSkills(request, 3).map(skill => skill.id);
+  assert.ok(top('my laptop shows a blue screen and restarts').includes('bsod'));
+  assert.ok(top('windows update keeps failing with error 0x80070002').includes('windows-update'));
+  assert.ok(top('my pc is very slow and laggy').includes('performance'));
+  assert.ok(top('i think i have a virus, suspicious process').includes('malware'));
+  assert.ok(top('wifi keeps disconnecting').includes('wifi'));
+  assert.ok(top('i deleted a file by mistake, recover it').includes('file-recovery'));
+  assert.ok(top('battery drains fast').includes('battery-power'));
+  assert.deepEqual(top('what is the latest pdf in my downloads'), []);
+  assert.ok(!ask('what is the latest pdf in my downloads').includes('How to work (every skill)'));
+  assert.ok(ask('blue screen crash bugcheck').includes('Crash and BSOD Forensics'));
+});
+
+test('no skill tells the agent to weaken protections or hide from antivirus', () => {
+  const all = COMPUTER_SKILLS.map(skill => skill.body).join('\n').toLowerCase();
+  assert.ok(!/disable (defender|the firewall)(?! or)/.test(all.replace(/never disable defender or the firewall/g, '')));
+  assert.ok(!all.includes('exclusion add'));
+  assert.ok(!all.includes('invoke-expression'));
+});
