@@ -13,7 +13,7 @@ export function useComputer() {
 const HOW = {
   file: 'Open the downloaded file “Connect Xroga” and keep its window open.',
   open: 'Press Open when your browser asks, and keep that window open.',
-  terminal: 'The line is copied. Paste it into Terminal, press Enter and keep that window open.',
+  terminal: 'The line is copied. Paste it into PowerShell or Terminal, press Enter and keep that window open.',
 } as const;
 
 /** Appears above the message box only when there is something to do: finish connecting, or allow an action. */
@@ -53,6 +53,7 @@ export default function ComputerCard() {
         <button type="button" className={styles.close} aria-label="Cancel" onClick={computer.cancelConnect}><X aria-hidden="true" /></button></p>
       <p className={styles.help}>{HOW[waiting.how]}</p>
       {waiting.command ? <code className={styles.action}>{waiting.command}</code> : null}
+      {waiting.how === 'file' ? <button type="button" className={styles.link} onClick={computer.copyCommand}>File will not open? Copy a command instead</button> : null}
       {waiting.how === 'open' ? <button type="button" className={styles.link} onClick={() => computer.connect(true)}>Download the file instead</button> : null}
     </section>
   );

@@ -43,6 +43,9 @@ export const connectFile = (key: string, site: string) => [
   `powershell.exe -NoProfile -Command "irm ${site}/connect/windows.ps1 | iex"`, '',
 ].join('\r\n');
 /** Mac and Linux do not run a downloaded script on a double click, so there it is one line for Terminal. */
+/** The same connection for Windows as one line to paste into PowerShell, for when the downloaded file will not open. */
+export const windowsCommand = (key: string, site: string) =>
+  `$env:XROGA_KEY='${key}'; $env:XROGA_REMEMBER='1'; irm ${site}/connect/windows.ps1 | iex`;
 export const connectCommand = (key: string, site: string) => `curl -fsSL ${site}/connect/unix.py | XROGA_KEY=${key} python3`;
 export const systemOf = (agent: string): 'windows' | 'unix' | 'phone' =>
   /Android|iPhone|iPad|iPod/i.test(agent) ? 'phone' : /Mac OS X|Macintosh|Linux|X11/.test(agent) ? 'unix' : 'windows';
@@ -86,6 +89,8 @@ export const computer = {
       change({ waiting: { how: 'terminal', command } });
       return;
     }
+    // A file that is already waiting is not downloaded a second time.
+    if (!again && state.waiting?.how === 'file') return;
     if (!again && localStorage.getItem(READY_NAME)) {
       window.location.href = 'xroga-computer://start';
       change({ waiting: { how: 'open' } });
@@ -97,6 +102,12 @@ export const computer = {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
     change({ waiting: { how: 'file' } });
+  },
+  /** Gives the one-line version, copied, for a computer where the downloaded file cannot be opened. */
+  copyCommand() {
+    const command = windowsCommand(pairingKey(), window.location.origin);
+    void navigator.clipboard?.writeText(command).catch(() => undefined);
+    change({ waiting: { how: 'terminal', command } });
   },
   cancelConnect() { change({ waiting: undefined }); },
   /** Whether this browser has paired before, so asking the helper is expected. */

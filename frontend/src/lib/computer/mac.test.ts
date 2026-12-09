@@ -34,3 +34,11 @@ test('the permission menu holds only the three modes, and the computer has its o
   const panel = menu.slice(menu.indexOf('className={styles.panel}'), menu.indexOf('</AnchoredPortalPopover>'));
   assert.doesNotMatch(panel, /Connect my computer|computer\.connect/);
 });
+
+test('Windows can connect with one pasted line instead of the downloaded file', async () => {
+  const { windowsCommand } = await import('./store');
+  const line = windowsCommand('a'.repeat(64), 'https://xroga.com');
+  assert.match(line, /XROGA_KEY='a{64}'/);
+  assert.match(line, /XROGA_REMEMBER='1'/);
+  assert.match(line, /irm https:\/\/xroga\.com\/connect\/windows\.ps1 \| iex$/);
+});
