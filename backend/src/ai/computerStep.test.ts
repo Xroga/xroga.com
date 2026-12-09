@@ -196,3 +196,9 @@ test('a stopped task can say exactly what is left, and a long checkpoint is acce
   const parsed = computerStepSchema.safeParse({ attempt: '00000000-0000-4000-8000-000000000000', request: 'x', computer: 'Windows', earlier: ['y'.repeat(50_000)], turns: [] });
   assert.equal(parsed.success, true);
 });
+
+test('steps are narrated for the thinking view and the final answer is a presentation of what was and was not done', () => {
+  const system = ask('tidy my downloads');
+  assert.ok(system.includes('shown to the person in the thinking view'));
+  assert.ok(system.includes('what you did not do and why'));
+});
