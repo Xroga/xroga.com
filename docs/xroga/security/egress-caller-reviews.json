@@ -5577,8 +5577,8 @@
     },
     {
       "id": "853fb080d31b94bc3e92",
-      "callSha256": "21730256645bbbf52896199c1fe46c0c8f2b99b051855b1571a029749b73ed4c",
-      "sourceFileSha256": "7712ff5948afc342306340204235000a9386d536dda810621027e1d45e42fc17",
+      "callSha256": "81003bfcaf40f103a89b1adb5e12f4571d8bb3b9f9f9b344786e38ce69974431",
+      "sourceFileSha256": "8c48982f03f055e90584e2347e845138274f2617dfe380c0dd6a141963e25fe7",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIRST_PARTY_SIGNED_IN_XROGA_API_ONE_FIXED_PATH_NO_ARBITRARY_DESTINATION",
       "tenantAuthority": "SERVER_DERIVES_ACCOUNT_FROM_THE_SESSION_AND_RESERVES_AND_SETTLES_EACH_STEP",
@@ -5592,6 +5592,11 @@
       "builderRouteRebinding": {
         "previousSha256": "002e6bb4ca3c17829bfd535296112a05fc28ef35a56bf1ade9b99a1aa915e18f",
         "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "New browser builder (owner asked 2026-12-08 to release)."
+      },
+      "builderRouteEgressRebinding": {
+        "previousCallSha256": "21730256645bbbf52896199c1fe46c0c8f2b99b051855b1571a029749b73ed4c",
+        "previousSourceSha256": "7712ff5948afc342306340204235000a9386d536dda810621027e1d45e42fc17",
         "finding": "New browser builder (owner asked 2026-12-08 to release)."
       }
     },

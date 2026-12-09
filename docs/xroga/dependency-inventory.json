@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "88bd1f28fc419adb09fae562d587073f6cc0cd02",
+  "source_sha": "998f010a512b97972d56686309f2555869519fad",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -24349,7 +24349,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/modelSteps.ts",
-      "sha256": "7712ff5948afc342306340204235000a9386d536dda810621027e1d45e42fc17"
+      "sha256": "8c48982f03f055e90584e2347e845138274f2617dfe380c0dd6a141963e25fe7"
     },
     {
       "path": "frontend/src/lib/browserBuilder/pointer.ts",
@@ -24501,7 +24501,7 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "sha256": "503b9d8d021307200483a6db60bc1b7fc952573f0cf259d09337a8b33f61ca11"
+      "sha256": "67fa95912efe72e88c27a8d6b4af02c3b938d91bcdddda648c81150e21f2afdd"
     },
     {
       "path": "frontend/src/lib/computer/folder.ts",
@@ -42655,7 +42655,7 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "line": 100,
+      "line": 112,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

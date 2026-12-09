@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/builder-batch1-20261208",
-    "sha": "88bd1f28fc419adb09fae562d587073f6cc0cd02",
-    "sourceTimestampUtc": "2026-12-09T13:50:45+05:00",
-    "auditStartedUtc": "2026-12-09T08:57:07.784Z",
+    "sha": "998f010a512b97972d56686309f2555869519fad",
+    "sourceTimestampUtc": "2026-12-09T14:25:46+05:00",
+    "auditStartedUtc": "2026-12-09T09:30:41.250Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -114101,22 +114101,27 @@
       "id": "surface:ce01f4eccd55ebe9b8e4",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/modelSteps.ts",
-      "sha256": "7712ff5948afc342306340204235000a9386d536dda810621027e1d45e42fc17",
+      "sha256": "8c48982f03f055e90584e2347e845138274f2617dfe380c0dd6a141963e25fe7",
       "symbols": [
         "PASSING",
         "Reply",
+        "STEP_MS",
         "SendStep",
         "ask",
         "error",
         "files",
         "isFiles",
         "kind",
+        "late",
         "missed",
         "modelSteps",
+        "own",
         "pause",
         "rest",
         "shorten",
+        "stop",
         "strings",
+        "timer",
         "tried"
       ],
       "imports": [
@@ -116366,7 +116371,7 @@
       "id": "surface:b593aefb169ec6b96b10",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/agent.ts",
-      "sha256": "503b9d8d021307200483a6db60bc1b7fc952573f0cf259d09337a8b33f61ca11",
+      "sha256": "67fa95912efe72e88c27a8d6b4af02c3b938d91bcdddda648c81150e21f2afdd",
       "symbols": [
         "AgentDeps",
         "BADGES",
@@ -116379,6 +116384,7 @@
         "Outcome",
         "RESULT_CHARS",
         "Reply",
+        "STEP_MS",
         "STEP_WAITS",
         "ToolAnswer",
         "Turn",
@@ -116389,14 +116395,17 @@
         "attempt",
         "badge",
         "before",
+        "caught",
         "describeCall",
         "error",
         "i",
         "kept",
         "key",
         "last",
+        "late",
         "lost",
         "name",
+        "own",
         "path",
         "picture",
         "queue",
@@ -116430,6 +116439,7 @@
       ],
       "callers": [
         "frontend/src/lib/computer/agent.test.ts:3",
+        "frontend/src/lib/computer/mac.test.ts:18",
         "frontend/src/lib/computer/store.ts:4"
       ],
       "reachable": true,
@@ -116441,7 +116451,8 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
-        "frontend/src/lib/computer/agent.test.ts"
+        "frontend/src/lib/computer/agent.test.ts",
+        "frontend/src/lib/computer/mac.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -170857,7 +170868,7 @@
     {
       "id": "test-suite:9090b9f7312493ed1bab",
       "sourcePath": "frontend/src/lib/browserBuilder/lineChanges.test.ts",
-      "declaredTests": 2,
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -171165,7 +171176,7 @@
     {
       "id": "test-suite:39c8fefc09ddca66b8fd",
       "sourcePath": "frontend/src/lib/computer/mac.test.ts",
-      "declaredTests": 2,
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },

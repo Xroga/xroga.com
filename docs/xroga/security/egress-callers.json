@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "601347d241194a0991eb50d4ab1d757a0ff9c0fb9ca28f7b11b638883ab349cc",
+  "sourceTreeDigest": "84c8f7e887ac4fabbbe6ba70efc624e52bb76ce7b0a5cb0b3493b03dec70e8f3",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -5082,11 +5082,11 @@
     {
       "id": "853fb080d31b94bc3e92",
       "file": "frontend/src/lib/browserBuilder/modelSteps.ts",
-      "line": 27,
+      "line": 34,
       "entryPoint": "ask",
       "transport": "send",
       "callee": "send",
-      "callSha256": "21730256645bbbf52896199c1fe46c0c8f2b99b051855b1571a029749b73ed4c",
+      "callSha256": "81003bfcaf40f103a89b1adb5e12f4571d8bb3b9f9f9b344786e38ce69974431",
       "destination": "DYNAMIC_OR_SDK_INTERNAL",
       "trust": "FIRST_PARTY_SIGNED_IN_XROGA_API_ONE_FIXED_PATH_NO_ARBITRARY_DESTINATION",
       "tenantAuthority": "SERVER_DERIVES_ACCOUNT_FROM_THE_SESSION_AND_RESERVES_AND_SETTLES_EACH_STEP",
