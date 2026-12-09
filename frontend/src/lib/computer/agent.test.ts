@@ -120,15 +120,14 @@ test('a task that goes straight is remembered and offered for a similar request,
   assert.deepEqual(learnedHints('battery drains fast', store), []);
 });
 
-test('a task that runs past its time budget is paused honestly and can be continued', async () => {
-  let clock = 0, asked = 0;
+test('a long task is never stopped by a clock, only by going round in circles', async () => {
+  let asked = 0;
   const answer = await runTask({ ...still,
-    now: () => clock,
-    step: async () => { asked += 1; clock += 40 * 60_000; return asked > 5 ? { done: 'x', status: 'complete' } : { tool: 'wait', args: { ms: 1 } }; },
+    step: async () => { asked += 1; return asked > 40 ? { done: 'finished', status: 'complete' } : { tool: 'list', args: { path: String(asked) } }; },
     tool: async () => ({ ok: true, result: { n: asked } }),
   }, new AbortController().signal);
-  assert.ok(String(answer).includes('running for over an hour'));
-  assert.ok(String(answer).includes('continue'));
+  assert.equal(asked, 41);
+  assert.equal(answer, '{=✓ Completed green}\n\nfinished');
 });
 
 test('a completed task reports its steps for learning, and a partial one does not', async () => {

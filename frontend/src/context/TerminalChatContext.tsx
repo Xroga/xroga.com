@@ -3287,6 +3287,7 @@ if (
           messageKey: userMessageId,
           conversationId: sessionIdRef.current,
         });
+        computer.rememberBuild(builderProjectId);
         await streamSwarmExecute(apiPrompt, {
   runId:
     resumeRunId,
@@ -4403,6 +4404,27 @@ active.applyBuild({
           },
         });
         flushBufferedDelta();
+
+        // Team hand-over: Builder made the project, so the computer agent carries out whatever part of the request is about
+        // this computer, such as saving the folder where the person asked. It answers "workspace" when there is none.
+        if (builderProjectId && !incognito && !controller.signal.aborted && sessionIdRef.current === originatingSessionId && await computer.ready()) {
+          const placed = await computer.run(
+            `Builder mode has just finished the project asked for below, and it is in this chat. If the request also asks for something on this computer (for example saving the project in a folder), do that now with save_build and your other tools. If it asks for nothing on this computer, reply {"workspace":true}.
+
+Request: ${displayPrompt}`,
+            [], controller.signal, () => undefined,
+          ).catch(() => null);
+          if (placed && !controller.signal.aborted && sessionIdRef.current === originatingSessionId) {
+            fullReply = `${fullReply}
+
+${placed}`;
+            setMessages((current) => current.map((message) =>
+              message.id === assistantId ? { ...message, content: `${message.content}
+
+${placed}` } : message
+            ));
+          }
+        }
 
         // Stream ended empty → never leave a blank bubble (chat or build).
         if (!fullReply.trim() && !buildHadVisibleResult) {

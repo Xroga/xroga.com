@@ -3,6 +3,8 @@ import { apiFetch } from '@/lib/api';
 import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect';
 import { runTask, describeCall, type Reply, type ToolAnswer } from './agent';
 import { learnedHints, rememberRun } from './learned';
+import { saveBuild } from './saveBuild';
+import { builderPhase2Api } from '@/lib/builderApiPhase2';
 import { describeFolder, folderTool, pickFolder, type FolderHandle, type Mode } from './folder';
 
 export const HELPER = 'http://127.0.0.1:47820';
@@ -25,6 +27,8 @@ export interface ComputerState {
 
 let state: ComputerState = { connected: false, mode: 'auto', computer: '', folder: '' };
 let folder: FolderHandle | undefined;
+/** The project Builder mode last made in this chat, so the computer agent can place it where the person wants. */
+let lastBuild: string | null = null;
 const listeners = new Set<() => void>();
 const change = (patch: Partial<ComputerState>) => { state = { ...state, ...patch }; listeners.forEach(listener => listener()); };
 
@@ -111,6 +115,8 @@ export const computer = {
     change({ waiting: { how: 'terminal', command } });
   },
   cancelConnect() { change({ waiting: undefined }); },
+  /** Builder mode calls this when it starts or updates a project, so "save it on my computer" knows which one. */
+  rememberBuild(projectId: string | null | undefined) { if (projectId) lastBuild = projectId; },
   /** Whether this browser has paired before, so asking the helper is expected. */
   paired: () => Boolean(localStorage.getItem(KEY_NAME)),
   /** Whether a message can be tried on the computer or the shared folder right now. */
@@ -157,7 +163,11 @@ export const computer = {
     try {
       return await runTask({
         step: (turns, stepSignal, picture) => apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 8_000), computer: inFolder ? describeFolder(inFolder.name) : state.computer, earlier: [...learnedHints(request), ...earlier.slice(-4)], turns, picture }) }),
-        tool: (name, args, approved, toolSignal) => inFolder
+        tool: (name, args, approved, toolSignal) => name === 'save_build'
+          ? (inFolder
+            ? Promise.resolve({ ok: false, error: 'Saving a build needs the full computer connection, not a shared folder. Use Download ZIP in the project panel.' })
+            : saveBuild(lastBuild, args, approved, (tool, toolArgs, ok) => helper('/tool', { tool, args: toolArgs, approved: ok }, toolSignal), { download: id => builderPhase2Api.downloadSource(id) }))
+          : inFolder
           ? folderTool(inFolder, state.mode, name, args, approved, toolSignal)
           : helper('/tool', { tool: name, args, approved }, toolSignal),
         approve: (name, args, approveSignal) => new Promise<boolean>(resolve => {

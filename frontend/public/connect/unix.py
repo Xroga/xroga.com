@@ -419,8 +419,13 @@ def tool(op, a):
     if op == 'write':
         path = safe(a.get('path'))
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, 'w', encoding='utf-8', newline='') as stream:
-            stream.write(str(a.get('text') or ''))
+        if a.get('base64'):
+            import base64
+            with open(path, 'wb') as stream:
+                stream.write(base64.b64decode(str(a['base64'])))
+        else:
+            with open(path, 'w', encoding='utf-8', newline='') as stream:
+                stream.write(str(a.get('text') or ''))
         return {'path': path, 'bytes': os.path.getsize(path)}
     if op == 'edit':
         path = safe(a.get('path'))

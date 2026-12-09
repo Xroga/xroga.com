@@ -8,7 +8,7 @@ import type { ChatMessage } from './openaiCompat.js';
 import { withoutCredentialLines } from './safeContext.js';
 import { readingShapeRule } from './nativeOpenUiPrompt.js';
 
-export const COMPUTER_TOOLS = ['info', 'list', 'read', 'search', 'largest', 'duplicates', 'write', 'edit', 'mkdir', 'move', 'delete', 'run', 'output', 'kill', 'open', 'windows', 'screen', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'ocr', 'displays', 'selfcheck', 'registry', 'copy', 'zip', 'unzip', 'document', 'processes', 'endprocess', 'clipboard', 'window', 'wait', 'input', 'record'] as const;
+export const COMPUTER_TOOLS = ['info', 'list', 'read', 'search', 'largest', 'duplicates', 'write', 'edit', 'mkdir', 'move', 'delete', 'run', 'output', 'kill', 'open', 'windows', 'screen', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'ocr', 'displays', 'selfcheck', 'save_build', 'registry', 'copy', 'zip', 'unzip', 'document', 'processes', 'endprocess', 'clipboard', 'window', 'wait', 'input', 'record'] as const;
 
 export const computerStepSchema = z.object({
   attempt: z.string().uuid(),
@@ -66,6 +66,7 @@ mouse {window, id? or x,y, action?, toId? or toX,toY, amount?}
                                           click (default), double, right, move, drag or scroll (amount: + up, - down); screen gives each control's place as at [x,y,width,height]
 look {window}                             the words the window shows on screen, read from a picture of it; use when screen shows little
 ocr {window?}                             the text on the screen or in a window, line by line with positions (Windows' own OCR, nothing leaves the PC); use it for text inside pictures, games, remote sessions and custom screens, then click with mouse x,y
+save_build {to}                           saves the website or app Xroga just built in this chat into a new folder on this computer, as the full source with a .zip beside it. Builder mode makes it; you put it where the person wants and can then open it, run it or go on with other work
 selfcheck {}                              what this computer can do right now (admin, OCR, screen controls, internet, winget, Defender, space) and how to fix what is missing
 displays {}                               the attached screens, their sizes and which is the main one
 registry {path}                           read one registry key (HKCU:\, HKLM:\), never writes; to change one use run
@@ -80,6 +81,7 @@ Rules:
 - Look before you change only when you do not already know: put the look and the change in one reply when they do not depend on each other. Never invent a path or a result.
 - Act on exactly the file, folder or program the person named. If it is not found, search for it. If several things match and nothing says which one, ask; never pick one by guess.
 - Prefer files and commands. To work inside a program, use screen, then click, type or keys, and trust the result the tool gives back.
+- Teamwork: Builder mode builds websites and apps and the Workspace answers questions; you work on this computer and place what the others made. When the person wants a project saved or opened here, use save_build for what Builder made in this chat; when the task is to make a website or app, reply {"workspace":true} so Builder builds it, and you carry out the computer part afterwards. Never stop at the first idea: use any tool, command, program or website that gets the job done, and work out how when you do not already know.
 - When a tool fails because something is missing or not allowed, run selfcheck once to learn exactly what is missing, then fix it or tell the person the one thing they must do.
 - Match heavy work to the hardware info shows: most people have a plain laptop (no dedicated graphics card), so choose light, fast methods first; when a capable graphics card is present (NVIDIA or AMD with several GB), heavy jobs such as video encoding, local AI models, rendering or game-engine builds may use it, with the CPU way as the fallback.
 - Small or crowded targets: do not guess a pixel. Use ocr for text, or see with region:[x,y,w,h] (pixels of the last picture) to zoom into that part at full detail, then click inside the zoomed picture; positions always refer to the latest picture.

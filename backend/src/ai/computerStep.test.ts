@@ -118,6 +118,7 @@ test('every tool the model may call has a real handler in the Windows helper and
   const windows = helper('windows.ps1'), unix = helper('unix.py');
   const missing: string[] = [];
   for (const tool of COMPUTER_TOOLS) {
+    if (tool === 'save_build') continue; // runs in the browser: it downloads the build and uses write and unzip
     if (!new RegExp(`'${tool}'`).test(windows)) missing.push(`windows:${tool}`);
     if (!new RegExp(`['"]${tool}['"]`).test(unix) && !['ocr', 'displays', 'selfcheck', 'registry', 'record', 'input', 'look'].includes(tool)) missing.push(`unix:${tool}`);
   }
@@ -167,4 +168,10 @@ test('on a Mac or Linux the skills come with the native-command crosswalk, on Wi
   assert.ok(on('macOS 15 on Apple M2').includes('system_profiler'));
   assert.ok(on('Ubuntu 24.04 Linux').includes('journalctl'));
   assert.ok(!on('Windows 11 Pro').includes('journalctl'));
+});
+
+test('the agent is told how it teams up with Builder and is never limited to known tasks', () => {
+  const system = ask('save my new website in a folder on my desktop');
+  assert.ok(system.includes('save_build'));
+  assert.ok(system.includes('Never stop at the first idea'));
 });
