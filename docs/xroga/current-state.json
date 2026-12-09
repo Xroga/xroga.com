@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/builder-batch1-20261208",
-    "sha": "d1ecf6e2578e03695e01ac6a4fbbc2520ed63a66",
-    "sourceTimestampUtc": "2026-12-09T15:00:35+05:00",
-    "auditStartedUtc": "2026-12-09T10:07:10.053Z",
+    "sha": "38ec8b88b14874bdbb370d09170845fb6762e617",
+    "sourceTimestampUtc": "2026-12-09T15:26:11+05:00",
+    "auditStartedUtc": "2026-12-09T10:33:19.163Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -104243,7 +104243,7 @@
       "id": "surface:d66cdfe725ab08afd169",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/ModeMenu.tsx",
-      "sha256": "5e33fcca84c07768c03e61b80fa60e38e63a6e16182728384e558b7b0fde2fdb",
+      "sha256": "faf00edac8941a1cd7ca8eaf1a6ca4c64fc22afaa6b68833f87320b6fbe3e9f3",
       "symbols": [
         "ComputerButton",
         "FULL_INCLUDES",
@@ -105882,7 +105882,7 @@
       "id": "surface:3a6e395bda32efc304e5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sha256": "25a6cc9b19d0965335cd168f2482d2c2b32ddf7efe7635e1a8ac580bd20146da",
+      "sha256": "b3a0513296e9754099f7dfcab5a4fe892b61c7493baa2f2c381b4a57c3d57159",
       "symbols": [
         "COMPOSER_PLACEHOLDERS",
         "MIN_INPUT_H",
@@ -159829,9 +159829,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:51d85ca580854e9c58db",
+      "id": "finding:1344b201044a303b4b6d",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 785,
+      "line": 786,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -159839,9 +159839,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:6bf494643fbc7d274380",
+      "id": "finding:3a5c23bd2e3d84899327",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 793,
+      "line": 794,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -159849,9 +159849,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:8d1094a2c15162c8c5d4",
+      "id": "finding:05b3f11204c9fc639caa",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 793,
+      "line": 794,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -163375,42 +163375,42 @@
       "reachable": false
     },
     {
-      "id": "frontend-call:b7131b8fd676685b3d28",
+      "id": "frontend-call:aca2f444e66c1b27ab8d",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
       "line": 218,
       "callee": "api.github.status().then().catch",
       "reachable": true
     },
     {
-      "id": "frontend-call:6106ec0d7ac87e7dbfce",
+      "id": "frontend-call:784e560a08c957e0f20e",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
       "line": 218,
       "callee": "api.github.status().then",
       "reachable": true
     },
     {
-      "id": "frontend-call:5daecc71676e6b1b87e1",
+      "id": "frontend-call:488a38fc2d889e476b03",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
       "line": 218,
       "callee": "api.github.status",
       "reachable": true
     },
     {
-      "id": "frontend-call:e30438b1d70b694d59d7",
+      "id": "frontend-call:8353240d0def66ed8653",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
       "line": 222,
       "callee": "api.vercel.status().then().catch",
       "reachable": true
     },
     {
-      "id": "frontend-call:1f4d2fb7102a9db3ead6",
+      "id": "frontend-call:d43bdec39a8f722854c8",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
       "line": 222,
       "callee": "api.vercel.status().then",
       "reachable": true
     },
     {
-      "id": "frontend-call:aa9038d05762e895d0c9",
+      "id": "frontend-call:fed8bf798c96c72bc31a",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
       "line": 222,
       "callee": "api.vercel.status",

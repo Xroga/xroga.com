@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "d1ecf6e2578e03695e01ac6a4fbbc2520ed63a66",
+  "source_sha": "38ec8b88b14874bdbb370d09170845fb6762e617",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -23773,7 +23773,7 @@
     },
     {
       "path": "frontend/src/components/terminal/ModeMenu.tsx",
-      "sha256": "5e33fcca84c07768c03e61b80fa60e38e63a6e16182728384e558b7b0fde2fdb"
+      "sha256": "faf00edac8941a1cd7ca8eaf1a6ca4c64fc22afaa6b68833f87320b6fbe3e9f3"
     },
     {
       "path": "frontend/src/components/terminal/ModelAppPermissions.tsx",
@@ -23869,7 +23869,7 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sha256": "25a6cc9b19d0965335cd168f2482d2c2b32ddf7efe7635e1a8ac580bd20146da"
+      "sha256": "b3a0513296e9754099f7dfcab5a4fe892b61c7493baa2f2c381b4a57c3d57159"
     },
     {
       "path": "frontend/src/components/terminal/TerminalDock.tsx",

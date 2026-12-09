@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "126275ba189cbeff9022e37843e0b0357aa02f6f1b24accc4f9bac1699658737",
+  "reviewRegistrySha256": "fcc284325271bb62f91b29c6bee057392b999c9e7b073c1479b50ebc629b73ff",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -6672,7 +6672,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "9deebe9fe21e1fd55a98"
+        "id": "2f3f0a569a23ea77e95b"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -10740,7 +10740,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "9deebe9fe21e1fd55a98"
+        "id": "2f3f0a569a23ea77e95b"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -32785,7 +32785,7 @@
       }
     },
     {
-      "id": "9deebe9fe21e1fd55a98",
+      "id": "2f3f0a569a23ea77e95b",
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
       "line": 399,
       "enclosing": "TerminalChatBar",
@@ -32793,7 +32793,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "25a6cc9b19d0965335cd168f2482d2c2b32ddf7efe7635e1a8ac580bd20146da",
+      "sourceSha256": "b3a0513296e9754099f7dfcab5a4fe892b61c7493baa2f2c381b4a57c3d57159",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior.",

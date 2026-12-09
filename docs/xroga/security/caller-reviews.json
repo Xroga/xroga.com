@@ -29155,9 +29155,9 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sourceSha256": "25a6cc9b19d0965335cd168f2482d2c2b32ddf7efe7635e1a8ac580bd20146da",
+      "sourceSha256": "b3a0513296e9754099f7dfcab5a4fe892b61c7493baa2f2c381b4a57c3d57159",
       "callIds": [
-        "9deebe9fe21e1fd55a98"
+        "2f3f0a569a23ea77e95b"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
@@ -29217,9 +29217,9 @@
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       },
       "computerChatRebinding": {
-        "previousSha256": "25a6cc9b19d0965335cd168f2482d2c2b32ddf7efe7635e1a8ac580bd20146da",
+        "previousSha256": "b3a0513296e9754099f7dfcab5a4fe892b61c7493baa2f2c381b4a57c3d57159",
         "previousCallIds": [
-          "a3e7e919a92eed861753"
+          "9deebe9fe21e1fd55a98"
         ],
         "finding": "Computer tasks moved into the normal chat; this in-memory Array.from conversion is unchanged."
       }
