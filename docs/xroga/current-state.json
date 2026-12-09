@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/builder-batch1-20261208",
-    "sha": "423301f55b2381a41d3f7ca23a7958a1c6c93491",
-    "sourceTimestampUtc": "2026-12-09T17:34:04+05:00",
-    "auditStartedUtc": "2026-12-09T12:40:10.794Z",
+    "sha": "44b38babd5e841186295fd98af9503dfe76f7c6e",
+    "sourceTimestampUtc": "2026-12-09T17:56:37+05:00",
+    "auditStartedUtc": "2026-12-09T13:02:55.554Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -103025,7 +103025,7 @@
       "id": "surface:bda70fd12532c5081283",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/ComputerCard.tsx",
-      "sha256": "c5de157d2b756e29f0f7d3c19ce7d11b57fd59cdb502409199914d1e997e56b4",
+      "sha256": "90345a2359aaa98719085e908bc9489edc4b7a5859d3a894c94d971a91b4206a",
       "symbols": [
         "ComputerCard",
         "HOW",
@@ -116640,7 +116640,7 @@
       "id": "surface:d9d4649892775c8f84e9",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "sha256": "3b7d1b60781768a002f7e636eea74c9847da649531db9bf8a5bfa1f6781aae1a",
+      "sha256": "75aa4af6694f9d34de19454dfb0dd089d278a422c546fdd99c808c182de962f6",
       "symbols": [
         "APP_MODE",
         "ComputerState",
@@ -116668,7 +116668,8 @@
         "saved",
         "state",
         "steps",
-        "systemOf"
+        "systemOf",
+        "windowsCommand"
       ],
       "imports": [
         "./agent",
@@ -116697,7 +116698,8 @@
         "frontend/src/components/terminal/ModeMenu.tsx:7",
         "frontend/src/components/terminal/TerminalChatBar.tsx:8",
         "frontend/src/context/TerminalChatContext.tsx:83",
-        "frontend/src/lib/computer/mac.test.ts:3"
+        "frontend/src/lib/computer/mac.test.ts:3",
+        "frontend/src/lib/computer/mac.test.ts:39"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -155178,7 +155180,7 @@
       "state": "DEAD_OR_UNREACHABLE"
     },
     {
-      "id": "schedule:64c3c1caad809e20ca4f",
+      "id": "schedule:0b71e82e28377f6cb2f3",
       "sourcePath": "frontend/src/components/terminal/ComputerCard.tsx",
       "line": 28,
       "kind": "setInterval",
@@ -163960,9 +163962,9 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:34baba68d23928deb474",
+      "id": "frontend-call:a84feaa216b76cfc9458",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "line": 52,
+      "line": 55,
       "callee": "fetch",
       "reachable": true
     },
@@ -171279,7 +171281,7 @@
     {
       "id": "test-suite:39c8fefc09ddca66b8fd",
       "sourcePath": "frontend/src/lib/computer/mac.test.ts",
-      "declaredTests": 4,
+      "declaredTests": 5,
       "skipLocations": [],
       "focusLocations": []
     },

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "423301f55b2381a41d3f7ca23a7958a1c6c93491",
+  "source_sha": "44b38babd5e841186295fd98af9503dfe76f7c6e",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -23697,7 +23697,7 @@
     },
     {
       "path": "frontend/src/components/terminal/ComputerCard.tsx",
-      "sha256": "c5de157d2b756e29f0f7d3c19ce7d11b57fd59cdb502409199914d1e997e56b4"
+      "sha256": "90345a2359aaa98719085e908bc9489edc4b7a5859d3a894c94d971a91b4206a"
     },
     {
       "path": "frontend/src/components/terminal/DevWorkspacePanel.tsx",
@@ -24517,7 +24517,7 @@
     },
     {
       "path": "frontend/src/lib/computer/store.ts",
-      "sha256": "3b7d1b60781768a002f7e636eea74c9847da649531db9bf8a5bfa1f6781aae1a"
+      "sha256": "75aa4af6694f9d34de19454dfb0dd089d278a422c546fdd99c808c182de962f6"
     },
     {
       "path": "frontend/src/lib/connectableIntegrations.ts",

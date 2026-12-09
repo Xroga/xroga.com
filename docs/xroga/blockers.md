@@ -1,6 +1,6 @@
 # Repository evidence gaps
 
-Source SHA: `423301f55b2381a41d3f7ca23a7958a1c6c93491`. These are pre-existing findings, not changes made by Command 001.
+Source SHA: `44b38babd5e841186295fd98af9503dfe76f7c6e`. These are pre-existing findings, not changes made by Command 001.
 
 - OAuth credentials and PKCE state persist in `oauthPkceStore.ts` database fields and a storage mirror. Command 009 must establish encryption, expiry and one-use semantics with verified KMS before cutover.
 - Auth middleware can return internal configuration/error text. Repair and test safe public errors in Command 007.
