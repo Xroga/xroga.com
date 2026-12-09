@@ -41,3 +41,10 @@ test('actions sent together are read, unknown ones dropped, and two failures in 
 test('imitated results are never shown as an answer', () => {
   assert.equal(readComputerStep('<result of list>'), undefined);
 });
+
+test('the computer guidance carries the full repair and driver playbook', () => {
+  const system = String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request: 'my wifi driver is broken', computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
+  for (const part of ['Checkpoint-Computer', 'pnputil /export-driver', 'Microsoft.Update.Session', 'Get-AuthenticodeSignature', 'pnputil /add-driver', 'DISM /Online /Cleanup-Image /CheckHealth', '/RestoreHealth', 'sfc /scannow', 'netsh winsock reset', 'Minidump', 'MSStorageDriver_FailurePredictStatus']) {
+    assert.ok(system.includes(part), part);
+  }
+});

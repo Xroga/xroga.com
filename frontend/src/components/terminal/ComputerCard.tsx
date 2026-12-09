@@ -22,6 +22,16 @@ export default function ComputerCard() {
   const [asked, setAsked] = useState(false);
 
   useEffect(() => { if (computer.paired()) void computer.check(); }, []);
+  // After sleep, a closed lid or a browser restart the helper is usually still running: find it again by itself.
+  useEffect(() => {
+    if (!computer.paired()) return;
+    const again = () => { if (document.visibilityState === 'visible' && computer.paired() && !computer.state().connected) void computer.check(); };
+    const timer = setInterval(again, 20_000);
+    document.addEventListener('visibilitychange', again);
+    window.addEventListener('focus', again);
+    window.addEventListener('online', again);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', again); window.removeEventListener('focus', again); window.removeEventListener('online', again); };
+  }, []);
   useEffect(() => {
     if (!waiting) return;
     setAsked(true);
