@@ -118,7 +118,7 @@ function Test-NeedsApproval([string]$op, $a) {
   if ($state.mode -eq 'full') { return $false }
   switch ($op) {
     { $_ -in 'write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip' } { return $state.mode -eq 'ask' }
-    { $_ -in 'delete', 'kill', 'open', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'ocr', 'displays', 'registry', 'endprocess', 'clipboard', 'window', 'input', 'record' } { return $true }
+    { $_ -in 'delete', 'kill', 'open', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'ocr', 'registry', 'endprocess', 'clipboard', 'window', 'input', 'record' } { return $true }
     'run' { return ($state.mode -eq 'ask') -or ($a.admin -eq $true) -or -not (([string]$a.command) -match $readOnlyCommand) }
     default { return $false }
   }
