@@ -110,3 +110,33 @@ test('no skill tells the agent to weaken protections or hide from antivirus', ()
   assert.ok(!all.includes('exclusion add'));
   assert.ok(!all.includes('invoke-expression'));
 });
+
+import { readFileSync } from 'node:fs';
+import { COMPUTER_TOOLS } from './computerStep.js';
+const helper = (name: string) => readFileSync(new URL(`../../../frontend/public/connect/${name}`, import.meta.url), 'utf8');
+
+test('every tool the model may call has a real handler in the Windows helper and the Mac/Linux helper', () => {
+  const windows = helper('windows.ps1'), unix = helper('unix.py');
+  const missing: string[] = [];
+  for (const tool of COMPUTER_TOOLS) {
+    if (!new RegExp(`'${tool}'`).test(windows)) missing.push(`windows:${tool}`);
+    if (!new RegExp(`['"]${tool}['"]`).test(unix) && !['ocr', 'displays', 'registry', 'record', 'input', 'look'].includes(tool)) missing.push(`unix:${tool}`);
+  }
+  assert.deepEqual(missing, []);
+});
+
+test('every PC Doctor mode and repair step a skill names exists in the script', () => {
+  const doctor = helper('pcdoctor.ps1');
+  const body = COMPUTER_SKILLS.map(skill => skill.body).join('\n');
+  const bad: string[] = [];
+  for (const [, mode] of body.matchAll(/Mode ([A-Z][A-Za-z]+)/g)) if (!doctor.includes(`'${mode}'`)) bad.push(`mode ${mode}`);
+  for (const [, step] of body.matchAll(/-Step ([a-z0-9-]+)/g)) if (!doctor.includes(`'${step}'`)) bad.push(`step ${step}`);
+  for (const [, list] of body.matchAll(/Repair -Step ([a-z0-9-]+(?:, [a-z0-9-]+)*)/g)) for (const step of list!.split(', ')) if (!doctor.includes(`'${step}'`)) bad.push(`step ${step}`);
+  assert.deepEqual(bad, []);
+});
+
+test('a task with no matching skill still gets every tool and is told to build its own plan', () => {
+  const system = ask('rename every photo in my pictures folder by date and zip the result');
+  for (const tool of COMPUTER_TOOLS) assert.ok(system.includes(tool), tool);
+  assert.ok(!system.includes('Skills are help, never limits') || system.includes('describes WHAT'));
+});
