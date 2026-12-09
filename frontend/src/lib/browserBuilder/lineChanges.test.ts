@@ -20,3 +20,15 @@ test('a busy server is tried again and a refusal is not', async () => {
   await assert.rejects(refused.plan('x', 'none'), /no balance/);
   assert.equal(calls, 1);
 });
+
+test('a step that never answers is given up on and tried again, then reported', async () => {
+  let calls = 0;
+  const hung = modelSteps((_body, signal) => { calls++; return new Promise((_, reject) => signal?.addEventListener('abort', () => reject(new Error('aborted')))); }, () => 'id', false, async () => {}, {}, 10);
+  await assert.rejects(hung.plan('x', 'none'), /took too long/);
+  assert.equal(calls, 3);
+  const controller = new AbortController();
+  const stopped = modelSteps((_body, signal) => new Promise((_, reject) => signal?.addEventListener('abort', () => reject(new Error('stopped')))), () => 'id', false, async () => {}, {}, 5_000);
+  const waiting = stopped.plan('x', 'none', controller.signal);
+  controller.abort();
+  await assert.rejects(waiting, /stopped/);
+});

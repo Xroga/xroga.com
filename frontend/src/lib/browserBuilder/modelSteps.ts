@@ -17,17 +17,28 @@ const shorten = (text: string) => (text.length <= 1_000 ? text : text.slice(0, 4
 
 /** Failures that usually pass on their own (LangGraph's retry rule): the server was busy or the reply was unusable. */
 const PASSING = new Set([429, 502, 503, 504]);
+/** A step that has not answered by now is given up on and tried again, as LangGraph's run timeout does. */
+const STEP_MS = 240_000;
 const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
-export function modelSteps(send: SendStep, newAttempt: () => string = () => crypto.randomUUID(), repository = false, wait = pause, given: Given = {}): Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'review'> {
+export function modelSteps(send: SendStep, newAttempt: () => string = () => crypto.randomUUID(), repository = false, wait = pause, given: Given = {}, limit = STEP_MS): Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'review'> {
   const kind = repository ? { repository: true } : {};
   const ask = async (body: Record<string, unknown>, signal?: AbortSignal) => {
     for (let tried = 1; ; tried++) {
+      const own = new AbortController();
+      const stop = () => own.abort();
+      signal?.addEventListener('abort', stop, { once: true });
+      let late = false;
+      const timer = setTimeout(() => { late = true; own.abort(); }, limit);
       try {
-        return (await send({ ...body, attempt: newAttempt() }, signal)) as Reply;
+        return (await send({ ...body, attempt: newAttempt() }, own.signal)) as Reply;
       } catch (error) {
+        if (late && !signal?.aborted) error = Object.assign(new Error('The builder took too long to answer.'), { status: 504 });
         if (tried >= 3 || signal?.aborted || !PASSING.has((error as { status?: number }).status ?? 0)) throw error;
         await wait(1_000 * 2 ** (tried - 1));
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', stop);
       }
     }
   };
