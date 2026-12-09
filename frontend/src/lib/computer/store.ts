@@ -3,6 +3,7 @@ import { apiFetch } from '@/lib/api';
 import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect';
 import { runTask, describeCall, type Reply, type ToolAnswer } from './agent';
 import { learnedHints, rememberRun } from './learned';
+import { currentNotes } from './notes';
 import { saveBuild } from './saveBuild';
 import { runBrowserTask } from './handoff';
 import { builderPhase2Api } from '@/lib/builderApiPhase2';
@@ -27,6 +28,11 @@ export interface ComputerState {
 }
 
 let state: ComputerState = { connected: false, mode: 'auto', computer: '', folder: '' };
+/** The server takes six notes: hand-over notes first (they are the facts), then hints, then the latest chat lines. */
+const shapeEarlier = (notes: string[], hints: string[], chat: string[]): string[] => {
+  const first = [...notes.slice(-3), ...hints.slice(0, 2)];
+  return [...first, ...chat.slice(-Math.max(0, 6 - first.length))];
+};
 let folder: FolderHandle | undefined;
 /** The project Builder mode last made in this chat, so the computer agent can place it where the person wants. */
 let lastBuild: string | null = null;
@@ -163,9 +169,9 @@ export const computer = {
     const steps: string[] = [];
     try {
       return await runTask({
-        step: (turns, stepSignal, picture) => apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 8_000), computer: inFolder ? describeFolder(inFolder.name) : state.computer, earlier: [...learnedHints(request), ...earlier.slice(-4)], turns, picture }) }),
+        step: (turns, stepSignal, picture) => apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 8_000), computer: inFolder ? describeFolder(inFolder.name) : state.computer, earlier: shapeEarlier(currentNotes(), learnedHints(request), earlier), turns, picture }) }),
         tool: (name, args, approved, toolSignal) => name === 'browser'
-          ? runBrowserTask(args, toolSignal)
+          ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved })
           : name === 'save_build'
           ? (inFolder
             ? Promise.resolve({ ok: false, error: 'Saving a build needs the full computer connection, not a shared folder. Use Download ZIP in the project panel.' })

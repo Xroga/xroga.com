@@ -179,5 +179,12 @@ test('the agent is told how it teams up with Builder and is never limited to kno
 test('browser jobs are handed to the extension tool, and the tool is in the list the model may call', () => {
   assert.ok((COMPUTER_TOOLS as readonly string[]).includes('browser'));
   const system = ask('log in to my bank site and download the statement');
-  assert.ok(system.includes('browser {task, url?}'));
+  assert.ok(system.includes('browser {task, url?, context?}'));
+});
+
+test('hand-over notes are used as facts, and hand-overs stay short', () => {
+  const system = ask('open the folder my website was saved in');
+  assert.ok(system.includes('Hand-over note'));
+  assert.ok(system.includes('never the whole conversation'));
+  assert.ok(system.includes('browser {task, url?, context?}'));
 });

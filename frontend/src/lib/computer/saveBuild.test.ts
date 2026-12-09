@@ -41,8 +41,8 @@ test('a large project has no size limit: it is sent in pieces that are appended 
 });
 test('an Allow given for the write is forwarded to the unpack, never invented', async () => {
   const seen: boolean[] = [];
-  await saveBuild('p1', { to: 'D:\site' }, true, async (_tool, _args, approved) => { seen.push(approved); return { ok: true, result: {} }; }, source(10));
+  await saveBuild('p1', { to: 'D:\allow-forwarded' }, true, async (_tool, _args, approved) => { seen.push(approved); return { ok: true, result: {} }; }, source(10));
   assert.deepEqual(seen, [true, true]);
-  const unpackAsks = await saveBuild('p1', { to: 'D:\site' }, false, async tool => tool === 'unzip' ? { ok: false, needsApproval: true } : { ok: true, result: {} }, source(10));
+  const unpackAsks = await saveBuild('p1', { to: 'D:\allow-second' }, false, async tool => tool === 'unzip' ? { ok: false, needsApproval: true } : { ok: true, result: {} }, source(10));
   assert.equal(unpackAsks.needsApproval, true);
 });

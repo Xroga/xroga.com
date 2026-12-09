@@ -4,6 +4,10 @@
  * Builder produced, so each part does its own job and the person's folder gets the result.
  */
 import type { ToolAnswer } from './agent';
+import { addNote } from './notes';
+
+/** A project already placed in a folder is not sent again: asking twice must not loop or fail on the existing folder. */
+const saved = new Map<string, { zip: string; bytes: number; from: string }>();
 
 /** One request carries at most 12 MB, so a project is sent in pieces of this size; the project itself has no size limit. */
 export const CHUNK_BYTES = 4_000_000;
@@ -21,6 +25,8 @@ export async function saveBuild(projectId: string | null, args: Record<string, u
   const to = String(args.to ?? '').trim();
   if (!to) return { ok: false, error: 'Say which folder to save it in: save_build needs {to}, a folder path that does not exist yet.' };
   if (!projectId) return { ok: false, error: 'There is no project built in this chat yet. Builder mode has to make it first.' };
+  const done = saved.get(`${projectId}|${to}`);
+  if (done) return { ok: true, result: { folder: to, ...done, alreadySaved: true } };
   const { blob, filename } = await source.download(projectId);
   const zip = `${to.replace(/[\/]+$/, '')}-${filename.replace(/[^\w.-]+/g, '-') || 'source.zip'}`;
   for (let at = 0; at === 0 || at < blob.size; at += CHUNK_BYTES) {
@@ -30,5 +36,7 @@ export async function saveBuild(projectId: string | null, args: Record<string, u
   // Unpacking asks on its own when the person's permission mode says so; an earlier Allow is never reused for it.
   const unpacked = await call('unzip', { path: zip, to }, approved);
   if (!unpacked.ok) return unpacked;
+  saved.set(`${projectId}|${to}`, { zip, bytes: blob.size, from: filename });
+  addNote(`The project Builder made (${filename}) is saved on this computer in ${to}, with its zip at ${zip}.`);
   return { ok: true, result: { folder: to, zip, bytes: blob.size, from: filename } };
 }
