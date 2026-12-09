@@ -750,6 +750,10 @@ function Invoke-Tool([string]$op, $a) {
       $to = Resolve-Safe $a.to
       if (Test-Path -LiteralPath $to) { throw 'Unzip into a folder that does not exist yet.' }
       Add-Type -AssemblyName System.IO.Compression.FileSystem
+      # No entry may land outside the target folder (zip-slip), whatever the archive says.
+      $root = [IO.Path]::GetFullPath($to).TrimEnd('') + ''
+      $zip = [IO.Compression.ZipFile]::OpenRead($from)
+      try { foreach ($entry in $zip.Entries) { if (-not ([IO.Path]::GetFullPath((Join-Path $to $entry.FullName))).StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { throw ('Unsafe path in the archive: ' + $entry.FullName) } } } finally { $zip.Dispose() }
       # The folder did not exist before, so what a failed unpacking leaves behind is removed again.
       try { [IO.Compression.ZipFile]::ExtractToDirectory($from, $to) }
       catch { if (Test-Path -LiteralPath $to) { Remove-Item -LiteralPath $to -Recurse -Force }; throw }

@@ -42,3 +42,9 @@ test('the Mac and Linux helper keeps the same safety rules as the Windows one', 
   assert.match(unix, /os\.environ\.pop\('XROGA_KEY'/);
   assert.match(unix, /if op in \('see', 'click', 'type', 'keys', 'mouse'\):\n\s+return mode == 'ask'/);
 });
+
+test('both helpers refuse archive entries that would land outside the target folder', () => {
+  assert.match(helper, /Unsafe path in the archive/);
+  assert.match(unix, /Unsafe path in the archive/);
+  assert.match(unix, /does not exist yet or is empty/);
+});

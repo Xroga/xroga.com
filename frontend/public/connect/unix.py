@@ -468,7 +468,13 @@ def tool(op, a):
                 else:
                     archive.write(source, os.path.basename(source))
             return {'zip': to, 'bytes': os.path.getsize(to)}
+        if os.path.exists(to) and os.listdir(to):
+            raise ValueError('Unzip into a folder that does not exist yet or is empty.')
         with zipfile.ZipFile(source) as archive:
+            root = os.path.realpath(to) + os.sep
+            for member in archive.namelist():
+                if not os.path.realpath(os.path.join(to, member)).startswith(root):
+                    raise ValueError('Unsafe path in the archive: ' + member)
             archive.extractall(to)
         return {'folder': to}
     if op == 'delete':

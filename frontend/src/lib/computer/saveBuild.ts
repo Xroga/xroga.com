@@ -26,8 +26,8 @@ export async function saveBuild(projectId: string | null, args: Record<string, u
   const zip = `${to.replace(/[\/]+$/, '')}-${filename.replace(/[^\w.-]+/g, '-') || 'source.zip'}`;
   const wrote = await call('write', { path: zip, base64: await toBase64(blob) }, approved);
   if (!wrote.ok) return wrote;
-  // The person already agreed to the save as a whole, so unpacking it is part of the same approval.
-  const unpacked = await call('unzip', { path: zip, to }, true);
+  // Unpacking asks on its own when the person's permission mode says so; an earlier Allow is never reused for it.
+  const unpacked = await call('unzip', { path: zip, to }, approved);
   if (!unpacked.ok) return unpacked;
   return { ok: true, result: { folder: to, zip, bytes: blob.size, from: filename } };
 }
