@@ -57,7 +57,7 @@ test('a lost answer is reported to the model and the action is not repeated by i
   let ran = 0;
   const answer = await runTask({ ...still,
     step: async turns => turns.length ? { done: turns[0]!.result, status: 'partial' } : { tool: 'move', args: { path: 'a', to: 'b' } },
-    tool: async () => { ran += 1; throw new Error('connection reset'); },
+    tool: async name => { if (name === 'info') return { ok: true, result: {} }; ran += 1; throw new Error('connection reset'); },
   }, new AbortController().signal);
   assert.equal(ran, 1);
   assert.match(answer!, /^\{=Partly done orange\}[\s\S]*may or may not have happened/);
@@ -74,15 +74,40 @@ test('actions sent together run in order, and a failure sends the rest back to b
   assert.equal(asked, 2);
 });
 
-test('going round in circles ends honestly, but waiting for a long command does not', async () => {
-  let ran = 0;
-  const circle = await runTask({ ...still, step: async () => ({ tool: 'list', args: { path: 'a' } }), tool: async () => { ran += 1; return { ok: true, result: {} }; } }, new AbortController().signal);
-  assert.equal(ran, 6);
-  assert.match(circle!, /^\{=Partly done orange\}/);
+test('going round in circles is pointed out more firmly but never ended by a counter, and waiting for a long command is not circling', async () => {
+  let ran = 0; const seenResults: string[] = [];
+  const circle = await runTask({ ...still,
+    step: async turns => { if (turns.length) seenResults.push(turns.at(-1)!.result); return ran >= 9 ? { done: 'It cannot be done: the folder is locked.', status: 'blocked' as const } : { tool: 'list', args: { path: 'a' } }; },
+    tool: async () => { ran += 1; return { ok: true, result: {} }; } }, new AbortController().signal);
+  assert.equal(ran, 9);
+  assert.match(circle!, /Blocked/);
+  assert.ok(seenResults.some(result => /Do something different/.test(result)));
+  assert.ok(seenResults.some(result => /completely different method/.test(result)));
   let polls = 0;
   const waited = await runTask({ ...still, step: async () => polls < 20 ? { tool: 'output', args: { id: 1 } } : { done: 'ready' }, tool: async () => { polls += 1; return { ok: true, result: { running: true } }; } }, new AbortController().signal);
   assert.equal(polls, 20);
   assert.match(waited!, /ready/);
+});
+
+test('a computer that goes silent is waited for without asking the model, then the task goes on', async () => {
+  let asked = 0, mainCalls = 0, probes = 0; const waits: string[] = [];
+  const answer = await runTask({ ...still,
+    step: async () => { asked += 1; return asked === 1 ? { tool: 'list', args: { path: 'a' } } : { done: 'ok', status: 'complete' as const }; },
+    tool: async name => { if (name === 'info') { probes += 1; if (probes < 6) throw new Error('offline'); return { ok: true, result: {} }; } mainCalls += 1; throw new Error('offline'); },
+    onProgress: event => { if (event.phase === 'waiting') waits.push(event.what); },
+  }, new AbortController().signal);
+  assert.match(answer!, /ok/);
+  assert.equal(asked, 2);
+  assert.equal(mainCalls, 1);
+  assert.equal(probes, 6);
+  assert.ok(waits.length === 6 && waits.every(what => what === 'computer'));
+});
+
+test('only Stop ends the wait for a silent computer, and a wrong key is not waited out', async () => {
+  const stop = new AbortController();
+  const waiting = runTask({ ...still, step: async () => ({ tool: 'list', args: { path: 'a' } }), tool: async () => { throw new Error('offline'); }, pause: async () => { stop.abort(new Error('stopped')); } }, stop.signal);
+  await assert.rejects(waiting, /stopped/);
+  await assert.rejects(runTask({ ...still, step: async () => ({ tool: 'list', args: { path: 'a' } }), tool: async () => { throw Object.assign(new Error('another key'), { final: true }); } }, new AbortController().signal), /another key/);
 });
 
 test('a finished task is not sent back for an extra check round trip', async () => {
@@ -120,7 +145,7 @@ test('a task that goes straight is remembered and offered for a similar request,
   assert.deepEqual(learnedHints('battery drains fast', store), []);
 });
 
-test('a long task is never stopped by a clock, only by going round in circles', async () => {
+test('a long task is never stopped by a clock or a counter', async () => {
   let asked = 0;
   const answer = await runTask({ ...still,
     step: async () => { asked += 1; return asked > 40 ? { done: 'finished', status: 'complete' } : { tool: 'list', args: { path: String(asked) } }; },

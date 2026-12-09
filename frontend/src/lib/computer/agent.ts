@@ -23,7 +23,7 @@ export interface AgentDeps {
   pause?(ms: number, signal: AbortSignal): Promise<void>;
 }
 
-/** A passing network or server problem must not end a half-done task, so a step is asked for again, waiting longer. */
+/** A passing network or server problem must not end a half-done task: a step is asked for again, waiting up to the last pause each time, until it answers or the person presses Stop. */
 const STEP_WAITS = [1_000, 3_000, 8_000, 15_000, 30_000];
 /** Answers that will not change by asking again: signed out, no balance, not allowed. */
 const FINAL_STATUS = [401, 402, 403, 404];
@@ -33,7 +33,6 @@ const BADGES: Partial<Record<Outcome, string>> = { complete: '{=✓ Completed gr
 const MAY_REPEAT = ['output', 'wait'];
 /** Actions whose effect has to be looked at before the task may be called complete (idea: OpenHands' goal judge). */
 const CHANGES = ['write', 'edit', 'mkdir', 'move', 'copy', 'delete', 'zip', 'unzip', 'click', 'type', 'keys', 'mouse', 'run', 'endprocess', 'window', 'clipboard', 'input'];
-const LOST_LIMIT = 4;
 
 const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, reject) => {
   if (signal.aborted) return reject(signal.reason);
@@ -58,8 +57,9 @@ export async function askStep(deps: AgentDeps, turns: Turn[], signal: AbortSigna
       signal.throwIfAborted();
       const error = late ? Object.assign(new Error('The step took too long to answer.'), { status: 504 }) : caught;
       // A reply that was not usable is already corrected once by the server; asking again many times repeats it.
-      const wait = /nothing usable/i.test(error instanceof Error ? error.message : '') && attempt >= 2 ? undefined : STEP_WAITS[attempt];
+      const wait = /nothing usable/i.test(error instanceof Error ? error.message : '') && attempt >= 2 ? undefined : STEP_WAITS[Math.min(attempt, STEP_WAITS.length - 1)];
       if (wait === undefined || FINAL_STATUS.includes((error as { status?: number }).status ?? 0)) throw error;
+      deps.onProgress?.({ phase: 'waiting', what: 'connection' });
       await (deps.pause ?? sleep)(wait, signal);
     } finally {
       clearTimeout(timer);
@@ -127,7 +127,6 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   const seen = new Map<string, number>();
   let queue: Array<{ tool: string; args?: Record<string, unknown> }> = [];
   let picture: string | undefined;
-  let lost = 0;
   let planAt = 0;
   for (;;) {
     // Actions sent together run one after another; otherwise ask. Asking changes nothing, so it is safe to repeat.
@@ -161,13 +160,11 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
         if (await deps.approve(name, args, signal)) answer = await deps.tool(name, args, true, signal);
         else answer = { ok: false, error: 'The person refused this action.' };
       }
-      lost = 0;
     } catch (error) {
       signal.throwIfAborted();
       // The action is never sent again by itself: it may have happened before the answer was lost.
-      lost += 1;
-      if (lost >= LOST_LIMIT) throw new Error('Your computer stopped answering. Open "Connect Xroga" again, then say "continue".');
-      await (deps.pause ?? sleep)(STEP_WAITS[lost - 1]!, signal);
+      // Nothing is asked of the model while the computer is away: it is called again quietly until it answers.
+      await waitForComputer(deps, signal);
       answer = { ok: false, error: `No answer from the computer (${error instanceof Error ? error.message : 'unknown reason'}). It may or may not have happened: check before doing it again.` };
     }
     signal.throwIfAborted();
@@ -182,11 +179,27 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     const key = JSON.stringify([name, args, result]);
     const times = MAY_REPEAT.includes(name) ? 1 : (seen.get(key) ?? 0) + 1;
     seen.set(key, times);
-    // Not a step limit: only going round in circles is pointed out, and then ended honestly.
-    if (times >= 3) result += '\n[The same call has given the same result several times. Do something different.]';
+    // Not a limit: going round in circles is pointed out more firmly each time, and the model decides what to do instead.
+    // The reader's Stop button and the plan balance are what end a task that still will not move.
+    if (times >= 5) result += '\n[This exact call has now given the same result many times and it will not change. Read the error or output closely, then use a completely different method (another tool, path, window, program or command), or finish now with status "blocked" or "question" saying exactly what stops you and what the person can do.]';
+    else if (times >= 3) result += '\n[The same call has given the same result several times. Do something different.]';
     turns.push({ tool: name, args, result });
-    if (times >= 6) {
-      return `${BADGES.partial}\n\nXroga kept getting the same result from one action and stopped instead of going round in circles.\n\n- Last action: ${describeCall(name, args)}\n- It answered: ${result.split('\n')[0]!.slice(0, 300)}\n\nSay "continue", with any detail you can add, and Xroga will carry on another way.`;
+  }
+}
+
+/** The computer stopped answering (asleep, restarting, the helper closed). Nothing is asked of the model meanwhile:
+ *  the computer is called again quietly, waiting longer each time up to the last pause, until it answers or Stop is pressed. */
+async function waitForComputer(deps: AgentDeps, signal: AbortSignal): Promise<void> {
+  for (let attempt = 0; ; attempt += 1) {
+    deps.onProgress?.({ phase: 'waiting', what: 'computer' });
+    await (deps.pause ?? sleep)(STEP_WAITS[Math.min(attempt, STEP_WAITS.length - 1)]!, signal);
+    signal.throwIfAborted();
+    try {
+      await deps.tool('info', {}, false, signal);
+      return;
+    } catch (error) {
+      // Silence is waited out; an answer that will not change by waiting (another key, signed out) is not.
+      if ((error as { final?: boolean }).final) throw error;
     }
   }
 }

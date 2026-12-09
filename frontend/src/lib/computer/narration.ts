@@ -14,6 +14,8 @@ export type Progress =
   /** The 1-based plan step the next action belongs to; earlier steps are finished. */
   | { phase: 'planStep'; index: number }
   | { phase: 'planEnd'; complete: boolean }
+  /** Waiting, with no model call, for the computer or the connection to come back. */
+  | { phase: 'waiting'; what: 'computer' | 'connection' }
   | ({ phase: 'doing' } & StepLabel)
   | ({ phase: 'did'; ok: boolean } & StepLabel);
 

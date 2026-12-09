@@ -70,7 +70,7 @@ async function helper(path: '/tool' | '/mode' | '/disconnect', body: unknown, si
     headers: { authorization: `Bearer ${pairingKey()}`, 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
-  if (response.status === 401) throw new Error('This computer was connected with another key. Close the Xroga window on this computer, then connect again.');
+  if (response.status === 401) throw Object.assign(new Error('This computer was connected with another key. Close the Xroga window on this computer, then connect again.'), { final: true });
   return response.json() as Promise<ToolAnswer>;
 }
 
