@@ -1,10 +1,10 @@
 .row { display: flex; justify-content: flex-end; margin: 2px 12px 0 0; }
-.button { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 10px; border: 1px solid currentColor; border-radius: 999px; background: color-mix(in srgb, currentColor 12%, var(--background)); color: var(--muted); cursor: pointer; transition: background .15s, color .2s; }
+.button { display: inline-grid; place-items: center; width: 34px; height: 30px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--foreground); cursor: pointer; transition: background .15s; }
 .button:hover, .button:focus-visible { background: var(--surface-inset); }
-.button[data-tone='blue'], .gauge[data-tone='blue'] { color: #5b9bff; }
+.button[data-tone='blue'], .gauge[data-tone='blue'] { color: var(--foreground); }
 .button[data-tone='yellow'], .gauge[data-tone='yellow'] { color: #f5b82e; }
 .button[data-tone='red'], .gauge[data-tone='red'] { color: #f0523f; }
-.gauge { width: 26px; height: 26px; }
+.gauge { width: 24px; height: 24px; }
 .label { font: 700 13px/1 Arial, sans-serif; color: var(--foreground); }
 .needle { transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
 .panel { padding: 14px; background: var(--background, #0b0d12); border-radius: 12px; color: var(--foreground); font: 12px/1.45 Arial, sans-serif; }

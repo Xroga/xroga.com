@@ -56,7 +56,6 @@ export function UsageMeter() {
       <button ref={button} type="button" className={styles.button} data-tone={tone} onClick={() => setOpen(value => !value)}
         aria-haspopup="dialog" aria-expanded={open} aria-label={used === undefined ? 'Plan usage' : `Plan usage: ${used}% used`}>
         <Gauge used={used} tone={tone} />
-        <span className={styles.label}>{used === undefined ? 'Usage' : `${used}% used`}</span>
       </button>
       <ChatBarPortalPopover open={open} onClose={() => setOpen(false)} anchorRef={button} width={300}>
         <div className={styles.panel} data-testid="usage-panel">

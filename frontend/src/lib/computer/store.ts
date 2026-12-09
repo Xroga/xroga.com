@@ -130,8 +130,7 @@ export const computer = {
   async disconnect() {
     state.pending?.answer(false);
     await helper('/disconnect', {}).catch(() => undefined);
-    localStorage.removeItem(KEY_NAME);
-    localStorage.removeItem(READY_NAME);
+    // The pairing stays, so "Connect computer" starts the helper again without another download.
     folder = undefined;
     change({ connected: false, folder: '', waiting: undefined });
   },
