@@ -28524,9 +28524,9 @@
     },
     {
       "path": "frontend/src/components/dashboard/WorkspaceNewTerminal.tsx",
-      "sourceSha256": "435a987f8529000167f6a50c2f52b6e65a7e351eb6986d306bec197f37538b4e",
+      "sourceSha256": "a4b351fce54d855ebe49298107b56e27c5d60ddbd895d022b1124ca7c16397c6",
       "callIds": [
-        "ed5669121537ca504798"
+        "60ae38f8f5292c4638c0"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Native Array.from materializes locally queried menu buttons for keyboard focus navigation. The subsequent index/focus operations touch the DOM only. No database, storage client, credential or provider write is involved.",
@@ -28545,7 +28545,13 @@
         ],
         "disposition": "NOT_PERSISTENCE"
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "builderRouteCallRebinding": {
+        "previousCallIds": [
+          "ed5669121537ca504798"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      }
     },
     {
       "path": "frontend/src/components/game-builder/GamePreview.tsx",
@@ -29149,9 +29155,9 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sourceSha256": "b6a63524a6010646a85e55371dbc8f99f19046d3403cc648a84a49a59145bbd1",
+      "sourceSha256": "25a6cc9b19d0965335cd168f2482d2c2b32ddf7efe7635e1a8ac580bd20146da",
       "callIds": [
-        "a3e7e919a92eed861753"
+        "9deebe9fe21e1fd55a98"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
@@ -29211,9 +29217,9 @@
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       },
       "computerChatRebinding": {
-        "previousSha256": "b6a63524a6010646a85e55371dbc8f99f19046d3403cc648a84a49a59145bbd1",
+        "previousSha256": "25a6cc9b19d0965335cd168f2482d2c2b32ddf7efe7635e1a8ac580bd20146da",
         "previousCallIds": [
-          "1cc015766d5155f1e2ff"
+          "a3e7e919a92eed861753"
         ],
         "finding": "Computer tasks moved into the normal chat; this in-memory Array.from conversion is unchanged."
       }

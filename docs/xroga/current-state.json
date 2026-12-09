@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/builder-batch1-20261208",
-    "sha": "998f010a512b97972d56686309f2555869519fad",
-    "sourceTimestampUtc": "2026-12-09T14:25:46+05:00",
-    "auditStartedUtc": "2026-12-09T09:30:41.250Z",
+    "sha": "d1ecf6e2578e03695e01ac6a4fbbc2520ed63a66",
+    "sourceTimestampUtc": "2026-12-09T15:00:35+05:00",
+    "auditStartedUtc": "2026-12-09T10:07:10.053Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -74522,7 +74522,7 @@
       "id": "surface:6ce17d2762e1020b6c38",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/dashboard/WorkspaceNewTerminal.tsx",
-      "sha256": "435a987f8529000167f6a50c2f52b6e65a7e351eb6986d306bec197f37538b4e",
+      "sha256": "a4b351fce54d855ebe49298107b56e27c5d60ddbd895d022b1124ca7c16397c6",
       "symbols": [
         "AUTOMATIONS",
         "AutomaticIntro",
@@ -74545,6 +74545,7 @@
         "current",
         "currentDraft",
         "delay",
+        "done",
         "instruction",
         "isStarter",
         "items",
@@ -102072,8 +102073,6 @@
         "frontend/src/components/terminal/BlackHoleMark.module.css"
       ],
       "entryPoints": [
-        "frontend/src/app/(shell)/layout.tsx",
-        "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
@@ -102126,14 +102125,9 @@
         "frontend/src/lib/api.ts",
         "frontend/src/lib/utils.ts"
       ],
-      "entryPoints": [
-        "frontend/src/app/(shell)/layout.tsx",
-        "frontend/src/app/(workspace)/layout.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/terminal/TerminalChatBar.tsx:33"
-      ],
-      "reachable": true,
+      "entryPoints": [],
+      "callers": [],
+      "reachable": false,
       "persistenceDependencies": [],
       "externalProviderDependencies": [
         "lucide-react",
@@ -102149,11 +102143,11 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
       "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
@@ -103054,7 +103048,7 @@
         "frontend/src/app/(workspace)/layout.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/ModeMenu.tsx:12",
+        "frontend/src/components/terminal/ModeMenu.tsx:11",
         "frontend/src/components/terminal/TerminalChatBar.tsx:6"
       ],
       "reachable": true,
@@ -104249,20 +104243,18 @@
       "id": "surface:d66cdfe725ab08afd169",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/ModeMenu.tsx",
-      "sha256": "e2a501a78ce31ecc0c4c7640a7167614e2c14bfffa25a7f71a0a08acfa51a277",
+      "sha256": "5e33fcca84c07768c03e61b80fa60e38e63a6e16182728384e558b7b0fde2fdb",
       "symbols": [
+        "ComputerButton",
         "FULL_INCLUDES",
         "MODES",
         "ModeMenu",
-        "act",
         "apply",
         "button",
         "cancel",
         "choose",
         "escape",
-        "on",
         "palette",
-        "phone",
         "selected",
         "state"
       ],
@@ -104272,7 +104264,6 @@
         "@/components/dashboard/WorkspaceNewTerminal.module.css",
         "@/components/ui/AnchoredPortalPopover",
         "@/components/ui/useTerminalPopoverPalette",
-        "@/lib/computer/folder",
         "@/lib/computer/store",
         "lucide-react",
         "react",
@@ -104285,7 +104276,6 @@
         "frontend/src/components/terminal/computer.module.css",
         "frontend/src/components/ui/AnchoredPortalPopover.tsx",
         "frontend/src/components/ui/useTerminalPopoverPalette.ts",
-        "frontend/src/lib/computer/folder.ts",
         "frontend/src/lib/computer/store.ts"
       ],
       "entryPoints": [
@@ -104341,7 +104331,8 @@
         "frontend/src/app/(workspace)/layout.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/BlackHoleVButton.tsx:8"
+        "frontend/src/components/terminal/BlackHoleVButton.tsx:8",
+        "frontend/src/components/terminal/UsageMeter.tsx:6"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -105891,7 +105882,7 @@
       "id": "surface:3a6e395bda32efc304e5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sha256": "b6a63524a6010646a85e55371dbc8f99f19046d3403cc648a84a49a59145bbd1",
+      "sha256": "25a6cc9b19d0965335cd168f2482d2c2b32ddf7efe7635e1a8ac580bd20146da",
       "symbols": [
         "COMPOSER_PLACEHOLDERS",
         "MIN_INPUT_H",
@@ -105980,7 +105971,6 @@
         "workspaceIdentity"
       ],
       "imports": [
-        "./BlackHoleVButton",
         "./ChatBarActionsMenu",
         "./ChatBarButtons",
         "./ChatBarFileGrid",
@@ -105991,6 +105981,7 @@
         "./IntegrationsModal",
         "./ModeMenu",
         "./ProjectsQuickPopover",
+        "./UsageMeter",
         "./VideoShelf",
         "./XrogaVoiceControl",
         "@/components/dashboard/WorkspaceNewTerminal.module.css",
@@ -106023,7 +106014,6 @@
       "runtimeImports": [
         "frontend/src/components/dashboard/WorkspaceNewTerminal.module.css",
         "frontend/src/components/layout/WorkspaceIdentityContext.tsx",
-        "frontend/src/components/terminal/BlackHoleVButton.tsx",
         "frontend/src/components/terminal/ChatBarActionsMenu.tsx",
         "frontend/src/components/terminal/ChatBarFileGrid.tsx",
         "frontend/src/components/terminal/ChatBarParts.tsx",
@@ -106033,6 +106023,7 @@
         "frontend/src/components/terminal/IntegrationsModal.tsx",
         "frontend/src/components/terminal/ModeMenu.tsx",
         "frontend/src/components/terminal/ProjectsQuickPopover.tsx",
+        "frontend/src/components/terminal/UsageMeter.tsx",
         "frontend/src/components/terminal/VideoShelf.tsx",
         "frontend/src/components/terminal/XrogaVoiceControl.tsx",
         "frontend/src/components/ui/Uiverse.tsx",
@@ -106498,6 +106489,69 @@
       "authBoundary": [],
       "tenantBoundary": [],
       "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:4e3ff2c489e8fda9f71f",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/components/terminal/UsageMeter.tsx",
+      "sha256": "3131aff0ceba12d29da2b26cb87f820ce5be81080b116d2f59f907e568473f40",
+      "symbols": [
+        "Gauge",
+        "Row",
+        "Usage",
+        "UsageMeter",
+        "angle",
+        "button",
+        "cancelled",
+        "load",
+        "resets",
+        "timer",
+        "tone",
+        "used"
+      ],
+      "imports": [
+        "./ModelAppPermissions",
+        "./usageGauge",
+        "./usageMeter.module.css",
+        "@/components/ui/ChatBarPortalPopover",
+        "@/lib/api",
+        "react"
+      ],
+      "runtimeImports": [
+        "frontend/src/components/terminal/ModelAppPermissions.tsx",
+        "frontend/src/components/terminal/usageGauge.ts",
+        "frontend/src/components/terminal/usageMeter.module.css",
+        "frontend/src/components/ui/ChatBarPortalPopover.tsx",
+        "frontend/src/lib/api.ts"
+      ],
+      "entryPoints": [
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(workspace)/layout.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/terminal/TerminalChatBar.tsx:33"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "react"
+      ],
+      "authBoundary": [
+        "frontend/src/components/terminal/UsageMeter.tsx#ModelAppPermissions"
+      ],
+      "tenantBoundary": [],
+      "approvalBoundary": [
+        "frontend/src/components/terminal/UsageMeter.tsx#ModelAppPermissions"
+      ],
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [],
@@ -108617,6 +108671,43 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:6f916f3a5fdb616a71c1",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/components/terminal/usageGauge.ts",
+      "sha256": "fe22d9586b7f76d6429d47c48b23f3cbaf0c85788f84ed554d0a4715bd2c7864",
+      "symbols": [
+        "usageTone",
+        "usedPercent"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(workspace)/layout.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/terminal/UsageMeter.tsx:8",
+        "frontend/src/lib/usageMeter.test.ts:3"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/usageMeter.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:c8ff52357b76eb8bcf96",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/ui/AnchoredPortalPopover.tsx",
@@ -108667,7 +108758,7 @@
         "frontend/src/components/layout/ThemeToggle.tsx:4",
         "frontend/src/components/terminal/ComposerToolChip.tsx:5",
         "frontend/src/components/terminal/IntegrationsModal.tsx:6",
-        "frontend/src/components/terminal/ModeMenu.tsx:9",
+        "frontend/src/components/terminal/ModeMenu.tsx:8",
         "frontend/src/components/terminal/ProjectsQuickPopover.tsx:8",
         "frontend/src/components/terminal/WorkspaceConversationMenu.tsx:10",
         "frontend/src/components/terminal/WorkspaceIdentityMenu.tsx:19",
@@ -109028,7 +109119,8 @@
       ],
       "callers": [
         "frontend/src/components/terminal/BlackHoleVButton.tsx:6",
-        "frontend/src/components/terminal/RepoContextBar.tsx:8"
+        "frontend/src/components/terminal/RepoContextBar.tsx:8",
+        "frontend/src/components/terminal/UsageMeter.tsx:4"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -110856,7 +110948,7 @@
       ],
       "callers": [
         "frontend/src/components/terminal/ChatBarActionsMenu.tsx:6",
-        "frontend/src/components/terminal/ModeMenu.tsx:10",
+        "frontend/src/components/terminal/ModeMenu.tsx:9",
         "frontend/src/components/terminal/TerminalSkinPicker.tsx:11",
         "frontend/src/components/ui/AnchoredPortalPopover.tsx:6"
       ],
@@ -113314,6 +113406,7 @@
         "frontend/src/components/terminal/RepoWorkspaceGateModal.tsx:5",
         "frontend/src/components/terminal/TerminalChatBar.tsx:19",
         "frontend/src/components/terminal/TerminalChatBar.tsx:30",
+        "frontend/src/components/terminal/UsageMeter.tsx:5",
         "frontend/src/components/terminal/VercelBuildGateModal.tsx:5",
         "frontend/src/components/terminal/VercelDeployButton.tsx:5",
         "frontend/src/components/terminal/WorkspaceConnectionsStrip.tsx:10",
@@ -116529,7 +116622,6 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/ModeMenu.tsx:7",
         "frontend/src/lib/computer/folder.test.ts:3",
         "frontend/src/lib/computer/store.ts:5"
       ],
@@ -116612,7 +116704,7 @@
       ],
       "callers": [
         "frontend/src/components/terminal/ComputerCard.tsx:6",
-        "frontend/src/components/terminal/ModeMenu.tsx:8",
+        "frontend/src/components/terminal/ModeMenu.tsx:7",
         "frontend/src/components/terminal/TerminalChatBar.tsx:8",
         "frontend/src/context/TerminalChatContext.tsx:83",
         "frontend/src/lib/computer/mac.test.ts:3"
@@ -121732,7 +121824,7 @@
       "callers": [
         "frontend/src/components/terminal/ImageStudioCard.tsx:26",
         "frontend/src/components/terminal/ReasoningAndFollowUps.tsx:6",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:339",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:335",
         "frontend/src/context/TerminalChatContext.tsx:68",
         "frontend/src/lib/pastedText.test.ts:8",
         "frontend/src/lib/phase1Routing.ts:2",
@@ -159737,9 +159829,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:9e4123e78db32b04c217",
+      "id": "finding:51d85ca580854e9c58db",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 790,
+      "line": 785,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -159747,9 +159839,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:b352bf3177b807407d4a",
+      "id": "finding:6bf494643fbc7d274380",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 798,
+      "line": 793,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -159757,9 +159849,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:e2a0b0e062d93a80a3a2",
+      "id": "finding:8d1094a2c15162c8c5d4",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 798,
+      "line": 793,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -161050,72 +161142,72 @@
       "reachable": false
     },
     {
-      "id": "frontend-call:e1dbf175bf44e9bbe492",
+      "id": "frontend-call:534a4bad52f68f4a8c52",
+      "sourcePath": "frontend/e2e/command3-auth.spec.ts",
+      "line": 1834,
+      "callee": "fetch",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:136e37378510951dec23",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
       "line": 1835,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:da11a1b8568154006b85",
+      "id": "frontend-call:8c469c9be57659316478",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1836,
+      "line": 1840,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:6bd50936d5ffb7f422d8",
+      "id": "frontend-call:96a14ec3d127425c6e5b",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
       "line": 1841,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:257e7b6a799f3f0956f3",
+      "id": "frontend-call:570007b210d5dfd42d77",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1842,
+      "line": 1847,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:b965e94e5c2b27e8557d",
+      "id": "frontend-call:49b28d779649beb530db",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1848,
+      "line": 1852,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:09bd17444242e4f629c0",
+      "id": "frontend-call:4dd8da0a9afe4700e4e0",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1853,
+      "line": 1909,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:afbaaec83a654b2aedf5",
+      "id": "frontend-call:1ed1639212226bb5eeda",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
       "line": 1910,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:977cd12c77697d85ed31",
+      "id": "frontend-call:ca7635dfe6441aa23e55",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1911,
+      "line": 1917,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:2dd9d8733756ae4a2bb9",
+      "id": "frontend-call:8d4849940b10f3de46b7",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1918,
-      "callee": "fetch",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:fc20bae7037c69adfd22",
-      "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1932,
+      "line": 1931,
       "callee": "fetch",
       "reachable": false
     },
@@ -163014,21 +163106,21 @@
       "sourcePath": "frontend/src/components/terminal/BlackHoleVButton.tsx",
       "line": 23,
       "callee": "api.billing.entitlement().then().catch",
-      "reachable": true
+      "reachable": false
     },
     {
       "id": "frontend-call:59341e76541e070f4d48",
       "sourcePath": "frontend/src/components/terminal/BlackHoleVButton.tsx",
       "line": 23,
       "callee": "api.billing.entitlement().then",
-      "reachable": true
+      "reachable": false
     },
     {
       "id": "frontend-call:5cd7f3d17c6bef241f27",
       "sourcePath": "frontend/src/components/terminal/BlackHoleVButton.tsx",
       "line": 23,
       "callee": "api.billing.entitlement",
-      "reachable": true
+      "reachable": false
     },
     {
       "id": "frontend-call:b4e0f409c13f71e01ad1",
@@ -163283,45 +163375,66 @@
       "reachable": false
     },
     {
-      "id": "frontend-call:46e1c0901306c5e9ee5d",
+      "id": "frontend-call:b7131b8fd676685b3d28",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 222,
+      "line": 218,
       "callee": "api.github.status().then().catch",
       "reachable": true
     },
     {
-      "id": "frontend-call:5a45441b331ecd8e20e2",
+      "id": "frontend-call:6106ec0d7ac87e7dbfce",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 222,
+      "line": 218,
       "callee": "api.github.status().then",
       "reachable": true
     },
     {
-      "id": "frontend-call:a0bd7b082e6d05086105",
+      "id": "frontend-call:5daecc71676e6b1b87e1",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 222,
+      "line": 218,
       "callee": "api.github.status",
       "reachable": true
     },
     {
-      "id": "frontend-call:8a18a4a5171bfe0075c8",
+      "id": "frontend-call:e30438b1d70b694d59d7",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 226,
+      "line": 222,
       "callee": "api.vercel.status().then().catch",
       "reachable": true
     },
     {
-      "id": "frontend-call:38ea47d9e853849b3a5b",
+      "id": "frontend-call:1f4d2fb7102a9db3ead6",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 226,
+      "line": 222,
       "callee": "api.vercel.status().then",
       "reachable": true
     },
     {
-      "id": "frontend-call:ebfe639e814fed60d5c7",
+      "id": "frontend-call:aa9038d05762e895d0c9",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 226,
+      "line": 222,
       "callee": "api.vercel.status",
+      "reachable": true
+    },
+    {
+      "id": "frontend-call:fef65d7f3fe17ef51f7c",
+      "sourcePath": "frontend/src/components/terminal/UsageMeter.tsx",
+      "line": 46,
+      "callee": "api.billing.entitlement().then().catch",
+      "reachable": true
+    },
+    {
+      "id": "frontend-call:0ec96ba9ee545f4f91c9",
+      "sourcePath": "frontend/src/components/terminal/UsageMeter.tsx",
+      "line": 46,
+      "callee": "api.billing.entitlement().then",
+      "reachable": true
+    },
+    {
+      "id": "frontend-call:f2fec78f9191dc1d26da",
+      "sourcePath": "frontend/src/components/terminal/UsageMeter.tsx",
+      "line": 46,
+      "callee": "api.billing.entitlement",
       "reachable": true
     },
     {
@@ -171176,7 +171289,7 @@
     {
       "id": "test-suite:39c8fefc09ddca66b8fd",
       "sourcePath": "frontend/src/lib/computer/mac.test.ts",
-      "declaredTests": 3,
+      "declaredTests": 4,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -172416,6 +172529,13 @@
       "id": "test-suite:065dcd950b79162194b2",
       "sourcePath": "frontend/src/lib/uploadCoalescing.test.ts",
       "declaredTests": 8,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:2f3642f1ae40595c0f18",
+      "sourcePath": "frontend/src/lib/usageMeter.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },

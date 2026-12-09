@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "998f010a512b97972d56686309f2555869519fad",
+  "source_sha": "d1ecf6e2578e03695e01ac6a4fbbc2520ed63a66",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21861,7 +21861,7 @@
     },
     {
       "path": "frontend/src/components/dashboard/WorkspaceNewTerminal.tsx",
-      "sha256": "435a987f8529000167f6a50c2f52b6e65a7e351eb6986d306bec197f37538b4e"
+      "sha256": "a4b351fce54d855ebe49298107b56e27c5d60ddbd895d022b1124ca7c16397c6"
     },
     {
       "path": "frontend/src/components/dashboard/WorkspaceResumeList.tsx",
@@ -23773,7 +23773,7 @@
     },
     {
       "path": "frontend/src/components/terminal/ModeMenu.tsx",
-      "sha256": "e2a501a78ce31ecc0c4c7640a7167614e2c14bfffa25a7f71a0a08acfa51a277"
+      "sha256": "5e33fcca84c07768c03e61b80fa60e38e63a6e16182728384e558b7b0fde2fdb"
     },
     {
       "path": "frontend/src/components/terminal/ModelAppPermissions.tsx",
@@ -23869,7 +23869,7 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sha256": "b6a63524a6010646a85e55371dbc8f99f19046d3403cc648a84a49a59145bbd1"
+      "sha256": "25a6cc9b19d0965335cd168f2482d2c2b32ddf7efe7635e1a8ac580bd20146da"
     },
     {
       "path": "frontend/src/components/terminal/TerminalDock.tsx",
@@ -23898,6 +23898,10 @@
     {
       "path": "frontend/src/components/terminal/UpdateFileTrail.tsx",
       "sha256": "2e481a05a18e1723517a93cfabefb73b70b43556c7addb92b243a73d3d2f019c"
+    },
+    {
+      "path": "frontend/src/components/terminal/UsageMeter.tsx",
+      "sha256": "3131aff0ceba12d29da2b26cb87f820ce5be81080b116d2f59f907e568473f40"
     },
     {
       "path": "frontend/src/components/terminal/VariantThumbGrid.tsx",
@@ -24022,6 +24026,10 @@
     {
       "path": "frontend/src/components/terminal/builder/BuilderTests.tsx",
       "sha256": "fd391ef4fb052676fba61f54e8297d7f7f4f63dfaeb1124e9b3109b7ed3a22a7"
+    },
+    {
+      "path": "frontend/src/components/terminal/usageGauge.ts",
+      "sha256": "fe22d9586b7f76d6429d47c48b23f3cbaf0c85788f84ed554d0a4715bd2c7864"
     },
     {
       "path": "frontend/src/components/ui/AnchoredPortalPopover.tsx",
@@ -42284,14 +42292,14 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 309,
+      "line": 305,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 415,
+      "line": 411,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "8ad3a6386b87dd2ad86b7c2974e065125741aac1fa5d783b37b38e38c4fcf75a",
+  "reviewRegistrySha256": "126275ba189cbeff9022e37843e0b0357aa02f6f1b24accc4f9bac1699658737",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -6616,7 +6616,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "ed5669121537ca504798"
+        "id": "60ae38f8f5292c4638c0"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6672,7 +6672,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "a3e7e919a92eed861753"
+        "id": "9deebe9fe21e1fd55a98"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -10724,7 +10724,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "ed5669121537ca504798"
+        "id": "60ae38f8f5292c4638c0"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -10740,7 +10740,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "a3e7e919a92eed861753"
+        "id": "9deebe9fe21e1fd55a98"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -32150,15 +32150,15 @@
       }
     },
     {
-      "id": "ed5669121537ca504798",
+      "id": "60ae38f8f5292c4638c0",
       "path": "frontend/src/components/dashboard/WorkspaceNewTerminal.tsx",
-      "line": 221,
+      "line": 229,
       "enclosing": "FeatureCard",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "435a987f8529000167f6a50c2f52b6e65a7e351eb6986d306bec197f37538b4e",
+      "sourceSha256": "a4b351fce54d855ebe49298107b56e27c5d60ddbd895d022b1124ca7c16397c6",
       "semanticReview": {
         "authority": "Native Array.from materializes locally queried menu buttons for keyboard focus navigation. The subsequent index/focus operations touch the DOM only. No database, storage client, credential or provider write is involved.",
         "reason": "Exact current-source receiver and surrounding data flow were inspected. Only the native in-memory conversion is excluded. No adjacent authority, persistence or provider boundary is certified.",
@@ -32785,15 +32785,15 @@
       }
     },
     {
-      "id": "a3e7e919a92eed861753",
+      "id": "9deebe9fe21e1fd55a98",
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 403,
+      "line": 399,
       "enclosing": "TerminalChatBar",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "b6a63524a6010646a85e55371dbc8f99f19046d3403cc648a84a49a59145bbd1",
+      "sourceSha256": "25a6cc9b19d0965335cd168f2482d2c2b32ddf7efe7635e1a8ac580bd20146da",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior.",
