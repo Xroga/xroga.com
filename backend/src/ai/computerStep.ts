@@ -7,7 +7,7 @@ import type { ChatMessage } from './openaiCompat.js';
 import { withoutCredentialLines } from './safeContext.js';
 import { readingShapeRule } from './nativeOpenUiPrompt.js';
 
-export const COMPUTER_TOOLS = ['info', 'list', 'read', 'search', 'largest', 'duplicates', 'write', 'edit', 'mkdir', 'move', 'delete', 'run', 'output', 'kill', 'open', 'windows', 'screen', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'copy', 'zip', 'unzip', 'document', 'processes', 'endprocess', 'clipboard', 'window', 'wait', 'input', 'record'] as const;
+export const COMPUTER_TOOLS = ['info', 'list', 'read', 'search', 'largest', 'duplicates', 'write', 'edit', 'mkdir', 'move', 'delete', 'run', 'output', 'kill', 'open', 'windows', 'screen', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'ocr', 'displays', 'registry', 'copy', 'zip', 'unzip', 'document', 'processes', 'endprocess', 'clipboard', 'window', 'wait', 'input', 'record'] as const;
 
 export const computerStepSchema = z.object({
   attempt: z.string().uuid(),
@@ -64,6 +64,9 @@ type {window, text, id?}                  put text into a control, or type it in
 mouse {window, id? or x,y, action?, toId? or toX,toY, amount?}
                                           click (default), double, right, move, drag or scroll (amount: + up, - down); screen gives each control's place as at [x,y,width,height]
 look {window}                             the words the window shows on screen, read from a picture of it; use when screen shows little
+ocr {window?}                             the text on the screen or in a window, line by line with positions (Windows' own OCR, nothing leaves the PC); use it for text inside pictures, games, remote sessions and custom screens, then click with mouse x,y
+displays {}                               the attached screens, their sizes and which is the main one
+registry {path}                           read one registry key (HKCU:\, HKLM:\), never writes; to change one use run
 see {window?}                             a picture you can look at: of one window, or of the main screen without window
 keys {window, keys}                       key presses in SendKeys form: ^s is Ctrl+S, %{F4} Alt+F4, {ENTER}, {TAB}
 

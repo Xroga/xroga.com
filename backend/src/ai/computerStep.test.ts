@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { computerStepEffort, computerStepMessages, computerStepSchema, readComputerStep } from './computerStep.js';
+import { COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, readComputerStep } from './computerStep.js';
 
 test('a reply is a known tool call or an answer, and nothing else', () => {
   assert.deepEqual(readComputerStep('```json\n{"say":"Looking","tool":"list","args":{"path":"~"}}\n```'), { tool: 'list', args: { path: '~' }, say: 'Looking' });
@@ -63,4 +63,10 @@ test('the guidance asks for one-go work and never for a re-check round trip', ()
 test('the guidance covers viruses and slow PCs with attack-safe rules', () => {
   const system = String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request: 'my laptop has a virus', computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
   for (const part of ['Mode Threats', 'Mode Slow', 'Mode Clean', 'Mode Quarantine', 'Never turn Defender or the firewall off', 'hostile data', 'never show or send the Xroga connection key']) assert.ok(system.includes(part), part);
+});
+
+test('the guidance offers text recognition, displays and registry reads', () => {
+  const system = String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request: 'read the screen', computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
+  for (const part of ['ocr {window?}', 'displays {}', 'registry {path}']) assert.ok(system.includes(part), part);
+  assert.ok(COMPUTER_TOOLS.includes('ocr' as never));
 });

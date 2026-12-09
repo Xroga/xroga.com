@@ -79,6 +79,9 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'look') return `Read what the window ${String(args.window ?? '')} shows (fetches the Pointframe reader, 54 MB, the first time)`;
   if (name === 'input') return `Answer the running command: ${String(args.text ?? '')}`;
   if (name === 'record') return `Record the screen for ${String(args.seconds ?? '?')} seconds${args.path ? ` into ${String(args.path)}` : ' (saved in Videos)'}`;
+  if (name === 'ocr') return args.window ? `Read the text in the window ${String(args.window)}` : 'Read the text on the screen';
+  if (name === 'displays') return 'Look at the attached screens';
+  if (name === 'registry') return `Read the registry key ${String(args.path ?? '')}`;
   if (name === 'see') return args.window ? `Take a picture of the window ${String(args.window)}` : 'Take a picture of the screen';
   if (name === 'copy') return `Copy ${path} to ${String(args.to ?? '')}`;
   if (name === 'zip') return `Zip ${path} into ${String(args.to ?? '')}`;

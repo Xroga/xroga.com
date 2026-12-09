@@ -118,7 +118,7 @@ function Test-NeedsApproval([string]$op, $a) {
   if ($state.mode -eq 'full') { return $false }
   switch ($op) {
     { $_ -in 'write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip' } { return $state.mode -eq 'ask' }
-    { $_ -in 'delete', 'kill', 'open', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'endprocess', 'clipboard', 'window', 'input', 'record' } { return $true }
+    { $_ -in 'delete', 'kill', 'open', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'ocr', 'displays', 'registry', 'endprocess', 'clipboard', 'window', 'input', 'record' } { return $true }
     'run' { return ($state.mode -eq 'ask') -or ($a.admin -eq $true) -or -not (([string]$a.command) -match $readOnlyCommand) }
     default { return $false }
   }
@@ -149,6 +149,49 @@ function Get-Picture([string]$title) {
     $state.shot = @{ window = $window; box = $box; left = $area.X; top = $area.Y; scale = $scale; width = $small.Width; height = $small.Height }
     return @{ width = $small.Width; height = $small.Height; image = ('data:image/jpeg;base64,' + [Convert]::ToBase64String($memory.ToArray())) }
   } finally { $memory.Dispose(); $small.Dispose() }
+}
+
+# Text on the screen, read by Windows' own OCR (no download, nothing leaves the PC). Gives each line and where it is, in the
+# same pixels as see, so the text of a picture can be found and clicked even when the program shows no controls.
+function Read-ScreenText([string]$title) {
+  Add-Type -AssemblyName System.Runtime.WindowsRuntime
+  $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
+  $null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Foundation, ContentType = WindowsRuntime]
+  $null = [Windows.Storage.Streams.RandomAccessStream, Windows.Storage.Streams, ContentType = WindowsRuntime]
+  $wait = { param($op, [Type]$type) $m = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0].MakeGenericMethod($type); $t = $m.Invoke($null, @($op)); $t.Wait(20000) | Out-Null; $t.Result }
+  $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+  if (-not $engine) { throw 'Windows has no text-recognition language installed. Add one in Settings, Time and language, Language.' }
+  $null = Get-Picture $title
+  $shot = $state.shot
+  $area = if ($shot.box) { $shot.box } else { [Windows.Forms.Screen]::PrimaryScreen.Bounds }
+  $bmp = New-Object Drawing.Bitmap([int]$shot.width, [int]$shot.height)
+  $g = [Drawing.Graphics]::FromImage($bmp)
+  try { $g.CopyFromScreen([int]$shot.left, [int]$shot.top, 0, 0, (New-Object Drawing.Size([int]($shot.width * $shot.scale), [int]($shot.height * $shot.scale)))) } finally { $g.Dispose() }
+  $ms = New-Object IO.MemoryStream
+  try {
+    $bmp.Save($ms, [Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
+    $stream = [IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream($ms)
+    $decoder = & $wait ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+    $soft = & $wait ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+    $result = & $wait ($engine.RecognizeAsync($soft)) ([Windows.Media.Ocr.OcrResult])
+    $lines = @($result.Lines | Select-Object -First 300 | ForEach-Object {
+      $r = $null; foreach ($w in $_.Words) { $b = $w.BoundingRect; if (-not $r) { $r = @($b.X, $b.Y, ($b.X + $b.Width), ($b.Y + $b.Height)) } else { $r[0] = [Math]::Min($r[0], $b.X); $r[1] = [Math]::Min($r[1], $b.Y); $r[2] = [Math]::Max($r[2], $b.X + $b.Width); $r[3] = [Math]::Max($r[3], $b.Y + $b.Height) } }
+      @{ text = $_.Text; at = @([int]$r[0], [int]$r[1], [int]($r[2] - $r[0]), [int]($r[3] - $r[1])) } })
+    return @{ width = [int]$shot.width; height = [int]$shot.height; lines = $lines }
+  } finally { $ms.Dispose() }
+}
+
+# The screens attached, their sizes and which is the main one.
+function Get-Displays {
+  return @{ displays = @([Windows.Forms.Screen]::AllScreens | ForEach-Object { @{ name = $_.DeviceName; main = $_.Primary; at = @($_.Bounds.X, $_.Bounds.Y, $_.Bounds.Width, $_.Bounds.Height) } }) }
+}
+
+# Read one registry key (never writes). Password-like names are not returned.
+function Read-RegistryKey([string]$path) {
+  if ($path -notmatch '^(HKCU|HKLM|HKCR|HKU):[\\]') { throw 'Give a path that starts with HKCU:\, HKLM:\, HKCR:\ or HKU:\.' }
+  $key = Get-Item -LiteralPath $path
+  $values = @($key.GetValueNames() | Select-Object -First 200 | ForEach-Object { if ($_ -match '(?i)pass|secret|token|credential|key$') { @{ name = $_; value = '(hidden)' } } else { @{ name = $(if ($_) { $_ } else { '(default)' }); value = [string]$key.GetValue($_) } } })
+  return @{ path = $path; subkeys = @($key.GetSubKeyNames() | Select-Object -First 200); values = $values }
 }
 
 # x,y mean a place in whatever was looked at last: the picture from see, or the positions screen lists.
@@ -793,6 +836,9 @@ function Invoke-Tool([string]$op, $a) {
     }
     'look' { return Read-Window $a.window }
     'see' { return Get-Picture ([string]$a.window) }
+    'ocr' { return Read-ScreenText ([string]$a.window) }
+    'displays' { return Get-Displays }
+    'registry' { return Read-RegistryKey ([string]$a.path) }
     'keys' {
       Set-WindowFocus (Find-Window $a.window)
       [Windows.Forms.SendKeys]::SendWait([string]$a.keys)
