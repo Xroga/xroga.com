@@ -31,8 +31,6 @@ const FINAL_STATUS = [401, 402, 403, 404];
 const BADGES: Partial<Record<Outcome, string>> = { complete: '{=✓ Completed green}', partial: '{=Partly done orange}', blocked: '{=Blocked red}' };
 /** Waiting for a long command or a window gives the same answer many times without being stuck. */
 const MAY_REPEAT = ['output', 'wait'];
-/** Actions whose effect has to be looked at before the task may be called complete (idea: OpenHands' goal judge). */
-const CHANGES = ['write', 'edit', 'mkdir', 'move', 'copy', 'delete', 'zip', 'unzip', 'click', 'type', 'keys', 'mouse', 'run', 'endprocess', 'window', 'clipboard', 'input'];
 
 const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, reject) => {
   if (signal.aborted) return reject(signal.reason);

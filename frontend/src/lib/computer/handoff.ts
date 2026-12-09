@@ -16,15 +16,15 @@ let handler: BrowserHandler | null = null;
 export function registerBrowserOperator(next: BrowserHandler | null): void { handler = next; }
 export const browserOperatorReady = (): boolean => handler !== null;
 
-export async function runBrowserTask(args: Record<string, unknown>, signal: AbortSignal, use: BrowserHandler | null = handler, permission: { mode: 'ask' | 'auto' | 'full'; approved: boolean } = { mode: 'ask', approved: false }): Promise<ToolAnswer> {
+export async function runBrowserTask(args: Record<string, unknown>, signal: AbortSignal, operator: BrowserHandler | null = handler, permission: { mode: 'ask' | 'auto' | 'full'; approved: boolean } = { mode: 'ask', approved: false }): Promise<ToolAnswer> {
   const task = String(args.task ?? '').trim();
   if (!task) return { ok: false, error: 'Say what to do in the browser: browser needs {task}.' };
   // A web task acts for the person on their accounts, so "ask" mode needs their own Allow, shown with the full task.
   if (permission.mode === 'ask' && !permission.approved) return { ok: false, needsApproval: true };
-  if (!use) return { ok: false, error: 'The Xroga browser extension is not connected to this Workspace. Tell the person to open the extension and connect it, then ask again. Do not try to log in to websites from this computer.' };
+  if (!operator) return { ok: false, error: 'The Xroga browser extension is not connected to this Workspace. Tell the person to open the extension and connect it, then ask again. Do not try to log in to websites from this computer.' };
   const url = typeof args.url === 'string' && /^https?:\/\//i.test(args.url) ? args.url : undefined;
   try {
-    const done = await use({ task: task.slice(0, 4_000), url, ...(typeof args.context === 'string' && args.context.trim() ? { context: args.context.trim().slice(0, 2_000) } : {}), mode: permission.mode }, signal);
+    const done = await operator({ task: task.slice(0, 4_000), url, ...(typeof args.context === 'string' && args.context.trim() ? { context: args.context.trim().slice(0, 2_000) } : {}), mode: permission.mode }, signal);
     if (done.ok) { markDone(`Browser extension did: ${task}${done.text ? `; result: ${done.text}` : ''}`); for (const file of done.files ?? []) addArtifact(file); }
     return done.ok ? { ok: true, result: { text: done.text ?? '', files: done.files ?? [] } } : { ok: false, error: done.error ?? 'The browser task did not finish.' };
   } catch (error) {
