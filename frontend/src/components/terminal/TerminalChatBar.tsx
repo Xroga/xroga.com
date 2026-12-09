@@ -4,7 +4,7 @@ import { isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, readyToSend } from
 import { pastedTextFile } from '@/lib/pastedText';
 import { followUpVideoAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
 import ComputerCard from './ComputerCard';
-import ModeMenu from './ModeMenu';
+import ModeMenu, { ComputerButton } from './ModeMenu';
 import { computer } from '@/lib/computer/store';
 import { VideoShelf } from './VideoShelf';
 import { useEffect, useRef, useState, useCallback } from 'react';
@@ -570,6 +570,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
         }}
       />
       <div className="relative">
+        {!isGuest && !incognito ? <ComputerButton /> : null}
         {!isGuest && !incognito ? <ComputerCard /> : null}
         <ChatbarShell
           ref={shellRef}

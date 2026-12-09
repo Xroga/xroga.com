@@ -1,4 +1,4 @@
-.row { display: flex; justify-content: center; margin: 4px 0 0; }
+.row { display: flex; justify-content: flex-end; margin: 2px 12px 0 0; }
 .button { display: inline-grid; place-items: center; width: 32px; height: 28px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; transition: background .15s, color .2s; }
 .button:hover, .button:focus-visible { background: var(--surface-inset); }
 .button[data-tone='blue'], .gauge[data-tone='blue'] { color: #4d8dff; }

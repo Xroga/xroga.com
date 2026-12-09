@@ -56,7 +56,6 @@ export default function ModeMenu() {
         onClick={() => setOpen(value => !value)}>
         <selected.Icon aria-hidden="true" /><span>{selected.label}</span>
       </button>
-      <ComputerButton />
 
       <AnchoredPortalPopover open={open} onClose={() => setOpen(false)} anchorRef={button} belowChatbar width={330}
         className={styles.menu} ariaLabel="Permission and computer">
@@ -95,7 +94,7 @@ export default function ModeMenu() {
 }
 
 /** The link to the reader's own computer: its own button by the chat bar, not an item in the permission menu. */
-function ComputerButton() {
+export function ComputerButton() {
   const state = useComputer();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -103,11 +102,11 @@ function ComputerButton() {
   useEffect(() => { setPhone(systemOf(navigator.userAgent) === 'phone'); }, []);
   if (phone) return null;
   return (
-    <>
-      <button ref={button} type="button" className={`${startStyles.tool} ${styles.computerTool}`} data-connected={state.connected ? 'true' : undefined}
+    <div className={styles.computerSlot}>
+      <button ref={button} type="button" className={styles.computerTool} data-connected={state.connected ? 'true' : undefined}
         aria-label={state.connected ? 'Your computer is connected' : 'Connect my computer'} aria-haspopup={state.connected ? 'menu' : undefined} aria-expanded={state.connected ? open : undefined}
         onClick={() => { if (state.connected) setOpen(value => !value); else computer.connect(); }}>
-        <Laptop aria-hidden="true" /><span>{state.connected ? 'Computer connected' : 'Connect computer'}</span>
+        <Laptop aria-hidden="true" /><span className={styles.computerLabel}>{state.connected ? 'Computer connected' : 'Connect computer'}</span>
         {state.connected ? <i className={styles.dot} aria-hidden="true" /> : null}
       </button>
       <AnchoredPortalPopover open={open && state.connected} onClose={() => setOpen(false)} anchorRef={button} belowChatbar width={240} className={styles.menu} ariaLabel="Your computer">
@@ -118,6 +117,6 @@ function ComputerButton() {
           </button>
         </div>
       </AnchoredPortalPopover>
-    </>
+    </div>
   );
 }
