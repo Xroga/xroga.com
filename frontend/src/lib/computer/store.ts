@@ -4,6 +4,7 @@ import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect
 import { runTask, describeCall, type Reply, type ToolAnswer } from './agent';
 import { learnedHints, rememberRun } from './learned';
 import { saveBuild } from './saveBuild';
+import { runBrowserTask } from './handoff';
 import { builderPhase2Api } from '@/lib/builderApiPhase2';
 import { describeFolder, folderTool, pickFolder, type FolderHandle, type Mode } from './folder';
 
@@ -163,7 +164,9 @@ export const computer = {
     try {
       return await runTask({
         step: (turns, stepSignal, picture) => apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 8_000), computer: inFolder ? describeFolder(inFolder.name) : state.computer, earlier: [...learnedHints(request), ...earlier.slice(-4)], turns, picture }) }),
-        tool: (name, args, approved, toolSignal) => name === 'save_build'
+        tool: (name, args, approved, toolSignal) => name === 'browser'
+          ? runBrowserTask(args, toolSignal)
+          : name === 'save_build'
           ? (inFolder
             ? Promise.resolve({ ok: false, error: 'Saving a build needs the full computer connection, not a shared folder. Use Download ZIP in the project panel.' })
             : saveBuild(lastBuild, args, approved, (tool, toolArgs, ok) => helper('/tool', { tool, args: toolArgs, approved: ok }, toolSignal), { download: id => builderPhase2Api.downloadSource(id) }))

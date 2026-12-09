@@ -189,6 +189,8 @@
     "frontend/src/lib/computer/learned.ts",
     "frontend/src/lib/computer/mac.test.ts",
     "frontend/src/lib/computer/pcdoctor.test.ts",
+    "frontend/src/lib/computer/saveBuild.test.ts",
+    "frontend/src/lib/computer/saveBuild.ts",
     "frontend/src/lib/computer/store.ts",
     "frontend/src/lib/computer/transport.test.ts",
     "frontend/src/lib/documents.test.ts",

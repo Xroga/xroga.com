@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "0faf3ee17a5aec0f7d4ea8adb50203840c8b02c1",
+  "source_sha": "8209cdcf43fecf693bc7e0dd5224d3e87d2e68de",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17609,11 +17609,11 @@
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "sha256": "0d186f21e71bcaa4aabc2df80c26998d359ac4f5e2e38713da9bfe9495a74522"
+      "sha256": "963576a5624743696998618afaaaa6ad5f99269e2d07ed328860fc7526a126c3"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "4decd1d0d9aef570799d51884f0a32d6cc1925c2e597e44274a55c65d408d9c9"
+      "sha256": "4eda25d0364e6f0112abc5d0ae27a73b538d077103cc6c9d205a52fee5eb0fd8"
     },
     {
       "path": "backend/src/ai/contextPreparation.ts",
@@ -24233,7 +24233,7 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "sha256": "528acaeea4bb290ef07c52471684a74582305bf186b101d4ba6b86fcef758f5b"
+      "sha256": "e67fe113cde539cd46b6ef1a99a8cb9516b37ae4de9bfc4203efd239018c14bb"
     },
     {
       "path": "frontend/src/context/TerminalScrollContext.tsx",
@@ -24513,19 +24513,27 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "sha256": "22f0e97e19bcd46daf1f6ef345d78f43ba6608aa908881ef2bedccb06bf8e245"
+      "sha256": "0b0815e51c2cf3ba5423c5b785b847b9c44a4e847cf02488132b0a17e3bb8bcb"
     },
     {
       "path": "frontend/src/lib/computer/folder.ts",
       "sha256": "dfde1fe407331bf8aa28b1cbaced0463cd53748c0490ec1a776c7ef343cee013"
     },
     {
+      "path": "frontend/src/lib/computer/handoff.ts",
+      "sha256": "2d762a6016c7af2762458d0fb518df507d3e82d2250cb5fde8c7fa328895512c"
+    },
+    {
       "path": "frontend/src/lib/computer/learned.ts",
       "sha256": "f409f74640f14740b0690090511ca08dd05840663ca64da2a44917654ccb4677"
     },
     {
+      "path": "frontend/src/lib/computer/saveBuild.ts",
+      "sha256": "f350366179cfc254c4e311227fb7bb119f51079a21a4831644f033ad85c66e03"
+    },
+    {
       "path": "frontend/src/lib/computer/store.ts",
-      "sha256": "c98c21a8fec1d801b674e96c9e054d4d3af3b7d8aa3b12a13fbbf412bd4d2a4d"
+      "sha256": "612a73d4e2aee05d918b09f2b70b51a858794da0e1317384225c903a30733e00"
     },
     {
       "path": "frontend/src/lib/connectableIntegrations.ts",
@@ -31800,7 +31808,7 @@
       "hostname": "github.com",
       "protocol": "https:",
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4256,
+      "line": 4257,
       "credentialsInUrl": false
     },
     {
@@ -31919,7 +31927,7 @@
       "hostname": "127.0.0.1",
       "protocol": "http:",
       "path": "frontend/src/lib/computer/store.ts",
-      "line": 8,
+      "line": 11,
       "credentialsInUrl": false
     },
     {
@@ -42699,7 +42707,7 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "line": 123,
+      "line": 121,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42727,7 +42735,7 @@
     },
     {
       "path": "frontend/src/lib/computer/store.ts",
-      "line": 28,
+      "line": 33,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

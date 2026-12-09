@@ -85,6 +85,7 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'ocr') return args.window ? `Read the text in the window ${String(args.window)}` : 'Read the text on the screen';
   if (name === 'displays') return 'Look at the attached screens';
   if (name === 'selfcheck') return 'Check what this computer can do';
+  if (name === 'browser') return `Hand to the browser: ${String(args.task ?? '').slice(0, 80)}`;
   if (name === 'save_build') return `Save the built project to ${String(args.to ?? 'a folder')}`;
   if (name === 'registry') return `Read the registry key ${String(args.path ?? '')}`;
   if (name === 'see') return args.window ? `Take a picture of the window ${String(args.window)}` : 'Take a picture of the screen';

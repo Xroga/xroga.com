@@ -118,7 +118,7 @@ test('every tool the model may call has a real handler in the Windows helper and
   const windows = helper('windows.ps1'), unix = helper('unix.py');
   const missing: string[] = [];
   for (const tool of COMPUTER_TOOLS) {
-    if (tool === 'save_build') continue; // runs in the browser: it downloads the build and uses write and unzip
+    if (tool === 'save_build' || tool === 'browser') continue; // runs in the browser: it downloads the build and uses write and unzip
     if (!new RegExp(`'${tool}'`).test(windows)) missing.push(`windows:${tool}`);
     if (!new RegExp(`['"]${tool}['"]`).test(unix) && !['ocr', 'displays', 'selfcheck', 'registry', 'record', 'input', 'look'].includes(tool)) missing.push(`unix:${tool}`);
   }
@@ -174,4 +174,10 @@ test('the agent is told how it teams up with Builder and is never limited to kno
   const system = ask('save my new website in a folder on my desktop');
   assert.ok(system.includes('save_build'));
   assert.ok(system.includes('Never stop at the first idea'));
+});
+
+test('browser jobs are handed to the extension tool, and the tool is in the list the model may call', () => {
+  assert.ok((COMPUTER_TOOLS as readonly string[]).includes('browser'));
+  const system = ask('log in to my bank site and download the statement');
+  assert.ok(system.includes('browser {task, url?}'));
 });
