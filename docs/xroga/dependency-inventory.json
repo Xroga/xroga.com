@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "44b38babd5e841186295fd98af9503dfe76f7c6e",
+  "source_sha": "832151e87d47b44bfdda9a22b47b27242783b614",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17609,7 +17609,7 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "f424b2f9bd447c3daf2d9b33c25bdaa77fa544c0e1adb3ad88d5bf5e13bb00eb"
+      "sha256": "fe62fb77f82a7c6e03743f02e7640a65b36688a0431e661917a4fef34adeb416"
     },
     {
       "path": "backend/src/ai/contextPreparation.ts",
@@ -23697,7 +23697,7 @@
     },
     {
       "path": "frontend/src/components/terminal/ComputerCard.tsx",
-      "sha256": "90345a2359aaa98719085e908bc9489edc4b7a5859d3a894c94d971a91b4206a"
+      "sha256": "442aadef11b19c9d8863d596412ec872bcfe5bfa13f21a7db1b6de6cbfd9b24b"
     },
     {
       "path": "frontend/src/components/terminal/DevWorkspacePanel.tsx",
