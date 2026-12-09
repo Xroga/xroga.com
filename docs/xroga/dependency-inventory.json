@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "1b0c9aa7f979ddc7f24131dfc9b0c315fdcdb863",
+  "source_sha": "917c7195f329a3a99c0dde57fed13f612ae95c2b",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17608,8 +17608,12 @@
       "sha256": "6482eb323d2d3b4de697c2cb092472061bb35d1b8c9cf0a3359b685f5dfb5302"
     },
     {
+      "path": "backend/src/ai/computerSkills.ts",
+      "sha256": "777c7df90eec6b6075208f60410919703ce16072f909f8d21ee6deb368ce6842"
+    },
+    {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "9e3daf79d9ee4f8aeddede77922d1e95000126b7aacacd94eadb00c563deb94d"
+      "sha256": "9488db3750da11463372aec258ea295f7fc43bf85c8edc28ef4be13933907d50"
     },
     {
       "path": "backend/src/ai/contextPreparation.ts",
@@ -34378,6 +34382,34 @@
       "line": 256,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "FILESYSTEM_WRITE_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/computerSkills.ts",
+      "line": 99,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/computerSkills.ts",
+      "line": 108,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/computerSkills.ts",
+      "line": 109,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/computerSkills.ts",
+      "line": 113,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {

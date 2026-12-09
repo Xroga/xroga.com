@@ -26,6 +26,7 @@
     "backend/src/ai/cardPagePhotos.test.ts",
     "backend/src/ai/cardPagePhotos.ts",
     "backend/src/ai/completeAnswer.test.ts",
+    "backend/src/ai/computerSkills.ts",
     "backend/src/ai/computerStep.test.ts",
     "backend/src/ai/computerStep.ts",
     "backend/src/ai/directLookupPrice.test.ts",

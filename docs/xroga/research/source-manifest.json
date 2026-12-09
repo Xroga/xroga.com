@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "1b0c9aa7f979ddc7f24131dfc9b0c315fdcdb863",
+  "source_sha": "917c7195f329a3a99c0dde57fed13f612ae95c2b",
   "hash_policy": "Exact preserved attachment bytes; repository text uses Git-canonical LF bytes for portable hashes and byte counts",
   "sources": [
     {
@@ -6429,9 +6429,9 @@
       "source_id": "SRC-3d3190a1571aa705",
       "filename": "current-state.json",
       "path_or_url": "docs/xroga/current-state.json",
-      "sha256": "c4537eb194f1c722af2e3e261f359659daec8ceb8334f23d55ac727b1e349fc1",
-      "byte_size": 6292685,
-      "modified_timestamp": "2026-12-09T18:39:10.756Z",
+      "sha256": "cf67added4d34fb8b4c07c597bb06de2f41f6dd5dea4793d2d2e3ee2d2fd6bb8",
+      "byte_size": 6294532,
+      "modified_timestamp": "2026-12-09T18:47:41.457Z",
       "parse_status": "PARSED_JSON",
       "category": "REPOSITORY_DOCUMENT",
       "authority": "ADVISORY",
@@ -7193,12 +7193,25 @@
       "notes": "Git-canonical LF source bytes and AST/import metadata, not manual behavioral verification"
     },
     {
+      "source_id": "SRC-1b4f27cce13dc416",
+      "filename": "computerSkills.ts",
+      "path_or_url": "backend/src/ai/computerSkills.ts",
+      "sha256": "777c7df90eec6b6075208f60410919703ce16072f909f8d21ee6deb368ce6842",
+      "byte_size": 30320,
+      "modified_timestamp": "2026-12-09T18:38:45.142Z",
+      "parse_status": "AST_METADATA",
+      "category": "SOURCE_CODE",
+      "authority": "CURRENT_CODE",
+      "analyzed": true,
+      "notes": "Git-canonical LF source bytes and AST/import metadata, not manual behavioral verification"
+    },
+    {
       "source_id": "SRC-38e2dc24ce49ddff",
       "filename": "computerStep.ts",
       "path_or_url": "backend/src/ai/computerStep.ts",
-      "sha256": "9e3daf79d9ee4f8aeddede77922d1e95000126b7aacacd94eadb00c563deb94d",
-      "byte_size": 28179,
-      "modified_timestamp": "2026-12-09T18:27:37.237Z",
+      "sha256": "9488db3750da11463372aec258ea295f7fc43bf85c8edc28ef4be13933907d50",
+      "byte_size": 28693,
+      "modified_timestamp": "2026-12-09T18:39:31.951Z",
       "parse_status": "AST_METADATA",
       "category": "SOURCE_CODE",
       "authority": "CURRENT_CODE",
