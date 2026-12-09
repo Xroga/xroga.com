@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "254ed1d60ca5f779e51c370fc92b422f345a6a78",
+  "source_sha": "a87a782a5049b1c73da49e974a65015f385afa7a",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -23901,7 +23901,7 @@
     },
     {
       "path": "frontend/src/components/terminal/UsageMeter.tsx",
-      "sha256": "615af92ddd4a24f58a770a6d193367bf9a8f12ec0eb494b7969e44100a759654"
+      "sha256": "98d8bf0bc20ac3e731fe5fbf2e56f0f9ea3a330d0ab82a9dbc59264b3721dab9"
     },
     {
       "path": "frontend/src/components/terminal/VariantThumbGrid.tsx",
@@ -24517,7 +24517,7 @@
     },
     {
       "path": "frontend/src/lib/computer/store.ts",
-      "sha256": "2682b617aea40df23477fb288b47939479325345f5da316ad11b82c28c08bbf0"
+      "sha256": "3b7d1b60781768a002f7e636eea74c9847da649531db9bf8a5bfa1f6781aae1a"
     },
     {
       "path": "frontend/src/lib/connectableIntegrations.ts",

@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/builder-batch1-20261208",
-    "sha": "254ed1d60ca5f779e51c370fc92b422f345a6a78",
-    "sourceTimestampUtc": "2026-12-09T16:49:42+05:00",
-    "auditStartedUtc": "2026-12-09T11:58:46.644Z",
+    "sha": "a87a782a5049b1c73da49e974a65015f385afa7a",
+    "sourceTimestampUtc": "2026-12-09T17:12:38+05:00",
+    "auditStartedUtc": "2026-12-09T12:19:35.457Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -106499,7 +106499,7 @@
       "id": "surface:4e3ff2c489e8fda9f71f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/UsageMeter.tsx",
-      "sha256": "615af92ddd4a24f58a770a6d193367bf9a8f12ec0eb494b7969e44100a759654",
+      "sha256": "98d8bf0bc20ac3e731fe5fbf2e56f0f9ea3a330d0ab82a9dbc59264b3721dab9",
       "symbols": [
         "Gauge",
         "Row",
@@ -116640,7 +116640,7 @@
       "id": "surface:d9d4649892775c8f84e9",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "sha256": "2682b617aea40df23477fb288b47939479325345f5da316ad11b82c28c08bbf0",
+      "sha256": "3b7d1b60781768a002f7e636eea74c9847da649531db9bf8a5bfa1f6781aae1a",
       "symbols": [
         "APP_MODE",
         "ComputerState",
