@@ -32,3 +32,9 @@ test('the security and speed modes quarantine instead of deleting and never weak
   const clean = script.slice(script.indexOf('function Get-CleanTargets'), script.indexOf('function Run-Clean'));
   for (const personal of ['Recycle', 'Downloads', 'Documents', 'Desktop', 'Pictures']) assert.ok(!clean.includes(personal) || personal === 'Downloads' && clean.includes('Windows Update downloads'), personal);
 });
+
+test('the threat hunt never excludes a program because of text in its command line', () => {
+  assert.ok(!script.includes("-notmatch 'https://xroga"), 'no URL-fragment exclusion');
+  assert.ok(!/-ne 'msmpeng\.exe'|-notmatch 'MsMpEng'/i.test(script), 'no name-only exclusion');
+  assert.ok(script.includes('function Test-XrogaHelper'));
+});

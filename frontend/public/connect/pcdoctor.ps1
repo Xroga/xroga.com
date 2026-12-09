@@ -518,6 +518,14 @@ function Get-ExePath([string]$command) {
   return $c.Split(' ')[0]
 }
 
+# Xroga's own connection helper is recognised only by its exact start command run by the real Windows PowerShell,
+# never by a piece of text, so a program cannot hide by copying a URL into its command line.
+function Test-XrogaHelper($p) {
+  if (([string]$p.Name) -ne 'powershell.exe') { return $false }
+  if (([string]$p.ExecutablePath) -ine (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe')) { return $false }
+  return ([string]$p.CommandLine) -match '^("[^"]*\\)?powershell\.exe"?\s+-NoProfile\s+-Command\s+"irm https://xroga\.com/connect/windows\.ps1 \| iex"\s*$'
+}
+
 function Run-Threats {
   Line 'Xroga PC Doctor: threat and persistence hunt (read-only, nothing is changed) ...'
   $hits = New-Object System.Collections.ArrayList
@@ -555,7 +563,7 @@ function Run-Threats {
       $par = $byId[[int]$p.ParentProcessId]
       if ($par -and ([string]$par.Name).ToLower() -ne $script:systemParent[$name]) { Hit 'warning' 'Processes' ("{0} has an unexpected parent ({1})" -f $name, $par.Name) $exe $exe }
     }
-    if ($p.CommandLine -and $p.CommandLine -match $script:badTokens -and $name -ne 'msmpeng.exe' -and $p.CommandLine -notmatch 'https://xroga\.com/connect/') { Hit 'warning' 'Processes' ("{0} runs a command that looks like an attack pattern" -f $p.Name) ($p.CommandLine.Substring(0, [math]::Min(220, $p.CommandLine.Length))) $exe }
+    if ($p.CommandLine -and $p.CommandLine -match $script:badTokens -and -not (Test-XrogaHelper $p)) { Hit 'warning' 'Processes' ("{0} runs a command that looks like an attack pattern" -f $p.Name) ($p.CommandLine.Substring(0, [math]::Min(220, $p.CommandLine.Length))) $exe }
   }
   $seen = @{}; $unsignedRun = @()
   foreach ($p in $procs) {
@@ -774,7 +782,7 @@ function Run-Slow {
   if ($pending) { Cause 'warning' 'Windows is waiting for a restart to finish updates' '' 'Restart' }
   $tempBytes = 0; foreach ($p in $env:TEMP, "$env:SystemRoot\Temp") { if (Test-Path $p) { $tempBytes += (Get-ChildItem $p -Recurse -File -Force | Measure-Object Length -Sum).Sum } }
   if ($tempBytes -gt 3GB) { Cause 'info' ("{0} GB of temporary files" -f [math]::Round($tempBytes / 1GB, 1)) '' 'Mode Clean' }
-  $susp = @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine -match $script:badTokens -and $_.Name -notmatch 'MsMpEng' -and $_.CommandLine -notmatch 'https://xroga\.com/connect/' })
+  $susp = @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine -match $script:badTokens -and -not (Test-XrogaHelper $_) })
   if ($susp.Count) { Cause 'error' 'Programs are running commands that look like an attack' (($susp | Select-Object -First 2 | ForEach-Object { $_.Name }) -join ', ') 'Run Mode Threats now; a slow PC with this pattern can be a virus (miner or botnet)' }
   Line ''
   if (-not $causes.Count) { Line 'No single cause stands out. The PC may just be old: check Mode Audit for storage and memory.' }
