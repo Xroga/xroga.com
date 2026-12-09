@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "f6195086dbca53cbff0554a630afb1ba16851f61f66e13c75ff9628df90eedb1",
+  "sourceTreeDigest": "96ec6b55ef105ffb67fc23625cf27a7bcc765f08a921a171d53e52ef1f5ea549",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -5104,7 +5104,7 @@
     {
       "id": "63f1b9000b6b62805349",
       "file": "frontend/src/lib/computer/store.ts",
-      "line": 61,
+      "line": 68,
       "entryPoint": "helper",
       "transport": "fetch",
       "callee": "fetch",

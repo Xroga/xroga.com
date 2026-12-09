@@ -1,5 +1,6 @@
 'use client';
 
+import { summarizeSteps, type StepKind } from '@/lib/computer/narration';
 import { beginGoal, markDone, setRemaining } from '@/lib/computer/checkpoint';
 import {
   createContext,
@@ -2937,21 +2938,21 @@ const stopRequestedRunIdRef =
         // With a computer connected, a message about it is carried out here, in this same turn and thinking view.
         // Anything else carries on below as an ordinary answer.
         if (!incognito && !attachments?.length && !resumeRunId && await computer.ready()) {
+          // The header says what is happening now; each step keeps one short line of its own, like a colleague narrating.
           let steps = 0;
-          let doing = '';
-          const note = (status: 'running' | 'completed') =>
-            pushTerminalEvent('progress', thoughtFrame(status, doing, {}, `computer-step-${steps}`));
+          const kinds: StepKind[] = [];
+          const row = (status: 'running' | 'completed' | 'failed', text: string, id = `computer-step-${steps}`) =>
+            pushTerminalEvent('progress', thoughtFrame(status, text, {}, id));
           const earlier = history.slice(-6).map(turn => `${turn.role === 'user' ? 'Person' : 'You'}: ${turn.content.slice(0, 1_500)}`);
-          const reply = await computer.run(displayPrompt, earlier, controller.signal, step => {
-            if (steps) note('completed');
-            else workOnThought('Working on your computer');
-            steps += 1;
-            doing = step.slice(0, 220);
-            note('running');
+          const reply = await computer.run(displayPrompt, earlier, controller.signal, () => undefined, displayPrompt, event => {
+            if (event.phase === 'thinking') workOnThought(steps ? 'Working out the next step' : 'Working on your computer');
+            else if (event.phase === 'doing') { steps += 1; workOnThought(event.doing); row('running', event.doing); }
+            else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`); }
           });
           if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
           if (reply !== null) {
-            if (steps) note('completed');
+            const summary = summarizeSteps(kinds);
+            if (summary) row('completed', summary, 'computer-summary');
             finishThinking();
             fullReply = reply;
             phase1AnswerSettled = true;

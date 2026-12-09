@@ -137,3 +137,17 @@ test('a completed task reports its steps for learning, and a partial one does no
   await run('complete'); await run('partial');
   assert.equal(learned, 1);
 });
+
+test('the thinking view is told working out, doing and did, in that order, for each step', async () => {
+  const events: string[] = [];
+  const replies = [{ tool: 'read', args: { path: 'C:\a\b.txt' }, say: 'Reading the note' }, { done: 'ok', status: 'complete' as const }];
+  await runTask({
+    step: async () => replies.shift()!,
+    tool: async () => ({ ok: true, result: {} }),
+    approve: async () => true,
+    onStep: () => undefined,
+    onProgress: event => events.push(event.phase === 'thinking' ? 'thinking' : `${event.phase}:${event.phase === 'doing' ? event.doing : event.did}`),
+    pause: async () => undefined,
+  }, new AbortController().signal);
+  assert.deepEqual(events, ['thinking', 'doing:Reading the note', 'did:Read b.txt', 'thinking']);
+});

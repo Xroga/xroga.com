@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "8209cdcf43fecf693bc7e0dd5224d3e87d2e68de",
+  "source_sha": "3cf099c43fbd74d591ef5c0f4e716b669242db5d",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17613,7 +17613,7 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "4eda25d0364e6f0112abc5d0ae27a73b538d077103cc6c9d205a52fee5eb0fd8"
+      "sha256": "fa16a9a07bb974a7708f308903bb4d9ae980d04e6fb59fa0a8eb841b3dba31fb"
     },
     {
       "path": "backend/src/ai/contextPreparation.ts",
@@ -24233,7 +24233,7 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "sha256": "e67fe113cde539cd46b6ef1a99a8cb9516b37ae4de9bfc4203efd239018c14bb"
+      "sha256": "cbf50b4107d550f3448f4d917d74a3310cb68d407ab9139dce6ed1a2d1d0a21d"
     },
     {
       "path": "frontend/src/context/TerminalScrollContext.tsx",
@@ -24513,7 +24513,11 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "sha256": "0b0815e51c2cf3ba5423c5b785b847b9c44a4e847cf02488132b0a17e3bb8bcb"
+      "sha256": "2a464c7ebd81a348288c5a1a536f8b139a735c57e979e635af7ef481e5fd8ddb"
+    },
+    {
+      "path": "frontend/src/lib/computer/checkpoint.ts",
+      "sha256": "326aad4630eb9d14cf7056931c2f76b0f327da555fe118179028bd601e120765"
     },
     {
       "path": "frontend/src/lib/computer/folder.ts",
@@ -24521,19 +24525,23 @@
     },
     {
       "path": "frontend/src/lib/computer/handoff.ts",
-      "sha256": "2d762a6016c7af2762458d0fb518df507d3e82d2250cb5fde8c7fa328895512c"
+      "sha256": "7d5d3e31ce21974a51988280488d4d875c23de5a13f00b7d22354ba1bac6481b"
     },
     {
       "path": "frontend/src/lib/computer/learned.ts",
       "sha256": "f409f74640f14740b0690090511ca08dd05840663ca64da2a44917654ccb4677"
     },
     {
+      "path": "frontend/src/lib/computer/narration.ts",
+      "sha256": "5df63de796d9e3b595060169e91a27d8fca09ba990794e77d9c577ce02622b98"
+    },
+    {
       "path": "frontend/src/lib/computer/saveBuild.ts",
-      "sha256": "f350366179cfc254c4e311227fb7bb119f51079a21a4831644f033ad85c66e03"
+      "sha256": "e41ba23e75225822f6c15c2cec1b0dbe6b84518f737efe79ab36ecbab1fbcc1c"
     },
     {
       "path": "frontend/src/lib/computer/store.ts",
-      "sha256": "612a73d4e2aee05d918b09f2b70b51a858794da0e1317384225c903a30733e00"
+      "sha256": "43b9432745dd794e8172800b2b2823c4e585ddeed8b0f94766201747b430f252"
     },
     {
       "path": "frontend/src/lib/connectableIntegrations.ts",
@@ -31808,7 +31816,7 @@
       "hostname": "github.com",
       "protocol": "https:",
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4257,
+      "line": 4259,
       "credentialsInUrl": false
     },
     {
@@ -31927,7 +31935,7 @@
       "hostname": "127.0.0.1",
       "protocol": "http:",
       "path": "frontend/src/lib/computer/store.ts",
-      "line": 11,
+      "line": 13,
       "credentialsInUrl": false
     },
     {
@@ -42420,21 +42428,21 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 717,
+      "line": 719,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2195,
+      "line": 2197,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2228,
+      "line": 2230,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42707,7 +42715,7 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "line": 121,
+      "line": 127,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42734,8 +42742,15 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "frontend/src/lib/computer/saveBuild.ts",
+      "line": 10,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "frontend/src/lib/computer/store.ts",
-      "line": 33,
+      "line": 40,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

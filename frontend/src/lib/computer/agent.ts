@@ -5,6 +5,8 @@
 export type Outcome = 'complete' | 'partial' | 'blocked' | 'question';
 export type Reply = { tool?: string; args?: Record<string, unknown>; say?: string; next?: Array<{ tool: string; args?: Record<string, unknown> }>; done?: string; status?: Outcome; remaining?: string[]; workspace?: boolean };
 export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsApproval?: boolean };
+import { stepLabel, type Progress } from './narration';
+
 export interface Turn { tool: string; args: Record<string, unknown>; result: string }
 
 export interface AgentDeps {
@@ -12,6 +14,8 @@ export interface AgentDeps {
   tool(name: string, args: Record<string, unknown>, approved: boolean, signal: AbortSignal): Promise<ToolAnswer>;
   approve(name: string, args: Record<string, unknown>, signal: AbortSignal): Promise<boolean>;
   onStep(text: string): void;
+  /** Short live narration for the thinking view: working out, doing, did. */
+  onProgress?(event: Progress): void;
   /** Told about a finished task that went straight, so it can be remembered as a playbook. */
   learn?(turns: Turn[]): void;
   /** Told how the task ended, so the hand-over checkpoint says what is done and what remains. */
@@ -127,6 +131,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   for (;;) {
     // Actions sent together run one after another; otherwise ask. Asking changes nothing, so it is safe to repeat.
     const queued = queue.shift();
+    if (!queued) deps.onProgress?.({ phase: 'thinking' });
     const reply: Reply = queued ?? await askStep(deps, turns, signal, picture);
     signal.throwIfAborted();
     if (reply.workspace && !turns.length) return null;
@@ -142,6 +147,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     if (!reply.tool) throw new Error('Xroga did not say what to do next.');
     const name = reply.tool, args = reply.args ?? {};
     if (!queued) queue = [...reply.next ?? []];
+    const label = stepLabel(name, args, reply.say);
+    deps.onProgress?.({ phase: 'doing', ...label });
     deps.onStep(reply.say ? `${reply.say} — ${describeCall(name, args)}` : describeCall(name, args));
     let answer: ToolAnswer;
     try {
@@ -160,6 +167,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       answer = { ok: false, error: `No answer from the computer (${error instanceof Error ? error.message : 'unknown reason'}). It may or may not have happened: check before doing it again.` };
     }
     signal.throwIfAborted();
+    deps.onProgress?.({ phase: 'did', ok: answer.ok, ...label });
     // A picture travels beside the history, with the next step only.
     const { image, ...rest } = (answer.result ?? {}) as { image?: unknown };
     picture = typeof image === 'string' ? image : undefined;

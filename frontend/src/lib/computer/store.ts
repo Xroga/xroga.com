@@ -6,6 +6,7 @@ import { learnedHints, rememberRun } from './learned';
 import { beginGoal, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
 import { saveBuild } from './saveBuild';
 import { runBrowserTask } from './handoff';
+import type { Progress } from './narration';
 import { builderPhase2Api } from '@/lib/builderApiPhase2';
 import { describeFolder, folderTool, pickFolder, type FolderHandle, type Mode } from './folder';
 
@@ -163,7 +164,7 @@ export const computer = {
    * Carries out one message on the computer, reporting each step. Gives null when the ordinary Workspace should answer
    * instead: the message is not about the computer, or nothing could be started.
    */
-  async run(request: string, earlier: string[], signal: AbortSignal, onStep: (text: string) => void, goal = request): Promise<string | null> {
+  async run(request: string, earlier: string[], signal: AbortSignal, onStep: (text: string) => void, goal = request, onProgress?: (event: Progress) => void): Promise<string | null> {
     // The full connection, when there is one, can do everything the folder can.
     const inFolder = state.connected ? undefined : folder;
     const steps: string[] = [];
@@ -186,6 +187,7 @@ export const computer = {
           change({ pending: { text: describeCall(name, args), answer } });
         }),
         onStep: text => { steps.push(text); onStep(text); },
+        onProgress,
         finish: reply => {
           const line = (reply.done ?? '').replace(/^\{=[^}]*\}\s*/, '').split(/\n\s*\n/)[0]!.trim();
           if (reply.status === 'complete') { markDone(line); setRemaining([]); }
