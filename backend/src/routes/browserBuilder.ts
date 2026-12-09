@@ -17,10 +17,11 @@ const router = Router();
 /** Reads what the request points at: the attached files, and the pages whose addresses the person wrote. */
 async function seenBy(step: BuilderStep, signal: AbortSignal): Promise<BuilderSeen> {
   if (step.step === 'repair') return {};
+  const screenshot = step.step === 'review' ? step.picture : undefined;
   const prepared = step.attachments?.length ? await prepareAttachments(step.attachments, { maxImages: 4, maxDocs: 8, maxDocChars: 60_000 }) : undefined;
   const documents = (prepared?.documents ?? []).map((file) => `FILE ${file.name}\n${containsCredentialSecretText(file.text) ? '(left out: it holds secret keys)' : file.text}`);
   const pages = step.step === 'review' || process.env.XROGA_PAGE_READING === '0' ? '' : await readPageNotes(step.request, [], sharedPageRead(signal), signal).catch(() => '');
-  return { text: [documents.join('\n\n').slice(0, 120_000), pages].filter(Boolean).join('\n\n'), images: prepared?.images.map((image) => image.url) };
+  return { text: [documents.join('\n\n').slice(0, 120_000), pages].filter(Boolean).join('\n\n'), images: prepared?.images.map((image) => image.url), ...(screenshot ? { screenshot } : {}) };
 }
 /** Open to every signed-in account, paid from its own plan balance. `XROGA_BROWSER_BUILDER=off` closes it. */
 const closed = () => process.env.XROGA_BROWSER_BUILDER?.trim().toLowerCase() === 'off';

@@ -71,7 +71,8 @@ async function runSealed(files: BuildFiles, document: string, nonce: string, run
       heard = (event) => {
         if (event.source !== frame.contentWindow || event.data?.xrogaProgram !== nonce) return;
         const problems = Array.isArray(event.data.problems) ? event.data.problems.filter((item: unknown): item is string => typeof item === 'string').slice(0, 12) : [];
-        resolve(!event.data.engine ? notRun : { failures: problems, ...tried });
+        const shot = typeof event.data.shot === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(event.data.shot) && event.data.shot.length < 900_000 ? event.data.shot : undefined;
+        resolve(!event.data.engine ? notRun : { failures: problems, ...tried, ...(shot ? { picture: shot } : {}) });
       };
       stop = () => reject(new Error('Cancelled'));
       if (signal?.aborted) return stop();
@@ -118,7 +119,7 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
   if (opened.failures.length || !site) return opened;
   const nonce = Math.random().toString(36).slice(2);
   const tried = await runSealed(files, checksDocument(withMemoryStorage(buildInlinePreviewDocument(site.html, site.css, site.js)), files[CHECKS_FILE] ?? '', nonce), nonce, false, signal, page);
-  return tried.checked.length ? { ...opened, failures: tried.failures, checked: [...opened.checked, 'Checked the layout at phone width', ...(files[CHECKS_FILE] ? ['Ran the checks written for it'] : [])] } : opened;
+  return tried.checked.length ? { ...opened, ...(tried.picture ? { picture: tried.picture } : {}), failures: tried.failures, checked: [...opened.checked, 'Checked the layout at phone width', ...(files[CHECKS_FILE] ? ['Ran the checks written for it'] : [])] } : opened;
 }
 
 async function checkSite(files: BuildFiles, signal: AbortSignal | undefined, page: Document): Promise<CheckResult> {

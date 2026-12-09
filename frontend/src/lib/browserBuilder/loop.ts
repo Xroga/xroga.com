@@ -24,6 +24,8 @@ export interface CheckResult {
   checked: string[];
   /** What could not be tried here. */
   unchecked: string[];
+  /** How the page looked on a phone screen, as a JPEG data address. Used for the review and never saved. */
+  picture?: string;
 }
 
 export type BuildStatus = 'planning' | 'writing' | 'checking' | 'repairing' | 'done' | 'needs_reader' | 'cancelled';
@@ -64,7 +66,7 @@ export interface BuilderDeps {
   /** Returns only the files it changes. */
   repair(request: string, files: BuildFiles, failures: readonly string[], effort: Effort, signal?: AbortSignal, more?: More): Promise<Written>;
   /** What the request asked for that the files do not do. */
-  review?(request: string, files: BuildFiles, signal?: AbortSignal, history?: string[]): Promise<string[]>;
+  review?(request: string, files: BuildFiles, signal?: AbortSignal, history?: string[], picture?: string): Promise<string[]>;
   look?(need: Need, repo: BuildSession['repo'], signal?: AbortSignal): Promise<{ files: BuildFiles; notes: string }>;
   check(files: BuildFiles, signal?: AbortSignal): Promise<CheckResult>;
   save(session: BuildSession): Promise<void>;
@@ -173,7 +175,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
         await keep({ status: 'checking', files, plan, unapplied, notes: undefined, written: undefined });
       } else if (session.status === 'checking') {
-        const ran = await deps.check(session.files, signal);
+        const { picture, ...ran } = await deps.check(session.files, signal);
         if (stopped()) continue;
         // A change that is not in the files is a failure even when what is there runs.
         const check = session.unapplied?.length ? { ...ran, failures: [...session.unapplied, ...ran.failures] } : ran;
@@ -182,10 +184,11 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
           let result = session.reviewed ? { ...check, checked: [...check.checked, compared] } : check;
           if (deps.review && !session.reviewed) {
             // A review that cannot be done is reported, and never undoes a build that runs.
-            const findings = await deps.review(session.request, session.files, signal, session.history).catch(() => undefined);
+            const findings = await deps.review(session.request, session.files, signal, session.history, picture).catch(() => undefined);
             if (stopped()) continue;
             if (findings?.length) { await keep({ status: 'repairing', reviewed: true, check: { ...check, failures: findings } }); continue; }
-            result = findings ? { ...check, checked: [...check.checked, compared] } : { ...check, unchecked: [...check.unchecked, 'It was not compared with the request'] };
+            const looked = picture && findings ? ['Looked at a picture of the page on a phone screen'] : [];
+            result = findings ? { ...check, checked: [...check.checked, compared, ...looked], unchecked: looked.length ? check.unchecked.filter((item) => !item.startsWith('How it looks')) : check.unchecked } : { ...check, unchecked: [...check.unchecked, 'It was not compared with the request'] };
           }
           await keep({ status: 'done', check: result, plan: mark(session.plan, 'done') });
           return session;
