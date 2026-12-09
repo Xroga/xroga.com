@@ -126,8 +126,11 @@ function Test-NeedsApproval([string]$op, $a) {
 
 # --- Pictures ----------------------------------------------------------------------------------------------
 # A picture of one window (or the main screen), for the model to look at. It is kept in memory only.
-function Get-Picture([string]$title) {
+function Get-Picture([string]$title, $region = $null) {
   $window = $null; $box = $null
+  # A zoom: only the part of the last picture named by region (x, y, width, height in that picture's pixels), at full detail.
+  $zoom = $null
+  if ($region -and $state.shot) { $r = @($region | ForEach-Object { [double]$_ }); if ($r.Count -eq 4 -and $r[2] -gt 4 -and $r[3] -gt 4) { $zoom = $r; if (-not $title -and $state.shot.window) { $title = [string]$state.shot.window.title } } }
   if ($title) {
     $window = Find-Window $title
     Set-WindowFocus $window
@@ -136,6 +139,7 @@ function Get-Picture([string]$title) {
     $screen = [Windows.Forms.SystemInformation]::VirtualScreen
     $area = [Drawing.Rectangle]::Intersect((New-Object Drawing.Rectangle([int]$box.X, [int]$box.Y, [int]$box.Width, [int]$box.Height)), $screen)
   } else { $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds }
+  if ($zoom) { $sc = [double]$state.shot.scale; $area = [Drawing.Rectangle]::Intersect((New-Object Drawing.Rectangle([int]($state.shot.left + $zoom[0] * $sc), [int]($state.shot.top + $zoom[1] * $sc), [int]($zoom[2] * $sc), [int]($zoom[3] * $sc))), [Windows.Forms.SystemInformation]::VirtualScreen) }
   if ($area.Width -lt 1 -or $area.Height -lt 1) { throw 'That window is not on the screen.' }
   $full = New-Object Drawing.Bitmap($area.Width, $area.Height)
   $draw = [Drawing.Graphics]::FromImage($full)
@@ -835,7 +839,7 @@ function Invoke-Tool([string]$op, $a) {
       return $done
     }
     'look' { return Read-Window $a.window }
-    'see' { return Get-Picture ([string]$a.window) }
+    'see' { return Get-Picture ([string]$a.window) $a.region }
     'ocr' { return Read-ScreenText ([string]$a.window) }
     'displays' { return Get-Displays }
     'registry' { return Read-RegistryKey ([string]$a.path) }

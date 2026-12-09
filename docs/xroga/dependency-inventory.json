@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "f45715a3b71f4aadf26c143473ac1ac243990d20",
+  "source_sha": "7a9419640255e11cd526a51abf11a89744c8f2f8",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17609,7 +17609,7 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "2fad5f4564bacee3c827dc8a20be2c66862a0d9a5be74167cb81039a6ae28352"
+      "sha256": "f5a5fa37949e84357574f364da8e69c10b272e1731f13d566942ca8410a37e67"
     },
     {
       "path": "backend/src/ai/contextPreparation.ts",
@@ -24509,7 +24509,7 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "sha256": "b63a0a965861123695216b30e81141f9dc7ea94d26d003f3c38ae6a68120647f"
+      "sha256": "81dfffc8fbf7d60f62ba9795b7b4e71d0a0b91e73ae2236e3b6290e032ef7534"
     },
     {
       "path": "frontend/src/lib/computer/folder.ts",
@@ -42663,7 +42663,7 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "line": 112,
+      "line": 115,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

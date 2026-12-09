@@ -70,3 +70,8 @@ test('the guidance offers text recognition, displays and registry reads', () => 
   for (const part of ['ocr {window?}', 'displays {}', 'registry {path}']) assert.ok(system.includes(part), part);
   assert.ok(COMPUTER_TOOLS.includes('ocr' as never));
 });
+
+test('the guidance explains zooming into a region before clicking small targets', () => {
+  const system = String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request: 'click the tiny icon', computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
+  assert.ok(system.includes('region:[x,y,w,h]'));
+});
