@@ -475,9 +475,19 @@ function Test-Client([uint32]$id) {
   $row = Get-CimInstance Win32_Process -Filter "ProcessId=$id"
   return [bool]($row -and [uint32]$row.ParentProcessId -eq [uint32]$c.parent)
 }
-$dir = Join-Path $env:ProgramData 'Xroga\admin-run'
-New-Item -ItemType Directory -Force -Path $dir | Out-Null
-if ($c.dir) { $dir = [string]$c.dir } else { & icacls.exe $dir /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' 2>&1 | Out-Null }
+# A new folder for this session only, made with its permissions in the same step, in a place ordinary users cannot
+# delete from or replace. It is refused if anything about it is not as expected.
+$security = New-Object Security.AccessControl.DirectorySecurity
+$security.SetAccessRuleProtection($true, $false)
+foreach ($who in 'S-1-5-18', 'S-1-5-32-544') { $security.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule((New-Object Security.Principal.SecurityIdentifier($who)), 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow'))) }
+$security.SetOwner((New-Object Security.Principal.SecurityIdentifier('S-1-5-32-544')))
+$dir = Join-Path (Join-Path $env:SystemRoot 'Temp') ('xroga-' + [guid]::NewGuid().ToString('N'))
+if ($c.dir) { $dir = [string]$c.dir; $null = New-Item -ItemType Directory -Force -Path $dir } else {
+  $null = [IO.Directory]::CreateDirectory($dir, $security)
+  $made = Get-Item -LiteralPath $dir -Force
+  if ($made.Attributes -band [IO.FileAttributes]::ReparsePoint) { exit 1 }
+  if (@((Get-Acl -LiteralPath $dir).Access | Where-Object { $_.IdentityReference.Value -notmatch '^(NT AUTHORITY.SYSTEM|BUILTIN.Administrators)$' }).Count) { exit 1 }
+}
 $sid = New-Object Security.Principal.SecurityIdentifier($c.sid)
 $rules = New-Object IO.Pipes.PipeSecurity
 $rules.AddAccessRule((New-Object IO.Pipes.PipeAccessRule($sid, 'ReadWrite', 'Allow')))
@@ -493,9 +503,8 @@ while ($true) {
     $who = [uint32]0
     $null = [XrPipe]::GetNamedPipeClientProcessId($server.SafePipeHandle.DangerousGetHandle(), [ref]$who)
     $reader = New-Object IO.StreamReader($server); $writer = New-Object IO.StreamWriter($server); $writer.AutoFlush = $true
-    if (-not (Test-Client $who)) { $writer.WriteLine('{"error":"Not allowed."}'); continue }
     $req = $null; try { $req = $reader.ReadLine() | ConvertFrom-Json } catch {}
-    if (-not $req) { continue }
+    if (-not $req -or -not (Test-Client $who) -or [string]$req.secret -ne [string]$c.secret) { $writer.WriteLine('{"error":"Not allowed."}'); continue }
     $last = Get-Date
     if ($req.ping) { $writer.WriteLine('{"exit":0}'); continue }
     if ($req.quit) { $writer.WriteLine('{"exit":0}'); exit 0 }
@@ -524,7 +533,7 @@ function Send-AdminRequest($req, [int]$connectMs) {
   try {
     $client.Connect($connectMs)
     $writer = New-Object IO.StreamWriter($client); $writer.AutoFlush = $true; $reader = New-Object IO.StreamReader($client)
-    $writer.WriteLine(($req | ConvertTo-Json -Compress))
+    $writer.WriteLine((@{ secret = $state.admin.secret } + $req | ConvertTo-Json -Compress))
     return $reader.ReadLine()
   } finally { $client.Dispose() }
 }
@@ -532,10 +541,13 @@ function Send-AdminRequest($req, [int]$connectMs) {
 function Start-AdminSession([string]$verb = 'RunAs') {
   if (Test-AdminSession) { try { $null = Send-AdminRequest @{ ping = $true } 1500; return } catch { $state.admin = $null } }
   $pipe = 'xroga-admin-' + [guid]::NewGuid().ToString('N')
+  $bytes = New-Object byte[] 32
+  $rng = [Security.Cryptography.RandomNumberGenerator]::Create(); $rng.GetBytes($bytes); $rng.Dispose()
+  $secret = [Convert]::ToBase64String($bytes)
   $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-  $text = "`$c = @{ pipe = '$pipe'; parent = $PID; sid = '$me' }`n" + $adminWorker
+  $text = "`$c = @{ pipe = '$pipe'; parent = $PID; sid = '$me'; secret = '$secret' }`n" + $adminWorker
   $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($text))
-  $state.admin = @{ pipe = $pipe }
+  $state.admin = @{ pipe = $pipe; secret = $secret }
   $shell = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
   try {
     if ($verb) { Start-Process -FilePath $shell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -EncodedCommand $encoded" -Verb $verb -WindowStyle Hidden -ErrorAction Stop | Out-Null }
@@ -560,7 +572,7 @@ function Stop-AdminSession {
 # pipe and prints what came back.
 function Format-AdminClient([string]$cwd) {
   $quote = { param($t) "'" + [Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($t) + "'" }
-  return "`$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; `$body=[Console]::In.ReadLine(); `$c=New-Object IO.Pipes.NamedPipeClientStream('.',$(& $quote $state.admin.pipe),'InOut'); try { `$c.Connect(15000) } catch { [Console]::Error.WriteLine('The administrator session is not running.'); exit 1 }; `$w=New-Object IO.StreamWriter(`$c); `$w.AutoFlush=`$true; `$r=New-Object IO.StreamReader(`$c); `$w.WriteLine((@{body=`$body;cwd=$(& $quote $cwd)}|ConvertTo-Json -Compress)); `$reply=`$r.ReadLine()|ConvertFrom-Json; if (`$reply.error) { [Console]::Error.WriteLine(`$reply.error); exit 1 }; if (`$reply.output) { [Console]::Out.Write([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(`$reply.output))) }; exit `$reply.exit"
+  return "`$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; `$secret=[Console]::In.ReadLine(); `$body=[Console]::In.ReadLine(); `$c=New-Object IO.Pipes.NamedPipeClientStream('.',$(& $quote $state.admin.pipe),'InOut'); try { `$c.Connect(15000) } catch { [Console]::Error.WriteLine('The administrator session is not running.'); exit 1 }; `$w=New-Object IO.StreamWriter(`$c); `$w.AutoFlush=`$true; `$r=New-Object IO.StreamReader(`$c); `$w.WriteLine((@{secret=`$secret;body=`$body;cwd=$(& $quote $cwd)}|ConvertTo-Json -Compress)); `$reply=`$r.ReadLine()|ConvertFrom-Json; if (`$reply.error) { [Console]::Error.WriteLine(`$reply.error); exit 1 }; if (`$reply.output) { [Console]::Out.Write([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(`$reply.output))) }; exit `$reply.exit"
 }
 
 function Stop-Tree([int]$id) { & "$env:SystemRoot\System32\taskkill.exe" /PID $id /T /F 2>$null | Out-Null }
@@ -818,7 +830,7 @@ function Invoke-Tool([string]$op, $a) {
         $script = Format-AdminClient $cwd
       }
       Start-Job-Here "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -Command $(Format-Argument $script)" $cwd $job
-      if ($a.admin -eq $true) { $job.process.StandardInput.WriteLine($adminBody); $job.process.StandardInput.Flush() }
+      if ($a.admin -eq $true) { $job.process.StandardInput.WriteLine($state.admin.secret); $job.process.StandardInput.WriteLine($adminBody); $job.process.StandardInput.Flush() }
       $state.jobs[$id] = $job
       $wait = 15000
       if ($a.waitMs -ne $null) { $wait = [Math]::Max(0, [Math]::Min(25000, [int]$a.waitMs)) }
