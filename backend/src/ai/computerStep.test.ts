@@ -75,3 +75,9 @@ test('the guidance explains zooming into a region before clicking small targets'
   const system = String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request: 'click the tiny icon', computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
   assert.ok(system.includes('region:[x,y,w,h]'));
 });
+
+test('the guidance matches heavy work to the hardware the computer reports', () => {
+  const system = String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request: 'encode a video', computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
+  assert.ok(system.includes('graphics cards with memory'));
+  assert.ok(system.includes('no dedicated graphics card'));
+});

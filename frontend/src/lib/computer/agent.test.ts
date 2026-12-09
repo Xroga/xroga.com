@@ -94,3 +94,14 @@ test('a finished task is not sent back for an extra check round trip', async () 
   assert.deepEqual(ran, ['write', 'read']);
   assert.match(answer!, /Completed green/);
 });
+
+test('a step the model keeps answering unusably is given up after three asks, not five with long waits', async () => {
+  let asked = 0, waited = 0;
+  await assert.rejects(runTask({ ...still,
+    step: async () => { asked += 1; throw Object.assign(new Error('The step returned nothing usable. Try it again.'), { status: 502 }); },
+    pause: async (ms: number) => { waited += ms; },
+    tool: async () => ({ ok: true }),
+  }, new AbortController().signal));
+  assert.equal(asked, 3);
+  assert.ok(waited <= 4_000);
+});

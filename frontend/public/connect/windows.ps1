@@ -581,7 +581,10 @@ function Invoke-Tool([string]$op, $a) {
   switch ($op) {
     'info' {
       $drives = @([IO.DriveInfo]::GetDrives() | Where-Object IsReady | ForEach-Object { @{ name = $_.Name; freeBytes = $_.AvailableFreeSpace; totalBytes = $_.TotalSize } })
-      return @{ system = 'Windows'; user = $env:USERNAME; home = $env:USERPROFILE; mode = $state.mode; drives = $drives
+      $video = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object { @{ name = $_.Name; memoryMB = [int]($_.AdapterRAM / 1MB) } })
+      $cpu = Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
+      $ram = [int]((Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue).TotalPhysicalMemory / 1GB)
+      return @{ hardware = @{ cpu = $cpu.Name; cores = $cpu.NumberOfCores; ramGB = $ram; gpus = $video }; system = 'Windows'; user = $env:USERNAME; home = $env:USERPROFILE; mode = $state.mode; drives = $drives
         folders = @{ desktop = [Environment]::GetFolderPath('Desktop'); documents = [Environment]::GetFolderPath('MyDocuments'); pictures = [Environment]::GetFolderPath('MyPictures'); videos = [Environment]::GetFolderPath('MyVideos'); downloads = (Join-Path $env:USERPROFILE 'Downloads') } }
     }
     'list' {

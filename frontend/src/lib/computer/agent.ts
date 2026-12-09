@@ -49,7 +49,8 @@ export async function askStep(deps: AgentDeps, turns: Turn[], signal: AbortSigna
     } catch (caught) {
       signal.throwIfAborted();
       const error = late ? Object.assign(new Error('The step took too long to answer.'), { status: 504 }) : caught;
-      const wait = STEP_WAITS[attempt];
+      // A reply that was not usable is already corrected once by the server; asking again many times repeats it.
+      const wait = /nothing usable/i.test(error instanceof Error ? error.message : '') && attempt >= 2 ? undefined : STEP_WAITS[attempt];
       if (wait === undefined || FINAL_STATUS.includes((error as { status?: number }).status ?? 0)) throw error;
       await (deps.pause ?? sleep)(wait, signal);
     } finally {
