@@ -6,9 +6,16 @@
 #   OldDrivers superseded driver packages in the driver store (read-only list, never deletes)
 #   Repair     one named repair step (needs administrator rights): -Step dism-check | dism-scan | dism-restore | sfc |
 #              chkdsk-scan | wu-reset | net-reset | spooler-clear | time-resync | rescan-devices | restart-device
+#   Hardware   devices with problems and their hardware ids, plus the main hardware drivers (read-only)
+#   FindDriver / GetDriver   search the Microsoft Update Catalog by hardware id and download a signed package (never installs)
+#   InstallInf install a downloaded driver folder, only when every catalog signature is valid (needs administrator rights)
+#   RemoveOld  remove superseded driver packages after exporting each one; packages in use are never forced out
+#   History / OtherUpdates   update history, and install ordinary Windows updates
 # Usage:  powershell -NoProfile -ExecutionPolicy Bypass -File pcdoctor.ps1 -Mode Audit
 param(
-  [ValidateSet('Audit', 'Backup', 'Updates', 'Install', 'OldDrivers', 'Repair')][string]$Mode = 'Audit',
+  [ValidateSet('Audit', 'Backup', 'Updates', 'Install', 'OldDrivers', 'RemoveOld', 'Repair', 'Hardware', 'FindDriver', 'GetDriver', 'InstallInf', 'History', 'OtherUpdates')][string]$Mode = 'Audit',
+  [string]$HardwareId = '',
+  [string]$UpdateId = '',
   [string]$Step = '',
   [string]$DeviceId = '',
   [string]$Folder = '',
@@ -313,6 +320,174 @@ function Test-Battery {
   [pscustomobject]@{ present = $true; chargePercent = $b.EstimatedChargeRemaining; healthPercent = $health }
 }
 
+
+# ---------------------------------------------------------------- extra audit checks
+function Test-Extras {
+  $score = 100
+  $out = [ordered]@{}
+  # restore points
+  $rp = @(Get-ComputerRestorePoint)
+  $out.restorePoints = $rp.Count
+  if (-not $rp.Count) { Add-Finding 'warning' 'Safety' 'There is no restore point' 'A bad driver or update cannot be rolled back easily' 'Run Backup before changing anything'; $score -= 12 }
+  else { $newest = ($rp | Sort-Object CreationTime -Descending | Select-Object -First 1); $out.newestRestorePoint = [string]$newest.Description }
+  # activation
+  $lic = Get-CimInstance SoftwareLicensingProduct | Where-Object { $_.PartialProductKey -and $_.Name -like 'Windows*' } | Select-Object -First 1
+  if ($lic) { $out.activated = ($lic.LicenseStatus -eq 1); if ($lic.LicenseStatus -ne 1) { Add-Finding 'info' 'Safety' 'Windows is not activated' '' 'Activation is the owner decision; Xroga does not change keys'; $score -= 3 } }
+  # SMB1
+  $smb = Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol
+  if ($smb -and $smb.State -eq 'Enabled') { Add-Finding 'warning' 'Security' 'SMB1 is enabled' 'An old, unsafe file sharing protocol' 'Turn it off'; $score -= 8 }
+  # temp and cache size
+  $tempBytes = 0
+  foreach ($p in $env:TEMP, "$env:SystemRoot\Temp", "$env:SystemRoot\SoftwareDistribution\Download") { if (Test-Path $p) { $tempBytes += (Get-ChildItem $p -Recurse -File -Force | Measure-Object Length -Sum).Sum } }
+  $out.tempAndCacheMB = [math]::Round($tempBytes / 1MB)
+  if ($tempBytes -gt 5GB) { Add-Finding 'info' 'Storage' ("{0} GB of temporary files" -f [math]::Round($tempBytes / 1GB, 1)) '' 'Run Repair -Step temp-cleanup (keeps personal files)'; $score -= 4 }
+  # thermal
+  $tz = @(Get-CimInstance -Namespace 'root\wmi' -ClassName MSAcpi_ThermalZoneTemperature | ForEach-Object { [math]::Round($_.CurrentTemperature / 10 - 273.15) })
+  if ($tz.Count) { $out.thermalC = ($tz | Measure-Object -Maximum).Maximum; if ($out.thermalC -ge 90) { Add-Finding 'error' 'CPU' ("Thermal zone at {0} C" -f $out.thermalC) '' 'Clean vents, check fan and thermal paste'; $score -= 15 } }
+  # power plan
+  $out.powerPlan = ((powercfg /getactivescheme) -join ' ') -replace '^.*\((.*)\).*$', '$1'
+  # pending file rename operations
+  $pfr = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager').PendingFileRenameOperations
+  if ($pfr) { $out.pendingFileRename = $true }
+  # BitLocker, only if admin
+  if ($isAdmin) { $bl = @(Get-BitLockerVolume); if ($bl) { $out.bitLockerVolumes = @($bl | ForEach-Object { '{0} {1}' -f $_.MountPoint, $_.ProtectionStatus }) } }
+  # Persistence review: non-Microsoft services in odd places and scheduled tasks that run from user folders
+  $odd = @(Get-ScheduledTask | Where-Object { $_.State -ne 'Disabled' -and $_.TaskPath -notmatch '\\Microsoft\\' } | ForEach-Object {
+      $a = $_.Actions | Select-Object -First 1
+      $exe = [string]$a.Execute
+      if ($exe -match '(?i)\\AppData\\|\\Temp\\|\\Users\\Public\\|powershell|wscript|cscript|mshta') { '{0} -> {1}' -f $_.TaskName, $exe }
+    })
+  if ($odd.Count) { Add-Finding 'info' 'Security' ("{0} scheduled task(s) run scripts or programs from user folders" -f $odd.Count) (($odd | Select-Object -First 4) -join ' | ') 'Check that each one is known; most are updaters'; $score -= 3 }
+  $out.suspiciousTasks = @($odd | Select-Object -First 10)
+  # 1 ms sleep jitter
+  $lat = New-Object System.Collections.Generic.List[double]
+  $sw = [Diagnostics.Stopwatch]::new()
+  for ($i = 0; $i -lt 200; $i++) { $sw.Restart(); [Threading.Thread]::Sleep(1); $lat.Add($sw.Elapsed.TotalMilliseconds) }
+  $sorted = @($lat | Sort-Object)
+  $worst = [math]::Round($sorted[-1], 1); $p99 = [math]::Round($sorted[[int]($sorted.Count * 0.99) - 1], 1)
+  $out.sleepJitterMs = [pscustomobject]@{ p99 = $p99; worst = $worst }
+  if ($worst -gt 40) { Add-Finding 'warning' 'CPU' ("The processor stalled for {0} ms during a timing test" -f $worst) 'A driver or background load blocks the system now and then' 'Check DPC time and recently updated drivers'; $score -= 10 }
+  Set-Score 'Safety' $score
+  [pscustomobject]$out
+}
+
+# ---------------------------------------------------------------- driver tools
+function Run-Hardware {
+  Line 'Xroga PC Doctor: devices and hardware ids (read-only) ...'
+  $bad = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.ConfigManagerErrorCode -and [int]$_.ConfigManagerErrorCode -ne 0 })
+  Line ("{0} device(s) with a problem" -f $bad.Count)
+  foreach ($d in $bad) {
+    $ids = @($d.HardwareID | Select-Object -First 3) -join ' ; '
+    Line ("- {0} | code {1} | class {2} | hardware ids: {3}" -f $d.Name, $d.ConfigManagerErrorCode, $d.PNPClass, $ids)
+    Line ("  device id: {0}" -f $d.PNPDeviceID)
+  }
+  Line ''
+  Line 'Main hardware (graphics, network, audio, storage, bluetooth):'
+  Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceClass -in 'DISPLAY', 'NET', 'MEDIA', 'SCSIADAPTER', 'HDC', 'BLUETOOTH', 'USB', 'BIOS', 'FIRMWARE' -and $_.DeviceName -and $_.DriverProviderName -and $_.DriverProviderName -ne 'Microsoft' -and $_.Manufacturer -notmatch '^\(Standard' } | Sort-Object DeviceClass, DeviceName, DriverVersion -Unique | Select-Object -First 60 | ForEach-Object {
+    Line ("{0} | {1} | {2} {3} | {4:yyyy-MM-dd} | {5}" -f $_.DeviceClass, $_.DeviceName, $_.DriverProviderName, $_.DriverVersion, $_.DriverDate, $_.InfName)
+  }
+}
+
+function Find-CatalogDriver {
+  param([string]$Query)
+  $url = 'https://www.catalog.update.microsoft.com/Search.aspx?q=' + [uri]::EscapeDataString($Query)
+  $r = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 40
+  $rows = [regex]::Matches($r.Content, '<tr id="([0-9a-f\-]{36})_R\d+"[^>]*>(.*?)</tr>', 'Singleline')
+  $items = @()
+  foreach ($m in $rows) {
+    $cells = [regex]::Matches($m.Groups[2].Value, '<td[^>]*>(.*?)</td>', 'Singleline') | ForEach-Object { ($_.Groups[1].Value -replace '<[^>]+>', ' ' -replace '\s+', ' ').Trim() }
+    if ($cells.Count -ge 8) { $items += [pscustomobject]@{ updateId = $m.Groups[1].Value; title = $cells[1]; products = $cells[2]; classification = $cells[3]; date = $cells[4]; version = $cells[5]; size = $cells[6] } }
+  }
+  return $items
+}
+function Get-CatalogUrls($updateId) {
+  $body = @{ updateIDs = ('[{"size":0,"languages":"","uidInfo":"' + $updateId + '","updateID":"' + $updateId + '"}]') }
+  $r = Invoke-WebRequest -Uri 'https://www.catalog.update.microsoft.com/DownloadDialog.aspx' -Method Post -Body $body -UseBasicParsing -TimeoutSec 40
+  return @([regex]::Matches($r.Content, "downloadInformation\[\d+\]\.files\[\d+\]\.url = '([^']+)'") | ForEach-Object { $_.Groups[1].Value })
+}
+function Run-FindDriver {
+  if (-not $HardwareId) { Line 'FindDriver needs -HardwareId, for example PCI\VEN_8086&DEV_51F0 (see Mode Hardware).'; exit 2 }
+  Line ("Searching the Microsoft Update Catalog for {0} ..." -f $HardwareId)
+  $items = @(Find-CatalogDriver -Query $HardwareId)
+  if (-not $items.Count) { Line 'The catalog has no driver for that id. Next: the maker support page for this exact model, found with the web.'; return }
+  foreach ($i in ($items | Select-Object -First 8)) { Line ("- {0} | {1} | {2} | {3} | {4} | id {5}" -f $i.title, $i.classification, $i.version, $i.date, $i.size, $i.updateId) }
+  Line 'Download one with Mode GetDriver -UpdateId <id> (saved under Downloads, never installed automatically).'
+}
+function Run-GetDriver {
+  if (-not $UpdateId) { Line 'GetDriver needs -UpdateId from FindDriver.'; exit 2 }
+  $dest = if ($Folder) { $Folder } else { Join-Path ([Environment]::GetFolderPath('UserProfile')) "Downloads\Xroga-Drivers\$UpdateId" }
+  New-Item -ItemType Directory -Force -Path $dest | Out-Null
+  $urls = @(Get-CatalogUrls $UpdateId)
+  if (-not $urls.Count) { Line 'The catalog gave no download link.'; exit 4 }
+  foreach ($u in $urls) {
+    $file = Join-Path $dest ([IO.Path]::GetFileName(([uri]$u).AbsolutePath))
+    Invoke-WebRequest -Uri $u -OutFile $file -UseBasicParsing -TimeoutSec 600
+    $sig = Get-AuthenticodeSignature $file
+    Line ("Downloaded {0} ({1} MB), signature: {2} {3}" -f $file, [math]::Round((Get-Item $file).Length / 1MB, 1), $sig.Status, $sig.SignerCertificate.Subject)
+    if ($file -like '*.cab') { $x = Join-Path $dest 'extracted'; New-Item -ItemType Directory -Force -Path $x | Out-Null; & (Join-Path $env:SystemRoot 'System32\expand.exe') $file -F:* $x | Out-Null; Line ("Extracted to {0}" -f $x) }
+  }
+  Line 'Review the signature lines, run Backup, then Mode InstallInf -Folder <extracted folder>.'
+}
+function Run-InstallInf {
+  Need-Admin
+  if (-not $Folder -or -not (Test-Path $Folder)) { Line 'InstallInf needs -Folder with the driver files (.inf and .cat).'; exit 2 }
+  $infs = @(Get-ChildItem $Folder -Recurse -Filter *.inf)
+  if (-not $infs.Count) { Line 'No .inf file found in that folder.'; exit 2 }
+  $cats = @(Get-ChildItem $Folder -Recurse -Filter *.cat)
+  $unsigned = @($cats | Where-Object { (Get-AuthenticodeSignature $_.FullName).Status -ne 'Valid' })
+  if (-not $cats.Count -or $unsigned.Count) { Line ("REFUSED: {0} catalog file(s) without a valid Microsoft or maker signature. Unsigned drivers are not installed." -f ($unsigned.Count + [int](-not $cats.Count))); exit 5 }
+  Line ("{0} driver package(s), signatures valid. Installing ..." -f $infs.Count)
+  $o = & pnputil.exe /add-driver (Join-Path $Folder '*.inf') /subdirs /install 2>&1
+  $o | ForEach-Object { Line $_ }
+  & pnputil.exe /scan-devices | Out-Null
+  Line ("pnputil exit code {0}. Run Audit to confirm the device problem is gone; roll back with the restore point if it is not." -f $LASTEXITCODE)
+}
+function Run-RemoveOld {
+  Need-Admin
+  $pk = @(Get-WindowsDriver -Online -All)
+  if (-not $pk.Count) { Line 'The driver store could not be read.'; exit 4 }
+  $dest = if ($Folder) { $Folder } else { Join-Path $desktop "Xroga-Old-Driver-Backup-$stamp" }
+  $groups = $pk | Group-Object { '{0}|{1}|{2}' -f ([IO.Path]::GetFileName($_.OriginalFileName)).ToLower(), $_.ProviderName, $_.ClassName }
+  $victims = @()
+  foreach ($g in $groups) { if ($g.Count -ge 2) { $o = @($g.Group | Sort-Object { [version]($_.Version -replace '[^0-9.]', '') } -Descending); $victims += @($o | Select-Object -Skip 1) } }
+  if (-not $victims.Count) { Line 'No superseded packages. Nothing removed.'; return }
+  New-Item -ItemType Directory -Force -Path $dest | Out-Null
+  $removed = 0
+  foreach ($v in $victims) {
+    $d = Join-Path $dest $v.Driver; New-Item -ItemType Directory -Force -Path $d | Out-Null
+    & pnputil.exe /export-driver $v.Driver $d | Out-Null
+    if (-not (Get-ChildItem $d -Filter *.inf)) { Line ("Skipped {0}: backup failed." -f $v.Driver); continue }
+    $res = (& pnputil.exe /delete-driver $v.Driver 2>&1) -join ' '
+    if ($res -match 'successfully|deleted') { $removed++; Line ("Removed {0} {1} {2} (backup kept)" -f $v.Driver, $v.ProviderName, $v.Version) } else { Line ("Kept {0}: Windows says it is in use." -f $v.Driver) }
+  }
+  Line ("{0} superseded package(s) removed, backups in {1}. Packages in use are never forced out." -f $removed, $dest)
+}
+function Run-History {
+  Line 'Xroga PC Doctor: update and driver history (read-only) ...'
+  $s = New-Object -ComObject Microsoft.Update.Session
+  $h = $s.CreateUpdateSearcher().QueryHistory(0, 40)
+  for ($i = 0; $i -lt $h.Count; $i++) { $e = $h.Item($i); Line ("{0:yyyy-MM-dd} | result {1} | {2}" -f $e.Date, $e.ResultCode, $e.Title) }
+}
+function Run-OtherUpdates {
+  Need-Admin
+  $session = New-Object -ComObject Microsoft.Update.Session
+  $r = $session.CreateUpdateSearcher().Search("IsInstalled=0 and IsHidden=0 and Type='Software'")
+  Line ("{0} Windows update(s) available" -f $r.Updates.Count)
+  if (-not $r.Updates.Count) { return }
+  $coll = New-Object -ComObject Microsoft.Update.UpdateColl
+  for ($i = 0; $i -lt $r.Updates.Count; $i++) { $u = $r.Updates.Item($i); if ($u.Title -like $TitleLike -and -not $u.InstallationBehavior.CanRequestUserInput) { if (-not $u.EulaAccepted) { $u.AcceptEula() }; [void]$coll.Add($u); Line ("- {0}" -f $u.Title) } }
+  if (-not $coll.Count) { Line 'Nothing matched.'; return }
+  $dl = $session.CreateUpdateDownloader(); $dl.Updates = $coll; [void]$dl.Download()
+  $ins = $session.CreateUpdateInstaller(); $ins.Updates = $coll; $res = $ins.Install()
+  Line ("Install result code {0} (2 = succeeded). Restart needed: {1}" -f $res.ResultCode, $res.RebootRequired)
+}
+function Write-HtmlReport($report, $path) {
+  $rows = ($report.findings | ForEach-Object { '<tr class="{0}"><td>{0}</td><td>{1}</td><td>{2}</td><td>{3}</td><td>{4}</td></tr>' -f $_.severity, $_.area, [Net.WebUtility]::HtmlEncode($_.title), [Net.WebUtility]::HtmlEncode($_.detail), [Net.WebUtility]::HtmlEncode($_.fix) }) -join "`n"
+  $areas = ($report.score.byArea.GetEnumerator() | Sort-Object Name | ForEach-Object { '<div class="a"><b>{0}</b><span>{1}</span></div>' -f $_.Name, $_.Value }) -join ''
+  $html = '<!doctype html><meta charset="utf-8"><title>Xroga PC Health Report</title><style>body{font:15px Segoe UI,sans-serif;background:#05070d;color:#e8eefc;margin:32px}h1{color:#6aa3ff}.big{font-size:56px;color:#6aa3ff}.a{display:inline-block;margin:6px;padding:10px 16px;border:1px solid #2b4a8a;border-radius:10px}.a span{margin-left:10px;color:#6aa3ff}table{border-collapse:collapse;width:100%;margin-top:20px}td{border-bottom:1px solid #1b2a4a;padding:8px;vertical-align:top}.critical td:first-child,.error td:first-child{color:#ff6b5a}.warning td:first-child{color:#f5b82e}.info td:first-child{color:#7db2ff}</style><h1>Xroga PC Health Report</h1><div class="big">' + $report.score.overall + '/100</div><div>' + $areas + '</div><p>' + [Net.WebUtility]::HtmlEncode(('{0} {1} | {2} | {3}' -f $report.machine.maker, $report.machine.model, $report.machine.windows, $report.generated)) + '</p><table><tr><td>Level</td><td>Area</td><td>Finding</td><td>Detail</td><td>Next step</td></tr>' + $rows + '</table>'
+  Set-Content -LiteralPath $path -Value $html -Encoding UTF8
+}
+
 # ---------------------------------------------------------------- modes
 function Run-Audit {
   Line 'Xroga PC Doctor: auditing this PC (read-only) ...'
@@ -328,7 +503,8 @@ function Run-Audit {
   $report.updates = Test-Update
   $report.network = Test-Network
   $report.battery = Test-Battery
-  $weights = @{ Drivers = 0.13; Storage = 0.15; Memory = 0.1; CPU = 0.1; Stability = 0.16; Boot = 0.06; Services = 0.07; Security = 0.1; Updates = 0.06; Network = 0.07 }
+  $report.extras = Test-Extras
+  $weights = @{ Drivers = 0.13; Storage = 0.15; Memory = 0.1; CPU = 0.1; Stability = 0.16; Boot = 0.06; Services = 0.07; Security = 0.1; Updates = 0.06; Network = 0.07; Safety = 0.05 }
   $sum = 0; $w = 0
   foreach ($k in $weights.Keys) { if ($scores.ContainsKey($k)) { $sum += $scores[$k] * $weights[$k]; $w += $weights[$k] } }
   $overall = if ($w) { [math]::Round($sum / $w) } else { 0 }
@@ -349,8 +525,11 @@ function Run-Audit {
     if ($f.detail) { Line ("      {0}" -f $f.detail) }
     if ($f.fix) { Line ("      next: {0}" -f $f.fix) }
   }
+  $htmlFile = Join-Path $desktop "Xroga-PC-Health-Report-$stamp.html"
+  Write-HtmlReport $report $htmlFile
   Line ''
   Line ("Full report: {0}" -f $file)
+  Line ("Readable report: {0}" -f $htmlFile)
 }
 
 function Run-Backup {
@@ -461,8 +640,33 @@ function Run-Repair {
     }
     'time-resync' { Start-Service W32Time; & w32tm.exe /resync /force }
     'rescan-devices' { & pnputil.exe /scan-devices }
+    'restore-point' {
+      $freq = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore'
+      $had = (Get-ItemProperty $freq).SystemRestorePointCreationFrequency
+      try { Enable-ComputerRestore -Drive "$env:SystemDrive\"; Set-ItemProperty -Path $freq -Name SystemRestorePointCreationFrequency -Value 0 -Type DWord; Checkpoint-Computer -Description "Xroga $stamp" -RestorePointType MODIFY_SETTINGS -ErrorAction Stop; Line 'Restore point created.' }
+      catch { Line ('Restore point NOT created: ' + $_.Exception.Message) }
+      finally { if ($had -eq $null) { Remove-ItemProperty -Path $freq -Name SystemRestorePointCreationFrequency } else { Set-ItemProperty -Path $freq -Name SystemRestorePointCreationFrequency -Value $had } }
+    }
+    'component-cleanup' { & DISM /Online /Cleanup-Image /StartComponentCleanup }
+    'temp-cleanup' {
+      # Same categories Disk Cleanup offers, minus the Recycle Bin and Previous Windows installations (those hold personal and rollback data).
+      $keys = 'Active Setup Temp Folders', 'Downloaded Program Files', 'Internet Cache Files', 'Old ChkDsk Files', 'Setup Log Files', 'Temporary Files', 'Temporary Setup Files', 'Thumbnail Cache', 'Update Cleanup', 'Windows Error Reporting Files', 'Delivery Optimization Files'
+      $base = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches'
+      foreach ($k in $keys) { if (Test-Path "$base\$k") { New-ItemProperty -Path "$base\$k" -Name StateFlags0777 -PropertyType DWord -Value 2 -Force | Out-Null } }
+      $before = (Get-PSDrive -Name ($env:SystemDrive.TrimEnd(':'))).Free
+      Start-Process -FilePath "$env:SystemRoot\System32\cleanmgr.exe" -ArgumentList '/sagerun:777' -Wait -WindowStyle Hidden
+      $after = (Get-PSDrive -Name ($env:SystemDrive.TrimEnd(':'))).Free
+      Line ('Temporary files cleaned. Freed about {0} MB. Personal files, the Recycle Bin and Downloads were not touched.' -f [math]::Round(($after - $before) / 1MB))
+    }
+    'defender-update' { Update-MpSignature; Line 'Defender definitions updated.' }
+    'defender-quick' { Start-MpScan -ScanType QuickScan; Line ('Quick scan done. Detections now: ' + @(Get-MpThreatDetection).Count) }
+    'defender-full' { Start-MpScan -ScanType FullScan; Line ('Full scan done. Detections now: ' + @(Get-MpThreatDetection).Count) }
+    'battery-report' { $f = Join-Path $desktop "Xroga-Battery-Report-$stamp.html"; & powercfg.exe /batteryreport /output $f | Out-Null; Line ('Battery report: ' + $f) }
+    'enable-service' { if (-not $DeviceId) { Line 'enable-service needs -DeviceId <service name>.'; exit 2 }; Set-Service -Name $DeviceId -StartupType Automatic; Start-Service -Name $DeviceId; Line ('Service ' + $DeviceId + ' set to Automatic and started.') }
+    'flush-dns' { & ipconfig.exe /flushdns }
+    'power-balanced' { & powercfg.exe /setactive 381b4222-f694-41f0-9685-ff5bb260df2e; Line 'Balanced power plan is active.' }
     'restart-device' { if (-not $DeviceId) { Line 'restart-device needs -DeviceId.'; exit 2 }; & pnputil.exe /restart-device "$DeviceId" }
-    default { Line 'Unknown -Step. Steps: dism-check dism-scan dism-restore sfc chkdsk-scan wu-reset net-reset spooler-clear time-resync rescan-devices restart-device'; exit 2 }
+    default { Line 'Unknown -Step. Steps: dism-check dism-scan dism-restore sfc chkdsk-scan wu-reset net-reset spooler-clear time-resync rescan-devices restart-device restore-point component-cleanup temp-cleanup defender-update defender-quick defender-full battery-report enable-service flush-dns power-balanced'; exit 2 }
   }
   Line ("Step {0} finished with exit code {1}." -f $Step, $LASTEXITCODE)
 }
@@ -473,5 +677,12 @@ switch ($Mode) {
   'Updates' { Run-Updates }
   'Install' { Run-Install }
   'OldDrivers' { Run-OldDrivers }
+  'RemoveOld' { Run-RemoveOld }
+  'Hardware' { Run-Hardware }
+  'FindDriver' { Run-FindDriver }
+  'GetDriver' { Run-GetDriver }
+  'InstallInf' { Run-InstallInf }
+  'History' { Run-History }
+  'OtherUpdates' { Run-OtherUpdates }
   'Repair' { Run-Repair }
 }
