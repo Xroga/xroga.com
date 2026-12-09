@@ -105,3 +105,36 @@ test('a step the model keeps answering unusably is given up after three asks, no
   assert.equal(asked, 3);
   assert.ok(waited <= 4_000);
 });
+
+import { learnedHints, rememberRun } from './learned';
+const memory = () => { const data = new Map<string, string>(); return { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value); } }; };
+
+test('a task that goes straight is remembered and offered for a similar request, a failed one is not', () => {
+  const store = memory();
+  const good = [{ tool: 'list', args: { path: 'C:\Users\a\Downloads' }, result: '{"items":[]}' }, { tool: 'read', args: { path: 'x.pdf' }, result: '{"ok":true}' }];
+  assert.equal(rememberRun('find the latest pdf in my downloads folder', good, store), true);
+  assert.equal(rememberRun('fix wifi', [...good, { tool: 'run', args: {}, result: 'Failed: boom' }], store), false);
+  const hints = learnedHints('what is the latest pdf in my downloads', store);
+  assert.equal(hints.length, 1);
+  assert.ok(hints[0]!.includes('list') && hints[0]!.includes('hint'));
+  assert.deepEqual(learnedHints('battery drains fast', store), []);
+});
+
+test('a task that runs past its time budget is paused honestly and can be continued', async () => {
+  let clock = 0, asked = 0;
+  const answer = await runTask({ ...still,
+    now: () => clock,
+    step: async () => { asked += 1; clock += 40 * 60_000; return asked > 5 ? { done: 'x', status: 'complete' } : { tool: 'wait', args: { ms: 1 } }; },
+    tool: async () => ({ ok: true, result: { n: asked } }),
+  }, new AbortController().signal);
+  assert.ok(String(answer).includes('running for over an hour'));
+  assert.ok(String(answer).includes('continue'));
+});
+
+test('a completed task reports its steps for learning, and a partial one does not', async () => {
+  let learned = 0;
+  const run = (status: 'complete' | 'partial') => { let n = 0; return runTask({ ...still, learn: () => { learned += 1; },
+    step: async () => (n++ < 2 ? { tool: 'list', args: { path: String(n) } } : { done: 'ok', status }), tool: async () => ({ ok: true, result: {} }) }, new AbortController().signal); };
+  await run('complete'); await run('partial');
+  assert.equal(learned, 1);
+});

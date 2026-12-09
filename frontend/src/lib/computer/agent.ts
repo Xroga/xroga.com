@@ -12,6 +12,10 @@ export interface AgentDeps {
   tool(name: string, args: Record<string, unknown>, approved: boolean, signal: AbortSignal): Promise<ToolAnswer>;
   approve(name: string, args: Record<string, unknown>, signal: AbortSignal): Promise<boolean>;
   onStep(text: string): void;
+  /** Told about a finished task that went straight, so it can be remembered as a playbook. */
+  learn?(turns: Turn[]): void;
+  /** The clock, so a task's time budget can be tested. */
+  now?(): number;
   pause?(ms: number, signal: AbortSignal): Promise<void>;
 }
 
@@ -26,6 +30,8 @@ const MAY_REPEAT = ['output', 'wait'];
 /** Actions whose effect has to be looked at before the task may be called complete (idea: OpenHands' goal judge). */
 const CHANGES = ['write', 'edit', 'mkdir', 'move', 'copy', 'delete', 'zip', 'unzip', 'click', 'type', 'keys', 'mouse', 'run', 'endprocess', 'window', 'clipboard', 'input'];
 const LOST_LIMIT = 4;
+/** A very long task is ended honestly and can be continued; the model never waits for ever. */
+export const TASK_MS = 60 * 60_000;
 
 const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, reject) => {
   if (signal.aborted) return reject(signal.reason);
@@ -82,6 +88,7 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'record') return `Record the screen for ${String(args.seconds ?? '?')} seconds${args.path ? ` into ${String(args.path)}` : ' (saved in Videos)'}`;
   if (name === 'ocr') return args.window ? `Read the text in the window ${String(args.window)}` : 'Read the text on the screen';
   if (name === 'displays') return 'Look at the attached screens';
+  if (name === 'selfcheck') return 'Check what this computer can do';
   if (name === 'registry') return `Read the registry key ${String(args.path ?? '')}`;
   if (name === 'see') return args.window ? `Take a picture of the window ${String(args.window)}` : 'Take a picture of the screen';
   if (name === 'copy') return `Copy ${path} to ${String(args.to ?? '')}`;
@@ -117,7 +124,12 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   let queue: Array<{ tool: string; args?: Record<string, unknown> }> = [];
   let picture: string | undefined;
   let lost = 0;
+  const began = (deps.now ?? Date.now)();
   for (;;) {
+    if ((deps.now ?? Date.now)() - began > TASK_MS && turns.length) {
+      const last = turns.slice(-4).map(turn => `- ${describeCall(turn.tool, turn.args)}`).join('\n');
+      return `${BADGES.partial}\n\nThis task has been running for over an hour, so Xroga paused it instead of working for ever.\n\nLast steps:\n${last}\n\nSay "continue" and Xroga picks up from here.`;
+    }
     // Actions sent together run one after another; otherwise ask. Asking changes nothing, so it is safe to repeat.
     const queued = queue.shift();
     const reply: Reply = queued ?? await askStep(deps, turns, signal, picture);
@@ -127,6 +139,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       // No forced extra round trip: the model is told to put its check inside the same batch as the change,
       // and the answer is never shown as finished unless it says "complete".
       // Work that comes back without a status is never shown as finished.
+      if (reply.status === 'complete') deps.learn?.(turns);
       const badge = BADGES[reply.status ?? (turns.length ? 'partial' : 'question')];
       return badge ? `${badge}\n\n${reply.done}` : reply.done;
     }

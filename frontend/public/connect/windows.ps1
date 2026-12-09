@@ -186,6 +186,29 @@ function Read-ScreenText([string]$title) {
 }
 
 # The screens attached, their sizes and which is the main one.
+function Get-SelfCheck {
+  # What this computer can and cannot do right now, each missing piece with the way to get it.
+  $out = New-Object System.Collections.ArrayList
+  function Add-Check($name, $ok, $detail, $fix) { [void]$out.Add(@{ name = $name; ok = [bool]$ok; detail = $detail; fix = $fix }) }
+  Add-Check 'PowerShell' ($PSVersionTable.PSVersion.Major -ge 5) ("version " + $PSVersionTable.PSVersion) 'Windows PowerShell 5.1 or newer is needed'
+  $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+  Add-Check 'Administrator' $isAdmin ($(if ($isAdmin) { 'this helper is elevated' } else { 'normal user; one Yes click starts an administrator session when needed' })) ''
+  $ocr = $false; try { Add-Type -AssemblyName System.Runtime.WindowsRuntime -ErrorAction Stop; $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]; $ocr = ($null -ne [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()) } catch {}
+  Add-Check 'Text reading (OCR)' $ocr 'Windows built-in OCR' 'Add a Windows display language with OCR in Settings > Time and language'
+  $ui = $false; try { Add-Type -AssemblyName UIAutomationClient -ErrorAction Stop; $ui = $true } catch {}
+  Add-Check 'Screen controls (UI Automation)' $ui 'accessibility tree' 'Run the helper in the signed-in desktop session'
+  $net = $false; try { $net = Test-Connection -ComputerName 1.1.1.1 -Count 1 -Quiet -ErrorAction Stop } catch {}
+  Add-Check 'Internet' $net 'ping 1.1.1.1' 'Check the network connection'
+  $winget = $null -ne (Get-Command winget -ErrorAction SilentlyContinue)
+  Add-Check 'winget (installs)' $winget 'package manager' 'Install App Installer from the Microsoft Store'
+  $defender = $null -ne (Get-Command Get-MpComputerStatus -ErrorAction SilentlyContinue)
+  Add-Check 'Defender cmdlets' $defender 'security scans' 'Windows Defender is managed by another antivirus or removed'
+  $free = [math]::Round((Get-PSDrive -Name ($env:SystemDrive.TrimEnd(':')) -ErrorAction SilentlyContinue).Free / 1GB, 1)
+  Add-Check 'Free space' ($free -gt 2) ("$free GB free on the system drive") 'Run PC Doctor Mode Clean'
+  $bad = @($out | Where-Object { -not $_.ok -and $_.fix })
+  return @{ checks = $out.ToArray(); problems = $bad.Count; summary = $(if ($bad.Count) { "$($bad.Count) thing(s) to fix before everything works" } else { 'everything the helper needs is present' }) }
+}
+
 function Get-Displays {
   return @{ displays = @([Windows.Forms.Screen]::AllScreens | ForEach-Object { @{ name = $_.DeviceName; main = $_.Primary; at = @($_.Bounds.X, $_.Bounds.Y, $_.Bounds.Width, $_.Bounds.Height) } }) }
 }
@@ -965,6 +988,7 @@ function Invoke-Tool([string]$op, $a) {
     'see' { return Get-Picture ([string]$a.window) $a.region }
     'ocr' { return Read-ScreenText ([string]$a.window) }
     'displays' { return Get-Displays }
+    'selfcheck' { return Get-SelfCheck }
     'registry' { return Read-RegistryKey ([string]$a.path) }
     'keys' {
       Set-WindowFocus (Find-Window $a.window)

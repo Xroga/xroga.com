@@ -120,7 +120,7 @@ test('every tool the model may call has a real handler in the Windows helper and
   const missing: string[] = [];
   for (const tool of COMPUTER_TOOLS) {
     if (!new RegExp(`'${tool}'`).test(windows)) missing.push(`windows:${tool}`);
-    if (!new RegExp(`['"]${tool}['"]`).test(unix) && !['ocr', 'displays', 'registry', 'record', 'input', 'look'].includes(tool)) missing.push(`unix:${tool}`);
+    if (!new RegExp(`['"]${tool}['"]`).test(unix) && !['ocr', 'displays', 'selfcheck', 'registry', 'record', 'input', 'look'].includes(tool)) missing.push(`unix:${tool}`);
   }
   assert.deepEqual(missing, []);
 });

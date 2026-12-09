@@ -2,6 +2,7 @@
 import { apiFetch } from '@/lib/api';
 import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect';
 import { runTask, describeCall, type Reply, type ToolAnswer } from './agent';
+import { learnedHints, rememberRun } from './learned';
 import { describeFolder, folderTool, pickFolder, type FolderHandle, type Mode } from './folder';
 
 export const HELPER = 'http://127.0.0.1:47820';
@@ -155,7 +156,7 @@ export const computer = {
     const steps: string[] = [];
     try {
       return await runTask({
-        step: (turns, stepSignal, picture) => apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 8_000), computer: inFolder ? describeFolder(inFolder.name) : state.computer, earlier, turns, picture }) }),
+        step: (turns, stepSignal, picture) => apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 8_000), computer: inFolder ? describeFolder(inFolder.name) : state.computer, earlier: [...learnedHints(request), ...earlier.slice(-4)], turns, picture }) }),
         tool: (name, args, approved, toolSignal) => inFolder
           ? folderTool(inFolder, state.mode, name, args, approved, toolSignal)
           : helper('/tool', { tool: name, args, approved }, toolSignal),
@@ -165,6 +166,7 @@ export const computer = {
           change({ pending: { text: describeCall(name, args), answer } });
         }),
         onStep: text => { steps.push(text); onStep(text); },
+        learn: turns => { try { rememberRun(request, turns); } catch { /* storage may be unavailable */ } },
       }, signal);
     } catch (error) {
       if (signal.aborted) throw error;
