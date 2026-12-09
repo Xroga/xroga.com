@@ -48,3 +48,8 @@ test('the computer guidance carries the full repair and driver playbook', () => 
     assert.ok(system.includes(part), part);
   }
 });
+
+test('the guidance points at the Xroga PC Doctor script and its modes', () => {
+  const system = String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request: 'fix my PC', computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
+  for (const part of ['connect/pcdoctor.ps1', '$env:TEMP\\pcdoctor.ps1', '-Mode Audit', 'OldDrivers', 'NEEDS_ADMIN']) assert.ok(system.includes(part), part);
+});
