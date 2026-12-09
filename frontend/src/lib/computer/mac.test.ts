@@ -25,3 +25,12 @@ test('a computer step that never answers is asked again, and Stop still ends it'
   controller.abort(new Error('stopped'));
   await assert.rejects(waiting, /stopped|aborted/);
 });
+
+test('the permission menu holds only the three modes, and the computer has its own button', async () => {
+  const { readFileSync } = await import('node:fs');
+  const menu = readFileSync(new URL('../../components/terminal/ModeMenu.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(menu, /Share one folder/);
+  assert.match(menu, /function ComputerButton\(\)/);
+  const panel = menu.slice(menu.indexOf('className={styles.panel}'), menu.indexOf('</AnchoredPortalPopover>'));
+  assert.doesNotMatch(panel, /Connect my computer|computer\.connect/);
+});

@@ -1,0 +1,15 @@
+.row { display: flex; justify-content: center; margin: 6px 0 0; }
+.button { display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: 500 11.5px/1.4 Arial, sans-serif; cursor: pointer; transition: color .15s, background .15s; }
+.button:hover, .button:focus-visible { color: var(--foreground); background: var(--surface-inset); }
+.button svg { width: 13px; height: 13px; stroke-width: 1.75; }
+.track { display: inline-block; width: 34px; height: 3px; overflow: hidden; border-radius: 2px; background: var(--card-border); }
+.track b { display: block; height: 100%; border-radius: 2px; background: currentColor; opacity: .7; }
+.track b[data-low] { background: #e8702a; opacity: 1; }
+.panel { padding: 12px; color: var(--foreground); font: 12px/1.45 Arial, sans-serif; }
+.heading { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.heading span { color: var(--muted); }
+.bar { height: 5px; overflow: hidden; border-radius: 3px; background: var(--card-border); }
+.bar span { display: block; width: 30%; height: 100%; border-radius: 3px; background: var(--accent, currentColor); transition: width .3s; }
+.link { display: inline-block; margin-top: 10px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.link:hover { color: var(--foreground); }
+@media (prefers-reduced-motion: reduce) { .button, .bar span { transition: none; } }

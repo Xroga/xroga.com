@@ -113,14 +113,22 @@ function CapabilityVisual({ id }: { id: Capability['id'] }) {
   </span>;
 }
 
+/** The old word fades out as the new one fades in, in the same place, so the line never jumps or flashes. */
 function RotatingWord({ word }: { word: string }) {
+  const [shown, setShown] = useState({ now: word, before: '' });
+  useEffect(() => {
+    setShown(last => (last.now === word ? last : { now: word, before: last.now }));
+    const done = window.setTimeout(() => setShown(last => (last.now === word ? { now: word, before: '' } : last)), 900);
+    return () => window.clearTimeout(done);
+  }, [word]);
   return <span className={styles.dynamicWordFrame} aria-hidden="true">
-    <span className={styles.dynamicWord} key={word} data-testid="workspace-rotating-word">{word}.</span>
+    {shown.before ? <span className={styles.dynamicWordOut} key={'out-' + shown.before}>{shown.before}.</span> : null}
+    <span className={styles.dynamicWord} key={shown.now} data-testid="workspace-rotating-word">{shown.now}.</span>
   </span>;
 }
 
 export function WorkspaceStartHeader() {
-  const [index] = useRotation(ROTATING_WORDS.length, false, 3400);
+  const [index] = useRotation(ROTATING_WORDS.length, false, 5200);
   return (
     <header className={styles.hero} data-testid="workspace-start-header">
       <h1 className={styles.superIntelligence}>Super Intelligence</h1>

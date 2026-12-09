@@ -1797,12 +1797,11 @@ test('real Supabase login persists, Operations works, cross-tenant access is den
   // Main removed the global floating companion. Usage is owned by the current
   // workspace model control, while durable skin preferences remain in Settings.
   await page.goto('/workspace');
-  const modelUsage = page.getByRole('button', { name: 'Black Hole model and usage', exact: true });
+  const modelUsage = page.getByRole('button', { name: /^Plan usage/ });
   await expect(modelUsage).toBeVisible();
   await modelUsage.click();
-  const modelPanel = page.getByTestId('black-hole-model-panel');
+  const modelPanel = page.getByTestId('usage-panel');
   await expect(modelPanel).toBeVisible();
-  await expect(modelPanel.getByText('Sensitive actions require approval.', { exact: true })).toBeVisible();
   await expect(modelPanel.getByRole('link', { name: 'View plan and usage', exact: true })).toHaveAttribute('href', '/dashboard#plan-usage');
   await expect(page.getByRole('button', { name: 'Start voice input', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Open .*Xroga companion/ })).toHaveCount(0);

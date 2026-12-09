@@ -30,7 +30,7 @@ import { autocorrectText } from '@/lib/chatSuggestions';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { dispatchCompanionEvent } from '@/lib/companion';
-import { BlackHoleVButton } from './BlackHoleVButton';
+import { UsageMeter } from './UsageMeter';
 import toast from 'react-hot-toast';
 import { ensureSelectedRepoFolder } from '@/lib/repoSessionsIndex';
 import { composerMaxHeightForViewport } from '@/lib/chatComposerSizing';
@@ -47,10 +47,6 @@ import { nativeWorkSkillById, buildNativeWorkSkillPrompt } from '@/lib/nativeWor
 const MIN_INPUT_H = 32;
 const COMPOSER_PLACEHOLDERS = [
   'Ask Xroga anything…',
-  'Build an app from an idea…',
-  'Research with cited sources…',
-  'Plan a workflow or scheduled task…',
-  'Test a website in the browser…',
 ] as const;
 const SLASH_ACTIONS = [
   { key: 'research', label: 'Research the web', text: 'Research this topic using current sources and cite the evidence: ' },
@@ -111,7 +107,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [shortcutIndex, setShortcutIndex] = useState(0);
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (COMPOSER_PLACEHOLDERS.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const timer = window.setInterval(() => { if (document.visibilityState === 'visible') setPlaceholderIndex(index => (index + 1) % COMPOSER_PLACEHOLDERS.length); }, 4500);
     return () => window.clearInterval(timer);
   }, []);
@@ -709,7 +705,6 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
                       }, 20);
                       }}
                     />
-                    <BlackHoleVButton compact className="xv-companion-blackhole" />
                     <button ref={projectsButtonRef} type="button" className={startStyles.tool} aria-label="Projects" aria-expanded={projectsQuickOpen} aria-haspopup="dialog" onClick={() => {
                        if (isGuest) { requestAuthGate('integration'); return; }
                        setIntegrationsOpen(false);
@@ -812,6 +807,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
             />
           </form>
         </ChatbarShell>
+        {!isGuest && !incognito ? <UsageMeter /> : null}
       </div>
     </>
   );

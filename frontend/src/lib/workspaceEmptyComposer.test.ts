@@ -504,7 +504,8 @@ test('the current composer keeps its compact model identity without the retired 
   );
 
   assert.doesNotMatch(CHATBAR, /<CompanionComposerAnchor \/>/);
-  assert.match(CHATBAR, /<BlackHoleVButton compact className="xv-companion-blackhole" \/>/);
+  assert.doesNotMatch(CHATBAR, /<BlackHoleVButton/);
+  assert.match(CHATBAR, /<UsageMeter \/>/);
   assert.doesNotMatch(DOCK, /<CompanionComposerAnchor/);
 
   assert.match(

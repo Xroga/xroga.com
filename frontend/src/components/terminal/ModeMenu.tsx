@@ -2,9 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Folder, Globe, Monitor, Power, LockOpen, ShieldCheck, SquareTerminal, UserCheck } from 'lucide-react';
+import { Check, Folder, Globe, Laptop, Power, LockOpen, ShieldCheck, SquareTerminal, UserCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { canPickFolder } from '@/lib/computer/folder';
 import { computer, systemOf, type Mode } from '@/lib/computer/store';
 import { AnchoredPortalPopover } from '@/components/ui/AnchoredPortalPopover';
 import { useTerminalPopoverPalette } from '@/components/ui/useTerminalPopoverPalette';
@@ -48,19 +47,16 @@ export default function ModeMenu() {
     if (mode === 'full' && state.mode !== 'full') setConfirming(true);
     else apply(mode);
   };
-  const act = (run: () => void) => () => { setOpen(false); run(); };
   const selected = MODES.find(mode => mode.id === state.mode)!;
-  const on = state.connected || Boolean(state.folder);
-  const phone = open && systemOf(navigator.userAgent) === 'phone';
 
   return (
     <>
       <button ref={button} type="button" className={`${startStyles.tool} ${state.mode === 'full' ? styles.warnTool : ''}`}
-        aria-haspopup="menu" aria-expanded={open} aria-label={`Permission: ${selected.label}${on ? ', computer connected' : ''}`}
+        aria-haspopup="menu" aria-expanded={open} aria-label={`Permission: ${selected.label}`}
         onClick={() => setOpen(value => !value)}>
         <selected.Icon aria-hidden="true" /><span>{selected.label}</span>
-        {on ? <i className={styles.dot} aria-hidden="true" /> : null}
       </button>
+      <ComputerButton />
 
       <AnchoredPortalPopover open={open} onClose={() => setOpen(false)} anchorRef={button} belowChatbar width={330}
         className={styles.menu} ariaLabel="Permission and computer">
@@ -74,29 +70,6 @@ export default function ModeMenu() {
               {id === state.mode ? <Check className={styles.check} aria-hidden="true" /> : null}
             </button>
           ))}
-          {!phone ? (
-            <div className={styles.section}>
-              {on ? (
-                <>
-                  <p className={styles.status}><i className={styles.dot} aria-hidden="true" />{state.connected ? 'Your computer is connected' : `Folder shared: ${state.folder}`}</p>
-                  <button type="button" role="menuitem" className={styles.row} onClick={act(() => void computer.disconnect())}>
-                    <Power aria-hidden="true" /><span><strong>Disconnect</strong></span>
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button type="button" role="menuitem" className={styles.row} onClick={act(() => computer.connect())}>
-                    <Monitor aria-hidden="true" /><span><strong>Connect my computer</strong><small>Work with your files, programs and terminal</small></span>
-                  </button>
-                  {canPickFolder() ? (
-                    <button type="button" role="menuitem" className={styles.row} onClick={act(() => void computer.chooseFolder().catch(() => undefined))}>
-                      <Folder aria-hidden="true" /><span><strong>Share one folder</strong><small>Files only, nothing to open</small></span>
-                    </button>
-                  ) : null}
-                </>
-              )}
-            </div>
-          ) : null}
         </div>
       </AnchoredPortalPopover>
 
@@ -117,6 +90,34 @@ export default function ModeMenu() {
             </div>
           </div>
         </div>, document.body) : null}
+    </>
+  );
+}
+
+/** The link to the reader's own computer: its own button by the chat bar, not an item in the permission menu. */
+function ComputerButton() {
+  const state = useComputer();
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const [phone, setPhone] = useState(true);
+  useEffect(() => { setPhone(systemOf(navigator.userAgent) === 'phone'); }, []);
+  if (phone) return null;
+  return (
+    <>
+      <button ref={button} type="button" className={`${startStyles.tool} ${styles.computerTool}`} data-connected={state.connected ? 'true' : undefined}
+        aria-label={state.connected ? 'Your computer is connected' : 'Connect my computer'} aria-haspopup={state.connected ? 'menu' : undefined} aria-expanded={state.connected ? open : undefined}
+        onClick={() => { if (state.connected) setOpen(value => !value); else computer.connect(); }}>
+        <Laptop aria-hidden="true" /><span>{state.connected ? 'Computer connected' : 'Connect computer'}</span>
+        {state.connected ? <i className={styles.dot} aria-hidden="true" /> : null}
+      </button>
+      <AnchoredPortalPopover open={open && state.connected} onClose={() => setOpen(false)} anchorRef={button} belowChatbar width={240} className={styles.menu} ariaLabel="Your computer">
+        <div className={styles.panel}>
+          <p className={styles.status}><i className={styles.dot} aria-hidden="true" />Your computer is connected</p>
+          <button type="button" role="menuitem" className={styles.row} onClick={() => { setOpen(false); void computer.disconnect(); }}>
+            <Power aria-hidden="true" /><span><strong>Disconnect</strong><small>Stops Xroga from reaching your computer</small></span>
+          </button>
+        </div>
+      </AnchoredPortalPopover>
     </>
   );
 }

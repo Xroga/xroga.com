@@ -26,9 +26,12 @@
 .superIntelligence { margin: 0; font: 500 clamp(30px,4cqw,43px)/1.13 Georgia,'Times New Roman',serif; letter-spacing: -.035em; color: var(--foreground); background: linear-gradient(180deg,var(--foreground) 15%,color-mix(in srgb,var(--foreground) 65%,var(--terminal-ui-surface)) 48%,var(--foreground) 62%); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
 .taglineRow { position: relative; display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 12px; }
 .tagline { margin: 0; font-family: var(--font-geist-sans), 'Inter', Arial, sans-serif; font-size: clamp(15px,2cqw,20px); font-weight: 400; letter-spacing: -.04em; line-height: 1.45; color: var(--muted); white-space: nowrap; }
-.dynamicWordFrame { display: inline-block; vertical-align: baseline; text-align: left; }
-.dynamicWord { display: inline-block; width: max-content; min-width: 0; text-align: left; color: var(--foreground); animation: wordReveal 550ms cubic-bezier(.2,.65,.3,1) both; }
-@keyframes wordReveal { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
+.dynamicWordFrame { display: inline-grid; vertical-align: baseline; text-align: left; }
+.dynamicWordFrame > * { grid-area: 1 / 1; }
+.dynamicWordOut { display: inline-block; width: max-content; color: var(--foreground); animation: wordLeave 300ms ease both; pointer-events: none; }
+@keyframes wordLeave { from { opacity: 1; } to { opacity: 0; } }
+.dynamicWord { display: inline-block; width: max-content; min-width: 0; text-align: left; color: var(--foreground); animation: wordReveal 500ms ease 300ms both; }
+@keyframes wordReveal { from { opacity: 0; } to { opacity: 1; } }
 .mobileBreak { display: none; }
 .rotationControl { display: grid; place-items: center; width: 24px; height: 24px; color: var(--muted); border-radius: 6px; }
 .rotationControl svg { width: 11px; height: 11px; }
@@ -154,7 +157,7 @@
   .tool { width: 25px; padding: 3px; }
   .dock.dock.dock :global(.xv-chatbar-primary-tools) { gap: 3px; }
 }
-@media (prefers-reduced-motion: reduce) { .card,.tool,.visual,.dynamicWordFrame { transition: none; } .dynamicWord,.automaticDetail[data-visible='true'] { animation: none; filter: none; opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .card,.tool,.visual,.dynamicWordFrame { transition: none; } .dynamicWordOut { display: none; } .dynamicWord,.automaticDetail[data-visible='true'] { animation: none; filter: none; opacity: 1; transform: none; } }
 .window :global(.xv-workspace-header),.dock :global(.xv-chatbar-tools) { --accent: var(--foreground); }
 .dock :global(.xv-companion-blackhole) svg[data-testid='mobile-model-icon'] { width: 22px; height: 22px; color: var(--foreground) !important; }
 @media (max-height: 700px) and (min-width: 640px) {

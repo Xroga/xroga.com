@@ -83,10 +83,9 @@ test('New Work composer is a single surface and model and voice actions remain u
   await expect(frame).toBeVisible();
   await expect.poll(async () => frame.evaluate(el => getComputedStyle(el).borderTopWidth)).toBe('0px');
   await expect(page.locator('.xv-chatbar-solid')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Black Hole model and usage' })).toBeVisible();
-  await page.getByRole('button', { name: 'Black Hole model and usage' }).click();
-  await expect(page.getByTestId('black-hole-model-panel')).toBeVisible();
-  await expect(page.getByText('Sensitive actions require approval.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Plan usage/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Plan usage/ }).click();
+  await expect(page.getByTestId('usage-panel')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start voice typing' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start voice typing' })).toBeEnabled();
   await expect(page.locator('.xv-voice-icon-only svg')).toHaveCount(1);
@@ -155,13 +154,13 @@ test('existing conversation composer has the identical control layout without a 
   await expect(page.locator('.xv-chatbar-context-strip')).toHaveCount(0);
   await expect(surface.getByRole('button', { name: 'Projects' })).toBeVisible();
   await expect(surface.getByRole('button', { name: 'Connect Apps' })).toBeVisible();
-  await expect(surface.getByRole('button', { name: 'Black Hole model and usage' })).toBeVisible();
+  await expect(surface.getByRole('button', { name: /^Plan usage/ })).toBeVisible();
   await expect(surface.getByRole('button', { name: 'Start voice typing' })).toBeVisible();
   // Current main uses the microphone glyph while idle and audio lines only
   // while listening. Preserve that UI choice when verifying the idle composer.
   await expect(surface.getByRole('button', { name: 'Start voice typing' })).toBeEnabled();
   await expect(surface.locator('.xv-voice-icon-only svg')).toHaveCount(1);
-  await surface.getByRole('button', { name: 'Black Hole model and usage' }).hover();
+  await surface.getByRole('button', { name: /^Plan usage/ }).hover();
   await page.waitForTimeout(330);
   await expect(page.locator('.xv-compact-app-tooltip')).toHaveCount(0);
   await page.screenshot({ path: 'test-results/composer-existing-conversation.png' });
@@ -200,14 +199,10 @@ test('existing conversation tools fit on a small phone without an external Plugi
   expect(voiceBox!.x + voiceBox!.width).toBeLessThanOrEqual(sendBox!.x - 1);
   expect(sendBox!.x + sendBox!.width).toBeLessThanOrEqual(390);
   await page.screenshot({ path: 'test-results/composer-existing-mobile.png' });
-  await surface.getByRole('button', { name: 'Black Hole model and usage' }).click();
-  const panel = page.getByTestId('black-hole-model-panel');
+  await surface.getByRole('button', { name: /^Plan usage/ }).click();
+  const panel = page.getByTestId('usage-panel');
   await expect(panel).toBeInViewport();
-  const menu = panel.locator('..');
-  await expect.poll(async () => {
-    const [menuBox, frameBox] = await Promise.all([menu.boundingBox(), frame.boundingBox()]);
-    return menuBox && frameBox ? menuBox.y + menuBox.height - frameBox.y : Infinity;
-  }).toBeLessThanOrEqual(-6);
+  // The usage panel opens under the chat bar, so it must stay on screen and leave the composer where it was.
   expect((await frame.boundingBox())!.y).toBeCloseTo(b!.y, 0);
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);

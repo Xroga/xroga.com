@@ -400,10 +400,10 @@ test('solid model and plus menus follow the terminal palette and work on mobile'
   await page.goto('/workspace');
   await expect(page.getByTestId('workspace-start-header')).toBeVisible();
   await expect(page.locator('.xv-workspace-shell')).toHaveCSS('background-color', 'rgb(11, 13, 18)');
-  const model = page.getByRole('button', { name: 'Black Hole model and usage', exact: true });
+  const model = page.getByRole('button', { name: /^Plan usage/ });
   await expect(model).toBeVisible();
   await model.click();
-  const panel = page.getByTestId('black-hole-model-panel');
+  const panel = page.getByTestId('usage-panel');
   await expect(panel).toBeVisible();
   await expect(panel).toHaveCSS('backdrop-filter', 'none');
   const paletteSurface = await page.locator('.xv-terminal-dock').evaluate(el => getComputedStyle(el).getPropertyValue('--terminal-ui-raised').trim());
@@ -461,7 +461,6 @@ test('model app preference saves through the existing policy API and keeps failu
   await setting.selectOption('full_access');
   await expect(page.getByText('Could not save. Your previous setting is unchanged.')).toBeVisible();
   await expect(setting).toHaveValue('always_ask');
-  await expect(page.getByTestId('black-hole-model-panel')).toContainText('Sensitive actions require approval.');
 });
 
 test('compact sidebar keeps utilities and primary destinations in two aligned rows', async ({ page }) => {
@@ -568,7 +567,7 @@ test('plus menu follows the empty or working composer and model stays uncovered'
   await page.keyboard.press('Escape');
   const model = page.getByRole('button', { name: 'Automatic model and tool routing', exact: true });
   await model.click();
-  const panel = await page.getByTestId('black-hole-model-panel').boundingBox();
+  const panel = await page.getByTestId('usage-panel').boundingBox();
   const trigger = await model.boundingBox();
   expect(panel!.height).toBeLessThan(230);
   expect(panel!.y + panel!.height).toBeLessThanOrEqual(trigger!.y);

@@ -37,10 +37,12 @@ test('chosen tools remain removable and connected plugin selections never bypass
 test('restored animated headline and delayed second line honor motion preference', () => {
   assert.match(header, /ROTATING_WORDS/);
   assert.match(header, /browser automation/);
-  assert.match(header, /3400/);
+  assert.match(header, /5200/, 'the word changes calmly, not every few seconds');
+  assert.match(header, /dynamicWordOut/, 'the old word fades out as the new one fades in');
   assert.match(header, /setTimeout\(\(\) => setShowDetail\(true\), 2200\)/);
   assert.match(header, /prefers-reduced-motion: reduce/);
-  assert.match(css, /animation: wordReveal 550ms/);
+  assert.match(css, /animation: wordReveal 500ms/);
+  assert.match(css, /\.dynamicWordOut \{ display: none; \}/, 'reduced motion never shows two words');
   assert.doesNotMatch(css, /filter: blur\(8px\)/);
   assert.match(css, /scrollbar-width: none/);
   assert.match(sidebar, /Overview/);
