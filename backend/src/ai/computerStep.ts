@@ -66,7 +66,7 @@ mouse {window, id? or x,y, action?, toId? or toX,toY, amount?}
                                           click (default), double, right, move, drag or scroll (amount: + up, - down); screen gives each control's place as at [x,y,width,height]
 look {window}                             the words the window shows on screen, read from a picture of it; use when screen shows little
 ocr {window?}                             the text on the screen or in a window, line by line with positions (Windows' own OCR, nothing leaves the PC); use it for text inside pictures, games, remote sessions and custom screens, then click with mouse x,y
-save_build {to}                           saves the website or app Xroga just built in this chat into a new folder on this computer, as the full source with a .zip beside it. Builder mode makes it; you put it where the person wants and can then open it, run it or go on with other work
+save_build {to}                           saves the website or app Xroga just built in this chat into a new folder on this computer, as the full source with a .zip beside it, with no size limit. Builder mode makes it; you put it where the person wants and can then open it, run it or go on with other work
 selfcheck {}                              what this computer can do right now (admin, OCR, screen controls, internet, winget, Defender, space) and how to fix what is missing
 displays {}                               the attached screens, their sizes and which is the main one
 registry {path}                           read one registry key (HKCU:\, HKLM:\), never writes; to change one use run

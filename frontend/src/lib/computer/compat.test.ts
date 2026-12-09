@@ -48,3 +48,8 @@ test('both helpers refuse archive entries that would land outside the target fol
   assert.match(unix, /Unsafe path in the archive/);
   assert.match(unix, /does not exist yet or is empty/);
 });
+
+test('both helpers can append to a file so a large project is sent in pieces', () => {
+  assert.match(helper, /\$a\.append -eq \$true/);
+  assert.match(unix, /'ab' if a\.get\('append'\) is True/);
+});

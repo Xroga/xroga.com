@@ -421,7 +421,7 @@ def tool(op, a):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         if a.get('base64'):
             import base64
-            with open(path, 'wb') as stream:
+            with open(path, 'ab' if a.get('append') is True else 'wb') as stream:
                 stream.write(base64.b64decode(str(a['base64'])))
         else:
             with open(path, 'w', encoding='utf-8', newline='') as stream:

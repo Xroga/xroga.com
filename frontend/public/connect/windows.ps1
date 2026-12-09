@@ -678,7 +678,11 @@ function Invoke-Tool([string]$op, $a) {
       $path = Resolve-Safe $a.path
       $parent = Split-Path -Parent $path
       if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
-      if ($a.base64) { [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String([string]$a.base64)) }
+      if ($a.base64) {
+        $bytes = [Convert]::FromBase64String([string]$a.base64)
+        if ($a.append -eq $true) { $stream = [IO.File]::Open($path, [IO.FileMode]::Append, [IO.FileAccess]::Write); try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() } }
+        else { [IO.File]::WriteAllBytes($path, $bytes) }
+      }
       else { [IO.File]::WriteAllText($path, [string]$a.text, (New-Object Text.UTF8Encoding($false))) }
       return @{ path = $path; bytes = (Get-Item -LiteralPath $path -Force).Length }
     }

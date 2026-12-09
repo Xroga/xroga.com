@@ -5,8 +5,8 @@
  */
 import type { ToolAnswer } from './agent';
 
-/** The helper accepts 12 MB per request and base64 adds a third. */
-export const MAX_BUILD_BYTES = 8_000_000;
+/** One request carries at most 12 MB, so a project is sent in pieces of this size; the project itself has no size limit. */
+export const CHUNK_BYTES = 4_000_000;
 type Helper = (tool: string, args: Record<string, unknown>, approved: boolean) => Promise<ToolAnswer>;
 export interface BuildSource { download(projectId: string): Promise<{ blob: Blob; filename: string }> }
 
@@ -22,10 +22,11 @@ export async function saveBuild(projectId: string | null, args: Record<string, u
   if (!to) return { ok: false, error: 'Say which folder to save it in: save_build needs {to}, a folder path that does not exist yet.' };
   if (!projectId) return { ok: false, error: 'There is no project built in this chat yet. Builder mode has to make it first.' };
   const { blob, filename } = await source.download(projectId);
-  if (blob.size > MAX_BUILD_BYTES) return { ok: false, error: `This project is ${(blob.size / 1e6).toFixed(1)} MB, more than can be sent in one piece. Use "Download ZIP" in the project panel, then unzip it on this computer.` };
   const zip = `${to.replace(/[\/]+$/, '')}-${filename.replace(/[^\w.-]+/g, '-') || 'source.zip'}`;
-  const wrote = await call('write', { path: zip, base64: await toBase64(blob) }, approved);
-  if (!wrote.ok) return wrote;
+  for (let at = 0; at === 0 || at < blob.size; at += CHUNK_BYTES) {
+    const wrote = await call('write', { path: zip, base64: await toBase64(blob.slice(at, at + CHUNK_BYTES)), ...(at ? { append: true } : {}) }, approved);
+    if (!wrote.ok) return wrote;
+  }
   // Unpacking asks on its own when the person's permission mode says so; an earlier Allow is never reused for it.
   const unpacked = await call('unzip', { path: zip, to }, approved);
   if (!unpacked.ok) return unpacked;
