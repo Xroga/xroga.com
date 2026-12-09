@@ -8,15 +8,22 @@ test('Windows asks for administrator rights once per connection and keeps the wo
   assert.match(helper, /function Start-AdminSession/);
   // The first administrator command asks; later ones in the same connection do not.
   assert.match(helper, /\$a\.admin -eq \$true\) -and -not \(Test-AdminSession\)/);
-  // Only this user may open the pipe, and every request must carry the secret that lives only in memory.
+  // The worker is handed to Windows as text: no script file and no secret is ever written to disk or a command line.
+  assert.match(helper, /-EncodedCommand/);
+  assert.ok(!/admin-worker\.(ps1|json)/.test(helper));
+  assert.ok(!/RNGCryptoServiceProvider|\$state\.admin\.secret/.test(helper));
+  // Only this user may open the private pipe, and only a program this helper started is served.
   assert.match(helper, /PipeAccessRule\(\$sid, 'ReadWrite', 'Allow'\)/);
-  assert.match(helper, /RNGCryptoServiceProvider/);
-  assert.match(helper, /\$req\.secret -ne \$c\.secret/);
-  // The secret goes to the command through its input, never on a command line.
-  assert.ok(!/-Command[^\n]*\$state\.admin\.secret/.test(helper));
-  assert.match(helper, /StandardInput\.WriteLine\(\$state\.admin\.secret\)/);
-  // The worker ends with the connection: on quit, when its helper is gone, and in the helper's cleanup.
+  assert.match(helper, /GetNamedPipeClientProcessId/);
+  assert.match(helper, /ParentProcessId -eq \[uint32\]\$c\.parent/);
+  // Commands travel over the pipe and run from a folder only administrators and SYSTEM can write.
+  assert.match(helper, /S-1-5-32-544/);
+  assert.match(helper, /\[IO\.File\]::WriteAllBytes\(\$file/);
+  assert.ok(!/Set-Content -LiteralPath \$commandFile/.test(helper));
+  // The worker ends with the connection, when its helper is gone, and after 30 idle minutes; the person is told.
   assert.match(helper, /Test-Parent/);
+  assert.match(helper, /TotalMinutes -gt 30/);
   assert.match(helper, /Stop-AdminSession\r?\n\s*\$listener\.Stop\(\)/);
-  assert.match(helper, /\{ quit = \$true \}/);
+  assert.match(helper, /Administrator session started/);
+  assert.match(helper, /Administrator session ended/);
 });
