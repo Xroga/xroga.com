@@ -4,4 +4,4 @@ export const usedPercent = (remaining: number | null | undefined) =>
 
 /** Blue while there is plenty, yellow from three quarters used, red when it has run out. */
 export const usageTone = (used: number | undefined): 'blue' | 'yellow' | 'red' | 'none' =>
-  used === undefined ? 'none' : used >= 100 ? 'red' : used >= 75 ? 'yellow' : 'blue';
+  used === undefined ? 'none' : used >= 85 ? 'red' : used >= 70 ? 'yellow' : 'blue';

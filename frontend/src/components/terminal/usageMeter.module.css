@@ -1,12 +1,13 @@
 .row { display: flex; justify-content: flex-end; margin: 2px 12px 0 0; }
-.button { display: inline-grid; place-items: center; width: 32px; height: 28px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; transition: background .15s, color .2s; }
+.button { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 10px; border: 1px solid currentColor; border-radius: 999px; background: color-mix(in srgb, currentColor 12%, var(--background)); color: var(--muted); cursor: pointer; transition: background .15s, color .2s; }
 .button:hover, .button:focus-visible { background: var(--surface-inset); }
-.button[data-tone='blue'], .gauge[data-tone='blue'] { color: #4d8dff; }
+.button[data-tone='blue'], .gauge[data-tone='blue'] { color: #5b9bff; }
 .button[data-tone='yellow'], .gauge[data-tone='yellow'] { color: #f5b82e; }
 .button[data-tone='red'], .gauge[data-tone='red'] { color: #f0523f; }
-.gauge { width: 20px; height: 20px; }
+.gauge { width: 26px; height: 26px; }
+.label { font: 700 13px/1 Arial, sans-serif; color: var(--foreground); }
 .needle { transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
-.panel { padding: 14px; color: var(--foreground); font: 12px/1.45 Arial, sans-serif; }
+.panel { padding: 14px; background: var(--background, #0b0d12); border-radius: 12px; color: var(--foreground); font: 12px/1.45 Arial, sans-serif; }
 .heading { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 12px; }
 .heading strong { font-size: 12.5px; }
 .heading span { color: var(--muted); font-size: 11px; }
@@ -14,7 +15,7 @@
 .item > div:first-child { display: flex; justify-content: space-between; margin-bottom: 5px; }
 .item span { color: var(--muted); }
 .bar { height: 5px; overflow: hidden; border-radius: 3px; background: var(--card-border); }
-.bar span { display: block; height: 100%; border-radius: 3px; background: #4d8dff; transition: width .4s; }
+.bar span { display: block; height: 100%; border-radius: 3px; background: #5b9bff; transition: width .4s; }
 .bar span[data-tone='yellow'] { background: #f5b82e; }
 .bar span[data-tone='red'] { background: #f0523f; }
 .link { display: inline-block; margin-top: 2px; color: var(--muted); text-underline-offset: 3px; }

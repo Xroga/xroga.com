@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChatBarPortalPopover } from '@/components/ui/ChatBarPortalPopover';
 import { api } from '@/lib/api';
-import { ModelAppPermissions } from './ModelAppPermissions';
 import styles from './usageMeter.module.css';
 import { usageTone, usedPercent } from './usageGauge';
 
@@ -57,14 +56,14 @@ export function UsageMeter() {
       <button ref={button} type="button" className={styles.button} data-tone={tone} onClick={() => setOpen(value => !value)}
         aria-haspopup="dialog" aria-expanded={open} aria-label={used === undefined ? 'Plan usage' : `Plan usage: ${used}% used`}>
         <Gauge used={used} tone={tone} />
+        <span className={styles.label}>{used === undefined ? 'Usage' : `${used}% used`}</span>
       </button>
       <ChatBarPortalPopover open={open} onClose={() => setOpen(false)} anchorRef={button} width={300}>
         <div className={styles.panel} data-testid="usage-panel">
           <div className={styles.heading}><strong>Plan usage</strong>{resets && !Number.isNaN(resets.getTime()) ? <span>More at {resets.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span> : null}</div>
           <Row label="Available now" remaining={usage?.availableNowPercent ?? null} />
           <Row label="Whole plan" remaining={usage?.capacityRemainingPercent ?? null} />
-          <a href="/dashboard#plan-usage" className={styles.link}>See all</a>
-          {open ? <ModelAppPermissions /> : null}
+          
         </div>
       </ChatBarPortalPopover>
     </div>
