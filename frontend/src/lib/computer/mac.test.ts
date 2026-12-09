@@ -13,3 +13,15 @@ test('the system is told apart, and a phone is not mistaken for a computer', () 
   assert.equal(systemOf('Mozilla/5.0 (Linux; Android 15; Pixel)'), 'phone');
   assert.equal(systemOf('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'), 'phone');
 });
+
+test('a computer step that never answers is asked again, and Stop still ends it', async () => {
+  const { askStep } = await import('./agent');
+  let calls = 0;
+  const hung = { step: (_turns: unknown, signal: AbortSignal) => { calls++; return calls < 3 ? new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted')))) : Promise.resolve({ say: 'ok' }); }, pause: async () => {} } as never;
+  assert.deepEqual(await askStep(hung, [], new AbortController().signal, undefined, 10), { say: 'ok' });
+  assert.equal(calls, 3);
+  const controller = new AbortController();
+  const waiting = askStep({ step: (_t: unknown, signal: AbortSignal) => new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted')))), pause: async () => {} } as never, [], controller.signal, undefined, 5_000);
+  controller.abort(new Error('stopped'));
+  await assert.rejects(waiting, /stopped|aborted/);
+});

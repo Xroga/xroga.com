@@ -34,15 +34,27 @@ const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, r
   signal.addEventListener('abort', stop, { once: true });
 });
 
-async function askStep(deps: AgentDeps, turns: Turn[], signal: AbortSignal, picture?: string): Promise<Reply> {
+/** A step that has not answered by now is given up on and asked again, so a stuck connection never stops a task. */
+export const STEP_MS = 240_000;
+
+export async function askStep(deps: AgentDeps, turns: Turn[], signal: AbortSignal, picture?: string, limit = STEP_MS): Promise<Reply> {
   for (let attempt = 0; ; attempt += 1) {
+    const own = new AbortController();
+    const stop = () => own.abort(signal.reason);
+    signal.addEventListener('abort', stop, { once: true });
+    let late = false;
+    const timer = setTimeout(() => { late = true; own.abort(); }, limit);
     try {
-      return await deps.step(trimHistory(turns), signal, picture);
-    } catch (error) {
+      return await deps.step(trimHistory(turns), own.signal, picture);
+    } catch (caught) {
       signal.throwIfAborted();
+      const error = late ? Object.assign(new Error('The step took too long to answer.'), { status: 504 }) : caught;
       const wait = STEP_WAITS[attempt];
       if (wait === undefined || FINAL_STATUS.includes((error as { status?: number }).status ?? 0)) throw error;
       await (deps.pause ?? sleep)(wait, signal);
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', stop);
     }
   }
 }
