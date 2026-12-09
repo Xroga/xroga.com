@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/builder-batch1-20261208",
-    "sha": "9367ee3857db85922ae1d9da18eb9233a9911429",
-    "sourceTimestampUtc": "2026-12-10T02:32:50+05:00",
-    "auditStartedUtc": "2026-12-09T21:41:50.058Z",
+    "sha": "8ebf95a9be050c98bfec980719d7e31525debef8",
+    "sourceTimestampUtc": "2026-12-10T03:12:30+05:00",
+    "auditStartedUtc": "2026-12-09T22:22:34.198Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -4247,7 +4247,7 @@
       "id": "surface:38e2dc24ce49ddff299e",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerStep.ts",
-      "sha256": "f5d197c767a240621e9ec409405a56d77dc3ff5bc3448c04505875a5090f9a02",
+      "sha256": "47ee7e730649192e12547f639beaee958d49a5490c52e9883423223fee24d0f7",
       "symbols": [
         "COMMANDING",
         "COMPUTER_TOOLS",
@@ -70119,7 +70119,7 @@
       "id": "surface:ceedc01513cc1ffef785",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/activity/ProcessingStream.tsx",
-      "sha256": "fd4c7e2acc4fa377e4442eed971385f7b0185438ab8b495dbf466d0a89a7b619",
+      "sha256": "5e90ace2f7040c3d5084681c60d0275bd8faf8f6f013c4a8360c308191134dce",
       "symbols": [
         "Evidence",
         "Group",
@@ -70136,6 +70136,7 @@
         "duration",
         "host",
         "leading",
+        "logos",
         "next",
         "open",
         "reduced",
@@ -70144,8 +70145,9 @@
         "useOpenRows"
       ],
       "imports": [
+        "./StepGlyph",
         "./processing.module.css",
-        "./stepIcon",
+        "@/components/terminal/SourceLogo",
         "@/lib/terminal/activityTimeline",
         "@/lib/terminal/processingStream",
         "lucide-react",
@@ -70153,8 +70155,9 @@
         "react"
       ],
       "runtimeImports": [
+        "frontend/src/components/activity/StepGlyph.tsx",
         "frontend/src/components/activity/processing.module.css",
-        "frontend/src/components/activity/stepIcon.ts",
+        "frontend/src/components/terminal/SourceLogo.tsx",
         "frontend/src/lib/terminal/activityTimeline.ts",
         "frontend/src/lib/terminal/processingStream.ts"
       ],
@@ -70249,6 +70252,57 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:1b765b4a59ae4f67e2a9",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/components/activity/StepGlyph.tsx",
+      "sha256": "553d5a68eeb6f40d1c036ec59359786c7f8acb5862eeba4de2e1cb3ff34dbd2b",
+      "symbols": [
+        "Base",
+        "KNOWN",
+        "Step",
+        "StepGlyph",
+        "name"
+      ],
+      "imports": [
+        "./stepIcon",
+        "@/lib/terminal/activityPresentation",
+        "@/lib/terminal/stepIcons",
+        "@/lib/terminal/textIcons",
+        "lucide-react",
+        "lucide-react/dynamic",
+        "react"
+      ],
+      "runtimeImports": [
+        "frontend/src/components/activity/stepIcon.ts",
+        "frontend/src/lib/terminal/textIcons.ts"
+      ],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/activity/ProcessingStream.tsx:11"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "lucide-react",
+        "lucide-react/dynamic",
+        "react"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:5dd26817dd3a10a6328e",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/activity/stepIcon.ts",
@@ -70268,8 +70322,8 @@
         "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/activity/ProcessingStream.tsx:11",
-        "frontend/src/components/activity/ProcessingSurface.tsx:11"
+        "frontend/src/components/activity/ProcessingSurface.tsx:11",
+        "frontend/src/components/activity/StepGlyph.tsx:9"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -105597,6 +105651,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
+        "frontend/src/components/activity/ProcessingStream.tsx:12",
         "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:11",
         "frontend/src/components/native-openui/upstream/components/flow-canvas.tsx:7",
         "frontend/src/components/native-openui/upstream/components/item-cards.tsx:7",
@@ -116577,11 +116632,10 @@
       "id": "surface:b593aefb169ec6b96b10",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/agent.ts",
-      "sha256": "7514f7da51238cb6824b6a73c29f59a0942631266f3ef358f112716e38745886",
+      "sha256": "b564fef34b7d0d4c5449341c059f7c8c5d3c738d0c71771c6b6be0def862160f",
       "symbols": [
         "AgentDeps",
         "BADGES",
-        "CHANGES",
         "FINAL_STATUS",
         "HISTORY_CHARS",
         "KEPT_TURNS",
@@ -116830,7 +116884,7 @@
       "id": "surface:1f7b5dd6ef0d0645968e",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/handoff.ts",
-      "sha256": "7d5d3e31ce21974a51988280488d4d875c23de5a13f00b7d22354ba1bac6481b",
+      "sha256": "3e478a9a94f46d4a4b0db99ee82b968e1d6718f0620f00d51d320cc7747ef520",
       "symbols": [
         "BrowserHandler",
         "BrowserTask",
@@ -130279,6 +130333,53 @@
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
       "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:a589bad54ce7d8292c4a",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/terminal/textIcons.ts",
+      "sha256": "6d500c6b866123be4d38306b1d157e7724821f579129003cc086c5902d168b69",
+      "symbols": [
+        "SYNONYMS",
+        "WEAK",
+        "base",
+        "found",
+        "hit",
+        "i",
+        "joined",
+        "list",
+        "lucideNameForText",
+        "pick",
+        "singular",
+        "word",
+        "words"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/activity/StepGlyph.tsx:6",
+        "frontend/src/lib/terminal/textIcons.test.ts:7"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/terminal/textIcons.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Production source contains annotated mock/TODO/placeholder/simulation markers; individual findings classified separately.",
       "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
@@ -161328,6 +161429,26 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
+      "id": "finding:79af3f741e3ff5ac23f0",
+      "sourcePath": "frontend/src/lib/terminal/textIcons.ts",
+      "line": 34,
+      "kind": "TODO",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:41336c7e2dc218a0b40d",
+      "sourcePath": "frontend/src/lib/terminal/textIcons.ts",
+      "line": 34,
+      "kind": "TODO",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
       "id": "finding:56ca1048e6215c4dc817",
       "sourcePath": "scripts/batch4/local-fairness-benchmark.ts",
       "line": 35,
@@ -173058,6 +173179,13 @@
       "id": "test-suite:0422bf84d34404eb769a",
       "sourcePath": "frontend/src/lib/terminal/terminalEventModel.test.ts",
       "declaredTests": 46,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:3e2225a6a1621df4aff8",
+      "sourcePath": "frontend/src/lib/terminal/textIcons.test.ts",
+      "declaredTests": 4,
       "skipLocations": [],
       "focusLocations": []
     },

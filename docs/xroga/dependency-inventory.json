@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "9367ee3857db85922ae1d9da18eb9233a9911429",
+  "source_sha": "8ebf95a9be050c98bfec980719d7e31525debef8",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17613,7 +17613,7 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "f5d197c767a240621e9ec409405a56d77dc3ff5bc3448c04505875a5090f9a02"
+      "sha256": "47ee7e730649192e12547f639beaee958d49a5490c52e9883423223fee24d0f7"
     },
     {
       "path": "backend/src/ai/contextPreparation.ts",
@@ -21533,11 +21533,15 @@
     },
     {
       "path": "frontend/src/components/activity/ProcessingStream.tsx",
-      "sha256": "fd4c7e2acc4fa377e4442eed971385f7b0185438ab8b495dbf466d0a89a7b619"
+      "sha256": "5e90ace2f7040c3d5084681c60d0275bd8faf8f6f013c4a8360c308191134dce"
     },
     {
       "path": "frontend/src/components/activity/ProcessingSurface.tsx",
       "sha256": "17e61e757ab34f85e7a60c6491466746e5396832a1edbd3c2b83d6f766f43e10"
+    },
+    {
+      "path": "frontend/src/components/activity/StepGlyph.tsx",
+      "sha256": "553d5a68eeb6f40d1c036ec59359786c7f8acb5862eeba4de2e1cb3ff34dbd2b"
     },
     {
       "path": "frontend/src/components/activity/stepIcon.ts",
@@ -24517,7 +24521,7 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "sha256": "7514f7da51238cb6824b6a73c29f59a0942631266f3ef358f112716e38745886"
+      "sha256": "b564fef34b7d0d4c5449341c059f7c8c5d3c738d0c71771c6b6be0def862160f"
     },
     {
       "path": "frontend/src/lib/computer/checkpoint.ts",
@@ -24529,7 +24533,7 @@
     },
     {
       "path": "frontend/src/lib/computer/handoff.ts",
-      "sha256": "7d5d3e31ce21974a51988280488d4d875c23de5a13f00b7d22354ba1bac6481b"
+      "sha256": "3e478a9a94f46d4a4b0db99ee82b968e1d6718f0620f00d51d320cc7747ef520"
     },
     {
       "path": "frontend/src/lib/computer/learned.ts",
@@ -25402,6 +25406,10 @@
     {
       "path": "frontend/src/lib/terminal/terminalRunReducer.ts",
       "sha256": "ee217fbea21cf0a9f5eddd180160ccf932c21b8d7067a3df31df68b46aa612af"
+    },
+    {
+      "path": "frontend/src/lib/terminal/textIcons.ts",
+      "sha256": "6d500c6b866123be4d38306b1d157e7724821f579129003cc086c5902d168b69"
     },
     {
       "path": "frontend/src/lib/terminal/voiceRecording.ts",
@@ -41274,15 +41282,22 @@
     },
     {
       "path": "frontend/src/components/activity/ProcessingStream.tsx",
-      "line": 67,
+      "line": 68,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/activity/ProcessingStream.tsx",
-      "line": 71,
+      "line": 72,
       "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/activity/StepGlyph.tsx",
+      "line": 11,
+      "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
@@ -42723,7 +42738,7 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "line": 127,
+      "line": 125,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -43341,6 +43356,13 @@
       "path": "frontend/src/lib/terminal/terminalRunReducer.ts",
       "line": 55,
       "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/terminal/textIcons.ts",
+      "line": 46,
+      "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
