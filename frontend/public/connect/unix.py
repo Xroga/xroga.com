@@ -502,6 +502,10 @@ def main():
         return
     WORK = tempfile.mkdtemp(prefix='xroga-connect-')
     server.timeout = 0.5
+    import base64
+    for shade, row in zip((17, 18, 19, 26, 33, 39), base64.b64decode('4paI4paI4pWXICDilojilojilZfilojilojilojilojilojilojilZcgIOKWiOKWiOKWiOKWiOKWiOKWiOKVlyAg4paI4paI4paI4paI4paI4paI4pWXICDilojilojilojilojilojilZcgCuKVmuKWiOKWiOKVl+KWiOKWiOKVlOKVneKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVlOKVkOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVlOKVkOKVkOKVkOKVkOKVnSDilojilojilZTilZDilZDilojilojilZcKIOKVmuKWiOKWiOKWiOKVlOKVnSDilojilojilojilojilojilojilZTilZ3ilojilojilZEgICDilojilojilZHilojilojilZEgIOKWiOKWiOKWiOKVl+KWiOKWiOKWiOKWiOKWiOKWiOKWiOKVkQog4paI4paI4pWU4paI4paI4pWXIOKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVkSAgIOKWiOKWiOKVkeKWiOKWiOKVkSAgIOKWiOKWiOKVkeKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVkQrilojilojilZTilZ0g4paI4paI4pWX4paI4paI4pWRICDilojilojilZHilZrilojilojilojilojilojilojilZTilZ3ilZrilojilojilojilojilojilojilZTilZ3ilojilojilZEgIOKWiOKWiOKVkQrilZrilZDilZ0gIOKVmuKVkOKVneKVmuKVkOKVnSAg4pWa4pWQ4pWdIOKVmuKVkOKVkOKVkOKVkOKVkOKVnSAg4pWa4pWQ4pWQ4pWQ4pWQ4pWQ4pWdIOKVmuKVkOKVnSAg4pWa4pWQ4pWd').decode('utf-8').split(chr(10))):
+        print('[1;38;5;%dm  %s[0m' % (shade, row))
+    print('[36m  Super Intelligence, running on your computer[0m', flush=True)
     print('\nXroga is connected to this computer.\nEverything it does is listed below. Close this window to disconnect.\n', flush=True)
     for name in (signal.SIGHUP, signal.SIGTERM):
         signal.signal(name, lambda *_: STATE.update(stop=True))

@@ -883,6 +883,10 @@ function Receive-Request($client) {
 try { $listener = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, $port); $listener.ExclusiveAddressUse = $true; $listener.Start() }
 catch { Write-Host 'Xroga is already connected in another window. Close that window first.' -ForegroundColor Yellow; return }
 Write-Host ''
+$bannerColors = 'DarkBlue','DarkBlue','Blue','Blue','Cyan','Cyan'; $bannerLines = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('4paI4paI4pWXICDilojilojilZfilojilojilojilojilojilojilZcgIOKWiOKWiOKWiOKWiOKWiOKWiOKVlyAg4paI4paI4paI4paI4paI4paI4pWXICDilojilojilojilojilojilZcgCuKVmuKWiOKWiOKVl+KWiOKWiOKVlOKVneKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVlOKVkOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVlOKVkOKVkOKVkOKVkOKVnSDilojilojilZTilZDilZDilojilojilZcKIOKVmuKWiOKWiOKWiOKVlOKVnSDilojilojilojilojilojilojilZTilZ3ilojilojilZEgICDilojilojilZHilojilojilZEgIOKWiOKWiOKWiOKVl+KWiOKWiOKWiOKWiOKWiOKWiOKWiOKVkQog4paI4paI4pWU4paI4paI4pWXIOKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVkSAgIOKWiOKWiOKVkeKWiOKWiOKVkSAgIOKWiOKWiOKVkeKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVkQrilojilojilZTilZ0g4paI4paI4pWX4paI4paI4pWRICDilojilojilZHilZrilojilojilojilojilojilojilZTilZ3ilZrilojilojilojilojilojilojilZTilZ3ilojilojilZEgIOKWiOKWiOKVkQrilZrilZDilZ0gIOKVmuKVkOKVneKVmuKVkOKVnSAg4pWa4pWQ4pWdIOKVmuKVkOKVkOKVkOKVkOKVkOKVnSAg4pWa4pWQ4pWQ4pWQ4pWQ4pWQ4pWdIOKVmuKVkOKVnSAg4pWa4pWQ4pWd')) -split "`n"
+for ($i = 0; $i -lt $bannerLines.Count; $i++) { Write-Host ('  ' + $bannerLines[$i]) -ForegroundColor $bannerColors[$i] }
+Write-Host '  Super Intelligence, running on your computer' -ForegroundColor DarkCyan
+Write-Host ''
 Write-Host 'Xroga is connected to this computer.' -ForegroundColor Green
 Write-Host 'Everything it does is listed below. Close this window to disconnect.'
 if ($remember -and $key -match '^[0-9a-f]{32,}$') {
