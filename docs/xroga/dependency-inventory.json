@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "98d6c41072c16ac23f8691a8d8c8af117fc6277b",
+  "source_sha": "b21e7fda9c4230cca95ef2016520f4ad4d5f7729",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17609,7 +17609,7 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "61c2009e0fd25b8793264c3ab0eea84c6e84a34c87d9f41e671eb286a441624d"
+      "sha256": "df3ee33e3134a4e2d1ea9a0b7ff874958880d1a3594cbadf872710050e993e3e"
     },
     {
       "path": "backend/src/ai/contextPreparation.ts",
@@ -24509,7 +24509,7 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "sha256": "67fa95912efe72e88c27a8d6b4af02c3b938d91bcdddda648c81150e21f2afdd"
+      "sha256": "b63a0a965861123695216b30e81141f9dc7ea94d26d003f3c38ae6a68120647f"
     },
     {
       "path": "frontend/src/lib/computer/folder.ts",
