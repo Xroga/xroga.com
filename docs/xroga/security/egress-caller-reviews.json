@@ -5603,7 +5603,7 @@
     {
       "id": "63f1b9000b6b62805349",
       "callSha256": "4558550670f77b6ae46b27498c43079bed413db0531545ce281492e84c39763c",
-      "sourceFileSha256": "43b9432745dd794e8172800b2b2823c4e585ddeed8b0f94766201747b430f252",
+      "sourceFileSha256": "0793b92ec57b78b8189c0f66b767728b9dbbeb7298eeb0c1e8e6d48c2aa32640",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
       "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
@@ -5621,7 +5621,7 @@
       },
       "builderRouteEgressRebinding": {
         "previousCallSha256": "4558550670f77b6ae46b27498c43079bed413db0531545ce281492e84c39763c",
-        "previousSourceSha256": "612a73d4e2aee05d918b09f2b70b51a858794da0e1317384225c903a30733e00",
+        "previousSourceSha256": "43b9432745dd794e8172800b2b2823c4e585ddeed8b0f94766201747b430f252",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       }
     }

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "f15c535bf036f6029c3e840727237402b9df8270",
+  "source_sha": "9367ee3857db85922ae1d9da18eb9233a9911429",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21533,11 +21533,15 @@
     },
     {
       "path": "frontend/src/components/activity/ProcessingStream.tsx",
-      "sha256": "c8ef41487cc676ad0adfe11716d7d4c2b92d0df6ca0ccafcd784cca87f7c916a"
+      "sha256": "fd4c7e2acc4fa377e4442eed971385f7b0185438ab8b495dbf466d0a89a7b619"
     },
     {
       "path": "frontend/src/components/activity/ProcessingSurface.tsx",
-      "sha256": "b113097260a99d5c34b9fe7b5dc4d1a7f3ddb02c738e1077cb63516e76c6495a"
+      "sha256": "17e61e757ab34f85e7a60c6491466746e5396832a1edbd3c2b83d6f766f43e10"
+    },
+    {
+      "path": "frontend/src/components/activity/stepIcon.ts",
+      "sha256": "f46b5a38b80d396a089ff6a8274c28345a730b94e69c46d527a80dd425edd621"
     },
     {
       "path": "frontend/src/components/analytics/GoogleTag.tsx",
@@ -24233,7 +24237,7 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "sha256": "a6667af947d25a057098698ae7d86b15cdaaa7bfef387abd51f2c8c15a162412"
+      "sha256": "c429963f71f9c918b4d5141192c1cc24df37c26a939b8e9db6a42fc2a84e1184"
     },
     {
       "path": "frontend/src/context/TerminalScrollContext.tsx",
@@ -24513,7 +24517,7 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "sha256": "18e3ffc7914d4b283069decd7c234d00dd37573f52329468b3d636484b9f73b3"
+      "sha256": "7514f7da51238cb6824b6a73c29f59a0942631266f3ef358f112716e38745886"
     },
     {
       "path": "frontend/src/lib/computer/checkpoint.ts",
@@ -24533,7 +24537,7 @@
     },
     {
       "path": "frontend/src/lib/computer/narration.ts",
-      "sha256": "cbddefded9f6afe76a1e7abb6e2950f17c24d3b359d45621f7601148d70e64b8"
+      "sha256": "ee1c89b567836f64545b34e909edd7daca96f6be01514e96825a5c46c7ea63e4"
     },
     {
       "path": "frontend/src/lib/computer/saveBuild.ts",
@@ -24541,7 +24545,7 @@
     },
     {
       "path": "frontend/src/lib/computer/store.ts",
-      "sha256": "43b9432745dd794e8172800b2b2823c4e585ddeed8b0f94766201747b430f252"
+      "sha256": "0793b92ec57b78b8189c0f66b767728b9dbbeb7298eeb0c1e8e6d48c2aa32640"
     },
     {
       "path": "frontend/src/lib/connectableIntegrations.ts",
@@ -25157,7 +25161,7 @@
     },
     {
       "path": "frontend/src/lib/sanitizeChatMessages.ts",
-      "sha256": "22a4f1e5ec0ccfdcc67e7ee45e0b45c0be49f83cb691a236e23a8cfe0f65c001"
+      "sha256": "f22a13368b9c70211f19e92ca3e5f89c68a2a1b2d9eb7d0ba613f6a328ebdd2c"
     },
     {
       "path": "frontend/src/lib/savedNativeAnswer.ts",
@@ -25349,7 +25353,7 @@
     },
     {
       "path": "frontend/src/lib/terminal/activityPresentation.ts",
-      "sha256": "fcab5ff996d7430472119c700ab90f2dc98e5f04ff306fee3c7dc1d8fdf842c5"
+      "sha256": "839cea896db5ba426739d20912b3e6f957a7085aa1bdddfd58a35672ead2c841"
     },
     {
       "path": "frontend/src/lib/terminal/activityTimeline.ts",
@@ -25369,15 +25373,19 @@
     },
     {
       "path": "frontend/src/lib/terminal/processingStream.ts",
-      "sha256": "ec08fa4eded810dd03c8836489388d25dbaeb95509127606e3d8c4aee5cea089"
+      "sha256": "b30298a8a926566745994a749c61ad1907427bfceace7cc92e63b970d3e464c5"
     },
     {
       "path": "frontend/src/lib/terminal/processingView.ts",
-      "sha256": "bf00384c42977a909c82b8bdddbe0708720b16c0b48ca3b2f23c06ac17533bf6"
+      "sha256": "f319c69229695282a5af2ffec3ec8f1f7ed99b5eab713eeba42aec461dc37255"
     },
     {
       "path": "frontend/src/lib/terminal/requiredInteractions.ts",
       "sha256": "33fd677ac9762f9f4c1c2e3a27e5236c1e96863b351925af579d225e2702605a"
+    },
+    {
+      "path": "frontend/src/lib/terminal/stepIcons.ts",
+      "sha256": "71e3445953250cc68904a9ff0b369c0c4304d6dce5fb49266bd69672e394bf93"
     },
     {
       "path": "frontend/src/lib/terminal/terminalEvent.ts",
@@ -25633,7 +25641,7 @@
     },
     {
       "path": "frontend/src/lib/xrogaEventAdapter.ts",
-      "sha256": "fd087da9fe804ddab79e5b8d850f276328a5a4721371c461af22596dfd544651"
+      "sha256": "6ab8219e99b4507006ba356832667a1fbc33424a1f5f2808fd9e5b123c56b95f"
     },
     {
       "path": "frontend/src/lib/xrogaFileExports.ts",
@@ -31816,7 +31824,7 @@
       "hostname": "github.com",
       "protocol": "https:",
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4271,
+      "line": 4272,
       "credentialsInUrl": false
     },
     {
@@ -41266,14 +41274,14 @@
     },
     {
       "path": "frontend/src/components/activity/ProcessingStream.tsx",
-      "line": 66,
+      "line": 67,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/activity/ProcessingStream.tsx",
-      "line": 70,
+      "line": 71,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -43135,14 +43143,14 @@
     },
     {
       "path": "frontend/src/lib/sanitizeChatMessages.ts",
-      "line": 20,
+      "line": 21,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/sanitizeChatMessages.ts",
-      "line": 26,
+      "line": 27,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -43233,70 +43241,70 @@
     },
     {
       "path": "frontend/src/lib/terminal/activityPresentation.ts",
-      "line": 260,
+      "line": 264,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/terminal/activityPresentation.ts",
-      "line": 261,
+      "line": 265,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/terminal/activityPresentation.ts",
-      "line": 302,
+      "line": 306,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/terminal/activityPresentation.ts",
-      "line": 303,
+      "line": 307,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/terminal/activityPresentation.ts",
-      "line": 315,
+      "line": 319,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/terminal/processingStream.ts",
-      "line": 61,
+      "line": 62,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/terminal/processingStream.ts",
-      "line": 76,
+      "line": 77,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/terminal/processingStream.ts",
-      "line": 173,
+      "line": 174,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/terminal/processingView.ts",
-      "line": 78,
+      "line": 82,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/terminal/processingView.ts",
-      "line": 144,
+      "line": 148,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -43305,6 +43313,13 @@
       "path": "frontend/src/lib/terminal/requiredInteractions.ts",
       "line": 45,
       "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/terminal/stepIcons.ts",
+      "line": 14,
+      "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
@@ -43471,14 +43486,14 @@
     },
     {
       "path": "frontend/src/lib/xrogaEventAdapter.ts",
-      "line": 32,
+      "line": 33,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/xrogaEventAdapter.ts",
-      "line": 37,
+      "line": 38,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
