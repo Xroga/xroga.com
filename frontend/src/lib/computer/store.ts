@@ -3,7 +3,7 @@ import { apiFetch } from '@/lib/api';
 import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect';
 import { runTask, describeCall, type Reply, type ToolAnswer } from './agent';
 import { learnedHints, rememberRun } from './learned';
-import { currentNotes } from './notes';
+import { beginGoal, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
 import { saveBuild } from './saveBuild';
 import { runBrowserTask } from './handoff';
 import { builderPhase2Api } from '@/lib/builderApiPhase2';
@@ -28,9 +28,9 @@ export interface ComputerState {
 }
 
 let state: ComputerState = { connected: false, mode: 'auto', computer: '', folder: '' };
-/** The server takes six notes: hand-over notes first (they are the facts), then hints, then the latest chat lines. */
-const shapeEarlier = (notes: string[], hints: string[], chat: string[]): string[] => {
-  const first = [...notes.slice(-3), ...hints.slice(0, 2)];
+/** The checkpoint comes first, then hints, then the latest chat lines. */
+const shapeEarlier = (checkpoint: string[], hints: string[], chat: string[]): string[] => {
+  const first = [...checkpoint, ...hints.slice(0, 2)];
   return [...first, ...chat.slice(-Math.max(0, 6 - first.length))];
 };
 let folder: FolderHandle | undefined;
@@ -163,13 +163,14 @@ export const computer = {
    * Carries out one message on the computer, reporting each step. Gives null when the ordinary Workspace should answer
    * instead: the message is not about the computer, or nothing could be started.
    */
-  async run(request: string, earlier: string[], signal: AbortSignal, onStep: (text: string) => void): Promise<string | null> {
+  async run(request: string, earlier: string[], signal: AbortSignal, onStep: (text: string) => void, goal = request): Promise<string | null> {
     // The full connection, when there is one, can do everything the folder can.
     const inFolder = state.connected ? undefined : folder;
     const steps: string[] = [];
+    beginGoal(goal);
     try {
       return await runTask({
-        step: (turns, stepSignal, picture) => apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 8_000), computer: inFolder ? describeFolder(inFolder.name) : state.computer, earlier: shapeEarlier(currentNotes(), learnedHints(request), earlier), turns, picture }) }),
+        step: (turns, stepSignal, picture) => apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 8_000), computer: inFolder ? describeFolder(inFolder.name) : state.computer, earlier: shapeEarlier(renderCheckpoint(), learnedHints(request), earlier), turns, picture }) }),
         tool: (name, args, approved, toolSignal) => name === 'browser'
           ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved })
           : name === 'save_build'
@@ -185,6 +186,11 @@ export const computer = {
           change({ pending: { text: describeCall(name, args), answer } });
         }),
         onStep: text => { steps.push(text); onStep(text); },
+        finish: reply => {
+          const line = (reply.done ?? '').replace(/^\{=[^}]*\}\s*/, '').split(/\n\s*\n/)[0]!.trim();
+          if (reply.status === 'complete') { markDone(line); setRemaining([]); }
+          else if (reply.status === 'partial' || reply.status === 'blocked') { setRemaining(reply.remaining ?? []); markBlocked(line); }
+        },
         learn: turns => { try { rememberRun(request, turns); } catch { /* storage may be unavailable */ } },
       }, signal);
     } catch (error) {

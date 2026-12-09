@@ -4,7 +4,7 @@
  * Builder produced, so each part does its own job and the person's folder gets the result.
  */
 import type { ToolAnswer } from './agent';
-import { addNote } from './notes';
+import { markDone } from './checkpoint';
 
 /** A project already placed in a folder is not sent again: asking twice must not loop or fail on the existing folder. */
 const saved = new Map<string, { zip: string; bytes: number; from: string }>();
@@ -37,6 +37,6 @@ export async function saveBuild(projectId: string | null, args: Record<string, u
   const unpacked = await call('unzip', { path: zip, to }, approved);
   if (!unpacked.ok) return unpacked;
   saved.set(`${projectId}|${to}`, { zip, bytes: blob.size, from: filename });
-  addNote(`The project Builder made (${filename}) is saved on this computer in ${to}, with its zip at ${zip}.`);
+  markDone(`Saved the project Builder made (${filename}) on this computer`, `${to} (the project folder), ${zip} (its zip)`);
   return { ok: true, result: { folder: to, zip, bytes: blob.size, from: filename } };
 }

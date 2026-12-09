@@ -14,14 +14,14 @@ export const computerStepSchema = z.object({
   attempt: z.string().uuid(),
   request: z.string().min(1).max(8_000),
   computer: z.string().max(3_000),
-  earlier: z.array(z.string().max(4_000)).max(6).default([]),
+  earlier: z.array(z.string().max(200_000)).max(6).default([]),
   /** The picture from the latest `see`, shown to the model once. */
   picture: z.string().max(3_000_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/).optional(),
   turns: z.array(z.object({ tool: z.enum(COMPUTER_TOOLS), args: z.record(z.unknown()), result: z.string().max(60_000) }).strict()).max(400),
 }).strict();
 export type ComputerStep = z.infer<typeof computerStepSchema>;
 type Call = { tool: (typeof COMPUTER_TOOLS)[number]; args: Record<string, unknown> };
-export type ComputerReply = (Call & { say: string; next?: Call[] }) | { done: string; status?: 'complete' | 'partial' | 'blocked' | 'question' } | { workspace: true };
+export type ComputerReply = (Call & { say: string; next?: Call[] }) | { done: string; status?: 'complete' | 'partial' | 'blocked' | 'question'; remaining?: string[] } | { workspace: true };
 
 const SYSTEM = `You carry out the person's task on their own computer, one tool call at a time. "The computer" below says which system it is.
 Reply with ONE JSON object and nothing else:
@@ -82,7 +82,7 @@ Rules:
 - Look before you change only when you do not already know: put the look and the change in one reply when they do not depend on each other. Never invent a path or a result.
 - Act on exactly the file, folder or program the person named. If it is not found, search for it. If several things match and nothing says which one, ask; never pick one by guess.
 - Prefer files and commands. To work inside a program, use screen, then click, type or keys, and trust the result the tool gives back.
-- Hand-overs: lines starting "Hand-over note" say what another part of Xroga already did. Continue from them, never redo that work, and hand over only what the next worker needs (a few lines of facts, file paths, links), never the whole conversation. Ask for the same thing only once; when a result is already in a note, use it.
+- Hand-overs: a block that starts HAND-OVER CHECKPOINT says the goal, what is Done, what Remains, where the results are, what is Blocked and the Next step, written by whichever part of Xroga worked before you. Read it first, continue from Next, never redo Done, and use the results where they are. When you stop before finishing (partial or blocked), add "remaining": ["each thing still to do"] next to your done and status, so the next worker knows exactly what is left. Hand over structure (goal, done, remaining, files, links), never the whole conversation.
 - Teamwork: one model runs all of Xroga and each worker does its own job. Builder mode builds websites and apps and the Workspace answers questions; you work on this computer and place what the others made. When the person wants a project saved or opened here, use save_build for what Builder made in this chat; when the task is to make a website or app, reply {"workspace":true} so Builder builds it, and you carry out the computer part afterwards. Never stop at the first idea: use any tool, command, program or website that gets the job done, and work out how when you do not already know.
 - When a tool fails because something is missing or not allowed, run selfcheck once to learn exactly what is missing, then fix it or tell the person the one thing they must do.
 - Match heavy work to the hardware info shows: most people have a plain laptop (no dedicated graphics card), so choose light, fast methods first; when a capable graphics card is present (NVIDIA or AMD with several GB), heavy jobs such as video encoding, local AI models, rendering or game-engine builds may use it, with the CPU way as the fallback.
@@ -170,11 +170,12 @@ function readMarkupCall(text: string): ComputerReply | undefined {
   return readValue({ tool: invoke[1], args: args ?? rest, say, done, status });
 }
 
-function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?: unknown; workspace?: unknown; status?: unknown; next?: unknown }): ComputerReply | undefined {
+function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?: unknown; workspace?: unknown; status?: unknown; next?: unknown; remaining?: unknown }): ComputerReply | undefined {
   if (value.workspace === true) return { workspace: true };
   if (typeof value.done === 'string' && value.done.trim()) {
     const status = (['complete', 'partial', 'blocked', 'question'] as const).find(name => name === value.status);
-    return status ? { done: value.done.trim(), status } : { done: value.done.trim() };
+    const remaining = Array.isArray(value.remaining) ? value.remaining.filter((item): item is string => typeof item === 'string' && item.trim() !== '').map(item => item.trim()) : [];
+    return { done: value.done.trim(), ...(status ? { status } : {}), ...(remaining.length ? { remaining } : {}) };
   }
   // The model sometimes sends only the grouped actions: the first of them is then this step.
   if (value.tool === undefined && Array.isArray(value.next) && value.next.length) {

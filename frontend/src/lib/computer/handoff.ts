@@ -5,7 +5,7 @@
  * second orchestrator: this is only a door between two workers.
  */
 import type { ToolAnswer } from './agent';
-import { addNote } from './notes';
+import { addArtifact, markDone } from './checkpoint';
 
 /** `mode` is the person's permission choice, so the extension can enforce the same rule on its own actions. */
 export type BrowserTask = { task: string; url?: string; /** What is already done and found, written by the computer agent, so the browser continues instead of starting over. */ context?: string; mode?: 'ask' | 'auto' | 'full' };
@@ -25,7 +25,7 @@ export async function runBrowserTask(args: Record<string, unknown>, signal: Abor
   const url = typeof args.url === 'string' && /^https?:\/\//i.test(args.url) ? args.url : undefined;
   try {
     const done = await use({ task: task.slice(0, 4_000), url, ...(typeof args.context === 'string' && args.context.trim() ? { context: args.context.trim().slice(0, 2_000) } : {}), mode: permission.mode }, signal);
-    if (done.ok) addNote(`The browser extension finished: ${task.slice(0, 150)}. Result: ${(done.text ?? '').slice(0, 250)}${done.files?.length ? ` Files: ${done.files.slice(0, 5).join(', ')}.` : ''}`);
+    if (done.ok) { markDone(`Browser extension did: ${task}${done.text ? `; result: ${done.text}` : ''}`); for (const file of done.files ?? []) addArtifact(file); }
     return done.ok ? { ok: true, result: { text: done.text ?? '', files: done.files ?? [] } } : { ok: false, error: done.error ?? 'The browser task did not finish.' };
   } catch (error) {
     signal.throwIfAborted();

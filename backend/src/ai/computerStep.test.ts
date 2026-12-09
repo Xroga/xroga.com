@@ -184,7 +184,15 @@ test('browser jobs are handed to the extension tool, and the tool is in the list
 
 test('hand-over notes are used as facts, and hand-overs stay short', () => {
   const system = ask('open the folder my website was saved in');
-  assert.ok(system.includes('Hand-over note'));
-  assert.ok(system.includes('never the whole conversation'));
+  assert.ok(system.includes('HAND-OVER CHECKPOINT'));
+  assert.ok(system.includes('never redo Done'));
+  assert.ok(system.includes('"remaining"'));
   assert.ok(system.includes('browser {task, url?, context?}'));
+});
+
+test('a stopped task can say exactly what is left, and a long checkpoint is accepted by the server', () => {
+  const read = readComputerStep('{"done":"Saved the site","status":"partial","remaining":["Open the folder","Send the zip"]}');
+  assert.deepEqual(read, { done: 'Saved the site', status: 'partial', remaining: ['Open the folder', 'Send the zip'] });
+  const parsed = computerStepSchema.safeParse({ attempt: '00000000-0000-4000-8000-000000000000', request: 'x', computer: 'Windows', earlier: ['y'.repeat(50_000)], turns: [] });
+  assert.equal(parsed.success, true);
 });

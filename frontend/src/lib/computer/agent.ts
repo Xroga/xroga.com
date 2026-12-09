@@ -3,7 +3,7 @@
  * local helper decides whether it may run, and only the reader's own click marks a call as approved.
  */
 export type Outcome = 'complete' | 'partial' | 'blocked' | 'question';
-export type Reply = { tool?: string; args?: Record<string, unknown>; say?: string; next?: Array<{ tool: string; args?: Record<string, unknown> }>; done?: string; status?: Outcome; workspace?: boolean };
+export type Reply = { tool?: string; args?: Record<string, unknown>; say?: string; next?: Array<{ tool: string; args?: Record<string, unknown> }>; done?: string; status?: Outcome; remaining?: string[]; workspace?: boolean };
 export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsApproval?: boolean };
 export interface Turn { tool: string; args: Record<string, unknown>; result: string }
 
@@ -14,6 +14,8 @@ export interface AgentDeps {
   onStep(text: string): void;
   /** Told about a finished task that went straight, so it can be remembered as a playbook. */
   learn?(turns: Turn[]): void;
+  /** Told how the task ended, so the hand-over checkpoint says what is done and what remains. */
+  finish?(reply: Reply): void;
   pause?(ms: number, signal: AbortSignal): Promise<void>;
 }
 
@@ -132,6 +134,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       // No forced extra round trip: the model is told to put its check inside the same batch as the change,
       // and the answer is never shown as finished unless it says "complete".
       // Work that comes back without a status is never shown as finished.
+      deps.finish?.(reply);
       if (reply.status === 'complete') deps.learn?.(turns);
       const badge = BADGES[reply.status ?? (turns.length ? 'partial' : 'question')];
       return badge ? `${badge}\n\n${reply.done}` : reply.done;
