@@ -29,3 +29,16 @@ test('the local server refuses other websites, other hosts and wrong keys, and t
 test('the helper stays plain ASCII so every Windows code page reads it', () => {
   assert.equal(/[^\x00-\x7F]/.test(helper), false);
 });
+
+const unix = readFileSync(new URL('../../../public/connect/unix.py', import.meta.url), 'utf8');
+
+test('the Mac and Linux helper can take a picture, list screens, check itself and report hardware', () => {
+  for (const needle of ["op == 'selfcheck'", "op == 'displays'", "op == 'see'", "op == 'windows'", "'hardware': hardware()", 'screencapture', 'data:image/jpeg;base64,']) assert.ok(unix.includes(needle), needle);
+});
+
+test('the Mac and Linux helper keeps the same safety rules as the Windows one', () => {
+  assert.match(unix, /hmac\.compare_digest/);
+  assert.match(unix, /origin not in ORIGINS/);
+  assert.match(unix, /os\.environ\.pop\('XROGA_KEY'/);
+  assert.match(unix, /if op in \('see', 'click', 'type', 'keys', 'mouse'\):\n\s+return mode == 'ask'/);
+});

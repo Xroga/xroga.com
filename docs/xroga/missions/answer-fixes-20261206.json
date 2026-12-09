@@ -182,6 +182,7 @@
     "frontend/src/lib/computer/adminSession.test.ts",
     "frontend/src/lib/computer/agent.test.ts",
     "frontend/src/lib/computer/agent.ts",
+    "frontend/src/lib/computer/compat.test.ts",
     "frontend/src/lib/computer/elevation.test.ts",
     "frontend/src/lib/computer/folder.test.ts",
     "frontend/src/lib/computer/folder.ts",

@@ -1,6 +1,6 @@
 # Xroga repository truth map
 
-Source SHA: `6e6378bf78df73be9978c1cb6bb4cc625cd3f9e4`. Branch observed: `claude/builder-batch1-20261208`. Audit started: 2026-12-09T19:04:44.603Z.
+Source SHA: `0faf3ee17a5aec0f7d4ea8adb50203840c8b02c1`. Branch observed: `claude/builder-batch1-20261208`. Audit started: 2026-12-09T19:49:37.948Z.
 
 This inventory records static source and call-path evidence. A mounted endpoint is reachable in source; that does not certify live success, tenant safety, approval enforcement, or completion. All implementation surfaces retain an unverified/partial/placeholder state until their own acceptance tests establish behavior. No architecture was replaced and no production operations were performed.
 
@@ -13,8 +13,8 @@ This inventory records static source and call-path evidence. A mounted endpoint 
 - queues: 4
 - migrations: 164
 - workflows: 21
-- testSuites: 1264
-- declaredTests: 8383
+- testSuites: 1265
+- declaredTests: 8393
 - classifiedMarkers: 444
 - reachableMarkers: 378
 - absentRequiredPaths: 5

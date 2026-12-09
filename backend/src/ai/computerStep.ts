@@ -1,4 +1,4 @@
-import { METHOD, pickComputerSkills } from './computerSkills.js';
+import { CROSSWALK, METHOD, pickComputerSkills } from './computerSkills.js';
 /**
  * One model step of a task on the reader's computer (RFC-002). The server only asks the model what to do next;
  * the reader's browser runs the tool through the local helper, which enforces the permission mode.
@@ -116,11 +116,12 @@ The done text appears in the Xroga workspace and is presented like every other X
 ${readingShapeRule}`;
 
 /** The playbooks that fit this request are added to the instructions; nothing else is, so ordinary tasks stay light. */
-export function withSkills(system: string, request: string): string {
+export function withSkills(system: string, request: string, computer = ''): string {
   const picked = pickComputerSkills(request);
   if (!picked.length) return system;
+  const portable = computer && !/windows/i.test(computer) ? `\n\n${CROSSWALK}` : '';
   const playbooks = picked.map(skill => `Skill: ${skill.title}\n${skill.body}`).join('\n\n');
-  return `${system}\n\n${METHOD}\n\n${playbooks}`;
+  return `${system}\n\n${METHOD}\n\n${playbooks}${portable}`;
 }
 
 /** Text in a file, page or log that tries to give the assistant orders is the usual way malware or a hostile page tries to take over. */
@@ -134,7 +135,7 @@ ${result}`
 
 export function computerStepMessages(step: ComputerStep): ChatMessage[] {
   const messages: ChatMessage[] = [
-    { role: 'system', content: withSkills(SYSTEM, step.request) },
+    { role: 'system', content: withSkills(SYSTEM, step.request, step.computer) },
     { role: 'user', content: [`The computer: ${step.computer}`, step.earlier.length ? `Earlier in this session:\n${step.earlier.join('\n')}` : '', `Task: ${step.request}`].filter(Boolean).join('\n\n') },
   ];
   for (const turn of step.turns) {

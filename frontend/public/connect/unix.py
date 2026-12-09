@@ -65,6 +65,8 @@ def needs_approval(op, a):
         return mode == 'ask'
     if op in ('delete', 'kill', 'open', 'endprocess', 'clipboard', 'input'):
         return True
+    if op in ('see', 'click', 'type', 'keys', 'mouse'):
+        return mode == 'ask'
     if op == 'run':
         return mode == 'ask' or a.get('admin') is True or not READ_ONLY.match(str(a.get('command', '')))
     return False
@@ -213,6 +215,123 @@ def processes():
             yield {'id': int(parts[0]), 'memoryMB': int(parts[1]) // 1024, 'name': os.path.basename(parts[2]), 'window': ''}
 
 
+def sh(command, seconds=20):
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, timeout=seconds, stdin=subprocess.DEVNULL)
+        return (done.stdout or '').strip()
+    except Exception:
+        return ''
+
+
+def hardware():
+    cpu, cores, ram, gpus = '', os.cpu_count() or 0, 0, []
+    if MAC:
+        cpu = sh(['sysctl', '-n', 'machdep.cpu.brand_string']) or platform.processor()
+        try: ram = round(int(sh(['sysctl', '-n', 'hw.memsize']) or 0) / 2**30)
+        except ValueError: ram = 0
+        gpus = [line.split(':', 1)[1].strip() for line in sh(['system_profiler', 'SPDisplaysDataType'], 30).splitlines() if 'Chipset Model' in line]
+    else:
+        for line in open('/proc/cpuinfo', errors='replace') if os.path.exists('/proc/cpuinfo') else []:
+            if line.startswith('model name'):
+                cpu = line.split(':', 1)[1].strip(); break
+        try:
+            for line in open('/proc/meminfo'):
+                if line.startswith('MemTotal'): ram = round(int(line.split()[1]) / 2**20); break
+        except OSError: ram = 0
+        gpus = [line.split(': ', 1)[-1] for line in sh(['lspci'], 10).splitlines() if re.search('VGA|3D|Display', line)] if shutil.which('lspci') else []
+    return {'cpu': cpu or platform.processor() or platform.machine(), 'cores': cores, 'ramGB': ram, 'gpus': gpus}
+
+
+def displays():
+    if MAC:
+        return {'text': sh(['system_profiler', 'SPDisplaysDataType'], 30)[:4000]}
+    if shutil.which('xrandr'):
+        return {'text': sh(['xrandr', '--query'])[:4000]}
+    return {'text': 'No display tool found (xrandr is missing); the screens cannot be listed here.'}
+
+
+def selfcheck():
+    out = []
+    def add(name, ok, detail='', fix=''):
+        out.append({'name': name, 'ok': bool(ok), 'detail': detail, 'fix': fix})
+    add('Python', sys.version_info >= (3, 6), platform.python_version(), 'Install Python 3.6 or newer')
+    add('System', True, '%s %s, %s, language %s' % ('macOS' if MAC else 'Linux', platform.release(), platform.machine(), os.environ.get('LANG', 'unknown')))
+    add('Administrator', os.geteuid() == 0 if hasattr(os, 'geteuid') else False, 'root' if hasattr(os, 'geteuid') and os.geteuid() == 0 else 'normal user; sudo asks the person for a password and Xroga never types it')
+    try:
+        import socket
+        socket.create_connection(('1.1.1.1', 53), 3).close(); net = True
+    except OSError:
+        net = False
+    add('Internet', net, 'connection to 1.1.1.1', 'Check the network connection')
+    if MAC:
+        add('Screenshots', bool(shutil.which('screencapture')), 'screencapture', 'Allow Terminal under System Settings > Privacy & Security > Screen Recording')
+        add('Packages (brew)', bool(shutil.which('brew')), 'Homebrew', 'Optional: install Homebrew from brew.sh')
+        add('Built-in protection', os.path.exists('/Library/Apple/System/Library/CoreServices/XProtect.bundle') or os.path.exists('/System/Library/CoreServices/XProtect.bundle'), 'XProtect', '')
+    else:
+        shot = [t for t in ('gnome-screenshot', 'scrot', 'import', 'grim', 'spectacle') if shutil.which(t)]
+        add('Screenshots', bool(shot), ', '.join(shot) or 'none found', 'Install scrot or gnome-screenshot (and xdotool to click and type)')
+        add('Click and type (xdotool)', bool(shutil.which('xdotool')), 'xdotool', 'Install xdotool (works on X11)')
+        pm = [t for t in ('apt', 'dnf', 'pacman', 'zypper', 'apk') if shutil.which(t)]
+        add('Package manager', bool(pm), ', '.join(pm) or 'none found')
+        av = [t for t in ('clamscan', 'rkhunter', 'chkrootkit') if shutil.which(t)]
+        add('Malware scanners', bool(av), ', '.join(av) or 'none installed', 'Optional: install ClamAV')
+    free = shutil.disk_usage(HOME).free / 2**30
+    add('Free space', free > 2, '%.1f GB free' % free, 'Free up space')
+    problems = [c for c in out if not c['ok'] and c['fix']]
+    return {'checks': out, 'problems': len(problems), 'summary': '%d thing(s) to fix before everything works' % len(problems) if problems else 'everything the helper needs is present'}
+
+
+def picture():
+    import base64
+    path = os.path.join(tempfile.mkdtemp(prefix='xroga-see-'), 'screen.jpg')
+    try:
+        if MAC:
+            sh(['screencapture', '-x', '-t', 'jpg', path], 15)
+            if os.path.exists(path): sh(['sips', '-Z', '1600', path], 15)
+        else:
+            for line in (['gnome-screenshot', '-f', path], ['scrot', '-q', '80', path], ['import', '-window', 'root', path], ['grim', '-t', 'jpeg', path], ['spectacle', '-b', '-n', '-o', path]):
+                if shutil.which(line[0]):
+                    sh(line, 15)
+                    if os.path.exists(path): break
+        if not os.path.exists(path) or os.path.getsize(path) < 500:
+            raise ValueError('No picture could be taken. ' + ('Allow Terminal under Screen Recording in System Settings.' if MAC else 'Install scrot or gnome-screenshot.'))
+        data = open(path, 'rb').read()
+        if len(data) > 2_000_000:
+            raise ValueError('The picture is too large to send.')
+        return {'image': 'data:image/jpeg;base64,' + base64.b64encode(data).decode(), 'note': 'Screen picture. Give mouse x,y as pixels of this picture.'}
+    finally:
+        shutil.rmtree(os.path.dirname(path), ignore_errors=True)
+
+
+def app_windows():
+    if MAC:
+        text = sh(['osascript', '-e', 'tell application "System Events" to get name of every process whose background only is false'])
+        return {'apps': [n.strip() for n in text.split(',') if n.strip()]}
+    if shutil.which('wmctrl'):
+        return {'windows': sh(['wmctrl', '-l']).splitlines()[:100]}
+    return {'windows': [], 'note': 'wmctrl is not installed, so open windows cannot be listed. Install wmctrl.'}
+
+
+def drive_input(op, a):
+    if MAC:
+        if op == 'type' and a.get('text'):
+            sh(['osascript', '-e', 'tell application "System Events" to keystroke ' + json.dumps(str(a['text']))]); return {'typed': len(str(a['text']))}
+        if op in ('click', 'mouse') and shutil.which('cliclick'):
+            x, y = int(a.get('x', a.get('mouse', [0, 0])[0])), int(a.get('y', a.get('mouse', [0, 0])[-1]))
+            sh(['cliclick', 'c:%d,%d' % (x, y)]); return {'clicked': [x, y]}
+        raise ValueError('Clicking needs cliclick (brew install cliclick) and the Accessibility permission for Terminal.')
+    if not shutil.which('xdotool'):
+        raise ValueError('Clicking and typing need xdotool (works on X11). Install it, or use files and commands.')
+    if op == 'type' and a.get('text'):
+        sh(['xdotool', 'type', '--delay', '5', str(a['text'])]); return {'typed': len(str(a['text']))}
+    if op == 'keys' and a.get('keys'):
+        sh(['xdotool', 'key', str(a['keys'])]); return {'pressed': str(a['keys'])}
+    if op in ('click', 'mouse'):
+        point = a.get('mouse') or [a.get('x', 0), a.get('y', 0)]
+        sh(['xdotool', 'mousemove', str(int(point[0])), str(int(point[1])), 'click', '1']); return {'clicked': point}
+    raise ValueError('Say what to do: text to type, keys to press, or x,y to click.')
+
+
 def tool(op, a):
     if op == 'info':
         disk = shutil.disk_usage(HOME)
@@ -220,7 +339,17 @@ def tool(op, a):
         return {'system': 'macOS' if MAC else 'Linux', 'version': platform.release(), 'user': os.environ.get('USER', ''), 'home': HOME,
                 'mode': STATE['mode'], 'shell': 'bash', 'drives': [{'name': '/', 'freeBytes': disk.free, 'totalBytes': disk.total}],
                 'folders': {k: os.path.join(HOME, v) for k, v in names.items()},
-                'note': 'Window, picture, mouse and recording tools are not available on this system.'}
+                'hardware': hardware(), 'note': 'Screen picture, window list, click and type work when the system tools named by selfcheck are present; recording is not available here.'}
+    if op == 'selfcheck':
+        return selfcheck()
+    if op == 'displays':
+        return displays()
+    if op == 'see':
+        return picture()
+    if op == 'windows':
+        return app_windows()
+    if op in ('click', 'type', 'keys', 'mouse'):
+        return drive_input(op, a)
     if op == 'list':
         path = safe(a.get('path'))
         names = sorted(os.listdir(path))
@@ -414,8 +543,8 @@ def tool(op, a):
             raise ValueError('This computer cannot open things from here (%s is missing).' % line[0])
         subprocess.Popen(line, cwd=HOME, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         return {'opened': target}
-    if op in ('windows', 'window', 'wait', 'screen', 'click', 'type', 'mouse', 'look', 'see', 'keys', 'record'):
-        raise ValueError('Controlling windows, the mouse and recording work on Windows only so far. Use files and commands here.')
+    if op in ('window', 'wait', 'screen', 'look', 'record'):
+        raise ValueError('The window tree and recording work on Windows only. Use see for a picture, files and commands here.')
     raise ValueError('Unknown tool: %s' % op)
 
 

@@ -85,9 +85,9 @@ test('the guidance matches heavy work to the hardware the computer reports', () 
 import { COMPUTER_SKILLS, pickComputerSkills } from './computerSkills.js';
 const ask = (request: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request, computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
 
-test('forty skills exist, with unique ids', () => {
-  assert.equal(COMPUTER_SKILLS.length, 40);
-  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 40);
+test('the skills exist, with unique ids', () => {
+  assert.equal(COMPUTER_SKILLS.length, 42);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 42);
 });
 
 test('the right playbooks are chosen from plain requests, and plain tasks get none', () => {
@@ -152,4 +152,19 @@ test('text in a result that orders the assistant about is flagged and still show
 });
 test('the instructions treat an infected computer as hostile data', () => {
   assert.ok(ask('remove the virus from my pc').includes('never opening, running'));
+});
+
+test('scams and account takeovers get their own playbooks, and the evidence rules stay', () => {
+  const top = (request: string) => pickComputerSkills(request, 3).map(skill => skill.id);
+  assert.ok(top('i got a call saying my bank account is locked and they want gift cards').includes('scam-defense'));
+  assert.ok(top('someone hacked my account and logged in from an unknown device').includes('account-takeover'));
+  const body = COMPUTER_SKILLS.find(skill => skill.id === 'scam-defense')!.body;
+  assert.ok(body.includes('Real support never asks'));
+});
+
+test('on a Mac or Linux the skills come with the native-command crosswalk, on Windows they do not', () => {
+  const on = (computer: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request: 'my computer is slow and crashing', computer, earlier: [], turns: [] })[0]!.content);
+  assert.ok(on('macOS 15 on Apple M2').includes('system_profiler'));
+  assert.ok(on('Ubuntu 24.04 Linux').includes('journalctl'));
+  assert.ok(!on('Windows 11 Pro').includes('journalctl'));
 });

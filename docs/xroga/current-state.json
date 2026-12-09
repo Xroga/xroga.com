@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/builder-batch1-20261208",
-    "sha": "6e6378bf78df73be9978c1cb6bb4cc625cd3f9e4",
-    "sourceTimestampUtc": "2026-12-10T00:01:27+05:00",
-    "auditStartedUtc": "2026-12-09T19:04:44.603Z",
+    "sha": "0faf3ee17a5aec0f7d4ea8adb50203840c8b02c1",
+    "sourceTimestampUtc": "2026-12-10T00:40:33+05:00",
+    "auditStartedUtc": "2026-12-09T19:49:37.948Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -4195,9 +4195,10 @@
       "id": "surface:1b4f27cce13dc4167515",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "sha256": "b8bdae137e91a3804950aec37466bf8c9aba7e173c61ed056a9e4a0ee9634d66",
+      "sha256": "0d186f21e71bcaa4aabc2df80c26998d359ac4f5e2e38713da9bfe9495a74522",
       "symbols": [
         "COMPUTER_SKILLS",
+        "CROSSWALK",
         "ComputerSkill",
         "METHOD",
         "STOP",
@@ -4246,8 +4247,9 @@
       "id": "surface:38e2dc24ce49ddff299e",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerStep.ts",
-      "sha256": "bb5019c9c16bbcebe62249b1eca051964a156bb75e06ff75813155993a4daf62",
+      "sha256": "4decd1d0d9aef570799d51884f0a32d6cc1925c2e597e44274a55c65d408d9c9",
       "symbols": [
+        "COMMANDING",
         "COMPUTER_TOOLS",
         "Call",
         "ComputerReply",
@@ -4262,6 +4264,7 @@
         "computerStepMessages",
         "computerStepSchema",
         "depth",
+        "flagCommandingText",
         "found",
         "i",
         "inString",
@@ -4273,6 +4276,7 @@
         "objects",
         "picked",
         "playbooks",
+        "portable",
         "readComputerStep",
         "readMarkupCall",
         "readValue",
@@ -4299,7 +4303,7 @@
         "backend/src/index.ts"
       ],
       "callers": [
-        "backend/src/ai/computerStep.test.ts:115",
+        "backend/src/ai/computerStep.test.ts:143",
         "backend/src/ai/computerStep.test.ts:3",
         "backend/src/routes/computer.ts:8"
       ],
@@ -164985,7 +164989,7 @@
     {
       "id": "test-suite:af888e7fe583cc5cc455",
       "sourcePath": "backend/src/ai/computerStep.test.ts",
-      "declaredTests": 18,
+      "declaredTests": 22,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -171398,6 +171402,13 @@
       "id": "test-suite:b14de67503d4431ba54d",
       "sourcePath": "frontend/src/lib/computer/agent.test.ts",
       "declaredTests": 13,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:08ea0a32baca0ac44f25",
+      "sourcePath": "frontend/src/lib/computer/compat.test.ts",
+      "declaredTests": 6,
       "skipLocations": [],
       "focusLocations": []
     },
