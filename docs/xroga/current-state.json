@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/builder-batch1-20261208",
-    "sha": "4e0592ef525461b71d83442d69fab6db74aae5c0",
-    "sourceTimestampUtc": "2026-12-09T19:58:00+05:00",
-    "auditStartedUtc": "2026-12-09T15:06:56.271Z",
+    "sha": "98d6c41072c16ac23f8691a8d8c8af117fc6277b",
+    "sourceTimestampUtc": "2026-12-09T20:45:44+05:00",
+    "auditStartedUtc": "2026-12-09T15:51:26.003Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
@@ -4195,7 +4195,7 @@
       "id": "surface:38e2dc24ce49ddff299e",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerStep.ts",
-      "sha256": "61fb4429228edd3e7c6445fdc4b0b9d390502d6a097607781a47d942411e2ebb",
+      "sha256": "61c2009e0fd25b8793264c3ab0eea84c6e84a34c87d9f41e671eb286a441624d",
       "symbols": [
         "COMPUTER_TOOLS",
         "Call",
