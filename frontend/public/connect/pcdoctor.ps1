@@ -1,5 +1,5 @@
 # Xroga PC Doctor. Plain text, written for Xroga, and it does only what each mode says.
-#   Audit      read-only health audit of the whole PC, with a score and ranked findings
+#   Audit      read-only health audit of the whole PC, with a score and ranked findings (-Quick skips the slow crash, boot and timing checks)
 #   Backup     restore point and a full export of the third-party drivers
 #   Updates    drivers that Windows Update offers for this PC (read-only)
 #   Install    download and install those driver updates (needs administrator rights)
@@ -14,6 +14,7 @@
 # Usage:  powershell -NoProfile -ExecutionPolicy Bypass -File pcdoctor.ps1 -Mode Audit
 param(
   [ValidateSet('Audit', 'Backup', 'Updates', 'Install', 'OldDrivers', 'RemoveOld', 'Repair', 'Hardware', 'FindDriver', 'GetDriver', 'InstallInf', 'History', 'OtherUpdates')][string]$Mode = 'Audit',
+  [switch]$Quick,
   [string]$HardwareId = '',
   [string]$UpdateId = '',
   [string]$Step = '',
@@ -270,7 +271,7 @@ function Test-Security {
   try { $out.secureBoot = [bool](Confirm-SecureBootUEFI -ErrorAction Stop) } catch { $out.secureBoot = $null }
   $tpm = Get-Tpm; if ($tpm) { $out.tpm = [pscustomobject]@{ present = $tpm.TpmPresent; ready = $tpm.TpmReady } }
   $bl = Get-BitLockerVolume -MountPoint 'C:'; if ($bl) { $out.bitLocker = [string]$bl.ProtectionStatus }
-  $tasks = @(Get-ScheduledTask | Where-Object { $_.TaskPath -notmatch '\\Microsoft\\' -and $_.State -ne 'Disabled' } | Select-Object -First 30 | ForEach-Object { $_.TaskName })
+  $tasks = if ($Quick) { @() } else { @(Get-ScheduledTask | Where-Object { $_.TaskPath -notmatch '\\Microsoft\\' -and $_.State -ne 'Disabled' } | Select-Object -First 30 | ForEach-Object { $_.TaskName }) }
   $out.nonMicrosoftScheduledTasks = $tasks
   $hosts = @(Get-Content "$env:SystemRoot\System32\drivers\etc\hosts" | Where-Object { $_ -match '^\s*[0-9a-fA-F:.]+\s+\S+' -and $_ -notmatch '^\s*#' -and $_ -notmatch 'localhost' })
   if ($hosts.Count -gt 3) { Add-Finding 'info' 'Security' ("hosts file redirects {0} names" -f $hosts.Count) (($hosts | Select-Object -First 3) -join ' | ') 'Check that every line is expected'; $score -= 4 }
@@ -297,8 +298,9 @@ function Test-Network {
   $score = 100
   $ad = @(Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | ForEach-Object { '{0} ({1}, {2})' -f $_.Name, $_.InterfaceDescription, $_.LinkSpeed })
   $gw = (Get-NetRoute -DestinationPrefix '0.0.0.0/0' | Sort-Object RouteMetric | Select-Object -First 1).NextHop
-  $gwOk = if ($gw) { [bool](Test-Connection $gw -Count 2 -Quiet) } else { $false }
-  $netOk = [bool](Test-Connection 1.1.1.1 -Count 2 -Quiet)
+  $ping = { param($h) try { (New-Object Net.NetworkInformation.Ping).Send($h, 1500).Status -eq "Success" } catch { $false } }
+  $gwOk = if ($gw) { [bool](& $ping $gw) } else { $false }
+  $netOk = [bool](& $ping "1.1.1.1")
   $dnsOk = $false; try { [void][Net.Dns]::GetHostAddresses('www.microsoft.com'); $dnsOk = $true } catch {}
   $proxy = (netsh winhttp show proxy) -join ' '
   if (-not $ad.Count) { Add-Finding 'error' 'Network' 'No network adapter is connected' '' 'Check Wi-Fi or cable, then the adapter driver'; $score -= 50 }
@@ -490,20 +492,20 @@ function Write-HtmlReport($report, $path) {
 
 # ---------------------------------------------------------------- modes
 function Run-Audit {
-  Line 'Xroga PC Doctor: auditing this PC (read-only) ...'
+  Line ('Xroga PC Doctor: auditing this PC (read-only{0}) ...' -f $(if ($Quick) { ', quick' } else { '' }))
   $report = [ordered]@{ generated = (Get-Date).ToString('o'); machine = Get-Machine }
   $report.drivers = Test-Drivers
   $report.storage = Test-Storage
   $report.memory = Test-Memory
-  $report.cpu = Test-Latency
-  $report.stability = Test-Stability
-  $report.boot = Test-Boot
+  if (-not $Quick) { $report.cpu = Test-Latency }
+  if (-not $Quick) { $report.stability = Test-Stability }
+  if (-not $Quick) { $report.boot = Test-Boot }
   $report.services = Test-Services
   $report.security = Test-Security
   $report.updates = Test-Update
   $report.network = Test-Network
   $report.battery = Test-Battery
-  $report.extras = Test-Extras
+  if (-not $Quick) { $report.extras = Test-Extras }
   $weights = @{ Drivers = 0.13; Storage = 0.15; Memory = 0.1; CPU = 0.1; Stability = 0.16; Boot = 0.06; Services = 0.07; Security = 0.1; Updates = 0.06; Network = 0.07; Safety = 0.05 }
   $sum = 0; $w = 0
   foreach ($k in $weights.Keys) { if ($scores.ContainsKey($k)) { $sum += $scores[$k] * $weights[$k]; $w += $weights[$k] } }

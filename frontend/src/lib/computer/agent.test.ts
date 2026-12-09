@@ -85,11 +85,10 @@ test('going round in circles ends honestly, but waiting for a long command does 
   assert.match(waited!, /ready/);
 });
 
-test('a change that was never looked at is checked once before it is called complete', async () => {
+test('a finished task is not sent back for an extra check round trip', async () => {
   const ran: string[] = [];
   const answer = await runTask({ ...still,
-    step: async turns => !turns.length ? { tool: 'write', args: { path: 'a' } } : turns.length === 1 && !turns[0]!.result.includes('Not checked') ? { done: 'x', status: 'complete' }
-      : turns.length === 1 ? { tool: 'read', args: { path: 'a' } } : { done: 'x', status: 'complete' },
+    step: async turns => !turns.length ? { tool: 'write', args: { path: 'a' }, next: [{ tool: 'read', args: { path: 'a' } }] } : { done: 'x', status: 'complete' },
     tool: async name => { ran.push(name); return { ok: true, result: {} }; },
   }, new AbortController().signal);
   assert.deepEqual(ran, ['write', 'read']);

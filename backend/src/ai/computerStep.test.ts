@@ -53,3 +53,9 @@ test('the guidance points at the Xroga PC Doctor script and its modes', () => {
   const system = String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request: 'fix my PC', computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
   for (const part of ['connect/pcdoctor.ps1', '$env:TEMP\\pcdoctor.ps1', '-Mode Audit', 'OldDrivers', 'NEEDS_ADMIN', 'FindDriver', 'InstallInf', 'temp-cleanup']) assert.ok(system.includes(part), part);
 });
+
+test('the guidance asks for one-go work and never for a re-check round trip', () => {
+  const system = String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request: 'fix my PC', computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
+  assert.match(system, /do not re-check, re-verify or re-read/);
+  for (const bad of ['check after', 'look again with screen to confirm', 'compare file counts', 'Read a switch again']) assert.ok(!system.includes(bad), bad);
+});

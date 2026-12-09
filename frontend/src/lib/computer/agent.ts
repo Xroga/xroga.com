@@ -113,7 +113,6 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   let queue: Array<{ tool: string; args?: Record<string, unknown> }> = [];
   let picture: string | undefined;
   let lost = 0;
-  let askedToCheck = false;
   for (;;) {
     // Actions sent together run one after another; otherwise ask. Asking changes nothing, so it is safe to repeat.
     const queued = queue.shift();
@@ -121,13 +120,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     signal.throwIfAborted();
     if (reply.workspace && !turns.length) return null;
     if (reply.done) {
-      // A change nobody looked at afterwards is only a claim: it is sent back once to be checked.
-      const last = turns.at(-1);
-      if (reply.status === 'complete' && !askedToCheck && last && CHANGES.includes(last.tool) && last.tool !== 'run') {
-        askedToCheck = true;
-        last.result += '\n[Not checked yet. Look with a tool that this really happened, then finish.]';
-        continue;
-      }
+      // No forced extra round trip: the model is told to put its check inside the same batch as the change,
+      // and the answer is never shown as finished unless it says "complete".
       // Work that comes back without a status is never shown as finished.
       const badge = BADGES[reply.status ?? (turns.length ? 'partial' : 'question')];
       return badge ? `${badge}\n\n${reply.done}` : reply.done;
