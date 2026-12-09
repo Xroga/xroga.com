@@ -8,7 +8,8 @@ import {
 } from 'lucide-react';
 import { formatElapsed, type TimelineFamily } from '@/lib/terminal/activityTimeline';
 import { groupStream, type PlanStatus, type StreamEntry, type StreamEvidence, type StreamStep } from '@/lib/terminal/processingStream';
-import { stepIcon } from './stepIcon';
+import { StepGlyph } from './StepGlyph';
+import { SourceLogo } from '@/components/terminal/SourceLogo';
 import styles from './processing.module.css';
 
 const ICON: Record<TimelineFamily, LucideIcon> = {
@@ -47,7 +48,7 @@ function Evidence({ evidence }: { evidence: StreamEvidence }) {
           {evidence.sources.map(source => (
             <li key={source.url}>
               <a href={source.url} target="_blank" rel="noopener noreferrer nofollow" title={source.url}>
-                <Globe aria-hidden="true" />
+                <SourceLogo domain={host(source.url)} size={16} className={styles.logo} fallback={<Globe aria-hidden="true" />} />
                 <span className={styles.sourceTitle}>{source.title}</span>
                 <span className={styles.sourceHost}>{host(source.url)}</span>
                 <ExternalLink aria-hidden="true" />
@@ -77,13 +78,14 @@ export function useOpenRows(): OpenRows {
 
 function StepLine({ step, rows }: { step: StreamStep; rows: OpenRows }) {
   const open = rows.ids.has(step.id);
-  const Icon = stepIcon(step, ICON[step.family]);
+  const logos = (step.evidence?.sources ?? []).map(source => host(source.url)).filter((value, at, all) => value && all.indexOf(value) === at).slice(0, 4);
   const body = (
     <>
-      <Icon className={styles.lineIcon} aria-hidden="true" />
+      <StepGlyph step={step} fallback={ICON[step.family]} className={styles.lineIcon} aria-hidden="true" />
       <span className={styles.lineText} dir="auto">
         {step.text}{step.detail ? <span className={styles.lineDetail}> {step.detail}</span> : null}
       </span>
+      {logos.length ? <span className={styles.logoStack} aria-hidden="true">{logos.map(domain => <SourceLogo key={domain} domain={domain} size={16} className={styles.logo} />)}</span> : null}
       {step.state === 'failed' ? <span className={styles.sr}>failed</span> : null}
     </>
   );

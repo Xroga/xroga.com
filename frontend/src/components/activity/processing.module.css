@@ -109,6 +109,9 @@
 .sources a:hover { border-color: #006aff; }
 .sources a:focus-visible { outline: 2px solid #006aff; outline-offset: 1px; }
 .sources svg { flex: none; width: 12px; height: 12px; opacity: 0.6; }
+.logoStack { display: inline-flex; flex: none; align-items: center; margin-left: 6px; margin-top: 1px; }
+.logo { border-radius: 4px; background: color-mix(in srgb, var(--foreground, #0a0a0a) 6%, transparent); }
+.logoStack .logo + .logo { margin-left: -4px; box-shadow: 0 0 0 1.5px var(--background, #fff); }
 .sourceTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sourceHost { flex: none; opacity: 0.55; font-size: 11.5px; }
 .line[data-state='live'] .lineIcon { color: #006aff; opacity: 1; }
