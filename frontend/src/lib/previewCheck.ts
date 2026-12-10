@@ -49,11 +49,17 @@ parent.postMessage({xrogaCheck:${JSON.stringify(nonce)},report:{pressed:pressed,
 },300)});</script>`;
 
 export function previewCheckDocument(html: string, css: string, js: string, nonce: string): string {
-  const page = withMemoryStorage(buildInlinePreviewDocument(html, css, js));
-  const head = /<head[^>]*>/i.exec(page)!;
-  const body = page.indexOf('<body>');
+  return previewCheckOf(buildInlinePreviewDocument(html, css, js), nonce);
+}
+
+/** A whole page, with what is needed to try it. */
+export function previewCheckOf(document: string, nonce: string): string {
+  const page = withMemoryStorage(document);
+  const head = /<head(?:\s[^>]*)?>/i.exec(page)!;
+  const body = /<body(?:\s[^>]*)?>/i.exec(page)!;
   // The guard listens before any of the site's own code runs; the runner is added ahead of it and waits for load.
-  return page.slice(0, head.index + head[0].length) + GUARD + page.slice(head.index + head[0].length, body + 6) + runner(nonce) + page.slice(body + 6);
+  const start = head.index + head[0].length, inside = body.index + body[0].length;
+  return page.slice(0, start) + GUARD + page.slice(start, inside) + runner(nonce) + page.slice(inside);
 }
 
 const text = (value: unknown) => String(value ?? '').replace(/[\u0000-\u001f]/g, ' ').slice(0, 160);

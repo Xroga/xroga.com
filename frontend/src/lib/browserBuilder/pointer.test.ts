@@ -29,3 +29,8 @@ test('what was pointed at goes with the next change to that build, once', async 
   await runner.start('33333333-3333-3333-3333-333333333333', 'again');
   assert.deepEqual(seen, ['NOTE', undefined]);
 });
+
+test('a link to another page of the site is asked for, not followed', () => {
+  assert.deepEqual(readPointer({ xrogaPointer: 'n1', go: 'about.html' }, 'n1'), { go: 'about.html' });
+  assert.match(withPointer('<html><head></head><body class="x"></body></html>', 'n1'), /send\(\{go:/);
+});

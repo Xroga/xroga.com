@@ -4,9 +4,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import Link from 'next/link';
 import { api, apiFetch } from '@/lib/api';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
-import { buildInlinePreviewDocument } from '@/lib/landingPreview';
 import { downloadProject } from '@/lib/projectZip';
-import { pageFromFiles } from '@/lib/browserBuilder/browserCheck';
+import { localName, sitePage } from '@/lib/browserBuilder/browserCheck';
 import type { BuildStatus } from '@/lib/browserBuilder/loop';
 import { programDocument } from '@/lib/browserBuilder/programs';
 import { RUN_FRAME } from '@/lib/runPreview';
@@ -54,12 +53,16 @@ export function BrowserBuild({ id }: { id: string }) {
   const [pointing, setPointing] = useState(false);
   const [part, setPart] = useState<Picked>();
   const [raised, setRaised] = useState<string>();
+  /** The page of the site being looked at, and the link just pressed in it. */
+  const [shown, setShown] = useState<string>();
+  const [asked, setAsked] = useState<{ to: string }>();
   useEffect(() => {
     const heard = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow) return;
       const got = readPointer(event.data, nonce);
       if (got?.picked) { setPart(got.picked); setPointing(false); builds.pick(id, pickedNote(got.picked)); }
       if (got?.error) setRaised(got.error);
+      if (got?.go) setAsked({ to: got.go });
     };
     window.addEventListener('message', heard);
     return () => window.removeEventListener('message', heard);
@@ -71,9 +74,15 @@ export function BrowserBuild({ id }: { id: string }) {
   }, [needsSupabase]);
   const files = useMemo(() => withSupabase(session?.files ?? {}, project), [session, project]);
   const preview = useMemo(() => {
-    const page = session && pageFromFiles(files);
-    return page ? withPointer(withMemoryStorage(buildInlinePreviewDocument(page.html, page.css, page.js)), nonce) : '';
-  }, [session, files, nonce]);
+    const page = session && (sitePage(files, shown && files[shown] !== undefined ? shown : undefined));
+    return page ? withPointer(withMemoryStorage(page), nonce) : '';
+  }, [session, files, shown, nonce]);
+  useEffect(() => {
+    const name = asked && localName(asked.to, shown && files[shown] !== undefined ? shown : 'index.html');
+    const found = name === undefined ? undefined : [name, `${name}.html`].find((file) => /\.html?$/i.test(file) && files[file] !== undefined);
+    if (found) setShown(found);
+    if (asked) setAsked(undefined);
+  }, [asked, shown, files]);
   // A new version of the page starts with nothing pointed at or raised.
   useEffect(() => { setPointing(false); setPart(undefined); setRaised(undefined); }, [preview]);
   const program = useMemo(() => (session ? programDocument(files, 'preview') : undefined), [session, files]);

@@ -17,6 +17,10 @@ addEventListener('message',function(e){if(e.source!==parent||!e.data||e.data.xro
 addEventListener('mouseover',function(e){if(on)mark(e.target)},true);
 addEventListener('click',function(e){if(!on)return;e.preventDefault();e.stopImmediatePropagation();var el=e.target;mark(null);on=false;
 send({picked:{tag:el.tagName.toLowerCase(),text:String(el.innerText||el.getAttribute('alt')||el.getAttribute('aria-label')||'').slice(0,200),selector:path(el),html:String(el.outerHTML).slice(0,800)}})},true);
+// A sealed page would resolve a link against Xroga's own address. A place on the page is scrolled to, and another page
+// of the site is asked for. A link the page's own script already handled is left alone.
+addEventListener('click',function(e){var a=!e.defaultPrevented&&e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;var to=a.getAttribute('href');
+if(to.charAt(0)==='#'){e.preventDefault();location.hash=to}else if(!/^([a-z][a-z0-9+.-]*:|\\/\\/)/i.test(to)){e.preventDefault();send({go:to})}});
 })();</script>`;
 
 /** Placed first in the page, so an error raised while it opens is heard too. */
@@ -27,13 +31,14 @@ export function withPointer(page: string, nonce: string): string {
 const short = (value: unknown, length: number) => (typeof value === 'string' ? value.slice(0, length) : '');
 
 /** What the frame sent, if it is from this preview. The page is the model's own code, so everything is cut to size. */
-export function readPointer(data: unknown, nonce: string): { picked?: Picked; error?: string } | undefined {
-  const message = data as { xrogaPointer?: unknown; picked?: Partial<Picked>; error?: unknown } | null;
+export function readPointer(data: unknown, nonce: string): { picked?: Picked; error?: string; go?: string } | undefined {
+  const message = data as { xrogaPointer?: unknown; picked?: Partial<Picked>; error?: unknown; go?: unknown } | null;
   if (!message || message.xrogaPointer !== nonce) return;
   if (message.picked) {
     const { tag, text, selector, html } = message.picked;
     return { picked: { tag: short(tag, 20), text: short(text, 200).replace(/\s+/g, ' ').trim(), selector: short(selector, 300), html: short(html, 800) } };
   }
+  if (message.go) return { go: short(message.go, 300) };
   return message.error ? { error: short(message.error, 300) } : undefined;
 }
 
