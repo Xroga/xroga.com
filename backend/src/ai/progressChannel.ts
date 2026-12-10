@@ -114,6 +114,16 @@ export function partialReporter(now: () => number = Date.now): ((piece: string) 
   };
 }
 
+/**
+ * Puts a finished draft on screen at once. A reply that arrives in one piece sends nothing while it is written, and
+ * the review, photos, links and videos that follow can take longer than the writing. Display only: the checked reply
+ * replaces it.
+ */
+export function showDraft(text: string): void {
+  if (!text.trim()) return;
+  try { partialChannel.getStore()?.(text); } catch { /* Display only. */ }
+}
+
 /** "GMAIL_FETCH_EMAILS" becomes "Gmail: fetch emails". Built from the tool's own name, never from its data. */
 export function connectedAppLabel(toolSlug: string): string {
   const [app = 'app', ...action] = toolSlug.toLowerCase().split('_').filter(Boolean);

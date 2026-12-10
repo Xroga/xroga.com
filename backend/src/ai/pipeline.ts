@@ -36,7 +36,7 @@ import { addSubjectPictures, collectPictures, pictureInstruction, resolvePicture
 import { pictureSearch } from './pictureSearch.js';
 import { answerVideos } from './answerVideos.js';
 import { itemPrefetch } from './itemPrefetch.js';
-import { observePartial } from './progressChannel.js';
+import { observePartial, showDraft } from './progressChannel.js';
 import { ownPageAddresses, addItemLinks, linkNamedItems, namesAskingSite, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { addPagePrices } from './pageOffers.js';
 import { realPhotos } from './photoCheck.js';
@@ -1415,6 +1415,9 @@ export async function runChatPipeline(opts: {
   const asked = takeStandingLook(result.text);
   let written = asked.answer;
   if (mayKeepLook && asked.look !== undefined) await keepStandingLook(opts.userId, asked.look);
+  // What is written is shown now. Everything below improves it while the reader is already reading. A calculator waits
+  // for its check, so a wrong figure is never put in front of the reader first.
+  if (result.finishReason === 'stop' && !needsCalculatorReview(result.text)) showDraft(written);
   if (native && !directPublicLookup && !opts.approvedResearch && result.finishReason === 'stop' && result.text.trim() && (needsCalculatorReview(result.text) || answerReviewEnabled(opts.userId))) {
     const started = Date.now();
     const calculation = needsCalculatorReview(result.text);
