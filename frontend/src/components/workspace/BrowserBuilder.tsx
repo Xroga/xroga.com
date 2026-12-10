@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { api, apiFetch } from '@/lib/api';
@@ -12,11 +12,9 @@ import { programDocument } from '@/lib/browserBuilder/programs';
 import { RUN_FRAME } from '@/lib/runPreview';
 import { repositoryName, usesSupabase, withSupabase, type SupabasePublic } from '@/lib/browserBuilder/services';
 import { builds, type BuildView } from '@/lib/browserBuilder/runner';
-import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { errorNote, pickedNote, readPointer, reword, withPointer, type Picked } from '@/lib/browserBuilder/pointer';
 // A build answers in the same presentation as every other Xroga answer: its text, icons, code blocks and badges.
 import { MarkdownBlocks } from '@/components/native-openui/upstream/components/markdown';
-import { CodePanel } from '@/components/native-openui/upstream/components/code-panel';
 
 // The renderer every chat answer uses. Loaded when first drawn: it brings its own styles and imports this file back.
 const BuildPlanCard = dynamic(() => import('./BuildPlanCard'));
@@ -34,18 +32,16 @@ const STATUS_MARK: Record<BuildStatus, string> = {
 };
 const line = (text: string) => text.replace(/\s+/g, ' ').trim();
 const list = (items: readonly string[], mark: string) => items.map((item) => `- ${mark} ${line(item)}`).join('\n');
-const FILE_LANGUAGE: Record<string, string> = { js: 'javascript', mjs: 'javascript', jsx: 'javascript', ts: 'typescript', tsx: 'typescript', py: 'python', md: 'markdown' };
+const BuildPreviewPanel = dynamic(() => import('./BuildPreviewPanel').then((module) => module.BuildPreviewPanel));
+const BuildFilesCard = dynamic(() => import('./BuildFilesCard'));
+/** Plans longer than this are work worth showing; a small job is just done. The check step is not counted. */
+const PLAN_WORTH_SHOWING = 3;
 
-/** One file of the build. A file that existed before shows what was removed and added; a new one shows itself. */
-function FileView({ name, before, now }: { name: string; before?: string; now: string }) {
-  const change = useMemo(() => (before === undefined || before === now ? undefined : lineChanges(before, now)), [before, now]);
-  return <details>
-    <summary className="cursor-pointer font-medium">{name}{change ? ` · +${change.added} −${change.removed}` : ''}</summary>
-    {change ? <pre style={{ overflow: 'auto', maxHeight: 360 }}><code>{
-      change.lines.map((line, index) => <span key={index} style={{ display: 'block', background: line.mark === '+' ? '#16a34a33' : line.mark === '-' ? '#dc262633' : undefined }}>{line.mark + ' ' + line.text}</span>)
-    }</code></pre> : <CodePanel code={now} language={FILE_LANGUAGE[name.split('.').pop()!] ?? name.split('.').pop()} />}
-  </details>;
-}
+// Only one preview is open at a time, whichever build it belongs to.
+let openPreview: string | undefined;
+const previewListeners = new Set<() => void>();
+const showPreview = (id: string | undefined) => { openPreview = id; previewListeners.forEach((listen) => listen()); };
+const watchPreview = (listen: () => void) => { previewListeners.add(listen); return () => { previewListeners.delete(listen); }; };
 
 /** One build inside the chat answer. It is run and checked in the reader's own browser (RFC-001). */
 export function BrowserBuild({ id }: { id: string }) {
@@ -61,6 +57,15 @@ export function BrowserBuild({ id }: { id: string }) {
   /** The page of the site being looked at, and the link just pressed in it. */
   const [shown, setShown] = useState<string>();
   const [asked, setAsked] = useState<{ to: string }>();
+  const previewOpen = useSyncExternalStore(watchPreview, () => openPreview === id, () => false);
+  const closePreview = useCallback(() => showPreview(undefined), []);
+  const wasRunning = useRef(false);
+  // A build that finishes while the reader is watching opens its preview beside the chat.
+  useEffect(() => {
+    if (wasRunning.current && !running && session?.status === 'done') showPreview(id);
+    wasRunning.current = running;
+  }, [id, running, session?.status]);
+  useEffect(() => () => { if (openPreview === id) showPreview(undefined); }, [id]);
   useEffect(() => {
     const heard = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow) return;
@@ -125,36 +130,38 @@ export function BrowserBuild({ id }: { id: string }) {
   };
 
   return <section aria-live="polite" className="xroga-native-openui" dir="auto" style={{ display: 'grid', gap: 12 }}>
-    {/* Laid out like every other answer: the work folded into one quiet row, then the answer itself. */}
-    {session.plan.length ? <details key={running ? 'working' : 'finished'} open={running}>
-      <summary className="cursor-pointer text-sm opacity-70">{running ? STATUS[session.status] : `${session.plan.filter((step) => step.status === 'done').length} of ${session.plan.length} steps completed`}</summary>
-      <BuildPlanCard plan={session.plan} />
-    </details> : null}
-    {running && !session.plan.length ? <div className="iui-markdown"><MarkdownBlocks text={`${STATUS_MARK[session.status]} ${STATUS[session.status]}`} /></div> : null}
+    {/* A plan is its own card, and only for work with enough parts to need one. */}
+    {session.plan.length - 1 > PLAN_WORTH_SHOWING ? <BuildPlanCard plan={session.plan} /> : null}
+    {running ? <div className="iui-markdown"><MarkdownBlocks text={`${STATUS_MARK[session.status]} ${STATUS[session.status]}`} /></div> : null}
     {!running && (session.status !== 'done' || session.check?.failures.length) ? <p><span className="xv-badge" data-tone="orange">{session.status === 'done' ? 'Partly done' : open ? 'Paused' : STATUS[session.status]}</span></p> : null}
     {session.question ? <div className="iui-markdown"><MarkdownBlocks text={session.question} /></div> : null}
     {problem ? <p role="alert">{problem}</p> : null}
     {session.report && !running ? <Answer content={session.report} /> : null}
-    {program && !running ? <iframe key={program} title="The build running" sandbox="allow-scripts" src={RUN_FRAME}
-      onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} style={{ width: '100%', height: 480, border: '1px solid #8884', borderRadius: 12, background: '#fff' }} /> : null}
-    {preview && !program ? <iframe ref={frame} title="Preview of the build" sandbox="allow-scripts allow-forms" srcDoc={preview} style={{ width: '100%', height: 480, border: '1px solid #8884', borderRadius: 12, background: '#fff' }} /> : null}
-    {preview && !program && !running ? <div className="flex flex-wrap items-center gap-2 text-sm">
-      <button type="button" className={button} aria-pressed={pointing} onClick={() => point(!pointing)}>{pointing ? 'Click a part of the preview (press again to cancel)' : 'Point at a part to change'}</button>
-      {part && builds.picked() === id ? <span>Selected {part.text ? `“${part.text.slice(0, 60)}”` : `a ${part.tag}`}. Type the change below.</span> : null}
-      {part && !session.repo && reword(session.files, page, part.text, 'x') ? <span className="flex flex-wrap items-center gap-2">
-        <input aria-label="New words for the selected part" value={words} onChange={(event) => setWords(event.target.value)} className="rounded-md border px-2 py-1" style={{ background: 'transparent' }} />
-        <button type="button" className={button} disabled={!reworded} onClick={() => { if (reworded) { builds.edit(id, reworded); builds.pick(id); } }}>Change the words</button>
-      </span> : null}
+    {(preview || program) && !running ? <div className="flex flex-wrap items-center gap-3 rounded-xl border border-black/15 px-3 py-2 text-sm dark:border-white/15">
+      <span className="min-w-0 flex-1 truncate font-medium">{program ? 'Your program is ready' : 'Your preview is ready'}</span>
+      <button type="button" className={button} aria-pressed={previewOpen} onClick={() => showPreview(previewOpen ? undefined : id)}>{previewOpen ? 'Close preview' : 'Open preview'}</button>
     </div> : null}
+    {previewOpen && (preview || program) ? <BuildPreviewPanel title={program ? 'Running' : page} onClose={closePreview}>
+      {program ? <iframe key={program} title="The build running" sandbox="allow-scripts" src={RUN_FRAME}
+        onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} />
+        : <iframe ref={frame} title="Preview of the build" sandbox="allow-scripts allow-forms" srcDoc={preview} />}
+      {!program && !running ? <div className="flex flex-wrap items-center gap-2 text-sm">
+        <button type="button" className={button} aria-pressed={pointing} onClick={() => point(!pointing)}>{pointing ? 'Click a part of the preview (press again to cancel)' : 'Point at a part to change'}</button>
+        {part && builds.picked() === id ? <span>Selected {part.text ? `“${part.text.slice(0, 60)}”` : `a ${part.tag}`}. Type the change in the chat.</span> : null}
+        {part && !session.repo && reword(session.files, page, part.text, 'x') ? <span className="flex flex-wrap items-center gap-2">
+          <input aria-label="New words for the selected part" value={words} onChange={(event) => setWords(event.target.value)} className="rounded-md border px-2 py-1" style={{ background: 'transparent' }} />
+          <button type="button" className={button} disabled={!reworded} onClick={() => { if (reworded) { builds.edit(id, reworded); builds.pick(id); } }}>Change the words</button>
+        </span> : null}
+      </div> : null}
+    </BuildPreviewPanel> : null}
     {raised && !running ? <p role="alert">The preview raised: {raised}{' '}
       <button type="button" className={button} onClick={() => builds.pick(id, errorNote(raised))}>Fix with my next message</button></p> : null}
-    {session.check && !running ? <details>
-      <summary className="cursor-pointer font-medium">What was checked</summary>
-      <div className="iui-markdown"><MarkdownBlocks text={[
-        list(session.check.failures, '{circle-x red}'), list(session.check.checked, '{circle-check green}'),
-        session.check.unchecked.length ? '### {circle-help orange} Not checked\n' + list(session.check.unchecked, '{circle-dashed orange}') : '',
-      ].filter(Boolean).join('\n\n')} /></div>
-    </details> : null}
+    {running ? null : <BuildFilesCard names={session.repo ? changed : names} base={session.base} files={session.files} />}
+    {session.check && !running ? <div className="iui-markdown"><MarkdownBlocks text={[
+      session.check.failures.length ? '### {circle-x red} Failed\n' + list(session.check.failures, '{circle-x red}') : '',
+      session.check.checked.length ? '### {shield-check green} Checked\n' + list(session.check.checked, '{circle-check green}') : '',
+      session.check.unchecked.length ? '### {circle-help orange} Not checked\n' + list(session.check.unchecked, '{circle-dashed orange}') : '',
+    ].filter(Boolean).join('\n\n')} /></div> : null}
     <div className="flex flex-wrap gap-2">
       {running ? <button type="button" className={button} onClick={() => builds.stop(id)}>Stop</button> : null}
       {!running && session.status !== 'done' ? <button type="button" className={button} onClick={() => void builds.resume(id)}>Continue</button> : null}
@@ -167,6 +174,5 @@ export function BrowserBuild({ id }: { id: string }) {
     {saved ? <p>{saved.link ? <a href={saved.link} target="_blank" rel="noreferrer">{saved.note}</a> : saved.note}
       {saved.publish ? <> · <a href={saved.publish} target="_blank" rel="noreferrer">Then publish on Vercel</a></> : null}</p> : null}
     {needsSupabase && !project.url ? <p>This build saves data in Supabase. <Link href="/dashboard/integrations/">Connect your Supabase project</Link>, then run supabase.sql there.</p> : null}
-    {(session.repo ? changed : names).map((name) => <FileView key={name} name={name} before={session.base?.[name]} now={session.files[name]!} />)}
   </section>;
 }
