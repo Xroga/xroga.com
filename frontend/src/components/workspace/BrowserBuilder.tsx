@@ -5,8 +5,10 @@ import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { GitBranch, Redo2, Undo2 } from 'lucide-react';
-import { api, apiFetch } from '@/lib/api';
+import { PanelRight, Redo2, Undo2 } from 'lucide-react';
+import { apiFetch } from '@/lib/api';
+import { panelBuild } from '@/lib/browserBuilder/panelBuild';
+import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
 import { localName, sitePage } from '@/lib/browserBuilder/browserCheck';
 import type { BuildStatus } from '@/lib/browserBuilder/loop';
@@ -53,7 +55,6 @@ const watchPreview = (listen: () => void) => { previewListeners.add(listen); ret
 /** One build inside the chat answer. It is run and checked in the reader's own browser (RFC-001). */
 export function BrowserBuild({ id }: { id: string }) {
   const { session, running, problem } = useSyncExternalStore(builds.subscribe, () => builds.view(id), () => NONE);
-  const [saved, setSaved] = useState<{ note: string; link?: string; busy?: boolean }>();
   const [project, setProject] = useState<SupabasePublic>({});
   const frame = useRef<HTMLIFrameElement>(null);
   const [nonce] = useState(() => Math.random().toString(36).slice(2));
@@ -108,9 +109,23 @@ export function BrowserBuild({ id }: { id: string }) {
     const paths = Object.keys(files).sort();
     if (running || !paths.length || store.repo || store.activeProjectContext) return;
     const shownFiles = paths.map((path) => ({ path, content: files[path]!, flag: 'generated' as const }));
-    useProjectWorkspaceStore.setState({ projectFiles: shownFiles });
-    // Leaving this chat takes its files with it, so another chat never shows them.
-    return () => { if (useProjectWorkspaceStore.getState().projectFiles === shownFiles) useProjectWorkspaceStore.setState({ projectFiles: [] }); };
+    const trail = paths.filter((path) => session?.base?.[path] !== files[path]).map((path) => {
+      const before = session?.base?.[path] ?? '';
+      const change = before ? lineChanges(before, files[path]!) : undefined;
+      return { path, before, after: files[path]!, added: change?.added ?? files[path]!.replace(/\n$/, '').split('\n').length, removed: change?.removed ?? 0 };
+    });
+    // Files, Code, Preview, Changes, Terminal and Deploy all speak about this build. Code starts on its main file.
+    const main = paths.find((path) => path === 'index.html') ?? paths[0]!;
+    useProjectWorkspaceStore.setState({ openFilePath: main, openFilePaths: [main] });
+    useProjectWorkspaceStore.setState({ projectFiles: shownFiles, lastFileTrail: trail, lastChanges: trail.map((file) => `${file.before ? 'Edited' : 'Created'} ${file.path}`),
+      terminalLog: [...(session?.check?.checked ?? []).map((text) => '✓ ' + text), ...(session?.check?.failures ?? []).map((text) => '✗ ' + text)] });
+    panelBuild.set(id);
+    // Leaving this chat takes all of it away, so another chat never shows it.
+    return () => {
+      if (useProjectWorkspaceStore.getState().projectFiles !== shownFiles) return;
+      useProjectWorkspaceStore.setState({ projectFiles: [], lastFileTrail: [], lastChanges: [], terminalLog: [], openFilePath: null, openFilePaths: [] });
+      panelBuild.set(undefined);
+    };
   }, [files, running]);
   if (!session) return <p>This build was made in another browser, so its files are not here.</p>;
   const page = shown && session.files[shown] !== undefined ? shown : 'index.html';
@@ -119,18 +134,6 @@ export function BrowserBuild({ id }: { id: string }) {
   const open = !['done', 'needs_reader', 'cancelled'].includes(session.status);
 
   const changed = session.repo ? names.filter((name) => session.base?.[name] !== session.files[name]) : [];
-  // The push goes through the same approval as any other write to the reader's repository.
-  const save = async () => {
-    setSaved({ note: 'Saving…', busy: true });
-    try {
-      const result = await api.github.pushBuild({ repoName: session.repo!.name, branch: session.repo!.branch, incremental: true, files: changed.map((path) => ({ path, content: files[path]! })) });
-      setSaved(result.needsConfirmation ? { note: 'Review and approve the change', link: result.reviewUrl }
-        : { note: 'Saved to GitHub', link: result.pullRequestUrl ?? result.githubRepoUrl });
-    } catch (error) {
-      setSaved({ note: error instanceof Error ? error.message : 'The change could not be saved.' });
-    }
-  };
-
   return <section aria-live="polite" className="xroga-native-openui" dir="auto" style={{ display: 'grid', gap: 12 }}>
     <BuildThinking session={session} running={running} />
     {!running && (session.status !== 'done' || session.check?.failures.length) ? <p><span className="xv-badge" data-tone="orange">{session.status === 'done' ? 'Partly done' : open ? 'Paused' : STATUS[session.status]}</span></p> : null}
@@ -157,15 +160,13 @@ export function BrowserBuild({ id }: { id: string }) {
     {raised && !running ? <p role="alert">The preview raised: {raised}{' '}
       <button type="button" className={button} onClick={() => builds.pick(id, errorNote(raised))}>Fix with my next message</button></p> : null}
     {running ? null : <BuildFilesCard names={session.repo ? changed : names} base={session.base} files={session.files} onOpen={(name) => showPreview(id, name)} actions={[
-      session.status === 'done' && changed.length ? { label: `Save to ${session.repo!.name}`, icon: GitBranch, disabled: saved?.busy, run: () => void save() } : undefined,
+      { label: 'Open side panel', icon: PanelRight, run: () => { showPreview(undefined); panelBuild.set(id); useProjectWorkspaceStore.getState().setActiveTab('changes'); } },
       session.base && !session.repo && Object.keys(session.base).length ? { label: session.undone ? 'Put the change back' : 'Undo this change', icon: session.undone ? Redo2 : Undo2, run: () => builds.undo(id) } : undefined,
     ].filter((action) => action !== undefined)} />}
     {/* What was checked is in the thinking rows above; only what was not is repeated under the answer. */}
     {!running && session.check?.failures.length ? <div className="iui-markdown"><MarkdownBlocks text={list(session.check.failures, '{circle-x red}')} /></div> : null}
     {!running && session.check?.unchecked.length ? <p className="text-xs opacity-60">Not checked: {session.check.unchecked.map(line).join('; ')}</p> : null}
     {!running && session.status !== 'done' ? <div><button type="button" className={button} onClick={() => void builds.resume(id)}>Continue</button></div> : null}
-    {saved ? <p>{saved.link ? <a href={saved.link} target="_blank" rel="noreferrer">{saved.note}</a> : saved.note}
-    </p> : null}
     {needsSupabase && !project.url ? <p>This build saves data in Supabase. <Link href="/dashboard/integrations/">Connect your Supabase project</Link>, then run supabase.sql there.</p> : null}
   </section>;
 }

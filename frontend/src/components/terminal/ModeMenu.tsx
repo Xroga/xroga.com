@@ -57,7 +57,7 @@ export default function ModeMenu() {
         <selected.Icon aria-hidden="true" /><span>{selected.label}</span>
       </button>
 
-      <AnchoredPortalPopover open={open} onClose={() => setOpen(false)} anchorRef={button} belowChatbar width={330}
+      <AnchoredPortalPopover open={open} onClose={() => setOpen(false)} anchorRef={button} placement="top-start" width={330}
         className={styles.menu} ariaLabel="Permission and computer">
         <div className={styles.panel}>
           <p className={styles.question}>How should Xroga’s actions be approved?</p>
@@ -109,7 +109,7 @@ export function ComputerButton() {
         <Laptop aria-hidden="true" /><span className={styles.computerLabel}>{state.connected ? 'Computer connected' : 'Connect computer'}</span>
         {state.connected ? <i className={styles.dot} aria-hidden="true" /> : null}
       </button>
-      <AnchoredPortalPopover open={open && state.connected} onClose={() => setOpen(false)} anchorRef={button} belowChatbar width={240} className={styles.menu} ariaLabel="Your computer">
+      <AnchoredPortalPopover open={open && state.connected} onClose={() => setOpen(false)} anchorRef={button} placement="top-start" width={240} className={styles.menu} ariaLabel="Your computer">
         <div className={styles.panel}>
           <p className={styles.status}><i className={styles.dot} aria-hidden="true" />Your computer is connected</p>
           <button type="button" role="menuitem" className={styles.row} onClick={() => { setOpen(false); void computer.disconnect(); }}>

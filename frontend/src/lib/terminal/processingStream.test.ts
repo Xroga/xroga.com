@@ -103,3 +103,8 @@ test('the running step moves to the live line unless it has something to open', 
   assert.equal(kept.live?.text, 'Running npm test');
   assert.equal(splitLiveStep([]).live, undefined);
 });
+
+test('steps listed on their own are never folded into a summary', () => {
+  const step = (id: string) => ({ type: 'step' as const, id, text: id, state: 'done' as const, family: 'verify' as const, loose: true });
+  assert.deepEqual(groupStream([step('a'), step('b')]).map((entry) => entry.type), ['step', 'step']);
+});
