@@ -19,8 +19,9 @@ test('the previous production hero is fully removed from the page', () => {
 });
 
 test('homepage metadata carries the primary and secondary search intent', () => {
-  assert.match(ROUTE, /AI App Builder & Coding Agent for Real Software \| Xroga/);
-  assert.match(ROUTE, /keywords: \['AI app builder', 'AI coding agent'/);
+  assert.match(ROUTE, /Xroga AI \| Superintelligence Workspace for Everything/);
+  assert.match(ROUTE, /keywords: HOMEPAGE_KEYWORDS,/);
+  for (const term of [/'AI app builder'/, /'AI coding agent'/]) assert.match(ROUTE, term);
   assert.match(ROUTE, /path: '\/'/);
 });
 

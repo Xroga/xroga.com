@@ -120,8 +120,8 @@
     }
   ],
   "counts": {
-    "total": 158,
-    "reviewed": 158,
+    "total": 162,
+    "reviewed": 162,
     "pending": 0,
     "unresolvedHighRiskReviewCandidates": 0
   },
@@ -711,7 +711,7 @@
     },
     {
       "path": "backend/src/services/integrations/businessAction.ts",
-      "sha256": "874ec9b2059fa33e7a56ae7c16d434f7c456d7df06d89ee928a4f1d023585449",
+      "sha256": "fd98fc97a59bde3b6c8cfbb1622965c2fefa91d9ab9168da7e6168706e327fcb",
       "beforeCurrentMetadataReconciliation": {
         "path": "backend/src/services/integrations/businessAction.ts",
         "sha256": "79fa4e23cd501826f0425aaa01bcdc79a14b2d457f57f2f56a29b0fde021c0a3"
@@ -980,5 +980,17 @@
     "verifiedEgressCandidates": 155,
     "guardChange": "Hosted browser execution rejects local Chrome runs before task or egress processing. Current model SDK caller was separately rebound.",
     "workspacePortReview": "Five previously reviewed local Workspace port sends remain exact; the current source review binds those sends to the authenticated Workspace and existing API ownership fence."
+  },
+  "customMcpAndPublicGetReconciliation": {
+    "scope": "CURRENT_SOURCE_METADATA_NOT_NEW_SECURITY_ACCEPTANCE",
+    "previousProofSha256": "05efd04f8f2e3e1f41da824ba25be96000b4b827ed2eda7d0c359e6b83a5a139",
+    "previousCounts": {
+      "total": 158,
+      "reviewed": 158,
+      "pending": 0,
+      "unresolvedHighRiskReviewCandidates": 0
+    },
+    "businessActionChange": "Owner-pinned custom MCP tools join the action candidates and keep their pinned read or write class after the live definition is re-verified. Connected-account, exact-plan and approval checks are unchanged; no outbound call was added.",
+    "addedCallers": "Bounded public GET callers for the browser public read, the dependency registry read and the repository archive read, and the credential-free public catalog fetch. Each has its own row in egress-caller-reviews.json."
   }
 }

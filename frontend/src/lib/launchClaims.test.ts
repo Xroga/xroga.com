@@ -2,10 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
-const integrationsPage = readFileSync(
-  new URL('../app/integrations/page.tsx', import.meta.url),
-  'utf8',
-);
+const integrationsPage = ['../app/integrations/page.tsx', '../app/integrations/IntegrationsMarketplace.tsx']
+  .map(path => readFileSync(new URL(path, import.meta.url), 'utf8')).join('\n');
 const intelligenceSection = readFileSync(
   new URL('../components/homepage/XrogaIntelligenceSection.tsx', import.meta.url),
   'utf8',
@@ -19,8 +17,8 @@ const creationIntelligence = readFileSync(new URL('./creationIntelligence.ts', i
 
 describe('launch claims stay inside executable capability boundaries', () => {
   it('labels the integration list as a technology catalog rather than automatic runtime connections', () => {
-    assert.match(integrationsPage, /technologies in Xroga/);
-    assert.match(integrationsPage, /code-integration option, not a pre-connected service/);
+    assert.match(integrationsPage, /A listing is not a connected account; confirm access inside your workspace\./);
+    assert.match(integrationsPage, /not a statement that the viewer&apos;s accounts are connected/);
     assert.doesNotMatch(integrationsPage, /routes swarm tasks to the right integration automatically/);
   });
 
