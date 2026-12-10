@@ -195,7 +195,7 @@
     {
       "id": "038ced12b0f74e8d5e0f",
       "callSha256": "bbbf26a58be8e30ace8fcfaac921075adab2a85ca44b5d5b7c9f48a7ec48c8f3",
-      "sourceFileSha256": "5680ca744a5d0c5edd04e02ac36ae5b9cbc78b85ff2bef3030b6d33fc79e510f",
+      "sourceFileSha256": "c3a5b0d68c98defcf2234166b5d853b7ac15f5e9a6d7be27b2e7e8b104c91431",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_PROVIDER_ENDPOINT_AND_NO_REDIRECT_ONLY_NOT_DNS_OR_FULL_EGRESS_CERTIFICATION",
       "tenantAuthority": "THREE_UPSTREAM_SDK_TENANT_ACCOUNT_AUTHORITY_AND_DATA_OBLIGATIONS_REMAIN_PENDING",
@@ -325,6 +325,10 @@
         "previousSha256": "5b645efbe99dbd704446c9a68e1799980d9b4f30c33d27e87c168a618bf10c14",
         "ownerApproval": "On 2026-12-01 the repository owner decided that building always runs on high effort and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
         "finding": "Runs building calls on high effort with limits that hold the thinking."
+      },
+      "liveMergeRebind": {
+        "priorSourceSha256": "5680ca744a5d0c5edd04e02ac36ae5b9cbc78b85ff2bef3030b6d33fc79e510f",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
       }
     },
     {
@@ -811,7 +815,7 @@
     {
       "id": "31380a8d5b9454a98a98",
       "callSha256": "8e82b633686ef353d4c6db063a70a5772fcf9350245bec5da9d8d86dc9cc769a",
-      "sourceFileSha256": "5680ca744a5d0c5edd04e02ac36ae5b9cbc78b85ff2bef3030b6d33fc79e510f",
+      "sourceFileSha256": "c3a5b0d68c98defcf2234166b5d853b7ac15f5e9a6d7be27b2e7e8b104c91431",
       "disposition": "VERIFIED_GUARD",
       "trust": "SHARED_JSON_SDK_DISPATCH_AND_ACCOUNTING_ONLY_NOT_UPSTREAM_PROVENANCE_OR_TOOL_CERTIFICATION",
       "tenantAuthority": "PRIVATE_REQUEST_ADMISSION_FROM_CANONICAL_TENANT_OR_OPERATIONS_RESERVATION_OR_EXISTING_BOUNDED_ANONYMOUS_GUEST_LEASE_EACH_WIRE_RECHECKS_CURRENT_BINDING_COMPLETION_REQUIRES_SETTLEMENT_AND_ATOMIC_RECEIPT_OR_VERIFIED_CONSERVATIVE_GUEST_BUDGET_NO_RAW_ID_OR_CALLBACK_AUTHORITY",
@@ -921,12 +925,16 @@
         "previousSha256": "5b645efbe99dbd704446c9a68e1799980d9b4f30c33d27e87c168a618bf10c14",
         "ownerApproval": "On 2026-12-01 the repository owner decided that building always runs on high effort and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
         "finding": "Runs building calls on high effort with limits that hold the thinking."
+      },
+      "liveMergeRebind": {
+        "priorSourceSha256": "5680ca744a5d0c5edd04e02ac36ae5b9cbc78b85ff2bef3030b6d33fc79e510f",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
       }
     },
     {
       "id": "9c345e07b723c086440e",
       "callSha256": "6eb08ff947aaf655cbb9fac9f4af25c6e8fcb622517fc4343327edaf39a6eca9",
-      "sourceFileSha256": "5680ca744a5d0c5edd04e02ac36ae5b9cbc78b85ff2bef3030b6d33fc79e510f",
+      "sourceFileSha256": "c3a5b0d68c98defcf2234166b5d853b7ac15f5e9a6d7be27b2e7e8b104c91431",
       "disposition": "VERIFIED_GUARD",
       "trust": "SHARED_SSE_SDK_DISPATCH_AND_DEFERRED_ACCOUNTED_PUBLICATION_ONLY_NOT_UPSTREAM_PROVENANCE_OR_TOOL_CERTIFICATION",
       "tenantAuthority": "PRIVATE_REQUEST_ADMISSION_FROM_CANONICAL_TENANT_OR_OPERATIONS_RESERVATION_EACH_WIRE_RECHECKS_CURRENT_OWNER_PROJECT_RUN_CREDENTIAL_AUTHORITY_BINDING_NO_PUBLIC_DELTAS_UNTIL_SETTLEMENT_AND_EXACT_ATOMIC_RECEIPT_CANCELLATION_REVOCATION_AND_PUBLICATION_FAILURE_CANNOT_RETRY_MODEL",
@@ -1036,6 +1044,10 @@
         "previousSha256": "5b645efbe99dbd704446c9a68e1799980d9b4f30c33d27e87c168a618bf10c14",
         "ownerApproval": "On 2026-12-01 the repository owner decided that building always runs on high effort and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
         "finding": "Runs building calls on high effort with limits that hold the thinking."
+      },
+      "liveMergeRebind": {
+        "priorSourceSha256": "5680ca744a5d0c5edd04e02ac36ae5b9cbc78b85ff2bef3030b6d33fc79e510f",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
       }
     },
     {
@@ -2029,164 +2041,6 @@
       "sharedLoaderContinuation": {
         "scope": "Only the location of the exact finite computed Playwright loader changed. All provider adapter importer, symbol and module checks remain.",
         "job": "374e3b47-7a0f-4791-9d14-a0769e999a3e"
-      }
-    },
-    {
-      "id": "0120190c0159cac3279d",
-      "callSha256": "4b3ae54effacf08255f84f1f01e6e0ca339a0cd2ea3cb90b0758bd00ab17371e",
-      "sourceFileSha256": "e113109ead824127c843bc27b7d07119fda3fae8e4ec0ddefd1abc177b79a63e",
-      "disposition": "VERIFIED_GUARD",
-      "trust": "SHARED_BROWSER_SDK_ADMISSION_AND_ACCOUNTING_ONLY_NOT_UPSTREAM_TOOL_CONTENT_PROVENANCE",
-      "tenantAuthority": "ORIGINAL_API_ISSUED_CONTEXT_CURRENT_PROJECT_OWNER_CANONICAL_CREDENTIAL_REVISION_AND_DURABLE_RESERVATION_PER_WIRE_LEASE_CANCELLATION_AND_SETTLEMENT_PLUS_ATOMIC_USAGE_BEFORE_OUTPUT_NO_RAW_JOB_ID_OR_FABRICATED_CALLBACK_AUTHORITY",
-      "evidence": [
-        {
-          "path": "docs/xroga/evidence/command-010/BROWSER-SDK-LIFETIME-TRACE.json",
-          "marker": "9ea21a6fc8b8700460c0",
-          "sha256": "749f36775d4ffb487f74c2fbd8e1003fc3eebd8e9cf16f279c77462a5ced151d"
-        },
-        {
-          "path": "backend/src/workers/browserSdkBoundary.security.test.ts",
-          "marker": "actual SDK checks actor, current ownership, secret egress, reservation, cancellation and settlement",
-          "sha256": "b9303eefbcea14026bc24031f6770b0dcb932ce28dc317013758400ba4d15996",
-          "reboundOnBranch": {
-            "previousSha256": "b740b0523df44d8e8401d9910baa466cab7812b9e0eeff21d02bf470b849fd7f"
-          }
-        },
-        {
-          "path": "backend/src/workers/browserModelLifetime.security.test.ts",
-          "marker": "overlapping model requests cannot reuse an unspent allowance",
-          "sha256": "c27950f6e42183aa56633d9b33685e31d2540283bcb6144b847dd6717a746aab"
-        },
-        {
-          "path": "docs/xroga/evidence/command-010/REAL-REDIRECT-TRANSPORT-PROOF.json",
-          "marker": "9ea21a6fc8b8700460c0",
-          "sha256": "3fbd46331cf7c47c880e005eeab5f221ff4d5d5ccd50e5ecab4da5568118e08f"
-        },
-        {
-          "path": "backend/src/ai/modelRedirectFallback.security.test.ts",
-          "marker": "real SDK redirects cannot become retries or another provider fallback",
-          "sha256": "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c",
-          "reboundOnBranch": {
-            "previousSha256": "36172e6c457b960779d04020748d18cd13cee96dd131aceb07a7d2a6e729ff11"
-          }
-        }
-      ],
-      "beforeRealRedirectFix": {
-        "id": "9ea21a6fc8b8700460c0",
-        "callSha256": "b2e9ffe461f16a59e267de26c733199d141ee06611ad2048eb6db2b7ea56e74f",
-        "sourceFileSha256": "a72f9b301cdb0d9cb2d259d53c2df835ac97a74a5b0fc4ce75c8e8f673ee830d",
-        "disposition": "VERIFIED_GUARD",
-        "trust": "SHARED_BROWSER_SDK_ADMISSION_AND_ACCOUNTING_ONLY_NOT_UPSTREAM_TOOL_CONTENT_PROVENANCE",
-        "tenantAuthority": "ORIGINAL_API_ISSUED_CONTEXT_CURRENT_PROJECT_OWNER_CANONICAL_CREDENTIAL_REVISION_AND_DURABLE_RESERVATION_PER_WIRE_LEASE_CANCELLATION_AND_SETTLEMENT_PLUS_ATOMIC_USAGE_BEFORE_OUTPUT_NO_RAW_JOB_ID_OR_FABRICATED_CALLBACK_AUTHORITY",
-        "evidence": [
-          {
-            "path": "docs/xroga/evidence/command-010/BROWSER-SDK-LIFETIME-TRACE.json",
-            "marker": "9ea21a6fc8b8700460c0",
-            "sha256": "749f36775d4ffb487f74c2fbd8e1003fc3eebd8e9cf16f279c77462a5ced151d"
-          },
-          {
-            "path": "backend/src/workers/browserSdkBoundary.security.test.ts",
-            "marker": "actual SDK checks actor, current ownership, secret egress, reservation, cancellation and settlement",
-            "sha256": "b740b0523df44d8e8401d9910baa466cab7812b9e0eeff21d02bf470b849fd7f"
-          },
-          {
-            "path": "backend/src/workers/browserModelLifetime.security.test.ts",
-            "marker": "overlapping model requests cannot reuse an unspent allowance",
-            "sha256": "c27950f6e42183aa56633d9b33685e31d2540283bcb6144b847dd6717a746aab"
-          }
-        ]
-      },
-      "evidenceReboundOnBranch": {
-        "prNumber": 922,
-        "reason": "Evidence files changed on the branch (Zurelay two-model and pacing work). Every marker is still present, and the backend AI tests that contain them pass (1,426 passed, 0 failed, 7 skipped). One marker text was updated because the same revokeDuringRetry assertion was reworded."
-      },
-      "sourceFileReboundOnBranch": {
-        "prNumber": 922,
-        "baseRef": "origin/main",
-        "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
-        "previousSourceFileSha256": "a72f9b301cdb0d9cb2d259d53c2df835ac97a74a5b0fc4ce75c8e8f673ee830d",
-        "verification": "The reviewed egress call hash (callSha256) and id are byte-identical to the reviewed main version. Only other code in the file changed."
-      },
-      "callReboundOnBranch": {
-        "previousId": "9ea21a6fc8b8700460c0",
-        "review": "Retains the issued owner, current run/lease guard, classified immutable payload, durable reservation, zero retry and actual receipt. Passes the same canonical reservation callback as the pacing identity to the existing transport."
-      },
-      "beforeLiveChromeReconciliation": {
-        "id": "9ea21a6fc8b8700460c0",
-        "callSha256": "b2e9ffe461f16a59e267de26c733199d141ee06611ad2048eb6db2b7ea56e74f",
-        "sourceFileSha256": "ffdf4df315ade2befc0aef670ab28bb3eab812b1ca3ec085b2e81b9761b7ce49",
-        "disposition": "VERIFIED_GUARD",
-        "trust": "SHARED_BROWSER_SDK_ADMISSION_AND_ACCOUNTING_ONLY_NOT_UPSTREAM_TOOL_CONTENT_PROVENANCE",
-        "tenantAuthority": "ORIGINAL_API_ISSUED_CONTEXT_CURRENT_PROJECT_OWNER_CANONICAL_CREDENTIAL_REVISION_AND_DURABLE_RESERVATION_PER_WIRE_LEASE_CANCELLATION_AND_SETTLEMENT_PLUS_ATOMIC_USAGE_BEFORE_OUTPUT_NO_RAW_JOB_ID_OR_FABRICATED_CALLBACK_AUTHORITY",
-        "evidence": [
-          {
-            "path": "docs/xroga/evidence/command-010/BROWSER-SDK-LIFETIME-TRACE.json",
-            "marker": "9ea21a6fc8b8700460c0",
-            "sha256": "749f36775d4ffb487f74c2fbd8e1003fc3eebd8e9cf16f279c77462a5ced151d"
-          },
-          {
-            "path": "backend/src/workers/browserSdkBoundary.security.test.ts",
-            "marker": "actual SDK checks actor, current ownership, secret egress, reservation, cancellation and settlement",
-            "sha256": "b9303eefbcea14026bc24031f6770b0dcb932ce28dc317013758400ba4d15996",
-            "reboundOnBranch": {
-              "previousSha256": "b740b0523df44d8e8401d9910baa466cab7812b9e0eeff21d02bf470b849fd7f"
-            }
-          },
-          {
-            "path": "backend/src/workers/browserModelLifetime.security.test.ts",
-            "marker": "overlapping model requests cannot reuse an unspent allowance",
-            "sha256": "c27950f6e42183aa56633d9b33685e31d2540283bcb6144b847dd6717a746aab"
-          },
-          {
-            "path": "docs/xroga/evidence/command-010/REAL-REDIRECT-TRANSPORT-PROOF.json",
-            "marker": "9ea21a6fc8b8700460c0",
-            "sha256": "3fbd46331cf7c47c880e005eeab5f221ff4d5d5ccd50e5ecab4da5568118e08f"
-          },
-          {
-            "path": "backend/src/ai/modelRedirectFallback.security.test.ts",
-            "marker": "real SDK redirects cannot become retries or another provider fallback",
-            "sha256": "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c",
-            "reboundOnBranch": {
-              "previousSha256": "36172e6c457b960779d04020748d18cd13cee96dd131aceb07a7d2a6e729ff11"
-            }
-          }
-        ],
-        "beforeRealRedirectFix": {
-          "id": "9ea21a6fc8b8700460c0",
-          "callSha256": "b2e9ffe461f16a59e267de26c733199d141ee06611ad2048eb6db2b7ea56e74f",
-          "sourceFileSha256": "a72f9b301cdb0d9cb2d259d53c2df835ac97a74a5b0fc4ce75c8e8f673ee830d",
-          "disposition": "VERIFIED_GUARD",
-          "trust": "SHARED_BROWSER_SDK_ADMISSION_AND_ACCOUNTING_ONLY_NOT_UPSTREAM_TOOL_CONTENT_PROVENANCE",
-          "tenantAuthority": "ORIGINAL_API_ISSUED_CONTEXT_CURRENT_PROJECT_OWNER_CANONICAL_CREDENTIAL_REVISION_AND_DURABLE_RESERVATION_PER_WIRE_LEASE_CANCELLATION_AND_SETTLEMENT_PLUS_ATOMIC_USAGE_BEFORE_OUTPUT_NO_RAW_JOB_ID_OR_FABRICATED_CALLBACK_AUTHORITY",
-          "evidence": [
-            {
-              "path": "docs/xroga/evidence/command-010/BROWSER-SDK-LIFETIME-TRACE.json",
-              "marker": "9ea21a6fc8b8700460c0",
-              "sha256": "749f36775d4ffb487f74c2fbd8e1003fc3eebd8e9cf16f279c77462a5ced151d"
-            },
-            {
-              "path": "backend/src/workers/browserSdkBoundary.security.test.ts",
-              "marker": "actual SDK checks actor, current ownership, secret egress, reservation, cancellation and settlement",
-              "sha256": "b740b0523df44d8e8401d9910baa466cab7812b9e0eeff21d02bf470b849fd7f"
-            },
-            {
-              "path": "backend/src/workers/browserModelLifetime.security.test.ts",
-              "marker": "overlapping model requests cannot reuse an unspent allowance",
-              "sha256": "c27950f6e42183aa56633d9b33685e31d2540283bcb6144b847dd6717a746aab"
-            }
-          ]
-        },
-        "evidenceReboundOnBranch": {
-          "prNumber": 922,
-          "reason": "Evidence files changed on the branch (Zurelay two-model and pacing work). Every marker is still present, and the backend AI tests that contain them pass (1,426 passed, 0 failed, 7 skipped). One marker text was updated because the same revokeDuringRetry assertion was reworded."
-        },
-        "sourceFileReboundOnBranch": {
-          "prNumber": 922,
-          "baseRef": "origin/main",
-          "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
-          "previousSourceFileSha256": "a72f9b301cdb0d9cb2d259d53c2df835ac97a74a5b0fc4ce75c8e8f673ee830d",
-          "verification": "The reviewed egress call hash (callSha256) and id are byte-identical to the reviewed main version. Only other code in the file changed."
-        }
       }
     },
     {
@@ -4718,7 +4572,7 @@
     {
       "id": "7b6e1f490ce974fc3971",
       "callSha256": "9bdd54f164230d27aca5d0bdf34fc470042478bcc9bd0f1037b146d00f035cd4",
-      "sourceFileSha256": "e7834afe99bc602d9f21ff844ddce13b5b3b54594e24564631d667d025de039c",
+      "sourceFileSha256": "b87e40901fa6e84f7574279f5c0452e8358fe48c27704cca26d741887289958a",
       "disposition": "VERIFIED_GUARD",
       "trust": "FIXED_COMPOSIO_TRANSPORT_ORIGINAL_CONTEXT_CURRENT_OWNED_SESSION_FINITE_PUBLIC_DISCOVERY_EXACT_PRIVATE_EGRESS_AND_NATIVE_CONFIGURATION_CONFIRMATION",
       "tenantAuthority": "ISSUED_ACTOR_OWNER_SOURCE_CREDENTIAL_EPOCH_LIVE_ACCOUNT_ONE_USE_CLAIM_SECRET_FLOOR_TERMINAL_DENIAL_AND_VERIFIED_COMPLETION",
@@ -4753,6 +4607,10 @@
         "previousSha256": "e7834afe99bc602d9f21ff844ddce13b5b3b54594e24564631d667d025de039c",
         "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      },
+      "liveMergeRebind": {
+        "priorSourceSha256": "e7834afe99bc602d9f21ff844ddce13b5b3b54594e24564631d667d025de039c",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
       }
     },
     {
@@ -5139,8 +4997,8 @@
     },
     {
       "id": "5b19b5ab231e0280efc7",
-      "callSha256": "80ce304010538de36141c81697b2e04d5d62fe4ba24211324eb807875a83b163",
-      "sourceFileSha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415",
+      "callSha256": "65e08ee42f856fcd72b4dd58d04aec77dd1fadcae354cd26d35a2faa43737364",
+      "sourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "Verified API account and one-time extension challenge. Exact runtime extension ID and paired Chrome port. API calls retain the server-issued owner and task authorization.",
@@ -5148,19 +5006,23 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415"
+          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "if (!isStart && !isResume && !isDocument && !isVoice",
-          "sha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415"
+          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
         }
-      ]
+      ],
+      "liveMergeRebind": {
+        "priorSourceSha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      }
     },
     {
       "id": "6631f0cfac960ae10cff",
-      "callSha256": "8dbda9699ab8293c740bb5d6ed43bd52c729d323ad44176699f254e1435f18fc",
-      "sourceFileSha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415",
+      "callSha256": "206706dbb61de5380fd1b4d123cfaaeff134ec6f18643bb9f3c9f7f3ddcde24e",
+      "sourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "Verified API account and one-time extension challenge. Exact runtime extension ID and paired Chrome port. API calls retain the server-issued owner and task authorization.",
@@ -5168,19 +5030,23 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415"
+          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const bytes = Uint8Array.from(atob(encoded)",
-          "sha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415"
+          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
         }
-      ]
+      ],
+      "liveMergeRebind": {
+        "priorSourceSha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      }
     },
     {
       "id": "e0aa33d2494c480caeb3",
-      "callSha256": "80ce304010538de36141c81697b2e04d5d62fe4ba24211324eb807875a83b163",
-      "sourceFileSha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415",
+      "callSha256": "3f0d26d4bf152dcc89783b04a195a6d4bf8c9093bb3a10c1454b4d596b59f152",
+      "sourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "Verified API account and one-time extension challenge. Exact runtime extension ID and paired Chrome port. API calls retain the server-issued owner and task authorization.",
@@ -5188,19 +5054,23 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415"
+          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "preparedPcm: true, expectedToken: pairedToken.current",
-          "sha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415"
+          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
         }
-      ]
+      ],
+      "liveMergeRebind": {
+        "priorSourceSha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      }
     },
     {
       "id": "96c8086ac0938c5c9190",
-      "callSha256": "26c50fda42001535cb70aac98a0d29a407fa8ea44ab454f87cbf7772b31fff4e",
-      "sourceFileSha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415",
+      "callSha256": "80ce304010538de36141c81697b2e04d5d62fe4ba24211324eb807875a83b163",
+      "sourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "Verified API account and one-time extension challenge. Exact runtime extension ID and paired Chrome port. API calls retain the server-issued owner and task authorization.",
@@ -5208,19 +5078,23 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415"
+          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "if ((isStart || isResume) && data.runId",
-          "sha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415"
+          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
         }
-      ]
+      ],
+      "liveMergeRebind": {
+        "priorSourceSha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      }
     },
     {
       "id": "3736829b4cae598c6292",
-      "callSha256": "80ce304010538de36141c81697b2e04d5d62fe4ba24211324eb807875a83b163",
-      "sourceFileSha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415",
+      "callSha256": "8dbda9699ab8293c740bb5d6ed43bd52c729d323ad44176699f254e1435f18fc",
+      "sourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "Verified API account and one-time extension challenge. Exact runtime extension ID and paired Chrome port. API calls retain the server-issued owner and task authorization.",
@@ -5228,14 +5102,18 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415"
+          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "}, () => send({ type: 'result', id, ok: false })",
-          "sha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415"
+          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
         }
-      ]
+      ],
+      "liveMergeRebind": {
+        "priorSourceSha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      }
     },
     {
       "id": "9bcbd89af61af9d9c2e7",
@@ -5623,6 +5501,282 @@
         "previousCallSha256": "4558550670f77b6ae46b27498c43079bed413db0531545ce281492e84c39763c",
         "previousSourceSha256": "43b9432745dd794e8172800b2b2823c4e585ddeed8b0f94766201747b430f252",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      }
+    },
+    {
+      "id": "06e6767d8c33bd9749a5",
+      "callSha256": "a4aad98ffb4587fb582ca6da6b5bb1ded28e8e0172bd2f8298c2f14ad789d629",
+      "sourceFileSha256": "ff4022afa5c3c031956a4eda38253e27c4f6ae3641f78d039085d60890ccb3c9",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "SHARED_BROWSER_SDK_ADMISSION_AND_ACCOUNTING_ONLY_NOT_UPSTREAM_TOOL_CONTENT_PROVENANCE",
+      "tenantAuthority": "ORIGINAL_API_ISSUED_CONTEXT_CURRENT_PROJECT_OWNER_CANONICAL_CREDENTIAL_REVISION_AND_DURABLE_RESERVATION_PER_WIRE_LEASE_CANCELLATION_AND_SETTLEMENT_PLUS_ATOMIC_USAGE_BEFORE_OUTPUT_NO_RAW_JOB_ID_OR_FABRICATED_CALLBACK_AUTHORITY",
+      "evidence": [
+        {
+          "path": "docs/xroga/evidence/command-010/BROWSER-SDK-LIFETIME-TRACE.json",
+          "marker": "9ea21a6fc8b8700460c0",
+          "sha256": "749f36775d4ffb487f74c2fbd8e1003fc3eebd8e9cf16f279c77462a5ced151d"
+        },
+        {
+          "path": "backend/src/workers/browserSdkBoundary.security.test.ts",
+          "marker": "actual SDK checks actor, current ownership, secret egress, reservation, cancellation and settlement",
+          "sha256": "b9303eefbcea14026bc24031f6770b0dcb932ce28dc317013758400ba4d15996",
+          "reboundOnBranch": {
+            "previousSha256": "b740b0523df44d8e8401d9910baa466cab7812b9e0eeff21d02bf470b849fd7f"
+          }
+        },
+        {
+          "path": "backend/src/workers/browserModelLifetime.security.test.ts",
+          "marker": "overlapping model requests cannot reuse an unspent allowance",
+          "sha256": "c27950f6e42183aa56633d9b33685e31d2540283bcb6144b847dd6717a746aab"
+        },
+        {
+          "path": "docs/xroga/evidence/command-010/REAL-REDIRECT-TRANSPORT-PROOF.json",
+          "marker": "9ea21a6fc8b8700460c0",
+          "sha256": "3fbd46331cf7c47c880e005eeab5f221ff4d5d5ccd50e5ecab4da5568118e08f"
+        },
+        {
+          "path": "backend/src/ai/modelRedirectFallback.security.test.ts",
+          "marker": "real SDK redirects cannot become retries or another provider fallback",
+          "sha256": "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c",
+          "reboundOnBranch": {
+            "previousSha256": "36172e6c457b960779d04020748d18cd13cee96dd131aceb07a7d2a6e729ff11"
+          }
+        }
+      ],
+      "beforeRealRedirectFix": {
+        "id": "9ea21a6fc8b8700460c0",
+        "callSha256": "b2e9ffe461f16a59e267de26c733199d141ee06611ad2048eb6db2b7ea56e74f",
+        "sourceFileSha256": "a72f9b301cdb0d9cb2d259d53c2df835ac97a74a5b0fc4ce75c8e8f673ee830d",
+        "disposition": "VERIFIED_GUARD",
+        "trust": "SHARED_BROWSER_SDK_ADMISSION_AND_ACCOUNTING_ONLY_NOT_UPSTREAM_TOOL_CONTENT_PROVENANCE",
+        "tenantAuthority": "ORIGINAL_API_ISSUED_CONTEXT_CURRENT_PROJECT_OWNER_CANONICAL_CREDENTIAL_REVISION_AND_DURABLE_RESERVATION_PER_WIRE_LEASE_CANCELLATION_AND_SETTLEMENT_PLUS_ATOMIC_USAGE_BEFORE_OUTPUT_NO_RAW_JOB_ID_OR_FABRICATED_CALLBACK_AUTHORITY",
+        "evidence": [
+          {
+            "path": "docs/xroga/evidence/command-010/BROWSER-SDK-LIFETIME-TRACE.json",
+            "marker": "9ea21a6fc8b8700460c0",
+            "sha256": "749f36775d4ffb487f74c2fbd8e1003fc3eebd8e9cf16f279c77462a5ced151d"
+          },
+          {
+            "path": "backend/src/workers/browserSdkBoundary.security.test.ts",
+            "marker": "actual SDK checks actor, current ownership, secret egress, reservation, cancellation and settlement",
+            "sha256": "b740b0523df44d8e8401d9910baa466cab7812b9e0eeff21d02bf470b849fd7f"
+          },
+          {
+            "path": "backend/src/workers/browserModelLifetime.security.test.ts",
+            "marker": "overlapping model requests cannot reuse an unspent allowance",
+            "sha256": "c27950f6e42183aa56633d9b33685e31d2540283bcb6144b847dd6717a746aab"
+          }
+        ]
+      },
+      "evidenceReboundOnBranch": {
+        "prNumber": 922,
+        "reason": "Evidence files changed on the branch (Zurelay two-model and pacing work). Every marker is still present, and the backend AI tests that contain them pass (1,426 passed, 0 failed, 7 skipped). One marker text was updated because the same revokeDuringRetry assertion was reworded."
+      },
+      "sourceFileReboundOnBranch": {
+        "prNumber": 922,
+        "baseRef": "origin/main",
+        "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
+        "previousSourceFileSha256": "a72f9b301cdb0d9cb2d259d53c2df835ac97a74a5b0fc4ce75c8e8f673ee830d",
+        "verification": "The reviewed egress call hash (callSha256) and id are byte-identical to the reviewed main version. Only other code in the file changed."
+      },
+      "callReboundOnBranch": {
+        "previousId": "9ea21a6fc8b8700460c0",
+        "review": "Retains the issued owner, current run/lease guard, classified immutable payload, durable reservation, zero retry and actual receipt. Passes the same canonical reservation callback as the pacing identity to the existing transport."
+      },
+      "rebinding": {
+        "previousCallerId": "0120190c0159cac3279d",
+        "previousCallSha256": "4b3ae54effacf08255f84f1f01e6e0ca339a0cd2ea3cb90b0758bd00ab17371e",
+        "reason": "Optional numeric timing callback only; endpoint, request, settlement and authority are unchanged."
+      }
+    },
+    {
+      "id": "f7aa2007f50742984f8d",
+      "callSha256": "301f7f78792bc068a151bdb5cceeada9feb196dd99e8305e6faef48cfcd70b50",
+      "sourceFileSha256": "45c04834e978bf8a6f24ef4604683530deb93e30c9b500b8e18f763d0d35087f",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FIXED_PUBLIC_REGISTRY_HOSTS_VIA_CENTRAL_BOUNDED_PUBLIC_GET_NOT_FULL_EGRESS_CERTIFICATION",
+      "tenantAuthority": "No tenant data is sent: the request is a credential-free GET of a public package record. The only caller is the dependency plan, which builds the address from a fixed host (pypi.org or registry.npmjs.org) and a package name and exact version that were validated and URL-encoded before the call.",
+      "evidence": [
+        {
+          "path": "backend/src/sandbox/dependencyAcquisition.ts",
+          "marker": "https://pypi.org/pypi/${encodeURIComponent(pkg.name)}",
+          "sha256": "45c04834e978bf8a6f24ef4604683530deb93e30c9b500b8e18f763d0d35087f"
+        },
+        {
+          "path": "backend/src/sandbox/dependencyAcquisition.ts",
+          "marker": "https://registry.npmjs.org/${pkg.name.replace",
+          "sha256": "45c04834e978bf8a6f24ef4604683530deb93e30c9b500b8e18f763d0d35087f"
+        },
+        {
+          "path": "backend/src/sandbox/dependencyAcquisition.test.ts",
+          "marker": "pip: exact versions only; every wheel hash is pinned; the install refuses unhashed and source-built packages",
+          "sha256": "35a5e6201fe5d68200f794f0ad302ce526164bcbc38a36b7847e5fe3ea98f094"
+        },
+        {
+          "path": "backend/src/security/boundedPublicGet.ts",
+          "marker": "Credential-free GET only. All redirects share one deadline and byte bound.",
+          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c"
+        },
+        {
+          "path": "backend/src/security/boundedPublicGet.test.ts",
+          "marker": "public address admission rejects local, metadata, special and IPv4-in-IPv6 targets",
+          "sha256": "e37ed29ee71a41bf141458e1e8588d00a82dcb5637afcfeb84597822865c854a"
+        },
+        {
+          "path": "backend/src/security/boundedPublicGet.test.ts",
+          "marker": "redirects get independent URL and DNS admission and share a strict redirect cap",
+          "sha256": "e37ed29ee71a41bf141458e1e8588d00a82dcb5637afcfeb84597822865c854a"
+        }
+      ],
+      "reviewedOnBranch": "Re-inspected 2026-11-26: publicRegistryGet is exported but its only use in the source is as the default transport of the dependency plan (input.get ?? publicRegistryGet). The destination is dynamic in the scanner only because the address is passed as an argument; every address built in the source starts with one of two fixed https hosts. The shared guard admits public addresses only, no credentials, no custom ports, bounded bytes, time and redirects with independent admission of each redirect. This certifies the destination and bounds, not DNS or provider behaviour.",
+      "liveMergeRebind": {
+        "priorSourceSha256": "45c04834e978bf8a6f24ef4604683530deb93e30c9b500b8e18f763d0d35087f",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      }
+    },
+    {
+      "id": "cc40611e19d1a7f81e4b",
+      "callSha256": "011359d58187d86e604252e627e43a4a65ae8286cb822216582bbb5cc123b6e0",
+      "sourceFileSha256": "bdd29aa5d0b9f6f964a818538382259eb5098bdcf3da8a91efaa2b60242eac00",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FIXED_ORIGIN_CODELOAD_GITHUB_COM_VIA_CENTRAL_BOUNDED_PUBLIC_GET_NOT_FULL_EGRESS_CERTIFICATION",
+      "tenantAuthority": "No tenant data is sent: a credential-free GET of a public repository archive. Owner and repository come from parseRepositoryUrl, which accepts only https://github.com/OWNER/REPO with a restricted character set and rejects dot segments; the version is limited to a name without slashes and is URL-encoded. The host in the address is fixed.",
+      "evidence": [
+        {
+          "path": "backend/src/sandbox/repoRun.ts",
+          "marker": "export function parseRepositoryUrl",
+          "sha256": "bdd29aa5d0b9f6f964a818538382259eb5098bdcf3da8a91efaa2b60242eac00"
+        },
+        {
+          "path": "backend/src/sandbox/repoRun.ts",
+          "marker": "https://codeload.github.com/${owner}/${repo}/tar.gz/${encodeURIComponent(ref)}",
+          "sha256": "bdd29aa5d0b9f6f964a818538382259eb5098bdcf3da8a91efaa2b60242eac00"
+        },
+        {
+          "path": "backend/src/sandbox/repoRun.test.ts",
+          "marker": "only a public github.com owner/repo address is accepted",
+          "sha256": "0a615fddf568fb99eda454eca216394acfd493a26bb69f53ca1bd06f17dfa3bc"
+        },
+        {
+          "path": "backend/src/security/boundedPublicGet.ts",
+          "marker": "Credential-free GET only. All redirects share one deadline and byte bound.",
+          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c"
+        },
+        {
+          "path": "backend/src/security/boundedPublicGet.test.ts",
+          "marker": "public address admission rejects local, metadata, special and IPv4-in-IPv6 targets",
+          "sha256": "e37ed29ee71a41bf141458e1e8588d00a82dcb5637afcfeb84597822865c854a"
+        },
+        {
+          "path": "backend/src/security/boundedPublicGet.test.ts",
+          "marker": "redirects get independent URL and DNS admission and share a strict redirect cap",
+          "sha256": "e37ed29ee71a41bf141458e1e8588d00a82dcb5637afcfeb84597822865c854a"
+        }
+      ],
+      "reviewedOnBranch": "Re-inspected 2026-11-26: the archive is read into memory with a byte cap and a gunzip output cap, directories, links and .git entries are never extracted, and the exact commit is read from the archive header. The shared guard admits public addresses only, no credentials, bounded bytes, time and redirects with independent admission of each redirect. This certifies the destination and bounds, not the safety of the repository content, which is only ever run inside the isolated sandbox worker.",
+      "liveMergeRebind": {
+        "priorSourceSha256": "bdd29aa5d0b9f6f964a818538382259eb5098bdcf3da8a91efaa2b60242eac00",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      }
+    },
+    {
+      "id": "d8500d7e40e05a539e15",
+      "callSha256": "80ce304010538de36141c81697b2e04d5d62fe4ba24211324eb807875a83b163",
+      "sourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
+      "tenantAuthority": "A failure reply: only ok:false and the request id, no data.",
+      "evidence": [
+        {
+          "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
+          "marker": ".catch(() => send({ type: 'result', id, ok: false }))",
+          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+        }
+      ],
+      "reviewedOnBranch": "Re-inspected 2026-11-26: send is connected.postMessage on the Chrome runtime port to the paired extension; it opens no network connection. This certifies the destination and the shape of the message, not the content of the Workspace API reply it relays.",
+      "liveMergeRebind": {
+        "priorSourceSha256": "3ec20a8fbc6eebbd983a008a58cc7c14fa93bbff6a2b23bc222a09e115b41780",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      }
+    },
+    {
+      "id": "5ad5a74f852db7524d8a",
+      "callSha256": "26c50fda42001535cb70aac98a0d29a407fa8ea44ab454f87cbf7772b31fff4e",
+      "sourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
+      "tenantAuthority": "The reply is the Workspace API response to a call made with the paired session token for one allowed operation (start, resume, document, finish, device or a turn of an admitted run); the account is derived by that API from the token, not from the message.",
+      "evidence": [
+        {
+          "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
+          "marker": "send({ type: 'result', id, ok: true, value: data });",
+          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+        },
+        {
+          "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
+          "marker": "}, pairedToken.current).then(data => {",
+          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+        }
+      ],
+      "reviewedOnBranch": "Re-inspected 2026-11-26: send is connected.postMessage on the Chrome runtime port to the paired extension; it opens no network connection. This certifies the destination and the shape of the message, not the content of the Workspace API reply it relays.",
+      "liveMergeRebind": {
+        "priorSourceSha256": "3ec20a8fbc6eebbd983a008a58cc7c14fa93bbff6a2b23bc222a09e115b41780",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      }
+    },
+    {
+      "id": "d875c1fb0614082bd141",
+      "callSha256": "80ce304010538de36141c81697b2e04d5d62fe4ba24211324eb807875a83b163",
+      "sourceFileSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
+      "tenantAuthority": "A failure reply: only ok:false and the request id, no data.",
+      "evidence": [
+        {
+          "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
+          "marker": "() => send({ type: 'result', id, ok: false })).finally(() => requests.delete(id));",
+          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+        }
+      ],
+      "reviewedOnBranch": "Re-inspected 2026-11-26: send is connected.postMessage on the Chrome runtime port to the paired extension; it opens no network connection. This certifies the destination and the shape of the message, not the content of the Workspace API reply it relays.",
+      "liveMergeRebind": {
+        "priorSourceSha256": "3ec20a8fbc6eebbd983a008a58cc7c14fa93bbff6a2b23bc222a09e115b41780",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      }
+    },
+    {
+      "id": "27bc04b09f554f8a04b0",
+      "callSha256": "2d047443c3c5bafdd084a80cbfdec45cf557cd25b97153387e890adc9ec2a392",
+      "sourceFileSha256": "ccb0813248619203eaad2c7b443af75f94c76ef4a4307463bcaa25d7d9e34f96",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "PUBLIC_HTTPS_ONLY_CREDENTIAL_FREE_VIA_CENTRAL_BOUNDED_PUBLIC_GET_NOT_FULL_EGRESS_CERTIFICATION",
+      "tenantAuthority": "The route needs a live lease on the run, a device that is still authorised and a verified tenant context. Nothing of the user is attached to the request: the address must be public https (publicHttpsUrl), and the shared guard admits public addresses only with bounded bytes, time and redirects.",
+      "evidence": [
+        {
+          "path": "backend/src/routes/localBrowser.ts",
+          "marker": "router.post('/runs/:runId/public-get'",
+          "sha256": "ccb0813248619203eaad2c7b443af75f94c76ef4a4307463bcaa25d7d9e34f96"
+        },
+        {
+          "path": "backend/src/routes/localBrowser.ts",
+          "marker": "publicHttpsUrl(url)",
+          "sha256": "ccb0813248619203eaad2c7b443af75f94c76ef4a4307463bcaa25d7d9e34f96"
+        },
+        {
+          "path": "backend/src/security/boundedPublicGet.ts",
+          "marker": "Credential-free GET only. All redirects share one deadline and byte bound.",
+          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c"
+        },
+        {
+          "path": "backend/src/security/boundedPublicGet.test.ts",
+          "marker": "public address admission rejects local, metadata, special and IPv4-in-IPv6 targets",
+          "sha256": "e37ed29ee71a41bf141458e1e8588d00a82dcb5637afcfeb84597822865c854a"
+        }
+      ],
+      "reviewedOnBranch": "Re-inspected 2026-11-26: the destination is any public https address by design (a read of a public documentation page or data file). The route has no dedicated test for this endpoint; the guard it calls is tested. The answer is returned as untrusted text. Re-inspected 2026-12-10: the public-get route is unchanged; the file changed in request size limits, the turn count and the per-turn spend ceiling, none of which reach this call.",
+      "liveMergeRebind": {
+        "priorSourceSha256": "a7dcc525d3a6ed111a97bfa76303734b27097f239f94e865e366d06f2974abbe",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
       }
     }
   ]

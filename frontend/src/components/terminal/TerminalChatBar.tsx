@@ -7,6 +7,8 @@ import ComputerCard from './ComputerCard';
 import ModeMenu, { ComputerButton } from './ModeMenu';
 import { computer } from '@/lib/computer/store';
 import { VideoShelf } from './VideoShelf';
+import { isLocalChromeRequest, useWorkspaceBrowserOperator, WorkspaceBrowserProgress } from '@/components/browser/WorkspaceBrowserOperator';
+
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useTerminalChat } from '@/context/TerminalChatContext';
 import { ChatBarActionsMenu } from './ChatBarActionsMenu';
@@ -71,6 +73,8 @@ function renameFile(file: File, newName: string) {
 }
 
 export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
+  const browserOperator = useWorkspaceBrowserOperator();
+  const [browserPrompted, setBrowserPrompted] = useState(false);
   const workspaceIdentity = useWorkspaceIdentity();
   const isGuest = workspaceIdentity.status === 'guest';
   const { requestAuthGate } = useWorkspaceAuthGate();
@@ -272,6 +276,19 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     // With a computer connected a path or a command may be meant, so the words are left as typed.
     const text = computer.state().connected || computer.state().folder ? raw : autocorrectText(raw);
     if (!text && files.length === 0 && videoIds.length === 0) return;
+    if (!incognito && !isGuest && isLocalChromeRequest(raw)) {
+      setBrowserPrompted(true);
+      const goal = raw.replace(/^\s*\/chrome\s*/i, '').trim();
+      if (goal && await browserOperator?.start(goal, files)) {
+        setDraft('');
+        draftRef.current = '';
+        lastExternalPrompt.current = '';
+        setPrompt('');
+        setFiles([]);
+        setSelectedTool(null);
+      }
+      return;
+    }
     setVoiceEpoch(value => value + 1);
     setDraft(text);
     draftRef.current = text;
@@ -572,6 +589,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
       <div className="relative">
         {!isGuest && !incognito ? <ComputerButton /> : null}
         {!isGuest && !incognito ? <ComputerCard /> : null}
+        {!incognito && <WorkspaceBrowserProgress operator={browserOperator} prompted={browserPrompted} />}
         <ChatbarShell
           ref={shellRef}
           className={cn(

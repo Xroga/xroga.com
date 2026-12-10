@@ -1008,6 +1008,67 @@
       }
     },
     {
+      "path": "backend/src/ai/parallelApproval.ts",
+      "sourceSha256": "f2c0c8d93406cdb4c80ba56d60592a539ea902dcb83476246cc451fcae27fcb6",
+      "callIds": [
+        "ae1081217052fca79456"
+      ],
+      "disposition": "NOT_PERSISTENCE",
+      "authority": "Inspected the receiver and surrounding expression in executeParallelNativeAction. This specific call uses the built-in Uint8Array.from conversion of already fetched public document bytes for the PDF parser, not the adjacent database, object storage or provider transport.",
+      "reason": "Exclude only this in-memory conversion from the privileged persistence register. Public egress, document size and parsing limits, resource authority and downstream actions retain their separate security obligations.",
+      "evidence": [
+        {
+          "path": "backend/src/ai/parallelApproval.ts",
+          "marker": "pdfParse(Uint8Array.from(page.bytes),{max:5})"
+        }
+      ],
+      "reviewedOnBranch": {
+        "prNumber": 922,
+        "baseRef": "origin/main",
+        "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374"
+      },
+      "workspacePublicSearchRebinding": {
+        "baseline": "da334bea3f2170d52ab6a97202edb36eecea07bf",
+        "candidate": "debcd15f9bc92c87e76ca288ac84b37eac6287f1",
+        "previousIds": [
+          "2560cf2908b41e1b590f"
+        ],
+        "scope": "Exact existing call chains and owner predicates only. The prior review grants no automatic public Search authority."
+      },
+      "workspaceOfficialLinkCoverage": {
+        "baseline": "81327005552435f2f38886320fb4f8d039887241",
+        "previousSha256": "d6b4d7dc04f841eab5243b792bfc0556133a21e0340de033f8a826c1b07d9f3b",
+        "previousIds": [
+          "41f72a13adc2226d0255"
+        ],
+        "scope": "Existing persistence calls and tenant predicates are unchanged. Link discovery changes only the bounded public Search request and evidence selection."
+      },
+      "workspacePublisherVerification": {
+        "baseline": "84b288e3193fc0f285e699c8785c210d47937f16",
+        "previousIds": [
+          "0e0ffe79748dc7345605"
+        ],
+        "scope": "Exact private-action database expressions and function remain unchanged. The new public document check adds no direct database expression."
+      },
+      "multiSearchRebinding": {
+        "previousSha256": "f095255885a8740c93c4117030e99f54467850fe3ae5f8684b3277c32af6c1b0",
+        "ownerApproval": "On 2026-11-29, after being told that web-search answers search only once and that searching more when a question needs it had still to be built, the repository owner asked for it to be completed end to end, having earlier written \"i gave you full authority and permissions\". The owner is told the cost (each search reserves and settles 750 micro-USD, at most eight per answer) in the report of this change; they were not asked about that figure beforehand. Recorded by the assistant that made the change; no separate human code review is claimed.",
+        "finding": "The Workspace public search now runs the planner query and up to seven further planner queries side by side. Each passes the same public-query checks and has its own single-use admission, egress decision, budget reservation and settlement; an unreconciled completed charge still stops the answer. Results are merged once per page within the existing private evidence bound and saved once. The approval path is unchanged."
+      },
+      "multiSearchCallRebinding": {
+        "previousCallIds": [
+          "c4abf84689946c25e169"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "everyPhotoCallRebinding": {
+        "previousCallIds": [
+          "d50a862338d3e7a1dc4e"
+        ],
+        "finding": "The reviewed calls are unchanged; only their positions moved."
+      }
+    },
+    {
       "path": "backend/src/ai/parallelDispatch.ts",
       "sourceSha256": "bdd54a8e208498d3d488584591ab15f57fd3ac316deb6949a2056fc38353e889",
       "callIds": [
@@ -19577,10 +19638,10 @@
     },
     {
       "path": "backend/src/services/integrations/composioControl.ts",
-      "sourceSha256": "f8ad0d65a5f8e70a636a57161db93e25ce68e77a9fa873980e593ccbd8dc1e74",
+      "sourceSha256": "06e8b400c89771c9cef3002a505cd565c53c9a59c6aabde89bb263cc8455e8cf",
       "callIds": [
-        "81d01fa98445cfc7e929",
-        "2df8cd7fa411b818081c"
+        "d8979ec278e78beb6550",
+        "751d4198266ba218c7ab"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "Only the original context recovered from the canonical permit can inspect its exact owned executing confirmation. User, immutable plan digest, expiry, durable claim and effect marker are checked before and after every provider mutation. WeakMap admission cannot be fabricated, replayed, serialized or transferred across actors.",
@@ -19604,7 +19665,11 @@
         ],
         "disposition": "SCOPED_BOUNDARY"
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "liveMergeRebind": {
+        "priorSourceSha256": "f8ad0d65a5f8e70a636a57161db93e25ce68e77a9fa873980e593ccbd8dc1e74",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      }
     },
     {
       "path": "backend/src/services/integrations/credentialEnvelope.ts",
@@ -27935,9 +28000,10 @@
     },
     {
       "path": "frontend/src/app/(workspace)/layout.tsx",
-      "sourceSha256": "4d459a766319845907513f7845ce76775523aa58e7b3c759f1d4a79de0b72d3f",
+      "sourceSha256": "05bbbacc61705fa3e5407915b2d4fc78e2285a807d46c60996c0ea53ad9ab86f",
       "callIds": [
-        "1260635c1e51c204d6a6"
+        "9b74fcc468e2e901e984",
+        "c1eb0bd4e6871e1b0236"
       ],
       "disposition": "REVIEWED_GAP",
       "authority": "These seven conservative inventory entries are genuine public-key server component or middleware queries, not service-role factories or false positives. The shared server creator uses only validated publishable configuration and verified Auth cookies. Three profile setup RPCs accept no owner argument, derive auth.uid() inside fixed SQL and return only that subject id/display name/onboarding. Pages check the returned subject and fail closed on query errors or mismatch. Public community profile column grants remain restrictive. Four current_community_role calls also take no owner argument and derive current identity from the validated JWT. Admin/community pages use current database role. Founder middleware and layout independently require configured founder identity, current role and real AAL2 before returning private HTML/RSC. Query owner/role fields grant nothing.",
@@ -28031,11 +28097,9 @@
         "disposition": "SCOPED_BOUNDARY"
       },
       "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
-      "signedInCallRebinding": {
-        "previousCallIds": [
-          "5740af96dff28fda6f3f"
-        ],
-        "finding": "The reviewed calls are unchanged; only their positions moved."
+      "liveMergeRebind": {
+        "priorSourceSha256": "4d459a766319845907513f7845ce76775523aa58e7b3c759f1d4a79de0b72d3f",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
       }
     },
     {
@@ -29155,9 +29219,9 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sourceSha256": "b3a0513296e9754099f7dfcab5a4fe892b61c7493baa2f2c381b4a57c3d57159",
+      "sourceSha256": "77a5fcd0f71b5e779473086b737e4f2f4d258b6dca885c5571310ff186775fdd",
       "callIds": [
-        "2f3f0a569a23ea77e95b"
+        "15841dec2231275dfc93"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
@@ -29177,51 +29241,9 @@
         "disposition": "NOT_PERSISTENCE"
       },
       "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
-      "attachmentLimitRebinding": {
-        "previousSha256": "56771761395d13094fd28183ae415e0d5bddeae383e8f43d49490de6758c5b73",
-        "ownerApproval": "On 2026-11-29 the repository owner asked in chat, in Hindi, for 25 pictures to be attachable at once, for videos up to 512 MB to be read without being saved, and for attached files to be shown above the message, and to fix these end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
-        "finding": "Up to 25 files are accepted; videos are read in the browser into still frames; files travel inside the message instead of first calling a retired upload address. Authentication gates, guest and incognito rules and confirmation boundaries are unchanged.",
-        "previousCallIds": [
-          "227a815ae8e2c760bd61"
-        ]
-      },
-      "videoAndLimitRebinding": {
-        "previousSha256": "06a2bf26e2576bcd27940dd8dfd378f2cceb8e0718bd930d28a74a47c41f935d",
-        "ownerApproval": "On 2026-11-29 and 2026-11-30 the repository owner asked in chat, in English and Hindi, to wire open-source video inspection into the existing Workspace, to remove the Workspace limits on answer and input size so the model is used fully, to make files downloadable for any request, and to complete all remaining work end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
-        "finding": "Videos are read in the browser and sent as labelled pictures with a text index. Authentication gates, guest and incognito rules and confirmation boundaries are unchanged.",
-        "previousCallIds": [
-          "e1fb845f0463a7f9442b"
-        ]
-      },
-      "pastedWritingCallRebinding": {
-        "previousCallIds": [
-          "8e35e686f8e61e84f76b"
-        ],
-        "finding": "The reviewed calls are unchanged; only their positions moved."
-      },
-      "itemLinksCallRebinding": {
-        "previousCallIds": [
-          "e18b9720dbef792fa12a"
-        ],
-        "finding": "The reviewed calls are unchanged; only their positions moved."
-      },
-      "builderRouteCallRebinding": {
-        "previousCallIds": [
-          "7b9430ba70d349742ed8"
-        ],
-        "finding": "The reviewed calls are unchanged; only their positions moved."
-      },
-      "builderRouteRebinding": {
-        "previousSha256": "de0e524723c8bcfb81f47240a4cdfc083d77666bdfebb33f1f61bb81ee3ee742",
-        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
-        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
-      },
-      "computerChatRebinding": {
-        "previousSha256": "b3a0513296e9754099f7dfcab5a4fe892b61c7493baa2f2c381b4a57c3d57159",
-        "previousCallIds": [
-          "9deebe9fe21e1fd55a98"
-        ],
-        "finding": "Computer tasks moved into the normal chat; this in-memory Array.from conversion is unchanged."
+      "liveMergeRebind": {
+        "priorSourceSha256": "b3a0513296e9754099f7dfcab5a4fe892b61c7493baa2f2c381b4a57c3d57159",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
       }
     },
     {
@@ -30104,10 +30126,10 @@
     },
     {
       "path": "backend/src/ai/resourceMeter.ts",
-      "sourceSha256": "41d41394517529873968222975159e930630e672a03f7f6d786507d63cee1a3d",
+      "sourceSha256": "a7052c1dcbc6eea80c1049639f813704072432f907a7c706620df413d0cf0f26",
       "callIds": [
-        "1f13e40af8474dd650cc",
-        "508616f756e49c4a7c6a"
+        "1e78d06e886bf0795dd5",
+        "9caea37dce7332cbd78d"
       ],
       "disposition": "NARROW_EXCEPTION",
       "authority": "The only caller is the existing Google delivery maintenance tick, and only when XROGA_ENGINEERING_METERING=1. It uses the registered engineering_resource_sweep authority, which calls the single database function sweep_stale_engineering_reservations with a bounded interval. The function takes no owner, selects no row for the caller and returns only a count. The threshold has a floor of one hour (default two) so a call that is still running cannot be charged early.",
@@ -30333,71 +30355,13 @@
       ]
     },
     {
-      "path": "backend/src/ai/parallelApproval.ts",
-      "sourceSha256": "f2c0c8d93406cdb4c80ba56d60592a539ea902dcb83476246cc451fcae27fcb6",
-      "callIds": [
-        "ae1081217052fca79456"
-      ],
-      "disposition": "NOT_PERSISTENCE",
-      "authority": "Inspected the receiver and surrounding expression in executeParallelNativeAction. This specific call uses the built-in Uint8Array.from conversion of already fetched public document bytes for the PDF parser, not the adjacent database, object storage or provider transport.",
-      "reason": "Exclude only this in-memory conversion from the privileged persistence register. Public egress, document size and parsing limits, resource authority and downstream actions retain their separate security obligations.",
-      "evidence": [
-        {
-          "path": "backend/src/ai/parallelApproval.ts",
-          "marker": "pdfParse(Uint8Array.from(page.bytes),{max:5})"
-        }
-      ],
-      "reviewedOnBranch": {
-        "prNumber": 922,
-        "baseRef": "origin/main",
-        "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374"
-      },
-      "workspacePublicSearchRebinding": {
-        "baseline": "da334bea3f2170d52ab6a97202edb36eecea07bf",
-        "candidate": "debcd15f9bc92c87e76ca288ac84b37eac6287f1",
-        "previousIds": [
-          "2560cf2908b41e1b590f"
-        ],
-        "scope": "Exact existing call chains and owner predicates only. The prior review grants no automatic public Search authority."
-      },
-      "workspaceOfficialLinkCoverage": {
-        "baseline": "81327005552435f2f38886320fb4f8d039887241",
-        "previousSha256": "d6b4d7dc04f841eab5243b792bfc0556133a21e0340de033f8a826c1b07d9f3b",
-        "previousIds": [
-          "41f72a13adc2226d0255"
-        ],
-        "scope": "Existing persistence calls and tenant predicates are unchanged. Link discovery changes only the bounded public Search request and evidence selection."
-      },
-      "workspacePublisherVerification": {
-        "baseline": "84b288e3193fc0f285e699c8785c210d47937f16",
-        "previousIds": [
-          "0e0ffe79748dc7345605"
-        ],
-        "scope": "Exact private-action database expressions and function remain unchanged. The new public document check adds no direct database expression."
-      },
-      "multiSearchRebinding": {
-        "previousSha256": "f095255885a8740c93c4117030e99f54467850fe3ae5f8684b3277c32af6c1b0",
-        "ownerApproval": "On 2026-11-29, after being told that web-search answers search only once and that searching more when a question needs it had still to be built, the repository owner asked for it to be completed end to end, having earlier written \"i gave you full authority and permissions\". The owner is told the cost (each search reserves and settles 750 micro-USD, at most eight per answer) in the report of this change; they were not asked about that figure beforehand. Recorded by the assistant that made the change; no separate human code review is claimed.",
-        "finding": "The Workspace public search now runs the planner query and up to seven further planner queries side by side. Each passes the same public-query checks and has its own single-use admission, egress decision, budget reservation and settlement; an unreconciled completed charge still stops the answer. Results are merged once per page within the existing private evidence bound and saved once. The approval path is unchanged."
-      },
-      "multiSearchCallRebinding": {
-        "previousCallIds": [
-          "c4abf84689946c25e169"
-        ],
-        "finding": "The reviewed calls are unchanged; only their positions moved."
-      },
-      "everyPhotoCallRebinding": {
-        "previousCallIds": [
-          "d50a862338d3e7a1dc4e"
-        ],
-        "finding": "The reviewed calls are unchanged; only their positions moved."
-      }
-    },
-    {
       "path": "backend/src/routes/localBrowser.ts",
-      "sourceSha256": "873a0c1ae4876e25462a9b9e18772d456ee3334fd5e5dd4492e0775b3427d019",
+      "sourceSha256": "ccb0813248619203eaad2c7b443af75f94c76ef4a4307463bcaa25d7d9e34f96",
       "callIds": [
-        "5df2ea611eb4f0af7872"
+        "9455fbc73935495d2385",
+        "7b0ddc80412a2c43744f",
+        "8ec3217b40987804ef89",
+        "1becf4014c51014bbd0a"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the exact receiver and complete expression. It is a built-in JavaScript data conversion with no persistence client or privilege transfer.",
@@ -30407,36 +30371,39 @@
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "Buffer.from(data.base64, 'base64')"
         }
-      ]
+      ],
+      "liveMergeRebind": {
+        "priorSourceSha256": "873a0c1ae4876e25462a9b9e18772d456ee3334fd5e5dd4492e0775b3427d019",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      }
     },
     {
       "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
-      "sourceSha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415",
+      "sourceSha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5",
       "callIds": [
-        "c4f69f052e53d5249b1f",
-        "83437d9a6bbff05b9371"
+        "df46aec0fc6991201b56"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the exact receiver and complete expression. It is a built-in JavaScript data conversion with no persistence client or privilege transfer.",
-      "reason": "Decodes the user-requested recording or enumerates user-selected File objects locally. Neither method is a database or storage invocation.",
+      "reason": "Decodes the user-requested recording locally. The byte conversion does not invoke a database or storage client.",
       "evidence": [
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "Uint8Array.from(atob(encoded)"
-        },
-        {
-          "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
-          "marker": "Array.from(event.target.files"
         }
-      ]
+      ],
+      "liveMergeRebind": {
+        "priorSourceSha256": "ef9da002abe7c0c6002e57dfa59830f3b4672de0a9b326f8cb963f8802332415",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      }
     },
     {
       "path": "backend/src/routes/browserDocuments.ts",
-      "sourceSha256": "52b4445687ccae287d6c84bfefac85c463400915c5857c7d70f4b9a9a5cddfe3",
+      "sourceSha256": "131007966c483ed8c7741e73be3a230c85e3cb79db89dd90908c68605d28206e",
       "callIds": [
-        "49d80835a4c3c34ee32b",
-        "4b5a67879fe8cadd9429",
-        "6976a39ca0e1440bcce4"
+        "c5afc3e57e785ef3ef3b",
+        "87ed7df95645a68cdb05",
+        "ca5e36bcc97ba13a6ccd"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Buffer and Uint8Array constructors create local memory objects only. They carry no identity, database handle or storage authority.",
@@ -30454,7 +30421,11 @@
           "path": "backend/src/routes/browserDocuments.ts",
           "marker": "workbook.xlsx.load(Uint8Array.from(data).buffer)"
         }
-      ]
+      ],
+      "liveMergeRebind": {
+        "priorSourceSha256": "52b4445687ccae287d6c84bfefac85c463400915c5857c7d70f4b9a9a5cddfe3",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      }
     }
   ],
   "retiredSourceReviews": [
