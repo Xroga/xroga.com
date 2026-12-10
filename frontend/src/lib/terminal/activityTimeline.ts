@@ -171,7 +171,8 @@ export function buildActivityTimeline(rows: readonly XrogaActivityPresentation[]
   return { state, settled, active, otherActive, total: rows.length, completed, failed, unconfirmed };
 }
 
-export type PendingReplyKind = 'standard' | 'source-backed';
+/** `written`: the answer is on screen, so an ordinary turn shows no waiting line. */
+export type PendingReplyKind = 'standard' | 'source-backed' | 'written';
 
 /** A dispatched reply can wait without any verified operation or text delta. */
 export function pendingWorkLabel(events: readonly TerminalEvent[], hasWork: boolean, pendingReply?: PendingReplyKind): string {

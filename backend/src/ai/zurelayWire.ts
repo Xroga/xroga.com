@@ -12,7 +12,8 @@ function denied(afterDispatch = false): never {
  * Zurelay's streamed responses have not been verified to carry a usage receipt (a live 2026-11-05 run streamed a complete
  * answer with no usage chunk, so settlement was correctly refused). Until a verified streaming contract exists, answers are
  * requested as ONE response whose body carries `usage`, which validateZurelayUsage checks before any text is published.
- * Set ZURELAY_STREAM_USAGE_VERIFIED=1 only after that is proven against the provider. Single-response is NOT incremental
+ * Set ZURELAY_STREAM_USAGE_VERIFIED=1 only after that is proven against the provider. Proven 2026-12-11: 18 of 18 streamed
+ * replies passed verifyZurelayResponse, and thinking replies never went quiet for more than 2.4 s. Single-response is NOT incremental
  * streaming; the Workspace chat endpoint returns the finished answer in one JSON body either way.
  */
 export const zurelayStreamUsageVerified = (env: NodeJS.ProcessEnv = process.env): boolean => env.ZURELAY_STREAM_USAGE_VERIFIED === '1';

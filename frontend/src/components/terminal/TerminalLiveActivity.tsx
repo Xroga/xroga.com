@@ -68,7 +68,7 @@ export function TerminalLiveActivity({
   if (rows.length === 0 && !active && !run?.outcome) return null;
   // A plain chat reply keeps no activity above it: the dots while it is written, then only the answer.
   const routine = !todos?.length && isRoutineTurn(stageRows.length > rows.length ? stageRows : rows);
-  if (routine && !active && run?.outcome !== 'failure' && run?.outcome !== 'interrupted') return null;
+  if (routine && (!active || pendingReply === 'written') && run?.outcome !== 'failure' && run?.outcome !== 'interrupted') return null;
 
   const baseLabel = pendingWorkLabel(run?.events ?? [], rows.length > 0, pendingReply);
   const label = !model.active && stage && baseLabel !== 'Writing response' ? stage.label : baseLabel;

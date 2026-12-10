@@ -44,8 +44,8 @@ test('a failing listener never breaks the model call', async () => {
 });
 
 test('a finished draft is shown at once to whoever is listening, and to nobody otherwise', () => {
-  const shown: string[] = [];
+  const shown: Array<[string, boolean | undefined]> = [];
   showDraft('nobody is listening');
-  withPartialSink(text => shown.push(text), () => { showDraft('The whole answer.'); showDraft('   '); });
-  assert.deepEqual(shown, ['The whole answer.']);
+  withPartialSink((text, written) => shown.push([text, written]), () => { showDraft('The whole answer.'); showDraft('   '); });
+  assert.deepEqual(shown, [['The whole answer.', true]]);
 });

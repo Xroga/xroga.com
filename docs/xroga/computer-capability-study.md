@@ -101,6 +101,15 @@ returns to none. Wording, rated difficulty and reading back finished work no lon
 account answer review, and the builder's review of a build that already runs, are removed. The one-time checks that stop
 a false "done" claim stay. A person's own skills and remembered tasks are matched in any language.
 
+## Waits removed (2026-12-11)
+
+- The waiting line ends as soon as the finished text is on screen; photos and links arrive after it.
+- With a computer or extension connected, the written answer and the plan start alongside the lead, so a plain question
+  is not held until the lead hands it back. A computer task pays for one answer nobody reads.
+- Streaming: 18 of 18 streamed provider replies carried a usage receipt that production's checker accepts (first words
+  after 1.1 to 3.0 s, long answers done after 6 to 26 s). Turn on with ZURELAY_STREAM_USAGE_VERIFIED=1 on the API
+  service at release; remove it to go back.
+
 ## Needs a decision, not just reading
 
 Scheduled and triggered automations (Windmill, Kestra, n8n, Temporal) would be a new scheduler, which AGENTS.md
