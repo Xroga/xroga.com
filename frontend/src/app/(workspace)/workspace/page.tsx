@@ -4,6 +4,10 @@ import { PAGE_SEO } from '@/lib/dashboard-metadata';
 import { createClient } from '@/lib/supabase/server';
 import { responseV2Decision, responseV2Audience } from '@/components/response-experience-v2/access';
 import { ResponseExperienceProvider } from '@/components/response-experience-v2/ResponseExperienceGate';
+// The answer styles are loaded with the page, so every kind of answer, a build included, is drawn alike from the start.
+import '@/components/native-openui/upstream/components/theme.css';
+import '@/components/native-openui/upstream/components/components.css';
+import '@/components/native-openui/surface.css';
 
 export const metadata = PAGE_SEO.dashboard;
 
