@@ -5,6 +5,7 @@ import { chatCompletionStream, type ChatMessage } from '../ai/openaiCompat.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
+import { stallGuard } from '../ai/stall.js';
 import { computerStepEffort, computerStepMessages, handBack, computerStepSchema, computerStepCorrection, readComputerStep } from '../ai/computerStep.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
@@ -23,6 +24,7 @@ router.post('/step', (_req, res, next) => {
   const controller = new AbortController();
   const cancel = () => { if (!res.writableEnded) controller.abort(); };
   res.once('close', cancel);
+  const quiet = stallGuard(controller.signal);
   try {
     const context = requireTenantContext(req.tenantContext);
     await assertCanUseModel(context.userId, modelId);
@@ -44,9 +46,11 @@ router.post('/step', (_req, res, next) => {
       maximumOutputTokens: maxTokens,
       execute: dispatch => chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
         maxTokens, temperature: 0.2, reasoningMode: effort,
-        beforeDispatch: dispatch.beforeDispatch, signal: controller.signal,
+        // The quiet period starts when the request leaves, so waiting for a turn in the queue is not counted.
+        beforeDispatch: async wire => { await dispatch.beforeDispatch(wire); quiet.alive(); },
+        onActivity: () => quiet.alive(), signal: quiet.signal,
         credentialOverride: dispatch.credentialOverride,
-      }),
+      }).finally(() => quiet.done()),
     });
     let result = await ask(messages, body.data.attempt);
     let read = result.finishReason === 'stop' ? readComputerStep(result.text) : undefined;
@@ -62,9 +66,11 @@ router.post('/step', (_req, res, next) => {
     return res.json(handBack(body.data, read));
   } catch (error) {
     if (controller.signal.aborted || res.destroyed) return;
+    if (quiet.stalled) return res.status(504).json({ error: 'The model stopped answering. Asking again.' });
     const failure = publicRuntimeFailure(error);
     return res.status(failure.status).json(failure.body);
   } finally {
+    quiet.done();
     res.removeListener('close', cancel);
   }
 });

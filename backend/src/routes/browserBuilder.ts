@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { authMiddleware, type AuthRequest } from '../middleware/auth.js';
 import { requireTenantContext } from '../security/tenantContext.js';
 import { chatCompletionStream, type ChatMessage } from '../ai/openaiCompat.js';
+import { stallGuard } from '../ai/stall.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
@@ -42,6 +43,7 @@ router.post('/step', (req, res, next) => {
   const controller = new AbortController();
   const cancel = () => { if (!res.writableEnded) controller.abort(); };
   res.once('close', cancel);
+  const quiet = stallGuard(controller.signal);
   try {
     const context = requireTenantContext(req.tenantContext);
     await assertCanUseModel(context.userId, modelId);
@@ -60,18 +62,22 @@ router.post('/step', (req, res, next) => {
       maximumOutputTokens: limits.maxTokens,
       execute: dispatch => chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
         maxTokens: limits.maxTokens, temperature: 0.3, reasoningMode: limits.reasoningMode,
-        beforeDispatch: dispatch.beforeDispatch, signal: controller.signal,
+        // The quiet period starts when the request leaves, so waiting for a turn in the queue is not counted.
+        beforeDispatch: async wire => { await dispatch.beforeDispatch(wire); quiet.alive(); },
+        onActivity: () => quiet.alive(), signal: quiet.signal,
         credentialOverride: dispatch.credentialOverride,
-      }),
+      }).finally(() => quiet.done()),
     });
     const read = readFinished(body.data.step, result.text, result.finishReason, 'files' in body.data ? body.data.files : undefined, 'outline' in body.data ? body.data.outline : undefined);
     if (!read) return res.status(502).json({ error: 'The builder step returned nothing usable. Try it again.' });
     return res.json(read);
   } catch (error) {
     if (controller.signal.aborted || res.destroyed) return;
+    if (quiet.stalled) return res.status(504).json({ error: 'The model stopped answering. Asking again.' });
     const failure = publicRuntimeFailure(error);
     return res.status(failure.status).json(failure.body);
   } finally {
+    quiet.done();
     res.removeListener('close', cancel);
   }
 });
