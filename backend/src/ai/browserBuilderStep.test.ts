@@ -83,3 +83,10 @@ test('what the model writes before its files is the report the person reads', ()
   const bare = readBuilderStep('write', '### index.html\n```html\n<h1>Hi</h1>\n```') as { report?: string };
   assert.equal(bare.report, undefined);
 });
+
+test('a long brief and a long plan are taken whole, not refused', () => {
+  const request = 'build this. '.repeat(4_000).trim();
+  assert.equal(builderStepSchema.parse({ step: 'plan', attempt: '11111111-1111-4111-8111-111111111111', request }).request, request);
+  const read = readBuilderStep('plan', JSON.stringify({ steps: Array.from({ length: 34 }, (_, i) => `step ${i}`) }));
+  assert.equal(read && 'plan' in read ? read.plan.length : 0, 34);
+});

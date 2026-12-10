@@ -275,3 +275,8 @@ test('a reply cut off at the length limit is asked to be smaller, not simply rep
   assert.equal(computerStepCorrection('stop', '  '), undefined);
   assert.equal(computerStepCorrection('content_filter', 'x'), undefined);
 });
+
+test('the lead takes a long task whole', () => {
+  const request = 'sort these. '.repeat(4_000);
+  assert.equal(computerStepSchema.parse({ attempt: '11111111-1111-4111-8111-111111111111', request, computer: 'Windows 11', turns: [] }).request, request);
+});

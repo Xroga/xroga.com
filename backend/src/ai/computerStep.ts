@@ -12,7 +12,7 @@ export const COMPUTER_TOOLS = ['info', 'list', 'read', 'search', 'largest', 'dup
 
 export const computerStepSchema = z.object({
   attempt: z.string().uuid(),
-  request: z.string().min(1).max(8_000),
+  request: z.string().min(1).max(100_000),
   computer: z.string().max(3_000),
   earlier: z.array(z.string().max(200_000)).max(6).default([]),
   /** The picture from the latest `see`, shown to the model once. */

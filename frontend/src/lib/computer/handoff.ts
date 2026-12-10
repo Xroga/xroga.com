@@ -24,7 +24,7 @@ export async function runBrowserTask(args: Record<string, unknown>, signal: Abor
   if (!operator) return { ok: false, error: 'The Xroga browser extension is not connected to this Workspace. Tell the person to open the extension and connect it, then ask again. Do not try to log in to websites from this computer.' };
   const url = typeof args.url === 'string' && /^https?:\/\//i.test(args.url) ? args.url : undefined;
   try {
-    const done = await operator({ task: task.slice(0, 4_000), url, ...(typeof args.context === 'string' && args.context.trim() ? { context: args.context.trim().slice(0, 2_000) } : {}), mode: permission.mode }, signal);
+    const done = await operator({ task: task.slice(0, 12_000), url, ...(typeof args.context === 'string' && args.context.trim() ? { context: args.context.trim().slice(0, 3_800) } : {}), mode: permission.mode }, signal);
     if (done.ok) { markDone(`Browser extension did: ${task}${done.text ? `; result: ${done.text}` : ''}`); for (const file of done.files ?? []) addArtifact(file); }
     return done.ok ? { ok: true, result: { text: done.text ?? '', files: done.files ?? [] } } : { ok: false, error: done.error ?? 'The browser task did not finish.' };
   } catch (error) {
