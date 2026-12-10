@@ -72,7 +72,7 @@ test('the person\'s own words are what is built, so their language is kept and n
   await runBuildTool({ task: 'A tip calculator with Hindi/English labels. Bill total 480.' }, { asked: 'Mere liye tip calculator banao aur Desktop par save karo', given: { material: 'Earlier in this chat' } }, signal(), fake, () => 'new');
   const [, request, , , given] = calls[0] as [string, string, unknown, unknown, { material: string }];
   assert.ok(request.startsWith('Mere liye tip calculator banao aur Desktop par save karo'));
-  assert.match(request, /saving, opening or sending it is done afterwards/i);
+  assert.match(request, /saving, opening, sending[^.]*is done by other parts of Xroga/i);
   assert.match(given.material, /Bill total 480/);
   assert.match(given.material, /Earlier in this chat/);
 });

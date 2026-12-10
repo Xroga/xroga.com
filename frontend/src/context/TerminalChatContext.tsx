@@ -2968,8 +2968,8 @@ const stopRequestedRunIdRef =
             else if (event.phase === 'planEnd') { if (plan.length) showPlan(event.complete ? plan.length + 1 : planAt, event.complete ? undefined : 'failed'); }
             else if (event.phase === 'waiting') workOnThought(event.what === 'computer' ? 'Waiting for your computer to answer' : 'Waiting for the connection to come back');
             else if (event.phase === 'thinking') workOnThought(steps ? 'Working out the next step' : 'Working on your computer');
-            else if (event.phase === 'doing') { steps += 1; workOnThought(event.doing); row('running', event.doing, undefined, event.icon); }
-            else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, undefined, event.icon); }
+            else if (event.phase === 'doing') { steps += 1; workOnThought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
+            else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
           }, {
             buildId: lastBuildId(buildChatRef.current),
             repo: stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch } : undefined,

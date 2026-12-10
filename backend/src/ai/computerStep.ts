@@ -21,11 +21,11 @@ export const computerStepSchema = z.object({
 }).strict();
 export type ComputerStep = z.infer<typeof computerStepSchema>;
 type Call = { tool: (typeof COMPUTER_TOOLS)[number]; args: Record<string, unknown> };
-export type ComputerReply = (Call & { say: string; next?: Call[]; plan?: string[]; step?: number }) | { done: string; status?: 'complete' | 'partial' | 'blocked' | 'question'; remaining?: string[] } | { workspace: true };
+export type ComputerReply = (Call & { say: string; next?: Call[]; also?: Call[]; plan?: string[]; step?: number }) | { done: string; status?: 'complete' | 'partial' | 'blocked' | 'question'; remaining?: string[] } | { workspace: true };
 
 const SYSTEM = `You carry out the person's task on their own computer, one tool call at a time. "The computer" below says which system it is.
 Reply with ONE JSON object and nothing else:
-{"say":"one first-person line about this step","tool":"name","args":{...}}  to act, or
+{"say":"one first-person line about this step","tool":"name","args":{...}}  to act (with "next" and "also" as described under Teamwork), or
 {"done":"your answer to the person","status":"complete"}  when the task is finished, cannot be done, or you must ask them something.
   Every done has a status. A refused approval means "blocked". It is "complete" only when everything asked is done and you checked it; "partial" when some of it is not done; "blocked" when something outside your reach stops it; "question" when you need their answer or only answered a question.
   Plan only a complex task, one with many distinct steps, several programs or sites, or work that will take a while. Send it once, with your first action, as "plan":["short step",...] and "step":1. Each plan line is one outcome the person can follow, in their language, in a few words ("Find the invoice in Downloads", "Save it in Documents", "Check it opens"), never a tool name, never reasoning or answer text. Add "step":N to each action to say which plan step it belongs to; Xroga ticks the earlier steps off. If the situation changes send a new "plan". A simple task has no plan.
@@ -88,6 +88,8 @@ Rules:
 - Prefer files and commands. To work inside a program, use screen, then click, type or keys, and trust the result the tool gives back.
 - Hand-overs: a block that starts HAND-OVER CHECKPOINT says the goal, what is Done, what Remains, where the results are, what is Blocked and the Next step, written by whichever part of Xroga worked before you. Read it first, continue from Next, never redo Done, and use the results where they are. When you stop before finishing (partial or blocked), add "remaining": ["each thing still to do"] next to your done and status, so the next worker knows exactly what is left. Hand over structure (goal, done, remaining, files, links), never the whole conversation.
 - Teamwork: one model runs all of Xroga and each worker does its own job. you lead the job. The builder makes software (build), the browser extension works on websites (browser), the connected apps are reached with app, and you work on this computer. Give each part to the one that does it, then carry on with what it returned. When the person wants a project saved or opened here, use save_build. Never stop at the first idea: use any tool, command, program or website that gets the job done, and work out how when you do not already know.
+- Hand over, do not supervise: give each worker only its part, with what is already done that it needs (the folder, the web address, the names, the values). What it returns is its receipt: the builder has already run and checked its work, and save_build has written the files. Never list, read, open, rebuild or ask again just to check a worker's work; do that only when the person asked for it or the receipt says something failed or was not checked and the next step depends on it. Pass the receipt on to the next worker and move.
+- Keep it flowing: when you already know the step that follows, send it with this one, such as build with "next":[save_build]. Parts that do not need each other's results run at the same time: add "also":[{"tool":"app","args":{...}}] beside the first call (app, build and browser can run beside another call). A part that needs another's result goes in "next" or in the following reply.
 - When a tool fails because something is missing or not allowed, run selfcheck once to learn exactly what is missing, then fix it or tell the person the one thing they must do.
 - Match heavy work to the hardware info shows: most people have a plain laptop (no dedicated graphics card), so choose light, fast methods first; when a capable graphics card is present (NVIDIA or AMD with several GB), heavy jobs such as video encoding, local AI models, rendering or game-engine builds may use it, with the CPU way as the fallback.
 - Small or crowded targets: do not guess a pixel. Use ocr for text, or see with region:[x,y,w,h] (pixels of the last picture) to zoom into that part at full detail, then click inside the zoomed picture; positions always refer to the latest picture.
@@ -177,7 +179,7 @@ function readMarkupCall(text: string): ComputerReply | undefined {
   return readValue({ tool: invoke[1], args: args ?? rest, say, done, status });
 }
 
-function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?: unknown; workspace?: unknown; status?: unknown; next?: unknown; remaining?: unknown; plan?: unknown; step?: unknown }): ComputerReply | undefined {
+function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?: unknown; workspace?: unknown; status?: unknown; next?: unknown; also?: unknown; remaining?: unknown; plan?: unknown; step?: unknown }): ComputerReply | undefined {
   if (value.workspace === true) return { workspace: true };
   if (typeof value.done === 'string' && value.done.trim()) {
     const status = (['complete', 'partial', 'blocked', 'question'] as const).find(name => name === value.status);
@@ -192,13 +194,20 @@ function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?
   const tool = COMPUTER_TOOLS.find(name => name === value.tool);
   if (!tool) return undefined;
   const args = value.args && typeof value.args === 'object' && !Array.isArray(value.args) ? value.args as Record<string, unknown> : {};
-  const next = (Array.isArray(value.next) ? value.next : []).slice(0, 30).flatMap((item: { tool?: unknown; args?: unknown }) => {
+  const calls = (list: unknown): Call[] => (Array.isArray(list) ? list : []).slice(0, 30).flatMap((item: { tool?: unknown; args?: unknown }) => {
     const name = COMPUTER_TOOLS.find(known => known === item?.tool);
     return name ? [{ tool: name, args: item.args && typeof item.args === 'object' && !Array.isArray(item.args) ? item.args as Record<string, unknown> : {} }] : [];
   });
+  // Only the other workers run beside a call: anything on the computer keeps its order, and a chat has one build at a time.
+  const also: Call[] = [], after: Call[] = [];
+  for (const call of calls(value.also)) {
+    const beside = (call.tool === 'app' || call.tool === 'build' || call.tool === 'browser') && !((call.tool === 'build' || call.tool === 'browser') && (tool === call.tool || also.some(other => other.tool === call.tool)));
+    (beside ? also : after).push(call);
+  }
+  const next = [...after, ...calls(value.next)];
   const plan = Array.isArray(value.plan) ? value.plan.filter((item): item is string => typeof item === 'string' && item.trim() !== '').map(item => item.replace(/\s+/g, ' ').trim()) : [];
   const step = typeof value.step === 'number' && Number.isInteger(value.step) && value.step >= 1 ? value.step : undefined;
-  return { tool, args, say: typeof value.say === 'string' ? value.say.slice(0, 300) : '', ...(next.length ? { next } : {}), ...(plan.length ? { plan } : {}), ...(step ? { step } : {}) };
+  return { tool, args, say: typeof value.say === 'string' ? value.say.slice(0, 300) : '', ...(also.length ? { also } : {}), ...(next.length ? { next } : {}), ...(plan.length ? { plan } : {}), ...(step ? { step } : {}) };
 }
 
 /** The complete JSON objects written one after another in a reply, ignoring anything between them. */

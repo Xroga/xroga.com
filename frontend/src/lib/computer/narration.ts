@@ -16,8 +16,8 @@ export type Progress =
   | { phase: 'planEnd'; complete: boolean }
   /** Waiting, with no model call, for the computer or the connection to come back. */
   | { phase: 'waiting'; what: 'computer' | 'connection' }
-  | ({ phase: 'doing' } & StepLabel)
-  | ({ phase: 'did'; ok: boolean } & StepLabel);
+  | ({ phase: 'doing'; id?: number } & StepLabel)
+  | ({ phase: 'did'; ok: boolean; id?: number } & StepLabel);
 
 const base = (value: unknown): string => {
   const text = String(value ?? '').replace(/[\\/]+$/, '');

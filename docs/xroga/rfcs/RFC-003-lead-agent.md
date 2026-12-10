@@ -38,6 +38,31 @@ Rules:
    extension is connected.
 3. Connected apps as a lead tool (done), then as builder tools.
 
+## Handover rules
+
+- A worker's result is its receipt. The lead does not read, list, open or rebuild to check it.
+- A known next step travels with the current call (`next`); parts that do not need each other run beside it (`also`).
+- A specialist job that succeeded is never run again in the same task; its receipt is returned instead.
+- Three failed steps in a row tell the model to change method or worker, or stop and say why. No extra model call
+  watches the work.
+
+## Taken from open-source agents (2026-12-10)
+
+Ideas only, written fresh in TypeScript. No code copied and no dependency added. Targeted reading of the code named
+below, not of whole repositories.
+
+| Source (licence) | Read | Taken | Not taken, and why |
+| --- | --- | --- | --- |
+| Microsoft Agent Framework (MIT) | Magentic progress ledger and stall counts | Stop on lack of progress, counted in code | A model-written ledger every turn: slow, and it is the rechecking loop the owner does not want |
+| AgentLedger, Temporal (Apache, MIT) | Tool idempotency, retry policy | A finished job is not run twice; final errors are not retried (already so) | Temporal server: a second engine |
+| LangGraph (MIT) | Parallel step runner | Run independent workers together and keep each one's result | The graph runtime |
+| Google ADK, OpenAI Agents SDK (Apache, MIT) | Agent transfer, handoff history, tool batches | One short brief per worker; approvals one at a time | Passing the conversation on |
+| A2A (Apache) | Task states and skills | A worker says done, failed or waiting for the person | The protocol itself: our workers are in one product |
+| CAMEL (Apache) | Failure strategies | Retry, then another method or worker | A model call that scores each result |
+| Agno (Apache) | Team modes | A one-specialist request goes straight to it (already so) | Broadcast to every agent |
+| AgentScope, PydanticAI, Hovborg multi-agent (Apache, MIT, MIT) | File lists only | Nothing | Not read in depth |
+| Phoenix (Elastic 2.0), Promptfoo (MIT) | Licences and file lists only | Nothing yet | Tracing and eval are separate work; Phoenix code may not be reused in a hosted service |
+
 ## Impact
 
 Auth, tenant, credentials, billing: unchanged. Egress: no new network caller or destination. Cost: a lead task that

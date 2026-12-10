@@ -34,7 +34,7 @@ export async function runBuildTool(args: Record<string, unknown>, link: BuildLin
   try {
     link.onBuild?.(id);
     const asked = link.asked?.trim();
-    const request = asked ? `${asked.slice(0, 7_500)}\n\n(Build only the software asked for; saving, opening or sending it is done afterwards.)` : task;
+    const request = asked ? `${asked.slice(0, 7_500)}\n\n(Build only the software asked for. Any other part of this, such as saving, opening, sending, setting up accounts or services, is done by other parts of Xroga.)` : task;
     const given = asked && task !== asked
       ? { ...link.given, material: [`Details for this build, such as facts and data to use (not extra features):\n${task}`, link.given?.material].filter(Boolean).join('\n\n').slice(0, 40_000) }
       : link.given;

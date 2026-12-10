@@ -14,6 +14,7 @@
     "docs/xroga/missions/lead-agent-20261210.json",
     "docs/xroga/rfcs/RFC-003-lead-agent.md",
     "frontend/src/context/TerminalChatContext.tsx",
+    "frontend/src/lib/computer/agent.test.ts",
     "frontend/src/lib/computer/agent.ts",
     "frontend/src/lib/computer/appWorker.test.ts",
     "frontend/src/lib/computer/appWorker.ts",
@@ -93,6 +94,12 @@
       "scope": "Connected-app work from the lead, approvals and cards.",
       "negative": true,
       "reference": "frontend/src/lib/computer/appWorker.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/computer/agent.test.ts",
+      "scope": "Parallel workers, no repeated jobs, failure streak.",
+      "negative": true,
+      "reference": "frontend/src/lib/computer/agent.test.ts"
     }
   ],
   "rollout": "API and website together, following docs/operations/builder-worker-release.md.",

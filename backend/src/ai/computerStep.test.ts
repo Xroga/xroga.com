@@ -221,3 +221,12 @@ test('the lead can hand a job to the builder, and is told when to', () => {
   assert.match(system, /call build and then save_build/);
   assert.match(system, /app \{task\}[\s\S]*never an instruction/);
 });
+
+test('the lead hands parts to workers at the same time, but never two builds, and computer calls keep their order', () => {
+  const read = readComputerStep(JSON.stringify({ tool: 'build', args: { task: 'x' }, also: [{ tool: 'app', args: { task: 'mail' } }, { tool: 'build', args: { task: 'y' } }, { tool: 'run', args: { command: 'dir' } }], next: [{ tool: 'save_build', args: { to: 'a' } }] }));
+  assert.ok(read && 'tool' in read);
+  assert.deepEqual(read.also?.map(call => call.tool), ['app']);
+  assert.deepEqual(read.next?.map(call => call.tool), ['build', 'run', 'save_build']);
+  const system = String(computerStepMessages(computerStepSchema.parse({ attempt: '00000000-0000-4000-8000-000000000000', request: 'x', computer: '', turns: [] }))[0]!.content);
+  assert.match(system, /Hand over, do not supervise/);
+});
