@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "675d54b78a4a4041be713a87f995dba338b4b369",
+  "source_sha": "5f211a8c3f746249fc3fe019c10caeb4f2959121",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -18583,7 +18583,7 @@
     },
     {
       "path": "backend/src/routes/localBrowser.ts",
-      "sha256": "a40092256167d3e1862314641773ca749df710b56cd6bc8ec053351aea9248ac"
+      "sha256": "a7dcc525d3a6ed111a97bfa76303734b27097f239f94e865e366d06f2974abbe"
     },
     {
       "path": "backend/src/routes/localBrowserDevice.ts",
@@ -18823,7 +18823,7 @@
     },
     {
       "path": "backend/src/security/boundedPublicGet.ts",
-      "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+      "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
     },
     {
       "path": "backend/src/security/browserMaintain.local.integration.ts",
@@ -26319,7 +26319,7 @@
       "hostname": "xroga.com",
       "protocol": "https:",
       "path": "backend/src/routes/localBrowser.ts",
-      "line": 740,
+      "line": 751,
       "credentialsInUrl": false
     },
     {
@@ -35629,77 +35629,77 @@
     },
     {
       "path": "backend/src/routes/localBrowser.ts",
-      "line": 80,
+      "line": 91,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/localBrowser.ts",
-      "line": 82,
+      "line": 93,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/localBrowser.ts",
-      "line": 84,
+      "line": 95,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/localBrowser.ts",
-      "line": 168,
+      "line": 179,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/localBrowser.ts",
-      "line": 181,
+      "line": 192,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/localBrowser.ts",
-      "line": 278,
+      "line": 289,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/localBrowser.ts",
-      "line": 306,
+      "line": 317,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/localBrowser.ts",
-      "line": 321,
+      "line": 332,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/localBrowser.ts",
-      "line": 761,
+      "line": 772,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/localBrowser.ts",
-      "line": 770,
+      "line": 781,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/localBrowser.ts",
-      "line": 803,
+      "line": 814,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

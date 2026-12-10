@@ -116,7 +116,7 @@ describe('a long run on a 16k window', () => {
       usage: { input: Math.round(JSON.stringify(call.prompt).length / 4), output: 10 },
     });
     const scripted = new ScriptedModel(script);
-    const profile = resolveProfile({ kind: 'ollama', modelName: 'small', overrides: { contextWindow: 16_384 } });
+    const profile = resolveProfile({ kind: 'ollama', modelName: 'small', overrides: { contextWindow: 18_432 } });
     const loop = new AgentLoop({
       conversationId: c.id,
       runId: 'r',
@@ -144,5 +144,17 @@ describe('a long run on a 16k window', () => {
     expect(scripted.calls.some(call => JSON.stringify(call.prompt).includes('page content elided'))).toBe(true);
     expect(last).toContain('Read every page.');
     expect(last).toContain('click · [a1] button «Next» · pointer · dispatched');
+  });
+});
+
+import { EAGER_ELISION_TOKENS, elisionStart, elisionWorth } from '../elision';
+describe('eager elision (speed)', () => {
+  it('starts at the eager size on large windows, and at half the threshold when that is smaller', () => {
+    expect(elisionStart(160_000)).toBe(EAGER_ELISION_TOKENS);
+    expect(elisionStart(20_000)).toBe(10_000);
+  });
+  it('is worth a pass at 1,500 tokens at most, however large the window', () => {
+    expect(elisionWorth(200_000)).toBe(1_500);
+    expect(elisionWorth(8_000)).toBe(1_000);
   });
 });

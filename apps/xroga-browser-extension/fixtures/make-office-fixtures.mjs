@@ -58,4 +58,13 @@ writeFileSync(new URL('lighthouse.epub', out), epub);
 
 writeFileSync(new URL('sales.csv', out), 'region;units;price;sold_on\nNorth;120;4.5;2027-01-04\nSouth;98;4.5;2027-01-05\nEast;143;4.9;2027-01-05\nWest;77;5.1;2027-01-07\nNorth;131;4.5;2027-01-11\nSouth;64;5.1;2027-01-12\nEast;152;4.9;2027-01-14\n');
 writeFileSync(new URL('bundle.zip', out), makeZip({ 'readme.txt': 'Bundle for the audit.\nContact: audit@example.test', 'data/sales.csv': 'a,b\n1,2\n3,4\n' }));
+// A Word file whose sources live in footnotes and endnotes: the body only carries the reference marks.
+const noted = makeZip({
+  '[Content_Types].xml': '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>',
+  'word/document.xml': `<?xml version="1.0" encoding="UTF-8"?><w:document ${W}><w:body>${P('Market review 2027', 'Title')}<w:p><w:r><w:t xml:space="preserve">Freight rates fell 8 percent in the second quarter.</w:t></w:r><w:r><w:footnoteReference w:id="2"/></w:r><w:r><w:t xml:space="preserve"> Port delays eased.</w:t></w:r><w:r><w:endnoteReference w:id="1"/></w:r></w:p></w:body></w:document>`,
+  'word/styles.xml': `<?xml version="1.0"?><w:styles ${W}><w:style w:styleId="Title"><w:name w:val="Title"/></w:style></w:styles>`,
+  'word/footnotes.xml': `<?xml version="1.0"?><w:footnotes ${W}><w:footnote w:type="separator" w:id="0"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:id="2"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve"> Source: Rotterdam port authority bulletin 14, page 3.</w:t></w:r></w:p></w:footnote></w:footnotes>`,
+  'word/endnotes.xml': `<?xml version="1.0"?><w:endnotes ${W}><w:endnote w:id="1"><w:p><w:r><w:t>All rates in EUR per container.</w:t></w:r></w:p></w:endnote></w:endnotes>`,
+});
+writeFileSync(new URL('market-review.docx', out), noted);
 console.log('fixtures written');

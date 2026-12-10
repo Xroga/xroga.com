@@ -90,7 +90,8 @@ function installProxyOriginTransport(env = process.env) {
     assert.ok(['html', 'png', 'svg'].some(p => url.pathname === `/${config.nonce}/${p}`));
     assert.equal(options.method, 'GET'); assert.equal(options.agent, false);
     assert.notEqual(options.rejectUnauthorized, false);
-    assert.deepEqual(Object.keys(options.headers).map(k => k.toLowerCase()).sort(), ['accept', 'accept-encoding']);
+    assert.deepEqual(Object.keys(options.headers).map(k => k.toLowerCase()).sort(), ['accept', 'accept-encoding', 'user-agent']);
+    assert.equal(options.headers['User-Agent'], 'XrogaBrowserOperator/1.0 (+https://xroga.com)');
     let pinned;
     options.lookup(HOST, { all: true }, (error, addresses) => { assert.ifError(error); pinned = addresses; });
     assert.deepEqual(pinned, [{ address: PUBLIC_ADDRESS, family: 4 }], 'The actual policy must supply its pinned public lookup');

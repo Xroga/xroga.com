@@ -36,7 +36,7 @@ describe('EffortControl', () => {
 
 describe('outputRoom', () => {
   it('gives thinking turns more room than non-thinking ones', () => {
-    expect(outputRoom('none')).toBe(4_096);
+    expect(outputRoom('none')).toBe(16_384);
     // Thinking counts against the output room: a long reasoning turn must still have room left to write its answer.
     expect(outputRoom('high')).toBeGreaterThanOrEqual(64_000);
     expect(outputRoom('high')).toBeGreaterThan(outputRoom('none'));
@@ -45,7 +45,7 @@ describe('outputRoom', () => {
 });
 
 describe('EffortControl, adaptive', () => {
-  it('starts thinking, drops to none after two routine turns, thinks after an error, a result in doubt or a read-back, and relaxes after two routine turns', () => {
+  it('starts thinking, drops to none after two routine turns, thinks after an error, a result in doubt or a read-back, and is back to none after two calm turns', () => {
     const e = new EffortControl('high', { adaptive: true });
     expect(e.level).toBe('high');
     e.noteTurn(false);

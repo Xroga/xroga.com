@@ -17,13 +17,17 @@ import { renderLine } from '../perception/outline';
 import { renderContent, sliceContent } from '../perception/read';
 import { cleanText } from '../perception/ax';
 import { quadBounds, scrollOffset, topLevelQuad } from '../geometry';
-import { blankBoxes, drawGrid, drawLabels, presentedBoxes } from './labels';
-import { drawMarks, rememberMarks } from './marks';
+import { noteShotView } from '../shot-view';
+import { blankBoxes, drawContactSheet, drawGrid, drawLabels, presentedBoxes } from './labels';
+import { dispatchHover } from '../interaction/pointer';
+import { checkCancelled } from '../controller';
+import { drawMarks, rememberMarks, rememberShot } from './marks';
 import { compactOps, diffLines, renderDiff } from '../perception/diff';
 import type { FrameRecord } from '../ports';
 import { rememberSecret } from '../redact';
 import { quote } from '../text';
 import { cleanSource, linkLine } from '../page-source';
+import { formatImages, imagesExpression, type RawImages } from '../page-images';
 import { articleExpression, pageDataExpression, formatArticle, formatPageData, type RawArticle, type RawPageData } from '../page-data';
 
 /** A capture is reused by read-only helpers only right after it, with no action in between. */
@@ -309,6 +313,12 @@ export async function read(
       }
     }
     content = lines.length ? `${lines.length} links on this page:\n${lines.join('\n')}` : 'This page has no links with an address.';
+  } else if (args.format === 'images') {
+    const { cdp } = await ctx.attach();
+    const res = await cdp.send<{ result?: { value?: unknown }; exceptionDetails?: { text?: string } }>(undefined, 'Runtime.evaluate', { expression: imagesExpression(), returnByValue: true });
+    const value = res.result?.value;
+    if (!value || typeof value !== 'object') throw new LayerError('INTERNAL', `The page did not return its images${res.exceptionDetails?.text ? ` (${res.exceptionDetails.text})` : ''}.`);
+    content = formatImages(value as RawImages);
   } else if (args.format === 'article' || args.format === 'data') {
     const { cdp } = await ctx.attach();
     const res = await cdp.send<{ result?: { value?: unknown }; exceptionDetails?: { text?: string } }>(undefined, 'Runtime.evaluate', {
@@ -361,8 +371,39 @@ export async function screenshot(ctx: ToolContext, args: ScreenshotArgs): Promis
   const { cdp } = attachment;
   const frames = await attachment.topology.frames();
   const scroll = await scrollOffset(cdp, undefined);
+  if (args.tooltips) {
+    // A tooltip sheet: hover each icon of a strip, crop the icon with the tooltip it shows, stack the crops into one picture.
+    const vp0 = await tab.probe!.callGlobal<{ width: number; height: number }>(frames[0], 'viewport');
+    const [tx0, ty0, tx1, ty1] = args.tooltips;
+    const a = { x: tx0 * vp0.width, y: ty0 * vp0.height };
+    const b = { x: tx1 * vp0.width, y: ty1 * vp0.height };
+    const count = Math.min(30, Math.max(2, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 28) + 1));
+    const crops: string[] = [];
+    const captions: string[] = [];
+    for (let i = 0; i < count; i++) {
+      checkCancelled(ctx);
+      const f = i / (count - 1);
+      const p = { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+      await dispatchHover(ctx, p);
+      await new Promise(resolve => setTimeout(resolve, 600));
+      const crop = await attachment.page.screenshot({ clip: { x: Math.max(0, p.x - 14) + scroll.x, y: Math.max(0, p.y - 14) + scroll.y, width: 300, height: 64 } });
+      crops.push(crop.base64);
+      captions.push(i + 1 + ': [' + (p.x / vp0.width).toFixed(3) + ', ' + (p.y / vp0.height).toFixed(3) + ']');
+    }
+    await dispatchHover(ctx, { x: Math.min(vp0.width - 2, a.x + 400), y: Math.max(2, a.y - 5) }).catch(() => undefined);
+    const sheet = await drawContactSheet(crops, captions, 64);
+    return {
+      data: { mimeType: 'image/png', base64: sheet.base64, width: sheet.width, height: sheet.height, scale: 1, origin: { x: 0, y: 0 } },
+      lines: ['tooltip sheet · ' + count + ' rows: each row is one icon of the strip with the tooltip it showed (name, shortcut key in brackets); the yellow text on the left is the place of that icon as [x, y] fractions: click it with canvas at, or press its key'],
+    };
+  }
   let clip: { x: number; y: number; width: number; height: number } | undefined;
   let origin = { x: scroll.x, y: scroll.y };
+  // What the window looked like when this picture was taken, so a place read off it can be refused after a scroll or resize (shot-view.ts).
+  if (!args.ref) {
+    const vp = await tab.probe!.callGlobal<{ width: number; height: number }>(frames[0], 'viewport').catch(() => undefined);
+    if (vp?.width && vp?.height) noteShotView(tab, { sx: scroll.x, sy: scroll.y, w: vp.width, h: vp.height });
+  }
   if (args.ref) {
     const record = lookupRef(ctx.controller.registry, ctx.session.known, args.ref, tab.tabId);
     const frame = frames.find(f => f.frameId === record.frameId);
@@ -414,18 +455,21 @@ export async function screenshot(ctx: ToolContext, args: ScreenshotArgs): Promis
   }
   let labelled = 0;
   let markCount = 0;
-  let markBoxes: Array<{ n: number; box: [number, number, number, number] }> | undefined;
+  let markBoxes: Array<{ n: number; box: [number, number, number, number]; color?: string }> | undefined;
+  let swatchLine = '';
   if (args.marks && !args.ref && !args.fullPage) {
     // Number what the picture shows. The picture is taken before the grid so the lines do not become marks; the marks' centres are remembered as
     // whole-page fractions for `canvas mark N`.
     const found = await drawMarks(base64, scale);
     base64 = found.image;
     markCount = found.marks.length;
-    markBoxes = found.marks.map(m => ({ n: m.n, box: [m.x / found.width, m.y / found.height, (m.x + m.w) / found.width, (m.y + m.h) / found.height] as [number, number, number, number] }));
+    markBoxes = found.marks.map(m => ({ n: m.n, box: [m.x / found.width, m.y / found.height, (m.x + m.w) / found.width, (m.y + m.h) / found.height] as [number, number, number, number], ...(m.color ? { color: m.color } : {}) }));
+    swatchLine = found.marks.filter(m => m.color).map(m => `${m.n}=${m.color}`).join(' ');
     const url = (await ctx.controller.host.tabs.get(tab.tabId))?.url ?? '';
     rememberMarks(tab, url, found.marks, found.width, found.height, args.region ?? [0, 0, 1, 1]);
   }
-  if (args.grid || args.region || args.mark) base64 = await drawGrid(base64, args.region ?? [0, 0, 1, 1], args.mark);
+  // grid: false keeps the picture clean for text recognition (parse_screen): a drawn grid and its fraction labels cut through small words and are read as text themselves.
+  if ((args.grid !== false || args.mark) && (args.grid || args.region || args.mark)) base64 = await drawGrid(base64, args.region ?? [0, 0, 1, 1], args.mark);
   if (args.labels) {
     // Only what the image shows is presented: a ref outside a cropped image keeps the baseline it had.
     const image = clip ?? { width: shot.width / scale, height: shot.height / scale };
@@ -441,6 +485,7 @@ export async function screenshot(ctx: ToolContext, args: ScreenshotArgs): Promis
     );
   }
   // The same picture again costs tokens and says nothing new (agent-browser's --if-changed, Apache-2.0): with ifChanged it is answered in words.
+  rememberShot(tab, shot.width, shot.height, args.region ?? [0, 0, 1, 1]);
   const fingerprint = pictureFingerprint(base64);
   const same = lastPicture.get(tab.tabId) === fingerprint;
   lastPicture.set(tab.tabId, fingerprint);
@@ -454,7 +499,8 @@ export async function screenshot(ctx: ToolContext, args: ScreenshotArgs): Promis
     data: { mimeType: 'image/png', base64, width: shot.width, height: shot.height, scale, origin, ...(markBoxes ? { marks: markBoxes } : {}) },
     ...(painted ? { notices: [painted] } : {}),
     lines: [
-      `screenshot · tab ${tab.tabId} · ${shot.width}×${shot.height} px · scale ${scale.toFixed(2)}${args.labels ? ` · ${labelled} labels` : ''}${args.marks ? ` · ${markCount} marks numbered (use canvas mark N)` : ''}${args.region ? ` · region [${args.region.map(n => n.toFixed(3)).join(', ')}] enlarged ${zoom.toFixed(1)}x, grid labelled in whole-page fractions` : args.grid ? ' · coordinate grid drawn (fractions 0 to 1 of the page)' : ''}`,
+      `screenshot · tab ${tab.tabId} · ${shot.width}×${shot.height} px · scale ${scale.toFixed(2)}${args.labels ? ` · ${labelled} labels` : ''}${args.marks ? ` · ${markCount} marks numbered (use canvas mark N)` : ''}${args.region ? ` · region [${args.region.map(n => n.toFixed(3)).join(', ')}] enlarged ${zoom.toFixed(1)}x, ruler labelled in pixels of this picture (px)` : args.grid ? ' · pixel ruler drawn (labels are px of this picture)' : ''}`,
+      ...(swatchLine ? [`colour chips by mark (pick one by its colour): ${swatchLine}`] : []),
     ],
   };
 }

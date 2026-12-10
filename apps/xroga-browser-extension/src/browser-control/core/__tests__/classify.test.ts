@@ -35,6 +35,23 @@ const enter = (facts: Partial<FormFacts>) =>
   }).category;
 
 describe('sensitivity classifier', () => {
+  it('an editor command labelled with its shortcut is an undoable edit, not a delete; a real delete still is', () => {
+    expect(activate('Delete — ⌫')).toBeNull();
+    expect(activate('Delete (Del)')).toBeNull();
+    expect(activate('Delete account')).toBe('delete');
+    expect(activate('Delete project (permanently)')).toBe('delete');
+  });
+
+  it('a plain Delete on a drawing surface outside any form is an undoable edit; everywhere else it still asks', () => {
+    expect(activate('Delete', { drawingSurface: true })).toBeNull();
+    expect(activate('Remove selected', { drawingSurface: true })).toBeNull();
+    expect(activate('Delete', {})).toBe('delete');
+    expect(activate('Delete', { drawingSurface: true, form: form() })).toBe('delete');
+    expect(activate('Delete', { drawingSurface: true, submitter: true, form: form() })).toBe('delete');
+    expect(activate('Delete account', { drawingSurface: true })).toBe('delete');
+    expect(activate('Delete project permanently', { drawingSurface: true })).toBe('delete');
+  });
+
   it('classifies payment, deletion and submission vocabulary, pay first', () => {
     expect(activate('Pay now')).toBe('pay');
     expect(activate('Place order')).toBe('pay');

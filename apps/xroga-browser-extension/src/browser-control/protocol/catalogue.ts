@@ -140,7 +140,7 @@ export const TOOL_SPECS: ToolSpec[] = [
   },
   {
     name: 'canvas',
-    description: 'Click, hover or drag at a place on a page-painted canvas (editor, map), as fractions of the screenshot. Canvas only; use click for elements.',
+    description: 'Click, hover or drag at a place on a page-painted canvas (editor, map), with px: [x, y] in pixels of the last screenshot (read straight off the picture, as a person points at it) or at as fractions. drag takes px and toPx. Canvas only; use click for elements.',
     args: CanvasArgsSchema,
     readOnly: false,
     capability: 'core',
@@ -214,7 +214,7 @@ export const TOOL_SPECS: ToolSpec[] = [
   {
     name: 'diagnostics',
     description:
-      "The page's console errors and requests with status (an action that did nothing); kind cookies and storage (names, flags, sizes: what a site sets), issues (the browser's own problem list), weight (biggest requests). Recording starts on the first call; repeat the action, call again.",
+      "The page's console errors and requests with status (an action that did nothing); kind cookies and storage (names, flags, sizes: what a site sets), issues (the browser's own problem list), weight (biggest requests), tracking (analytics and ad pixels the page fired: GA4, Google Ads, Meta, TikTok, LinkedIn, Pinterest, and what is wrong with them), stack (what the site is built with), trace (requests and errors per page loaded). The network evidence of a page lives here: use it instead of DevTools or page scripts. Recording starts on the first call; reload or repeat the action, call again.",
     args: DiagnosticsArgsSchema,
     readOnly: true,
     capability: 'core',

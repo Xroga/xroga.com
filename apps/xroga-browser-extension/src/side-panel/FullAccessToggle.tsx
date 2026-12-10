@@ -33,7 +33,7 @@ export function FullAccessToggle() {
       setMode(data.mode);
     } catch { setFailed(true); } finally { setSaving(false); }
   }
-  const label = saving ? 'Saving…' : mode === undefined ? (failed ? 'Full access: unavailable' : 'Full access…') : on ? 'Full access: ON' : 'Full access: OFF';
+  const label = saving ? 'Saving…' : mode === undefined ? (failed ? 'Full access' : 'Full access…') : on ? 'Full access: ON' : 'Full access: OFF';
   return (
     <button type="button" role="switch" aria-checked={on} disabled={saving || mode === undefined} onClick={() => void toggle()}
       title={on
@@ -42,7 +42,7 @@ export function FullAccessToggle() {
       className={'flex h-7 items-center gap-1.5 rounded-full border px-2 text-xs font-medium disabled:opacity-60 ' +
         (on ? 'border-green-600 bg-green-600 text-white hover:bg-green-700' : 'border-nb-border text-nb-muted hover:bg-nb-surface hover:text-nb-fg')}>
       <span aria-hidden="true" className={'inline-block size-2 rounded-full ' + (on ? 'bg-white' : 'bg-nb-muted')} />
-      <span className="max-[279px]:sr-only">{label}</span>
+      <span className="whitespace-nowrap max-[279px]:sr-only">{label}</span>
       {on ? <span aria-hidden="true" className="min-[280px]:hidden">✓</span> : null}
     </button>
   );

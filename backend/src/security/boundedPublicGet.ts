@@ -93,7 +93,7 @@ const transport: PublicGetTransport = {
   resolve: (hostname) => lookup(hostname, { all: true, verbatim: true }),
   open: (url, pinnedLookup, signal) => new Promise((resolve, reject) => {
     const req = request(url, { method: 'GET', agent: false, lookup: pinnedLookup, signal,
-      headers: { Accept: '*/*', 'Accept-Encoding': 'identity' } }, resolve);
+      headers: { Accept: '*/*', 'Accept-Encoding': 'identity', 'User-Agent': 'XrogaBrowserOperator/1.0 (+https://xroga.com)' } }, resolve);
     req.on('error', reject);
     req.end();
   }),

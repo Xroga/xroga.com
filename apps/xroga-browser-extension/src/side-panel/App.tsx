@@ -357,6 +357,8 @@ export function App() {
     void settingsStorage.set(s => ({ ...s, defaultModel: next.model, reasoning: next.reasoning }));
   };
   const active = isActive(state.status);
+  // A queued message the person sent "now": the current step is stopped, then this goes out as the next message of the same conversation.
+  const [sendNow, setSendNow] = useState<string | null>(null);
   const ratingCard = useRatingCard(state.conversationId, state.startedAt, active, XROGA_PRODUCT || !!whatsNew);
   /** Sends a command the user gave that starts a run; with the rating card showing, it is their Maybe later. */
   const startRun = (command: PanelCommand) => {
@@ -407,10 +409,8 @@ export function App() {
   }, [state.status, state.conversationId, client]);
 
   const newChat = (confirmed = false) => {
-    if (isActive(state.status) && !confirmed) {
-      setConfirmNewChat(true);
-      return;
-    }
+    // No question first: the running task keeps its own conversation (History), and the person may also just keep talking in it.
+    void confirmed;
     setConfirmNewChat(false);
     setDraftMode(null);
     setDraftPair(null);
@@ -479,6 +479,15 @@ export function App() {
     clearFiles();
   };
 
+  useEffect(() => {
+    if (sendNow === null || active) return;
+    const text = sendNow;
+    setSendNow(null);
+    sendMessage(text);
+    // sendMessage reads this render's state; it is meant to run once when the stopped task is idle.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sendNow, active]);
+
   const runShortcut = (s: SavedShortcut) => {
     if (!model) return;
     if (!active && s.mode === 'auto' && mode !== 'auto' && !settings.autoNoticeShown) setAutoNotice(true);
@@ -504,7 +513,7 @@ export function App() {
   const empty = !state.entries.length && !state.streaming;
 
   return (
-    <div className={`flex h-full flex-col${empty && state.loaded ? ' nb-start' : ''}`}>
+    <div className={`flex h-full flex-col overflow-hidden${empty && state.loaded ? ' nb-start' : ''}`}>
       {/* The header has no field of its own, so it is part of the panel; a line under it only above a conversation. */}
       <header
         className={`flex items-center gap-1 border-b px-2 py-1.5 ${empty && state.loaded ? 'border-transparent' : 'border-nb-border/60'}`}>
@@ -518,7 +527,7 @@ export function App() {
           className="ml-1 flex shrink-0 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-nb-accent">
           {XROGA_PRODUCT ? <img src="/xroga-icon.png" alt="" width="20" height="20" /> : <LogoMark size={20} />}
         </a>
-        {XROGA_PRODUCT && <span className="ml-1 text-sm font-semibold">Xroga</span>}
+        {XROGA_PRODUCT && <span className="ml-1 font-display text-[17px] italic leading-none">Xroga</span>}
         {/* The title is for screen readers only; the header shows the mark and three buttons. */}
         <h1 className="sr-only">{conversation?.title || t('panel.newChat')}</h1>
         <span className="flex-1" />
@@ -539,7 +548,10 @@ export function App() {
       </header>
       {XROGA_PRODUCT ? (
         <div className="flex flex-col gap-2 border-b border-nb-border/60 px-3 py-2">
-          <span className="text-xs text-nb-muted">{WORKSPACE_ENVIRONMENT} · v{chrome.runtime.getManifest().version}</span>
+          {/* Testers need to know which server a preview talks to; everyone else sees nothing here. */}
+          {WORKSPACE_ENVIRONMENT !== 'Production' ? (
+            <span className="text-xs text-nb-muted">{WORKSPACE_ENVIRONMENT} · v{chrome.runtime.getManifest().version}</span>
+          ) : null}
           {paired || direct ? (
             <div className="flex items-center justify-between gap-2">
               <span role="status" className="text-xs text-nb-muted">
@@ -559,7 +571,7 @@ export function App() {
             <button
               type="button"
               disabled={connecting}
-              className="self-start rounded-md bg-nb-surface px-3 py-2 text-sm text-nb-fg"
+              className="self-start rounded-full bg-nb-accent px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-nb-accent-strong disabled:opacity-70"
               onClick={() => {
                 setConnecting(true);
                 setConnectionError('');
@@ -627,14 +639,16 @@ export function App() {
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
             {state.loaded ? (
               XROGA_PRODUCT ? (
-                <img src="/xroga-icon.png" alt="" width="40" height="40" />
+                <img src="/xroga-icon.png" alt="" width="64" height="64" className="nb-orb" />
               ) : (
                 <LogoMark size={40} />
               )
             ) : null}
             {state.loaded ? (
-              <p className="max-w-xs text-[24px] font-normal leading-tight text-nb-fg">
-                {XROGA_PRODUCT ? 'What should Xroga do in Chrome?' : t('panel.empty')}
+              <p className="max-w-xs text-[26px] font-semibold leading-tight tracking-tight text-nb-fg">
+                {XROGA_PRODUCT ? (
+                  <>What should Xroga do in <em className="font-display font-normal">Chrome</em>?</>
+                ) : t('panel.empty')}
               </p>
             ) : (
               <p className="text-sm text-nb-muted">{t('panel.loading')}</p>
@@ -686,6 +700,8 @@ export function App() {
       <div role="status" aria-live="polite" className="sr-only">
         {t(`status.${state.status}`)}
       </div>
+      {/* Approvals, run controls, queued messages and tabs: they scroll among themselves, so the chat bar never leaves the screen. */}
+      <div data-role="run-stack" className="max-h-[45%] min-h-0 shrink overflow-y-auto">
       <Cards
         prompts={state.prompts}
         answer={(promptId, answer) => client?.send({ type: 'answer', promptId, answer })}
@@ -732,6 +748,12 @@ export function App() {
         onDelete={item =>
           state.conversationId && client?.send({ type: 'unqueue', conversationId: state.conversationId, id: item.id })
         }
+        onSendNow={item => {
+          if (!state.conversationId || !client) return;
+          client.send({ type: 'unqueue', conversationId: state.conversationId, id: item.id });
+          setSendNow(item.text);
+          client.send({ type: 'stop', conversationId: state.conversationId });
+        }}
       />
       <TabBar
         tabs={XROGA_PRODUCT || !state.conversationId ? pendingTabs.map(p => ({ ...p, url: '', origin: 'user' as const })) : state.tabs}
@@ -740,6 +762,7 @@ export function App() {
           else setPendingTabs(tabs => tabs.filter(p => p.tabId !== tabId));
         }}
       />
+      </div>
       {XROGA_PRODUCT ? <Plugins open={pluginsOpen} onOpenChange={setPluginsOpen} /> : null}
       <Composer
         active={active}

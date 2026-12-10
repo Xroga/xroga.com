@@ -312,7 +312,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -340,7 +340,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -361,7 +361,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -382,7 +382,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -403,7 +403,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -415,8 +415,8 @@
     },
     {
       "id": "d5061137673f9bba1398",
-      "callSha256": "92cbd751d9f7418596a52898fe4f7afc4532e6d2a82678650962cd461c406822",
-      "sourceFileSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
+      "callSha256": "b0aa7b74392300ec75d388edb62b8e09993a113544146a63dc56c4ddeb88f20c",
+      "sourceFileSha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7",
       "disposition": "VERIFIED_GUARD",
       "trust": "URL_TRANSPORT_BOUNDARY_ONLY_NOT_FULL_ACTION_OR_TENANT_CERTIFICATION",
       "tenantAuthority": "EXISTING_CALLER_REQUIREMENTS_RETAINED_NOT_CERTIFIED_BY_URL_TEST",
@@ -424,7 +424,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -442,7 +442,7 @@
     {
       "id": "73bf2c76c1358dacf6a0",
       "callSha256": "e0582bb3493b1402c331c06ae96b729e681215194f1129938e5edc8bc6b52f4e",
-      "sourceFileSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
+      "sourceFileSha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7",
       "disposition": "VERIFIED_GUARD",
       "trust": "URL_TRANSPORT_BOUNDARY_ONLY_NOT_FULL_ACTION_OR_TENANT_CERTIFICATION",
       "tenantAuthority": "EXISTING_CALLER_REQUIREMENTS_RETAINED_NOT_CERTIFIED_BY_URL_TEST",
@@ -450,7 +450,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/egress/publicPost.test.ts",
@@ -476,7 +476,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -497,7 +497,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -4217,7 +4217,7 @@
         {
           "path": "backend/src/ai/parallelWeb.security.test.ts",
           "marker": "actual Parallel entries enforce issued context, current owner, egress, canonical holds and exact settlement",
-          "sha256": "c070ac329948841c4cc4a74bf641ef747fd81aa64b8cc27600879a0def449ee9",
+          "sha256": "276a16b36bedd6397b7c7d2bda712c3cad6038f894e98d7eee8a3ceb03af2bb8",
           "reboundOnBranch": {
             "previousSha256": "40a9c47c0f61e5894bcc787e72738b44e1ec1b23dcdf652b44e6708b8ff706f2"
           }
@@ -4251,7 +4251,7 @@
         {
           "path": "backend/src/ai/parallelWeb.security.test.ts",
           "marker": "actual Parallel entries enforce issued context, current owner, egress, canonical holds and exact settlement",
-          "sha256": "c070ac329948841c4cc4a74bf641ef747fd81aa64b8cc27600879a0def449ee9",
+          "sha256": "276a16b36bedd6397b7c7d2bda712c3cad6038f894e98d7eee8a3ceb03af2bb8",
           "reboundOnBranch": {
             "previousSha256": "40a9c47c0f61e5894bcc787e72738b44e1ec1b23dcdf652b44e6708b8ff706f2"
           }
@@ -4605,7 +4605,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "frontend/src/lib/siteIcon.test.ts",
@@ -4683,7 +4683,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "Credential-free GET only. All redirects share one deadline and byte bound.",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -4724,7 +4724,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "Credential-free GET only. All redirects share one deadline and byte bound.",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -4858,7 +4858,7 @@
     {
       "id": "27bc04b09f554f8a04b0",
       "callSha256": "3d29975459dbe751325d983598b435d215c7cd198c44e3b04bd8013784fc721c",
-      "sourceFileSha256": "a40092256167d3e1862314641773ca749df710b56cd6bc8ec053351aea9248ac",
+      "sourceFileSha256": "a7dcc525d3a6ed111a97bfa76303734b27097f239f94e865e366d06f2974abbe",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "PUBLIC_HTTPS_ONLY_CREDENTIAL_FREE_VIA_CENTRAL_BOUNDED_PUBLIC_GET_NOT_FULL_EGRESS_CERTIFICATION",
       "tenantAuthority": "The route needs a live lease on the run, a device that is still authorised and a verified tenant context. Nothing of the user is attached to the request: the address must be public https (publicHttpsUrl), and the shared guard admits public addresses only with bounded bytes, time and redirects.",
@@ -4866,17 +4866,17 @@
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "router.post('/runs/:runId/public-get'",
-          "sha256": "a40092256167d3e1862314641773ca749df710b56cd6bc8ec053351aea9248ac"
+          "sha256": "a7dcc525d3a6ed111a97bfa76303734b27097f239f94e865e366d06f2974abbe"
         },
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "publicHttpsUrl(url)",
-          "sha256": "a40092256167d3e1862314641773ca749df710b56cd6bc8ec053351aea9248ac"
+          "sha256": "a7dcc525d3a6ed111a97bfa76303734b27097f239f94e865e366d06f2974abbe"
         },
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "Credential-free GET only. All redirects share one deadline and byte bound.",
-          "sha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94"
+          "sha256": "02586bf0aa8e69636c59ca1fac10b7804ec620a33db1c330ea2633dc7ef5bda7"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -4884,7 +4884,7 @@
           "sha256": "e37ed29ee71a41bf141458e1e8588d00a82dcb5637afcfeb84597822865c854a"
         }
       ],
-      "reviewedOnBranch": "Re-inspected 2026-11-26: the destination is any public https address by design (a read of a public documentation page or data file). The route has no dedicated test for this endpoint; the guard it calls is tested. The answer is returned as untrusted text."
+      "reviewedOnBranch": "Re-inspected 2026-11-26: the destination is any public https address by design (a read of a public documentation page or data file). The route has no dedicated test for this endpoint; the guard it calls is tested. The answer is returned as untrusted text. Re-inspected 2026-12-10: the public-get route is unchanged; the file changed in request size limits, the turn count and the per-turn spend ceiling, none of which reach this call."
     },
     {
       "id": "7b6e1f490ce974fc3971",

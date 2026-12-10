@@ -54,6 +54,15 @@ describe('canvas pointer actions', () => {
     expect(sent).toHaveLength(0);
   });
 
+  it('types a script that merely contains words like remove or post, but never a secret', async () => {
+    const { ctx, sent } = fakeCtx('CANVAS', [], 'CANVAS');
+    await canvas(ctx, { action: 'type', text: '// remove the old shape, then post the result\nCreateRectangle(0,0,10,10)', intent: 'type the drawing script' } as never);
+    expect(sent.some(s => s.method === 'Input.insertText')).toBe(true);
+    const secret = fakeCtx('CANVAS', [], 'CANVAS');
+    await expect(canvas(secret.ctx, { action: 'type', text: 'my password is hunter2', intent: 'type into the field' } as never)).rejects.toMatchObject({ code: 'USER_STEP' });
+    expect(secret.sent.some(s => s.method === 'Input.insertText')).toBe(false);
+  });
+
   it('stops while a dialog is open, and needs an end point for a drag', async () => {
     const { ctx } = fakeCtx('CANVAS', [{ kind: 'dialog', detail: 'a prompt' }]);
     await expect(canvas(ctx, base as never)).rejects.toMatchObject({ code: 'MODAL_PENDING' });

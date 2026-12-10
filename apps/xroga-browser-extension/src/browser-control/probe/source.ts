@@ -126,6 +126,8 @@ export interface FormFacts {
    * placeholder or label that is search vocabulary.
    */
   searchField: boolean;
+  /** The page is a drawing or design editor: a canvas that fills a large part of the window. Removing an object there is an edit that Ctrl+Z undoes. */
+  drawingSurface?: boolean;
 }
 
 /** Where activating an element (or pressing Enter in it) would navigate (policy layer 2). */
@@ -520,7 +522,7 @@ export function probeMain(): void {
 
   // Demonstration recording (the `demo` tool): the person's trusted clicks, field changes and Enter presses, as role, name, value and row. Off until started;
   // secrets are never kept (a password, card, CVC, IBAN or one-time-code field records "(hidden)"). The layer removes the inputs it dispatched itself.
-  type DemoRec = { t: number; kind: 'mouse' | 'key'; x?: number; y?: number; step: 'click' | 'set' | 'press'; role: string; name: string; value?: string; row?: string };
+  type DemoRec = { t: number; kind: 'mouse' | 'key'; x?: number; y?: number; step: 'click' | 'dblclick' | 'rightclick' | 'set' | 'press' | 'upload'; role: string; name: string; value?: string; row?: string; url?: string; rails?: string[] };
   let demo: DemoRec[] | null = null;
   const DEMO_ROLE: Record<string, string> = { A: 'link', BUTTON: 'button', SELECT: 'combobox', TEXTAREA: 'textbox', SUMMARY: 'button' };
   const INPUT_ROLE: Record<string, string> = { checkbox: 'checkbox', radio: 'radio', submit: 'button', button: 'button', reset: 'button', image: 'button' };
@@ -532,15 +534,47 @@ export function probeMain(): void {
     const i = el as HTMLInputElement;
     return i.type === 'password' || /cc-|one-time-code/.test((i.autocomplete || '').toLowerCase()) || /card|cvv|cvc|iban|ssn|passw|otp|pin\b/i.test(`${i.name} ${i.id} ${el.getAttribute('aria-label') ?? ''}`);
   };
-  const demoPush = (r: DemoRec) => { if (!demo) return; demo.push(r); if (demo.length > 300) demo.shift(); };
+  // Fallback ways to find the same element again if its role or name changes: a stable attribute, then a short class chain. Each is kept only if it picks out exactly this element in
+  // the page now (the way Crawlio Browser verifies its selector rails before trusting them); an id or class that looks generated (hashes, long digit runs) is not used.
+  const railsOf = (el: Element): string[] | undefined => {
+    const q = (s: string) => { try { return document.querySelectorAll(s); } catch { return [] as unknown as NodeListOf<Element>; } };
+    const only = (s: string) => { const r = q(s); return r.length === 1 && r[0] === el; };
+    const stable = (v: string | null) => !!v && v.length <= 40 && !/\d{4,}|[a-f0-9]{8,}/i.test(v);
+    const esc = (v: string) => v.replace(/["\\]/g, m => '\\' + m);
+    const out: string[] = [];
+    for (const a of ['data-testid', 'data-test', 'data-cy', 'data-qa', 'id', 'name', 'aria-label', 'placeholder']) {
+      const v = el.getAttribute(a);
+      if (!stable(v)) continue;
+      const s = a === 'id' ? `#${esc(v!)}` : `${el.tagName.toLowerCase()}[${a}="${esc(v!)}"]`;
+      if (only(s)) { out.push(s); break; }
+    }
+    const part = (n: Element) => { const cls = [...n.classList].filter(c => stable(c)).slice(0, 2); return n.tagName.toLowerCase() + cls.map(c => `.${CSS.escape(c)}`).join(''); };
+    const chain: string[] = [];
+    for (let n: Element | null = el; n && n !== document.body && chain.length < 3; n = n.parentElement) {
+      chain.unshift(part(n));
+      const s = chain.join(' > ');
+      if (only(s)) { out.push(s); break; }
+    }
+    return out.length ? out : undefined;
+  };
+  const demoPush = (r: DemoRec) => { if (!demo) return; r.url = location.href; demo.push(r); if (demo.length > 20000) demo.shift(); };
   if (typeof g.addEventListener === 'function') {
     g.addEventListener('click', (e: Event) => {
       if (!demo || !e.isTrusted) return;
       const el = demoTarget(e.target);
       if (!el || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && demoRole(el) === 'textbox')) return;
       const m = e as MouseEvent;
-      demoPush({ t: Date.now(), kind: 'mouse', x: m.clientX, y: m.clientY, step: 'click', role: demoRole(el), name: nameOf(el).replace(/\s+/g, ' ').slice(0, 80), row: demoRow(el) });
+      demoPush({ t: Date.now(), kind: 'mouse', x: m.clientX, y: m.clientY, step: 'click', role: demoRole(el), name: nameOf(el).replace(/\s+/g, ' ').slice(0, 80), row: demoRow(el), rails: railsOf(el) });
     }, { capture: true, passive: true });
+    const demoPointer = (step: 'dblclick' | 'rightclick') => (e: Event) => {
+      if (!demo || !e.isTrusted) return;
+      const el = demoTarget(e.target);
+      if (!el) return;
+      const m = e as MouseEvent;
+      demoPush({ t: Date.now(), kind: 'mouse', x: m.clientX, y: m.clientY, step, role: demoRole(el), name: nameOf(el).replace(/\s+/g, ' ').slice(0, 80), row: demoRow(el), rails: railsOf(el) });
+    };
+    g.addEventListener('dblclick', demoPointer('dblclick'), { capture: true, passive: true });
+    g.addEventListener('contextmenu', demoPointer('rightclick'), { capture: true, passive: true });
     // A field's value is taken as it is typed (one step per field, updated by each keystroke), so the step carries the time of the last input: the layer's
     // own typing is then matched to its dispatch and removed. A select is taken on change (a person's pick is one event).
     let demoField: Element | null = null;
@@ -551,20 +585,32 @@ export function probeMain(): void {
       const last = demo && demo[demo.length - 1];
       if (last && demoField === el && last.step === 'set') { last.value = String(value).slice(0, 200); last.t = Date.now(); return; }
       demoField = el;
-      demoPush({ t: Date.now(), kind, step: 'set', role, name: nameOf(el).replace(/\s+/g, ' ').slice(0, 80), value: String(value).slice(0, 200), row: demoRow(el) });
+      demoPush({ t: Date.now(), kind, step: 'set', role, name: nameOf(el).replace(/\s+/g, ' ').slice(0, 80), value: String(value).slice(0, 200), row: demoRow(el), rails: railsOf(el) });
     };
     g.addEventListener('input', (e: Event) => {
       if (!demo || !e.isTrusted || !(e.target instanceof Element) || e.target.tagName === 'SELECT') return;
       demoSet(e.target, 'key');
     }, { capture: true, passive: true });
     g.addEventListener('change', (e: Event) => {
-      if (!demo || !e.isTrusted || !(e.target instanceof Element) || e.target.tagName !== 'SELECT') return;
+      if (!demo || !e.isTrusted || !(e.target instanceof Element)) return;
+      const t = e.target as HTMLInputElement;
+      // a file chosen: only the names are kept, never the content or the path
+      if (t.tagName === 'INPUT' && t.type === 'file') {
+        const names = [...(t.files ?? [])].map(f => f.name).join(', ').slice(0, 300);
+        demoPush({ t: Date.now(), kind: 'mouse', step: 'upload', role: 'button', name: nameOf(t).replace(/\s+/g, ' ').slice(0, 80) || 'file', value: names });
+        return;
+      }
+      if (e.target.tagName !== 'SELECT') return;
       demoSet(e.target, 'mouse');
     }, { capture: true, passive: true });
     g.addEventListener('keydown', (e: Event) => {
       const k = e as KeyboardEvent;
-      if (!demo || !e.isTrusted || k.key !== 'Enter' || !(e.target instanceof Element)) return;
-      demoPush({ t: Date.now(), kind: 'key', step: 'press', role: demoRole(e.target), name: nameOf(e.target).replace(/\s+/g, ' ').slice(0, 80), value: 'Enter' });
+      if (!demo || !e.isTrusted || !(e.target instanceof Element)) return;
+      // Enter, Escape and any shortcut with Control, Alt or Meta (a bare letter is typing, taken by the field's value)
+      const combo = k.ctrlKey || k.altKey || k.metaKey;
+      if (k.key !== 'Enter' && k.key !== 'Escape' && !(combo && k.key.length === 1)) return;
+      const key = combo && k.key.length === 1 ? `${k.ctrlKey ? 'Control+' : ''}${k.altKey ? 'Alt+' : ''}${k.metaKey ? 'Meta+' : ''}${k.shiftKey ? 'Shift+' : ''}${k.key.toUpperCase()}` : k.key;
+      demoPush({ t: Date.now(), kind: 'key', step: 'press', role: demoRole(e.target), name: nameOf(e.target).replace(/\s+/g, ' ').slice(0, 80), value: key });
     }, { capture: true, passive: true });
   }
 
@@ -1239,6 +1285,7 @@ export function probeMain(): void {
         classes,
         textEntry,
         searchField,
+        drawingSurface: [...document.querySelectorAll('canvas')].some(c => { const r = c.getBoundingClientRect(); return r.width * r.height >= 0.3 * window.innerWidth * window.innerHeight; }),
         isLink: !!el.closest('a[href], area[href]'),
         submitter: isSubmitterEl(el) && !!owner,
         field,
@@ -1385,6 +1432,13 @@ export function probeMain(): void {
           const f = el as HTMLInputElement;
           if (['password', 'hidden', 'file'].includes(f.type) || typeof f.value !== 'string' || !f.value) continue;
           hay += ' ' + norm(f.value.slice(0, 2000));
+        }
+        // What a screen reader says for a control that shows an icon or a short label (a sheet tab named "Worksheet gapinvert", a button "Upload a file") is on the page too:
+        // a wait for such a name used to run out its whole timeout although the control was there. Only controls that are shown.
+        for (const el of Array.from(document.querySelectorAll('[aria-label]')).slice(0, 600)) {
+          const label = el.getAttribute('aria-label');
+          if (!label || (el as HTMLElement).checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) === false) continue;
+          hay += ' ' + norm(label.slice(0, 200));
         }
       }
       const want = norm(text);

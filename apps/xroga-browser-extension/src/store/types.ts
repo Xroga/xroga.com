@@ -106,7 +106,7 @@ export interface MessageMeta {
   durationMs?: number;
   stopReason?: string;
   runId?: string;
-  /** When the run that wrote the reply began: where the activity block's "Worked for" starts. */
+  /** When the run that wrote the reply began: where the activity block's "Thought for" starts. */
   runStartedAt?: string;
 }
 
@@ -193,6 +193,12 @@ export interface GuardState {
   writeFails?: Record<string, number>;
   /** Calls in a row on the same page that changed nothing on it (see agent/guards.ts). Absent in older records. */
   still?: { page: string; calls: number; byPage?: Record<string, number> };
+  /** Targets (refs) of the last successful clicks, newest last: a small set clicked over and over is a revisit loop even though every click "changes" the page. Absent in older records. */
+  clicks?: string[];
+  /** How many times the revisit warning was given in this run: warnings that did not stop the loop. Absent in older records. */
+  revisitWarnings?: number;
+  /** Acting calls (click, type, press, canvas, set, drag) in a row with no look and no batch between them: one model turn each is slow when the steps are known. Absent in older records. */
+  acting?: number;
   /** Plain-text endings after a mutation, and refusals of done(success) in a row. */
   plainEndings: number;
   doneRefusals: number;

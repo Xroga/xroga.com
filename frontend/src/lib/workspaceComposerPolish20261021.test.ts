@@ -45,7 +45,7 @@ test('New Work and active conversations share one bordered composer with inline 
   assert.match(chatbar, /arrowSend=\{!incognito\}/);
   assert.match(chatbar, /plusIcon=\{!incognito\}/);
   assert.match(chatbar, /aria-label="Projects"/);
-  assert.match(chatbar, /aria-label="Plugins"/);
+  assert.match(chatbar, /aria-label="Connect Apps"/);
   assert.doesNotMatch(shell, /<CompactAppTooltip/);
   assert.match(audio, /<IconMotion>/);
   assert.match(starter, /TASK_ACCEPTANCE\[label\]/);

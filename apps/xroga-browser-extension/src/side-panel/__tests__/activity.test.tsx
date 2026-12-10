@@ -28,7 +28,7 @@ describe('activity status line', () => {
     expect(phaseOf([row('done')], false)).toBe('between');
   });
 
-  it('a finished run reads "Worked for", from when the run began to its last reply', () => {
+  it('a finished run reads "Thought for", from when the run began to its last reply', () => {
     const html = renderToStaticMarkup(
       <Transcript
         entries={[
@@ -39,7 +39,7 @@ describe('activity status line', () => {
         streaming={null}
       />,
     );
-    expect(text(html)).toContain('Worked for 1m 12s');
+    expect(text(html)).toContain('Thought for 1m 12s');
     expect(html).toContain('aria-expanded="false"');
   });
 
@@ -50,7 +50,7 @@ describe('activity status line', () => {
         streaming={null}
       />,
     );
-    expect(text(html)).toContain('Worked for 3s');
+    expect(text(html)).toContain('Thought for 3s');
     expect(html).not.toContain('aria-expanded');
   });
 
@@ -62,9 +62,9 @@ describe('activity status line', () => {
       reply('a', '2026-10-08T10:00:05.000Z', { runStartedAt: '2026-10-08T10:00:01.000Z', tools: [row('running')] }),
     ];
     const html = renderToStaticMarkup(<Transcript entries={entries} streaming={null} live={{ waiting: false }} />);
-    expect(text(html)).toContain('Black Hole is working 19s Clicking a page control');
+    expect(text(html)).toContain('Thinking 19s Clicking a page control');
     expect(html.match(/data-black-hole=/g)).toHaveLength(1);
-    expect(text(html)).not.toContain('Worked for');
+    expect(text(html)).not.toContain('Thought for');
   });
 
   it('before the first reply the line stands alone, and a message sent during the run starts its own time', () => {
@@ -82,8 +82,8 @@ describe('activity status line', () => {
         live={{ startedAt: '2026-10-08T10:00:01.000Z', waiting: false }}
       />,
     );
-    expect(text(html)).toContain('Worked for 4s');
-    expect(text(html)).toContain('Black Hole is working 4s Waiting for the next update…');
+    expect(text(html)).toContain('Thought for 4s');
+    expect(text(html)).toContain('Thinking 4s Waiting for the next update…');
     expect(html.match(/data-black-hole=/g)).toHaveLength(1);
   });
 

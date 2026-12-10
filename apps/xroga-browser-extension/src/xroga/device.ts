@@ -27,6 +27,9 @@ function safeDetail(body: unknown): Record<string, string[]> | undefined {
   const reason = (body as Record<string, unknown>).reason;
   if (typeof reason === 'string' && /^[A-Z][A-Z0-9_]{2,63}$/.test(reason)) out.reason = [reason];
   if (typeof (body as Record<string, unknown>).providerMessage === 'string') out.providerMessage = [((body as Record<string, string>).providerMessage).slice(0, 300)];
+  // Where a refused request went wrong: a field path and a rule code (for example `tools:too_big`), never a value.
+  const fields = (body as Record<string, unknown>).fields;
+  if (Array.isArray(fields)) out.fields = fields.filter((x): x is string => typeof x === 'string' && /^[\w.]{1,60}:[a-z_]{1,30}$/.test(x)).slice(0, 5);
   for (const key of ['unknown', 'missing', 'allowed']) {
     const value = (body as Record<string, unknown>)[key];
     if (Array.isArray(value)) out[key] = value.filter((x): x is string => typeof x === 'string' && x.length <= 80).slice(0, key === 'allowed' ? 40 : 12);

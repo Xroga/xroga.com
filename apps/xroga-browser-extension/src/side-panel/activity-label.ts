@@ -178,3 +178,29 @@ export function activityLine(row: ToolRow): ActivityLine {
   if (result?.error) tags.push(result.error.code);
   return { label, tags, details };
 }
+
+/**
+ * The kind of work a tool is, for the thinking animation's pace (the Workspace's families): looking things up and driving a page circle fast,
+ * scripts and checks tick, writing and files ease. Decided from the tool, never from the wording of the request.
+ */
+export function familyOfTool(tool: string | undefined): 'research' | 'browser' | 'command' | 'verify' | 'write' | 'data' | 'connected' | 'other' {
+  switch (tool) {
+    case 'snapshot': case 'find': case 'read': case 'screenshot': case 'wait': case 'scroll': case 'hover': case 'http_get': case 'find_skill': case 'read_skill':
+    case 'read_file': case 'read_pdf': case 'site_scan': case 'knowledge': case 'site_map':
+      return 'research';
+    case 'click': case 'set': case 'type': case 'press': case 'navigate': case 'tabs': case 'fill_form': case 'drag': case 'canvas': case 'upload': case 'handle_dialog': case 'menu_path':
+      return 'browser';
+    case 'batch': case 'run_script_console': case 'python_repl': case 'run_repository': case 'change_repository': case 'delegate': case 'start_parallel_tasks':
+      return 'command';
+    case 'confirm_download': case 'lighthouse': case 'audit_page':
+      return 'verify';
+    case 'save_file': case 'save_page_pdf': case 'make_document': case 'compose_video': case 'convert_image': case 'convert_media': case 'record_screen':
+      return 'write';
+    case 'calculate': case 'data_ops': case 'table': case 'extract_rows':
+      return 'data';
+    case 'plugin_read': case 'plugin_act': case 'plugin_search': case 'plugin_connect': case 'mcp':
+      return 'connected';
+    default:
+      return 'other';
+  }
+}

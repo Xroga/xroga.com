@@ -29,6 +29,23 @@ export function elisionChunk(window: number): number {
   return Math.max(1_000, Math.floor(window * 0.05));
 }
 
+/**
+ * Speed: every model turn re-reads the whole request, so each token of stale history costs time on every later turn (measured: about 38,000 input tokens a turn and 8 to 11
+ * seconds a turn on a canvas run, none of it cached). Old page payloads are therefore stubbed from this size on, not only from half the window. Receipts and the
+ * user's own words stay, and the newest payload per tab is never touched.
+ */
+export const EAGER_ELISION_TOKENS = 16_000;
+
+/** The request size from which step 1 may run: the eager size, or half the threshold when that is smaller. */
+export function elisionStart(threshold: number): number {
+  return Math.min(Math.floor(threshold / 2), EAGER_ELISION_TOKENS);
+}
+
+/** The saving that makes a step 1 pass worth its rebuild: at most 1,500 tokens, whatever the window. */
+export function elisionWorth(window: number): number {
+  return Math.min(elisionChunk(window), 1_500);
+}
+
 export interface Elision {
   targetId: string;
   replacement: string;
