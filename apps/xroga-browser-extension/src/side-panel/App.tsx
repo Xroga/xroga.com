@@ -513,7 +513,7 @@ export function App() {
   const empty = !state.entries.length && !state.streaming;
 
   return (
-    <div className={`flex h-full flex-col${empty && state.loaded ? ' nb-start' : ''}`}>
+    <div className={`flex h-full flex-col overflow-hidden${empty && state.loaded ? ' nb-start' : ''}`}>
       {/* The header has no field of its own, so it is part of the panel; a line under it only above a conversation. */}
       <header
         className={`flex items-center gap-1 border-b px-2 py-1.5 ${empty && state.loaded ? 'border-transparent' : 'border-nb-border/60'}`}>
@@ -695,6 +695,8 @@ export function App() {
       <div role="status" aria-live="polite" className="sr-only">
         {t(`status.${state.status}`)}
       </div>
+      {/* Approvals, run controls, queued messages and tabs: they scroll among themselves, so the chat bar never leaves the screen. */}
+      <div data-role="run-stack" className="max-h-[45%] min-h-0 shrink overflow-y-auto">
       <Cards
         prompts={state.prompts}
         answer={(promptId, answer) => client?.send({ type: 'answer', promptId, answer })}
@@ -755,6 +757,7 @@ export function App() {
           else setPendingTabs(tabs => tabs.filter(p => p.tabId !== tabId));
         }}
       />
+      </div>
       {XROGA_PRODUCT ? <Plugins open={pluginsOpen} onOpenChange={setPluginsOpen} /> : null}
       <Composer
         active={active}
