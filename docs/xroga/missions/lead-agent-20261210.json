@@ -9,6 +9,7 @@
   "risk": "high",
   "scope": "The computer task loop becomes the lead agent: it can hand a job to the browser builder (build) and save what it made on the computer (save_build). RFC-003 step 1. Step 3 for the lead agent: connected apps (app), through the same planner and chat route as an ordinary message.",
   "changedFiles": [
+    "backend/src/ai/browserBuilderStep.ts",
     "backend/src/ai/computerStep.test.ts",
     "backend/src/ai/computerStep.ts",
     "docs/xroga/missions/lead-agent-20261210.json",
@@ -21,7 +22,9 @@
     "frontend/src/lib/computer/buildWorker.test.ts",
     "frontend/src/lib/computer/buildWorker.ts",
     "frontend/src/lib/computer/narration.ts",
-    "frontend/src/lib/computer/store.ts"
+    "frontend/src/lib/computer/store.ts",
+    "frontend/src/lib/semanticExecution.test.ts",
+    "frontend/src/lib/semanticExecution.ts"
   ],
   "decisions": {
     "keep": [
@@ -100,6 +103,12 @@
       "scope": "Parallel workers, no repeated jobs, failure streak.",
       "negative": true,
       "reference": "frontend/src/lib/computer/agent.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/semanticExecution.test.ts",
+      "scope": "Which messages go to the lead without a computer.",
+      "negative": true,
+      "reference": "frontend/src/lib/semanticExecution.test.ts"
     }
   ],
   "rollout": "API and website together, following docs/operations/builder-worker-release.md.",

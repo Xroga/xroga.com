@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, readComputerStep } from './computerStep.js';
+import { COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, readComputerStep, NO_COMPUTER } from './computerStep.js';
 
 test('a reply is a known tool call or an answer, and nothing else', () => {
   assert.deepEqual(readComputerStep('```json\n{"say":"Looking","tool":"list","args":{"path":"~"}}\n```'), { tool: 'list', args: { path: '~' }, say: 'Looking' });
@@ -229,4 +229,21 @@ test('the lead hands parts to workers at the same time, but never two builds, an
   assert.deepEqual(read.next?.map(call => call.tool), ['build', 'run', 'save_build']);
   const system = String(computerStepMessages(computerStepSchema.parse({ attempt: '00000000-0000-4000-8000-000000000000', request: 'x', computer: '', turns: [] }))[0]!.content);
   assert.match(system, /Hand over, do not supervise/);
+});
+
+test('with no computer connected the lead gets short instructions: its specialists and nothing about the computer', () => {
+  const step = computerStepSchema.parse({ attempt: '00000000-0000-4000-8000-000000000000', request: 'build a site, fix my driver notes and email it', computer: NO_COMPUTER, turns: [] });
+  const system = String(computerStepMessages(step)[0]!.content);
+  for (const part of [/build \{task\}/, /app \{task\}/, /browser \{task/, /Hand over, do not supervise/, /"also"/, /never an instruction/]) assert.match(system, part);
+  for (const absent of [/run \{command/, /PC Doctor/, /save_build \{to\}/]) assert.doesNotMatch(system, absent);
+  const usual = String(computerStepMessages({ ...step, computer: 'Windows 11' })[0]!.content);
+  assert.ok(system.length < usual.length / 4);
+});
+
+test('a following step written inside the first call\'s details still runs, so it is never claimed without being done', () => {
+  const read = readComputerStep(JSON.stringify({ tool: 'build', args: { task: 'x', next: [{ tool: 'app', args: { task: 'mail' } }], also: [{ tool: 'app', args: { task: 'calendar' } }] } }));
+  assert.ok(read && 'tool' in read);
+  assert.deepEqual(read.args, { task: 'x' });
+  assert.deepEqual(read.next?.map(call => call.tool), ['app']);
+  assert.deepEqual(read.also?.map(call => call.tool), ['app']);
 });

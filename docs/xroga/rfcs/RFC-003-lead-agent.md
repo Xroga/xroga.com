@@ -38,6 +38,12 @@ Rules:
    extension is connected.
 3. Connected apps as a lead tool (done), then as builder tools.
 
+## Without a computer
+
+The planner already names what a message needs. When it needs both software and a connected app, the page hands the
+message to the lead with `No computer is connected.`; the server then sends short specialist-only instructions. No
+extra model call is made to decide this, and every other message keeps its usual path.
+
 ## Handover rules
 
 - A worker's result is its receipt. The lead does not read, list, open or rebuild to check it.

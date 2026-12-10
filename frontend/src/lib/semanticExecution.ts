@@ -14,3 +14,12 @@ export function requiresSoftwareExecution(plan: SemanticRequestPlan): boolean {
     || plan.goalContract.previewRequirement === 'REQUIRED'
     || plan.goalContract.requiredCapabilities.includes('software.implement');
 }
+
+/**
+ * One message that needs a build and a connected app together needs two specialists, so the lead takes it (RFC-003).
+ * The planner already decided what is needed, so this costs no extra model call.
+ */
+export function needsTeam(plan: SemanticRequestPlan): boolean {
+  const needed = plan.goalContract.requiredCapabilities;
+  return needed.includes('software.implement') && needed.some(capability => capability.startsWith('business.'));
+}

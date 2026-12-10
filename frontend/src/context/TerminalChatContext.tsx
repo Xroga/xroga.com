@@ -103,7 +103,7 @@ import {
   updatePendingBuildSequence,
 } from '@/lib/pendingBuildJobs';
 import { dispatchCompanionEvent, operationFromProgress } from '@/lib/companion';
-import { requiresSoftwareExecution } from '@/lib/semanticExecution';
+import { needsTeam, requiresSoftwareExecution } from '@/lib/semanticExecution';
 import { builds, lastBuildId } from '@/lib/browserBuilder/runner';
 import { givenWithBuild } from '@/lib/browserBuilder/given';
 import { useBackgroundBuildJobs } from '@/hooks/useBackgroundBuildJobs';
@@ -2934,9 +2934,9 @@ const stopRequestedRunIdRef =
           freshProductIntent,
         );
         startThinking();
-        // With a computer connected, a message about it is carried out here, in this same turn and thinking view.
-        // Anything else carries on below as an ordinary answer.
-        if (!incognito && !attachments?.length && !resumeRunId && await computer.ready()) {
+        // The lead (RFC-003): it carries a message out on the computer, or shares one job among the specialists.
+        // Says true when the turn is finished here; false when the ordinary answer should carry on.
+        const leadHere = async (): Promise<boolean> => {
           // The header says what is happening now; each step keeps one short line of its own, like a colleague narrating.
           let steps = 0;
           const kinds: StepKind[] = [];
@@ -2967,7 +2967,7 @@ const stopRequestedRunIdRef =
             else if (event.phase === 'planStep') { planAt = event.index; showPlan(planAt); }
             else if (event.phase === 'planEnd') { if (plan.length) showPlan(event.complete ? plan.length + 1 : planAt, event.complete ? undefined : 'failed'); }
             else if (event.phase === 'waiting') workOnThought(event.what === 'computer' ? 'Waiting for your computer to answer' : 'Waiting for the connection to come back');
-            else if (event.phase === 'thinking') workOnThought(steps ? 'Working out the next step' : 'Working on your computer');
+            else if (event.phase === 'thinking') workOnThought(steps ? 'Working out the next step' : computer.state().connected || computer.state().folder ? 'Working on your computer' : 'Working out who does what');
             else if (event.phase === 'doing') { steps += 1; workOnThought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
             else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
           }, {
@@ -2982,7 +2982,7 @@ const stopRequestedRunIdRef =
             history,
             onCard: card => { cards.push(card); showWork(); },
           });
-          if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
+          if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return true;
           if (reply !== null) {
             const summary = summarizeSteps(kinds);
             if (summary) row('completed', summary, 'computer-summary');
@@ -2994,9 +2994,13 @@ const stopRequestedRunIdRef =
               message.id === assistantId ? { ...message, content: said, agent: 'Xroga AI' } : message
             ));
             refreshTokenUsage();
-            return;
+            return true;
           }
-        }
+          return false;
+        };
+        // With a computer connected, a message about it is carried out here, in this same turn and thinking view.
+        // Anything else carries on below as an ordinary answer.
+        if (!incognito && !attachments?.length && !resumeRunId && await computer.ready() && await leadHere()) return;
         // An ordinary answer starts while the plan is still being made. The plan decides whether it is shown.
         const earlyAnswer = canWriteWhilePlanning({
           prompt: displayPrompt,
@@ -3046,6 +3050,13 @@ const explicitResume =
   Boolean(
     resumeRunId,
   );
+
+// One message that needs a build and a connected app together is shared among the specialists by the lead. With a
+// computer connected the lead has already had its turn above.
+if (!explicitResume && !incognito && !attachments?.length && needsTeam(semanticPlan) && !(await computer.ready())) {
+  earlyAnswer?.discard();
+  if (await leadHere()) return;
+}
 
 const semanticSoftwareExecution =
   requiresSoftwareExecution(
