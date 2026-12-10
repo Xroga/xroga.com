@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { programDocument, projectKind, triedFor } from './programs';
+import { checksDocument, programDocument, projectKind, triedFor } from './programs';
 
 const react = { 'index.html': '<div id="root"></div>', 'src/main.tsx': 'x', 'package.json': '{"dependencies":{"react":"^18"}}' };
 
@@ -20,4 +20,11 @@ test('a document never lets project text close its script', () => {
 
 test('a Python server is reported as not started', () => {
   assert.match(triedFor({ 'app.py': 'from flask import Flask' }).unchecked[0]!, /not started/);
+});
+
+test('the checks of a site are told which page is open, and a link cannot take the page away from them', () => {
+  const document = checksDocument('<html><body><a href="contact.html">Contact</a></body></html>', 'check("a", async () => {}, "contact.html")', 'n', 'contact.html');
+  assert.match(document, /window\.__page="contact\.html"/);
+  assert.match(document, /e\.preventDefault\(\);window\.__left=to/);
+  assert.ok(document.indexOf('window.__page=') < document.indexOf('window.__runChecks='));
 });

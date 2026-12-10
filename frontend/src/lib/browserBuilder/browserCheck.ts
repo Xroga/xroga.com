@@ -159,9 +159,20 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
   const opened = await checkSite(files, signal, page);
   const home = sitePage(files);
   if (opened.failures.length || !home) return opened;
-  const nonce = Math.random().toString(36).slice(2);
-  const tried = await runSealed(files, checksDocument(withMemoryStorage(home), files[CHECKS_FILE] ?? '', nonce), nonce, false, signal, page);
-  return tried.checked.length ? { ...opened, ...(tried.picture ? { picture: tried.picture } : {}), failures: tried.failures, checked: [...opened.checked, 'Checked the layout at phone width', ...(files[CHECKS_FILE] ? ['Ran the checks written for it'] : [])] } : opened;
+  // Each page that has checks of its own is opened with them; the home page is always looked at.
+  const tests = files[CHECKS_FILE] ?? '';
+  const checkedPages = sitePages(files).filter((name, index) => index === 0 || tests.includes(`'${name}'`) || tests.includes(`"${name}"`)).slice(0, PAGES);
+  const failures: string[] = [];
+  let picture: string | undefined;
+  for (const name of checkedPages) {
+    const nonce = Math.random().toString(36).slice(2);
+    const tried = await runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name)!), tests, nonce, name), nonce, false, signal, page);
+    // Checks that never reported are said to have not run, never passed over.
+    if (!tried.checked.length) return { ...opened, unchecked: [...(tests ? ['The checks written for it did not finish, so they are not counted'] : []), ...opened.unchecked] };
+    failures.push(...tried.failures.map((failure) => (checkedPages.length > 1 ? `${name}: ${failure}` : failure)));
+    picture ??= tried.picture;
+  }
+  return { ...opened, ...(picture ? { picture } : {}), failures, checked: [...opened.checked, 'Checked the layout at phone width', ...(tests ? ['Ran the checks written for it'] : [])] };
 }
 
 /** How many pages of one site are opened and tried. */
