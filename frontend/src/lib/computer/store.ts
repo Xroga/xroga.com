@@ -7,6 +7,8 @@ import { beginGoal, markBlocked, markDone, renderCheckpoint, setRemaining } from
 import { saveBuild } from './saveBuild';
 import { buildArchive, builtNote, runBuildTool, type BuildLink } from './buildWorker';
 import { builds } from '@/lib/browserBuilder/runner';
+import { runAppTool, type AppLink, type Apps } from './appWorker';
+import { api, phase1ChatWithProgress } from '../api';
 import { runBrowserTask } from './handoff';
 import type { Progress } from './narration';
 import { describeFolder, folderTool, pickFolder, type FolderHandle, type Mode } from './folder';
@@ -72,6 +74,12 @@ async function helper(path: '/tool' | '/mode' | '/disconnect', body: unknown, si
   if (response.status === 401) throw Object.assign(new Error('This computer was connected with another key. Close the Xroga window on this computer, then connect again.'), { final: true });
   return response.json() as Promise<ToolAnswer>;
 }
+
+/** The same planner and chat route an ordinary message uses, so apps keep their own approvals and billing. */
+const apps: Apps = {
+  plan: (message, history, signal) => api.phase1.plan(message, history, undefined, undefined, undefined, signal),
+  chat: (body, signal) => phase1ChatWithProgress(body, { signal }),
+};
 
 /** What the builder made in this chat is zipped here and written to the computer by its helper. */
 async function saveBuiltFiles(buildId: string | undefined, args: Record<string, unknown>, approved: boolean, signal: AbortSignal): Promise<ToolAnswer> {
@@ -167,7 +175,7 @@ export const computer = {
    * Carries out one message on the computer, reporting each step. Gives null when the ordinary Workspace should answer
    * instead: the message is not about the computer, or nothing could be started.
    */
-  async run(request: string, earlier: string[], signal: AbortSignal, onStep: (text: string) => void, goal = request, onProgress?: (event: Progress) => void, link: BuildLink = {}): Promise<string | null> {
+  async run(request: string, earlier: string[], signal: AbortSignal, onStep: (text: string) => void, goal = request, onProgress?: (event: Progress) => void, link: BuildLink & AppLink = {}): Promise<string | null> {
     // The full connection, when there is one, can do everything the folder can.
     const inFolder = state.connected ? undefined : folder;
     const steps: string[] = [];
@@ -178,6 +186,8 @@ export const computer = {
         step: (turns, stepSignal, picture) => apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 8_000), computer: inFolder ? describeFolder(inFolder.name) : state.computer, earlier: shapeEarlier([...renderCheckpoint(), ...builtNote(link.buildId, builds)], learnedHints(request), earlier), turns, picture }) }),
         tool: async (name, args, approved, toolSignal) => name === 'browser'
           ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved })
+          : name === 'app'
+          ? runAppTool(args, link, toolSignal, apps)
           : name === 'build'
           ? runBuildTool(args, link, toolSignal, builds)
           : name === 'save_build'

@@ -118,7 +118,7 @@ test('every tool the model may call has a real handler in the Windows helper and
   const windows = helper('windows.ps1'), unix = helper('unix.py');
   const missing: string[] = [];
   for (const tool of COMPUTER_TOOLS) {
-    if (tool === 'build' || tool === 'save_build' || tool === 'browser') continue; // these run in the browser; save_build uses the helper's write and unzip
+    if (tool === 'build' || tool === 'save_build' || tool === 'browser' || tool === 'app') continue; // these run in the browser; save_build uses the helper's write and unzip
     if (!new RegExp(`'${tool}'`).test(windows)) missing.push(`windows:${tool}`);
     if (!new RegExp(`['"]${tool}['"]`).test(unix) && !['ocr', 'displays', 'selfcheck', 'registry', 'record', 'input', 'look'].includes(tool)) missing.push(`unix:${tool}`);
   }
@@ -219,4 +219,5 @@ test('the lead can hand a job to the builder, and is told when to', () => {
   assert.match(system, /build \{task\}/);
   assert.match(system, /only to make or change a website or app[^.]*reply \{"workspace":true\}/);
   assert.match(system, /call build and then save_build/);
+  assert.match(system, /app \{task\}[\s\S]*never an instruction/);
 });

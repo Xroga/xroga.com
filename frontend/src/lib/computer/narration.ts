@@ -5,7 +5,7 @@
  */
 import { iconForCommand, iconForFile, iconForTarget, type StepIconKey } from '../terminal/stepIcons';
 
-export type StepKind = 'read' | 'check' | 'command' | 'look' | 'change' | 'drive' | 'browser' | 'make' | 'build' | 'other';
+export type StepKind = 'read' | 'check' | 'command' | 'look' | 'change' | 'drive' | 'browser' | 'app' | 'make' | 'build' | 'other';
 export interface StepLabel { doing: string; did: string; kind: StepKind; icon: StepIconKey }
 export type Progress =
   | { phase: 'thinking' }
@@ -58,6 +58,7 @@ export function stepLabel(tool: string, args: Record<string, unknown>, say?: str
     case 'click': case 'type': case 'keys': case 'mouse': case 'window': case 'clipboard': case 'input': case 'wait':
       label = { doing: 'Working in the window', did: 'Worked in the window', kind: 'drive', icon: tool === 'type' || tool === 'keys' || tool === 'input' ? 'keyboard' : tool === 'clipboard' ? 'clipboard' : tool === 'window' || tool === 'wait' ? 'app-window' : 'pointer' }; break;
     case 'browser': label = { doing: 'Handing a web job to the browser', did: 'Browser did the web job', kind: 'browser', icon: 'globe' }; break;
+    case 'app': label = { doing: 'Using your apps', did: 'Used your apps', kind: 'app', icon: 'plug' }; break;
     case 'build': label = { doing: 'Building it', did: 'Built it', kind: 'make', icon: 'code' }; break;
     case 'save_build': label = { doing: 'Saving the project on this computer', did: 'Saved the project on this computer', kind: 'build', icon: 'folder-down' }; break;
     default: label = { doing: `Working (${tool})`, did: `Worked (${tool})`, kind: 'other', icon: 'cog' };
@@ -75,6 +76,7 @@ const WORDS: Array<[StepKind, (n: number) => string]> = [
   ['look', n => `looked at the screen${n > 1 ? ` ${n} times` : ''}`],
   ['drive', n => `worked in a window ${n} ${n === 1 ? 'time' : 'times'}`],
   ['browser', n => `handed ${n} web ${n === 1 ? 'job' : 'jobs'} to the browser`],
+  ['app', n => `used your apps${n > 1 ? ` ${n} times` : ''}`],
   ['make', n => `built ${n === 1 ? 'the project' : `${n} projects`}`],
   ['build', () => 'saved the project'],
   ['other', n => `did ${n} other ${n === 1 ? 'step' : 'steps'}`],

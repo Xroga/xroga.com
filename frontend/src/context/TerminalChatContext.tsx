@@ -2954,6 +2954,14 @@ const stopRequestedRunIdRef =
             planRow(index, index < current - 1 ? 'done' : index === current - 1 ? (last ?? 'active') : 'pending'));
           // The lead may give part of the job to the builder; the build then shows inside this same answer (RFC-003).
           let built = '';
+          // Cards from the connected apps (connect, choose, approve) are for the person, so they stay in the answer.
+          const cards: string[] = [];
+          const showWork = () => {
+            const content = [built, ...cards].filter(Boolean).join('\n\n');
+            setMessages((current) => current.map((message) =>
+              message.id === assistantId ? { ...message, content, agent: 'Xroga AI' } : message
+            ));
+          };
           const reply = await computer.run(displayPrompt, earlier, controller.signal, () => undefined, displayPrompt, event => {
             if (event.phase === 'plan') { plan = event.items; planAt = Math.max(1, planAt); showPlan(planAt); }
             else if (event.phase === 'planStep') { planAt = event.index; showPlan(planAt); }
@@ -2969,17 +2977,17 @@ const stopRequestedRunIdRef =
             onBuild: buildId => {
               built = '```xroga-build\n' + buildId + '\n```';
               builds.setOwner(session.user.id);
-              setMessages((current) => current.map((message) =>
-                message.id === assistantId ? { ...message, content: built, agent: 'Xroga AI' } : message
-              ));
+              showWork();
             },
+            history,
+            onCard: card => { cards.push(card); showWork(); },
           });
           if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
           if (reply !== null) {
             const summary = summarizeSteps(kinds);
             if (summary) row('completed', summary, 'computer-summary');
             finishThinking();
-            fullReply = built ? `${built}\n\n${reply}` : reply;
+            fullReply = [built, reply, ...cards].filter(Boolean).join('\n\n');
             phase1AnswerSettled = true;
             const said = fullReply;
             setMessages((current) => current.map((message) =>
