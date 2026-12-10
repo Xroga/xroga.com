@@ -118,7 +118,8 @@ export function BrowserBuild({ id }: { id: string }) {
     const main = paths.find((path) => path === 'index.html') ?? paths[0]!;
     useProjectWorkspaceStore.setState({ openFilePath: main, openFilePaths: [main] });
     useProjectWorkspaceStore.setState({ projectFiles: shownFiles, lastFileTrail: trail, lastChanges: trail.map((file) => `${file.before ? 'Edited' : 'Created'} ${file.path}`),
-      terminalLog: [...(session?.check?.checked ?? []).map((text) => '✓ ' + text), ...(session?.check?.failures ?? []).map((text) => '✗ ' + text)] });
+      terminalLog: session?.check ? ['$ xroga verify ' + main, ...session.check.checked.map((text) => '✓ ' + text), ...session.check.failures.map((text) => '✗ ' + text), ...session.check.unchecked.map((text) => '– ' + text),
+        '', `${session.check.checked.length} passed, ${session.check.failures.length} failed, ${session.check.unchecked.length} not checked`] : [] });
     panelBuild.set(id);
     // Leaving this chat takes all of it away, so another chat never shows it.
     return () => {

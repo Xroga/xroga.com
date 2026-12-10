@@ -148,3 +148,5 @@
 
 /* Steps read from the left, like a list of commands. */
 .stream .lineButton { display: flex; justify-content: flex-start; text-align: left; border: 0; padding: 2px 4px; }
+.stream .lineIcon { color: #7ea6f2; opacity: 1; }
+.stream .line[data-state='failed'] .lineIcon { color: #ff7b72; }

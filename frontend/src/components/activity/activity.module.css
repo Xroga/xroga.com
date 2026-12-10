@@ -97,3 +97,4 @@
 /* History reads as a quiet list from the left, whatever the surface around it styles its buttons as. */
 .timeline .row { display: flex; justify-content: flex-start; text-align: left; border: 0; }
 .timeline .header { width: auto; max-width: 100%; align-self: flex-start; }
+.timeline .icon { color: #7ea6f2; }

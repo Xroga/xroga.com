@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Download, GitBranch, Rocket } from 'lucide-react';
+import { ArrowUpRight, Download } from 'lucide-react';
 import { api, apiFetch } from '@/lib/api';
 import { builds } from '@/lib/browserBuilder/runner';
 import { repositoryName, withSupabase } from '@/lib/browserBuilder/services';
 import { downloadProject } from '@/lib/projectZip';
+import { publishTargets } from '@/lib/browserBuilder/publishTargets';
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { SourceLogo } from '@/components/terminal/SourceLogo';
 import styles from '@/components/code/code.module.css';
@@ -40,22 +41,28 @@ export default function BuildDelivery({ id }: { id: string }) {
     } catch (error) { failed(error, 'The build could not be saved.'); }
   };
 
-  return <div className={styles.cards}>
-    <section className={styles.card}>
-      <h3><span className={styles.step}>1</span><SourceLogo domain="github.com" size={18} className={styles.logo} />Save to GitHub</h3>
-      <p>{session.repo ? `Sends your changes to ${session.repo.name}.` : 'Creates a new private repository in your GitHub account.'} You approve it before anything is written. <Link className="underline" href="/dashboard/integrations/">Connect GitHub</Link> first if you have not.</p>
-      <button type="button" className={styles.primary} disabled={saved?.busy} onClick={() => void save()}><GitBranch className="h-4 w-4" />{saved?.busy ? 'Saving…' : 'Save to GitHub'}</button>
-      {saved && !saved.busy ? <p className={styles.note}>{saved.link ? <a className="underline" href={saved.link} target="_blank" rel="noreferrer">{saved.note}</a> : saved.note}</p> : null}
-    </section>
-    <section className={styles.card}>
-      <h3><span className={styles.step}>2</span><SourceLogo domain="vercel.com" size={18} className={styles.logo} />Publish it online</h3>
-      <p>After saving, import the repository into your own Vercel account to get a live address.</p>
-      <a className={styles.secondary} href={saved?.repo ? 'https://vercel.com/new/import?s=' + encodeURIComponent('https://github.com/' + saved.repo) : 'https://vercel.com/new'} target="_blank" rel="noreferrer"><Rocket className="h-4 w-4" />Open Vercel</a>
-    </section>
-    <section className={styles.card}>
-      <h3>Or take the files</h3>
-      <p>{files.length} {files.length === 1 ? 'file' : 'files'} in one ZIP.</p>
-      <button type="button" className={styles.secondary} onClick={() => void downloadProject(session.request, files)}><Download className="h-4 w-4" />Download ZIP</button>
-    </section>
+  const plan = publishTargets(all);
+  return <div className={styles.deliver}>
+    <h4 className={styles.section}>Keep the code</h4>
+    <ul className={styles.rows}>
+      <li className={styles.rowItem}>
+        <SourceLogo domain="github.com" size={20} className={styles.logo} />
+        <div><strong>GitHub</strong><span>{session.repo ? `Send your changes to ${session.repo.name}.` : 'Save to a new private repository.'} You approve it first. <Link href="/dashboard/integrations/">Connect</Link></span></div>
+        <button type="button" className={styles.primary} disabled={saved?.busy} onClick={() => void save()}>{saved?.busy ? 'Saving…' : 'Save'}</button>
+      </li>
+      {saved && !saved.busy ? <li className={styles.note}>{saved.link ? <a href={saved.link} target="_blank" rel="noreferrer">{saved.note}</a> : saved.note}</li> : null}
+      <li className={styles.rowItem}>
+        <Download className={styles.glyph} aria-hidden="true" />
+        <div><strong>ZIP</strong><span>{files.length} {files.length === 1 ? 'file' : 'files'}, ready to upload anywhere.</span></div>
+        <button type="button" className={styles.secondary} onClick={() => void downloadProject(session.request, files)}>Download</button>
+      </li>
+    </ul>
+    <h4 className={styles.section}>Put it online <em>{plan.kind}</em></h4>
+    <ul className={styles.rows}>{plan.targets.map((place) => <li key={place.name} className={styles.rowItem}>
+      <SourceLogo domain={place.domain} size={20} className={styles.logo} />
+      <div><strong>{place.name}</strong><span>{place.how}</span></div>
+      <a className={styles.secondary} href={place.name === 'Vercel' && saved?.repo ? 'https://vercel.com/new/import?s=' + encodeURIComponent('https://github.com/' + saved.repo) : place.url} target="_blank" rel="noreferrer" aria-label={`Open ${place.name}`}>Open<ArrowUpRight aria-hidden="true" /></a>
+    </li>)}</ul>
+    <p className={styles.foot}>Publishing happens in your own account on the service you choose.</p>
   </div>;
 }

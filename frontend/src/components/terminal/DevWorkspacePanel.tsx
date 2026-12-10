@@ -477,7 +477,7 @@ export function DevWorkspacePanel({
                       openFilePath === f.path && 'bg-[var(--accent)]/10 text-[var(--accent)]'
                     )}
                   >
-                    <FileCode2 className={cn('h-3.5 w-3.5 shrink-0', /\.html?$/i.test(f.path) ? 'text-orange-400' : /\.css$/i.test(f.path) ? 'text-sky-400' : /\.[mc]?[jt]sx?$/i.test(f.path) ? 'text-amber-300' : /\.(json|ya?ml)$/i.test(f.path) ? 'text-violet-400' : 'text-slate-400')} />
+                    <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[#7ea6f2]" />
                     <span className="truncate flex-1">{f.path}</span>
                     <span className="text-[10px] text-[var(--muted)]">{(f.content || '').replace(/\n$/, '').split('\n').length} lines</span>
                     {f.flag && f.flag !== 'unchanged' ? (
@@ -603,16 +603,19 @@ export function DevWorkspacePanel({
                 </button>
               </div>
             </div>
+            <div className={codeStyles.window} aria-hidden="true"><i /><i /><i /><span>xroga · {projectName || 'workspace'}</span></div>
             <div className={codeStyles.terminal}>
-              <p className={codeStyles.prompt}><b>xroga</b> ~ {projectName || 'workspace'} $</p>
-              {terminalLog.length === 0 ? (
+                            {terminalLog.length === 0 ? (
                 <p>Nothing has run yet. Checks and command output appear here.</p>
               ) : (
                 terminalLog.map((line, i) => {
-                  const kind = line.startsWith('✓') ? 'ok' : line.startsWith('✗') ? 'bad' : line.startsWith('$') ? 'command' : undefined;
-                  return <p key={`${i}-${line.slice(0, 24)}`} data-kind={kind}>{kind ? <><b>{line[0]}</b>{line.slice(1)}</> : line}</p>;
+                  const kind = ({ '✓': 'ok', '✗': 'bad', '–': 'skip', '$': 'command' } as const)[line[0] as '✓' | '✗' | '–' | '$'];
+                  const key = `${i}-${line.slice(0, 24)}`;
+                  if (kind === 'command') return <p key={key} data-kind={kind}><b>$</b>{line.slice(1)}</p>;
+                  return <p key={key} data-kind={kind}>{kind ? <><span className={codeStyles.tag}>{kind === 'ok' ? 'PASS' : kind === 'bad' ? 'FAIL' : 'SKIP'}</span>{line.slice(1).trim()}</> : line || ' '}</p>;
                 })
               )}
+              <p className={codeStyles.prompt}><b>$</b><span className={codeStyles.cursor} /></p>
             </div>
           </div>
         ) : null}

@@ -14963,3 +14963,7 @@ body.xv-sidebar-resizing .xv-terminal-dock {
   pointer-events: none;
   background: linear-gradient(to bottom, transparent, var(--terminal-ui-surface, var(--background)) 30px);
 }
+
+/* Lucide icons carry the Xroga answer blue wherever an answer, its work or its panel draws them. */
+.xv-heading-mark .xv-icon:not([data-tone]) { color: #7ea6f2; }
+.xv-ws-tab svg { color: #7ea6f2; }
