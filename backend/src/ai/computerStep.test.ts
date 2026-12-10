@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, readComputerStep, NO_COMPUTER, handBack } from './computerStep.js';
+import { COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, computerStepCorrection, readComputerStep, NO_COMPUTER, handBack } from './computerStep.js';
 
 test('a reply is a known tool call or an answer, and nothing else', () => {
   assert.deepEqual(readComputerStep('```json\n{"say":"Looking","tool":"list","args":{"path":"~"}}\n```'), { tool: 'list', args: { path: '~' }, say: 'Looking' });
@@ -267,4 +267,12 @@ test('without a computer a first answer goes back to the ordinary path, but a qu
   assert.equal(handBack(step([], 'Windows 11'), done), done);
   assert.equal(handBack(step([], NO_COMPUTER), done), done, 'without the extension the ordinary path would refuse a two-specialist job');
   assert.doesNotMatch(String(computerStepMessages(step([], NO_COMPUTER))[0]!.content), /workspace":true/);
+});
+
+test('a reply cut off at the length limit is asked to be smaller, not simply repeated', () => {
+  assert.match(computerStepCorrection('length', '')!.content, /cut off.*write.*"append": true/s);
+  assert.match(computerStepCorrection('stop', 'I will do it')!.content, /not an action or an answer/);
+  assert.equal(computerStepCorrection('stop', '  '), undefined);
+  assert.equal(computerStepCorrection('content_filter', 'x'), undefined);
+  for (const name of ['windows.ps1', 'unix.py']) assert.match(helper(name), name.endsWith('ps1') ? /AppendAllText/ : /'a' if a\.get\('append'\)/);
 });

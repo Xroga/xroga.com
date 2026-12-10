@@ -766,6 +766,7 @@ function Invoke-Tool([string]$op, $a) {
         if ($a.append -eq $true) { $stream = [IO.File]::Open($path, [IO.FileMode]::Append, [IO.FileAccess]::Write); try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() } }
         else { [IO.File]::WriteAllBytes($path, $bytes) }
       }
+      elseif ($a.append -eq $true) { [IO.File]::AppendAllText($path, [string]$a.text, (New-Object Text.UTF8Encoding($false))) }
       else { [IO.File]::WriteAllText($path, [string]$a.text, (New-Object Text.UTF8Encoding($false))) }
       return @{ path = $path; bytes = (Get-Item -LiteralPath $path -Force).Length }
     }

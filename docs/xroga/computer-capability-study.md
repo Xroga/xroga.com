@@ -18,17 +18,25 @@ code cannot be copied. Nothing has been copied from any of them; check each lice
 | cryptorevel/zero-use-computer | Apache-2.0 | tree pruning outline | candidate: drop text rows that repeat their parent's label |
 | SGcpu/AeroGraph | Apache-2.0 | loop highlighting (display only) | nothing |
 
-Cloned and not read in any useful depth: ByteYellow/AgentProvenance, luoyuctl/agenttrace, crewAIInc/crewAI,
-openai/openai-agents-python, langchain-ai/langgraph, browserbase/skills.
+## Browser, builder and agent projects (2026-12-10)
+
+Compared feature by feature against Xroga's own code; only the named parts were opened.
+
+| Project | Licence | Looked at | Result |
+|---|---|---|---|
+| browser-use/browser-use | MIT | loop code, dialog and network handling | nothing taken: the extension already has repeat, stall, dead-click, dialog, download, upload and frame handling of its own |
+| browserbase/stagehand | MIT | file layout only | not studied |
+| stackblitz-labs/bolt.diy | MIT | how a cut-off reply is detected | the builder already continued a cut-off write; a cut-off repair now keeps its complete files too |
+| dyad-sh/dyad | Apache-2.0 outside src/pro | file layout only | not studied; its type-check "problems" report is a candidate for React builds |
+| abi/screenshot-to-code | MIT | not opened | not studied (the builder already takes design pictures) |
+| langchain-ai/langgraph | MIT | which errors are retried | nothing taken: the lead already waits and retries |
+| openai/openai-agents-python | MIT | bad model replies | prompted a check of our own: a cut-off computer reply was repeated unchanged. It is now asked to be smaller, and files can be written in parts |
+
+Still unread: Temporal, AutoGen, crewAI, GitAgent, Agentegrity, AgentProvenance, agenttrace, Beacon, MCP Servers,
+Onlook, Open Lovable, Playwright, Browserbase Skills, CopilotKit, OpenBot, Windmill, Kestra, n8n, Composio,
+awesome-agent-skills, Langfuse, Phoenix (ELv2: ideas only), Agenta, OpenTelemetry GenAI.
 
 Not located: "Open AgentDebugger" (no repository found by name; needs its link).
-
-## Not started
-
-Temporal, AutoGen, GitAgent, Agentegrity, Beacon, MCP Servers, Dyad, bolt.diy, Onlook, Open Lovable, Screenshot to
-Code (the builder batches read parts of the last five earlier), Browser Use, Stagehand, Playwright, CopilotKit,
-OpenBot, Windmill, Kestra, n8n, Composio, awesome-agent-skills, Langfuse, Phoenix (ELv2: ideas only), Agenta,
-OpenTelemetry GenAI.
 
 ## Needs a decision, not just reading
 

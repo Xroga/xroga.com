@@ -22,6 +22,7 @@
     "docs/xroga/computer-capability-study.md",
     "docs/xroga/missions/lead-agent-20261210.json",
     "docs/xroga/rfcs/RFC-003-lead-agent.md",
+    "frontend/public/connect/unix.py",
     "frontend/public/connect/windows.ps1",
     "frontend/src/components/terminal/ComputerCard.tsx",
     "frontend/src/context/TerminalChatContext.tsx",

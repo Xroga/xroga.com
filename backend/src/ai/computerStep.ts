@@ -74,7 +74,7 @@ read {path, from?}                        text of a file of any size, 60000 char
 search {path, name?, text?}               find files by name pattern such as *.pdf, or by text inside
 largest {path}                            total size and the biggest files
 duplicates {path}                         files with identical content
-write {path, text}                        create or replace a text file
+write {path, text, append?}               create or replace a text file; append:true adds to its end, for writing a long file in parts
 edit {path, old, new}                     replace text that occurs exactly once
 mkdir {path}
 move {path, to}                           also renames; never overwrites
@@ -256,6 +256,13 @@ function objects(text: string): string[] {
     else if (char === '}' && depth) { depth -= 1; if (!depth) found.push(text.slice(start, i + 1)); }
   }
   return found;
+}
+
+/** What to tell the model when its reply could not be used, so the second try is not the same mistake again. */
+export function computerStepCorrection(finishReason: string | null | undefined, text: string): { content: string } | undefined {
+  if (finishReason === 'length') return { content: 'Your reply was cut off at the length limit, so nothing happened. Reply with one smaller JSON object. Write a long file in parts: the first with write, each next part with write and "append": true.' };
+  if (finishReason === 'stop' && text.trim()) return { content: 'That was not an action or an answer, so nothing happened. Reply with exactly one JSON object now: either the next action {"tool": ..., "args": ...} or the finished answer {"done": ..., "status": ...}. Do not write result tags or any other text.' };
+  return undefined;
 }
 
 export function readComputerStep(text: string): ComputerReply | undefined {
