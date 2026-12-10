@@ -87,6 +87,12 @@ says so; a chat answer may not claim it saved or changed anything on the compute
 Open: with a computer connected, a message that is not for it waits for the lead to hand it back. Starting the ordinary
 answer at the same time would remove the wait but bill a second call on every computer task.
 
+## Finished answers shown late (2026-12-11)
+
+With replies arriving in one piece, a chat answer stayed hidden until the review pass (for listed accounts), photos,
+links, prices and videos had all finished. The written answer is now shown first and replaced by the finished one.
+Computer playbooks were matched on English words only; the lead now names the task in English with its first action.
+
 ## Needs a decision, not just reading
 
 Scheduled and triggered automations (Windmill, Kestra, n8n, Temporal) would be a new scheduler, which AGENTS.md
