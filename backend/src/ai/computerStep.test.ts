@@ -274,5 +274,4 @@ test('a reply cut off at the length limit is asked to be smaller, not simply rep
   assert.match(computerStepCorrection('stop', 'I will do it')!.content, /not an action or an answer/);
   assert.equal(computerStepCorrection('stop', '  '), undefined);
   assert.equal(computerStepCorrection('content_filter', 'x'), undefined);
-  for (const name of ['windows.ps1', 'unix.py']) assert.match(helper(name), name.endsWith('ps1') ? /AppendAllText/ : /'a' if a\.get\('append'\)/);
 });

@@ -4,7 +4,7 @@ import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect
 import { runTask, describeCall, type Reply, type ToolAnswer } from './agent';
 import { learnedHints, rememberRun } from './learned';
 import { beginGoal, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
-import { saveBuild } from './saveBuild';
+import { inParts, saveBuild } from './saveBuild';
 import { buildArchive, builtNote, runBuildTool, type BuildLink } from './buildWorker';
 import { builds } from '@/lib/browserBuilder/runner';
 import { runAppTool, type AppLink, type Apps } from './appWorker';
@@ -198,7 +198,7 @@ export const computer = {
             : saveBuiltFiles(link.buildId, args, approved, toolSignal))
           : inFolder
           ? folderTool(inFolder, state.mode, name, args, approved, toolSignal)
-          : helper('/tool', { tool: name, args, approved }, toolSignal),
+          : inParts(name, args, sent => helper('/tool', { tool: name, args: sent, approved }, toolSignal)),
         approve: (name, args, approveSignal) => new Promise<boolean>(resolve => {
           const answer = (allowed: boolean) => { change({ pending: undefined }); resolve(allowed); };
           approveSignal.addEventListener('abort', () => answer(false), { once: true });

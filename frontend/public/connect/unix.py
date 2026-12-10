@@ -424,7 +424,7 @@ def tool(op, a):
             with open(path, 'ab' if a.get('append') is True else 'wb') as stream:
                 stream.write(base64.b64decode(str(a['base64'])))
         else:
-            with open(path, 'a' if a.get('append') is True else 'w', encoding='utf-8', newline='') as stream:
+            with open(path, 'w', encoding='utf-8', newline='') as stream:
                 stream.write(str(a.get('text') or ''))
         return {'path': path, 'bytes': os.path.getsize(path)}
     if op == 'edit':

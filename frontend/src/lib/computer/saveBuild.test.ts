@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CHUNK_BYTES, saveBuild } from './saveBuild';
+import { CHUNK_BYTES, inParts, saveBuild } from './saveBuild';
 
 const source = (size: number) => ({ download: async () => ({ blob: new Blob([new Uint8Array(size).fill(65)]), filename: 'My Site.zip' }) });
 
@@ -45,4 +45,14 @@ test('an Allow given for the write is forwarded to the unpack, never invented', 
   assert.deepEqual(seen, [true, true]);
   const unpackAsks = await saveBuild('p1', { to: 'D:\allow-second' }, false, async tool => tool === 'unzip' ? { ok: false, needsApproval: true } : { ok: true, result: {} }, source(10));
   assert.equal(unpackAsks.needsApproval, true);
+});
+
+test('text added to a file goes to the helper encoded, so an older connect window adds it instead of overwriting', async () => {
+  const sent: Record<string, unknown>[] = [];
+  const send = async (args: Record<string, unknown>) => { sent.push(args); return { ok: true }; };
+  await inParts('write', { path: 'a', text: 'two é', append: 'true' }, send);
+  await inParts('write', { path: 'a', text: 'one' }, send);
+  assert.deepEqual(sent, [{ path: 'a', append: true, base64: Buffer.from('two é').toString('base64') }, { path: 'a', text: 'one' }]);
+  assert.equal((await inParts('write', { path: 'a', text: '', append: true }, send)).ok, false);
+  assert.equal(sent.length, 2);
 });

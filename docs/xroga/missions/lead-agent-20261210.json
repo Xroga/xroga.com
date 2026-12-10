@@ -37,6 +37,8 @@
     "frontend/src/lib/computer/narration.ts",
     "frontend/src/lib/computer/proof.test.ts",
     "frontend/src/lib/computer/proof.ts",
+    "frontend/src/lib/computer/saveBuild.test.ts",
+    "frontend/src/lib/computer/saveBuild.ts",
     "frontend/src/lib/computer/store.ts",
     "frontend/src/lib/semanticExecution.test.ts",
     "frontend/src/lib/semanticExecution.ts"
