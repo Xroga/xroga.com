@@ -76,6 +76,7 @@ largest {path}                            total size and the biggest files
 duplicates {path}                         files with identical content
 write {path, text, append?}               create or replace a text file; append:true adds to its end, for writing a long file in parts
 edit {path, old, new}                     replace text that occurs exactly once
+                                           (write and edit answer "previous": a kept copy of the old file. To put it back, delete the changed file and copy that one to its place.)
 mkdir {path}
 move {path, to}                           also renames; never overwrites
 delete {path}                             to the Recycle Bin

@@ -28,6 +28,22 @@ def hide(text):
     return SECRET_LINE.sub(r'\1[hidden]', text)
 
 
+def keep_previous(path):
+    """The version of a file before a change, kept so it can be put back. The newest 200 are held."""
+    try:
+        if not os.path.isfile(path) or os.path.getsize(path) > 25 * 1024 * 1024:
+            return None
+        folder = os.path.join(HOME, '.xroga', 'before')
+        os.makedirs(folder, mode=0o700, exist_ok=True)
+        copy = os.path.join(folder, '%d-%s' % (time.time_ns(), os.path.basename(path)))
+        shutil.copy2(path, copy)
+        for name in sorted(os.listdir(folder), reverse=True)[200:]:
+            os.remove(os.path.join(folder, name))
+        return copy
+    except OSError:
+        return None
+
+
 def safe(path):
     if not path:
         raise ValueError('A path is needed.')
@@ -419,6 +435,7 @@ def tool(op, a):
     if op == 'write':
         path = safe(a.get('path'))
         os.makedirs(os.path.dirname(path), exist_ok=True)
+        previous = None if a.get('append') is True else keep_previous(path)
         if a.get('base64'):
             import base64
             with open(path, 'ab' if a.get('append') is True else 'wb') as stream:
@@ -426,7 +443,7 @@ def tool(op, a):
         else:
             with open(path, 'w', encoding='utf-8', newline='') as stream:
                 stream.write(str(a.get('text') or ''))
-        return {'path': path, 'bytes': os.path.getsize(path)}
+        return {'path': path, 'bytes': os.path.getsize(path), **({'previous': previous} if previous else {})}
     if op == 'edit':
         path = safe(a.get('path'))
         with open(path, encoding='utf-8', newline='') as stream:
@@ -438,9 +455,10 @@ def tool(op, a):
             raise ValueError('The text to replace is empty.')
         if text.count(old) != 1:
             raise ValueError('The text to replace was found %d times; it must be found exactly once.' % text.count(old))
+        previous = keep_previous(path)
         with open(path, 'w', encoding='utf-8', newline='') as stream:
             stream.write(text.replace(old, new))
-        return {'path': path}
+        return {'path': path, 'previous': previous}
     if op == 'mkdir':
         path = safe(a.get('path'))
         os.makedirs(path, exist_ok=True)

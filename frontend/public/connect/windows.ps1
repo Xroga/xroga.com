@@ -67,6 +67,20 @@ function Get-RealPath([string]$full) {
   return $current
 }
 
+# The version of a file before a change, kept so it can be put back. The newest 200 are held.
+function Keep-Previous([string]$path) {
+  try {
+    $item = Get-Item -LiteralPath $path -Force -ErrorAction Stop
+    if ($item.PSIsContainer -or $item.Length -gt 25MB) { return $null }
+    $folder = Join-Path $home_ 'before'
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    $copy = Join-Path $folder ((Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '-' + $item.Name)
+    Copy-Item -LiteralPath $path -Destination $copy
+    Get-ChildItem -LiteralPath $folder -File -Force | Sort-Object Name -Descending | Select-Object -Skip 200 | Remove-Item -Force
+    return $copy
+  } catch { return $null }
+}
+
 function Resolve-Safe([string]$path) {
   if (-not $path) { throw 'A path is needed.' }
   $path = [Environment]::ExpandEnvironmentVariables($path)
@@ -761,13 +775,16 @@ function Invoke-Tool([string]$op, $a) {
       $path = Resolve-Safe $a.path
       $parent = Split-Path -Parent $path
       if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
+      $previous = if ($a.append -eq $true) { $null } else { Keep-Previous $path }
       if ($a.base64) {
         $bytes = [Convert]::FromBase64String([string]$a.base64)
         if ($a.append -eq $true) { $stream = [IO.File]::Open($path, [IO.FileMode]::Append, [IO.FileAccess]::Write); try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() } }
         else { [IO.File]::WriteAllBytes($path, $bytes) }
       }
       else { [IO.File]::WriteAllText($path, [string]$a.text, (New-Object Text.UTF8Encoding($false))) }
-      return @{ path = $path; bytes = (Get-Item -LiteralPath $path -Force).Length }
+      $done = @{ path = $path; bytes = (Get-Item -LiteralPath $path -Force).Length }
+      if ($previous) { $done.previous = $previous }
+      return $done
     }
     'edit' {
       $path = Resolve-Safe $a.path
@@ -780,8 +797,9 @@ function Invoke-Tool([string]$op, $a) {
       if ($count -ne 1) { throw "The text to replace was found $count times; it must be found exactly once." }
       $bytes = [IO.File]::ReadAllBytes($path)
       $bom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
+      $previous = Keep-Previous $path
       [IO.File]::WriteAllText($path, $text.Replace($old, $new), (New-Object Text.UTF8Encoding($bom)))
-      return @{ path = $path }
+      return @{ path = $path; previous = $previous }
     }
     'mkdir' {
       $path = Resolve-Safe $a.path
