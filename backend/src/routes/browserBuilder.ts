@@ -9,6 +9,7 @@ import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
 import { builderStepLimits, builderStepMessages, builderStepSchema, lookInRepository, readFinished, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
 import { prepareAttachments } from '../ai/attachments.js';
 import { readPageNotes, sharedPageRead } from '../ai/pageText.js';
+import { readPageLooks } from '../ai/pageLook.js';
 import { containsCredentialSecretText } from '../security/egress/dataClassification.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
@@ -20,7 +21,10 @@ async function seenBy(step: BuilderStep, signal: AbortSignal): Promise<BuilderSe
   const screenshot = step.step === 'review' ? step.picture : undefined;
   const prepared = step.attachments?.length ? await prepareAttachments(step.attachments, { maxImages: 4, maxDocs: 8, maxDocChars: 60_000 }) : undefined;
   const documents = (prepared?.documents ?? []).map((file) => `FILE ${file.name}\n${containsCredentialSecretText(file.text) ? '(left out: it holds secret keys)' : file.text}`);
-  const pages = step.step === 'review' || process.env.XROGA_PAGE_READING === '0' ? '' : await readPageNotes(step.request, [], sharedPageRead(signal), signal).catch(() => '');
+  const read = sharedPageRead(signal);
+  const linked = step.step !== 'review' && process.env.XROGA_PAGE_READING !== '0';
+  const [words, looks] = linked ? await Promise.all([readPageNotes(step.request, [], read, signal).catch(() => ''), readPageLooks(step.request, read, signal)]) : ['', ''];
+  const pages = [words, looks].filter(Boolean).join('\n\n');
   return { text: [documents.join('\n\n').slice(0, 120_000), pages].filter(Boolean).join('\n\n'), images: prepared?.images.map((image) => image.url), ...(screenshot ? { screenshot } : {}) };
 }
 /** Open to every signed-in account, paid from its own plan balance. `XROGA_BROWSER_BUILDER=off` closes it. */
