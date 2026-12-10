@@ -218,3 +218,8 @@ test('a picture asked for by name comes from the web’s pages when one shows it
   const shown = await addSubjectPictures('```pictures\nfind: Colosseum | The arena\n```', [], read as never, undefined, { search: async () => ['https://museum.example/rome'] });
   assert.equal(shown.pictures[0]?.url, 'https://museum.example/colosseum.jpg');
 });
+
+test('a Google Books cover is never offered, since a missing one still loads as a placeholder', () => {
+  const html = '<meta property="og:image" content="https://books.google.com.sg/books/content?id=a&img=1"><title>The Roman Empire history</title>';
+  assert.deepEqual(pagePictures(html, 'https://books.google.com.sg/books?id=a'), []);
+});

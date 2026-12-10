@@ -34,7 +34,9 @@ function address(raw: string | undefined, page: URL): string | undefined {
   if (!raw) return;
   try {
     const url = publicHttpsUrl(decode(raw).trim(), page);
-    if (url.href.length > 600 || /[|()\s]/.test(url.href) || /\.(svg|gif|ico)$/i.test(url.pathname) || decoration.test(url.pathname)) return;
+    if (url.href.length > 600 || /[|()\s]/.test(url.href) || /\.(svg|gif|ico)$/i.test(url.pathname) || decoration.test(url.pathname)
+      // Google Books answers a missing cover with a real picture reading "image not available", so none is offered.
+      || /(?:^|\.)books\.google\./i.test(url.hostname)) return;
     return url.href;
   } catch { return; }
 }
