@@ -352,6 +352,25 @@ function Get-FieldText($element) {
   return $null
 }
 
+# A button with no name of its own is called by the words inside it, so it can be chosen without guessing from a picture.
+function Get-InnerWords($element) {
+  try {
+    $words = New-Object System.Collections.ArrayList
+    $walker = [Windows.Automation.TreeWalker]::ControlViewWalker
+    $queue = New-Object System.Collections.Queue
+    $child = $walker.GetFirstChild($element)
+    while ($child) { $queue.Enqueue($child); $child = $walker.GetNextSibling($child) }
+    for ($seen = 0; $queue.Count -and $seen -lt 24 -and $words.Count -lt 4; $seen++) {
+      $node = $queue.Dequeue()
+      if ($node.Current.Name) { $null = $words.Add($node.Current.Name); continue }
+      $child = $walker.GetFirstChild($node)
+      while ($child) { $queue.Enqueue($child); $child = $walker.GetNextSibling($child) }
+    }
+    $text = ($words -join ' ').Trim()
+    return $text.Substring(0, [Math]::Min(160, $text.Length))
+  } catch { return '' }
+}
+
 function Get-Name($element) { $x = $element.Current; return "$($x.ControlType.ProgrammaticName) $($x.Name) $($x.AutomationId)" }
 
 # What an action can change, read before and after it, so a press is never reported as having worked when nothing did.
@@ -911,7 +930,7 @@ function Invoke-Tool([string]$op, $a) {
         if ($found -and $a.text) {
           $found = $false
           foreach ($control in $there[0].element.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)) {
-            try { if (([string]$control.Current.Name).IndexOf([string]$a.text, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $found = $true; break } } catch {}
+            try { if (([string]$control.Current.Name).IndexOf([string]$a.text, [StringComparison]::OrdinalIgnoreCase) -ge 0 -and (-not $a.enabled -or $control.Current.IsEnabled)) { $found = $true; break } } catch {}
           }
         }
         if ($found -ne [bool]$a.gone) { return @{ done = $true } }
@@ -997,12 +1016,15 @@ function Invoke-Tool([string]$op, $a) {
       $state.window = $window
       $state.shot = $null
       $from = [int]$a.from
+      # Looking for something searches the whole window, not only the first page of it.
+      $find = [string]$a.find
       $list = New-Object System.Collections.ArrayList
       for ($i = $from; $i -lt $all.Count -and $list.Count -lt 250; $i++) {
         try {
           $control = $all[$i]
           $info = $control.Current
           $entry = @{ id = $i; type = ($info.ControlType.ProgrammaticName -replace '^ControlType\.', ''); name = $info.Name }
+          if (-not $entry.name -and $entry.type -in 'Button', 'Hyperlink', 'CheckBox', 'RadioButton', 'TabItem', 'MenuItem', 'ListItem', 'SplitButton') { $words = Get-InnerWords $control; if ($words) { $entry.name = $words; $entry.namedFrom = 'inside' } }
           # Classic programs report their boxes and buttons as plain panes; the Windows class name says what they are.
           if ($entry.type -eq 'Pane' -and $info.ClassName -match '(?i)(^|\.)(RichEdit\w*|Edit|Button|ComboBox|ListBox)(\.|$)') { $entry.type = $Matches[2] }
           $pattern = $null
@@ -1013,6 +1035,7 @@ function Invoke-Tool([string]$op, $a) {
           $box = $info.BoundingRectangle
           if (-not $box.IsEmpty) { $entry.at = @([int]$box.X, [int]$box.Y, [int]$box.Width, [int]$box.Height) }
           if (-not $entry.name -and -not $entry.value -and $entry.type -in 'Pane', 'Group', 'Custom', 'Image') { continue }
+          if ($find -and "$($entry.name) $($entry.value) $($entry.type)".IndexOf($find, [StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
           $state.controls[$i] = $control
           $null = $list.Add($entry)
         } catch {}
@@ -1022,9 +1045,16 @@ function Invoke-Tool([string]$op, $a) {
     'click' {
       $control = Get-Control $a
       # The name is what the person is shown when asked, so it must be this control's name.
-      if ([string]$a.name -cne [string]$control.Current.Name) { throw "Control $($a.id) is called '$($control.Current.Name)'. Send that exact name." }
+      $called = [string]$control.Current.Name
+      if (-not $called) { $called = Get-InnerWords $control }
+      if ([string]$a.name -cne $called) { throw "Control $($a.id) is called '$called'. Send that exact name." }
+      if (-not $control.Current.IsEnabled) { throw "'$called' is disabled, so pressing it would do nothing. Something has to be filled in or chosen first." }
+      if ($control.Current.IsOffscreen) {
+        $item = $null
+        try { if ($control.TryGetCurrentPattern([Windows.Automation.ScrollItemPattern]::Pattern, [ref]$item)) { $item.ScrollIntoView() } } catch {}
+      }
       $pattern = $null
-      $name = $control.Current.Name
+      $name = $called
       $before = Get-Witness $control
       if ($control.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) { $pattern.Invoke() }
       elseif ($control.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) { $pattern.Toggle() }

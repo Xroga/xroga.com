@@ -87,7 +87,7 @@ processes {name?}                         running programs with their memory use
 endprocess {id, name}                     force a program to stop; unsaved work in it is lost
 clipboard {text?}                         read the clipboard, or put text on it
 window {window, action, x?,y?,width?,height?}  focus, minimize, maximize, restore, close, or place (move and size)
-wait {window, text?, gone?, seconds?}     wait until a window or text in it appears (or is gone)
+wait {window, text?, gone?, enabled?, seconds?}  wait until a window or text in it appears (or is gone); enabled:true waits until that control can be pressed
 run {command, cwd?, waitMs?, admin?}      Windows PowerShell 5.1 (bash on Mac and Linux); admin true asks for administrator rights on Windows
 input {id, text}                          answer what a running command is asking, one line at a time
 record {seconds, path?}                   a video of the main screen as .mp4, without sound; a long one keeps going, check it with output
@@ -95,7 +95,7 @@ output {id, waitMs?}                      more output of a command that is still
 kill {id}                                 stop a command you started
 open {target, args?}                      start a program, or open a file, folder or web address
 windows {}                                titles of the open windows
-screen {window, from?}                    the controls and text inside a window, each with an id (no picture)
+screen {window, from?, find?}             the controls and text inside a window, each with an id (no picture); find: only those naming that text, searched through the whole window
 click {id, name}                          press, tick, choose or open a control from the last screen
 type {window, text, id?}                  put text into a control, or type it into the window
 mouse {window, id? or x,y, action?, toId? or toX,toY, amount?}
