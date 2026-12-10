@@ -156,6 +156,17 @@ interface ActiveRun {
 /** Where the parallel-worker job table is kept, so it survives the extension worker being stopped. */
 const WORKER_JOBS_KEY = 'xroga_parallel_jobs_v1';
 
+/** Full paths of the downloads completed since `startedAt`; empty when Chrome cannot say. */
+async function downloadedSince(startedAt: string | number | undefined): Promise<string[]> {
+  if (!startedAt) return [];
+  try {
+    const items = await chrome.downloads.search({ startedAfter: new Date(startedAt).toISOString(), state: 'complete' });
+    return items.map(item => item.filename).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
 export class RunManager {
   readonly journal = new Journal();
   readonly permissions = new Permissions();
@@ -1807,7 +1818,8 @@ export class RunManager {
       else if (value.status === 'cancelled') record.outcome = undefined;
       record.canonicalBrowserFinish = undefined;
       await this.#setStatus(record, status, record.reason);
-      postWorkspace({ type: 'finished', runId });
+      // Paths of files this run saved, so the Workspace's computer agent can move or open them.
+      postWorkspace({ type: 'finished', runId, files: status === 'done' ? await downloadedSince(record.startedAt) : [] });
     } catch {
       record.canonicalBrowserFinish = finish;
       await this.#setStatus(
