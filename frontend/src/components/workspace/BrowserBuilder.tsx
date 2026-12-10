@@ -107,7 +107,10 @@ export function BrowserBuild({ id }: { id: string }) {
     const store = useProjectWorkspaceStore.getState();
     const paths = Object.keys(files).sort();
     if (running || !paths.length || store.repo || store.activeProjectContext) return;
-    useProjectWorkspaceStore.setState({ projectFiles: paths.map((path) => ({ path, content: files[path]!, flag: 'generated' as const })) });
+    const shownFiles = paths.map((path) => ({ path, content: files[path]!, flag: 'generated' as const }));
+    useProjectWorkspaceStore.setState({ projectFiles: shownFiles });
+    // Leaving this chat takes its files with it, so another chat never shows them.
+    return () => { if (useProjectWorkspaceStore.getState().projectFiles === shownFiles) useProjectWorkspaceStore.setState({ projectFiles: [] }); };
   }, [files, running]);
   if (!session) return <p>This build was made in another browser, so its files are not here.</p>;
   const page = shown && session.files[shown] !== undefined ? shown : 'index.html';
