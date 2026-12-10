@@ -1,0 +1,112 @@
+{
+  "version": "1.0",
+  "missionId": "LEAD-AGENT-20261210",
+  "baseSha": "beddee631c6ea57639f61ca0e406ee1c565cbe4a",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "The computer task loop becomes the lead agent: it can hand a job to the browser builder (build) and save what it made on the computer (save_build). RFC-003 step 1.",
+  "changedFiles": [
+    "backend/src/ai/computerStep.test.ts",
+    "backend/src/ai/computerStep.ts",
+    "docs/xroga/missions/lead-agent-20261210.json",
+    "docs/xroga/rfcs/RFC-003-lead-agent.md",
+    "frontend/src/context/TerminalChatContext.tsx",
+    "frontend/src/lib/computer/agent.ts",
+    "frontend/src/lib/computer/buildWorker.test.ts",
+    "frontend/src/lib/computer/buildWorker.ts",
+    "frontend/src/lib/computer/narration.ts",
+    "frontend/src/lib/computer/store.ts"
+  ],
+  "decisions": {
+    "keep": [
+      "One task loop, one model route, the existing permission modes and billing"
+    ],
+    "extend": [
+      "Computer task loop with a build tool"
+    ],
+    "replace": [],
+    "deprecate": [
+      "Hand-over from the earlier build engine to the computer agent"
+    ]
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The task loop takes the lead over the builder and the browser worker.",
+    "rfc": "docs/xroga/rfcs/RFC-003-lead-agent.md"
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant change."
+    },
+    "approval": {
+      "changed": false,
+      "description": "Writes on the computer keep the same approval; build writes nothing outside the browser."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No new network caller or destination."
+    },
+    "cost": {
+      "changed": true,
+      "description": "A task that builds adds the lead model steps to the builder steps, from the same plan balance."
+    },
+    "billing": {
+      "changed": true,
+      "description": "Same ledger and prices."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test frontend/src/lib/computer/buildWorker.test.ts",
+      "scope": "Hand-over to the builder and packing what it made.",
+      "negative": true,
+      "reference": "frontend/src/lib/computer/buildWorker.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/computerStep.test.ts",
+      "scope": "The build tool and when it is used.",
+      "negative": false,
+      "reference": "backend/src/ai/computerStep.test.ts"
+    }
+  ],
+  "rollout": "API and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return to the previous release.",
+  "knownGaps": [
+    "The browser extension is not yet connected as a worker.",
+    "The end-to-end run stood in for the signed-in routes and the browser run check; no signed-in or live check yet."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "frontend/src/lib/computer/buildWorker.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Owner approval and live verification."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

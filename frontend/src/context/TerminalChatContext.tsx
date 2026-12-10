@@ -1,7 +1,6 @@
 'use client';
 
 import { summarizeSteps, type StepKind } from '@/lib/computer/narration';
-import { beginGoal, markDone, setRemaining } from '@/lib/computer/checkpoint';
 import {
   createContext,
   useCallback,
@@ -2953,6 +2952,8 @@ const stopRequestedRunIdRef =
           });
           const showPlan = (current: number, last?: 'done' | 'failed') => plan.forEach((_, index) =>
             planRow(index, index < current - 1 ? 'done' : index === current - 1 ? (last ?? 'active') : 'pending'));
+          // The lead may give part of the job to the builder; the build then shows inside this same answer (RFC-003).
+          let built = '';
           const reply = await computer.run(displayPrompt, earlier, controller.signal, () => undefined, displayPrompt, event => {
             if (event.phase === 'plan') { plan = event.items; planAt = Math.max(1, planAt); showPlan(planAt); }
             else if (event.phase === 'planStep') { planAt = event.index; showPlan(planAt); }
@@ -2961,16 +2962,28 @@ const stopRequestedRunIdRef =
             else if (event.phase === 'thinking') workOnThought(steps ? 'Working out the next step' : 'Working on your computer');
             else if (event.phase === 'doing') { steps += 1; workOnThought(event.doing); row('running', event.doing, undefined, event.icon); }
             else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, undefined, event.icon); }
+          }, {
+            buildId: lastBuildId(buildChatRef.current),
+            repo: stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch } : undefined,
+            given: givenWithBuild(history),
+            onBuild: buildId => {
+              built = '```xroga-build\n' + buildId + '\n```';
+              builds.setOwner(session.user.id);
+              setMessages((current) => current.map((message) =>
+                message.id === assistantId ? { ...message, content: built, agent: 'Xroga AI' } : message
+              ));
+            },
           });
           if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
           if (reply !== null) {
             const summary = summarizeSteps(kinds);
             if (summary) row('completed', summary, 'computer-summary');
             finishThinking();
-            fullReply = reply;
+            fullReply = built ? `${built}\n\n${reply}` : reply;
             phase1AnswerSettled = true;
+            const said = fullReply;
             setMessages((current) => current.map((message) =>
-              message.id === assistantId ? { ...message, content: reply, agent: 'Xroga AI' } : message
+              message.id === assistantId ? { ...message, content: said, agent: 'Xroga AI' } : message
             ));
             refreshTokenUsage();
             return;
@@ -3302,7 +3315,6 @@ if (
           messageKey: userMessageId,
           conversationId: sessionIdRef.current,
         });
-        computer.rememberBuild(builderProjectId);
         await streamSwarmExecute(apiPrompt, {
   runId:
     resumeRunId,
@@ -4419,31 +4431,6 @@ active.applyBuild({
           },
         });
         flushBufferedDelta();
-
-        // Team hand-over: Builder made the project, so the computer agent carries out whatever part of the request is about
-        // this computer, such as saving the folder where the person asked. It answers "workspace" when there is none.
-        if (builderProjectId && !incognito && !controller.signal.aborted && sessionIdRef.current === originatingSessionId && await computer.ready()) {
-          beginGoal(displayPrompt);
-          markDone('Builder mode built the project for this request', `Builder project id ${builderProjectId}`);
-          setRemaining(['The part of the request that is about this computer (for example saving the project in a folder), if it asks for any']);
-          const placed = await computer.run(
-            `Builder mode has just finished the project asked for below, and it is in this chat. If the request also asks for something on this computer (for example saving the project in a folder), do that now with save_build and your other tools. If it asks for nothing on this computer, reply {"workspace":true}.
-
-Request: ${displayPrompt}`,
-            [], controller.signal, () => undefined, displayPrompt,
-          ).catch(() => null);
-          if (!placed) setRemaining([]);
-          if (placed && !controller.signal.aborted && sessionIdRef.current === originatingSessionId) {
-            fullReply = `${fullReply}
-
-${placed}`;
-            setMessages((current) => current.map((message) =>
-              message.id === assistantId ? { ...message, content: `${message.content}
-
-${placed}` } : message
-            ));
-          }
-        }
 
         // Stream ended empty → never leave a blank bubble (chat or build).
         if (!fullReply.trim() && !buildHadVisibleResult) {

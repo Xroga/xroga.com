@@ -118,7 +118,7 @@ test('every tool the model may call has a real handler in the Windows helper and
   const windows = helper('windows.ps1'), unix = helper('unix.py');
   const missing: string[] = [];
   for (const tool of COMPUTER_TOOLS) {
-    if (tool === 'save_build' || tool === 'browser') continue; // runs in the browser: it downloads the build and uses write and unzip
+    if (tool === 'build' || tool === 'save_build' || tool === 'browser') continue; // these run in the browser; save_build uses the helper's write and unzip
     if (!new RegExp(`'${tool}'`).test(windows)) missing.push(`windows:${tool}`);
     if (!new RegExp(`['"]${tool}['"]`).test(unix) && !['ocr', 'displays', 'selfcheck', 'registry', 'record', 'input', 'look'].includes(tool)) missing.push(`unix:${tool}`);
   }
@@ -210,4 +210,13 @@ test('a plan with its current step is read from the first action, and a simple t
   assert.equal('plan' in simple, false);
   assert.equal('step' in simple, false);
   assert.ok(ask('move my invoices into one folder and zip them').includes('A simple task has no plan'));
+});
+
+test('the lead can hand a job to the builder, and is told when to', () => {
+  assert.deepEqual(readComputerStep('{"say":"Building","tool":"build","args":{"task":"a bakery page"}}'), { tool: 'build', args: { task: 'a bakery page' }, say: 'Building' });
+  const step = computerStepSchema.parse({ attempt: '11111111-1111-4111-8111-111111111111', request: 'build a bakery page and save it on my desktop', computer: 'Windows 11', turns: [{ tool: 'build', args: { task: 'a bakery page' }, result: '{"files":["index.html"]}' }] });
+  const system = String(computerStepMessages(step)[0]!.content);
+  assert.match(system, /build \{task\}/);
+  assert.match(system, /only to make or change a website or app[^.]*reply \{"workspace":true\}/);
+  assert.match(system, /call build and then save_build/);
 });
