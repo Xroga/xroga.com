@@ -4,10 +4,13 @@ import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect
 import { runTask, describeCall, type Reply, type ToolAnswer } from './agent';
 import { learnedHints, rememberRun } from './learned';
 import { beginGoal, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
-import { saveBuild } from './saveBuild';
-import { runBrowserTask } from './handoff';
+import { inParts, saveBuild } from './saveBuild';
+import { buildArchive, builtNote, runBuildTool, type BuildLink } from './buildWorker';
+import { builds } from '@/lib/browserBuilder/runner';
+import { runAppTool, type AppLink, type Apps } from './appWorker';
+import { api, phase1ChatWithProgress } from '../api';
+import { noComputer, runBrowserTask } from './handoff';
 import type { Progress } from './narration';
-import { builderPhase2Api } from '@/lib/builderApiPhase2';
 import { describeFolder, folderTool, pickFolder, type FolderHandle, type Mode } from './folder';
 
 export const HELPER = 'http://127.0.0.1:47820';
@@ -35,8 +38,6 @@ const shapeEarlier = (checkpoint: string[], hints: string[], chat: string[]): st
   return [...first, ...chat.slice(-Math.max(0, 6 - first.length))];
 };
 let folder: FolderHandle | undefined;
-/** The project Builder mode last made in this chat, so the computer agent can place it where the person wants. */
-let lastBuild: string | null = null;
 const listeners = new Set<() => void>();
 const change = (patch: Partial<ComputerState>) => { state = { ...state, ...patch }; listeners.forEach(listener => listener()); };
 
@@ -72,6 +73,18 @@ async function helper(path: '/tool' | '/mode' | '/disconnect', body: unknown, si
   });
   if (response.status === 401) throw Object.assign(new Error('This computer was connected with another key. Close the Xroga window on this computer, then connect again.'), { final: true });
   return response.json() as Promise<ToolAnswer>;
+}
+
+/** The same planner and chat route an ordinary message uses, so apps keep their own approvals and billing. */
+const apps: Apps = {
+  plan: (message, history, signal) => api.phase1.plan(message, history, undefined, undefined, undefined, signal),
+  chat: (body, signal) => phase1ChatWithProgress(body, { signal }),
+};
+
+/** What the builder made in this chat is zipped here and written to the computer by its helper. */
+async function saveBuiltFiles(buildId: string | undefined, args: Record<string, unknown>, approved: boolean, signal: AbortSignal): Promise<ToolAnswer> {
+  const built = await buildArchive(buildId, builds);
+  return saveBuild(built ? buildId! : null, args, approved, (tool, toolArgs, ok) => helper('/tool', { tool, args: toolArgs, approved: ok }, signal), { download: async () => built! });
 }
 
 export const computer = {
@@ -123,8 +136,6 @@ export const computer = {
     change({ waiting: { how: 'terminal', command } });
   },
   cancelConnect() { change({ waiting: undefined }); },
-  /** Builder mode calls this when it starts or updates a project, so "save it on my computer" knows which one. */
-  rememberBuild(projectId: string | null | undefined) { if (projectId) lastBuild = projectId; },
   /** Whether this browser has paired before, so asking the helper is expected. */
   paired: () => Boolean(localStorage.getItem(KEY_NAME)),
   /** Whether a message can be tried on the computer or the shared folder right now. */
@@ -164,23 +175,30 @@ export const computer = {
    * Carries out one message on the computer, reporting each step. Gives null when the ordinary Workspace should answer
    * instead: the message is not about the computer, or nothing could be started.
    */
-  async run(request: string, earlier: string[], signal: AbortSignal, onStep: (text: string) => void, goal = request, onProgress?: (event: Progress) => void): Promise<string | null> {
+  async run(request: string, earlier: string[], signal: AbortSignal, onStep: (text: string) => void, goal = request, onProgress?: (event: Progress) => void, link: BuildLink & AppLink = {}): Promise<string | null> {
     // The full connection, when there is one, can do everything the folder can.
     const inFolder = state.connected ? undefined : folder;
     const steps: string[] = [];
     beginGoal(goal);
+    link.asked ??= goal;
     try {
       return await runTask({
-        step: (turns, stepSignal, picture) => apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 8_000), computer: inFolder ? describeFolder(inFolder.name) : state.computer, earlier: shapeEarlier(renderCheckpoint(), learnedHints(request), earlier), turns, picture }) }),
-        tool: (name, args, approved, toolSignal) => name === 'browser'
+        step: (turns, stepSignal, picture) => apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 8_000), computer: inFolder ? describeFolder(inFolder.name) : state.connected ? state.computer : noComputer(), earlier: shapeEarlier([...renderCheckpoint(), ...builtNote(link.buildId, builds)], learnedHints(request), earlier), turns, picture }) }),
+        tool: async (name, args, approved, toolSignal) => name === 'browser'
           ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved })
+          : name === 'app'
+          ? runAppTool(args, link, toolSignal, apps)
+          : name === 'build'
+          ? runBuildTool(args, link, toolSignal, builds)
+          : !state.connected && !inFolder
+          ? { ok: false, error: 'No computer is connected, so this cannot be done here.' }
           : name === 'save_build'
           ? (inFolder
-            ? Promise.resolve({ ok: false, error: 'Saving a build needs the full computer connection, not a shared folder. Use Download ZIP in the project panel.' })
-            : saveBuild(lastBuild, args, approved, (tool, toolArgs, ok) => helper('/tool', { tool, args: toolArgs, approved: ok }, toolSignal), { download: id => builderPhase2Api.downloadSource(id) }))
+            ? { ok: false, error: 'Saving a build needs the full computer connection, not a shared folder. Use Download ZIP in the build.' }
+            : saveBuiltFiles(link.buildId, args, approved, toolSignal))
           : inFolder
           ? folderTool(inFolder, state.mode, name, args, approved, toolSignal)
-          : helper('/tool', { tool: name, args, approved }, toolSignal),
+          : inParts(name, args, sent => helper('/tool', { tool: name, args: sent, approved }, toolSignal)),
         approve: (name, args, approveSignal) => new Promise<boolean>(resolve => {
           const answer = (allowed: boolean) => { change({ pending: undefined }); resolve(allowed); };
           approveSignal.addEventListener('abort', () => answer(false), { once: true });

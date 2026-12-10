@@ -17,6 +17,10 @@ addEventListener('message',function(e){if(e.source!==parent||!e.data||e.data.xro
 addEventListener('mouseover',function(e){if(on)mark(e.target)},true);
 addEventListener('click',function(e){if(!on)return;e.preventDefault();e.stopImmediatePropagation();var el=e.target;mark(null);on=false;
 send({picked:{tag:el.tagName.toLowerCase(),text:String(el.innerText||el.getAttribute('alt')||el.getAttribute('aria-label')||'').slice(0,200),selector:path(el),html:String(el.outerHTML).slice(0,800)}})},true);
+// A sealed page would resolve a link against Xroga's own address. A place on the page is scrolled to, and another page
+// of the site is asked for. A link the page's own script already handled is left alone.
+addEventListener('click',function(e){var a=!e.defaultPrevented&&e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;var to=a.getAttribute('href');
+if(to.charAt(0)==='#'){e.preventDefault();location.hash=to}else if(!/^([a-z][a-z0-9+.-]*:|\\/\\/)/i.test(to)){e.preventDefault();send({go:to})}});
 })();</script>`;
 
 /** Placed first in the page, so an error raised while it opens is heard too. */
@@ -27,13 +31,14 @@ export function withPointer(page: string, nonce: string): string {
 const short = (value: unknown, length: number) => (typeof value === 'string' ? value.slice(0, length) : '');
 
 /** What the frame sent, if it is from this preview. The page is the model's own code, so everything is cut to size. */
-export function readPointer(data: unknown, nonce: string): { picked?: Picked; error?: string } | undefined {
-  const message = data as { xrogaPointer?: unknown; picked?: Partial<Picked>; error?: unknown } | null;
+export function readPointer(data: unknown, nonce: string): { picked?: Picked; error?: string; go?: string } | undefined {
+  const message = data as { xrogaPointer?: unknown; picked?: Partial<Picked>; error?: unknown; go?: unknown } | null;
   if (!message || message.xrogaPointer !== nonce) return;
   if (message.picked) {
     const { tag, text, selector, html } = message.picked;
     return { picked: { tag: short(tag, 20), text: short(text, 200).replace(/\s+/g, ' ').trim(), selector: short(selector, 300), html: short(html, 800) } };
   }
+  if (message.go) return { go: short(message.go, 300) };
   return message.error ? { error: short(message.error, 300) } : undefined;
 }
 
@@ -41,3 +46,22 @@ export const pickedNote = (part: Picked) =>
   `The person pointed at one part of the page. Their request is about this part, so change it and leave the rest as it is. This is read from the running page, so find the code that draws it, which may be written differently (JSX, or made by a script).\nElement: <${part.tag}>${part.text ? ` reading “${part.text}”` : ''}\nWhere: ${part.selector}\nIts HTML now:\n${part.html}`;
 
 export const errorNote = (error: string) => `While the person used the preview it raised this error. Fix its cause:\n${error}`;
+
+/** Written so it stays plain words in a page, in JSX and inside a script's text. */
+const asText = (text: string) => text.replace(/[&<>{}"'`$\\]/g, (mark) => `&#${mark.charCodeAt(0)};`);
+
+/**
+ * Changes the words of the part pointed at, without asking the model (the direct text editing of visual builders such
+ * as Onlook; the code is Xroga's own). Only when those words are written exactly once, as the text of one element, in
+ * the page shown, or failing that in the whole build: a guess would change the wrong thing.
+ */
+export function reword(files: Record<string, string>, page: string, from: string, to: string): Record<string, string> | undefined {
+  const words = from.trim().split(/\s+/).filter(Boolean).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (!words.length || !to.trim()) return;
+  const written = new RegExp(`(>\\s*)${words.join('\\s+')}(?=\\s*<)`, 'g');
+  const places = (name: string) => files[name]?.match(written)?.length ?? 0;
+  const sources = Object.keys(files).filter((name) => /\.(?:html?|jsx?|tsx?)$/i.test(name) && !/(?:^|\/)xroga\.test\.js$/.test(name));
+  const found = places(page) ? [page] : sources.filter(places);
+  if (found.length !== 1 || places(found[0]!) !== 1) return;
+  return { ...files, [found[0]!]: files[found[0]!]!.replace(written, (_, before: string) => before + asText(to.trim())) };
+}

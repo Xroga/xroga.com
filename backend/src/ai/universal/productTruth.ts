@@ -86,6 +86,17 @@ export function currentProductTruth(
 }
 
 /** Customer-facing registry truth without planner-only identifiers. */
+/**
+ * What Xroga does outside the chat. The Workspace sends a message here only when nothing was run on the person's computer
+ * or browser for it, so this reply must never claim that it was.
+ */
+export const OWN_DEVICE_TRUTH = [
+  '- Xroga also works on their own computer (their files and folders, programs, settings, drivers, saving things there) and on websites in their own signed-in browser. Both are real: never say Xroga cannot.',
+  '- No computer or browser task ran for this reply. Never say something was saved, sent, installed or changed unless a result in this conversation shows it.',
+  '- Only when the request needs their computer: say to press "Connect computer" at the message box, open the file it downloads and press Run, then send the request again. Do every other part now.',
+  '- Only when it needs doing something on a website in their browser: say to open the Xroga extension in Chrome and connect it to this Workspace from its side panel. It is not in the Chrome Web Store yet, so never give or promise a store link.',
+].join('\n');
+
 export function currentPublicProductTruth(
   authorities: ReadonlySet<string> = new Set(['model:execute', 'sandbox:execute']),
 ): string {
@@ -106,6 +117,7 @@ export function currentPublicProductTruth(
   return [
     'CURRENT XROGA PRODUCT TRUTH:',
     ...lines,
+    OWN_DEVICE_TRUTH,
     '- Preview is separate from deployment. Repository changes and deployment require the exact authorization needed for that action.',
     '- Current public-web answers use verified public sources when available. X/Twitter retrieval is separate and limited to X.',
     '- The public web is searched automatically when a question needs current facts, with nothing to connect. If asked whether you can search the web, answer yes and invite the question.',

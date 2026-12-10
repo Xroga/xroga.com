@@ -8,25 +8,45 @@ export interface Checkpoint { goal: string; done: string[]; remaining: string[];
 const empty = (): Checkpoint => ({ goal: '', done: [], remaining: [], artifacts: [], blocked: [] });
 let state: Checkpoint = empty();
 
+/** Kept per account in this browser, so a reload or a crash does not lose where a long task had got to. */
+let kept: { key: string; store: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> } | undefined;
+const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
+const keep = () => { try { if (kept) kept.store.setItem(kept.key, JSON.stringify(state)); } catch { /* storage may be full or closed */ } };
+
+export function setCheckpointOwner(owner: string, store: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = localStorage): void {
+  const key = owner ? `xroga_checkpoint_v1:${owner}` : '';
+  if (key === (kept?.key ?? '')) return;
+  // What one account was doing is never shown to the next one.
+  state = empty();
+  kept = key ? { key, store } : undefined;
+  try {
+    const saved = JSON.parse(kept?.store.getItem(key) ?? 'null') as Partial<Checkpoint> | null;
+    if (saved) state = { goal: typeof saved.goal === 'string' ? saved.goal : '', done: strings(saved.done), remaining: strings(saved.remaining), artifacts: strings(saved.artifacts), blocked: strings(saved.blocked) };
+  } catch { /* an unreadable note is left behind */ }
+}
+
 const add = (list: string[], item: string) => { const clean = item.replace(/\s+/g, ' ').trim(); return clean && !list.includes(clean) ? [...list, clean] : list; };
 
-/** A new request starts a new checkpoint; the same request carries on. Artifacts survive, since files stay where they are. */
+/** A new request starts a new checkpoint once the last piece of work is finished. While something is still left or
+ *  blocked, a follow-up such as "continue" keeps it. Artifacts survive, since files stay where they are. */
 export function beginGoal(goal: string): void {
   const clean = goal.replace(/\s+/g, ' ').trim();
-  if (!clean || clean === state.goal) return;
+  if (!clean || clean === state.goal || state.remaining.length || state.blocked.length) return;
   state = { ...empty(), goal: clean, artifacts: state.artifacts };
+  keep();
 }
 /** Something finished: it moves off the remaining list. */
 export function markDone(item: string, artifact?: string): void {
   const clean = item.replace(/\s+/g, ' ').trim();
   if (!clean) return;
   state = { ...state, done: add(state.done, clean), artifacts: artifact ? add(state.artifacts, artifact) : state.artifacts, blocked: [] };
+  keep();
 }
-export function setRemaining(items: string[]): void { state = { ...state, remaining: items.reduce(add, [] as string[]) }; }
-export function markBlocked(reason: string): void { state = { ...state, blocked: add([], reason) }; }
-export function addArtifact(item: string): void { state = { ...state, artifacts: add(state.artifacts, item) }; }
+export function setRemaining(items: string[]): void { state = { ...state, remaining: items.reduce(add, [] as string[]) }; keep(); }
+export function markBlocked(reason: string): void { state = { ...state, blocked: add([], reason) }; keep(); }
+export function addArtifact(item: string): void { state = { ...state, artifacts: add(state.artifacts, item) }; keep(); }
 export const checkpoint = (): Readonly<Checkpoint> => state;
-export function clearCheckpoint(): void { state = empty(); }
+export function clearCheckpoint(): void { state = empty(); try { if (kept) kept.store.removeItem(kept.key); } catch { /* nothing to remove */ } }
 
 /** The block the next worker reads first. Empty until there is something to say. */
 export function renderCheckpoint(): string[] {
@@ -35,7 +55,7 @@ export function renderCheckpoint(): string[] {
   const next = state.blocked.length ? `Resolve what is blocked, or tell the person exactly what they must do: ${state.blocked[0]}`
     : state.remaining.length ? state.remaining[0]! : 'Nothing is left unless the new request asks for more.';
   return [[
-    'HAND-OVER CHECKPOINT (written by the part of Xroga that worked before you; read it first, continue from Next, never redo Done)',
+    'HAND-OVER CHECKPOINT (written by the part of Xroga that worked before you; read it first. If this request continues that work, go on from Next and never redo Done; if it is about something else, leave it alone)',
     state.goal ? `Goal: ${state.goal}` : '',
     list('Done:', state.done), list('Remaining:', state.remaining), list('Results and where they are:', state.artifacts), list('Blocked:', state.blocked),
     `Next: ${next}`,

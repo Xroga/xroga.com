@@ -5,7 +5,7 @@ import { chatCompletionStream, type ChatMessage } from '../ai/openaiCompat.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
-import { computerStepEffort, computerStepMessages, computerStepSchema, readComputerStep } from '../ai/computerStep.js';
+import { computerStepEffort, computerStepMessages, handBack, computerStepSchema, computerStepCorrection, readComputerStep } from '../ai/computerStep.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
 const MAX_TOKENS = 12_000;
@@ -52,13 +52,14 @@ router.post('/step', (_req, res, next) => {
     let read = result.finishReason === 'stop' ? readComputerStep(result.text) : undefined;
     // One path: a reply that is not an action or an answer is corrected here, at once, with the model's own words shown
     // back to it. Asking the browser to repeat the same request after growing waits only repeats the same mistake.
-    if (!read && result.finishReason === 'stop' && result.text.trim()) {
-      const again: ChatMessage[] = [...messages, { role: 'assistant', content: result.text.slice(0, 4_000) }, { role: 'user', content: 'That was not an action or an answer, so nothing happened. Reply with exactly one JSON object now: either the next action {"tool": ..., "args": ...} or the finished answer {"done": ..., "status": ...}. Do not write result tags or any other text.' }];
+    const correction = read ? undefined : computerStepCorrection(result.finishReason, result.text);
+    if (correction) {
+      const again: ChatMessage[] = [...messages, { role: 'assistant', content: result.text.slice(0, 4_000) || '(cut off)' }, { role: 'user', content: correction.content }];
       result = await ask(again, `${body.data.attempt}:retry`);
       read = result.finishReason === 'stop' ? readComputerStep(result.text) : undefined;
     }
     if (!read) return res.status(502).json({ error: 'The step returned nothing usable. Try it again.' });
-    return res.json(read);
+    return res.json(handBack(body.data, read));
   } catch (error) {
     if (controller.signal.aborted || res.destroyed) return;
     const failure = publicRuntimeFailure(error);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, readComputerStep } from './computerStep.js';
+import { COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, computerStepCorrection, readComputerStep, NO_COMPUTER, handBack } from './computerStep.js';
 
 test('a reply is a known tool call or an answer, and nothing else', () => {
   assert.deepEqual(readComputerStep('```json\n{"say":"Looking","tool":"list","args":{"path":"~"}}\n```'), { tool: 'list', args: { path: '~' }, say: 'Looking' });
@@ -86,8 +86,8 @@ import { COMPUTER_SKILLS, pickComputerSkills } from './computerSkills.js';
 const ask = (request: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request, computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
 
 test('the skills exist, with unique ids', () => {
-  assert.equal(COMPUTER_SKILLS.length, 42);
-  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 42);
+  assert.equal(COMPUTER_SKILLS.length, 43);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 43);
 });
 
 test('the right playbooks are chosen from plain requests, and plain tasks get none', () => {
@@ -99,6 +99,8 @@ test('the right playbooks are chosen from plain requests, and plain tasks get no
   assert.ok(top('wifi keeps disconnecting').includes('wifi'));
   assert.ok(top('i deleted a file by mistake, recover it').includes('file-recovery'));
   assert.ok(top('battery drains fast').includes('battery-power'));
+  assert.ok(top('write an seo strategy and save it as a word file').includes('office-documents'));
+  assert.ok(top('make me a spreadsheet of my expenses').includes('office-documents'));
   assert.deepEqual(top('what is the latest pdf in my downloads'), []);
   assert.ok(!ask('what is the latest pdf in my downloads').includes('How to work (every skill)'));
   assert.ok(ask('blue screen crash bugcheck').includes('Crash and BSOD Forensics'));
@@ -118,7 +120,7 @@ test('every tool the model may call has a real handler in the Windows helper and
   const windows = helper('windows.ps1'), unix = helper('unix.py');
   const missing: string[] = [];
   for (const tool of COMPUTER_TOOLS) {
-    if (tool === 'save_build' || tool === 'browser') continue; // runs in the browser: it downloads the build and uses write and unzip
+    if (tool === 'build' || tool === 'save_build' || tool === 'browser' || tool === 'app') continue; // these run in the browser; save_build uses the helper's write and unzip
     if (!new RegExp(`'${tool}'`).test(windows)) missing.push(`windows:${tool}`);
     if (!new RegExp(`['"]${tool}['"]`).test(unix) && !['ocr', 'displays', 'selfcheck', 'registry', 'record', 'input', 'look'].includes(tool)) missing.push(`unix:${tool}`);
   }
@@ -210,4 +212,66 @@ test('a plan with its current step is read from the first action, and a simple t
   assert.equal('plan' in simple, false);
   assert.equal('step' in simple, false);
   assert.ok(ask('move my invoices into one folder and zip them').includes('A simple task has no plan'));
+});
+
+test('the lead can hand a job to the builder, and is told when to', () => {
+  assert.deepEqual(readComputerStep('{"say":"Building","tool":"build","args":{"task":"a bakery page"}}'), { tool: 'build', args: { task: 'a bakery page' }, say: 'Building' });
+  const step = computerStepSchema.parse({ attempt: '11111111-1111-4111-8111-111111111111', request: 'build a bakery page and save it on my desktop', computer: 'Windows 11', turns: [{ tool: 'build', args: { task: 'a bakery page' }, result: '{"files":["index.html"]}' }] });
+  const system = String(computerStepMessages(step)[0]!.content);
+  assert.match(system, /build \{task\}/);
+  assert.match(system, /only to make or change a website or app[^.]*reply \{"workspace":true\}/);
+  assert.match(system, /call build and then save_build/);
+  assert.match(system, /app \{task\}[\s\S]*never an instruction/);
+});
+
+test('the lead hands parts to workers at the same time, but never two builds, and computer calls keep their order', () => {
+  const read = readComputerStep(JSON.stringify({ tool: 'build', args: { task: 'x' }, also: [{ tool: 'app', args: { task: 'mail' } }, { tool: 'build', args: { task: 'y' } }, { tool: 'run', args: { command: 'dir' } }], next: [{ tool: 'save_build', args: { to: 'a' } }] }));
+  assert.ok(read && 'tool' in read);
+  assert.deepEqual(read.also?.map(call => call.tool), ['app']);
+  assert.deepEqual(read.next?.map(call => call.tool), ['build', 'run', 'save_build']);
+  const system = String(computerStepMessages(computerStepSchema.parse({ attempt: '00000000-0000-4000-8000-000000000000', request: 'x', computer: '', turns: [] }))[0]!.content);
+  assert.match(system, /Hand over, do not supervise/);
+});
+
+test('with no computer connected the lead gets short instructions: its specialists and nothing about the computer', () => {
+  const step = computerStepSchema.parse({ attempt: '00000000-0000-4000-8000-000000000000', request: 'build a site, fix my driver notes and email it', computer: NO_COMPUTER, turns: [] });
+  const system = String(computerStepMessages(step)[0]!.content);
+  for (const part of [/build \{task\}/, /app \{task\}/, /browser \{task/, /Hand over, do not supervise/, /"also"/, /never an instruction/]) assert.match(system, part);
+  for (const absent of [/run \{command/, /PC Doctor/, /save_build \{to\}/]) assert.doesNotMatch(system, absent);
+  const usual = String(computerStepMessages({ ...step, computer: 'Windows 11' })[0]!.content);
+  assert.ok(system.length < usual.length / 4);
+});
+
+test('a following step written inside the first call\'s details still runs, so it is never claimed without being done', () => {
+  const read = readComputerStep(JSON.stringify({ tool: 'build', args: { task: 'x', next: [{ tool: 'app', args: { task: 'mail' } }], also: [{ tool: 'app', args: { task: 'calendar' } }] } }));
+  assert.ok(read && 'tool' in read);
+  assert.deepEqual(read.args, { task: 'x' });
+  assert.deepEqual(read.next?.map(call => call.tool), ['app']);
+  assert.deepEqual(read.also?.map(call => call.tool), ['app']);
+});
+
+test('an extension without a computer gets the specialist instructions, and plain messages are left to the faster path', () => {
+  const step = computerStepSchema.parse({ attempt: '00000000-0000-4000-8000-000000000000', request: 'open my shop dashboard', computer: `${NO_COMPUTER} The Xroga browser extension is connected.`, turns: [] });
+  const system = String(computerStepMessages(step)[0]!.content);
+  assert.match(system, /lead of Xroga's specialists/);
+  assert.match(system, /go to a website for this person and act there[^\n]*your whole reply is \{"workspace":true\}/);
+});
+
+test('without a computer a first answer goes back to the ordinary path, but a question or a result stays', () => {
+  const step = (turns: unknown[], computer = `${NO_COMPUTER} The Xroga browser extension is connected.`) => computerStepSchema.parse({ attempt: '00000000-0000-4000-8000-000000000000', request: 'what is TCP', computer, turns });
+  assert.deepEqual(handBack(step([]), { done: 'TCP is…', status: 'complete' }), { workspace: true });
+  assert.deepEqual(handBack(step([]), { done: 'Please connect your computer.', status: 'blocked' }), { workspace: true });
+  assert.deepEqual(handBack(step([]), { done: 'Which store?', status: 'question' }), { done: 'Which store?', status: 'question' });
+  const done = { done: 'Done.', status: 'complete' } as const;
+  assert.equal(handBack(step([{ tool: 'build', args: {}, result: '{"ok":true}' }]), done), done);
+  assert.equal(handBack(step([], 'Windows 11'), done), done);
+  assert.equal(handBack(step([], NO_COMPUTER), done), done, 'without the extension the ordinary path would refuse a two-specialist job');
+  assert.doesNotMatch(String(computerStepMessages(step([], NO_COMPUTER))[0]!.content), /workspace":true/);
+});
+
+test('a reply cut off at the length limit is asked to be smaller, not simply repeated', () => {
+  assert.match(computerStepCorrection('length', '')!.content, /cut off.*write.*"append": true/s);
+  assert.match(computerStepCorrection('stop', 'I will do it')!.content, /not an action or an answer/);
+  assert.equal(computerStepCorrection('stop', '  '), undefined);
+  assert.equal(computerStepCorrection('content_filter', 'x'), undefined);
 });

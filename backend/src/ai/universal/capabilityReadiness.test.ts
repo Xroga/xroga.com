@@ -55,3 +55,12 @@ test('repository authority is user-specific and pure conversation performs no Gi
   assert.equal(disconnected.has('repository:read'), false);
   assert.deepEqual(checked, ['authorized-user', 'different-user']);
 });
+
+test('answers know the computer and browser abilities, how to connect them, and that a reply did nothing there', () => {
+  const truth = currentPublicProductTruth();
+  assert.match(truth, /on their own computer/);
+  assert.match(truth, /press "Connect computer"/);
+  assert.match(truth, /Xroga extension/);
+  assert.match(truth, /not in the Chrome Web Store yet/);
+  assert.match(truth, /Never say something was saved, sent, installed or changed/);
+});

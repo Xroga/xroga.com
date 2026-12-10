@@ -2,25 +2,67 @@
  * Runs a built site in the reader's browser, in the sealed check frame, and turns what happened into the loop's
  * result. Only what was really tried is listed as checked.
  */
-import { CHECK_SANDBOX, previewCheckDocument, readPreviewCheckReport, type PreviewCheckReport } from '@/lib/previewCheck';
+import { CHECK_SANDBOX, previewCheckOf, readPreviewCheckReport, type PreviewCheckReport } from '@/lib/previewCheck';
 import { RUN_FRAME } from '@/lib/runPreview';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
-import { buildInlinePreviewDocument } from '@/lib/landingPreview';
 import type { BuildFiles, CheckResult } from './loop';
 import { CHECKS_FILE, checksDocument, programDocument, projectKind, syntaxDocument, syntaxFiles, triedFor } from './programs';
 
 const SILENCE_MS = 20_000;
 const NOT_TRIED = ['How it looks (no screenshot is taken yet)', 'Outside services, sign-in and saved data on a server'];
 
-/** The home page with every stylesheet and script of the project, in name order. */
-export function pageFromFiles(files: BuildFiles): { html: string; css: string; js: string } | undefined {
-  const names = Object.keys(files).sort();
-  const home = files['index.html'] ?? files[names.find((name) => /\.html?$/i.test(name) && !/test/i.test(name)) ?? ''];
-  if (!home) return;
-  const joined = (kind: RegExp, between: string) => names.filter((name) => kind.test(name) && !/\.config\.|\.test\./i.test(name)).map((name) => files[name]).join(between);
-  // The files are put into the page itself, so their own links are removed rather than fetched.
-  const html = home.replace(/<link\b[^>]*href=["'](?!https?:|\/\/)[^"']*\.css["'][^>]*>/gi, '').replace(/<script\b[^>]*src=["'](?!https?:|\/\/)[^"']*["'][^>]*>\s*<\/script>/gi, '');
-  return { html, css: joined(/\.css$/i, '\n'), js: joined(/\.js$/i, '\n;\n') };
+/** The pages of a site, the home page first. */
+export function sitePages(files: BuildFiles): string[] {
+  const names = Object.keys(files).filter((name) => /\.html?$/i.test(name) && !/test/i.test(name)).sort();
+  return files['index.html'] === undefined ? names : ['index.html', ...names.filter((name) => name !== 'index.html')];
+}
+
+/** The project file an address on a page points to; outside addresses and places within the page are not files. */
+export function localName(address: string, from: string): string | undefined {
+  if (!address || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#|\?)/i.test(address)) return;
+  try { return decodeURIComponent(new URL(address, 'http://site/' + from).pathname.slice(1)) || 'index.html'; } catch { return; }
+}
+
+const attribute = (tag: string, name: string) => new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag)?.slice(1).find((value) => value !== undefined) ?? '';
+const inline = (code: string, module: boolean) => `<script${module ? ' type="module"' : ''}>\n${code.replace(/<\/script/gi, '<\\/script')}\n</script>`;
+
+/**
+ * One page as it was written, so its head, its body's attributes and its direction stay, with the project's own
+ * stylesheets and scripts put where the page links them. The sealed frame has no server to fetch them from.
+ */
+export function sitePage(files: BuildFiles, name: string | undefined = sitePages(files)[0]): string | undefined {
+  const source = name === undefined ? undefined : files[name];
+  if (name === undefined || source === undefined) return;
+  const used = new Set<string>();
+  const late: string[] = [];
+  let page = source.replace(/<link\b[^>]*>/gi, (tag) => {
+    const file = /\srel\s*=\s*["']?stylesheet/i.test(tag) ? localName(attribute(tag, 'href'), name) : undefined;
+    if (!file || !/\.css$/i.test(file)) return tag;
+    used.add(file);
+    return files[file] === undefined ? '' : `<style>\n${files[file]}\n</style>`;
+  }).replace(/<script\b[^>]*>\s*<\/script>/gi, (tag) => {
+    const file = localName(attribute(tag, 'src'), name);
+    if (!file) return tag;
+    used.add(file);
+    if (files[file] === undefined) return '';
+    const isModule = /\stype\s*=\s*["']?module/i.test(tag);
+    const script = inline(files[file]!, isModule);
+    // A deferred script runs once the page is there; an inline one would not wait, so it is moved to the end.
+    if (!isModule && !/\sdefer\b/i.test(tag)) return script;
+    late.push(script);
+    return '';
+  });
+  if (!/<head[\s>]/i.test(page)) page = /<html[^>]*>/i.test(page) ? page.replace(/<html[^>]*>/i, (tag) => `${tag}<head></head>`)
+    : `<!DOCTYPE html>\n<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>${/<body[\s>]/i.test(page) ? page : `<body>\n${page}\n</body>`}</html>`;
+  if (!/<body[\s>]/i.test(page)) page = page.replace(/<\/head>/i, () => '</head><body>') + '</body>';
+  // A site with one page also gets the files that page forgot to link.
+  const forgotten = sitePages(files).length > 1 ? [] : Object.keys(files).sort().filter((file) => !used.has(file) && !/\.config\.|\.test\./i.test(file));
+  const styles = forgotten.filter((file) => /\.css$/i.test(file)).map((file) => `<style>\n${files[file]}\n</style>`).join('\n');
+  late.push(...forgotten.filter((file) => /\.js$/i.test(file)).map((file) => inline(files[file]!, false)));
+  if (styles) page = page.replace(/<\/head>/i, () => `${styles}</head>`);
+  if (!late.length) return page;
+  const end = page.toLowerCase().lastIndexOf('</body>');
+  return end < 0 ? page + late.join('\n') : page.slice(0, end) + late.join('\n') + page.slice(end);
 }
 
 /** Files a page points to inside the project but that were never written: the run alone does not show these. */
@@ -113,20 +155,52 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
     return runSealed(files, programDocument(files, nonce)!, nonce, true, signal, page);
   }
   // A server, command-line or other project has no page to open; asking for one would never end.
-  if (kind === 'other' && !pageFromFiles(files) && (files['package.json'] !== undefined || !Object.keys(files).some((name) => /\.(?:css|js)$/i.test(name)))) return checkSyntax(files, signal, page);
+  if (kind === 'other' && !sitePage(files) && (files['package.json'] !== undefined || !Object.keys(files).some((name) => /\.(?:css|js)$/i.test(name)))) return checkSyntax(files, signal, page);
   const opened = await checkSite(files, signal, page);
-  const site = pageFromFiles(files);
-  if (opened.failures.length || !site) return opened;
-  const nonce = Math.random().toString(36).slice(2);
-  const tried = await runSealed(files, checksDocument(withMemoryStorage(buildInlinePreviewDocument(site.html, site.css, site.js)), files[CHECKS_FILE] ?? '', nonce), nonce, false, signal, page);
-  return tried.checked.length ? { ...opened, ...(tried.picture ? { picture: tried.picture } : {}), failures: tried.failures, checked: [...opened.checked, 'Checked the layout at phone width', ...(files[CHECKS_FILE] ? ['Ran the checks written for it'] : [])] } : opened;
+  const home = sitePage(files);
+  if (opened.failures.length || !home) return opened;
+  // Each page that has checks of its own is opened with them; the home page is always looked at.
+  const tests = files[CHECKS_FILE] ?? '';
+  const checkedPages = sitePages(files).filter((name, index) => index === 0 || tests.includes(`'${name}'`) || tests.includes(`"${name}"`)).slice(0, PAGES);
+  const failures: string[] = [];
+  let picture: string | undefined;
+  for (const name of checkedPages) {
+    const nonce = Math.random().toString(36).slice(2);
+    const tried = await runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name)!), tests, nonce, name), nonce, false, signal, page);
+    // Checks that never reported are said to have not run, never passed over.
+    if (!tried.checked.length) return { ...opened, unchecked: [...(tests ? ['The checks written for it did not finish, so they are not counted'] : []), ...opened.unchecked] };
+    failures.push(...tried.failures.map((failure) => (checkedPages.length > 1 ? `${name}: ${failure}` : failure)));
+    picture ??= tried.picture;
+  }
+  return { ...opened, ...(picture ? { picture } : {}), failures, checked: [...opened.checked, 'Checked the layout at phone width', ...(tests ? ['Ran the checks written for it'] : [])] };
 }
 
+/** How many pages of one site are opened and tried. */
+const PAGES = 12;
+
+/** Every page is opened and its controls tried; a problem says which page it was met on. */
 async function checkSite(files: BuildFiles, signal: AbortSignal | undefined, page: Document): Promise<CheckResult> {
   const missing = missingFiles(files);
   if (missing.length) return { failures: missing, checked: ['Looked for every file the pages point to'], unchecked: NOT_TRIED };
-  const site = pageFromFiles(files);
-  if (!site) return { failures: ['There is no page to open: index.html is missing.'], checked: [], unchecked: NOT_TRIED };
+  const pages = sitePages(files);
+  if (!pages.length || files['index.html'] === undefined && !sitePage(files)) return { failures: ['There is no page to open: index.html is missing.'], checked: [], unchecked: NOT_TRIED };
+  const all: PreviewCheckReport = { pressed: 0, failed: [], quiet: [], loadErrors: [] };
+  for (const name of pages.slice(0, PAGES)) {
+    const report = await tryPage(sitePage(files, name)!, signal, page);
+    const on = pages.length > 1 ? `${name}: ` : '';
+    if (!report) return checkFromReport(undefined);
+    all.pressed += report.pressed;
+    all.failed.push(...report.failed.map((item) => ({ ...item, name: on + item.name })));
+    all.quiet.push(...report.quiet.map((item) => on + item));
+    all.loadErrors.push(...report.loadErrors.map((error) => on + error));
+  }
+  const result = checkFromReport(all);
+  if (pages.length === 1) return result;
+  const opened = Math.min(pages.length, PAGES);
+  return { ...result, checked: [`Opened ${opened} pages`, ...result.checked.slice(1)], unchecked: [...(pages.length > opened ? [`${pages.length - opened} more pages were not opened`] : []), ...result.unchecked] };
+}
+
+async function tryPage(document: string, signal: AbortSignal | undefined, page: Document): Promise<PreviewCheckReport | undefined> {
   const nonce = Math.random().toString(36).slice(2);
   const frame = page.createElement('iframe');
   frame.setAttribute('sandbox', CHECK_SANDBOX);
@@ -138,13 +212,13 @@ async function checkSite(files: BuildFiles, signal: AbortSignal | undefined, pag
   let heard: (event: MessageEvent) => void = () => {};
   let stop = () => {};
   try {
-    return await new Promise<CheckResult>((resolve, reject) => {
+    return await new Promise<PreviewCheckReport | undefined>((resolve, reject) => {
       let steps = 0;
-      const wait = () => { view.clearTimeout(timer); timer = view.setTimeout(() => resolve(checkFromReport(undefined)), SILENCE_MS); };
+      const wait = () => { view.clearTimeout(timer); timer = view.setTimeout(() => resolve(undefined), SILENCE_MS); };
       heard = (event) => {
         if (event.source !== frame.contentWindow || event.data?.xrogaCheck !== nonce) return;
         const report = readPreviewCheckReport(event.data.report);
-        if (report) resolve(checkFromReport(report));
+        if (report) resolve(report);
         else if (typeof event.data.step === 'number' && event.data.step > steps && event.data.step <= 40) { steps = event.data.step; wait(); }
       };
       stop = () => reject(new Error('Cancelled'));
@@ -152,7 +226,7 @@ async function checkSite(files: BuildFiles, signal: AbortSignal | undefined, pag
       signal?.addEventListener('abort', stop, { once: true });
       view.addEventListener('message', heard);
       wait();
-      frame.srcdoc = previewCheckDocument(site.html, site.css, site.js, nonce);
+      frame.srcdoc = previewCheckOf(document, nonce);
       page.body.appendChild(frame);
     });
   } finally {

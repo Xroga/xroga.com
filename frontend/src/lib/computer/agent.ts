@@ -3,9 +3,10 @@
  * local helper decides whether it may run, and only the reader's own click marks a call as approved.
  */
 export type Outcome = 'complete' | 'partial' | 'blocked' | 'question';
-export type Reply = { tool?: string; args?: Record<string, unknown>; say?: string; next?: Array<{ tool: string; args?: Record<string, unknown> }>; plan?: string[]; step?: number; done?: string; status?: Outcome; remaining?: string[]; workspace?: boolean };
+export type Reply = { tool?: string; args?: Record<string, unknown>; say?: string; next?: Array<{ tool: string; args?: Record<string, unknown> }>; also?: Array<{ tool: string; args?: Record<string, unknown> }>; plan?: string[]; step?: number; done?: string; status?: Outcome; remaining?: string[]; workspace?: boolean };
 export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsApproval?: boolean };
 import { stepLabel, type Progress } from './narration';
+import { NOTHING_CHANGED, unchanged, unproven } from './proof';
 
 export interface Turn { tool: string; args: Record<string, unknown>; result: string }
 
@@ -31,6 +32,8 @@ const FINAL_STATUS = [401, 402, 403, 404];
 const BADGES: Partial<Record<Outcome, string>> = { complete: '{=✓ Completed green}', partial: '{=Partly done orange}', blocked: '{=Blocked red}' };
 /** Waiting for a long command or a window gives the same answer many times without being stuck. */
 const MAY_REPEAT = ['output', 'wait'];
+/** The other workers (RFC-003). A job one of them finished is not given to it again, so nothing is built or sent twice. */
+const SPECIALISTS = ['build', 'app', 'browser'];
 
 const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, reject) => {
   if (signal.aborted) return reject(signal.reason);
@@ -90,6 +93,8 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'displays') return 'Look at the attached screens';
   if (name === 'selfcheck') return 'Check what this computer can do';
   if (name === 'browser') return `Hand to the browser: ${String(args.task ?? '').slice(0, 400)}${typeof args.url === 'string' ? ` (${args.url.slice(0, 200)})` : ''}`;
+  if (name === 'app') return `Use your apps: ${String(args.task ?? '').slice(0, 400)}`;
+  if (name === 'build') return `Build: ${String(args.task ?? '').slice(0, 400)}`;
   if (name === 'save_build') return `Save the built project to ${String(args.to ?? 'a folder')}`;
   if (name === 'registry') return `Read the registry key ${String(args.path ?? '')}`;
   if (name === 'see') return args.window ? `Take a picture of the window ${String(args.window)}` : 'Take a picture of the screen';
@@ -123,9 +128,51 @@ export function trimHistory(turns: Turn[], limit = HISTORY_CHARS): Turn[] {
 export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<string | null> {
   const turns: Turn[] = [];
   const seen = new Map<string, number>();
+  /** What each specialist handed back, so an identical job is answered from it. */
+  const receipts = new Map<string, unknown>();
   let queue: Array<{ tool: string; args?: Record<string, unknown> }> = [];
   let picture: string | undefined;
   let planAt = 0;
+  let stepId = 0;
+  let failures = 0;
+  const failed = new Map<string, number>();
+  let challenged = false;
+  // Calls may run side by side, but the person is asked about one thing at a time.
+  let asking: Promise<unknown> = Promise.resolve();
+  const approve = (name: string, args: Record<string, unknown>) => {
+    const answer = asking.then(() => deps.approve(name, args, signal));
+    asking = answer.catch(() => undefined);
+    return answer;
+  };
+  const perform = async (name: string, args: Record<string, unknown>, say?: string) => {
+    const id = ++stepId;
+    const label = stepLabel(name, args, say);
+    deps.onProgress?.({ phase: 'doing', id, ...label });
+    deps.onStep(say ? `${say} — ${describeCall(name, args)}` : describeCall(name, args));
+    const job = SPECIALISTS.includes(name) ? JSON.stringify([name, args]) : '';
+    let answer: ToolAnswer;
+    if (job && receipts.has(job)) {
+      answer = { ok: true, result: { alreadyDone: 'This was already done earlier in this task and was not run again. Use its result.', result: receipts.get(job) } };
+    } else {
+      try {
+        answer = await deps.tool(name, args, false, signal);
+        if (answer.needsApproval) {
+          if (await approve(name, args)) answer = await deps.tool(name, args, true, signal);
+          else answer = { ok: false, error: 'The person refused this action.' };
+        }
+      } catch (error) {
+        signal.throwIfAborted();
+        // The action is never sent again by itself: it may have happened before the answer was lost.
+        // Nothing is asked of the model while the computer is away: it is called again quietly until it answers.
+        await waitForComputer(deps, signal);
+        answer = { ok: false, error: `No answer from the computer (${error instanceof Error ? error.message : 'unknown reason'}). It may or may not have happened: check before doing it again.` };
+      }
+      if (job && answer.ok) receipts.set(job, answer.result);
+    }
+    signal.throwIfAborted();
+    deps.onProgress?.({ phase: 'did', ok: answer.ok, id, ...label });
+    return { name, args, answer };
+  };
   for (;;) {
     // Actions sent together run one after another; otherwise ask. Asking changes nothing, so it is safe to repeat.
     const queued = queue.shift();
@@ -134,6 +181,14 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     signal.throwIfAborted();
     if (reply.workspace && !turns.length) return null;
     if (reply.done) {
+      const claimed = reply.status === 'question' ? [] : unproven(reply.done, turns);
+      if (claimed.length && !challenged && turns.length) {
+        challenged = true;
+        turns.push({ tool: 'info', args: {}, result: `Failed: Xroga checked your answer and no successful step shows ${claimed.join(', ')}. Do that step now, or answer again without claiming it.` });
+        continue;
+      }
+      // Still claimed after being asked: it is not shown as finished.
+      if (claimed.length && reply.status === 'complete') reply.status = 'partial';
       // No forced extra round trip: the model is told to put its check inside the same batch as the change,
       // and the answer is never shown as finished unless it says "complete".
       // Work that comes back without a status is never shown as finished.
@@ -141,47 +196,40 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       deps.finish?.(reply);
       if (reply.status === 'complete') deps.learn?.(turns);
       const badge = BADGES[reply.status ?? (turns.length ? 'partial' : 'question')];
-      return badge ? `${badge}\n\n${reply.done}` : reply.done;
+      const record = reply.status !== 'question' && unchanged(turns.filter(turn => turn.tool !== 'info')) ? `\n\n${NOTHING_CHANGED}` : '';
+      return `${badge ? `${badge}\n\n` : ''}${reply.done}${record}`;
     }
     if (!reply.tool) throw new Error('Xroga did not say what to do next.');
-    const name = reply.tool, args = reply.args ?? {};
     if (!queued) queue = [...reply.next ?? []];
     if (reply.plan?.length) deps.onProgress?.({ phase: 'plan', items: reply.plan });
     if (reply.step && reply.step !== planAt) { planAt = reply.step; deps.onProgress?.({ phase: 'planStep', index: reply.step }); }
-    const label = stepLabel(name, args, reply.say);
-    deps.onProgress?.({ phase: 'doing', ...label });
-    deps.onStep(reply.say ? `${reply.say} — ${describeCall(name, args)}` : describeCall(name, args));
-    let answer: ToolAnswer;
-    try {
-      answer = await deps.tool(name, args, false, signal);
-      if (answer.needsApproval) {
-        if (await deps.approve(name, args, signal)) answer = await deps.tool(name, args, true, signal);
-        else answer = { ok: false, error: 'The person refused this action.' };
-      }
-    } catch (error) {
-      signal.throwIfAborted();
-      // The action is never sent again by itself: it may have happened before the answer was lost.
-      // Nothing is asked of the model while the computer is away: it is called again quietly until it answers.
-      await waitForComputer(deps, signal);
-      answer = { ok: false, error: `No answer from the computer (${error instanceof Error ? error.message : 'unknown reason'}). It may or may not have happened: check before doing it again.` };
+    const outcomes = await Promise.all([
+      perform(reply.tool, reply.args ?? {}, reply.say),
+      ...(reply.also ?? []).map(call => perform(call.tool, call.args ?? {})),
+    ]);
+    picture = undefined;
+    for (const { name, args, answer } of outcomes) {
+      // A picture travels beside the history, with the next step only.
+      const { image, ...rest } = (answer.result ?? {}) as { image?: unknown };
+      if (typeof image === 'string') picture = image;
+      let result = answer.ok ? JSON.stringify(typeof answer.result === 'string' ? answer.result : rest) : `Failed: ${answer.error ?? 'unknown reason'}`;
+      if (result.length > RESULT_CHARS) result = `${result.slice(0, RESULT_CHARS)}\n[cut]`;
+      // What follows a failure, or needs a look at a picture first, is decided again.
+      if (!answer.ok || typeof image === 'string' || /"exit(?:Code)?":\s*-?[1-9]/.test(result)) queue = [];
+      const key = JSON.stringify([name, args, result]);
+      const times = MAY_REPEAT.includes(name) ? 1 : (seen.get(key) ?? 0) + 1;
+      seen.set(key, times);
+      failures = answer.ok ? 0 : failures + 1;
+      const call = JSON.stringify([name, args]);
+      if (!answer.ok) failed.set(call, (failed.get(call) ?? 0) + 1);
+      // Not a limit: going round in circles is pointed out more firmly each time, and the model decides what to do instead.
+      // The reader's Stop button and the plan balance are what end a task that still will not move.
+      if (times >= 5) result += '\n[This exact call has now given the same result many times and it will not change. Read the error or output closely, then use a completely different method (another tool, path, window, program or command), or finish now with status "blocked" or "question" saying exactly what stops you and what the person can do.]';
+      else if (times >= 3) result += '\n[The same call has given the same result several times. Do something different.]';
+      else if (!answer.ok && failed.get(call)! >= 3) result += `\n[This same action has failed ${failed.get(call)} times. Do not send it again; use a different method, or finish with status "blocked" saying why.]`;
+      else if (failures >= 3) result += `\n[${failures} steps in a row have failed. Stop trying variations of the same way: use a different method or another worker, or finish with status "blocked" saying why.]`;
+      turns.push({ tool: name, args, result });
     }
-    signal.throwIfAborted();
-    deps.onProgress?.({ phase: 'did', ok: answer.ok, ...label });
-    // A picture travels beside the history, with the next step only.
-    const { image, ...rest } = (answer.result ?? {}) as { image?: unknown };
-    picture = typeof image === 'string' ? image : undefined;
-    let result = answer.ok ? JSON.stringify(rest) : `Failed: ${answer.error ?? 'unknown reason'}`;
-    if (result.length > RESULT_CHARS) result = `${result.slice(0, RESULT_CHARS)}\n[cut]`;
-    // What follows a failure, or needs a look at a picture first, is decided again.
-    if (!answer.ok || picture || /"exit(?:Code)?":\s*-?[1-9]/.test(result)) queue = [];
-    const key = JSON.stringify([name, args, result]);
-    const times = MAY_REPEAT.includes(name) ? 1 : (seen.get(key) ?? 0) + 1;
-    seen.set(key, times);
-    // Not a limit: going round in circles is pointed out more firmly each time, and the model decides what to do instead.
-    // The reader's Stop button and the plan balance are what end a task that still will not move.
-    if (times >= 5) result += '\n[This exact call has now given the same result many times and it will not change. Read the error or output closely, then use a completely different method (another tool, path, window, program or command), or finish now with status "blocked" or "question" saying exactly what stops you and what the person can do.]';
-    else if (times >= 3) result += '\n[The same call has given the same result several times. Do something different.]';
-    turns.push({ tool: name, args, result });
   }
 }
 

@@ -5,16 +5,15 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { api, apiFetch } from '@/lib/api';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
-import { buildInlinePreviewDocument } from '@/lib/landingPreview';
 import { downloadProject } from '@/lib/projectZip';
-import { pageFromFiles } from '@/lib/browserBuilder/browserCheck';
+import { localName, sitePage } from '@/lib/browserBuilder/browserCheck';
 import type { BuildStatus } from '@/lib/browserBuilder/loop';
 import { programDocument } from '@/lib/browserBuilder/programs';
 import { RUN_FRAME } from '@/lib/runPreview';
 import { repositoryName, usesSupabase, withSupabase, type SupabasePublic } from '@/lib/browserBuilder/services';
 import { builds, type BuildView } from '@/lib/browserBuilder/runner';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
-import { errorNote, pickedNote, readPointer, withPointer, type Picked } from '@/lib/browserBuilder/pointer';
+import { errorNote, pickedNote, readPointer, reword, withPointer, type Picked } from '@/lib/browserBuilder/pointer';
 // A build answers in the same presentation as every other Xroga answer: its text, icons, code blocks and badges.
 import { MarkdownBlocks } from '@/components/native-openui/upstream/components/markdown';
 import { CodePanel } from '@/components/native-openui/upstream/components/code-panel';
@@ -58,12 +57,17 @@ export function BrowserBuild({ id }: { id: string }) {
   const [pointing, setPointing] = useState(false);
   const [part, setPart] = useState<Picked>();
   const [raised, setRaised] = useState<string>();
+  const [words, setWords] = useState('');
+  /** The page of the site being looked at, and the link just pressed in it. */
+  const [shown, setShown] = useState<string>();
+  const [asked, setAsked] = useState<{ to: string }>();
   useEffect(() => {
     const heard = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow) return;
       const got = readPointer(event.data, nonce);
-      if (got?.picked) { setPart(got.picked); setPointing(false); builds.pick(id, pickedNote(got.picked)); }
+      if (got?.picked) { setPart(got.picked); setWords(got.picked.text); setPointing(false); builds.pick(id, pickedNote(got.picked)); }
       if (got?.error) setRaised(got.error);
+      if (got?.go) setAsked({ to: got.go });
     };
     window.addEventListener('message', heard);
     return () => window.removeEventListener('message', heard);
@@ -75,13 +79,21 @@ export function BrowserBuild({ id }: { id: string }) {
   }, [needsSupabase]);
   const files = useMemo(() => withSupabase(session?.files ?? {}, project), [session, project]);
   const preview = useMemo(() => {
-    const page = session && pageFromFiles(files);
-    return page ? withPointer(withMemoryStorage(buildInlinePreviewDocument(page.html, page.css, page.js)), nonce) : '';
-  }, [session, files, nonce]);
+    const page = session && (sitePage(files, shown && files[shown] !== undefined ? shown : undefined));
+    return page ? withPointer(withMemoryStorage(page), nonce) : '';
+  }, [session, files, shown, nonce]);
+  useEffect(() => {
+    const name = asked && localName(asked.to, shown && files[shown] !== undefined ? shown : 'index.html');
+    const found = name === undefined ? undefined : [name, `${name}.html`].find((file) => /\.html?$/i.test(file) && files[file] !== undefined);
+    if (found) setShown(found);
+    if (asked) setAsked(undefined);
+  }, [asked, shown, files]);
   // A new version of the page starts with nothing pointed at or raised.
   useEffect(() => { setPointing(false); setPart(undefined); setRaised(undefined); }, [preview]);
   const program = useMemo(() => (session ? programDocument(files, 'preview') : undefined), [session, files]);
   if (!session) return <p>This build was made in another browser, so its files are not here.</p>;
+  const page = shown && session.files[shown] !== undefined ? shown : 'index.html';
+  const reworded = part && !session.repo && words.trim() !== part.text ? reword(session.files, page, part.text, words) : undefined;
   const names = Object.keys(session.files).sort();
   const open = !['done', 'needs_reader', 'cancelled'].includes(session.status);
 
@@ -129,6 +141,10 @@ export function BrowserBuild({ id }: { id: string }) {
     {preview && !program && !running ? <div className="flex flex-wrap items-center gap-2 text-sm">
       <button type="button" className={button} aria-pressed={pointing} onClick={() => point(!pointing)}>{pointing ? 'Click a part of the preview (press again to cancel)' : 'Point at a part to change'}</button>
       {part && builds.picked() === id ? <span>Selected {part.text ? `“${part.text.slice(0, 60)}”` : `a ${part.tag}`}. Type the change below.</span> : null}
+      {part && !session.repo && reword(session.files, page, part.text, 'x') ? <span className="flex flex-wrap items-center gap-2">
+        <input aria-label="New words for the selected part" value={words} onChange={(event) => setWords(event.target.value)} className="rounded-md border px-2 py-1" style={{ background: 'transparent' }} />
+        <button type="button" className={button} disabled={!reworded} onClick={() => { if (reworded) { builds.edit(id, reworded); builds.pick(id); } }}>Change the words</button>
+      </span> : null}
     </div> : null}
     {raised && !running ? <p role="alert">The preview raised: {raised}{' '}
       <button type="button" className={button} onClick={() => builds.pick(id, errorNote(raised))}>Fix with my next message</button></p> : null}
@@ -142,6 +158,7 @@ export function BrowserBuild({ id }: { id: string }) {
     <div className="flex flex-wrap gap-2">
       {running ? <button type="button" className={button} onClick={() => builds.stop(id)}>Stop</button> : null}
       {!running && session.status !== 'done' ? <button type="button" className={button} onClick={() => void builds.resume(id)}>Continue</button> : null}
+      {!running && session.base && !session.repo && Object.keys(session.base).length ? <button type="button" className={button} onClick={() => builds.undo(id)}>{session.undone ? 'Put the change back' : 'Undo this change'}</button> : null}
       {!running && names.length ? <button type="button" className={button} aria-pressed={builds.picked() === id} onClick={() => builds.pick(id)}>{builds.picked() === id ? 'Your next message changes this version' : 'Change this version'}</button> : null}
       {names.length ? <button type="button" className={button} onClick={() => void downloadProject(session.request, names.map((path) => ({ path, content: files[path]! })))}>Download the files</button> : null}
       {!running && session.status === 'done' && !session.repo ? <button type="button" className={button} disabled={saved?.busy} onClick={() => void saveNew()}>Save to GitHub</button> : null}

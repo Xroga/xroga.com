@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { SemanticRequestPlan } from './api';
-import { requiresSoftwareExecution } from './semanticExecution';
+import { needsTeam, requiresSoftwareExecution } from './semanticExecution';
 
 function plan(overrides: Partial<SemanticRequestPlan> = {}): SemanticRequestPlan {
   return {
@@ -87,4 +87,13 @@ test('a real blocked decision remains blocked even if Preview was requested', ()
       previewRequirement: 'REQUIRED',
     },
   })), false);
+});
+
+test('one message that needs a build and a connected app goes to the lead, whatever the planner dispatched', () => {
+  const both = (capability: string) => plan({ dispatch: 'blocked', goalContract: { ...plan().goalContract, requiredCapabilities: ['software.implement', capability] } });
+  assert.equal(needsTeam(both('business.action')), true);
+  assert.equal(needsTeam(both('business.read')), true);
+  assert.equal(needsTeam(plan({ goalContract: { ...plan().goalContract, requiredCapabilities: ['software.implement'] } })), false);
+  assert.equal(needsTeam(plan({ goalContract: { ...plan().goalContract, requiredCapabilities: ['business.action'] } })), false);
+  assert.equal(needsTeam(plan()), false);
 });

@@ -68,3 +68,14 @@ test('a file name written on the line below the fence is still read', async () =
   const fence = '`'.repeat(3);
   assert.deepEqual(readBuilderStep('write', `${fence}python\npath=main.py\nprint(1)\n${fence}`), { files: { 'main.py': 'print(1)' } });
 });
+
+test('a write or repair cut off at the output limit keeps its complete files; other cut replies are not used', async () => {
+  const { readFinished } = await import('../ai/browserBuilderStep.js');
+  const fence = '`'.repeat(3);
+  const text = `${fence}js path=a.js\none();\n${fence}\n${fence}js path=b.js\ntw`;
+  for (const step of ['write', 'repair'] as const) assert.deepEqual(readFinished(step, text, 'length'), { files: { 'a.js': 'one();' }, partial: true });
+  assert.deepEqual(readFinished('write', text.slice(0, text.indexOf('\n' + fence + 'js path=b')), 'stop'), { files: { 'a.js': 'one();' } });
+  assert.equal(readFinished('review', '["x"]', 'length'), undefined);
+  assert.equal(readFinished('write', `${fence}js path=a.js\non`, 'length'), undefined);
+  assert.equal(readFinished('write', text, 'content_filter'), undefined);
+});

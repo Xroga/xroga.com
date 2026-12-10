@@ -47,7 +47,7 @@ export default function ComputerCard() {
   if (pending) {
     return (
       <section className={styles.card} aria-label="Permission needed" aria-live="assertive">
-        <p className={styles.title}><Monitor aria-hidden="true" />Allow this on your computer?</p>
+        <p className={styles.title}><Monitor aria-hidden="true" />{pending.text.startsWith('Hand to the browser') ? 'Allow this in your browser?' : 'Allow this on your computer?'}</p>
         <p className={styles.action}>{pending.text}</p>
         <div className={styles.buttons}>
           <button type="button" className={styles.primary} onClick={() => pending.answer(true)}>Allow</button>

@@ -9,6 +9,8 @@ const deps = async () => ({
   repair: async () => ({}),
   check: async () => ({ failures: [], checked: ['Opened the page'], unchecked: [] }),
 });
+import { saveSession } from './sessionStore';
+import { newBuildSession } from './loop';
 
 test('a build runs to done and is read back by its id', async () => {
   const store = memory();
@@ -48,4 +50,18 @@ test('a later request changes the earlier build and keeps its other files', asyn
   assert.deepEqual(Object.keys(runner.view('b').session!.files).sort(), ['index.html', 'styles.css']);
   const id = '123e4567-e89b-12d3-a456-426614174000';
   assert.equal(lastBuildId([{ role: 'assistant', content: '```xroga-build\n' + id + '\n```' }, { role: 'user', content: 'blue' }]), id);
+});
+
+test('a change can be taken back and put back, and the next request starts from what is shown', async () => {
+  const data = new Map<string, string>();
+  const runner = createRunner(() => ({ getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value); }, removeItem: (key: string) => { data.delete(key); } }),
+    async () => { throw new Error('no model in this test'); });
+  runner.setOwner('a');
+  const id = '11111111-1111-4111-8111-111111111111';
+  saveSession({ getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value); }, removeItem: (key: string) => { data.delete(key); } } as Storage, 'a',
+    { ...newBuildSession(id, 'make it blue', { 'index.html': 'old' }), status: 'done', files: { 'index.html': 'new' } });
+  runner.undo(id);
+  assert.deepEqual([runner.view(id).session!.files, runner.view(id).session!.undone], [{ 'index.html': 'old' }, true]);
+  runner.undo(id);
+  assert.deepEqual([runner.view(id).session!.files, runner.view(id).session!.undone], [{ 'index.html': 'new' }, false]);
 });

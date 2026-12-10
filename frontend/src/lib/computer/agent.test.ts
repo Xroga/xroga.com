@@ -194,3 +194,48 @@ test('a plan, the step being worked on, and the end of the plan are reported for
   }, new AbortController().signal);
   assert.deepEqual(events, ['plan:Find it|Save it', 'step:1', 'step:2', 'end:true']);
 });
+
+test('specialists that do not need each other work at the same time, and both results reach the lead', async () => {
+  const order: string[] = [];
+  let seen: string[] = [];
+  const replies: Reply[] = [{ tool: 'build', args: { task: 'site' }, also: [{ tool: 'app', args: { task: 'mail' } }], next: [{ tool: 'save_build', args: { to: 'x' } }] }, { done: 'ok', status: 'complete' }];
+  const ids: number[] = [];
+  await runTask({ ...still,
+    step: async turns => { seen = turns.map(turn => turn.tool); return replies.shift()!; },
+    tool: async name => {
+      order.push(`start ${name}`);
+      await new Promise(resolve => setTimeout(resolve, name === 'build' ? 20 : 1));
+      order.push(`end ${name}`);
+      return { ok: true, result: {} };
+    },
+    onProgress: event => { if (event.phase === 'did') ids.push(event.id!); },
+  }, new AbortController().signal);
+  assert.deepEqual(order, ['start build', 'start app', 'end app', 'end build', 'start save_build', 'end save_build']);
+  assert.deepEqual(seen, ['build', 'app', 'save_build']);
+  assert.deepEqual(ids, [2, 1, 3], 'each step in the thinking view is closed under its own number');
+});
+
+test('a specialist that already did a job is not run again, so nothing is built or sent twice', async () => {
+  let runs = 0;
+  let last = '';
+  const replies: Reply[] = [{ tool: 'app', args: { task: 'send it' } }, { tool: 'list', args: { path: 'a' } }, { tool: 'app', args: { task: 'send it' } }, { done: 'ok' }];
+  await runTask({ ...still,
+    step: async turns => { last = turns.at(-1)?.result ?? ''; return replies.shift()!; },
+    tool: async name => { if (name === 'app') runs += 1; return { ok: true, result: 'sent' }; },
+  }, new AbortController().signal);
+  assert.equal(runs, 1);
+  assert.match(last, /already done[\s\S]*sent/i);
+});
+
+test('a failed specialist job can be tried again, and steps failing one after another are called out', async () => {
+  let runs = 0;
+  const results: string[] = [];
+  const replies: Reply[] = [{ tool: 'app', args: { task: 'a' } }, { tool: 'app', args: { task: 'a' } }, { tool: 'read', args: { path: 'b' } }, { done: 'ok' }];
+  await runTask({ ...still,
+    step: async turns => { if (turns.length) results.push(turns.at(-1)!.result); return replies.shift()!; },
+    tool: async () => { runs += 1; return { ok: false, error: `nope ${runs}` }; },
+  }, new AbortController().signal);
+  assert.equal(runs, 3);
+  assert.doesNotMatch(results[1]!, /in a row/);
+  assert.match(results[2]!, /3 steps in a row have failed/);
+});

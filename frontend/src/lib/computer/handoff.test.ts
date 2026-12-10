@@ -45,3 +45,12 @@ test('in ask mode the person must press Allow first, and the extension is told t
   assert.equal((await runBrowserTask({ task: 'post my update' }, signal, use, { mode: 'ask', approved: true })).ok, true);
   assert.deepEqual(modes, ['ask']);
 });
+
+import { NO_COMPUTER, noComputer, registerBrowserOperator as register } from './handoff';
+
+test('with only the extension connected, the lead is told it has a browser and no computer', () => {
+  assert.equal(noComputer(), NO_COMPUTER);
+  register(async () => ({ ok: true }));
+  try { assert.equal(noComputer(), `${NO_COMPUTER} The Xroga browser extension is connected.`); }
+  finally { register(null); }
+});

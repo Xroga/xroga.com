@@ -58,6 +58,8 @@ export interface BuildSession {
   written?: string[];
   /** What the model wrote to the person about what it made. */
   report?: string;
+  /** Set while the files shown are the ones from before this change. */
+  undone?: boolean;
   /** Whether the result has been compared with the request. */
   reviewed?: boolean;
 }

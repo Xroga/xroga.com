@@ -1,20 +1,35 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkFromReport, missingFiles, pageFromFiles } from './browserCheck';
+import { checkFromReport, localName, missingFiles, sitePage, sitePages } from './browserCheck';
 import { newBuildSession } from './loop';
 import { modelSteps } from './modelSteps';
 import { loadSessions, saveSession } from './sessionStore';
 
-test('the page is run with its own files put inside it, and outside addresses kept', () => {
-  const page = pageFromFiles({
-    'index.html': '<link rel="stylesheet" href="styles.css"><link href="https://fonts.example.com/a.css" rel="stylesheet"><p>x</p><script src="script.js"></script>',
-    'styles.css': 'p{}', 'script.js': 'a()', 'more.js': 'b()', 'tests.html': '<p>no</p>',
+test('a page is shown as it was written, with its own files put where it links them', () => {
+  const page = sitePage({
+    'index.html': '<!DOCTYPE html><html lang="ur" dir="rtl"><head><link href="https://fonts.example.com/a.css" rel="stylesheet"><style>.a{}</style><link rel="stylesheet" href="./styles.css?v=1"><script defer src="late.js"></script></head><body class="dark"><p>x</p><script src="script.js"></script></body></html>',
+    'styles.css': 'p{content:"$&"}', 'script.js': 'a("</script>")', 'late.js': 'l()', 'more.js': 'b()', 'xroga.test.js': 'check()',
   })!;
-  assert.doesNotMatch(page.html, /styles\.css|script\.js/);
-  assert.match(page.html, /fonts\.example\.com/);
-  assert.equal(page.css, 'p{}');
-  assert.equal(page.js, 'b()\n;\na()');
-  assert.equal(pageFromFiles({ 'script.js': 'a()' }), undefined);
+  assert.match(page, /<html lang="ur" dir="rtl">/);
+  assert.match(page, /<body class="dark">/);
+  assert.match(page, /fonts\.example\.com[\s\S]*\.a\{\}[\s\S]*p\{content:"\$&"\}/);
+  assert.doesNotMatch(page, /href="\.\/styles|src="|check\(\)/);
+  assert.ok(page.indexOf('<p>x</p>') < page.indexOf('a("<\\/script>")'));
+  assert.ok(page.indexOf('a("<\\/script>")') < page.indexOf('l()'), 'a deferred script runs after the page');
+  assert.ok(page.indexOf('b()') > page.indexOf('<p>x</p>'), 'a file the only page forgot to link is still run');
+  assert.equal(sitePage({ 'script.js': 'a()' }), undefined);
+  assert.match(sitePage({ 'index.html': '<p>bare</p>' })!, /<head>[\s\S]*<body>\s*<p>bare<\/p>/);
+});
+
+test('each page of a site gets only its own files, and links are resolved from the page they are on', () => {
+  const files = { 'index.html': '<head></head><body><script src="home.js"></script></body>', 'shop/list.html': '<head><link rel="stylesheet" href="../styles.css"></head><body>L</body>', 'home.js': 'home()', 'styles.css': 'q{}', 'tests.html': '' };
+  assert.deepEqual(sitePages(files), ['index.html', 'shop/list.html']);
+  assert.match(sitePage(files)!, /home\(\)/);
+  assert.doesNotMatch(sitePage(files, 'shop/list.html')!, /home\(\)/);
+  assert.match(sitePage(files, 'shop/list.html')!, /q\{\}/);
+  assert.equal(localName('../index.html#top', 'shop/list.html'), 'index.html');
+  assert.equal(localName('/', 'shop/list.html'), 'index.html');
+  for (const outside of ['https://a.com', '//a.com', 'mailto:a@b.co', '#x']) assert.equal(localName(outside, 'index.html'), undefined);
 });
 
 test('errors fail the build and untried things are named, never claimed', () => {

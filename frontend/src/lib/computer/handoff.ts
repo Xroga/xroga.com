@@ -32,3 +32,7 @@ export async function runBrowserTask(args: Record<string, unknown>, signal: Abor
     return { ok: false, error: `The browser extension stopped answering (${error instanceof Error ? error.message : 'unknown reason'}).` };
   }
 }
+
+/** Sent in place of a computer description when none is connected; the server knows the same first sentence. */
+export const NO_COMPUTER = 'No computer is connected.';
+export const noComputer = (): string => (browserOperatorReady() ? `${NO_COMPUTER} The Xroga browser extension is connected.` : NO_COMPUTER);

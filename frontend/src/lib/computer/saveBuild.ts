@@ -21,6 +21,17 @@ const toBase64 = async (blob: Blob): Promise<string> => {
   return btoa(text);
 };
 
+/**
+ * A write that adds to a file is sent encoded: connect windows already open understand that form, and would overwrite
+ * the file if given plain text to add.
+ */
+export async function inParts(tool: string, args: Record<string, unknown>, send: (args: Record<string, unknown>) => Promise<ToolAnswer>): Promise<ToolAnswer> {
+  if (tool !== 'write' || String(args.append) !== 'true' || args.base64) return send(args);
+  const { text, ...rest } = args;
+  if (!text) return { ok: false, error: 'There is no text to add.' };
+  return send({ ...rest, append: true, base64: await toBase64(new Blob([String(text)])) });
+}
+
 export async function saveBuild(projectId: string | null, args: Record<string, unknown>, approved: boolean, call: Helper, source: BuildSource): Promise<ToolAnswer> {
   const to = String(args.to ?? '').trim();
   if (!to) return { ok: false, error: 'Say which folder to save it in: save_build needs {to}, a folder path that does not exist yet.' };

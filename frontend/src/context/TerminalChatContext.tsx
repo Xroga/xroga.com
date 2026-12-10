@@ -1,7 +1,6 @@
 'use client';
 
 import { summarizeSteps, type StepKind } from '@/lib/computer/narration';
-import { beginGoal, markDone, setRemaining } from '@/lib/computer/checkpoint';
 import {
   createContext,
   useCallback,
@@ -83,6 +82,7 @@ import { runLightLaneChat } from '@/lib/runLightLaneChat';
 import { runGuestLaneChat } from '@/lib/runGuestLaneChat';
 import { CLIENT_READ, READING, STOPPED_REPLY, thoughtDone, thoughtFrame, thoughtStopped, workingText } from '@/lib/terminal/clientSteps';
 import { computer } from '@/lib/computer/store';
+import { setCheckpointOwner } from '@/lib/computer/checkpoint';
 import { useWorkspaceIdentity } from '@/components/layout/WorkspaceIdentityContext';
 import { useWorkspaceAuthGate } from '@/components/workspace/WorkspaceAuthGate';
 import { GitHubBuildGateModal } from '@/components/terminal/GitHubBuildGateModal';
@@ -104,7 +104,8 @@ import {
   updatePendingBuildSequence,
 } from '@/lib/pendingBuildJobs';
 import { dispatchCompanionEvent, operationFromProgress } from '@/lib/companion';
-import { requiresSoftwareExecution } from '@/lib/semanticExecution';
+import { needsTeam, requiresSoftwareExecution } from '@/lib/semanticExecution';
+import { browserOperatorReady } from '@/lib/computer/handoff';
 import { builds, lastBuildId } from '@/lib/browserBuilder/runner';
 import { givenWithBuild } from '@/lib/browserBuilder/given';
 import { useBackgroundBuildJobs } from '@/hooks/useBackgroundBuildJobs';
@@ -655,7 +656,7 @@ export function TerminalChatProvider({
 }) {
   const pathname = usePathname();
   const workspaceIdentity = useWorkspaceIdentity();
-  useEffect(() => { builds.setOwner(workspaceIdentity.userId ?? ''); }, [workspaceIdentity.userId]);
+  useEffect(() => { builds.setOwner(workspaceIdentity.userId ?? ''); setCheckpointOwner(workspaceIdentity.userId ?? ''); }, [workspaceIdentity.userId]);
   const isGuest = workspaceIdentity.status === 'guest';
   const { requestAuthGate } = useWorkspaceAuthGate();
   const routeProjectId = pathname.match(/\/dashboard\/projects\/([^/]+)/)?.[1];
@@ -2935,9 +2936,9 @@ const stopRequestedRunIdRef =
           freshProductIntent,
         );
         startThinking();
-        // With a computer connected, a message about it is carried out here, in this same turn and thinking view.
-        // Anything else carries on below as an ordinary answer.
-        if (!incognito && !attachments?.length && !resumeRunId && await computer.ready()) {
+        // The lead (RFC-003): it carries a message out on the computer, or shares one job among the specialists.
+        // Says true when the turn is finished here; false when the ordinary answer should carry on.
+        const leadHere = async (): Promise<boolean> => {
           // The header says what is happening now; each step keeps one short line of its own, like a colleague narrating.
           let steps = 0;
           const kinds: StepKind[] = [];
@@ -2953,29 +2954,55 @@ const stopRequestedRunIdRef =
           });
           const showPlan = (current: number, last?: 'done' | 'failed') => plan.forEach((_, index) =>
             planRow(index, index < current - 1 ? 'done' : index === current - 1 ? (last ?? 'active') : 'pending'));
+          // The lead may give part of the job to the builder; the build then shows inside this same answer (RFC-003).
+          let built = '';
+          // Cards from the connected apps (connect, choose, approve) are for the person, so they stay in the answer.
+          const cards: string[] = [];
+          const showWork = () => {
+            const content = [built, ...cards].filter(Boolean).join('\n\n');
+            setMessages((current) => current.map((message) =>
+              message.id === assistantId ? { ...message, content, agent: 'Xroga AI' } : message
+            ));
+          };
           const reply = await computer.run(displayPrompt, earlier, controller.signal, () => undefined, displayPrompt, event => {
             if (event.phase === 'plan') { plan = event.items; planAt = Math.max(1, planAt); showPlan(planAt); }
             else if (event.phase === 'planStep') { planAt = event.index; showPlan(planAt); }
             else if (event.phase === 'planEnd') { if (plan.length) showPlan(event.complete ? plan.length + 1 : planAt, event.complete ? undefined : 'failed'); }
             else if (event.phase === 'waiting') workOnThought(event.what === 'computer' ? 'Waiting for your computer to answer' : 'Waiting for the connection to come back');
-            else if (event.phase === 'thinking') workOnThought(steps ? 'Working out the next step' : 'Working on your computer');
-            else if (event.phase === 'doing') { steps += 1; workOnThought(event.doing); row('running', event.doing, undefined, event.icon); }
-            else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, undefined, event.icon); }
+            else if (event.phase === 'thinking') workOnThought(steps ? 'Working out the next step' : computer.state().connected || computer.state().folder ? 'Working on your computer' : 'Working out who does what');
+            else if (event.phase === 'doing') { steps += 1; workOnThought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
+            else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
+          }, {
+            buildId: lastBuildId(buildChatRef.current),
+            repo: stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch } : undefined,
+            given: givenWithBuild(history),
+            onBuild: buildId => {
+              built = '```xroga-build\n' + buildId + '\n```';
+              builds.setOwner(session.user.id);
+              showWork();
+            },
+            history,
+            onCard: card => { cards.push(card); showWork(); },
           });
-          if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
+          if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return true;
           if (reply !== null) {
             const summary = summarizeSteps(kinds);
             if (summary) row('completed', summary, 'computer-summary');
             finishThinking();
-            fullReply = reply;
+            fullReply = [built, reply, ...cards].filter(Boolean).join('\n\n');
             phase1AnswerSettled = true;
+            const said = fullReply;
             setMessages((current) => current.map((message) =>
-              message.id === assistantId ? { ...message, content: reply, agent: 'Xroga AI' } : message
+              message.id === assistantId ? { ...message, content: said, agent: 'Xroga AI' } : message
             ));
             refreshTokenUsage();
-            return;
+            return true;
           }
-        }
+          return false;
+        };
+        // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
+        // Anything else carries on below as an ordinary answer.
+        if (!incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready()) && await leadHere()) return;
         // An ordinary answer starts while the plan is still being made. The plan decides whether it is shown.
         const earlyAnswer = canWriteWhilePlanning({
           prompt: displayPrompt,
@@ -3025,6 +3052,13 @@ const explicitResume =
   Boolean(
     resumeRunId,
   );
+
+// One message that needs a build and a connected app together is shared among the specialists by the lead. With a
+// computer connected the lead has already had its turn above.
+if (!explicitResume && !incognito && !attachments?.length && needsTeam(semanticPlan) && !(browserOperatorReady() || await computer.ready())) {
+  earlyAnswer?.discard();
+  if (await leadHere()) return;
+}
 
 const semanticSoftwareExecution =
   requiresSoftwareExecution(
@@ -3302,7 +3336,6 @@ if (
           messageKey: userMessageId,
           conversationId: sessionIdRef.current,
         });
-        computer.rememberBuild(builderProjectId);
         await streamSwarmExecute(apiPrompt, {
   runId:
     resumeRunId,
@@ -4419,31 +4452,6 @@ active.applyBuild({
           },
         });
         flushBufferedDelta();
-
-        // Team hand-over: Builder made the project, so the computer agent carries out whatever part of the request is about
-        // this computer, such as saving the folder where the person asked. It answers "workspace" when there is none.
-        if (builderProjectId && !incognito && !controller.signal.aborted && sessionIdRef.current === originatingSessionId && await computer.ready()) {
-          beginGoal(displayPrompt);
-          markDone('Builder mode built the project for this request', `Builder project id ${builderProjectId}`);
-          setRemaining(['The part of the request that is about this computer (for example saving the project in a folder), if it asks for any']);
-          const placed = await computer.run(
-            `Builder mode has just finished the project asked for below, and it is in this chat. If the request also asks for something on this computer (for example saving the project in a folder), do that now with save_build and your other tools. If it asks for nothing on this computer, reply {"workspace":true}.
-
-Request: ${displayPrompt}`,
-            [], controller.signal, () => undefined, displayPrompt,
-          ).catch(() => null);
-          if (!placed) setRemaining([]);
-          if (placed && !controller.signal.aborted && sessionIdRef.current === originatingSessionId) {
-            fullReply = `${fullReply}
-
-${placed}`;
-            setMessages((current) => current.map((message) =>
-              message.id === assistantId ? { ...message, content: `${message.content}
-
-${placed}` } : message
-            ));
-          }
-        }
 
         // Stream ended empty → never leave a blank bubble (chat or build).
         if (!fullReply.trim() && !buildHadVisibleResult) {

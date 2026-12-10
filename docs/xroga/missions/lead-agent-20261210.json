@@ -1,0 +1,178 @@
+{
+  "version": "1.0",
+  "missionId": "LEAD-AGENT-20261210",
+  "baseSha": "beddee631c6ea57639f61ca0e406ee1c565cbe4a",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "The computer task loop becomes the lead agent: it can hand a job to the browser builder (build) and save what it made on the computer (save_build). RFC-003 step 1. Step 3 for the lead agent: connected apps (app), through the same planner and chat route as an ordinary message.",
+  "changedFiles": [
+    "apps/xroga-browser-extension/src/agent/__tests__/skill-triggers.test.ts",
+    "apps/xroga-browser-extension/src/agent/skill-catalog.ts",
+    "backend/src/ai/browserBuilderStep.ts",
+    "backend/src/ai/computerSkills.ts",
+    "backend/src/ai/computerStep.test.ts",
+    "backend/src/ai/computerStep.ts",
+    "backend/src/ai/pageLook.test.ts",
+    "backend/src/ai/pageLook.ts",
+    "backend/src/ai/universal/capabilityReadiness.test.ts",
+    "backend/src/ai/universal/productTruth.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "backend/src/routes/browserBuilder.test.ts",
+    "backend/src/routes/browserBuilder.ts",
+    "backend/src/routes/computer.ts",
+    "docs/xroga/computer-capability-study.md",
+    "docs/xroga/missions/lead-agent-20261210.json",
+    "docs/xroga/rfcs/RFC-003-lead-agent.md",
+    "frontend/public/connect/unix.py",
+    "frontend/public/connect/windows.ps1",
+    "frontend/src/components/terminal/ComputerCard.tsx",
+    "frontend/src/components/workspace/BrowserBuilder.tsx",
+    "frontend/src/context/TerminalChatContext.tsx",
+    "frontend/src/lib/browserBuilder/browserCheck.ts",
+    "frontend/src/lib/browserBuilder/loop.ts",
+    "frontend/src/lib/browserBuilder/parts.test.ts",
+    "frontend/src/lib/browserBuilder/pointer.test.ts",
+    "frontend/src/lib/browserBuilder/pointer.ts",
+    "frontend/src/lib/browserBuilder/programs.test.ts",
+    "frontend/src/lib/browserBuilder/programs.ts",
+    "frontend/src/lib/browserBuilder/runner.test.ts",
+    "frontend/src/lib/browserBuilder/runner.ts",
+    "frontend/src/lib/computer/agent.test.ts",
+    "frontend/src/lib/computer/agent.ts",
+    "frontend/src/lib/computer/appWorker.test.ts",
+    "frontend/src/lib/computer/appWorker.ts",
+    "frontend/src/lib/computer/buildWorker.test.ts",
+    "frontend/src/lib/computer/buildWorker.ts",
+    "frontend/src/lib/computer/checkpoint.test.ts",
+    "frontend/src/lib/computer/checkpoint.ts",
+    "frontend/src/lib/computer/handoff.test.ts",
+    "frontend/src/lib/computer/handoff.ts",
+    "frontend/src/lib/computer/narration.ts",
+    "frontend/src/lib/computer/proof.test.ts",
+    "frontend/src/lib/computer/proof.ts",
+    "frontend/src/lib/computer/saveBuild.test.ts",
+    "frontend/src/lib/computer/saveBuild.ts",
+    "frontend/src/lib/computer/store.ts",
+    "frontend/src/lib/previewCheck.ts",
+    "frontend/src/lib/semanticExecution.test.ts",
+    "frontend/src/lib/semanticExecution.ts"
+  ],
+  "decisions": {
+    "keep": [
+      "One task loop, one model route, the existing permission modes and billing"
+    ],
+    "extend": [
+      "Computer task loop with a build tool"
+    ],
+    "replace": [],
+    "deprecate": [
+      "Hand-over from the earlier build engine to the computer agent"
+    ]
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The task loop takes the lead over the builder and the browser worker.",
+    "rfc": "docs/xroga/rfcs/RFC-003-lead-agent.md"
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No data changes.",
+    "rollback": "No schema rollback."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth change."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant change."
+    },
+    "approval": {
+      "changed": false,
+      "description": "Writes on the computer keep the same approval; app actions keep the chat route approvals and cards, and the approval link is never given to the model."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials change."
+    },
+    "egress": {
+      "changed": false,
+      "description": "No new network caller or destination: the existing plan and chat client functions are reused."
+    },
+    "cost": {
+      "changed": true,
+      "description": "A task that builds or uses an app adds the lead model steps to the builder or chat steps, from the same plan balance."
+    },
+    "billing": {
+      "changed": true,
+      "description": "Same ledger and prices."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test frontend/src/lib/computer/buildWorker.test.ts",
+      "scope": "Hand-over to the builder and packing what it made.",
+      "negative": true,
+      "reference": "frontend/src/lib/computer/buildWorker.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/computerStep.test.ts",
+      "scope": "The build tool and when it is used.",
+      "negative": false,
+      "reference": "backend/src/ai/computerStep.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/computer/appWorker.test.ts",
+      "scope": "Connected-app work from the lead, approvals and cards.",
+      "negative": true,
+      "reference": "frontend/src/lib/computer/appWorker.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/computer/agent.test.ts",
+      "scope": "Parallel workers, no repeated jobs, failure streak.",
+      "negative": true,
+      "reference": "frontend/src/lib/computer/agent.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/semanticExecution.test.ts",
+      "scope": "Which messages go to the lead without a computer.",
+      "negative": true,
+      "reference": "frontend/src/lib/semanticExecution.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/computer/proof.test.ts",
+      "scope": "A claim of work with no successful step is sent back once and never shown as complete.",
+      "negative": true,
+      "reference": "frontend/src/lib/computer/proof.test.ts"
+    }
+  ],
+  "rollout": "API and website together, following docs/operations/builder-worker-release.md.",
+  "rollback": "Return to the previous release.",
+  "knownGaps": [
+    "The browser extension is not yet connected as a worker.",
+    "Builds cannot use connected apps yet.",
+    "The lead cannot attach a file from the computer to an app action.",
+    "The end-to-end runs stood in for the signed-in routes, the connected accounts and the browser run check; no signed-in or live check yet."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "frontend/src/lib/computer/buildWorker.test.ts"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Owner approval and live verification."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}
