@@ -4,7 +4,7 @@ import { createExtensionHandoff } from './extensionHandoff';
 
 const RUN = '11111111-1111-4111-8111-111111111111';
 const setup = (run = { status: 'completed', result: { text: 'Saved the invoice.' } }, busy = false) => {
-  const sent: any[] = [];
+  const sent: Array<{ type: string; goal?: string; startUrl?: string; runId?: string }> = [];
   const handoff = createExtensionHandoff({ port: () => ({ postMessage: m => sent.push(m) }), busy: () => busy, loadRun: async () => run });
   return { sent, handoff };
 };
@@ -13,7 +13,7 @@ test('the web job goes to the extension with its context, and the real result an
   const { sent, handoff } = setup();
   const answer = handoff.handler({ task: 'Download the invoice', url: 'https://example.com', context: 'Documents folder found' }, new AbortController().signal);
   assert.equal(sent[0].type, 'start-task');
-  assert.match(sent[0].goal, /Download the invoice[\s\S]*Documents folder found/);
+  assert.match(sent[0].goal!, /Download the invoice[\s\S]*Documents folder found/);
   assert.equal(sent[0].startUrl, 'https://example.com');
   handoff.onMessage({ type: 'run', runId: RUN });
   handoff.onMessage({ type: 'finished', runId: RUN, files: ['C:\\Users\\a\\Downloads\\invoice.pdf', 7] });

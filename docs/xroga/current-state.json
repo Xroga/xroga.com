@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/browser-backend-live-20261210",
-    "sha": "beddee631c6ea57639f61ca0e406ee1c565cbe4a",
-    "sourceTimestampUtc": "2026-12-10T11:17:41+05:00",
-    "auditStartedUtc": "2026-12-10T10:57:41.436Z",
+    "sha": "de59dd0036c6b07e821743f997d8014a358f4ebe",
+    "sourceTimestampUtc": "2026-12-10T15:59:33+05:00",
+    "auditStartedUtc": "2026-12-10T11:01:25.206Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v22.21.1",
