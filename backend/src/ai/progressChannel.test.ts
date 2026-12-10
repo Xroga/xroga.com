@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { connectedAppLabel, partialReporter, trackProgress, withPartialSink, withProgressSink, type ProgressStepFrame } from './progressChannel.js';
+import { connectedAppLabel, partialReporter, trackProgress, withPartialSink, withProgressSink, type ProgressStepFrame, showDraft } from './progressChannel.js';
 
 test('tracked work reports start and finish and returns its result unchanged', async () => {
   const frames: ProgressStepFrame[] = [];
@@ -41,4 +41,11 @@ test('partial answer text reaches only a listening request, paced, always as the
 
 test('a failing listener never breaks the model call', async () => {
   await withPartialSink(() => { throw new Error('x'); }, async () => { partialReporter()!('text'); });
+});
+
+test('a finished draft is shown at once to whoever is listening, and to nobody otherwise', () => {
+  const shown: string[] = [];
+  showDraft('nobody is listening');
+  withPartialSink(text => shown.push(text), () => { showDraft('The whole answer.'); showDraft('   '); });
+  assert.deepEqual(shown, ['The whole answer.']);
 });

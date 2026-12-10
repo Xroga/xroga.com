@@ -280,3 +280,12 @@ test('the lead takes a long task whole', () => {
   const request = 'sort these. '.repeat(4_000);
   assert.equal(computerStepSchema.parse({ attempt: '11111111-1111-4111-8111-111111111111', request, computer: 'Windows 11', turns: [] }).request, request);
 });
+
+test('a task in another language gets its playbooks once the lead has said what it is about', () => {
+  const base = { attempt: '11111111-1111-4111-8111-111111111111', request: 'میرے لیپ ٹاپ کے ڈرائیور اپڈیٹ کر دو', computer: 'Windows 11', turns: [] };
+  const system = (extra: object) => String(computerStepMessages(computerStepSchema.parse({ ...base, ...extra }))[0]!.content);
+  assert.doesNotMatch(system({}), /\nSkill: /);
+  const read = readComputerStep('{"tool":"info","args":{},"about":"update laptop drivers"}');
+  assert.equal(read && 'about' in read ? read.about : '', 'update laptop drivers');
+  assert.match(system({ about: 'update laptop drivers' }), /\nSkill: /);
+});

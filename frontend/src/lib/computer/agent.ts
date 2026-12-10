@@ -3,7 +3,7 @@
  * local helper decides whether it may run, and only the reader's own click marks a call as approved.
  */
 export type Outcome = 'complete' | 'partial' | 'blocked' | 'question';
-export type Reply = { tool?: string; args?: Record<string, unknown>; say?: string; next?: Array<{ tool: string; args?: Record<string, unknown> }>; also?: Array<{ tool: string; args?: Record<string, unknown> }>; plan?: string[]; step?: number; done?: string; status?: Outcome; remaining?: string[]; workspace?: boolean };
+export type Reply = { about?: string; tool?: string; args?: Record<string, unknown>; say?: string; next?: Array<{ tool: string; args?: Record<string, unknown> }>; also?: Array<{ tool: string; args?: Record<string, unknown> }>; plan?: string[]; step?: number; done?: string; status?: Outcome; remaining?: string[]; workspace?: boolean };
 export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsApproval?: boolean };
 import { stepLabel, type Progress } from './narration';
 import { NOTHING_CHANGED, unchanged, unproven } from './proof';

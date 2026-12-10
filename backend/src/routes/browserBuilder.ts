@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { authMiddleware, type AuthRequest } from '../middleware/auth.js';
 import { requireTenantContext } from '../security/tenantContext.js';
-import { chatCompletionStream, type ChatMessage } from '../ai/openaiCompat.js';
+import { chatCompletionStream, completionResponseMode, type ChatMessage } from '../ai/openaiCompat.js';
 import { stallGuard } from '../ai/stall.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
@@ -62,8 +62,9 @@ router.post('/step', (req, res, next) => {
       maximumOutputTokens: limits.maxTokens,
       execute: dispatch => chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
         maxTokens: limits.maxTokens, temperature: 0.3, reasoningMode: limits.reasoningMode,
-        // The quiet period starts when the request leaves, so waiting for a turn in the queue is not counted.
-        beforeDispatch: async wire => { await dispatch.beforeDispatch(wire); quiet.alive(); },
+        // Silence means a hung call only when the reply arrives in pieces. A reply that arrives whole is silent while
+        // it is being written, so no quiet limit applies to it. Waiting for a turn in the queue is not counted.
+        beforeDispatch: async wire => { await dispatch.beforeDispatch(wire); if (completionResponseMode(modelId) === 'stream') quiet.alive(); },
         onActivity: () => quiet.alive(), signal: quiet.signal,
         credentialOverride: dispatch.credentialOverride,
       }).finally(() => quiet.done()),

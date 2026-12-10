@@ -15,13 +15,15 @@ export const computerStepSchema = z.object({
   request: z.string().min(1).max(100_000),
   computer: z.string().max(3_000),
   earlier: z.array(z.string().max(200_000)).max(6).default([]),
+  /** The task in a few English words, written by the lead for a task in another language, so playbooks can be picked. */
+  about: z.string().max(200).optional(),
   /** The picture from the latest `see`, shown to the model once. */
   picture: z.string().max(3_000_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/).optional(),
   turns: z.array(z.object({ tool: z.enum(COMPUTER_TOOLS), args: z.record(z.unknown()), result: z.string().max(60_000) }).strict()).max(400),
 }).strict();
 export type ComputerStep = z.infer<typeof computerStepSchema>;
 type Call = { tool: (typeof COMPUTER_TOOLS)[number]; args: Record<string, unknown> };
-export type ComputerReply = (Call & { say: string; next?: Call[]; also?: Call[]; plan?: string[]; step?: number }) | { done: string; status?: 'complete' | 'partial' | 'blocked' | 'question'; remaining?: string[] } | { workspace: true };
+export type ComputerReply = (Call & { say: string; next?: Call[]; also?: Call[]; plan?: string[]; step?: number; about?: string }) | { done: string; status?: 'complete' | 'partial' | 'blocked' | 'question'; remaining?: string[] } | { workspace: true };
 
 /** The browser sends this in place of a computer description when none is connected. */
 export const NO_COMPUTER = 'No computer is connected.';
@@ -59,6 +61,7 @@ ${readingShapeRule}`;
 const SYSTEM = `You carry out the person's task on their own computer, one tool call at a time. "The computer" below says which system it is.
 Reply with ONE JSON object and nothing else:
 {"say":"one first-person line about this step","tool":"name","args":{...}}  to act (with "next" and "also" as described under Teamwork), or
+  Your first action for a task not written in English also carries "about":"<the task in a few English words>", whatever the language of the rest; Xroga hands you the matching playbooks from it.
 {"done":"your answer to the person","status":"complete"}  when the task is finished, cannot be done, or you must ask them something.
   Every done has a status. A refused approval means "blocked". It is "complete" only when everything asked is done and you checked it; "partial" when some of it is not done; "blocked" when something outside your reach stops it; "question" when you need their answer or only answered a question.
   Plan only a complex task, one with many distinct steps, several programs or sites, or work that will take a while. Send it once, with your first action, as "plan":["short step",...] and "step":1. Each plan line is one outcome the person can follow, in their language, in a few words ("Find the invoice in Downloads", "Save it in Documents", "Check it opens"), never a tool name, never reasoning or answer text. Add "step":N to each action to say which plan step it belongs to; Xroga ticks the earlier steps off. If the situation changes send a new "plan". A simple task has no plan.
@@ -182,7 +185,7 @@ ${result}`
 
 export function computerStepMessages(step: ComputerStep): ChatMessage[] {
   const messages: ChatMessage[] = [
-    { role: 'system', content: step.computer.startsWith(NO_COMPUTER) ? teamSystem(step.computer.includes(EXTENSION)) : withSkills(SYSTEM, step.request, step.computer) },
+    { role: 'system', content: step.computer.startsWith(NO_COMPUTER) ? teamSystem(step.computer.includes(EXTENSION)) : withSkills(SYSTEM, [step.request, step.about].filter(Boolean).join(' '), step.computer) },
     { role: 'user', content: [`The computer: ${step.computer}`, step.earlier.length ? `Earlier in this session:\n${step.earlier.join('\n')}` : '', `Task: ${step.request}`].filter(Boolean).join('\n\n') },
   ];
   for (const turn of step.turns) {
@@ -213,7 +216,7 @@ function readMarkupCall(text: string): ComputerReply | undefined {
   return readValue({ tool: invoke[1], args: args ?? rest, say, done, status });
 }
 
-function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?: unknown; workspace?: unknown; status?: unknown; next?: unknown; also?: unknown; remaining?: unknown; plan?: unknown; step?: unknown }): ComputerReply | undefined {
+function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?: unknown; workspace?: unknown; status?: unknown; next?: unknown; also?: unknown; remaining?: unknown; plan?: unknown; step?: unknown; about?: unknown }): ComputerReply | undefined {
   if (value.workspace === true) return { workspace: true };
   if (typeof value.done === 'string' && value.done.trim()) {
     const status = (['complete', 'partial', 'blocked', 'question'] as const).find(name => name === value.status);
@@ -223,7 +226,7 @@ function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?
   // The model sometimes sends only the grouped actions: the first of them is then this step.
   if (value.tool === undefined && Array.isArray(value.next) && value.next.length) {
     const [first, ...others] = value.next as Array<{ tool?: unknown; args?: unknown }>;
-    return readValue({ tool: first?.tool, args: first?.args, say: value.say, next: others, plan: value.plan, step: value.step });
+    return readValue({ tool: first?.tool, args: first?.args, say: value.say, next: others, plan: value.plan, step: value.step, about: value.about });
   }
   const tool = COMPUTER_TOOLS.find(name => name === value.tool);
   if (!tool) return undefined;
@@ -242,7 +245,8 @@ function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?
   const next = [...after, ...calls(value.next), ...calls(innerNext)];
   const plan = Array.isArray(value.plan) ? value.plan.filter((item): item is string => typeof item === 'string' && item.trim() !== '').map(item => item.replace(/\s+/g, ' ').trim()) : [];
   const step = typeof value.step === 'number' && Number.isInteger(value.step) && value.step >= 1 ? value.step : undefined;
-  return { tool, args, say: typeof value.say === 'string' ? value.say.slice(0, 300) : '', ...(also.length ? { also } : {}), ...(next.length ? { next } : {}), ...(plan.length ? { plan } : {}), ...(step ? { step } : {}) };
+  const about = typeof value.about === 'string' ? value.about.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+  return { tool, args, say: typeof value.say === 'string' ? value.say.slice(0, 300) : '', ...(about ? { about } : {}), ...(also.length ? { also } : {}), ...(next.length ? { next } : {}), ...(plan.length ? { plan } : {}), ...(step ? { step } : {}) };
 }
 
 /** The complete JSON objects written one after another in a reply, ignoring anything between them. */
