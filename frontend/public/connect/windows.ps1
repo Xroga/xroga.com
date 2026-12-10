@@ -408,6 +408,10 @@ function Add-Outcome($done, $before, $control) {
   # Focus landing on the pressed control is the press itself, not an effect of it.
   if ($before.self -and [string]$after.focus -ceq [string]$before.self) { $changed = @($changed | Where-Object { $_ -ne 'focus' }) }
   $done.changed = $changed
+  # A window that opened because of the action, such as a question or an error box, is named so it is not missed.
+  $had = ([string]$before.windows) -split '\|'
+  $new = @(([string]$after.windows) -split '\|' | Where-Object { $_ -and $had -cnotcontains $_ })
+  if ($new.Count) { $done.appeared = @($new | Select-Object -First 3) }
   if (-not $changed.Count) { $done.note = 'Delivered, but no change could be read. Look at the window before saying it worked.' }
   return $done
 }
@@ -1040,7 +1044,9 @@ function Invoke-Tool([string]$op, $a) {
           $null = $list.Add($entry)
         } catch {}
       }
-      return @{ window = $window.title; total = $all.Count; from = $from; next = $i; controls = @($list) }
+      $done = @{ window = $window.title; total = $all.Count; from = $from; next = $i; controls = @($list) }
+      if ($find -and -not $list.Count) { $done.note = 'Nothing here names that. A long list only holds the rows on screen, so scroll it and search again.' }
+      return $done
     }
     'click' {
       $control = Get-Control $a

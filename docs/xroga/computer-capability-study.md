@@ -12,6 +12,8 @@ code cannot be copied. Nothing has been copied from any of them; check each lice
 | CursorTouch/Windows-MCP | MIT | wait conditions, element tree filtering | wait until a control can be pressed |
 | OpenHands/software-agent-sdk | MIT | stuck detector | an action that keeps failing is pointed out even between successful steps |
 | anthropics/skills | Apache-2.0 (per skill folder) | skill list and licences | gap found: no office-document skill for the computer; ours written from scratch |
+| ibraheem-mustafa-dev/windowsagent | MIT | recovery and dialog detection, verifier, web-view list handling | a window that appears after an action is named; a search that finds nothing says long lists only hold what is on screen. Its automatic Escape on dialogs was not taken: it can discard a person's choice |
+| qoli/WindowsAgent | MIT | overview, action checker types, foreground-bound input | nothing: our helper already checks the window has focus before sending keys. Its Windows Graphics Capture needs a compiled program, which the web connect flow does not ship |
 | microsoft/UFO | MIT | UI tree class outline | nothing yet |
 | cryptorevel/zero-use-computer | Apache-2.0 | tree pruning outline | candidate: drop text rows that repeat their parent's label |
 | SGcpu/AeroGraph | Apache-2.0 | loop highlighting (display only) | nothing |
@@ -19,7 +21,7 @@ code cannot be copied. Nothing has been copied from any of them; check each lice
 Cloned and not read in any useful depth: ByteYellow/AgentProvenance, luoyuctl/agenttrace, crewAIInc/crewAI,
 openai/openai-agents-python, langchain-ai/langgraph, browserbase/skills.
 
-Not located: "WindowsAgent", "Open AgentDebugger" (no repository found by name; need their links).
+Not located: "Open AgentDebugger" (no repository found by name; needs its link).
 
 ## Not started
 
