@@ -1,6 +1,6 @@
 # Deployment topology, source and dated evidence
 
-Source SHA: `d92a61c8aa9b7a712b3f7d0099729f463740434f`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
+Source SHA: `de59dd0036c6b07e821743f997d8014a358f4ebe`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
 
 | Dependency | Provider | State | Host/resource | Verification |
 | --- | --- | --- | --- | --- |
@@ -72,6 +72,7 @@ Source SHA: `d92a61c8aa9b7a712b3f7d0099729f463740434f`; exact current source/con
 | endpoint-chromewebstore-googleapis-com | Source-defined endpoint chromewebstore.googleapis.com | CONFIGURED_BUT_UNVERIFIED | chromewebstore.googleapis.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-cloud-google-com | Source-defined endpoint cloud.google.com | CONFIGURED_BUT_UNVERIFIED | cloud.google.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-cloudflare-com | Source-defined endpoint cloudflare.com | CONFIGURED_BUT_UNVERIFIED | cloudflare.com | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-codeload-github-com | Source-defined endpoint codeload.github.com | CONFIGURED_BUT_UNVERIFIED | codeload.github.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-commons-wikimedia-org | Source-defined endpoint commons.wikimedia.org | CONFIGURED_BUT_UNVERIFIED | commons.wikimedia.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-coordinator | Source-defined endpoint coordinator | CONFIGURED_BUT_UNVERIFIED | coordinator | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-cursor-com | Source-defined endpoint cursor.com | CONFIGURED_BUT_UNVERIFIED | cursor.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -153,6 +154,7 @@ Source SHA: `d92a61c8aa9b7a712b3f7d0099729f463740434f`; exact current source/con
 | endpoint-postgresql-org | Source-defined endpoint postgresql.org | CONFIGURED_BUT_UNVERIFIED | postgresql.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-posthog-com | Source-defined endpoint posthog.com | CONFIGURED_BUT_UNVERIFIED | posthog.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-public-example-invalid | Source-defined endpoint public.example.invalid | CONFIGURED_BUT_UNVERIFIED | public.example.invalid | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-pypi-org | Source-defined endpoint pypi.org | CONFIGURED_BUT_UNVERIFIED | pypi.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-python-org | Source-defined endpoint python.org | CONFIGURED_BUT_UNVERIFIED | python.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-railway-app | Source-defined endpoint railway.app | CONFIGURED_BUT_UNVERIFIED | railway.app | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-react-dev | Source-defined endpoint react.dev | CONFIGURED_BUT_UNVERIFIED | react.dev | NOT_INDEPENDENTLY_VERIFIED |
@@ -256,4 +258,4 @@ Historical findings below remain as review obligations, not fresh observations. 
 - P1 RELEASE_CONTROLS_UNENFORCED: Observed main and Production/Preview lack platform protection/restrictions; mandatory user release gates still apply. Owner command: 010; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 - P2 HOST_TOOLCHAIN_DRIFT: Vercel project configured Node 24.x; canonical CI/API image is 22.21.1; Fly host test workflow has no explicit setup-node. Owner command: 006; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 
-1399 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.
+1420 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.

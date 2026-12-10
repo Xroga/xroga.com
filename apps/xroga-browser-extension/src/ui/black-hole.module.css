@@ -1,0 +1,63 @@
+/* The Workspace's thinking animation (frontend/src/components/activity/black-hole.module.css, release 89075d63c): three dots orbiting a black hole, paced by the kind of work. */
+.mark {
+  --orbit-blue: #2563cc;
+  --orbit-violet: #6253b5;
+  --orbit-cyan-light: #007eaa;
+  --orbit-violet-light: #4536ba;
+  --orbit-rim: #357cf5;
+  display: inline-flex;
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+
+.mark[data-compact] { width: 22px; height: 22px; }
+@media (max-width: 480px) {
+  .mark { width: 24px; height: 24px; }
+}
+
+:global(.dark) .mark,
+:global(.theme-black) .mark,
+:global(.theme-gray) .mark,
+:global(.terminal-skin-dark) .mark,
+:global(.terminal-skin-gray) .mark,
+:global(.terminal-skin-amoled) .mark {
+  --orbit-blue: #4e94fc;
+  --orbit-violet: #8b7cff;
+  --orbit-cyan-light: #75efff;
+  --orbit-violet-light: #a0a7ff;
+  --orbit-rim: #5d9dff;
+}
+
+.mark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.path { stroke: var(--orbit-blue); stroke-width: .6; opacity: .35; }
+.horizon { fill: #030817; }
+.rim { stroke: var(--orbit-rim); stroke-width: 1.2; opacity: .9; }
+.dot { --turn: 1.8s; }
+.first { fill: var(--orbit-cyan-light); transform: translate(11.5px, 0); }
+.second { fill: var(--orbit-rim); transform: translate(-8.13px, 3.68px); }
+.third { fill: var(--orbit-violet-light); transform: translate(-8.13px, -3.68px); }
+
+/* The kind of work sets the rhythm: looking things up circles fast, commands tick, writing eases. */
+.mark:is([data-family='research'], [data-family='browser'], [data-family='read']) .dot { --turn: 1.15s; }
+.mark:is([data-family='command'], [data-family='verify'], [data-family='deploy']) .dot { --turn: 1.4s; animation-timing-function: steps(2, jump-end); }
+.mark:is([data-family='write'], [data-family='data'], [data-family='transfer']) .dot { --turn: 1.5s; animation-timing-function: ease-in-out; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dot { animation-name: orbit; animation-duration: var(--turn); animation-iteration-count: infinite; animation-play-state: paused; }
+  .mark:not([data-family='command'], [data-family='verify'], [data-family='deploy'], [data-family='write'], [data-family='data'], [data-family='transfer']) .dot { animation-timing-function: linear; }
+  .second { animation-delay: calc(var(--turn) * -0.625); }
+  .third { animation-delay: calc(var(--turn) * -0.375); }
+  .mark[data-motion='running'] .dot { animation-play-state: running; }
+}
+@keyframes orbit {
+  0% { transform: translate(11.5px, 0px) scale(1.00); opacity: 0.75; }
+  12.5% { transform: translate(8.13px, 3.68px) scale(1.18); opacity: 0.93; }
+  25% { transform: translate(0px, 5.2px) scale(1.25); opacity: 1.00; }
+  37.5% { transform: translate(-8.13px, 3.68px) scale(1.18); opacity: 0.93; }
+  50% { transform: translate(-11.5px, 0px) scale(1.00); opacity: 0.75; }
+  62.5% { transform: translate(-8.13px, -3.68px) scale(0.82); opacity: 0.57; }
+  75% { transform: translate(0px, -5.2px) scale(0.75); opacity: 0.50; }
+  87.5% { transform: translate(8.13px, -3.68px) scale(0.82); opacity: 0.57; }
+  100% { transform: translate(11.5px, 0px) scale(1.00); opacity: 0.75; }
+}
