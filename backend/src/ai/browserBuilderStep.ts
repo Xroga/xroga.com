@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { applyEdit, LEFT_OUT, readEdits } from './builderEdits.js';
 import { skillCatalog, skillGuidance } from './builderSkills.js';
+import { drawingCatalogue, readingShapeRule } from './nativeOpenUiPrompt.js';
 import { buildVisionUserContent, type ChatMessage } from './openaiCompat.js';
 import { WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS } from './responsePresentation.js';
 
@@ -41,7 +42,7 @@ const FILES = 'Reply with each file as a fenced block whose opening line is the 
 
 const CHANGE = 'For a file that already exists, return only the lines that change: a fenced block with path= whose body is one or more edits, each written as a line <<<<<<< SEARCH, the existing lines copied exactly with enough of them to be found only once, a line =======, the new lines, and a line >>>>>>> REPLACE. Return a whole file only when it is new or most of it changes. Never leave a comment in place of code.';
 
-const REPORT = 'Before the files, write your answer to the person, as a good chat answer in Markdown: one sentence saying what they now have, then short sections under ### headings with bullets or a small table where they help (what it does, how to use it, anything left blank or not connected). No code in it, no file contents, and do not say it was tested: it is run and checked after you reply.';
+const REPORT = 'Before the files, write your answer to the person as you would answer any request: choose its depth and form yourself from what they asked. It is run and checked after you reply, so do not say it was tested. Present it as every Xroga answer is presented, by these rules:\n' + readingShapeRule + '\n' + drawingCatalogue;
 const NEED = 'If you cannot do this well without seeing more, reply with only one fenced block whose language is need, one request per line: "web: <search words>" to look up current public documentation or facts';
 const NEED_FILES = ', "read: <path>" for a listed file, or "search: <text>" to find the files that contain it';
 const TESTS = 'When the app has behaviour that can be tried (adding, calculating, filtering, scoring), also write xroga.test.js: a few calls of check("what should work", async () => { ... }) that use the real page through document queries, element.click(), await type(element or selector, "text") to fill a field (never set .value yourself), await wait(ms) after every action, and expect(condition, "what was wrong"). Each check works on its own, whatever earlier checks left behind. On a site with several pages a check runs on one page only: give that page as the third argument, check("...", async () => { ... }, "contact.html"), and never press a link to another page inside a check. Test only what the request asks for.';
@@ -153,7 +154,7 @@ export function readBuilderStep(step: BuilderStep['step'], text: string, current
   const reply = text.replace(/\r\n/g, '\n');
   const written = writtenFiles(reply);
   // What the model wrote to the person comes before its first file.
-  const report = written.length ? reply.slice(0, written[0]!.at).replace(/(?:^|\n)#{2,4}[ \t]+`?[^\n]+\.[A-Za-z0-9]+`?[ \t]*$/, '').replace(/```[\s\S]*?(?:```|$)/g, '').trim().slice(0, 4_000) : '';
+  const report = written.length ? reply.slice(0, written[0]!.at).replace(/(?:^|\n)#{2,4}[ \t]+`?[^\n]+\.[A-Za-z0-9]+`?[ \t]*$/, '').replace(/```need[ \t]*\n[\s\S]*?```/g, '').trim() : '';
   for (const { path, content } of written) {
     if (!safePath(path) || !content) continue;
     if (unseen.has(path)) { unapplied.push(`${path} was not shown to you, so it was left as it is. Make the change without rewriting it.`); continue; }

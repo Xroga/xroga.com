@@ -28,6 +28,7 @@ import { cancelBusinessActionConfirmation, confirmBusinessAction } from '../serv
 import { preparedActionDigest } from '../security/authority/digest.js';
 import { isFinancialAction, prepareBusinessAction } from '../services/integrations/businessAction.js';
 import { createBusinessActionConfirmation } from '../services/integrations/businessActionConfirmations.js';
+import { drawingCatalogue, readingShapeRule } from '../ai/nativeOpenUiPrompt.js';
 
 const MODEL = 'deepseek_v4_1_flash_1017';
 const MAX_TURNS = 2_000;
@@ -1007,6 +1008,11 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         ...(typeof prompt.content === 'string' ? [{ type: 'text', text: prompt.content }] : prompt.content ?? []), image,
       ] }]
       : body.messages;
+    // The panel draws answers with the Workspace's renderer, so its model is told the same rules as the chat's.
+    // They shape only what the person reads; nothing here limits what the model may do or which tools it uses.
+    const told = messages[0]?.role === 'system' && typeof messages[0].content === 'string'
+      ? [{ ...messages[0], content: `${messages[0].content}\n\nWhen you write to the person (your answer or final report, never a tool argument), present it as every Xroga answer is presented:\n${readingShapeRule}\n${drawingCatalogue}` }, ...messages.slice(1)]
+      : messages;
     // A picture check (the vision probe) is a short, non-reasoning call. Every other turn gets the policy for the effort the client asked for or the server default.
     const policy = image ? { effort: 'none' as const, ...TURN_POLICY.none, maxTokens: 512 } : browserTurnPolicy(askedEffort);
     const maxTokens = Math.min(body.max_tokens ?? policy.maxTokens, policy.maxTokens);
@@ -1053,7 +1059,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       const result = await dispatch({ job, authority: { context: ctx, revalidate },
         modelId: MODEL, signal: AbortSignal.any([abort.signal, AbortSignal.timeout(policy.timeoutMs)]),
         onTiming: (phase, elapsed) => { timings[phase] = Math.round(elapsed); },
-        body: { ...body, messages, stream: false, reasoning_effort: policy.effort, max_tokens: maxTokens },
+        body: { ...body, messages: told, stream: false, reasoning_effort: policy.effort, max_tokens: maxTokens },
         estimatedInputTokens: Math.ceil(requestBytes / 3),
         maximumOutputTokens: maxTokens, platformCostCeiling: turnCeiling,
         idempotencyKey: `${digest.slice(0, 8)}-${digest.slice(8, 12)}-4${digest.slice(13, 16)}-8${digest.slice(17, 20)}-${digest.slice(20, 32)}`,

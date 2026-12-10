@@ -1,5 +1,7 @@
 # Xroga Browser Automation privacy
 
+When an answer shows a live price or currency rate, the panel asks free public price services (gold-api.com, frankfurter.dev, the fawazahmed0 currency data on jsDelivr) for it, sending only the currency codes.
+
 Xroga Browser Automation uses the Nanobrowser engine. The upstream policy below describes the Nanobrowser distribution. The Xroga edition uses your Xroga account and routes task prompts and relevant bounded browser observations to Xroga's API for the selected model. Documents sent for extraction are processed by that API. The browser performs actions locally. Local task history and attachments are separated by Xroga account within a Chrome profile.
 
 The extension stores a browser-only device credential in trusted extension storage to maintain sign-in. The server stores its digest and enforces expiration and revocation. Use Sign out in the side panel to revoke access for this installation. Xroga records canonical run results, operational evidence and model usage on the server. Browser screenshot pixels are disabled for routine model turns.
