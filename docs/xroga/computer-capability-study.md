@@ -41,8 +41,23 @@ Found by running a real build (model and browser checks, headless), not by readi
   build without the tests, the phone-width check or the screenshot. Fixed.
 - pages of a multi-page site were shown and checked without their own head and direction. Fixed.
 
-Still unread: Temporal, GitAgent, Agentegrity, AgentProvenance, agenttrace, Beacon, MCP Servers, CopilotKit, OpenBot,
-Windmill, Kestra, Composio, awesome-agent-skills, Langfuse, Phoenix (ELv2: ideas only), Agenta, OpenTelemetry GenAI.
+## Second pass (2026-12-10)
+
+| Project | Licence | Looked at | Result |
+|---|---|---|---|
+| firecrawl/open-lovable | MIT | brand-style and edit routes | a linked page's colours, fonts and corners are now read for a build (own code; theirs uses a paid service) |
+| dyad-sh/dyad | Apache-2.0 outside src/pro | response handling, security-review and test prompts | nothing more: leaked keys and tables without row level security are already checked (guards.ts) |
+| abi/screenshot-to-code | MIT | system prompt and tool list | nothing: screenshot comparison already happens in the review step |
+| open-gitagent/gitagent | MIT | loop guards, context handling, learned lessons | not taken: its refusal of an unverified "done" adds a round trip the owner ruled out; our loop already trims old output and flags repeats |
+| ByteYellow/AgentProvenance, gitagent snapshot | Apache-2.0 / MIT | overview and snapshot module | prompted a check of ours: a write or edit lost the old file. Both helpers now keep a copy (unix.py not run) |
+| Cogensec/agentegrity | Apache-2.0 | overview | not taken: approvals already cover the exact command and arguments |
+| luoyuctl/agenttrace, vexorlabs/beacon, pisigmac/beacon-trace | MIT | overview | not taken: developer tracing tools |
+| temporalio/temporal, windmill-labs/windmill, kestra-io/kestra | MIT / mostly AGPL / Apache-2.0 | licence and purpose only | the durability idea led to a check of ours: the unfinished-task note was lost on "continue" or reload. Fixed. Schedulers need an RFC |
+| thirtysix/awesome-agent-skills | MIT | the skill-vetting section | not taken: it reports that static scanners are weak; our online skills are already fenced as data |
+| modelcontextprotocol/servers (filesystem) | MIT moving to Apache-2.0 | edit-with-diff code, by search | candidate: show the difference when asking approval for an edit |
+| CopilotKit/CopilotKit, CopilotKit/OpenBot | MIT | README | not studied in depth |
+| ComposioHQ/composio | MIT | licence only | already integrated; not duplicated |
+| Langfuse, Phoenix (ELv2), Agenta, OpenTelemetry GenAI | mixed | README only | not adopted: model tracing needs a collector service, a cost and hosting decision |
 
 Not located: "Open AgentDebugger" (no repository found by name; needs its link).
 
