@@ -9,6 +9,8 @@
   "risk": "high",
   "scope": "The computer task loop becomes the lead agent: it can hand a job to the browser builder (build) and save what it made on the computer (save_build). RFC-003 step 1. Step 3 for the lead agent: connected apps (app), through the same planner and chat route as an ordinary message.",
   "changedFiles": [
+    "apps/xroga-browser-extension/src/agent/__tests__/skill-triggers.test.ts",
+    "apps/xroga-browser-extension/src/agent/skill-catalog.ts",
     "backend/src/ai/browserBuilderStep.ts",
     "backend/src/ai/computerSkills.ts",
     "backend/src/ai/computerStep.test.ts",

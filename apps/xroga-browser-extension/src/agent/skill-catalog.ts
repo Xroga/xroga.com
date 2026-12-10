@@ -1050,6 +1050,28 @@ metadata:
   {
     verified: 'curated',
     md: `---
+name: website-testing
+description: Try to break a website or web app the way a careless or impatient visitor would, and report each fault with the steps and the evidence that show it.
+license: Xroga-internal
+metadata:
+  domain: testing
+  hosts: ""
+  keywords: test my website app bugs qa quality check broken buttons links forms validation mobile responsive try to break user flow before launch
+  requires: browser
+  risk: read
+  docs: https://web.dev/learn/accessibility
+---
+- Start diagnostics first, so console errors and failed requests from every step are on record.
+- List the main things a visitor comes to do, then do each one to the end and say what should happen before you act.
+- Then try to break it: send forms empty, with very long text, with emoji and right-to-left text, and with a wrong email or number; press the main button twice quickly; use back, forward and reload in the middle of a flow; open a deep page by its address.
+- Follow the links in the header, footer and body, and note any that lead nowhere.
+- Use emulate for a phone width and look for cut off text, sideways scrolling and controls too small to press; audit_page reports missing names and labels.
+- Do not pay, send messages to real people, delete anything or create accounts without the person's approval; stop at that step and say what is left untested.
+- Report each fault as: steps, what was expected, what happened, and the console line or request that shows it. List what passed and what was not tried, and never call the site bug free.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
 name: price-comparison-shopping
 description: Compare the price, delivery and conditions of a product across several shops and report the cheapest total with the page address for every figure; buying is a separate approved step.
 license: Xroga-internal
