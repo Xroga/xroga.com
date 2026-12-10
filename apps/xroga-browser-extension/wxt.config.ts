@@ -78,7 +78,7 @@ export default defineConfig({
           externally_connectable: { matches: [`${workspaceOrigin}/workspace*`], ids: [] },
           content_security_policy: {
             extension_pages:
-              `script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; img-src 'self' data: https://logos.composio.dev; connect-src 'self' blob: https://raw.githubusercontent.com https://api.github.com https://huggingface.co https://*.hf.co${apiOrigin ? ' ' + apiOrigin : ''}; base-uri 'none'; form-action 'none'`,
+              `script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; img-src 'self' data: https://logos.composio.dev ${workspaceOrigin}; connect-src 'self' blob: https://raw.githubusercontent.com https://api.github.com https://huggingface.co https://*.hf.co${apiOrigin ? ' ' + apiOrigin : ''}; base-uri 'none'; form-action 'none'`,
           },
         }),
     incognito: 'not_allowed',
@@ -129,7 +129,23 @@ export default defineConfig({
     },
   },
   vite: env => ({
-    plugins: [react()],
+    plugins: [
+      react(),
+      // The answer renderer is shared with the website, whose files import each other as '@/…'. WXT always gives '@' to
+      // this folder, which nothing here uses, so it is pointed at the website's sources once WXT's config is merged.
+      {
+        name: 'xroga-shared-renderer',
+        enforce: 'post' as const,
+        config(config: { resolve?: { alias?: unknown } }) {
+          const website = resolve(import.meta.dirname, '../../frontend/src');
+          const alias = config.resolve?.alias;
+          if (Array.isArray(alias)) {
+            for (const entry of alias as { find: unknown; replacement: string }[])
+              if (String(entry.find) === '@' || String(entry.find) === String(/^@\//)) entry.replacement = website;
+          } else if (alias) (alias as Record<string, string>)['@'] = website;
+        },
+      },
+    ],
     define: { __XROGA_WORKSPACE_ORIGIN__: JSON.stringify(workspaceOrigin), __XROGA_BROWSER_API_ORIGIN__: JSON.stringify(apiOrigin) },
     resolve: {
       alias: {
@@ -144,6 +160,8 @@ export default defineConfig({
         // puppeteer-core 25 imports @puppeteer/browsers for the `channel` option, which is never used here.
         '@puppeteer/browsers': resolve(import.meta.dirname, 'src/browser-control/host/puppeteer-browsers-stub.ts'),
       },
+      // The shared renderer lives outside this folder; it must use this panel's React, not a second copy.
+      dedupe: ['react', 'react-dom', 'lucide-react'],
       conditions: ['browser', 'module', 'import', 'default'],
       mainFields: ['browser', 'module', 'main'],
     },

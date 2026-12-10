@@ -22,6 +22,7 @@ export function applyTheme(pref: ThemePreference): void {
   }
   const dark = pref === 'dark' || (pref === 'system' && media().matches);
   document.documentElement.classList.toggle('dark', dark);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 }
 
 /** Follows the system's scheme while the preference is "system". */

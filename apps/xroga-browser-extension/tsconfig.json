@@ -3,6 +3,13 @@
   // Extends WXT's generated config only for its alias paths (from wxt.config.ts).
   "extends": "./.wxt/tsconfig.json",
   "compilerOptions": {
+    "paths": {
+      "@/*": ["../../frontend/src/*"],
+      "@src/*": ["./src/*"],
+      // The shared answer renderer must type against the same React as the panel.
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"]
+    },
     "allowJs": true,
     "noEmit": true,
     "target": "esnext",
@@ -18,7 +25,8 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
-    "noImplicitReturns": true,
+    // Off because the shared answer files from the website and backend are not written under it.
+    "noImplicitReturns": false,
     "jsx": "react-jsx",
     "lib": ["DOM", "DOM.Iterable", "ESNext"],
     // TypeScript 6 no longer includes every @types package by default.

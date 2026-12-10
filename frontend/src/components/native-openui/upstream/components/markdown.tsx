@@ -1,4 +1,4 @@
-import React, { createContext, Fragment, type ReactNode } from "react";
+import React, { createContext, Fragment, useContext, type ReactNode } from "react";
 import { withBrandMarks } from "@/lib/brandMarks";
 import { offeredLink } from "@/lib/offeredPictures";
 import { SourceLogo } from "@/components/terminal/SourceLogo";
@@ -102,7 +102,7 @@ export function inline(text: string, key = "i", renderCitation?: RenderEvidenceC
             {linkHost(href) ? <SourceLogo domain={linkHost(href)} size={20} className="xv-link-logo" /> : null}{inline(label, k)}
           </a>
         ) : (
-          <Fragment key={k}>{inline(label, k)}</Fragment>
+          <OwnLinkOf key={k} destination={destination} label={label}>{inline(label, k)}</OwnLinkOf>
         ),
       );
     }
@@ -111,9 +111,31 @@ export function inline(text: string, key = "i", renderCitation?: RenderEvidenceC
   return out.length === 1 ? out[0] : out;
 }
 
+/**
+ * A surface with no server-offered link list, such as the browser extension, says which of an answer's own links may be
+ * opened and what each shows beside it. The Workspace provides nothing, so only offered links are links there.
+ */
+export type OwnLink = (destination: string, label: string) => { href: string; note?: ReactNode } | null;
+export const AnswerOwnLinks = createContext<OwnLink | null>(null);
+function OwnLinkOf({ destination, label, children }: { destination: string; label: string; children: ReactNode }) {
+  const own = useContext(AnswerOwnLinks)?.(destination, label);
+  if (!own) return <>{children}</>;
+  return (
+    <a className="iui-link" href={own.href} target="_blank" rel="noopener noreferrer">
+      {linkHost(own.href) ? <SourceLogo domain={siteOf(linkHost(own.href))} size={20} className="xv-link-logo" /> : null}{children}{own.note}
+    </a>
+  );
+}
+
 /** A link's site, so any company or service named as a link shows its own logo, however it is written. */
 function linkHost(href: string): string {
   try { return new URL(href).hostname.replace(/^www\./, ""); } catch { return ""; }
+}
+
+/** Only the site itself is asked for an own link's logo, so nothing written into a subdomain leaves with the request. */
+function siteOf(host: string): string {
+  const parts = host.split(".");
+  return parts.slice(parts.length > 2 && parts[parts.length - 2]!.length <= 3 ? -3 : -2).join(".");
 }
 
 type Block =

@@ -2,7 +2,7 @@
 // dangerous link and no raw HTML element.
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { isBareAddress, linkHost, Markdown, safeUrl, toCsv } from '../Markdown';
+import { Markdown, textNamesHost } from '../Markdown';
 
 const render = (text: string) => renderToStaticMarkup(<Markdown text={text} />);
 
@@ -38,68 +38,49 @@ describe('markup corpus', () => {
   it.each(PAYLOADS)('renders %j safely', payload => {
     const html = render(payload);
     expect(html).not.toMatch(/<(script|iframe|style|form|object|embed|meta|svg|details|div style)/i);
-    // The renderer's own buttons (image placeholder, Copy) are allowed; a page's button never renders.
+    // The renderer's own buttons (Copy) are allowed; a page's button never renders.
     expect(html).not.toMatch(/<button[^>]*>Approve/);
-    expect(html).not.toMatch(/\son\w+=/i);
+    // Raw HTML is shown as text, so only a real element's attribute counts.
+    expect(html).not.toMatch(/<[a-z][^>]*\son\w+=/i);
     expect(html).not.toMatch(/(href|src)="\s*(javascript|data|vbscript|file|chrome|chrome-extension):/i);
-    // No image is loaded until the user clicks: nothing renders an <img>.
-    expect(html).not.toMatch(/<img/i);
+    // Nothing in answer text makes the panel load an address.
+    // The only picture is a site's logo from the website's own icon route, asked for by site name alone.
+    expect(html).not.toMatch(/<img(?![^>]*src="https:\/\/xroga\.com\/api\/site-icon\?d=[a-z0-9.-]+")/i);
     // Raw HTML never becomes an element.
     expect(html).not.toMatch(/<a [^>]*>raw html link/);
     expect(html).not.toContain('position:fixed');
   });
 
-  it('shows a link with its host, and keeps a bare address as text', () => {
+  it('shows the real host of a link whose words do not name it', () => {
     expect(render('[Reset your password](https://accounts.evil.example/reset)')).toContain('(accounts.evil.example)');
-    expect(render('Visit https://bare.example/path now')).not.toContain('<a ');
-    expect(render('<https://angle.example>')).not.toContain('<a ');
-    expect(render('[https://same.example](https://same.example)')).not.toContain('<a ');
-    expect(render('[docs](https://docs.example/x)')).toContain('href="https://docs.example/x"');
-    // Link text that names another host: the real host is shown beside it.
-    const disguised = render('[https://bank.example/login](https://evil.example/x)');
-    expect(disguised).toContain('(evil.example)');
-    expect(disguised).toContain('href="https://evil.example/x"');
-    // Text that only contains the real host still shows it.
     expect(render('[paypal.com](https://pal.com/login)')).toContain('(pal.com)');
-    expect(render('[Log in at pal.com today](https://pal.com/login)')).toContain('(pal.com)');
-    expect(render('[docs.example/guide](https://docs.example/x)')).not.toContain('(docs.example)');
+    expect(render('[docs.example](https://docs.example/x)')).not.toContain('(docs.example)');
+    expect(render('Visit https://bare.example/path now')).not.toContain('<a ');
   });
 
-  it('shows a button in place of a remote image', () => {
-    expect(render('![chart](https://img.example/c.png)')).toMatch(/<button[^>]*>.*img\.example/);
-  });
-
-  it('renders tables, with Copy and Save as CSV', () => {
-    const html = render('| Model | Price |\n| --- | --- |\n| XPS | 1,299 |');
+  it("draws the Workspace's marks, tables and code as the website does", () => {
+    const html = render('## {rocket green} Plan\n\n- {circle-check green} Done\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n```js\nconst x = 1;\n```');
+    expect(html).toContain('xroga-native-openui');
+    expect(html).toContain('<svg');
     expect(html).toContain('<table');
-    expect(html).toContain('Save as CSV');
+    expect(html).toContain('Copy code');
+    expect(html).not.toContain('{rocket');
+  });
+
+  it("shows a named site's logo from the website's icon route", () => {
+    expect(render('[Stripe](https://stripe.com/docs)')).toContain('https://xroga.com/api/site-icon?d=stripe.com');
   });
 });
 
 describe('helpers', () => {
-  it('allows http, https and mailto only', () => {
-    expect(safeUrl('https://a.example/x')).toBe('https://a.example/x');
-    expect(safeUrl('mailto:a@b.example')).toBe('mailto:a@b.example');
-    expect(safeUrl('javascript:alert(1)')).toBe('');
-    expect(safeUrl('/relative')).toBe('');
+  it("asks a logo for the site alone, never a subdomain's words", () => {
+    const html = render('[x](https://secret-token.evil.example/p?d=1)');
+    expect(html).toContain('site-icon?d=evil.example"');
+    expect(html).not.toContain('d=secret-token');
   });
 
-  it('shows a non-ASCII host in punycode', () => {
-    expect(linkHost('https://аpple.example/')).toBe('xn--pple-43d.example');
-  });
-
-  it('recognises a bare address', () => {
-    expect(isBareAddress('https://a.example/', 'https://a.example')).toBe(true);
-    expect(isBareAddress('a.example', 'https://a.example/')).toBe(true);
-    expect(isBareAddress('Click here', 'https://a.example/')).toBe(false);
-  });
-
-  it('writes CSV with quoting', () => {
-    expect(
-      toCsv([
-        ['a', 'b,c'],
-        ['"q"', 'x'],
-      ]),
-    ).toBe('a,"b,c"\n"""q""",x');
+  it('reads a link text as its host only when it is that host', () => {
+    expect(textNamesHost('www.example.com', 'example.com')).toBe(true);
+    expect(textNamesHost('Log in at pal.com today', 'pal.com')).toBe(false);
   });
 });

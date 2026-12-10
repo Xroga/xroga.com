@@ -9,4 +9,6 @@
   }
   var dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('dark', dark);
+  // The shared answer styles read the theme from this attribute, as on the website.
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 })();

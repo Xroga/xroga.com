@@ -6,6 +6,7 @@ import { codeFile } from "@/lib/codeFile";
 import { flowSteps } from "@/lib/flowSteps";
 import { answerBlock, DRAWN_BLOCKS, drawnFence, readableBlockLines } from "@/lib/answerBlocks";
 import { offeredOnly } from "@/lib/offeredPictures";
+import { IN_EXTENSION } from "@/lib/surface";
 import { AnswerBlockView, FlowRows } from "./answer-blocks";
 import { MarkdownBlocks } from "./markdown";
 import React, { useEffect, useState, type CSSProperties } from "react";
@@ -84,7 +85,7 @@ export function CodePanel(written: { code: string; language?: string }) {
   );
   // A drawn block that cannot be drawn is read as plain lines. The reader never sees its notation.
   if (DRAWN_BLOCKS.has(key)) return <ul className="xv-plain-block">{readableBlockLines(code).map((line, i) => <li key={i} dir="auto">{line}</li>)}</ul>;
-  const runs = writing ? null : runnableKind(code, language);
+  const runs = writing || IN_EXTENSION ? null : runnableKind(code, language);
   const open = Boolean(runs) && running;
   const runLabel = runs && showsPage(runs) ? "Preview" : "Run";
   return (
