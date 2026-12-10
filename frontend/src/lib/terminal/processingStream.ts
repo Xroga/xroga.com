@@ -16,6 +16,8 @@ import { CLIENT_READ, CLIENT_THOUGHT, isClientStep } from './clientSteps';
 export type StreamLineState = 'live' | 'done' | 'failed' | 'reported' | 'waiting';
 
 export interface StreamEvidence {
+  /** A file's change, shown line by line in colour. */
+  diff?: Array<{ mark: '+' | '-' | ' '; text: string }>;
   command?: string;
   output?: string;
   exitCode?: number;

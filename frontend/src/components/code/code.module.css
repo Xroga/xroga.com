@@ -1,0 +1,37 @@
+/* Code, diffs and output are one dark surface in every theme, as in an editor. */
+.surface { overflow: hidden; border: 1px solid rgba(120, 140, 180, .22); border-radius: 12px; background: #0a0e16; color: #d7dee9; text-align: left; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
+.bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid rgba(120, 140, 180, .16); background: #111827; font: 600 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.added { color: #3ddc84; }
+.removed { color: #ff7b72; }
+.scroll { max-height: 340px; overflow: auto; scrollbar-width: thin; scrollbar-color: #2b3650 transparent; }
+.lines { min-width: max-content; padding: 6px 0; font: 12px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.line { display: flex; white-space: pre; }
+.line code { font: inherit; padding-right: 16px; }
+.line[data-mark='+'] { background: rgba(46, 160, 67, .17); }
+.line[data-mark='-'] { background: rgba(248, 81, 73, .17); }
+.number { width: 44px; flex: none; padding-right: 10px; text-align: right; color: #55627a; user-select: none; }
+.mark { width: 18px; flex: none; color: #7d8aa3; user-select: none; }
+.line[data-mark='+'] .mark { color: #3ddc84; }
+.line[data-mark='-'] .mark { color: #ff7b72; }
+
+.editor.editor { flex: 1; width: 100%; min-height: 280px; resize: none; padding: 12px 14px; border: 0; outline: 0; background: #0a0e16; color: #d7dee9; caret-color: #5b9bff; font: 12px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; tab-size: 2; scrollbar-width: thin; scrollbar-color: #2b3650 transparent; }
+
+.terminal { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; background: #070a11; color: #c9d3e3; font: 12px/1.75 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; scrollbar-width: thin; scrollbar-color: #2b3650 transparent; }
+.terminal p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.terminal p[data-kind='ok'] > b { color: #3ddc84; }
+.terminal p[data-kind='bad'] { color: #ff9d96; }
+.terminal p[data-kind='command'] > b { color: #5b9bff; }
+.prompt { margin-bottom: 8px !important; color: #7d8aa3; }
+.prompt b { color: #5b9bff; }
+
+.cards { display: grid; gap: 12px; }
+.card { padding: 14px; border: 1px solid rgba(120, 140, 180, .22); border-radius: 14px; background: linear-gradient(160deg, rgba(59, 130, 246, .09), rgba(59, 130, 246, 0) 55%); }
+.card h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 13.5px; font-weight: 650; }
+.card p { margin: 0 0 10px; font-size: 12px; line-height: 1.55; opacity: .72; }
+.step { display: inline-grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 999px; background: linear-gradient(135deg, #3b82f6, #6d5efc); color: #fff; font-size: 11px; font-weight: 700; }
+.card .primary, .card .secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: 10px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.card .primary { border: 0; background: linear-gradient(135deg, #3b82f6, #6d5efc); color: #fff; }
+.card .secondary { border: 1px solid rgba(120, 140, 180, .35); background: transparent; color: inherit; }
+.card button:disabled { opacity: .55; cursor: default; }
+.note { margin: 10px 0 0 !important; }

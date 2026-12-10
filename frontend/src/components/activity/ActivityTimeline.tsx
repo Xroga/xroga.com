@@ -88,6 +88,7 @@ function SettledItem({ item }: { item: TimelineItem }) {
 }
 
 const EARLIER_VISIBLE = 2;
+const OPEN_RUNS = new Map<string, boolean>();
 
 export interface ActivityTimelineProps {
   model: ActivityTimelineModel;
@@ -105,13 +106,17 @@ export interface ActivityTimelineProps {
   stream?: readonly StreamEntry[];
   /** Whether the running steps start shown. They are folded under the thinking line until it is pressed. */
   startOpen?: boolean;
+  /** Names this run, so what was opened stays open if the chat is drawn again. */
+  memoryKey?: string;
 }
 
-export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel = 'Starting request', note, processing, stream = [], startOpen = false }: ActivityTimelineProps) {
-  const [chosenOpen, setOpen] = useState<boolean | null>(null);
+export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel = 'Starting request', note, processing, stream = [], startOpen = false, memoryKey }: ActivityTimelineProps) {
+  const key = memoryKey ?? (runStartedAt ? `run:${runStartedAt}` : undefined);
+  const [chosenOpen, setChosen] = useState<boolean | null>(() => (key ? OPEN_RUNS.get(key) ?? null : null));
+  const setOpen = (value: boolean) => { if (key) OPEN_RUNS.set(key, value); setChosen(value); };
   // Finished work folds to one line, so the answer is what is read. It opens on request.
   const open = chosenOpen ?? false;
-  const openRows = useOpenRows();
+  const openRows = useOpenRows(key);
   const [showAll, setShowAll] = useState(false);
   // The plan of a build can arrive after the line is first drawn, so the default follows it until the reader chooses.
   const [liveChoice, setLiveOpen] = useState<boolean | null>(null);

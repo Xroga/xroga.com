@@ -8,8 +8,9 @@ import { builds } from '@/lib/browserBuilder/runner';
 import { repositoryName, withSupabase } from '@/lib/browserBuilder/services';
 import { downloadProject } from '@/lib/projectZip';
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
+import { SourceLogo } from '@/components/terminal/SourceLogo';
+import styles from '@/components/code/code.module.css';
 
-const button = 'inline-flex min-h-9 items-center gap-2 rounded-lg border border-black/15 px-3 text-xs font-medium hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10';
 
 /** The Deploy tab for a build made in the chat: save it to GitHub, publish it, or take the files. */
 export default function BuildDelivery({ id }: { id: string }) {
@@ -39,21 +40,22 @@ export default function BuildDelivery({ id }: { id: string }) {
     } catch (error) { failed(error, 'The build could not be saved.'); }
   };
 
-  return <div className="space-y-4 text-sm">
-    <section className="space-y-2">
-      <p className="font-medium">1. Save to GitHub</p>
-      <p className="text-xs opacity-70">{session.repo ? `Sends your changes to ${session.repo.name}.` : 'Creates a new private repository in your GitHub account.'} You approve it before anything is written. <Link className="underline" href="/dashboard/integrations/">Connect GitHub</Link> first if you have not.</p>
-      <button type="button" className={button} disabled={saved?.busy} onClick={() => void save()}><GitBranch className="h-4 w-4" />Save to GitHub</button>
-      {saved ? <p className="text-xs">{saved.link ? <a className="underline" href={saved.link} target="_blank" rel="noreferrer">{saved.note}</a> : saved.note}</p> : null}
+  return <div className={styles.cards}>
+    <section className={styles.card}>
+      <h3><span className={styles.step}>1</span><SourceLogo domain="github.com" size={16} />Save to GitHub</h3>
+      <p>{session.repo ? `Sends your changes to ${session.repo.name}.` : 'Creates a new private repository in your GitHub account.'} You approve it before anything is written. <Link className="underline" href="/dashboard/integrations/">Connect GitHub</Link> first if you have not.</p>
+      <button type="button" className={styles.primary} disabled={saved?.busy} onClick={() => void save()}><GitBranch className="h-4 w-4" />{saved?.busy ? 'Saving…' : 'Save to GitHub'}</button>
+      {saved && !saved.busy ? <p className={styles.note}>{saved.link ? <a className="underline" href={saved.link} target="_blank" rel="noreferrer">{saved.note}</a> : saved.note}</p> : null}
     </section>
-    <section className="space-y-2">
-      <p className="font-medium">2. Publish it online</p>
-      <p className="text-xs opacity-70">After saving, import the repository into your own Vercel account to get a live address.</p>
-      <a className={button} href={saved?.repo ? 'https://vercel.com/new/import?s=' + encodeURIComponent('https://github.com/' + saved.repo) : 'https://vercel.com/new'} target="_blank" rel="noreferrer"><Rocket className="h-4 w-4" />Open Vercel</a>
+    <section className={styles.card}>
+      <h3><span className={styles.step}>2</span><SourceLogo domain="vercel.com" size={16} />Publish it online</h3>
+      <p>After saving, import the repository into your own Vercel account to get a live address.</p>
+      <a className={styles.secondary} href={saved?.repo ? 'https://vercel.com/new/import?s=' + encodeURIComponent('https://github.com/' + saved.repo) : 'https://vercel.com/new'} target="_blank" rel="noreferrer"><Rocket className="h-4 w-4" />Open Vercel</a>
     </section>
-    <section className="space-y-2">
-      <p className="font-medium">Or take the files</p>
-      <button type="button" className={button} onClick={() => void downloadProject(session.request, files)}><Download className="h-4 w-4" />Download ZIP</button>
+    <section className={styles.card}>
+      <h3>Or take the files</h3>
+      <p>{files.length} {files.length === 1 ? 'file' : 'files'} in one ZIP.</p>
+      <button type="button" className={styles.secondary} onClick={() => void downloadProject(session.request, files)}><Download className="h-4 w-4" />Download ZIP</button>
     </section>
   </div>;
 }

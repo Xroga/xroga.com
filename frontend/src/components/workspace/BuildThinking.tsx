@@ -6,6 +6,7 @@ import type { ActivityTimelineModel } from '@/lib/terminal/activityTimeline';
 import type { StreamEntry } from '@/lib/terminal/processingStream';
 import { withoutLongDashes } from '@/lib/longDashes';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
+import { asAdded } from '@/components/code/DiffView';
 import type { BuildSession } from '@/lib/browserBuilder/loop';
 
 /** Plans longer than this are work worth showing; a small job is just done. The check step is not counted. */
@@ -47,7 +48,7 @@ export default function BuildThinking({ session, running }: { session: BuildSess
     stream.push({ type: 'step', loose: true, id: 'file:' + name, family: 'write', state: 'done', text: `${change ? 'Edited' : 'Wrote'} ${name}`,
       detail: change ? `+${change.added} −${change.removed}` : `+${now_.replace(/\n$/, '').split('\n').length}`,
       // Opening the row shows what was written, as opening a command shows what it printed.
-      evidence: { notes: change ? change.lines.map((line) => `${line.mark} ${line.text}`).join('\n') : now_ } });
+      evidence: { diff: change ? change.lines : asAdded(now_) } });
   }
   session.check?.checked.forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'check:' + index, family: 'verify', state: 'done', text, evidence: { notes: found(text, session) } }));
   session.check?.failures.forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'fail:' + index, family: 'issue', state: 'failed', text, evidence: { notes: text } }));
@@ -63,5 +64,5 @@ export default function BuildThinking({ session, running }: { session: BuildSess
     // Only the count of settled rows is read when a stream is given.
     settled: running ? [] : [{} as ActivityTimelineModel['settled'][number]],
   };
-  return <ActivityTimeline model={model} now={now} runStartedAt={startedAt} pendingLabel={doing ?? 'Working'} stream={stream} startOpen />;
+  return <ActivityTimeline model={model} now={now} runStartedAt={startedAt} pendingLabel={doing ?? 'Working'} stream={stream} memoryKey={`build:${session.request}`} startOpen />;
 }

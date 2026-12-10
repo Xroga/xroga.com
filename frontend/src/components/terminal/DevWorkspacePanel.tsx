@@ -46,6 +46,9 @@ import {
   ProjectDeliveryPanel,
 } from './ProjectDeliveryPanel';
 import BuildDelivery from '@/components/workspace/BuildDelivery';
+import DiffView, { asAdded } from '@/components/code/DiffView';
+import codeStyles from '@/components/code/code.module.css';
+import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { panelBuild } from '@/lib/browserBuilder/panelBuild';
 import { BuilderProjectPanel } from './BuilderProjectPanel';
 import { BUILDER_ENABLED, builderApi } from '@/lib/builderApi';
@@ -474,10 +477,11 @@ export function DevWorkspacePanel({
                       openFilePath === f.path && 'bg-[var(--accent)]/10 text-[var(--accent)]'
                     )}
                   >
-                    <FileCode2 className="h-3 w-3 shrink-0" />
+                    <FileCode2 className={cn('h-3.5 w-3.5 shrink-0', /\.html?$/i.test(f.path) ? 'text-orange-400' : /\.css$/i.test(f.path) ? 'text-sky-400' : /\.[mc]?[jt]sx?$/i.test(f.path) ? 'text-amber-300' : /\.(json|ya?ml)$/i.test(f.path) ? 'text-violet-400' : 'text-slate-400')} />
                     <span className="truncate flex-1">{f.path}</span>
+                    <span className="text-[10px] text-[var(--muted)]">{(f.content || '').replace(/\n$/, '').split('\n').length} lines</span>
                     {f.flag && f.flag !== 'unchanged' ? (
-                      <span className="text-[9px] uppercase text-[var(--muted)]">{f.flag[0]}</span>
+                      <span className={cn('rounded px-1.5 py-px text-[9px] font-semibold', f.flag === 'modified' ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400')}>{f.flag === 'modified' ? 'Edited' : 'New'}</span>
                     ) : null}
                     <span
                       role="button"
@@ -533,7 +537,8 @@ export function DevWorkspacePanel({
                 value={activeFile.content}
                 onChange={(e) => upsertFile(activeFile.path, e.target.value, 'modified')}
                 spellCheck={false}
-                className="flex-1 w-full min-h-[280px] resize-none bg-[var(--background)]/60 p-3 font-mono text-[11px] leading-relaxed outline-none"
+                className={codeStyles.editor}
+                aria-label={`Code of ${activeFile.path}`}
               />
             ) : (
               <div className="xv-ws-empty-state">
@@ -547,30 +552,12 @@ export function DevWorkspacePanel({
 
         {activeTab === 'changes' ? (
           <div className="h-full overflow-y-auto p-3 space-y-3 font-mono text-[11px]">
-            {lastChanges.length ? (
-              <ul className="space-y-1 text-[var(--foreground)]/80">
-                {lastChanges.map((c) => (
-                  <li key={c} className="flex gap-2">
-                    <ChevronRight className="h-3 w-3 text-[var(--accent)] shrink-0 mt-0.5" />
-                    {c}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
             {lastFileTrail.length === 0 ? (
-              <p className="text-[var(--muted)] text-center py-8">No diffs yet</p>
+              <p className="text-[var(--muted)] text-center py-8">Nothing has changed yet. Changes appear here as a build writes them.</p>
             ) : (
               lastFileTrail.map((f) => (
-                <div key={f.path} className="rounded-lg border border-[var(--card-border)]/50 p-2 space-y-1">
-                  <p className="font-semibold flex items-center gap-2">
-                    {f.path}
-                    <span className="text-emerald-500">+{f.added}</span>
-                    <span className="text-rose-400">−{f.removed}</span>
-                  </p>
-                  <pre className="max-h-40 overflow-auto whitespace-pre-wrap text-[10px] text-[var(--muted)]">
-                    {(f.after || '').slice(0, 4000) || '(empty)'}
-                  </pre>
-                </div>
+                <DiffView key={f.path} name={f.path} added={f.added} removed={f.removed}
+                  lines={f.before ? lineChanges(f.before, f.after || '').lines : asAdded(f.after || '')} />
               ))
             )}
           </div>
@@ -616,11 +603,15 @@ export function DevWorkspacePanel({
                 </button>
               </div>
             </div>
-            <div className="flex-1 min-h-0 overflow-y-auto bg-black/90 p-3 font-mono text-[11px] text-emerald-400/90 space-y-1">
+            <div className={codeStyles.terminal}>
+              <p className={codeStyles.prompt}><b>xroga</b> ~ {projectName || 'workspace'} $</p>
               {terminalLog.length === 0 ? (
-                <p className="text-white/40">$ waiting for real command output…</p>
+                <p>Nothing has run yet. Checks and command output appear here.</p>
               ) : (
-                terminalLog.map((line, i) => <p key={`${i}-${line.slice(0, 24)}`}>{line}</p>)
+                terminalLog.map((line, i) => {
+                  const kind = line.startsWith('✓') ? 'ok' : line.startsWith('✗') ? 'bad' : line.startsWith('$') ? 'command' : undefined;
+                  return <p key={`${i}-${line.slice(0, 24)}`} data-kind={kind}>{kind ? <><b>{line[0]}</b>{line.slice(1)}</> : line}</p>;
+                })
               )}
             </div>
           </div>

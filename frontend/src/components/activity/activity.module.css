@@ -93,3 +93,7 @@
 }
 
 .note { margin: 0 9px 5px 38px; font-size: 12.5px; color: var(--act-ok); }
+
+/* History reads as a quiet list from the left, whatever the surface around it styles its buttons as. */
+.timeline .row { display: flex; justify-content: flex-start; text-align: left; border: 0; }
+.timeline .header { width: auto; max-width: 100%; align-self: flex-start; }

@@ -9,6 +9,7 @@ import {
 import { formatElapsed, type TimelineFamily } from '@/lib/terminal/activityTimeline';
 import { groupStream, type PlanStatus, type StreamEntry, type StreamEvidence, type StreamStep } from '@/lib/terminal/processingStream';
 import { StepGlyph } from './StepGlyph';
+import DiffView from '@/components/code/DiffView';
 import { SourceLogo } from '@/components/terminal/SourceLogo';
 import styles from './processing.module.css';
 
@@ -42,6 +43,7 @@ function Evidence({ evidence }: { evidence: StreamEvidence }) {
           </pre>
         </div>
       ) : null}
+      {evidence.diff ? <DiffView lines={evidence.diff} /> : null}
       {evidence.notes ? <pre className={styles.noteBlock} tabIndex={0} aria-label="Details"><code>{evidence.notes}</code></pre> : null}
       {evidence.sources ? (
         <ul className={styles.sources} aria-label="Sources">
@@ -64,13 +66,17 @@ function Evidence({ evidence }: { evidence: StreamEvidence }) {
 /** Which rows the reader opened. Held above the stream so finishing a run never closes them. */
 export interface OpenRows { ids: ReadonlySet<string>; toggle: (id: string) => void }
 
-export function useOpenRows(): OpenRows {
-  const [ids, setIds] = useState<ReadonlySet<string>>(() => new Set());
+// Kept outside the component, so a chat that is drawn again keeps what the reader had open.
+const OPENED = new Map<string, ReadonlySet<string>>();
+
+export function useOpenRows(key?: string): OpenRows {
+  const [ids, setIds] = useState<ReadonlySet<string>>(() => (key ? OPENED.get(key) : undefined) ?? new Set());
   return {
     ids,
     toggle: id => setIds(previous => {
       const next = new Set(previous);
       if (!next.delete(id)) next.add(id);
+      if (key) OPENED.set(key, next);
       return next;
     }),
   };
