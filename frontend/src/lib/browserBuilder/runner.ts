@@ -106,6 +106,14 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     },
     resume: (id: string) => { const { session, running } = view(id); return session && !running ? run(session) : Promise.resolve(); },
     stop: (id: string) => stops.get(id)?.abort(),
+    /** Takes a change back, or puts it back: the files before it and after it change places. No model call is made. */
+    undo: (id: string) => {
+      const { session, running } = view(id);
+      if (running || !session?.base || session.repo || !Object.keys(session.base).length) return;
+      const next = { ...session, files: session.base, base: session.files, undone: !session.undone };
+      saveSession(storage(), owner, next);
+      put(id, { session: next, running: false });
+    },
     /** The next request changes this build instead of the newest one. */
     pick: (id: string, about?: string) => { picked = id; note = about; listeners.forEach((tell) => tell()); },
     picked: () => picked,

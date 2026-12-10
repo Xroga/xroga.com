@@ -150,6 +150,7 @@ export function BrowserBuild({ id }: { id: string }) {
     <div className="flex flex-wrap gap-2">
       {running ? <button type="button" className={button} onClick={() => builds.stop(id)}>Stop</button> : null}
       {!running && session.status !== 'done' ? <button type="button" className={button} onClick={() => void builds.resume(id)}>Continue</button> : null}
+      {!running && session.base && !session.repo && Object.keys(session.base).length ? <button type="button" className={button} onClick={() => builds.undo(id)}>{session.undone ? 'Put the change back' : 'Undo this change'}</button> : null}
       {!running && names.length ? <button type="button" className={button} aria-pressed={builds.picked() === id} onClick={() => builds.pick(id)}>{builds.picked() === id ? 'Your next message changes this version' : 'Change this version'}</button> : null}
       {names.length ? <button type="button" className={button} onClick={() => void downloadProject(session.request, names.map((path) => ({ path, content: files[path]! })))}>Download the files</button> : null}
       {!running && session.status === 'done' && !session.repo ? <button type="button" className={button} disabled={saved?.busy} onClick={() => void saveNew()}>Save to GitHub</button> : null}
