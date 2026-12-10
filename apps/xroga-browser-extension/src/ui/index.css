@@ -7,6 +7,22 @@
  * canvas in dark. Text colours meet WCAG AA on the canvas, the surfaces and the cards. Fonts are the system's: sans for
  * the interface, and the system's serif for answers, as in Claude in Chrome's side panel.
  */
+/* The website's faces, bundled (SIL Open Font License; see NOTICE). */
+@font-face {
+  font-family: 'Xroga Sans';
+  src: url('/fonts/InterVariable.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Xroga Serif';
+  src: url('/fonts/SourceSerif4Variable-Italic.ttf') format('truetype');
+  font-weight: 200 900;
+  font-style: italic;
+  font-display: swap;
+}
+
 :root {
   --nb-canvas: 250 251 253;
   --nb-bg: 255 255 255;
@@ -85,7 +101,15 @@ h3 {
     #f6fcff;
 }
 .dark .nb-start {
-  background: radial-gradient(120% 45% at 30% 100%, rgb(0 115 220 / 0.25), transparent 70%), rgb(var(--nb-canvas));
+  background:
+    radial-gradient(70% 30% at 50% 42%, rgb(0 106 255 / 0.22), transparent 70%),
+    radial-gradient(120% 45% at 30% 100%, rgb(0 115 220 / 0.25), transparent 70%),
+    rgb(var(--nb-canvas));
+}
+
+/* The mark on the empty screen glows as it does on the website. */
+.nb-orb {
+  filter: drop-shadow(0 0 22px rgb(0 106 255 / 0.55));
 }
 
 /* The settings page's field: the plain canvas in light, as under the panel's conversation, so the forms read calmly

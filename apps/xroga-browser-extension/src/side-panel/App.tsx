@@ -527,7 +527,7 @@ export function App() {
           className="ml-1 flex shrink-0 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-nb-accent">
           {XROGA_PRODUCT ? <img src="/xroga-icon.png" alt="" width="20" height="20" /> : <LogoMark size={20} />}
         </a>
-        {XROGA_PRODUCT && <span className="ml-1 text-sm font-semibold">Xroga</span>}
+        {XROGA_PRODUCT && <span className="ml-1 font-display text-[17px] italic leading-none">Xroga</span>}
         {/* The title is for screen readers only; the header shows the mark and three buttons. */}
         <h1 className="sr-only">{conversation?.title || t('panel.newChat')}</h1>
         <span className="flex-1" />
@@ -548,7 +548,10 @@ export function App() {
       </header>
       {XROGA_PRODUCT ? (
         <div className="flex flex-col gap-2 border-b border-nb-border/60 px-3 py-2">
-          <span className="text-xs text-nb-muted">{WORKSPACE_ENVIRONMENT} · v{chrome.runtime.getManifest().version}</span>
+          {/* Testers need to know which server a preview talks to; everyone else sees nothing here. */}
+          {WORKSPACE_ENVIRONMENT !== 'Production' ? (
+            <span className="text-xs text-nb-muted">{WORKSPACE_ENVIRONMENT} · v{chrome.runtime.getManifest().version}</span>
+          ) : null}
           {paired || direct ? (
             <div className="flex items-center justify-between gap-2">
               <span role="status" className="text-xs text-nb-muted">
@@ -568,7 +571,7 @@ export function App() {
             <button
               type="button"
               disabled={connecting}
-              className="self-start rounded-md bg-nb-surface px-3 py-2 text-sm text-nb-fg"
+              className="self-start rounded-full bg-nb-accent px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-nb-accent-strong disabled:opacity-70"
               onClick={() => {
                 setConnecting(true);
                 setConnectionError('');
@@ -636,14 +639,16 @@ export function App() {
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
             {state.loaded ? (
               XROGA_PRODUCT ? (
-                <img src="/xroga-icon.png" alt="" width="40" height="40" />
+                <img src="/xroga-icon.png" alt="" width="64" height="64" className="nb-orb" />
               ) : (
                 <LogoMark size={40} />
               )
             ) : null}
             {state.loaded ? (
-              <p className="max-w-xs text-[24px] font-normal leading-tight text-nb-fg">
-                {XROGA_PRODUCT ? 'What should Xroga do in Chrome?' : t('panel.empty')}
+              <p className="max-w-xs text-[26px] font-semibold leading-tight tracking-tight text-nb-fg">
+                {XROGA_PRODUCT ? (
+                  <>What should Xroga do in <em className="font-display font-normal">Chrome</em>?</>
+                ) : t('panel.empty')}
               </p>
             ) : (
               <p className="text-sm text-nb-muted">{t('panel.loading')}</p>

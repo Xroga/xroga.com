@@ -20,9 +20,11 @@ export default {
         'nb-link': token('link'),
         'nb-auto': token('auto'),
       },
-      // System fonts only, as in the dsh.directory site.
+      // The website's own faces (Inter, and Source Serif italic for the accent word), then the system's.
       fontFamily: {
+        display: ['"Xroga Serif"', 'Georgia', 'serif'],
         sans: [
+          '"Xroga Sans"',
           'ui-sans-serif',
           'system-ui',
           'sans-serif',
