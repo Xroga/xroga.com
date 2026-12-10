@@ -40,7 +40,15 @@ const PLAN_WORTH_SHOWING = 3;
 // Only one preview is open at a time, whichever build it belongs to.
 let openPreview: string | undefined;
 const previewListeners = new Set<() => void>();
-const showPreview = (id: string | undefined) => { openPreview = id; previewListeners.forEach((listen) => listen()); };
+// The room beside the chat is made here, not by the message: narrowing the chat draws its messages again,
+// so anything a message held, or undid when it left, would close the panel as it opened.
+const showPreview = (id: string | undefined) => {
+  openPreview = id;
+  if (id) document.body.dataset.buildPreview = 'open'; else delete document.body.dataset.buildPreview;
+  previewListeners.forEach((listen) => listen());
+};
+/** Builds seen working in this tab, so the preview opens once when one of them finishes. */
+const seenWorking = new Set<string>();
 const watchPreview = (listen: () => void) => { previewListeners.add(listen); return () => { previewListeners.delete(listen); }; };
 
 /** One build inside the chat answer. It is run and checked in the reader's own browser (RFC-001). */
@@ -59,13 +67,11 @@ export function BrowserBuild({ id }: { id: string }) {
   const [asked, setAsked] = useState<{ to: string }>();
   const previewOpen = useSyncExternalStore(watchPreview, () => openPreview === id, () => false);
   const closePreview = useCallback(() => showPreview(undefined), []);
-  const wasRunning = useRef(false);
   // A build that finishes while the reader is watching opens its preview beside the chat.
   useEffect(() => {
-    if (wasRunning.current && !running && session?.status === 'done') showPreview(id);
-    wasRunning.current = running;
+    if (running) seenWorking.add(id);
+    else if (session?.status === 'done' && seenWorking.delete(id)) showPreview(id);
   }, [id, running, session?.status]);
-  useEffect(() => () => { if (openPreview === id) showPreview(undefined); }, [id]);
   useEffect(() => {
     const heard = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow) return;

@@ -10,10 +10,13 @@ export function BuildPreviewPanel({ title, onClose, children }: { title: string;
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
-    document.body.dataset.buildPreview = 'open';
     const key = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
     window.addEventListener('keydown', key);
-    return () => { delete document.body.dataset.buildPreview; window.removeEventListener('keydown', key); };
+    return () => {
+      window.removeEventListener('keydown', key);
+      // Gone for good (another chat was opened), not just drawn again: give the room back.
+      setTimeout(() => { if (!document.querySelector('.xv-build-preview')) onClose(); }, 600);
+    };
   }, [onClose]);
   if (!mounted) return null;
   return createPortal(<aside className="xv-build-preview" aria-label="Preview">
