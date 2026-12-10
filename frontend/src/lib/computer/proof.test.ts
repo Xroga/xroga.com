@@ -44,3 +44,11 @@ test('a claim that stands after being asked is shown with the truth beside it, w
   assert.match(String(answer), /No file was saved or changed on your computer/);
   assert.doesNotMatch(String(answer), /Completed/);
 });
+
+test('an action that keeps failing is pointed out even with successes in between and different messages', async () => {
+  const seen: string[] = [];
+  let tries = 0;
+  const replies: Reply[] = [{ tool: 'write', args: { path: 'a' } }, { tool: 'info' }, { tool: 'write', args: { path: 'a' } }, { tool: 'info' }, { tool: 'write', args: { path: 'a' } }, { done: 'stopped', status: 'blocked' }];
+  await runTask({ ...deps(replies, seen), tool: async (name: string) => name === 'write' ? { ok: false, error: `denied ${tries += 1}` } : { ok: true, result: { n: tries } } }, new AbortController().signal);
+  assert.match(seen.at(-1)!, /This same action has failed 3 times/);
+});

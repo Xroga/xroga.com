@@ -7,21 +7,31 @@ code cannot be copied. Nothing has been copied from any of them; check each lice
 
 | Project | Licence | Read | Taken into Xroga (own code) |
 |---|---|---|---|
-| vercel-labs/agent-desktop | Apache-2.0 | action layout, effect witness, value read-back notes | read what changed after a click or key press; read a field back after typing |
-| iFurySt/open-computer-use | MIT | stale-element and unnamed-button guard | none yet: synthesised names for unnamed buttons is a candidate |
-| CursorTouch/Windows-MCP | MIT | tool list only | none yet: its wait conditions and snapshot builder are candidates |
-| cryptorevel/zero-use-computer | Apache-2.0 | not read | |
-| microsoft/UFO | MIT | not read | |
+| vercel-labs/agent-desktop | Apache-2.0 | action layout, effect witness, value read-back, actionability type | read what changed after a click or key press; read a field back after typing; refuse a disabled control, scroll a hidden one into view; search a window |
+| iFurySt/open-computer-use | MIT | stale-element and unnamed-button guard | unnamed buttons are named by the words inside them |
+| CursorTouch/Windows-MCP | MIT | wait conditions, element tree filtering | wait until a control can be pressed |
+| OpenHands/software-agent-sdk | MIT | stuck detector | an action that keeps failing is pointed out even between successful steps |
+| anthropics/skills | Apache-2.0 (per skill folder) | skill list and licences | gap found: no office-document skill for the computer; ours written from scratch |
+| microsoft/UFO | MIT | UI tree class outline | nothing yet |
+| cryptorevel/zero-use-computer | Apache-2.0 | tree pruning outline | candidate: drop text rows that repeat their parent's label |
+| SGcpu/AeroGraph | Apache-2.0 | loop highlighting (display only) | nothing |
 
-Not located: "WindowsAgent" (the description matches no repository found by name; needs its link).
+Cloned and not read in any useful depth: ByteYellow/AgentProvenance, luoyuctl/agenttrace, crewAIInc/crewAI,
+openai/openai-agents-python, langchain-ai/langgraph, browserbase/skills.
+
+Not located: "WindowsAgent", "Open AgentDebugger" (no repository found by name; need their links).
 
 ## Not started
 
-OpenHands, LangGraph, Temporal, OpenAI Agents SDK, CrewAI, AutoGen, GitAgent, Agentegrity, AgentProvenance,
-AgentDebugger, Beacon, AgentTrace, AeroGraph, MCP Servers, Dyad, bolt.diy, Onlook, Open Lovable, Screenshot to Code,
-Browser Use, Stagehand, Browserbase Skills, Playwright, CopilotKit, OpenBot, Windmill, Kestra, n8n, Composio,
-Anthropic Skills, awesome-agent-skills, Langfuse, Phoenix (ELv2: ideas only), Agenta, OpenTelemetry GenAI.
-Several were partly read for the builder earlier; see the builder batches.
+Temporal, AutoGen, GitAgent, Agentegrity, Beacon, MCP Servers, Dyad, bolt.diy, Onlook, Open Lovable, Screenshot to
+Code (the builder batches read parts of the last five earlier), Browser Use, Stagehand, Playwright, CopilotKit,
+OpenBot, Windmill, Kestra, n8n, Composio, awesome-agent-skills, Langfuse, Phoenix (ELv2: ideas only), Agenta,
+OpenTelemetry GenAI.
+
+## Needs a decision, not just reading
+
+Scheduled and triggered automations (Windmill, Kestra, n8n, Temporal) would be a new scheduler, which AGENTS.md
+INV-02 allows only through a reviewed RFC.
 
 ## Known gaps
 

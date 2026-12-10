@@ -135,6 +135,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   let planAt = 0;
   let stepId = 0;
   let failures = 0;
+  const failed = new Map<string, number>();
   let challenged = false;
   // Calls may run side by side, but the person is asked about one thing at a time.
   let asking: Promise<unknown> = Promise.resolve();
@@ -219,10 +220,13 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       const times = MAY_REPEAT.includes(name) ? 1 : (seen.get(key) ?? 0) + 1;
       seen.set(key, times);
       failures = answer.ok ? 0 : failures + 1;
+      const call = JSON.stringify([name, args]);
+      if (!answer.ok) failed.set(call, (failed.get(call) ?? 0) + 1);
       // Not a limit: going round in circles is pointed out more firmly each time, and the model decides what to do instead.
       // The reader's Stop button and the plan balance are what end a task that still will not move.
       if (times >= 5) result += '\n[This exact call has now given the same result many times and it will not change. Read the error or output closely, then use a completely different method (another tool, path, window, program or command), or finish now with status "blocked" or "question" saying exactly what stops you and what the person can do.]';
       else if (times >= 3) result += '\n[The same call has given the same result several times. Do something different.]';
+      else if (!answer.ok && failed.get(call)! >= 3) result += `\n[This same action has failed ${failed.get(call)} times. Do not send it again; use a different method, or finish with status "blocked" saying why.]`;
       else if (failures >= 3) result += `\n[${failures} steps in a row have failed. Stop trying variations of the same way: use a different method or another worker, or finish with status "blocked" saying why.]`;
       turns.push({ tool: name, args, result });
     }

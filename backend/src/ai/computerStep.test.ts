@@ -86,8 +86,8 @@ import { COMPUTER_SKILLS, pickComputerSkills } from './computerSkills.js';
 const ask = (request: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request, computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
 
 test('the skills exist, with unique ids', () => {
-  assert.equal(COMPUTER_SKILLS.length, 42);
-  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 42);
+  assert.equal(COMPUTER_SKILLS.length, 43);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 43);
 });
 
 test('the right playbooks are chosen from plain requests, and plain tasks get none', () => {
@@ -99,6 +99,8 @@ test('the right playbooks are chosen from plain requests, and plain tasks get no
   assert.ok(top('wifi keeps disconnecting').includes('wifi'));
   assert.ok(top('i deleted a file by mistake, recover it').includes('file-recovery'));
   assert.ok(top('battery drains fast').includes('battery-power'));
+  assert.ok(top('write an seo strategy and save it as a word file').includes('office-documents'));
+  assert.ok(top('make me a spreadsheet of my expenses').includes('office-documents'));
   assert.deepEqual(top('what is the latest pdf in my downloads'), []);
   assert.ok(!ask('what is the latest pdf in my downloads').includes('How to work (every skill)'));
   assert.ok(ask('blue screen crash bugcheck').includes('Crash and BSOD Forensics'));
