@@ -73,6 +73,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       show(latest, false, error instanceof Error ? error.message : 'The build stopped.');
     } finally {
       stops.delete(start.id);
+      listeners.forEach((tell) => tell());
     }
   };
   return {
@@ -106,6 +107,9 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     },
     resume: (id: string) => { const { session, running } = view(id); return session && !running ? run(session) : Promise.resolve(); },
     stop: (id: string) => stops.get(id)?.abort(),
+    /** The composer's own stop button stops a build, as it stops any other reply. */
+    anyRunning: () => stops.size > 0,
+    stopAll: () => stops.forEach((controller) => controller.abort()),
     /** A change the person made themselves, which can be undone like any other. */
     edit: (id: string, files: Record<string, string>) => {
       const { session, running } = view(id);

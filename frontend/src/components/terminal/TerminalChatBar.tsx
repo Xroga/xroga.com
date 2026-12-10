@@ -1,5 +1,6 @@
 'use client';
 
+import { builds } from '@/lib/browserBuilder/runner';
 import { isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, readyToSend } from '@/lib/chatUploads';
 import { pastedTextFile } from '@/lib/pastedText';
 import { followUpVideoAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
@@ -9,7 +10,7 @@ import { computer } from '@/lib/computer/store';
 import { VideoShelf } from './VideoShelf';
 import { isLocalChromeRequest, useWorkspaceBrowserOperator, WorkspaceBrowserProgress } from '@/components/browser/WorkspaceBrowserOperator';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useSyncExternalStore, useEffect, useRef, useState, useCallback } from 'react';
 import { useTerminalChat } from '@/context/TerminalChatContext';
 import { ChatBarActionsMenu } from './ChatBarActionsMenu';
 import { ProjectsQuickPopover } from './ProjectsQuickPopover';
@@ -99,6 +100,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
   const incognitoRaw = usePrivacyStore((s) => s.incognito);
   const incognito = hydrated && incognitoRaw;
   const fileRef = useRef<HTMLInputElement>(null);
+  const building = useSyncExternalStore(builds.subscribe, builds.anyRunning, () => false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
@@ -750,9 +752,10 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
               surface={incognito ? 'incognito' : 'dashboard'}
               compactGo={!!draft.trim()}
               sendState={sendState}
-              stopping={loading}
+              stopping={loading || building}
               onStop={() => {
                 stop();
+                builds.stopAll();
                 setSendState('idle');
               }}
             >
