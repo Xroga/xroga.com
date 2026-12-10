@@ -256,6 +256,7 @@ function ConvertFrom-Picture($px, $py) {
 # --- Mouse -------------------------------------------------------------------------------------------------
 Add-Type -Namespace Xroga -Name Mouse -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+[System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SendMessageTimeoutW", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern System.IntPtr ReadText(System.IntPtr window, uint message, System.IntPtr size, System.Text.StringBuilder text, uint flags, uint wait, out System.IntPtr result);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr window);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr window, int how);
@@ -331,6 +332,65 @@ function Get-Control($a) {
   $control = $state.controls[[int]$a.id]
   if (-not $control) { throw 'No such control. Look at the window again with screen.' }
   return $control
+}
+
+# What a text field holds, however it was built. Nothing for a password field or one that cannot be read.
+function Get-FieldText($element) {
+  try {
+    $info = $element.Current
+    if ($info.IsPassword) { return $null }
+    $pattern = $null
+    if ($element.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern, [ref]$pattern)) { return [string]$pattern.Current.Value }
+    if ($element.TryGetCurrentPattern([Windows.Automation.TextPattern]::Pattern, [ref]$pattern)) { return [string]$pattern.DocumentRange.GetText(200000) }
+    # Classic boxes answer only to the Windows message.
+    if ($info.NativeWindowHandle -and $info.ClassName -match '(?i)(^|\.)(RichEdit\w*|Edit)(\.|$)') {
+      $text = New-Object System.Text.StringBuilder 32768
+      $length = [IntPtr]::Zero
+      if ([Xroga.Mouse]::ReadText([IntPtr]$info.NativeWindowHandle, 0x000D, [IntPtr]32768, $text, 2, 2000, [ref]$length) -ne [IntPtr]::Zero) { return $text.ToString() }
+    }
+  } catch {}
+  return $null
+}
+
+function Get-Name($element) { $x = $element.Current; return "$($x.ControlType.ProgrammaticName) $($x.Name) $($x.AutomationId)" }
+
+# What an action can change, read before and after it, so a press is never reported as having worked when nothing did.
+function Get-Witness($control) {
+  $seen = @{}
+  try { $seen.windows = (@(Get-Windows | ForEach-Object { $_.title }) -join '|') } catch {}
+  try { $seen.focus = Get-Name ([Windows.Automation.AutomationElement]::FocusedElement) } catch {}
+  if ($control) { try { $seen.self = Get-Name $control } catch {} }
+  try {
+    $all = $state.window.element.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)
+    $parts = for ($i = 0; $i -lt [Math]::Min(300, $all.Count); $i++) { try { $x = $all[$i].Current; "$($x.Name)|$($x.IsEnabled)|$($x.IsOffscreen)" } catch {} }
+    $seen.content = "$($all.Count)`n" + (@($parts) -join "`n")
+  } catch {}
+  if ($control) {
+    $pattern = $null
+    try { if ($control.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) { $seen.state = [string]$pattern.Current.ToggleState }
+      elseif ($control.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern, [ref]$pattern)) { $seen.state = [string]$pattern.Current.IsSelected }
+      elseif ($control.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) { $seen.state = [string]$pattern.Current.ExpandCollapseState } } catch {}
+  }
+  # A classic tick box reports its tick only through the Windows message (BM_GETCHECK).
+  if ($control -and -not $seen.state) {
+    try {
+      $info = $control.Current
+      $ticked = [IntPtr]::Zero
+      if ($info.NativeWindowHandle -and $info.ClassName -match '(?i)(^|\.)Button(\.|$)' -and [Xroga.Mouse]::ReadText([IntPtr]$info.NativeWindowHandle, 0x00F0, [IntPtr]::Zero, $null, 2, 2000, [ref]$ticked) -ne [IntPtr]::Zero) { $seen.state = "tick $ticked" }
+    } catch {}
+  }
+  return $seen
+}
+
+function Add-Outcome($done, $before, $control) {
+  Start-Sleep -Milliseconds 300
+  $after = Get-Witness $control
+  $changed = @('windows', 'focus', 'content', 'state' | Where-Object { [string]$before[$_] -cne [string]$after[$_] })
+  # Focus landing on the pressed control is the press itself, not an effect of it.
+  if ($before.self -and [string]$after.focus -ceq [string]$before.self) { $changed = @($changed | Where-Object { $_ -ne 'focus' }) }
+  $done.changed = $changed
+  if (-not $changed.Count) { $done.note = 'Delivered, but no change could be read. Look at the window before saying it worked.' }
+  return $done
 }
 
 # One program can own several windows, so being the same program is not enough: the window itself must be an ancestor.
@@ -948,6 +1008,7 @@ function Invoke-Tool([string]$op, $a) {
           $pattern = $null
           if (-not $info.IsPassword -and $control.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern, [ref]$pattern)) { $value = [string]$pattern.Current.Value; if ($value) { $entry.value = Hide-Secrets $value.Substring(0, [Math]::Min(2000, $value.Length)) } }
           elseif (-not $info.IsPassword -and $control.TryGetCurrentPattern([Windows.Automation.TextPattern]::Pattern, [ref]$pattern)) { $value = $pattern.DocumentRange.GetText(4000); if ($value) { $entry.value = Hide-Secrets $value } }
+          if (-not $entry.value -and $entry.type -eq 'Edit') { $value = Get-FieldText $control; if ($value) { $entry.value = Hide-Secrets $value.Substring(0, [Math]::Min(2000, $value.Length)) } }
           if (-not $info.IsEnabled) { $entry.disabled = $true }
           $box = $info.BoundingRectangle
           if (-not $box.IsEmpty) { $entry.at = @([int]$box.X, [int]$box.Y, [int]$box.Width, [int]$box.Height) }
@@ -963,6 +1024,8 @@ function Invoke-Tool([string]$op, $a) {
       # The name is what the person is shown when asked, so it must be this control's name.
       if ([string]$a.name -cne [string]$control.Current.Name) { throw "Control $($a.id) is called '$($control.Current.Name)'. Send that exact name." }
       $pattern = $null
+      $name = $control.Current.Name
+      $before = Get-Witness $control
       if ($control.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) { $pattern.Invoke() }
       elseif ($control.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) { $pattern.Toggle() }
       elseif ($control.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern, [ref]$pattern)) { $pattern.Select() }
@@ -971,12 +1034,10 @@ function Invoke-Tool([string]$op, $a) {
         # A classic button is pressed with the space bar, only once it really has the focus.
         Set-WindowFocus $state.window
         Set-ControlFocus $control $state.window
-        $name = $control.Current.Name
         [Windows.Forms.SendKeys]::SendWait(' ')
-        return @{ clicked = $name }
       }
       else { $control.SetFocus(); throw 'This control has no direct action. It now has the focus; use keys, for example {ENTER} or a space.' }
-      return @{ clicked = $control.Current.Name }
+      return Add-Outcome @{ clicked = $name } $before $control
     }
     'type' {
       $window = Find-Window $a.window
@@ -984,14 +1045,32 @@ function Invoke-Tool([string]$op, $a) {
         $control = Get-Control $a
         if (-not (Test-Inside $control $window)) { throw 'That control is not in the named window.' }
         $pattern = $null
-        if ($control.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern, [ref]$pattern)) { $pattern.SetValue([string]$a.text); return @{ set = $control.Current.Name } }
+        if ($control.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern, [ref]$pattern)) {
+          $pattern.SetValue([string]$a.text)
+          $done = @{ set = $control.Current.Name }
+          # A password field is never read back.
+          if (-not $control.Current.IsPassword) {
+            $now = [string]$pattern.Current.Value
+            $done.verified = $now.Replace("`r`n", "`n") -ceq ([string]$a.text).Replace("`r`n", "`n")
+            if (-not $done.verified) { $done.now = Hide-Secrets $now.Substring(0, [Math]::Min(500, $now.Length)); $done.note = 'The field does not hold what was sent.' }
+          }
+          return $done
+        }
       }
       Set-WindowFocus $window
       if ($null -ne $a.id) { Set-ControlFocus (Get-Control $a) $window }
       # Characters that mean something to SendKeys are sent as themselves.
       $plain = [regex]::Replace(([string]$a.text).Replace("`r`n", "`n"), '[+^%~(){}\[\]]', '{$0}').Replace("`n", '{ENTER}')
       [Windows.Forms.SendKeys]::SendWait($plain)
-      return @{ typed = ([string]$a.text).Length }
+      $done = @{ typed = ([string]$a.text).Length }
+      Start-Sleep -Milliseconds 200
+      $first = (([string]$a.text).Replace("`r`n", "`n").Split("`n") | Select-Object -First 1)
+      $field = $null
+      try { if ($null -ne $a.id) { $field = Get-Control $a } else { $field = [Windows.Automation.AutomationElement]::FocusedElement } } catch {}
+      $now = if ($field) { Get-FieldText $field } else { $null }
+      if ($first -and $null -ne $now) { $done.verified = $now.Contains($first) }
+      if ($done.verified -ne $true) { $done.note = 'The typed text could not be read back. Look at the window before saying it is there.' }
+      return $done
     }
     'mouse' {
       $looking = [bool]$state.shot
@@ -1010,16 +1089,25 @@ function Invoke-Tool([string]$op, $a) {
     'selfcheck' { return Get-SelfCheck }
     'registry' { return Read-RegistryKey ([string]$a.path) }
     'keys' {
-      Set-WindowFocus (Find-Window $a.window)
+      $state.window = Find-Window $a.window
+      Set-WindowFocus $state.window
+      $before = Get-Witness $null
       [Windows.Forms.SendKeys]::SendWait([string]$a.keys)
-      return @{ sent = [string]$a.keys }
+      return Add-Outcome @{ sent = [string]$a.keys } $before $null
     }
     'open' {
       $target = [string]$a.target
       if (-not $target.Trim()) { throw 'Name what to open: a program, file, folder or web address.' }
       if ($target -match '^~') { $target = $env:USERPROFILE + $target.Substring(1) }
+      $before = @(Get-Windows | ForEach-Object { $_.title })
       if ($a.args) { Start-Process -FilePath $target -ArgumentList ([string]$a.args) } else { Start-Process -FilePath $target }
-      return @{ opened = $target }
+      $until = (Get-Date).AddSeconds(4)
+      do {
+        Start-Sleep -Milliseconds 250
+        $new = @(Get-Windows | ForEach-Object { $_.title } | Where-Object { $before -cnotcontains $_ })
+      } while (-not $new.Count -and (Get-Date) -lt $until)
+      if ($new.Count) { return @{ opened = $target; window = $new[0] } }
+      return @{ opened = $target; note = 'Started, but no new window has appeared yet. Check with windows before saying it is open.' }
     }
     default { throw "Unknown tool: $op" }
   }
