@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, readComputerStep, NO_COMPUTER } from './computerStep.js';
+import { COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, readComputerStep, NO_COMPUTER, handBack } from './computerStep.js';
 
 test('a reply is a known tool call or an answer, and nothing else', () => {
   assert.deepEqual(readComputerStep('```json\n{"say":"Looking","tool":"list","args":{"path":"~"}}\n```'), { tool: 'list', args: { path: '~' }, say: 'Looking' });
@@ -246,4 +246,21 @@ test('a following step written inside the first call\'s details still runs, so i
   assert.deepEqual(read.args, { task: 'x' });
   assert.deepEqual(read.next?.map(call => call.tool), ['app']);
   assert.deepEqual(read.also?.map(call => call.tool), ['app']);
+});
+
+test('an extension without a computer gets the specialist instructions, and plain messages are left to the faster path', () => {
+  const step = computerStepSchema.parse({ attempt: '00000000-0000-4000-8000-000000000000', request: 'open my shop dashboard', computer: `${NO_COMPUTER} The Xroga browser extension is connected.`, turns: [] });
+  const system = String(computerStepMessages(step)[0]!.content);
+  assert.match(system, /lead of Xroga's specialists/);
+  assert.match(system, /go to a website for this person and act there[^\n]*your whole reply is \{"workspace":true\}/);
+});
+
+test('without a computer a first answer goes back to the ordinary path, but a question or a result stays', () => {
+  const step = (turns: unknown[], computer: string = NO_COMPUTER) => computerStepSchema.parse({ attempt: '00000000-0000-4000-8000-000000000000', request: 'what is TCP', computer, turns });
+  assert.deepEqual(handBack(step([]), { done: 'TCP is…', status: 'complete' }), { workspace: true });
+  assert.deepEqual(handBack(step([]), { done: 'Please connect your computer.', status: 'blocked' }), { workspace: true });
+  assert.deepEqual(handBack(step([]), { done: 'Which store?', status: 'question' }), { done: 'Which store?', status: 'question' });
+  const done = { done: 'Done.', status: 'complete' } as const;
+  assert.equal(handBack(step([{ tool: 'build', args: {}, result: '{"ok":true}' }]), done), done);
+  assert.equal(handBack(step([], 'Windows 11'), done), done);
 });

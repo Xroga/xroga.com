@@ -9,7 +9,7 @@ import { buildArchive, builtNote, runBuildTool, type BuildLink } from './buildWo
 import { builds } from '@/lib/browserBuilder/runner';
 import { runAppTool, type AppLink, type Apps } from './appWorker';
 import { api, phase1ChatWithProgress } from '../api';
-import { runBrowserTask } from './handoff';
+import { noComputer, runBrowserTask } from './handoff';
 import type { Progress } from './narration';
 import { describeFolder, folderTool, pickFolder, type FolderHandle, type Mode } from './folder';
 
@@ -74,9 +74,6 @@ async function helper(path: '/tool' | '/mode' | '/disconnect', body: unknown, si
   if (response.status === 401) throw Object.assign(new Error('This computer was connected with another key. Close the Xroga window on this computer, then connect again.'), { final: true });
   return response.json() as Promise<ToolAnswer>;
 }
-
-/** Sent in place of a description when no computer is connected; the server knows the same words. */
-const NO_COMPUTER = 'No computer is connected.';
 
 /** The same planner and chat route an ordinary message uses, so apps keep their own approvals and billing. */
 const apps: Apps = {
@@ -186,7 +183,7 @@ export const computer = {
     link.asked ??= goal;
     try {
       return await runTask({
-        step: (turns, stepSignal, picture) => apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 8_000), computer: inFolder ? describeFolder(inFolder.name) : state.connected ? state.computer : NO_COMPUTER, earlier: shapeEarlier([...renderCheckpoint(), ...builtNote(link.buildId, builds)], learnedHints(request), earlier), turns, picture }) }),
+        step: (turns, stepSignal, picture) => apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 8_000), computer: inFolder ? describeFolder(inFolder.name) : state.connected ? state.computer : noComputer(), earlier: shapeEarlier([...renderCheckpoint(), ...builtNote(link.buildId, builds)], learnedHints(request), earlier), turns, picture }) }),
         tool: async (name, args, approved, toolSignal) => name === 'browser'
           ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved })
           : name === 'app'

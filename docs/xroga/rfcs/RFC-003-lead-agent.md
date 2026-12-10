@@ -44,6 +44,10 @@ The planner already names what a message needs. When it needs both software and 
 message to the lead with `No computer is connected.`; the server then sends short specialist-only instructions. No
 extra model call is made to decide this, and every other message keeps its usual path.
 
+With only the browser extension connected, every message reaches the lead first (as with a computer). It hands back
+anything that needs no work on a website and at most one other specialist, and a first answer of its own is handed back by
+the server too, so ordinary answers keep their search and presentation.
+
 ## Handover rules
 
 - A worker's result is its receipt. The lead does not read, list, open or rebuild to check it.

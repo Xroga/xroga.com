@@ -104,6 +104,7 @@ import {
 } from '@/lib/pendingBuildJobs';
 import { dispatchCompanionEvent, operationFromProgress } from '@/lib/companion';
 import { needsTeam, requiresSoftwareExecution } from '@/lib/semanticExecution';
+import { browserOperatorReady } from '@/lib/computer/handoff';
 import { builds, lastBuildId } from '@/lib/browserBuilder/runner';
 import { givenWithBuild } from '@/lib/browserBuilder/given';
 import { useBackgroundBuildJobs } from '@/hooks/useBackgroundBuildJobs';
@@ -2998,9 +2999,9 @@ const stopRequestedRunIdRef =
           }
           return false;
         };
-        // With a computer connected, a message about it is carried out here, in this same turn and thinking view.
+        // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
         // Anything else carries on below as an ordinary answer.
-        if (!incognito && !attachments?.length && !resumeRunId && await computer.ready() && await leadHere()) return;
+        if (!incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready()) && await leadHere()) return;
         // An ordinary answer starts while the plan is still being made. The plan decides whether it is shown.
         const earlyAnswer = canWriteWhilePlanning({
           prompt: displayPrompt,
@@ -3053,7 +3054,7 @@ const explicitResume =
 
 // One message that needs a build and a connected app together is shared among the specialists by the lead. With a
 // computer connected the lead has already had its turn above.
-if (!explicitResume && !incognito && !attachments?.length && needsTeam(semanticPlan) && !(await computer.ready())) {
+if (!explicitResume && !incognito && !attachments?.length && needsTeam(semanticPlan) && !(browserOperatorReady() || await computer.ready())) {
   earlyAnswer?.discard();
   if (await leadHere()) return;
 }

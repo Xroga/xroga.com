@@ -5,7 +5,7 @@ import { chatCompletionStream, type ChatMessage } from '../ai/openaiCompat.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
-import { computerStepEffort, computerStepMessages, computerStepSchema, readComputerStep } from '../ai/computerStep.js';
+import { computerStepEffort, computerStepMessages, handBack, computerStepSchema, readComputerStep } from '../ai/computerStep.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
 const MAX_TOKENS = 12_000;
@@ -58,7 +58,7 @@ router.post('/step', (_req, res, next) => {
       read = result.finishReason === 'stop' ? readComputerStep(result.text) : undefined;
     }
     if (!read) return res.status(502).json({ error: 'The step returned nothing usable. Try it again.' });
-    return res.json(read);
+    return res.json(handBack(body.data, read));
   } catch (error) {
     if (controller.signal.aborted || res.destroyed) return;
     const failure = publicRuntimeFailure(error);
