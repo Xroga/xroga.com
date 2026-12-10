@@ -14,6 +14,7 @@ import styles from './response-v2.module.css';
 import { ComparisonV2 } from './ComparisonV2';
 import { remarkEntityRolesV2 } from './entityRegistry';
 import { supportedDiagramV2 } from './diagramSyntax';
+import { headingV2 } from './headingMark';
 const MathV2 = lazy(() => import('./MathV2'));
 const ArchitectureV2 = lazy(() => import('./ArchitectureV2'));
 
@@ -35,7 +36,11 @@ export function ProseV2({ text, sources = [] }: { text: string; sources?: Citati
     urlTransform={url => safeLinkV2(url) ?? ''}
     components={{
       p: ({ children, node }) => <p dir="auto" className={node?.properties?.['data-resource-v2'] === 'true' ? styles.entityRole : undefined}>{children}</p>,
-      li: ({ children, node }) => <li dir="auto" className={node?.properties?.['data-resource-v2'] === 'true' ? styles.entityRole : undefined}>{children}</li>,
+      h1: ({ children }) => <h1 dir="auto">{headingV2(children)}</h1>,
+      h2: ({ children }) => <h2 dir="auto">{headingV2(children)}</h2>,
+      h3: ({ children }) => <h3 dir="auto">{headingV2(children)}</h3>,
+      h4: ({ children }) => <h4 dir="auto">{headingV2(children)}</h4>,
+      li: ({ children, node }) =><li dir="auto" className={node?.properties?.['data-resource-v2'] === 'true' ? styles.entityRole : undefined}>{children}</li>,
       a: ({ href, children }) => {
         const label = Array.isArray(children) ? children.join('') : children;
         const citation = typeof label === 'string' && href ? numberedCitation(label, href, sources) : undefined;
