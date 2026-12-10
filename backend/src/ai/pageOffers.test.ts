@@ -1,3 +1,4 @@
+import { honestCardPrices } from './pageOffers.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -49,4 +50,13 @@ test('a page priced in another currency is not set beside the card figure', asyn
 
 test('answers use it with the shared page reader, after links are chosen', () => {
   assert.match(readFileSync(new URL('./pipeline.ts', import.meta.url), 'utf8'), /addPagePrices\(linked\.answer, prefetch\.read, opts\.workspaceSearch\?\.signal\)/);
+});
+
+test('a headline price never undercuts every seller on its card', () => {
+  const card = (head: string, ...sellers: string[]) => ['```cards', '# EarFun Air 2', head, ...sellers, '```'].join('\n');
+  const dear = '~ lorvyo.com | USD 65 | https://lorvyo.com/p';
+  assert.match(honestCardPrices(card('= Under $50', dear)), /^= USD 65$/m);
+  for (const kept of [card('= Under $50', dear, '~ Anker | USD 49.99 | https://a.example/p'), card('= $65', dear),
+    card('= Rs 9,999', '~ priceoye.pk | PKR 9,999 | https://p.example/p'), card('= Under $50', '~ shop | PKR 15,000 | https://s.example/p'), card('= Under $50')])
+    assert.equal(honestCardPrices(kept), kept);
 });

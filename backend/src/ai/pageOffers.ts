@@ -95,8 +95,42 @@ export function linkedPages(answer: string): Wanted[] {
   return wanted.slice(0, PAGES);
 }
 
-/** Each seller shows the price its page publishes; a linked item page that sells the thing is listed as a seller. */
+const amounts = (text: string) => (text.replace(/(\d),(?=\d{2,3}\b)/g, '$1').match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+
+/**
+ * A card's headline price never undercuts every seller under it: "Under $50" above an only seller asking USD 65 is
+ * false in any language, so the headline then shows the lowest price a listed seller really asks.
+ */
+export function honestCardPrices(answer: string): string {
+  return answer.replace(CARDS, (_whole, lead: string, indent: string, body: string) => {
+    const cards: string[][] = [[]];
+    for (const line of body.split('\n')) {
+      if (line.trim().startsWith('#')) cards.push([line]); else cards[cards.length - 1]!.push(line);
+    }
+    const out = cards.flatMap(lines => {
+      const at = lines.findIndex(line => line.trim().startsWith('='));
+      if (at < 0) return lines;
+      const headline = lines[at]!.trim().slice(1);
+      const currencies = cardCurrencies(headline), said = amounts(headline);
+      if (!currencies.length || !said.length) return lines;
+      const asked = lines.map(line => line.trim()).filter(line => line.startsWith('~'))
+        .map(line => (line.split('|')[1] ?? '').trim())
+        .filter(price => currencies.includes(cardCurrencies(price)[0] ?? ''))
+        .flatMap(price => amounts(price).slice(0, 1).map(value => ({ value, price })));
+      const lowest = asked.sort((a, b) => a.value - b.value)[0];
+      if (!lowest || lowest.value <= Math.max(...said) * 1.01) return lines;
+      return lines.map((line, index) => index === at ? `${indent}= ${lowest.price}` : line);
+    });
+    return `${lead}${indent}\`\`\`cards\n${out.join('\n')}\n${indent}\`\`\``;
+  });
+}
+
 export async function addPagePrices(answer: string, read: PageFetch, signal?: AbortSignal): Promise<string> {
+  return honestCardPrices(await withPagePrices(answer, read, signal));
+}
+
+/** Each seller shows the price its page publishes; a linked item page that sells the thing is listed as a seller. */
+async function withPagePrices(answer: string, read: PageFetch, signal?: AbortSignal): Promise<string> {
   const wanted = linkedPages(answer);
   if (!wanted.length) return answer;
   const limit = AbortSignal.any([AbortSignal.timeout(READ_MS), ...(signal ? [signal] : [])]);

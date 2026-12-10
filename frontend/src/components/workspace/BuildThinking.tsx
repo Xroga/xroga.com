@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityTimeline } from '@/components/activity/ActivityTimeline';
 import type { ActivityTimelineModel } from '@/lib/terminal/activityTimeline';
 import type { StreamEntry } from '@/lib/terminal/processingStream';
+import { withoutLongDashes } from '@/lib/longDashes';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import type { BuildSession } from '@/lib/browserBuilder/loop';
 
@@ -24,14 +25,16 @@ export default function BuildThinking({ session, running }: { session: BuildSess
 
   const stream: StreamEntry[] = [];
   if (session.plan.length - 1 > PLAN_WORTH_SHOWING) session.plan.forEach((step, index) => stream.push(
-    { type: 'note', id: step.id, text: step.title, plan: true, planNumber: index + 1, planStatus: MARK[step.status as keyof typeof MARK] ?? 'pending' }));
+    { type: 'note', id: step.id, text: withoutLongDashes(step.title), plan: true, planNumber: index + 1, planStatus: MARK[step.status as keyof typeof MARK] ?? 'pending' }));
   for (const name of Object.keys(session.files).sort()) {
     const before = session.base?.[name];
     const now_ = session.files[name]!;
     if (before === now_) continue;
     const change = before === undefined ? undefined : lineChanges(before, now_);
     stream.push({ type: 'step', id: 'file:' + name, family: 'write', state: 'done', text: `${change ? 'Edited' : 'Wrote'} ${name}`,
-      detail: change ? `+${change.added} −${change.removed}` : `+${now_.replace(/\n$/, '').split('\n').length}` });
+      detail: change ? `+${change.added} −${change.removed}` : `+${now_.replace(/\n$/, '').split('\n').length}`,
+      // Opening the row shows what was written, as opening a command shows what it printed.
+      evidence: { notes: change ? change.lines.map((line) => `${line.mark} ${line.text}`).join('\n') : now_ } });
   }
   session.check?.checked.forEach((text, index) => stream.push({ type: 'step', id: 'check:' + index, family: 'verify', state: 'done', text }));
   session.check?.failures.forEach((text, index) => stream.push({ type: 'step', id: 'fail:' + index, family: 'issue', state: 'failed', text }));

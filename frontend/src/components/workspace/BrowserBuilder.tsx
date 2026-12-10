@@ -1,17 +1,18 @@
 'use client';
 
+import { withoutLongDashes } from '@/lib/longDashes';
+import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { Download, GitBranch, Redo2, Undo2 } from 'lucide-react';
+import { GitBranch, Redo2, Undo2 } from 'lucide-react';
 import { api, apiFetch } from '@/lib/api';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
-import { downloadProject } from '@/lib/projectZip';
 import { localName, sitePage } from '@/lib/browserBuilder/browserCheck';
 import type { BuildStatus } from '@/lib/browserBuilder/loop';
 import { programDocument } from '@/lib/browserBuilder/programs';
 import { RUN_FRAME } from '@/lib/runPreview';
-import { repositoryName, usesSupabase, withSupabase, type SupabasePublic } from '@/lib/browserBuilder/services';
+import { usesSupabase, withSupabase, type SupabasePublic } from '@/lib/browserBuilder/services';
 import { builds, type BuildView } from '@/lib/browserBuilder/runner';
 import { errorNote, pickedNote, readPointer, reword, withPointer, type Picked } from '@/lib/browserBuilder/pointer';
 // A build answers in the same presentation as every other Xroga answer: its text, icons, code blocks and badges.
@@ -52,7 +53,7 @@ const watchPreview = (listen: () => void) => { previewListeners.add(listen); ret
 /** One build inside the chat answer. It is run and checked in the reader's own browser (RFC-001). */
 export function BrowserBuild({ id }: { id: string }) {
   const { session, running, problem } = useSyncExternalStore(builds.subscribe, () => builds.view(id), () => NONE);
-  const [saved, setSaved] = useState<{ note: string; link?: string; busy?: boolean; publish?: string }>();
+  const [saved, setSaved] = useState<{ note: string; link?: string; busy?: boolean }>();
   const [project, setProject] = useState<SupabasePublic>({});
   const frame = useRef<HTMLIFrameElement>(null);
   const [nonce] = useState(() => Math.random().toString(36).slice(2));
@@ -101,6 +102,13 @@ export function BrowserBuild({ id }: { id: string }) {
   // A new version of the page starts with nothing pointed at or raised.
   useEffect(() => { setPointing(false); setPart(undefined); setRaised(undefined); }, [preview]);
   const program = useMemo(() => (session ? programDocument(files, 'preview') : undefined), [session, files]);
+  // The side panel's Files, Code and Preview tabs show what was built. A connected project is left as it is.
+  useEffect(() => {
+    const store = useProjectWorkspaceStore.getState();
+    const paths = Object.keys(files).sort();
+    if (running || !paths.length || store.repo || store.activeProjectContext) return;
+    useProjectWorkspaceStore.setState({ projectFiles: paths.map((path) => ({ path, content: files[path]!, flag: 'generated' as const })) });
+  }, [files, running]);
   if (!session) return <p>This build was made in another browser, so its files are not here.</p>;
   const page = shown && session.files[shown] !== undefined ? shown : 'index.html';
   const reworded = part && !session.repo && words.trim() !== part.text ? reword(session.files, page, part.text, words) : undefined;
@@ -120,26 +128,12 @@ export function BrowserBuild({ id }: { id: string }) {
     }
   };
 
-  // A new build gets its own private repository; Vercel then publishes it from the reader's own account.
-  const saveNew = async () => {
-    setSaved({ note: 'Preparing…', busy: true });
-    try {
-      const result = await apiFetch<{ needsConfirmation: boolean; reviewUrl?: string; repoName: string; repoUrl: string }>('/api/browser-builder/repository',
-        { method: 'POST', body: JSON.stringify({ name: repositoryName(session.request), files: names.map((path) => ({ path, content: files[path]! })) }) });
-      setSaved({ note: result.needsConfirmation ? 'Approve creating ' + result.repoName : 'Saved to ' + result.repoName,
-        link: result.needsConfirmation ? result.reviewUrl : result.repoUrl,
-        publish: 'https://vercel.com/new/import?s=' + encodeURIComponent('https://github.com/' + result.repoName) });
-    } catch (error) {
-      setSaved({ note: error instanceof Error ? error.message : 'The build could not be saved.' });
-    }
-  };
-
   return <section aria-live="polite" className="xroga-native-openui" dir="auto" style={{ display: 'grid', gap: 12 }}>
     <BuildThinking session={session} running={running} />
     {!running && (session.status !== 'done' || session.check?.failures.length) ? <p><span className="xv-badge" data-tone="orange">{session.status === 'done' ? 'Partly done' : open ? 'Paused' : STATUS[session.status]}</span></p> : null}
-    {session.question ? <div className="iui-markdown"><MarkdownBlocks text={session.question} /></div> : null}
+    {session.question ? <div className="iui-markdown"><MarkdownBlocks text={withoutLongDashes(session.question)} /></div> : null}
     {problem ? <p role="alert">{problem}</p> : null}
-    {session.report && !running ? <Answer content={session.report} /> : null}
+    {session.report && !running ? <Answer content={withoutLongDashes(session.report)} /> : null}
     {(preview || program) && !running ? <div className="flex flex-wrap items-center gap-3 rounded-xl border border-black/15 px-3 py-2 text-sm dark:border-white/15">
       <span className="min-w-0 flex-1 truncate font-medium">{program ? 'Your program is ready' : 'Your preview is ready'}</span>
       <button type="button" className={button} aria-pressed={previewOpen && !chosen} onClick={() => showPreview(previewOpen && !chosen ? undefined : id)}>{previewOpen && !chosen ? 'Close preview' : 'Open preview'}</button>
@@ -160,8 +154,6 @@ export function BrowserBuild({ id }: { id: string }) {
     {raised && !running ? <p role="alert">The preview raised: {raised}{' '}
       <button type="button" className={button} onClick={() => builds.pick(id, errorNote(raised))}>Fix with my next message</button></p> : null}
     {running ? null : <BuildFilesCard names={session.repo ? changed : names} base={session.base} files={session.files} onOpen={(name) => showPreview(id, name)} actions={[
-      names.length ? { label: 'Download', icon: Download, run: () => void downloadProject(session.request, names.map((path) => ({ path, content: files[path]! }))) } : undefined,
-      session.status === 'done' && !session.repo ? { label: 'Save to GitHub', icon: GitBranch, disabled: saved?.busy, run: () => void saveNew() } : undefined,
       session.status === 'done' && changed.length ? { label: `Save to ${session.repo!.name}`, icon: GitBranch, disabled: saved?.busy, run: () => void save() } : undefined,
       session.base && !session.repo && Object.keys(session.base).length ? { label: session.undone ? 'Put the change back' : 'Undo this change', icon: session.undone ? Redo2 : Undo2, run: () => builds.undo(id) } : undefined,
     ].filter((action) => action !== undefined)} />}
@@ -170,7 +162,7 @@ export function BrowserBuild({ id }: { id: string }) {
     {!running && session.check?.unchecked.length ? <p className="text-xs opacity-60">Not checked: {session.check.unchecked.map(line).join('; ')}</p> : null}
     {!running && session.status !== 'done' ? <div><button type="button" className={button} onClick={() => void builds.resume(id)}>Continue</button></div> : null}
     {saved ? <p>{saved.link ? <a href={saved.link} target="_blank" rel="noreferrer">{saved.note}</a> : saved.note}
-      {saved.publish ? <> · <a href={saved.publish} target="_blank" rel="noreferrer">Then publish on Vercel</a></> : null}</p> : null}
+    </p> : null}
     {needsSupabase && !project.url ? <p>This build saves data in Supabase. <Link href="/dashboard/integrations/">Connect your Supabase project</Link>, then run supabase.sql there.</p> : null}
   </section>;
 }
