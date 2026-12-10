@@ -116,7 +116,12 @@ export function BrowserBuild({ id }: { id: string }) {
         : <span className="xv-badge" data-tone="orange">{session.status === 'done' ? 'Partly done' : open ? 'Paused' : STATUS[session.status]}</span>}</p>}
     {session.question ? <div className="iui-markdown"><MarkdownBlocks text={session.question} /></div> : null}
     {problem ? <p role="alert">{problem}</p> : null}
-    {session.plan.length ? <div className="iui-markdown"><MarkdownBlocks text={session.plan.map((step) => `- ${STEP_MARK[step.status] ?? '{circle violet}'} ${line(step.title)}`).join('\n')} /></div> : null}
+    {/* The answer is what was made, in words. The plan is progress: open while working, folded away afterwards. */}
+    {session.report && !running ? <div className="iui-markdown"><MarkdownBlocks text={session.report} /></div> : null}
+    {session.plan.length ? <details key={running ? 'working' : 'finished'} open={running}>
+      <summary className="cursor-pointer text-sm opacity-70">{session.plan.filter((step) => step.status === 'done').length} of {session.plan.length} steps</summary>
+      <div className="iui-markdown"><MarkdownBlocks text={session.plan.map((step) => `- ${STEP_MARK[step.status] ?? '{circle violet}'} ${line(step.title)}`).join('\n')} /></div>
+    </details> : null}
     {program && !running ? <iframe key={program} title="The build running" sandbox="allow-scripts" src={RUN_FRAME}
       onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} style={{ width: '100%', height: 480, border: '1px solid #8884', borderRadius: 12, background: '#fff' }} /> : null}
     {preview && !program ? <iframe ref={frame} title="Preview of the build" sandbox="allow-scripts allow-forms" srcDoc={preview} style={{ width: '100%', height: 480, border: '1px solid #8884', borderRadius: 12, background: '#fff' }} /> : null}

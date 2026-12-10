@@ -74,3 +74,12 @@ test('a review is given the picture of the page, and only a real small JPEG is a
   assert.equal(builderStepSchema.safeParse({ ...base, picture: 'data:text/html;base64,AAAA' }).success, false);
   assert.equal(builderStepSchema.safeParse({ ...base, picture: 'https://example.test/a.jpg' }).success, false);
 });
+
+test('what the model writes before its files is the report the person reads', () => {
+  const reply = 'You now have a page.\n\n### What it does\n- Shows a headline\n\n```html path=index.html\n<h1>Hi</h1>\n```';
+  const read = readBuilderStep('write', reply) as { report?: string; files: Record<string, string> };
+  assert.equal(read.report, 'You now have a page.\n\n### What it does\n- Shows a headline');
+  assert.deepEqual(read.files, { 'index.html': '<h1>Hi</h1>' });
+  const bare = readBuilderStep('write', '### index.html\n```html\n<h1>Hi</h1>\n```') as { report?: string };
+  assert.equal(bare.report, undefined);
+});

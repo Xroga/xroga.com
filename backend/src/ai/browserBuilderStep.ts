@@ -41,6 +41,7 @@ const FILES = 'Reply with each file as a fenced block whose opening line is the 
 
 const CHANGE = 'For a file that already exists, return only the lines that change: a fenced block with path= whose body is one or more edits, each written as a line <<<<<<< SEARCH, the existing lines copied exactly with enough of them to be found only once, a line =======, the new lines, and a line >>>>>>> REPLACE. Return a whole file only when it is new or most of it changes. Never leave a comment in place of code.';
 
+const REPORT = 'Before the files, write your answer to the person, as a good chat answer in Markdown: one sentence saying what they now have, then short sections under ### headings with bullets or a small table where they help (what it does, how to use it, anything left blank or not connected). No code in it, no file contents, and do not say it was tested: it is run and checked after you reply.';
 const NEED = 'If you cannot do this well without seeing more, reply with only one fenced block whose language is need, one request per line: "web: <search words>" to look up current public documentation or facts';
 const NEED_FILES = ', "read: <path>" for a listed file, or "search: <text>" to find the files that contain it';
 const TESTS = 'When the app has behaviour that can be tried (adding, calculating, filtering, scoring), also write xroga.test.js: a few calls of check("what should work", async () => { ... }) that use the real page through document queries, element.click(), await type(element or selector, "text") to fill a field (never set .value yourself), await wait(ms) after every action, and expect(condition, "what was wrong"). Each check works on its own, whatever earlier checks left behind. Test only what the request asks for.';
@@ -71,7 +72,7 @@ function asked(step: BuilderStep): ChatMessage[] {
       { role: 'user', content: `${earlier(step.history)}Request:\n${step.request}\n\nFiles:\n${listing(step.files)}\n\nList only features the request names that are absent, do not work, or only pretend to work, each as one sentence saying what to change. Names, items, prices and text the request did not give are rightly sample or blank. A part that needs a server is done when the app says plainly it is not connected. Do not list style preferences or extra ideas. Reply with only a JSON array of strings, [] when the request is met.` }];
   }
   const ask = step.step === 'write'
-    ? `${step.files ? 'The project below already exists. Make the requested change, keep everything else, and return only what changed. ' : ''}${FILES}${step.files ? ' ' + CHANGE : ''}${step.repository ? '' : ' ' + TESTS}\n\n${earlier(step.history)}Request:\n${step.request}\n\nPlan:\n${step.plan.map(item => '- ' + item).join('\n')}${step.written?.length ? `\n\nYour last reply was cut off. These files are already complete: ${step.written.join(', ')}. Write only what is still missing.` : ''}\n\nBefore replying: every file is a fenced block with path= on its opening line, and the visible text uses the same language and the same alphabet as the request above (a request typed in English letters is answered in English letters, never in another script).${step.files ? `\n\nFiles:\n${listing(step.files)}` : ''}`
+    ? `${step.files ? 'The project below already exists. Make the requested change, keep everything else, and return only what changed. ' : ''}${FILES}${step.files ? ' ' + CHANGE : ''}${step.repository ? '' : ' ' + TESTS} ${REPORT}\n\n${earlier(step.history)}Request:\n${step.request}\n\nPlan:\n${step.plan.map(item => '- ' + item).join('\n')}${step.written?.length ? `\n\nYour last reply was cut off. These files are already complete: ${step.written.join(', ')}. Write only what is still missing.` : ''}\n\nBefore replying: every file is a fenced block with path= on its opening line, and the visible text uses the same language and the same alphabet as the request above (a request typed in English letters is answered in English letters, never in another script).${step.files ? `\n\nFiles:\n${listing(step.files)}` : ''}`
     : `The site below was run in a browser and these problems were found. Fix them, change nothing else, and return only what changed. ${FILES} ${CHANGE} If a check in xroga.test.js is itself wrong, fix the check.\n\n${earlier(step.history)}Request:\n${step.request}\n\nProblems:\n${step.failures.map(item => '- ' + item).join('\n')}\n\nFiles:\n${listing(step.files)}`;
   const guidance = skillGuidance(step.skills);
   const rest = (guidance ? `\n\nGuidance for this kind of work:\n${guidance}` : '')
@@ -92,7 +93,7 @@ const safePath = (name: string) => /^[A-Za-z0-9_.@[(][A-Za-z0-9_ .@()[\]+\-/]{0,
  * Each fenced block that names its file, with path= on the fence or as a heading just above it. A longer fence may
  * hold shorter ones, as a Markdown file does.
  */
-function writtenFiles(text: string): Array<{ path: string; content: string }> {
+function writtenFiles(text: string): Array<{ at: number; path: string; content: string }> {
   const found: Array<{ at: number; path: string; content: string }> = [];
   for (const match of text.matchAll(/^(`{3,})(?:[^\n`]*?|[^\n`]*\r?\n)path=["']?([^\n"'`]+?)["']?[ \t]*\n([\s\S]*?)^\1[ \t]*$/gm)) {
     found.push({ at: match.index, path: match[2]!.trim(), content: match[3]!.replace(/\n$/, '') });
@@ -117,7 +118,7 @@ export type BuilderReply =
   | { findings: string[] }
   | { need: BuilderNeed }
   | { question: string }
-  | { files: Record<string, string>; unapplied?: string[] };
+  | { files: Record<string, string>; unapplied?: string[]; report?: string };
 
 const json = (text: string, shape: RegExp): unknown => { try { return JSON.parse(shape.exec(text)?.[0] ?? ''); } catch { return; } };
 const lines = (max: number) => z.array(z.string().trim().min(1).max(max));
@@ -149,7 +150,11 @@ export function readBuilderStep(step: BuilderStep['step'], text: string, current
   const files: Record<string, string> = {};
   const unapplied: string[] = [];
   const unseen = new Set(Array.from(outline.matchAll(/^- (.+)$/gm), (match) => match[1]!));
-  for (const { path, content } of writtenFiles(text.replace(/\r\n/g, '\n'))) {
+  const reply = text.replace(/\r\n/g, '\n');
+  const written = writtenFiles(reply);
+  // What the model wrote to the person comes before its first file.
+  const report = written.length ? reply.slice(0, written[0]!.at).replace(/(?:^|\n)#{2,4}[ \t]+`?[^\n]+\.[A-Za-z0-9]+`?[ \t]*$/, '').replace(/```[\s\S]*?(?:```|$)/g, '').trim().slice(0, 4_000) : '';
+  for (const { path, content } of written) {
     if (!safePath(path) || !content) continue;
     if (unseen.has(path)) { unapplied.push(`${path} was not shown to you, so it was left as it is. Make the change without rewriting it.`); continue; }
     const edits = readEdits(content);
@@ -169,7 +174,8 @@ export function readBuilderStep(step: BuilderStep['step'], text: string, current
   }
   // A reply with no code at all is the model telling the person something, usually what it needs to know.
   if (!Object.keys(files).length && !unapplied.length) return text.trim() && !/```|\bpath=|<<<<<<< SEARCH/.test(text) ? { question: text.trim().slice(0, 900) } : undefined;
-  return unapplied.length ? { files, unapplied: unapplied.slice(0, 20).map((item) => item.slice(0, 900)) } : { files };
+  const told = report ? { report } : {};
+  return unapplied.length ? { files, unapplied: unapplied.slice(0, 20).map((item) => item.slice(0, 900)), ...told } : { files, ...told };
 }
 
 const GENERATED = /(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|composer\.lock|Cargo\.lock|poetry\.lock)$|\.min\.(js|css)$|\.map$|\.svg$|(^|\/)(dist|build|vendor|node_modules)\//i;
