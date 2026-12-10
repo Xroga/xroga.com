@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { api, apiFetch } from '@/lib/api';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
 import { buildInlinePreviewDocument } from '@/lib/landingPreview';
@@ -17,6 +18,9 @@ import { errorNote, pickedNote, readPointer, withPointer, type Picked } from '@/
 // A build answers in the same presentation as every other Xroga answer: its text, icons, code blocks and badges.
 import { MarkdownBlocks } from '@/components/native-openui/upstream/components/markdown';
 import { CodePanel } from '@/components/native-openui/upstream/components/code-panel';
+
+// The renderer every chat answer uses. Loaded when first drawn: it brings its own styles and imports this file back.
+const Answer = dynamic(() => import('@/lib/formatAiMarkdown').then((module) => module.FormattedAiMarkdown));
 
 const STATUS: Record<BuildStatus, string> = {
   planning: 'Planning', writing: 'Writing the files', checking: 'Running and checking it', repairing: 'Fixing what failed',
@@ -109,19 +113,16 @@ export function BrowserBuild({ id }: { id: string }) {
   };
 
   return <section aria-live="polite" className="xroga-native-openui" dir="auto" style={{ display: 'grid', gap: 12 }}>
-    {/* The same badges as every other Xroga answer: green finished, orange waiting or partly done. */}
-    {running ? <div className="iui-markdown"><MarkdownBlocks text={`### ${STATUS_MARK[session.status]} ${STATUS[session.status]}`} /></div>
-      : <p>{session.status === 'done' && !session.check?.failures.length
-        ? <span className="xv-badge" data-tone="green">✓ Completed</span>
-        : <span className="xv-badge" data-tone="orange">{session.status === 'done' ? 'Partly done' : open ? 'Paused' : STATUS[session.status]}</span>}</p>}
-    {session.question ? <div className="iui-markdown"><MarkdownBlocks text={session.question} /></div> : null}
-    {problem ? <p role="alert">{problem}</p> : null}
-    {/* The answer is what was made, in words. The plan is progress: open while working, folded away afterwards. */}
-    {session.report && !running ? <div className="iui-markdown"><MarkdownBlocks text={session.report} /></div> : null}
+    {/* Laid out like every other answer: the work folded into one quiet row, then the answer itself. */}
     {session.plan.length ? <details key={running ? 'working' : 'finished'} open={running}>
-      <summary className="cursor-pointer text-sm opacity-70">{session.plan.filter((step) => step.status === 'done').length} of {session.plan.length} steps</summary>
+      <summary className="cursor-pointer text-sm opacity-70">{running ? STATUS[session.status] : `${session.plan.filter((step) => step.status === 'done').length} of ${session.plan.length} steps completed`}</summary>
       <div className="iui-markdown"><MarkdownBlocks text={session.plan.map((step) => `- ${STEP_MARK[step.status] ?? '{circle violet}'} ${line(step.title)}`).join('\n')} /></div>
     </details> : null}
+    {running && !session.plan.length ? <div className="iui-markdown"><MarkdownBlocks text={`${STATUS_MARK[session.status]} ${STATUS[session.status]}`} /></div> : null}
+    {!running && (session.status !== 'done' || session.check?.failures.length) ? <p><span className="xv-badge" data-tone="orange">{session.status === 'done' ? 'Partly done' : open ? 'Paused' : STATUS[session.status]}</span></p> : null}
+    {session.question ? <div className="iui-markdown"><MarkdownBlocks text={session.question} /></div> : null}
+    {problem ? <p role="alert">{problem}</p> : null}
+    {session.report && !running ? <Answer content={session.report} /> : null}
     {program && !running ? <iframe key={program} title="The build running" sandbox="allow-scripts" src={RUN_FRAME}
       onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} style={{ width: '100%', height: 480, border: '1px solid #8884', borderRadius: 12, background: '#fff' }} /> : null}
     {preview && !program ? <iframe ref={frame} title="Preview of the build" sandbox="allow-scripts allow-forms" srcDoc={preview} style={{ width: '100%', height: 480, border: '1px solid #8884', borderRadius: 12, background: '#fff' }} /> : null}
