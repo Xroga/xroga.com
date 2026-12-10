@@ -25,7 +25,7 @@ Compared feature by feature against Xroga's own code; only the named parts were 
 | Project | Licence | Looked at | Result |
 |---|---|---|---|
 | browser-use/browser-use | MIT | loop code, dialog and network handling | nothing taken: the extension already has repeat, stall, dead-click, dialog, download, upload and frame handling of its own |
-| browserbase/stagehand, browser-use | MIT | file layout; loop code | nothing taken |
+| browserbase/stagehand | MIT | file layout only | not studied |
 | dyad-sh/dyad, stackblitz-labs/bolt.diy | Apache-2.0 / MIT | file layout and the cut-off handling (version restore known from their documentation, not their code) | one-click undo of a change, without the model. Dyad's type-check report is still a candidate for React builds |
 | onlook-dev/onlook | Apache-2.0 | file layout only (it edits text on the canvas) | words of a picked element can be changed directly, written new |
 | abi/screenshot-to-code, Open Lovable | MIT | not opened | not studied |
