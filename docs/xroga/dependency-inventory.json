@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "8ebf95a9be050c98bfec980719d7e31525debef8",
+  "source_sha": "d92a61c8aa9b7a712b3f7d0099729f463740434f",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -17613,7 +17613,7 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "47ee7e730649192e12547f639beaee958d49a5490c52e9883423223fee24d0f7"
+      "sha256": "bdbeb13b59db9a2a5f4a3ac5e82330f2ea78fcce082eeb0a552699e7148b39c3"
     },
     {
       "path": "backend/src/ai/contextPreparation.ts",

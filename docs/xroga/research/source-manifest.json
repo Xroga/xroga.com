@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "8ebf95a9be050c98bfec980719d7e31525debef8",
+  "source_sha": "d92a61c8aa9b7a712b3f7d0099729f463740434f",
   "hash_policy": "Exact preserved attachment bytes; repository text uses Git-canonical LF bytes for portable hashes and byte counts",
   "sources": [
     {
@@ -6429,9 +6429,9 @@
       "source_id": "SRC-3d3190a1571aa705",
       "filename": "current-state.json",
       "path_or_url": "docs/xroga/current-state.json",
-      "sha256": "fc5d2fffd60d49be09cb40a0951bf7558265313115824f4e82e8eb03de2368aa",
+      "sha256": "b8f3f4ad848f75b2f7d1a30c73151321d8a6062997cf41174f045d5a76ac668e",
       "byte_size": 6318655,
-      "modified_timestamp": "2026-12-09T22:22:35.051Z",
+      "modified_timestamp": "2026-12-10T06:16:25.909Z",
       "parse_status": "PARSED_JSON",
       "category": "REPOSITORY_DOCUMENT",
       "authority": "ADVISORY",
@@ -7209,9 +7209,9 @@
       "source_id": "SRC-38e2dc24ce49ddff",
       "filename": "computerStep.ts",
       "path_or_url": "backend/src/ai/computerStep.ts",
-      "sha256": "47ee7e730649192e12547f639beaee958d49a5490c52e9883423223fee24d0f7",
-      "byte_size": 35761,
-      "modified_timestamp": "2026-12-09T22:06:57.730Z",
+      "sha256": "bdbeb13b59db9a2a5f4a3ac5e82330f2ea78fcce082eeb0a552699e7148b39c3",
+      "byte_size": 36333,
+      "modified_timestamp": "2026-12-10T06:06:36.906Z",
       "parse_status": "AST_METADATA",
       "category": "SOURCE_CODE",
       "authority": "CURRENT_CODE",
