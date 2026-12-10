@@ -25,16 +25,24 @@ Compared feature by feature against Xroga's own code; only the named parts were 
 | Project | Licence | Looked at | Result |
 |---|---|---|---|
 | browser-use/browser-use | MIT | loop code, dialog and network handling | nothing taken: the extension already has repeat, stall, dead-click, dialog, download, upload and frame handling of its own |
-| browserbase/stagehand | MIT | file layout only | not studied |
-| stackblitz-labs/bolt.diy | MIT | how a cut-off reply is detected | the builder already continued a cut-off write; a cut-off repair now keeps its complete files too |
-| dyad-sh/dyad | Apache-2.0 outside src/pro | file layout only | not studied; its type-check "problems" report is a candidate for React builds |
-| abi/screenshot-to-code | MIT | not opened | not studied (the builder already takes design pictures) |
-| langchain-ai/langgraph | MIT | which errors are retried | nothing taken: the lead already waits and retries |
-| openai/openai-agents-python | MIT | bad model replies | prompted a check of our own: a cut-off computer reply was repeated unchanged. It is now asked to be smaller, and files can be written in parts |
+| browserbase/stagehand, browser-use | MIT | file layout; loop code | nothing taken |
+| dyad-sh/dyad, stackblitz-labs/bolt.diy | Apache-2.0 / MIT | file layout and the cut-off handling (version restore known from their documentation, not their code) | one-click undo of a change, without the model. Dyad's type-check report is still a candidate for React builds |
+| onlook-dev/onlook | Apache-2.0 | file layout only (it edits text on the canvas) | words of a picked element can be changed directly, written new |
+| abi/screenshot-to-code, Open Lovable | MIT | not opened | not studied |
+| microsoft/playwright (its MCP tools) | Apache-2.0 | tool names only | nothing taken: the extension covers the same actions apart from network mocking, tracing and video |
+| browserbase/skills | MIT | the ui-test skill's opening | a website-testing skill for the extension, written new |
+| microsoft/autogen | MIT code | Magentic-One's stall counter, by search | nothing taken: the lead already counts repeated failures |
+| crewAI | MIT | its step observer, by search | not taken: it adds a model call after every step |
+| n8n | Sustainable Use (not open source) | licence | no code may be reused |
 
-Still unread: Temporal, AutoGen, crewAI, GitAgent, Agentegrity, AgentProvenance, agenttrace, Beacon, MCP Servers,
-Onlook, Open Lovable, Playwright, Browserbase Skills, CopilotKit, OpenBot, Windmill, Kestra, n8n, Composio,
-awesome-agent-skills, Langfuse, Phoenix (ELv2: ideas only), Agenta, OpenTelemetry GenAI.
+Found by running a real build (model and browser checks, headless), not by reading others:
+
+- a site's own tests that pressed a link to another page never reported. The check waited 90 seconds, then passed the
+  build without the tests, the phone-width check or the screenshot. Fixed.
+- pages of a multi-page site were shown and checked without their own head and direction. Fixed.
+
+Still unread: Temporal, GitAgent, Agentegrity, AgentProvenance, agenttrace, Beacon, MCP Servers, CopilotKit, OpenBot,
+Windmill, Kestra, Composio, awesome-agent-skills, Langfuse, Phoenix (ELv2: ideas only), Agenta, OpenTelemetry GenAI.
 
 Not located: "Open AgentDebugger" (no repository found by name; needs its link).
 

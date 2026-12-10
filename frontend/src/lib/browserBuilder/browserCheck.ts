@@ -45,10 +45,10 @@ export function sitePage(files: BuildFiles, name: string | undefined = sitePages
     if (!file) return tag;
     used.add(file);
     if (files[file] === undefined) return '';
-    const module = /\stype\s*=\s*["']?module/i.test(tag);
-    const script = inline(files[file]!, module);
+    const isModule = /\stype\s*=\s*["']?module/i.test(tag);
+    const script = inline(files[file]!, isModule);
     // A deferred script runs once the page is there; an inline one would not wait, so it is moved to the end.
-    if (!module && !/\sdefer\b/i.test(tag)) return script;
+    if (!isModule && !/\sdefer\b/i.test(tag)) return script;
     late.push(script);
     return '';
   });

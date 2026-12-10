@@ -46,3 +46,22 @@ export const pickedNote = (part: Picked) =>
   `The person pointed at one part of the page. Their request is about this part, so change it and leave the rest as it is. This is read from the running page, so find the code that draws it, which may be written differently (JSX, or made by a script).\nElement: <${part.tag}>${part.text ? ` reading “${part.text}”` : ''}\nWhere: ${part.selector}\nIts HTML now:\n${part.html}`;
 
 export const errorNote = (error: string) => `While the person used the preview it raised this error. Fix its cause:\n${error}`;
+
+/** Written so it stays plain words in a page, in JSX and inside a script's text. */
+const asText = (text: string) => text.replace(/[&<>{}"'`$\\]/g, (mark) => `&#${mark.charCodeAt(0)};`);
+
+/**
+ * Changes the words of the part pointed at, without asking the model (the direct text editing of visual builders such
+ * as Onlook; the code is Xroga's own). Only when those words are written exactly once, as the text of one element, in
+ * the page shown, or failing that in the whole build: a guess would change the wrong thing.
+ */
+export function reword(files: Record<string, string>, page: string, from: string, to: string): Record<string, string> | undefined {
+  const words = from.trim().split(/\s+/).filter(Boolean).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (!words.length || !to.trim()) return;
+  const written = new RegExp(`(>\\s*)${words.join('\\s+')}(?=\\s*<)`, 'g');
+  const places = (name: string) => files[name]?.match(written)?.length ?? 0;
+  const sources = Object.keys(files).filter((name) => /\.(?:html?|jsx?|tsx?)$/i.test(name) && !/(?:^|\/)xroga\.test\.js$/.test(name));
+  const found = places(page) ? [page] : sources.filter(places);
+  if (found.length !== 1 || places(found[0]!) !== 1) return;
+  return { ...files, [found[0]!]: files[found[0]!]!.replace(written, (_, before: string) => before + asText(to.trim())) };
+}

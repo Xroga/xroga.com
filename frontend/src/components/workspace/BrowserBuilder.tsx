@@ -12,7 +12,7 @@ import { RUN_FRAME } from '@/lib/runPreview';
 import { repositoryName, usesSupabase, withSupabase, type SupabasePublic } from '@/lib/browserBuilder/services';
 import { builds, type BuildView } from '@/lib/browserBuilder/runner';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
-import { errorNote, pickedNote, readPointer, withPointer, type Picked } from '@/lib/browserBuilder/pointer';
+import { errorNote, pickedNote, readPointer, reword, withPointer, type Picked } from '@/lib/browserBuilder/pointer';
 // A build answers in the same presentation as every other Xroga answer: its text, icons, code blocks and badges.
 import { MarkdownBlocks } from '@/components/native-openui/upstream/components/markdown';
 import { CodePanel } from '@/components/native-openui/upstream/components/code-panel';
@@ -53,6 +53,7 @@ export function BrowserBuild({ id }: { id: string }) {
   const [pointing, setPointing] = useState(false);
   const [part, setPart] = useState<Picked>();
   const [raised, setRaised] = useState<string>();
+  const [words, setWords] = useState('');
   /** The page of the site being looked at, and the link just pressed in it. */
   const [shown, setShown] = useState<string>();
   const [asked, setAsked] = useState<{ to: string }>();
@@ -60,7 +61,7 @@ export function BrowserBuild({ id }: { id: string }) {
     const heard = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow) return;
       const got = readPointer(event.data, nonce);
-      if (got?.picked) { setPart(got.picked); setPointing(false); builds.pick(id, pickedNote(got.picked)); }
+      if (got?.picked) { setPart(got.picked); setWords(got.picked.text); setPointing(false); builds.pick(id, pickedNote(got.picked)); }
       if (got?.error) setRaised(got.error);
       if (got?.go) setAsked({ to: got.go });
     };
@@ -87,6 +88,8 @@ export function BrowserBuild({ id }: { id: string }) {
   useEffect(() => { setPointing(false); setPart(undefined); setRaised(undefined); }, [preview]);
   const program = useMemo(() => (session ? programDocument(files, 'preview') : undefined), [session, files]);
   if (!session) return <p>This build was made in another browser, so its files are not here.</p>;
+  const page = shown && session.files[shown] !== undefined ? shown : 'index.html';
+  const reworded = part && !session.repo && words.trim() !== part.text ? reword(session.files, page, part.text, words) : undefined;
   const names = Object.keys(session.files).sort();
   const open = !['done', 'needs_reader', 'cancelled'].includes(session.status);
 
@@ -137,6 +140,10 @@ export function BrowserBuild({ id }: { id: string }) {
     {preview && !program && !running ? <div className="flex flex-wrap items-center gap-2 text-sm">
       <button type="button" className={button} aria-pressed={pointing} onClick={() => point(!pointing)}>{pointing ? 'Click a part of the preview (press again to cancel)' : 'Point at a part to change'}</button>
       {part && builds.picked() === id ? <span>Selected {part.text ? `“${part.text.slice(0, 60)}”` : `a ${part.tag}`}. Type the change below.</span> : null}
+      {part && !session.repo && reword(session.files, page, part.text, 'x') ? <span className="flex flex-wrap items-center gap-2">
+        <input aria-label="New words for the selected part" value={words} onChange={(event) => setWords(event.target.value)} className="rounded-md border px-2 py-1" style={{ background: 'transparent' }} />
+        <button type="button" className={button} disabled={!reworded} onClick={() => { if (reworded) { builds.edit(id, reworded); builds.pick(id); } }}>Change the words</button>
+      </span> : null}
     </div> : null}
     {raised && !running ? <p role="alert">The preview raised: {raised}{' '}
       <button type="button" className={button} onClick={() => builds.pick(id, errorNote(raised))}>Fix with my next message</button></p> : null}
