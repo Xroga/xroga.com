@@ -506,25 +506,34 @@ function Read-Window([string]$title) {
 }
 
 # --- Tools -------------------------------------------------------------------------------------------------
-function Get-Entries([string]$root, [int]$limit) {
-  # Walks folders itself so that one folder that refuses access does not end the whole search.
+function Get-Entries([string]$root, [int]$limit, [string]$like = '*') {
+  # Walks folders itself so that one folder that refuses access does not end the whole search. The person's own folders
+  # are walked first; hidden ones, such as program data and caches, wait until those are done. $script:cutShort says
+  # whether the walk ended before everything was seen.
   $queue = New-Object System.Collections.Generic.Queue[string]
+  $later = New-Object System.Collections.Generic.Queue[string]
   $queue.Enqueue($root)
   $seen = 0
   $until = (Get-Date).AddSeconds(120)
-  while ($queue.Count -and $seen -lt $limit -and (Get-Date) -lt $until) {
-    $folder = $queue.Dequeue()
+  $script:cutShort = $false
+  while (($queue.Count -or $later.Count) -and $seen -lt $limit -and (Get-Date) -lt $until) {
+    $folder = if ($queue.Count) { $queue.Dequeue() } else { $later.Dequeue() }
     try { $items = ([IO.DirectoryInfo]$folder).GetFileSystemInfos() } catch { continue }
     foreach ($item in $items) {
+      $isFolder = [bool]($item.Attributes -band [IO.FileAttributes]::Directory)
+      # A file that cannot match is only counted, so a name search passes through a large disk quickly.
+      if (-not $isFolder -and $item.Name -notlike $like) { $seen++; continue }
       if ($item.FullName -match $secretPaths) { continue }
       # A linked file is searched only where it really leads is allowed.
       if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -and (Get-RealPath $item.FullName) -match $secretPaths) { continue }
-      $isFolder = [bool]($item.Attributes -band [IO.FileAttributes]::Directory)
-      if ($isFolder -and -not ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -and $item.Name -notin 'node_modules', '.git', '$Recycle.Bin', 'Windows') { $queue.Enqueue($item.FullName) }
+      if ($isFolder -and -not ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -and $item.Name -notin 'node_modules', '.git', '$Recycle.Bin', 'Windows') {
+        if (($item.Attributes -band [IO.FileAttributes]::Hidden) -or $item.Name.StartsWith('.')) { $later.Enqueue($item.FullName) } else { $queue.Enqueue($item.FullName) }
+      }
       $seen++
-      $item
+      if ($item.Name -like $like) { $item }
     }
   }
+  $script:cutShort = [bool]($queue.Count -or $later.Count)
 }
 
 function Format-Entry($item) {
@@ -740,8 +749,7 @@ function Invoke-Tool([string]$op, $a) {
       $found = New-Object System.Collections.ArrayList
       $name = [string]$a.name
       if (-not $name) { $name = '*' }
-      foreach ($item in (Get-Entries $root 200000)) {
-        if ($item.Name -notlike $name) { continue }
+      foreach ($item in (Get-Entries $root 2000000 $name)) {
         if ($a.text) {
           if (($item.Attributes -band [IO.FileAttributes]::Directory) -or $item.Length -gt 200MB) { continue }
           try { $hit = Select-String -LiteralPath $item.FullName -SimpleMatch -Pattern ([string]$a.text) -List } catch { continue }
@@ -752,7 +760,9 @@ function Invoke-Tool([string]$op, $a) {
         } else { $null = $found.Add((Format-Entry $item)) }
         if ($found.Count -ge 200) { break }
       }
-      return @{ path = $root; matches = @($found) }
+      $answer = @{ path = $root; matches = @($found); complete = -not ($script:cutShort -or $found.Count -ge 200) }
+      if ($script:cutShort) { $answer.note = 'The search ran out of time before looking everywhere (hidden and program folders are looked at last). Not finding something is not proof it is not there: search a narrower folder.' }
+      return $answer
     }
     'largest' {
       $root = Resolve-Safe $a.path

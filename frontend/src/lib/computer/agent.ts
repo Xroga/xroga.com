@@ -43,7 +43,7 @@ const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, r
 });
 
 /** A step that has not answered by now is given up on and asked again, so a stuck connection never stops a task. */
-export const STEP_MS = 240_000;
+export const STEP_MS = 330_000;
 
 export async function askStep(deps: AgentDeps, turns: Turn[], signal: AbortSignal, picture?: string, limit = STEP_MS): Promise<Reply> {
   for (let attempt = 0; ; attempt += 1) {

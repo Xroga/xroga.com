@@ -18,7 +18,9 @@ const shorten = (text: string) => (text.length <= 1_000 ? text : text.slice(0, 4
 /** Failures that usually pass on their own (LangGraph's retry rule): the server was busy or the reply was unusable. */
 const PASSING = new Set([429, 502, 503, 504]);
 /** A step that has not answered by now is given up on and tried again, as LangGraph's run timeout does. */
-const STEP_MS = 240_000;
+// Longer than the server's own limit, so a large file still being written is never thrown away here; the server
+// gives up on a silent call itself, after 75 seconds.
+const STEP_MS = 330_000;
 const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 export function modelSteps(send: SendStep, newAttempt: () => string = () => crypto.randomUUID(), repository = false, wait = pause, given: Given = {}, limit = STEP_MS): Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'review'> {

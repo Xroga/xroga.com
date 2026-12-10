@@ -105,12 +105,15 @@ def entry(path):
             'changed': time.strftime('%Y-%m-%d %H:%M', time.localtime(info.st_mtime))}
 
 
-def walk(root, limit):
+def walk(root, limit, state=None):
+    """The person's own folders first; hidden and program-data folders after them. state['cut'] says whether the walk
+    ended before everything was seen."""
     seen, until = 0, time.time() + 120
     for folder, folders, files in os.walk(root, onerror=lambda e: None):
         names = folders + files
         folders[:] = [n for n in folders if n not in ('node_modules', '.git', '.Trash', 'proc', 'sys', 'dev')
                       and not SECRET_PATHS.search(os.path.join(folder, n))]
+        folders.sort(key=lambda n: n.startswith('.') or (MAC and n == 'Library'))
         for name in names:
             path = os.path.join(folder, name)
             if SECRET_PATHS.search(path) or SECRET_PATHS.search(os.path.realpath(path)):
@@ -118,6 +121,8 @@ def walk(root, limit):
             seen += 1
             yield path
         if seen >= limit or time.time() > until:
+            if state is not None:
+                state['cut'] = True
             return
 
 
@@ -386,7 +391,8 @@ def tool(op, a):
     if op == 'search':
         root = safe(a.get('path'))
         name, needle, found = str(a.get('name') or '*'), str(a.get('text') or ''), []
-        for path in walk(root, 200000):
+        state = {}
+        for path in walk(root, 2000000, state):
             if not fnmatch.fnmatch(os.path.basename(path).lower(), name.lower()):
                 continue
             if needle:
@@ -404,7 +410,10 @@ def tool(op, a):
                 found.append(entry(path))
             if len(found) >= 200:
                 break
-        return {'path': root, 'matches': found}
+        answer = {'path': root, 'matches': found, 'complete': not (state.get('cut') or len(found) >= 200)}
+        if state.get('cut'):
+            answer['note'] = 'The search ran out of time before looking everywhere. Not finding something is not proof it is not there: search a narrower folder.'
+        return answer
     if op == 'largest':
         root = safe(a.get('path'))
         files = [(os.path.getsize(p), p) for p in plain_files(root, 300000)]
