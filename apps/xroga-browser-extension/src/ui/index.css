@@ -7,6 +7,29 @@
  * canvas in dark. Text colours meet WCAG AA on the canvas, the surfaces and the cards. Fonts are the system's: sans for
  * the interface, and the system's serif for answers, as in Claude in Chrome's side panel.
  */
+/* The website's faces, bundled (SIL Open Font License; see NOTICE). */
+@font-face {
+  font-family: 'Xroga Sans';
+  src: url('/fonts/InterVariable.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Xroga Answer';
+  src: url('/fonts/SourceSerif4Variable.ttf') format('truetype');
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Xroga Serif';
+  src: url('/fonts/SourceSerif4Variable-Italic.ttf') format('truetype');
+  font-weight: 200 900;
+  font-style: italic;
+  font-display: swap;
+}
+
 :root {
   --nb-canvas: 250 251 253;
   --nb-bg: 255 255 255;
@@ -85,7 +108,15 @@ h3 {
     #f6fcff;
 }
 .dark .nb-start {
-  background: radial-gradient(120% 45% at 30% 100%, rgb(0 115 220 / 0.25), transparent 70%), rgb(var(--nb-canvas));
+  background:
+    radial-gradient(70% 30% at 50% 42%, rgb(0 106 255 / 0.22), transparent 70%),
+    radial-gradient(120% 45% at 30% 100%, rgb(0 115 220 / 0.25), transparent 70%),
+    rgb(var(--nb-canvas));
+}
+
+/* The mark on the empty screen glows as it does on the website. */
+.nb-orb {
+  filter: drop-shadow(0 0 22px rgb(0 106 255 / 0.55));
 }
 
 /* The settings page's field: the plain canvas in light, as under the panel's conversation, so the forms read calmly
@@ -121,166 +152,24 @@ h3 {
  * the same type scale, rhythm, quotes, rules, code blocks and tables, sized for a narrow panel. Links and images keep the extension's own
  * hardened handling (Markdown.tsx), which the Workspace's components do not have.
  */
-.nb-markdown {
-  --v2-ink: rgb(var(--nb-fg));
-  --v2-muted: rgb(var(--nb-muted));
-  --v2-line: color-mix(in srgb, rgb(var(--nb-fg)) 14%, transparent);
-  --v2-wash: color-mix(in srgb, rgb(var(--nb-fg)) 4%, transparent);
-  --v2-leading: 1.65;
-  font-size: 0.9375rem;
+.xroga-native-openui {
+  --foreground: rgb(var(--nb-fg));
+  --background: rgb(var(--nb-canvas));
+  /* The names the website's answer styles read: its serif reading face, and a code face. */
+  --ui-font: 'Xroga Answer', Georgia, serif;
+  --font-inter: 'Xroga Answer';
+  --font-source-serif: 'Xroga Answer';
+  --font-claude-serif: 'Xroga Answer';
+  --font-xv-mono: ui-monospace, Consolas;
+  --openui-font-body: 'Xroga Answer', Georgia, serif;
   overflow-wrap: anywhere;
-  line-height: var(--v2-leading);
-  letter-spacing: normal;
-  text-align: start;
 }
-.nb-markdown > :first-child {
-  margin-block-start: 0;
-}
-.nb-markdown > :last-child {
-  margin-block-end: 0;
-}
-.nb-markdown :where(p, ul, ol, blockquote) {
-  font-size: inherit;
-  line-height: var(--v2-leading);
-  margin-block: 14px;
-}
-.nb-markdown :where(h1, h2, h3, h4, h5, h6) {
-  color: inherit;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.4;
-  margin-block: 26px 10px;
-  text-wrap: pretty;
-}
-.nb-markdown h1 {
-  font-size: 1.4em;
-}
-.nb-markdown h2 {
-  font-size: 1.22em;
-}
-.nb-markdown h3 {
-  font-size: 1.1em;
-}
-.nb-markdown :where(h4, h5, h6) {
-  font-size: 1em;
-}
-.nb-markdown :where(strong, b) {
-  font-weight: 600;
-}
-.nb-markdown ul {
-  list-style: disc;
-}
-.nb-markdown ol {
-  list-style: decimal;
-}
-.nb-markdown :where(ul, ol) {
-  padding-inline-start: 1.5em;
-}
-.nb-markdown li + li {
-  margin-block-start: 0.35em;
-}
-.nb-markdown li > :where(ul, ol) {
-  margin-block: 0.3em;
-}
-.nb-markdown li::marker {
-  color: #3d9bff;
-  font-size: 1.1em;
-}
-.nb-markdown blockquote {
-  border-inline-start: 2px solid var(--v2-line);
-  padding-inline-start: 1em;
-  color: var(--v2-muted);
-}
-.nb-markdown hr {
-  border: 0;
-  border-block-start: 1px solid var(--v2-line);
-  margin-block: 1.5em;
-}
-.nb-markdown :not(pre) > code {
-  background: var(--v2-wash);
-  padding: 0.12em 0.3em;
-  border-radius: 4px;
-  font-size: 0.87em;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-.nb-markdown a {
-  text-underline-offset: 0.2em;
-  overflow-wrap: anywhere;
+
+.nb-link-host {
+  color: rgb(var(--nb-muted));
 }
 /* Code: a bordered, rounded block with a tinted ground, as in the Workspace. */
-.nb-code {
-  margin-block: 1em;
-  border: 1px solid var(--v2-line);
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--v2-wash);
-}
-.nb-code-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1em;
-  padding: 0.3rem 0.5rem 0.3rem 1rem;
-  background: var(--v2-wash);
-  color: var(--v2-muted);
-  font-size: 0.75rem;
-  font-family: Arial, system-ui, sans-serif;
-}
-.nb-code pre {
-  overflow: auto;
-  padding: 0.9rem 1rem;
-  margin: 0;
-  font-size: 0.82rem;
-  line-height: 1.65;
-  tab-size: 2;
-}
-.nb-code pre code {
-  white-space: pre;
-  overflow-wrap: normal;
-  background: transparent;
-  padding: 0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
 /* Tables: open rows with a line under each, a muted header, numbers that line up (the Workspace's table, in a narrow panel). */
-.nb-table-frame {
-  overflow-x: auto;
-  max-width: 100%;
-  overscroll-behavior-inline: contain;
-  scrollbar-width: thin;
-  padding-block-end: 4px;
-}
-.nb-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.93em;
-  line-height: 1.55;
-  font-variant-numeric: tabular-nums;
-}
-.nb-table th,
-.nb-table td {
-  padding: 10px 14px;
-  text-align: start;
-  border-block-end: 1px solid var(--v2-line);
-  overflow-wrap: normal;
-  min-width: 6rem;
-  max-width: 24rem;
-  vertical-align: top;
-}
-.nb-table th:first-child,
-.nb-table td:first-child {
-  padding-inline-start: 0;
-}
-.nb-table th:last-child,
-.nb-table td:last-child {
-  padding-inline-end: 0;
-}
-.nb-table tbody tr:last-child td {
-  border-block-end: 0;
-}
-.nb-table th {
-  font-weight: 600;
-  color: var(--v2-muted);
-}
 
 /* The live step line: a light sweep across the words while the step runs, as in the Workspace's processing stream. */
 .nb-shimmer {
@@ -308,93 +197,4 @@ h3 {
  * The Workspace's answer marks and source pills (frontend/src/styles/answerExperience.css, release 89075d63c): colour for a few lead words, badges, an icon before a
  * heading or beside a value, a pill for each source, a card for a picture that has not been opened yet.
  */
-.nb-markdown {
-  --tone-blue: #3d9bff;
-  --tone-green: #34c77b;
-  --tone-orange: #ff9a3d;
-  --tone-red: #ff6b6b;
-  --tone-yellow: #f2c230;
-  --tone-violet: #9b8cff;
-  --tone-teal: #2ec4b6;
-  --tone-pink: #ff7ab8;
-}
-:root:not(.dark) .nb-markdown {
-  --tone-blue: #0a5fe0;
-  --tone-green: #12844f;
-  --tone-orange: #b45309;
-  --tone-red: #c53030;
-  --tone-yellow: #8a6a00;
-  --tone-violet: #5b49d6;
-  --tone-teal: #0f766e;
-  --tone-pink: #be185d;
-}
-.nb-markdown [data-tone='blue'], .nb-markdown [data-accent='blue'] { --tone: var(--tone-blue); }
-.nb-markdown [data-tone='green'], .nb-markdown [data-accent='green'] { --tone: var(--tone-green); }
-.nb-markdown [data-tone='orange'], .nb-markdown [data-accent='orange'] { --tone: var(--tone-orange); }
-.nb-markdown [data-tone='red'], .nb-markdown [data-accent='red'] { --tone: var(--tone-red); }
-.nb-markdown [data-tone='yellow'], .nb-markdown [data-accent='yellow'] { --tone: var(--tone-yellow); }
-.nb-markdown [data-tone='violet'], .nb-markdown [data-accent='violet'] { --tone: var(--tone-violet); }
-.nb-markdown [data-tone='teal'], .nb-markdown [data-accent='teal'] { --tone: var(--tone-teal); }
-.nb-markdown [data-tone='pink'], .nb-markdown [data-accent='pink'] { --tone: var(--tone-pink); }
-.nb-markdown strong[data-accent] { color: var(--tone); }
-.nb-mark {
-  display: inline-grid;
-  place-items: center;
-  vertical-align: -0.2em;
-  margin-inline-end: 0.45em;
-  color: var(--tone, var(--tone-blue));
-}
-.nb-markdown :where(h1, h2, h3, h4) > .nb-mark { margin-inline-end: 0.5em; }
-.nb-badge {
-  display: inline-block;
-  padding: 0.08rem 0.6rem;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--tone, var(--tone-blue)) 55%, transparent);
-  background: color-mix(in srgb, var(--tone, var(--tone-blue)) 16%, transparent);
-  color: var(--tone, var(--tone-blue));
-  font-size: 0.82em;
-  font-weight: 600;
-  line-height: 1.5;
-  white-space: nowrap;
-}
 /* A source: a small pill with a mark made on the device, the name, and the real host when the name does not say it. */
-.nb-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  max-width: 100%;
-  height: 24px;
-  margin: 0 3px;
-  padding: 2px 8px 2px 4px;
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--tone-blue) 17%, transparent);
-  color: rgb(var(--nb-link));
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
-  font-size: 11px;
-  line-height: 1;
-  font-weight: 700;
-  text-decoration: none;
-  vertical-align: middle;
-  transition: background 0.15s, box-shadow 0.15s;
-}
-.nb-pill:hover, .nb-pill:focus-visible {
-  background: color-mix(in srgb, var(--tone-blue) 30%, transparent);
-  box-shadow: 0 4px 15px rgb(40 93 202 / 0.33);
-  outline: 0;
-}
-.nb-pill-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nb-pill-host { flex: none; opacity: 0.62; font-weight: 500; font-size: 10px; }
-.nb-site-mark {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 15px;
-  height: 15px;
-  border-radius: 4px;
-  color: #fff;
-  font-size: 9px;
-  font-weight: 800;
-}
-.nb-site-brand {
-  background: #fff;
-}

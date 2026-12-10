@@ -74,3 +74,5 @@ We may update this policy. Changes are published in the GitHub repository.
 Questions or concerns? Contact us at cws@felight.xyz.
 
 Last updated: October 13, 2026
+
+Site logos: when an answer links to a website, the panel asks xroga.com for that site's logo, sending only the site's domain name.

@@ -14,22 +14,33 @@ import { repositoryName, usesSupabase, withSupabase, type SupabasePublic } from 
 import { builds, type BuildView } from '@/lib/browserBuilder/runner';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { errorNote, pickedNote, readPointer, withPointer, type Picked } from '@/lib/browserBuilder/pointer';
+// A build answers in the same presentation as every other Xroga answer: its text, icons, code blocks and badges.
+import { MarkdownBlocks } from '@/components/native-openui/upstream/components/markdown';
+import { CodePanel } from '@/components/native-openui/upstream/components/code-panel';
 
 const STATUS: Record<BuildStatus, string> = {
   planning: 'Planning', writing: 'Writing the files', checking: 'Running and checking it', repairing: 'Fixing what failed',
   done: 'Done', needs_reader: 'Needs you', cancelled: 'Stopped',
 };
 const NONE: BuildView = { running: false };
-const button = 'rounded-lg border border-[var(--border,#8884)] px-4 py-2 text-sm';
+const button = 'inline-flex min-h-9 items-center gap-2 rounded-lg border border-black/15 px-3 text-xs font-medium transition-colors hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10';
+const STATUS_MARK: Record<BuildStatus, string> = {
+  planning: '{route blue}', writing: '{file-code violet}', checking: '{flask-conical teal}', repairing: '{wrench orange}',
+  done: '{circle-check green}', needs_reader: '{circle-help orange}', cancelled: '{circle-stop red}',
+};
+const STEP_MARK: Record<string, string> = { done: '{circle-check green}', failed: '{circle-x red}', active: '{loader blue}' };
+const line = (text: string) => text.replace(/\s+/g, ' ').trim();
+const list = (items: readonly string[], mark: string) => items.map((item) => `- ${mark} ${line(item)}`).join('\n');
+const FILE_LANGUAGE: Record<string, string> = { js: 'javascript', mjs: 'javascript', jsx: 'javascript', ts: 'typescript', tsx: 'typescript', py: 'python', md: 'markdown' };
 
 /** One file of the build. A file that existed before shows what was removed and added; a new one shows itself. */
 function FileView({ name, before, now }: { name: string; before?: string; now: string }) {
   const change = useMemo(() => (before === undefined || before === now ? undefined : lineChanges(before, now)), [before, now]);
   return <details>
-    <summary>{name}{change ? ` · +${change.added} −${change.removed}` : ''}</summary>
-    <pre style={{ overflow: 'auto', maxHeight: 360 }}><code>{change
-      ? change.lines.map((line, index) => <span key={index} style={{ display: 'block', background: line.mark === '+' ? '#16a34a33' : line.mark === '-' ? '#dc262633' : undefined }}>{line.mark + ' ' + line.text}</span>)
-      : now}</code></pre>
+    <summary className="cursor-pointer font-medium">{name}{change ? ` · +${change.added} −${change.removed}` : ''}</summary>
+    {change ? <pre style={{ overflow: 'auto', maxHeight: 360 }}><code>{
+      change.lines.map((line, index) => <span key={index} style={{ display: 'block', background: line.mark === '+' ? '#16a34a33' : line.mark === '-' ? '#dc262633' : undefined }}>{line.mark + ' ' + line.text}</span>)
+    }</code></pre> : <CodePanel code={now} language={FILE_LANGUAGE[name.split('.').pop()!] ?? name.split('.').pop()} />}
   </details>;
 }
 
@@ -97,14 +108,15 @@ export function BrowserBuild({ id }: { id: string }) {
     }
   };
 
-  return <section aria-live="polite" style={{ display: 'grid', gap: 12 }}>
+  return <section aria-live="polite" className="xroga-native-openui" dir="auto" style={{ display: 'grid', gap: 12 }}>
     {/* The same badges as every other Xroga answer: green finished, orange waiting or partly done. */}
-    <p>{running ? <strong>{STATUS[session.status]}</strong> : session.status === 'done' && !session.check?.failures.length
-      ? <span className="xv-badge" data-tone="green">✓ Completed</span>
-      : <span className="xv-badge" data-tone="orange">{session.status === 'done' ? 'Partly done' : open ? 'Paused' : STATUS[session.status]}</span>}</p>
-    {session.question ? <p>{session.question}</p> : null}
+    {running ? <div className="iui-markdown"><MarkdownBlocks text={`### ${STATUS_MARK[session.status]} ${STATUS[session.status]}`} /></div>
+      : <p>{session.status === 'done' && !session.check?.failures.length
+        ? <span className="xv-badge" data-tone="green">✓ Completed</span>
+        : <span className="xv-badge" data-tone="orange">{session.status === 'done' ? 'Partly done' : open ? 'Paused' : STATUS[session.status]}</span>}</p>}
+    {session.question ? <div className="iui-markdown"><MarkdownBlocks text={session.question} /></div> : null}
     {problem ? <p role="alert">{problem}</p> : null}
-    <ol>{session.plan.map((step) => <li key={step.id}>{step.status === 'done' ? '✓ ' : step.status === 'failed' ? '✕ ' : step.status === 'active' ? '● ' : '○ '}{step.title}</li>)}</ol>
+    {session.plan.length ? <div className="iui-markdown"><MarkdownBlocks text={session.plan.map((step) => `- ${STEP_MARK[step.status] ?? '{circle violet}'} ${line(step.title)}`).join('\n')} /></div> : null}
     {program && !running ? <iframe key={program} title="The build running" sandbox="allow-scripts" src={RUN_FRAME}
       onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} style={{ width: '100%', height: 480, border: '1px solid #8884', borderRadius: 12, background: '#fff' }} /> : null}
     {preview && !program ? <iframe ref={frame} title="Preview of the build" sandbox="allow-scripts allow-forms" srcDoc={preview} style={{ width: '100%', height: 480, border: '1px solid #8884', borderRadius: 12, background: '#fff' }} /> : null}
@@ -115,10 +127,11 @@ export function BrowserBuild({ id }: { id: string }) {
     {raised && !running ? <p role="alert">The preview raised: {raised}{' '}
       <button type="button" className={button} onClick={() => builds.pick(id, errorNote(raised))}>Fix with my next message</button></p> : null}
     {session.check && !running ? <details>
-      <summary>What was checked</summary>
-      <ul>{[...session.check.failures, ...session.check.checked].map((item) => <li key={item}>{item}</li>)}</ul>
-      <p>Not checked</p>
-      <ul>{session.check.unchecked.map((item) => <li key={item}>{item}</li>)}</ul>
+      <summary className="cursor-pointer font-medium">What was checked</summary>
+      <div className="iui-markdown"><MarkdownBlocks text={[
+        list(session.check.failures, '{circle-x red}'), list(session.check.checked, '{circle-check green}'),
+        session.check.unchecked.length ? '### {circle-help orange} Not checked\n' + list(session.check.unchecked, '{circle-dashed orange}') : '',
+      ].filter(Boolean).join('\n\n')} /></div>
     </details> : null}
     <div className="flex flex-wrap gap-2">
       {running ? <button type="button" className={button} onClick={() => builds.stop(id)}>Stop</button> : null}
