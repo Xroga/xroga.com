@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ComponentType } from 'react';
 import { FileCode2, FileJson, FilePlus2, FileText, FileType2, type LucideIcon } from 'lucide-react';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 
@@ -21,12 +21,17 @@ function Row({ name, before, now, onOpen }: { name: string; before?: string; now
   </li>;
 }
 
-/** Everything a build changed, in one card at the end of the answer. */
-export default function BuildFilesCard({ names, base, files, onOpen }: { names: readonly string[]; base?: Record<string, string>; files: Record<string, string>; onOpen: (name: string) => void }) {
+export interface FileAction { label: string; icon: LucideIcon | ComponentType<{ className?: string }>; disabled?: boolean; run: () => void }
+
+/** Everything a build changed, in one card at the end of the answer, with what can be done with it in its corner. */
+export default function BuildFilesCard({ names, base, files, onOpen, actions = [] }: { names: readonly string[]; base?: Record<string, string>; files: Record<string, string>; onOpen: (name: string) => void; actions?: readonly FileAction[] }) {
   const [all, setAll] = useState(false);
   if (!names.length) return null;
   return <div className="overflow-hidden rounded-xl border border-black/15 text-sm dark:border-white/15">
-    <p className="px-3 py-2 font-medium">{base ? 'Edited' : 'Created'} {names.length} {names.length === 1 ? 'file' : 'files'}</p>
+    <div className="flex items-center gap-1 px-3 py-1.5">
+      <p className="min-w-0 flex-1 font-medium">{base ? 'Edited' : 'Created'} {names.length} {names.length === 1 ? 'file' : 'files'}</p>
+      {actions.map(({ label, icon: Icon, disabled, run }) => <button key={label} type="button" title={label} aria-label={label} disabled={disabled} onClick={run} className="rounded-md p-1.5 opacity-70 hover:bg-black/5 hover:opacity-100 disabled:opacity-30 dark:hover:bg-white/10"><Icon className="h-4 w-4" /></button>)}
+    </div>
     <ul>{(all ? names : names.slice(0, SHOWN)).map((name) => <Row key={name} name={name} before={base?.[name]} now={files[name]!} onOpen={() => onOpen(name)} />)}</ul>
     {names.length > SHOWN ? <button type="button" onClick={() => setAll(!all)} className="w-full border-t border-black/10 px-3 py-2 text-left text-xs opacity-70 hover:opacity-100 dark:border-white/10">{all ? 'Show less' : `Show ${names.length - SHOWN} more`}</button> : null}
   </div>;

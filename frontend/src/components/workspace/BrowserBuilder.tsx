@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
+import { Download, GitBranch, Redo2, Undo2 } from 'lucide-react';
 import { api, apiFetch } from '@/lib/api';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
 import { downloadProject } from '@/lib/projectZip';
@@ -158,20 +159,16 @@ export function BrowserBuild({ id }: { id: string }) {
     </BuildPreviewPanel> : null}
     {raised && !running ? <p role="alert">The preview raised: {raised}{' '}
       <button type="button" className={button} onClick={() => builds.pick(id, errorNote(raised))}>Fix with my next message</button></p> : null}
-    {running ? null : <BuildFilesCard names={session.repo ? changed : names} base={session.base} files={session.files} onOpen={(name) => showPreview(id, name)} />}
-    {session.check && !running ? <div className="iui-markdown"><MarkdownBlocks text={[
-      session.check.failures.length ? '### {circle-x red} Failed\n' + list(session.check.failures, '{circle-x red}') : '',
-      session.check.checked.length ? '### {shield-check green} Checked\n' + list(session.check.checked, '{circle-check green}') : '',
-      session.check.unchecked.length ? '### {circle-help orange} Not checked\n' + list(session.check.unchecked, '{circle-dashed orange}') : '',
-    ].filter(Boolean).join('\n\n')} /></div> : null}
-    <div className="flex flex-wrap gap-2">
-      {!running && session.status !== 'done' ? <button type="button" className={button} onClick={() => void builds.resume(id)}>Continue</button> : null}
-      {!running && session.base && !session.repo && Object.keys(session.base).length ? <button type="button" className={button} onClick={() => builds.undo(id)}>{session.undone ? 'Put the change back' : 'Undo this change'}</button> : null}
-      {!running && names.length ? <button type="button" className={button} aria-pressed={builds.picked() === id} onClick={() => builds.pick(id)}>{builds.picked() === id ? 'Your next message changes this version' : 'Change this version'}</button> : null}
-      {names.length ? <button type="button" className={button} onClick={() => void downloadProject(session.request, names.map((path) => ({ path, content: files[path]! })))}>Download the files</button> : null}
-      {!running && session.status === 'done' && !session.repo ? <button type="button" className={button} disabled={saved?.busy} onClick={() => void saveNew()}>Save to GitHub</button> : null}
-      {!running && session.status === 'done' && changed.length ? <button type="button" className={button} disabled={saved?.busy} onClick={() => void save()}>Save to {session.repo!.name}</button> : null}
-    </div>
+    {running ? null : <BuildFilesCard names={session.repo ? changed : names} base={session.base} files={session.files} onOpen={(name) => showPreview(id, name)} actions={[
+      names.length ? { label: 'Download', icon: Download, run: () => void downloadProject(session.request, names.map((path) => ({ path, content: files[path]! }))) } : undefined,
+      session.status === 'done' && !session.repo ? { label: 'Save to GitHub', icon: GitBranch, disabled: saved?.busy, run: () => void saveNew() } : undefined,
+      session.status === 'done' && changed.length ? { label: `Save to ${session.repo!.name}`, icon: GitBranch, disabled: saved?.busy, run: () => void save() } : undefined,
+      session.base && !session.repo && Object.keys(session.base).length ? { label: session.undone ? 'Put the change back' : 'Undo this change', icon: session.undone ? Redo2 : Undo2, run: () => builds.undo(id) } : undefined,
+    ].filter((action) => action !== undefined)} />}
+    {/* What was checked is in the thinking rows above; only what was not is repeated under the answer. */}
+    {!running && session.check?.failures.length ? <div className="iui-markdown"><MarkdownBlocks text={list(session.check.failures, '{circle-x red}')} /></div> : null}
+    {!running && session.check?.unchecked.length ? <p className="text-xs opacity-60">Not checked: {session.check.unchecked.map(line).join('; ')}</p> : null}
+    {!running && session.status !== 'done' ? <div><button type="button" className={button} onClick={() => void builds.resume(id)}>Continue</button></div> : null}
     {saved ? <p>{saved.link ? <a href={saved.link} target="_blank" rel="noreferrer">{saved.note}</a> : saved.note}
       {saved.publish ? <> · <a href={saved.publish} target="_blank" rel="noreferrer">Then publish on Vercel</a></> : null}</p> : null}
     {needsSupabase && !project.url ? <p>This build saves data in Supabase. <Link href="/dashboard/integrations/">Connect your Supabase project</Link>, then run supabase.sql there.</p> : null}
