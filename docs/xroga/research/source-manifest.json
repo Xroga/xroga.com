@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "0a442b35326a955d09da5a9b23f132af702138b6",
+  "source_sha": "af86d778fba09b9d30ddac0682c98a4363b0a6b1",
   "hash_policy": "Exact preserved attachment bytes; repository text uses Git-canonical LF bytes for portable hashes and byte counts",
   "sources": [
     {
@@ -6208,9 +6208,9 @@
       "source_id": "SRC-3d3190a1571aa705",
       "filename": "current-state.json",
       "path_or_url": "docs/xroga/current-state.json",
-      "sha256": "c172c52e59caa57f1b33dc9540deb167745f24f4687bffa46a317ae1e961d371",
+      "sha256": "cd1dfafcea80ee24858c9e25bcbf0aadc9849d4c4f4af619eb6cb321ceecb6a1",
       "byte_size": 5755548,
-      "modified_timestamp": "2026-12-05T17:18:21.703Z",
+      "modified_timestamp": "2026-12-10T07:54:11.709Z",
       "parse_status": "PARSED_JSON",
       "category": "REPOSITORY_DOCUMENT",
       "authority": "ADVISORY",
@@ -30193,9 +30193,9 @@
       "source_id": "SRC-559e54a310ce648e",
       "filename": "proxy-origin-fixture.cjs",
       "path_or_url": "scripts/security/proxy-origin-fixture.cjs",
-      "sha256": "e0bb2ce2205cdd172cb9e08a955e777ec4dc70da78b2c374bb85bd8f734e72f6",
-      "byte_size": 5682,
-      "modified_timestamp": "2026-10-28T19:47:44.327Z",
+      "sha256": "7b21082cbeb2a10935af6febdb0df6499187b9f127bef096f43ce52c01a563ef",
+      "byte_size": 5794,
+      "modified_timestamp": "2026-12-10T07:25:27.566Z",
       "parse_status": "AST_METADATA",
       "category": "SOURCE_CODE",
       "authority": "CURRENT_CODE",

@@ -56,7 +56,7 @@ test('actual bounded GET retains URL/DNS admission and verified TLS through the 
         base.replace(/[^/]+$/,'wrong-nonce')+'/html'])await assert.rejects(boundedPublicGet(denied,limits));
       const config=JSON.parse(readFileSync(join(process.env.RUNNER_TEMP,'xroga-proxy-origin-fixture.json'),'utf8'));
       assert.throws(()=>https.request(new URL(base+'/html'),{method:'GET',agent:false,
-        headers:{Accept:'*/*','Accept-Encoding':'identity'},lookup:(_h,_o,cb)=>cb(null,[{address:'127.0.0.1',family:4}])}));
+        headers:{Accept:'*/*','Accept-Encoding':'identity','User-Agent':'XrogaBrowserOperator/1.0 (+https://xroga.com)'},lookup:(_h,_o,cb)=>cb(null,[{address:'127.0.0.1',family:4}])}));
       await assert.rejects(new Promise((resolve,reject)=>{
         const r=https.get({hostname:'127.0.0.1',port:config.port,servername:config.hostname,
           path:'/',rejectUnauthorized:true},resolve);r.on('error',reject);
