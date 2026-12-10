@@ -67,7 +67,7 @@ export function browserTurnCeiling(policyCeilingMicros: number, requestBytes: nu
 
 export function defaultBrowserEffort(env: NodeJS.ProcessEnv = process.env): BrowserEffort {
   const value = env.XROGA_BROWSER_REASONING_DEFAULT;
-  return EFFORTS.includes(value as BrowserEffort) ? (value as BrowserEffort) : 'high';
+  return EFFORTS.includes(value as BrowserEffort) ? (value as BrowserEffort) : 'none';
 }
 export function browserTurnPolicy(requested: BrowserEffort | undefined, env: NodeJS.ProcessEnv = process.env) {
   const effort = requested ?? defaultBrowserEffort(env);

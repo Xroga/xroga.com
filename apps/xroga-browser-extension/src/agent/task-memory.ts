@@ -1,3 +1,4 @@
+import { wordsIn } from './words';
 // What worked last time, per site. When a task ends in success, the acting steps that led to it are kept (what each was for, which tool, a few safe details) next to the
 // words of the request. The next similar request on the same site is offered that record once, at the start, so the model plans from a path that already worked and
 // does not spend turns finding the controls again. This is the record-and-replay idea of OpenAdapt and the cached action of Stagehand, kept as guidance and not as a
@@ -55,7 +56,7 @@ const STOP = new Set(['the', 'a', 'an', 'and', 'or', 'to', 'of', 'in', 'on', 'at
 
 export function wordsOf(text: string): string[] {
   const seen = new Set<string>();
-  for (const w of text.toLowerCase().match(/[a-z0-9]{3,}/g) ?? []) if (!STOP.has(w)) seen.add(w);
+  for (const w of wordsIn(text)) if (!STOP.has(w)) seen.add(w);
   return [...seen].slice(0, 40);
 }
 

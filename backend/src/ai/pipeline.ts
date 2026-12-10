@@ -44,7 +44,6 @@ import { addCardPagePhotos } from './cardPagePhotos.js';
 import { readPageNotes, sharedPageRead } from './pageText.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS, type PresentationResponseFormat } from './responsePresentation.js';
 import { formatsAskedFor, prepareAnswerCoverage } from './answerCoverage.js';
-import { ANSWER_REVIEW_REQUEST, CALCULATOR_REVIEW_REQUEST, CALCULATOR_REVIEW_SYSTEM, answerReviewEnabled, applyCalculatorReview, chooseReviewedAnswer, needsCalculatorReview } from './answerReview.js';
 import {prepareSonnetConversation,requestedSonnetReason} from './sonnetApproval.js';
 import {
   buildVisionUserContent,
@@ -192,7 +191,7 @@ import { routeProject } from '../config/universalAgentFlags.js';
 import { goalContractSchema, type GoalContract } from './universal/goalContract.js';
 import { currentPublicProductTruth } from './universal/productTruth.js';
 import { RuntimeFailure } from './universal/runtimeFailure.js';
-import { answerReasoningMode, resolveStructuredGoalContract } from './universal/semanticRequestPlanner.js';
+import { resolveStructuredGoalContract } from './universal/semanticRequestPlanner.js';
 import { withoutCredentialLines } from './safeContext.js';
 import { scriptRule, todayRule } from './answerMoment.js';
 import { STANDING_LOOK_RULE, keepStandingLook, readStandingLook, savedLookRule, takeStandingLook } from './standingLook.js';
@@ -1099,7 +1098,7 @@ export async function runChatPipeline(opts: {
         modelRevalidateBeforeDispatch:opts.modelScope?.revalidateBeforeDispatch,
         // The native program is presentation data. Send only settled prose as a text event.
         onDelta: native ? undefined : opts.onDelta,
-        reasoningMode: answerReasoningMode(native, opts.goalContract), budget,
+        reasoningMode: 'none', budget,
       },
     );
     const result = await read({ firstTokenMs: 30_000 }).catch(error => {
@@ -1366,7 +1365,7 @@ export async function runChatPipeline(opts: {
         : opts.approvedResearch ? 4096 : route.kind === 'research'
         ? researchAnswerMaxTokens(opts.prompt)
         : presentedAnswerMaxTokens(answerContract.plan),
-      reasoningMode: answerReasoningMode(native, opts.goalContract),
+      reasoningMode: 'none',
       responseFormat: format,
       tenantContext:opts.tenantContext,
       databaseProjectId:opts.modelScope?.projectId,modelRunAttempt:opts.modelScope?.runAttempt,modelRepository:opts.modelScope?.repository,
@@ -1410,31 +1409,12 @@ export async function runChatPipeline(opts: {
     };
   }
 
-  // The second check of the finished answer (always for a calculator, otherwise optional), under the same reservation and settlement rules as the answer.
-  // Its added time and token counts are logged, never any of the request or answer.
+  // The answer is written once. No second pass reads it back or rewrites it.
   const asked = takeStandingLook(result.text);
-  let written = asked.answer;
+  const written = asked.answer;
   if (mayKeepLook && asked.look !== undefined) await keepStandingLook(opts.userId, asked.look);
-  // What is written is shown now. Everything below improves it while the reader is already reading. A calculator waits
-  // for its check, so a wrong figure is never put in front of the reader first.
-  if (result.finishReason === 'stop' && !needsCalculatorReview(result.text)) showDraft(written);
-  if (native && !directPublicLookup && !opts.approvedResearch && result.finishReason === 'stop' && result.text.trim() && (needsCalculatorReview(result.text) || answerReviewEnabled(opts.userId))) {
-    const started = Date.now();
-    const calculation = needsCalculatorReview(result.text);
-    const review = await callBuilderStream(route.builder,
-      [{ role: 'system', content: calculation ? CALCULATOR_REVIEW_SYSTEM : system }, ...(calculation ? [] : historyMsgs), { role: 'user', content: userContent }, { role: 'assistant', content: result.text },
-        { role: 'user', content: calculation ? CALCULATOR_REVIEW_REQUEST : ANSWER_REVIEW_REQUEST }],
-      { userId: opts.userId, maxTokens: nativeAnswerBudget, reasoningMode: 'none', tenantContext: opts.tenantContext,
-        databaseProjectId: opts.modelScope?.projectId, modelRunAttempt: opts.modelScope?.runAttempt, modelRepository: opts.modelScope?.repository,
-        modelConnectedAccountId: publicWebRetrieved ? 'platform' : opts.modelScope?.connectedAccountId, modelMaximumCostMicroUsd: opts.modelScope?.maximumCostMicroUsd,
-        modelRevalidateBeforeDispatch: opts.modelScope?.revalidateBeforeDispatch, conservativeInputReservation: publicWebRetrieved,
-        signal: publicWebRetrieved ? opts.workspaceSearch?.signal : undefined, temperature: 0.2 },
-    ).catch(error => { if (isTerminalModelFailure(error)) throw error; return null; });
-    written = calculation ? applyCalculatorReview(written, review?.text, review?.finishReason)
-      : takeStandingLook(chooseReviewedAnswer(written, review?.text, review?.finishReason)).answer;
-    console.log('[answer-review]', { milliseconds: Date.now() - started, completed: Boolean(review), changed: written !== asked.answer,
-      inputTokens: review?.inputTokens, outputTokens: review?.outputTokens, answerOutputTokens: result.outputTokens });
-  }
+  // What is written is shown now. Photos, links and videos are added while the reader is already reading.
+  if (result.finishReason === 'stop') showDraft(written);
 
   if (native) {
     let answer = completeNativeWorkspaceAnswer(written, result.finishReason, evidenceIds,
@@ -1445,7 +1425,7 @@ export async function runChatPipeline(opts: {
       const plain = await callBuilderStream(route.builder,
         [{ role: 'system', content: currentPublicProductTruth(truthAuthorities) + '\n\n' + chatPresentationSystem(opts.prompt) + downloadInstruction },
           ...historyMsgs, { role: 'user', content: userContent }],
-        { userId: opts.userId, maxTokens: nativeAnswerBudget, reasoningMode: answerReasoningMode(native, opts.goalContract), tenantContext: opts.tenantContext,
+        { userId: opts.userId, maxTokens: nativeAnswerBudget, reasoningMode: 'high', tenantContext: opts.tenantContext,
           databaseProjectId: opts.modelScope?.projectId, modelRunAttempt: opts.modelScope?.runAttempt, modelRepository: opts.modelScope?.repository,
           modelConnectedAccountId: opts.modelScope?.connectedAccountId, modelMaximumCostMicroUsd: opts.modelScope?.maximumCostMicroUsd,
           modelRevalidateBeforeDispatch: opts.modelScope?.revalidateBeforeDispatch, temperature: 0.5 },
@@ -2120,7 +2100,7 @@ const universalRequestPrompt =
           execute: dispatch => chatCompletion(modelId, dispatch.payload.messages as ChatMessage[], {
             beforeDispatch:dispatch.beforeDispatch,
             maxTokens: maximumOutputTokens,
-            reasoningMode: 'high',
+            reasoningMode: 'none',
             temperature: 0,
             json: true,
             signal: opts.signal,

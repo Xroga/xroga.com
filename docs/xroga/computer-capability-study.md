@@ -93,6 +93,14 @@ With replies arriving in one piece, a chat answer stayed hidden until the review
 links, prices and videos had all finished. The written answer is now shown first and replaced by the finished one.
 Computer playbooks were matched on English words only; the lead now names the task in English with its first action.
 
+## Quick by default, no second passes (owner rule, 2026-12-11)
+
+Everything starts without private reasoning: chat, builder, computer and extension. Only repeated failure asks for high
+(two failed actions in a row, a repair after a repair, a stalled run, an unreadable reply), and the next working step
+returns to none. Wording, rated difficulty and reading back finished work no longer switch it. The calculator and
+account answer review, and the builder's review of a build that already runs, are removed. The one-time checks that stop
+a false "done" claim stay. A person's own skills and remembered tasks are matched in any language.
+
 ## Needs a decision, not just reading
 
 Scheduled and triggered automations (Windmill, Kestra, n8n, Temporal) would be a new scheduler, which AGENTS.md

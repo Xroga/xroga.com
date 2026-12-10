@@ -60,8 +60,6 @@ export interface BuildSession {
   report?: string;
   /** Set while the files shown are the ones from before this change. */
   undone?: boolean;
-  /** Whether the result has been compared with the request. */
-  reviewed?: boolean;
 }
 
 export interface BuilderDeps {
@@ -69,8 +67,6 @@ export interface BuilderDeps {
   write(request: string, plan: readonly string[], effort: Effort, signal?: AbortSignal, base?: BuildFiles, more?: More): Promise<Written>;
   /** Returns only the files it changes. */
   repair(request: string, files: BuildFiles, failures: readonly string[], effort: Effort, signal?: AbortSignal, more?: More): Promise<Written>;
-  /** What the request asked for that the files do not do. */
-  review?(request: string, files: BuildFiles, signal?: AbortSignal, history?: string[], picture?: string): Promise<string[]>;
   look?(need: Need, repo: BuildSession['repo'], signal?: AbortSignal): Promise<{ files: BuildFiles; notes: string }>;
   check(files: BuildFiles, signal?: AbortSignal): Promise<CheckResult>;
   save(session: BuildSession): Promise<void>;
@@ -181,22 +177,12 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
         await keep({ status: 'checking', files, plan, unapplied, notes: undefined, written: undefined });
       } else if (session.status === 'checking') {
-        const { picture, ...ran } = await deps.check(session.files, signal);
+        const { picture: _picture, ...ran } = await deps.check(session.files, signal);
         if (stopped()) continue;
         // A change that is not in the files is a failure even when what is there runs.
         const check = session.unapplied?.length ? { ...ran, failures: [...session.unapplied, ...ran.failures] } : ran;
         if (!check.failures.length) {
-          const compared = 'Compared the result with the request';
-          let result = session.reviewed ? { ...check, checked: [...check.checked, compared] } : check;
-          if (deps.review && !session.reviewed) {
-            // A review that cannot be done is reported, and never undoes a build that runs.
-            const findings = await deps.review(session.request, session.files, signal, session.history, picture).catch(() => undefined);
-            if (stopped()) continue;
-            if (findings?.length) { await keep({ status: 'repairing', reviewed: true, check: { ...check, failures: findings } }); continue; }
-            const looked = picture && findings ? ['Looked at a picture of the page on a phone screen'] : [];
-            result = findings ? { ...check, checked: [...check.checked, compared, ...looked], unchecked: looked.length ? check.unchecked.filter((item) => !item.startsWith('How it looks')) : check.unchecked } : { ...check, unchecked: [...check.unchecked, 'It was not compared with the request'] };
-          }
-          await keep({ status: 'done', check: result, plan: mark(session.plan, 'done') });
+          await keep({ status: 'done', check, plan: mark(session.plan, 'done') });
           return session;
         }
         const met = fingerprint([...check.failures].sort()) + '|' + fingerprint(sorted(session.files));
@@ -210,7 +196,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const failures = session.check?.failures ?? [];
         // The same problem met on different files: the earlier fix did not work.
         const before = session.seen.slice(0, -1).some((met) => met.startsWith(fingerprint([...failures].sort()) + '|'));
-        const { files: changed, unapplied, need, question } = read(await deps.repair(session.request, session.files, before ? [AGAIN, ...failures] : failures, 'high', signal, more(session)));
+        const { files: changed, unapplied, need, question } = read(await deps.repair(session.request, session.files, before ? [AGAIN, ...failures] : failures, session.repairs ? 'high' : 'none', signal, more(session)));
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
         if (need) { if (await lookUp(need)) continue; return session; }
         // The same check runs again on whatever came back; unchanged files are caught there.
