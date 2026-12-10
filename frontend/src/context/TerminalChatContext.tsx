@@ -82,6 +82,7 @@ import { runLightLaneChat } from '@/lib/runLightLaneChat';
 import { runGuestLaneChat } from '@/lib/runGuestLaneChat';
 import { CLIENT_READ, READING, STOPPED_REPLY, thoughtDone, thoughtFrame, thoughtStopped, workingText } from '@/lib/terminal/clientSteps';
 import { computer } from '@/lib/computer/store';
+import { setCheckpointOwner } from '@/lib/computer/checkpoint';
 import { useWorkspaceIdentity } from '@/components/layout/WorkspaceIdentityContext';
 import { useWorkspaceAuthGate } from '@/components/workspace/WorkspaceAuthGate';
 import { GitHubBuildGateModal } from '@/components/terminal/GitHubBuildGateModal';
@@ -655,7 +656,7 @@ export function TerminalChatProvider({
 }) {
   const pathname = usePathname();
   const workspaceIdentity = useWorkspaceIdentity();
-  useEffect(() => { builds.setOwner(workspaceIdentity.userId ?? ''); }, [workspaceIdentity.userId]);
+  useEffect(() => { builds.setOwner(workspaceIdentity.userId ?? ''); setCheckpointOwner(workspaceIdentity.userId ?? ''); }, [workspaceIdentity.userId]);
   const isGuest = workspaceIdentity.status === 'guest';
   const { requestAuthGate } = useWorkspaceAuthGate();
   const routeProjectId = pathname.match(/\/dashboard\/projects\/([^/]+)/)?.[1];

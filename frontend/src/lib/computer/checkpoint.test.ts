@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addArtifact, beginGoal, checkpoint, clearCheckpoint, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
+import { addArtifact, beginGoal, checkpoint, clearCheckpoint, markBlocked, markDone, renderCheckpoint, setCheckpointOwner, setRemaining } from './checkpoint';
 import { runBrowserTask } from './handoff';
 import { saveBuild } from './saveBuild';
 
@@ -50,4 +50,19 @@ test('the browser, a saved build and repeats all update the same checkpoint with
   assert.equal(done.length, 2);
   assert.ok(checkpoint().artifacts.some(item => item.includes('invoice.pdf')));
   assert.ok(checkpoint().artifacts.some(item => item.includes('D:\cp-site')));
+});
+
+test('unfinished work survives a follow-up and a reload, and stays with its own account', () => {
+  const data = new Map<string, string>();
+  const store = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value); }, removeItem: (key: string) => { data.delete(key); } };
+  setCheckpointOwner('a', store); clearCheckpoint();
+  beginGoal('sort my downloads'); markDone('made the folders'); setRemaining(['move the pictures']);
+  beginGoal('continue');
+  assert.deepEqual([checkpoint().goal, checkpoint().remaining], ['sort my downloads', ['move the pictures']]);
+  setCheckpointOwner('b', store);
+  assert.deepEqual(renderCheckpoint(), []);
+  setCheckpointOwner('a', store);
+  assert.deepEqual(checkpoint().done, ['made the folders']);
+  setCheckpointOwner('', store);
+  assert.deepEqual(renderCheckpoint(), []);
 });

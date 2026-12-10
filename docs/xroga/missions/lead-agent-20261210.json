@@ -46,6 +46,8 @@
     "frontend/src/lib/computer/appWorker.ts",
     "frontend/src/lib/computer/buildWorker.test.ts",
     "frontend/src/lib/computer/buildWorker.ts",
+    "frontend/src/lib/computer/checkpoint.test.ts",
+    "frontend/src/lib/computer/checkpoint.ts",
     "frontend/src/lib/computer/handoff.test.ts",
     "frontend/src/lib/computer/handoff.ts",
     "frontend/src/lib/computer/narration.ts",
