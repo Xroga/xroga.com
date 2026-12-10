@@ -178,7 +178,7 @@ function cards(code: string): CardItem[] | undefined {
       continue;
     }
     // A picture line is written by the server only; anything but a secure address is dropped.
-    if (line.startsWith('@')) { const url = secure(line.slice(1).trim()); if (url) card.picture = url.href; }
+    if (line.startsWith('@')) { const url = drawable(line.slice(1).trim()); if (url) card.picture = url.href; }
     // Its own website: drawn as the real logo and an Official website link.
     else if (/^https:\/\/\S+$/i.test(line)) { const url = secure(line); if (url) card.website = url.href; }
     else if (line.startsWith('=')) card.figure = plain(line.slice(1));
@@ -204,11 +204,18 @@ const secure = (raw: string): URL | undefined => {
   try { const url = new URL(raw); return url.protocol === 'https:' && !url.username && !url.password ? url : undefined; } catch { return; }
 };
 
+/** A picture that can be drawn. Google Books serves a missing cover as a real picture reading "image not available",
+ * so its covers are left out, including from answers saved earlier. */
+const drawable = (raw: string): URL | undefined => {
+  const url = secure(raw);
+  return url && !/(?:^|\.)books\.google\./i.test(url.hostname) ? url : undefined;
+};
+
 /** Lines the server resolved from searched pages: "picture | caption | page". Anything else is not drawn. */
 function pictures(code: string): PictureItem[] | undefined {
   const items = code.split(/\r?\n/).flatMap(line => {
     const [src, caption, from] = line.split('|').map(part => part.trim());
-    const url = secure(src ?? ''), page = secure(from ?? '');
+    const url = drawable(src ?? ''), page = secure(from ?? '');
     return url && page && caption ? [{ url: url.href, caption: plain(caption), page: page.href, site: page.hostname.replace(/^www\./, '') }] : [];
   });
   return items.length ? items : undefined;
@@ -241,7 +248,7 @@ function places(code: string): PlaceItem[] | undefined {
     const link = parts.find(part => /^https:\/\//i.test(part));
     const website = link ? secure(link)?.href : undefined;
     const shown = parts.find(part => part.startsWith('@'));
-    const picture = shown ? secure(shown.slice(1).trim())?.href : undefined;
+    const picture = shown ? drawable(shown.slice(1).trim())?.href : undefined;
     // "★ 3.9 Google (8,277 reviews)" is a published score and who gave it.
     const ratings = parts.flatMap(part => {
       const found = /^[★⭐]\s*(\d(?:[.,]\d{1,2})?(?:\s*\/\s*(?:5|10))?)\s+(.{1,60})$/u.exec(plain(part));

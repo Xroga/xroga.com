@@ -161,3 +161,7 @@ test('a place keeps each published score with its source, apart from its note', 
     { score: '3.9', source: 'Google (8,277 reviews)' }, { score: '4.0/5', source: 'Tripadvisor' },
   ]]);
 });
+
+test('a Google Books cover is not drawn, even from a saved answer', () => {
+  assert.equal(answerBlock('pictures', 'https://books.google.com.sg/books/content?id=a | Augustus | https://books.google.com.sg/books?id=a'), undefined);
+});
