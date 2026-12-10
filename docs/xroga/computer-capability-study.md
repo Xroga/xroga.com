@@ -74,6 +74,18 @@ shortened past 160,000 characters of history, because every kept character is bi
   zip to a throwaway Desktop (46 s), then its heading was changed and the old version was kept (15 s).
 - The builder component clicked in a headless browser: change the words, undo, put back.
 
+## Speed and combinations (2026-12-10)
+
+Measured with the real model and a Windows computer connected: the lead hands a plain question back in 3 s, writing or a
+build-only request in 7 s, and acts at once on computer and combined tasks. A combined job (booking site with a database,
+saved to the Desktop, an old folder removed) took 65 s. A single job without a computer never meets the lead.
+
+Fixed: a silent model call is dropped after 75 s instead of hanging for minutes; a file search that ran out of time now
+says so; a chat answer may not claim it saved or changed anything on the computer.
+
+Open: with a computer connected, a message that is not for it waits for the lead to hand it back. Starting the ordinary
+answer at the same time would remove the wait but bill a second call on every computer task.
+
 ## Needs a decision, not just reading
 
 Scheduled and triggered automations (Windmill, Kestra, n8n, Temporal) would be a new scheduler, which AGENTS.md
