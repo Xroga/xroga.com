@@ -18,7 +18,7 @@ export interface AppLink {
 }
 
 export async function runAppTool(args: Record<string, unknown>, link: AppLink, signal: AbortSignal, apps: Apps): Promise<ToolAnswer> {
-  const task = String(args.task ?? '').trim().slice(0, 8_000);
+  const task = String(args.task ?? '').trim().slice(0, 40_000);
   if (!task) return { ok: false, error: 'Say in task what to read or do in the connected apps.' };
   const history = (link.history ?? []).slice(-6);
   try {

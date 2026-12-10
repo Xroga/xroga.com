@@ -10,8 +10,8 @@ import { buildVisionUserContent, type ChatMessage } from './openaiCompat.js';
 import { WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS } from './responsePresentation.js';
 
 const path = z.string().min(1).max(200);
-const files = z.record(path, z.string().max(400_000)).refine(value => Object.keys(value).length <= 100);
-const request = z.string().trim().min(1).max(8_000);
+const files = z.record(path, z.string().max(400_000)).refine(value => Object.keys(value).length <= 300);
+const request = z.string().trim().min(1).max(100_000);
 const attempt = z.string().uuid();
 const outline = z.string().max(24_000).optional();
 
@@ -137,7 +137,7 @@ export function readBuilderStep(step: BuilderStep['step'], text: string, current
   if (step === 'plan') {
     const whole = json(text, /\{[\s\S]*\}/) as { steps?: unknown; skills?: unknown; question?: unknown } | undefined;
     if (typeof whole?.question === 'string' && whole.question.trim() && Array.isArray(whole.steps) && !whole.steps.length) return { plan: [], question: whole.question.trim().slice(0, 600) };
-    const steps = lines(300).min(1).max(20).safeParse(whole?.steps ?? json(text, /\[[\s\S]*\]/));
+    const steps = lines(300).min(1).max(60).safeParse(whole?.steps ?? json(text, /\[[\s\S]*\]/));
     if (!steps.success) return;
     const picked = lines(60).safeParse(whole?.skills);
     return picked.success && picked.data.length ? { plan: steps.data, skills: picked.data.slice(0, 3) } : { plan: steps.data };
