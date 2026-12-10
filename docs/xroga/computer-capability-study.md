@@ -49,7 +49,7 @@ Found by running a real build (model and browser checks, headless), not by readi
 | dyad-sh/dyad | Apache-2.0 outside src/pro | response handling, security-review and test prompts | nothing more: leaked keys and tables without row level security are already checked (guards.ts) |
 | abi/screenshot-to-code | MIT | system prompt and tool list | nothing: screenshot comparison already happens in the review step |
 | open-gitagent/gitagent | MIT | loop guards, context handling, learned lessons | not taken: its refusal of an unverified "done" adds a round trip the owner ruled out; our loop already trims old output and flags repeats |
-| ByteYellow/AgentProvenance, gitagent snapshot | Apache-2.0 / MIT | overview and snapshot module | prompted a check of ours: a write or edit lost the old file. Both helpers now keep a copy (unix.py not run) |
+| ByteYellow/AgentProvenance, gitagent snapshot | Apache-2.0 / MIT | overview and snapshot module | prompted a check of ours: a write or edit lost the old file. Both helpers now keep a copy (both helpers run; unix.py on Linux, not on a Mac) |
 | Cogensec/agentegrity | Apache-2.0 | overview | not taken: approvals already cover the exact command and arguments |
 | luoyuctl/agenttrace, vexorlabs/beacon, pisigmac/beacon-trace | MIT | overview | not taken: developer tracing tools |
 | temporalio/temporal, windmill-labs/windmill, kestra-io/kestra | MIT / mostly AGPL / Apache-2.0 | licence and purpose only | the durability idea led to a check of ours: the unfinished-task note was lost on "continue" or reload. Fixed. Schedulers need an RFC |
@@ -60,6 +60,19 @@ Found by running a real build (model and browser checks, headless), not by readi
 | Langfuse, Phoenix (ELv2), Agenta, OpenTelemetry GenAI | mixed | README only | not adopted: model tracing needs a collector service, a cost and hosting decision |
 
 Not located: "Open AgentDebugger" (no repository found by name; needs its link).
+
+## Limits removed from the agents (2026-12-10)
+
+A request was cut at 8,000 characters without saying so (lead and builder), the browser hand-over at 4,000, and a plan
+of more than 20 steps was thrown away. Requests now go whole up to 100,000 characters, plans up to 60 steps, build
+files up to 300. Browser runs already renew their turn allowance with no ceiling. Kept on purpose: older tool output is
+shortened past 160,000 characters of history, because every kept character is billed again on each step.
+
+## End-to-end runs
+
+- Real model, lead, builder and Windows helper: a page "like python.org" was built in that site's colours, saved with a
+  zip to a throwaway Desktop (46 s), then its heading was changed and the old version was kept (15 s).
+- The builder component clicked in a headless browser: change the words, undo, put back.
 
 ## Needs a decision, not just reading
 
