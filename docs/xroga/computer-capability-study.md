@@ -80,7 +80,8 @@ Measured with the real model and a Windows computer connected: the lead hands a 
 build-only request in 7 s, and acts at once on computer and combined tasks. A combined job (booking site with a database,
 saved to the Desktop, an old folder removed) took 65 s. A single job without a computer never meets the lead.
 
-Fixed: a silent model call is dropped after 75 s instead of hanging for minutes; a file search that ran out of time now
+Fixed: where replies stream, a model call silent for 75 s is dropped instead of hanging (it does nothing where the reply
+arrives whole); a file search that ran out of time now
 says so; a chat answer may not claim it saved or changed anything on the computer.
 
 Open: with a computer connected, a message that is not for it waits for the lead to hand it back. Starting the ordinary
