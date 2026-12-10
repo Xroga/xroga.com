@@ -1,6 +1,7 @@
 // The person's own skills: "turn what we just did into a skill" keeps the method, in the portable Agent Skills format, on this device. They are found by find_skill beside the
 // bundled ones and opened with read_skill. A skill the person asked for is theirs, but it is still data: it informs the work, it grants no permission and never overrides what the
 // person asks later. Nothing credential-like is kept. Idea: the capture-intent step of anthropics/skills skill-creator (Apache-2.0) and the format of agentskills; written fresh.
+import { wordsIn } from './words';
 import { parseSkillMd } from './skill-md';
 import type { AgentTool } from './tools';
 
@@ -64,7 +65,7 @@ export async function saveUserSkill(skill: UserSkill): Promise<void> {
   await chrome.storage.local.set({ [USER_SKILLS_KEY]: list });
 }
 
-const words = (s: string) => new Set((s.toLowerCase().match(/[a-z0-9]{3,}/g) ?? []));
+const words = (s: string) => new Set(wordsIn(s));
 
 /** The person's skills that fit a request, best first (words shared with the name and the description). */
 export function matchUserSkills(skills: UserSkill[], query: string, limit = 3): UserSkill[] {

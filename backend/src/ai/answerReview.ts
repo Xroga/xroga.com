@@ -1,3 +1,4 @@
+// Not used: answers are no longer read back by a second model pass (owner rule, 2026-12-11). Kept because an earlier mission record names it.
 /**
  * An optional second check of a finished written answer against the request: nothing unasked, nothing asked left out,
  * and everything worth seeing pictured. It is switched on per account while its added time and cost are measured, and

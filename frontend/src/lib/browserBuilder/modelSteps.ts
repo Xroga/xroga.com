@@ -1,6 +1,6 @@
 /**
- * The loop's model steps, asked of the server. The server decides who may ask, how hard the model thinks and what it
- * costs; the effort the loop names is therefore not sent.
+ * The loop's model steps, asked of the server. The server decides who may ask and what it costs. For a repair the loop
+ * says whether an earlier repair already failed, which is the only thing that makes the model think longer.
  */
 import type { BuilderDeps, BuildFiles, Given, Need, Written } from './loop';
 
@@ -23,7 +23,7 @@ const PASSING = new Set([429, 502, 503, 504]);
 const STEP_MS = 330_000;
 const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
-export function modelSteps(send: SendStep, newAttempt: () => string = () => crypto.randomUUID(), repository = false, wait = pause, given: Given = {}, limit = STEP_MS): Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'review'> {
+export function modelSteps(send: SendStep, newAttempt: () => string = () => crypto.randomUUID(), repository = false, wait = pause, given: Given = {}, limit = STEP_MS): Pick<BuilderDeps, 'plan' | 'write' | 'repair'> {
   const kind = repository ? { repository: true } : {};
   const ask = async (body: Record<string, unknown>, signal?: AbortSignal) => {
     for (let tried = 1; ; tried++) {
@@ -59,11 +59,10 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
       if (!Array.isArray(plan) || !plan.every((item) => typeof item === 'string')) throw new Error('The builder step returned no plan.');
       return strings(skills).length ? { plan: plan as string[], skills: strings(skills) } : plan as string[];
     },
-    review: async (request, current, signal, history, picture) => strings((await ask({ step: 'review', request, files: current, ...(history?.length ? { history } : {}), ...(picture ? { picture } : {}), ...given }, signal)).findings),
     write: async (request, plan, _effort, signal, base, more) => files(await ask({ step: 'write', request, plan: [...plan], ...(base ? { files: base } : {}), ...more, ...given, ...kind }, signal)),
-    repair: async (request, current, failures, _effort, signal, more) => {
+    repair: async (request, current, failures, effort, signal, more) => {
       const rest = { ...more, written: undefined };
-      return files(await ask({ step: 'repair', request, files: current, failures: failures.slice(0, 40).map(shorten), ...rest, ...kind }, signal));
+      return files(await ask({ step: 'repair', request, files: current, failures: failures.slice(0, 40).map(shorten), effort, ...rest, ...kind }, signal));
     },
   };
 }

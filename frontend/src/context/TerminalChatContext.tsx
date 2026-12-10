@@ -3000,9 +3000,6 @@ const stopRequestedRunIdRef =
           }
           return false;
         };
-        // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
-        // Anything else carries on below as an ordinary answer.
-        if (!incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready()) && await leadHere()) return;
         // An ordinary answer starts while the plan is still being made. The plan decides whether it is shown.
         const earlyAnswer = canWriteWhilePlanning({
           prompt: displayPrompt,
@@ -3026,7 +3023,17 @@ const stopRequestedRunIdRef =
           { hasExistingPreview: Boolean(priorSite), isUpdate: isBuildUpdate },
           controller.signal,
         );
-        const semanticPlan = await requestPlan().catch(async (planError: unknown) => {
+        // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
+        // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
+        // it back costs the reader no wait. A task that is carried out leaves that answer unread.
+        const connected = !incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready());
+        const plannedAlongside = connected && earlyAnswer ? requestPlan() : undefined;
+        plannedAlongside?.catch(() => undefined);
+        if (connected && await leadHere().catch((error: unknown) => { earlyAnswer?.discard(); throw error; })) {
+          earlyAnswer?.discard();
+          return;
+        }
+        const semanticPlan = await (plannedAlongside ?? requestPlan()).catch(async (planError: unknown) => {
           if (planningUnavailable(planError) && !controller.signal.aborted) {
             // The answer already being written is shown instead of an error. Other turns are planned once more.
             return earlyAnswer ? writtenAnswerPlan(displayPrompt) : requestPlan();
@@ -3202,13 +3209,15 @@ if (
             const looksAtVideo = Boolean(attachments?.some(file => file.name === VIDEO_INDEX_NAME));
             const handlers = { signal: controller.signal, onProgress: (frame: Record<string, unknown>) => pushTerminalEvent('progress', frame),
               // The answer appears while it is written; the checked reply below replaces it.
-              onPartial: (text: string) => {
+              onPartial: (text: string, written?: boolean) => {
                 // A video answer may first ask to look closer, so its drafts are notes, not the answer: only the
                 // finished reply is shown, and the thinking line reports the looking. Raw data is never shown.
                 if (runSwarmBuild || looksAtVideo || controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
                 const shown = text;
                 if (shown.trimStart().startsWith('{')) return;
                 setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, content: shown } : message)));
+                // The whole answer is on screen: the waiting line goes now, not after photos and links.
+                if (written) setPendingReply((current) => current?.messageId === assistantId ? { messageId: assistantId, kind: 'written' } : current);
               } };
             let sentAttachments = attachments;
             const sendAnswerRequest = () => phase1ChatWithProgress({ message: displayPrompt, history, ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers);

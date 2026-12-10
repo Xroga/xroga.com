@@ -1,15 +1,13 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { answerReasoningMode } from './semanticRequestPlanner.js';
 
-test('text, table and calculator answers write at once; only hard work keeps private reasoning', () => {
-  for (const contextComplexity of ['low', 'medium', 'unknown']) {
-    assert.equal(answerReasoningMode(true, { contextComplexity }), 'none');
-    for (const kind of ['prose', 'table', 'steps', 'chart', 'graph', 'metrics', 'cards', 'tabs']) assert.equal(answerReasoningMode(true, { contextComplexity, presentation: [{ kind }] }), 'none');
-    // A calculator is written directly; it no longer holds back the first words.
-    assert.equal(answerReasoningMode(true, { contextComplexity, presentation: [{ kind: 'prose' }, { kind: 'calculator' }] }), 'none');
-  }
-  assert.equal(answerReasoningMode(true, { contextComplexity: 'high' }), 'default');
-  assert.equal(answerReasoningMode(true), 'none');
-  assert.equal(answerReasoningMode(false, { contextComplexity: 'high', presentation: [{ kind: 'chart' }] }), 'none');
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+test('answers start without private reasoning and are never read back by a second pass', () => {
+  const pipeline = read('../pipeline.ts');
+  assert.doesNotMatch(pipeline, /reasoningMode: 'default'|answerReview/);
+  // The one retry in chat follows a reply that could not be read at all.
+  assert.match(pipeline, /maxTokens: nativeAnswerBudget, reasoningMode: 'high'/);
+  assert.equal(pipeline.match(/maxTokens: nativeAnswerBudget, reasoningMode: 'none'/g)?.length ?? 0, 0);
 });

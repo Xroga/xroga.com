@@ -31,7 +31,7 @@ const extra = { repository: z.boolean().optional(), outline, history, skills, no
 export const builderStepSchema = z.discriminatedUnion('step', [
   z.object({ step: z.literal('plan'), attempt, request, history, ...given }).strict(),
   z.object({ step: z.literal('write'), attempt, request, plan, files: files.optional(), written: z.array(path).max(100).optional(), ...extra, ...given }).strict(),
-  z.object({ step: z.literal('repair'), attempt, request, files, failures: z.array(z.string().max(1_000)).min(1).max(40), ...extra }).strict(),
+  z.object({ step: z.literal('repair'), attempt, request, files, failures: z.array(z.string().max(1_000)).min(1).max(40), effort: z.enum(['none', 'high']).optional(), ...extra }).strict(),
   z.object({ step: z.literal('review'), attempt, request, files, history, picture, ...given }).strict(),
 ]);
 export type BuilderStep = z.infer<typeof builderStepSchema>;
@@ -82,10 +82,10 @@ function asked(step: BuilderStep): ChatMessage[] {
   return [{ role: 'system', content: step.repository ? REPOSITORY : SYSTEM }, { role: 'user', content: ask + rest }];
 }
 
-/** The server decides how hard the model thinks: only a repair, which follows a failure, thinks long. */
+/** The server decides how hard the model thinks: only a repair of a repair, which follows two failures, thinks long. */
 export function builderStepLimits(step: BuilderStep): { reasoningMode: 'none' | 'high'; maxTokens: number } {
   return step.step === 'plan' || step.step === 'review' ? { reasoningMode: 'none', maxTokens: 4_096 }
-    : { reasoningMode: step.step === 'repair' ? 'high' : 'none', maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS };
+    : { reasoningMode: step.step === 'repair' && step.effort !== 'none' ? 'high' : 'none', maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS };
 }
 
 const safePath = (name: string) => /^[A-Za-z0-9_.@[(][A-Za-z0-9_ .@()[\]+\-/]{0,190}$/.test(name) && !name.split('/').some(part => !part || part === '..' || part === '.' || part === '.git');

@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { browserTurnPolicy, defaultBrowserEffort } from './localBrowser.js';
 
-test('a browser turn reasons at high unless the server or the request says otherwise', () => {
-  assert.equal(defaultBrowserEffort({}), 'high');
-  assert.equal(browserTurnPolicy(undefined, {}).effort, 'high');
+test('a browser turn does not reason unless the server or the request says otherwise', () => {
+  assert.equal(defaultBrowserEffort({}), 'none');
+  assert.equal(browserTurnPolicy(undefined, {}).effort, 'none');
   assert.equal(browserTurnPolicy('max', {}).effort, 'max');
   assert.equal(browserTurnPolicy('none', {}).effort, 'none');
 });
@@ -12,7 +12,7 @@ test('a browser turn reasons at high unless the server or the request says other
 test('the rollback switch sets what an unspecified turn gets, and an unknown word is ignored', () => {
   assert.equal(defaultBrowserEffort({ XROGA_BROWSER_REASONING_DEFAULT: 'none' }), 'none');
   assert.equal(defaultBrowserEffort({ XROGA_BROWSER_REASONING_DEFAULT: 'max' }), 'max');
-  assert.equal(defaultBrowserEffort({ XROGA_BROWSER_REASONING_DEFAULT: 'medium' }), 'high');
+  assert.equal(defaultBrowserEffort({ XROGA_BROWSER_REASONING_DEFAULT: 'medium' }), 'none');
 });
 
 test('more reasoning gets more output room, more spend ceiling and more time', () => {

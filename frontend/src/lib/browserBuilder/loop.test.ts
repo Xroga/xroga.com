@@ -20,15 +20,21 @@ function world(checks: CheckResult[], overrides: Partial<BuilderDeps> = {}) {
   return { deps, calls, saved };
 }
 
-test('first attempts are quick, a failed check is repaired carefully, and only a passing build is done', async () => {
+test('a first repair is quick too, and only a passing build is done', async () => {
   const { deps, calls } = world([fail('The button does nothing'), pass]);
   const done = await runBuild(newBuildSession('s1', 'Build a timer'), deps);
   assert.equal(done.status, 'done');
-  assert.deepEqual(calls, ['plan:none', 'write:none', 'check', 'repair:high', 'check']);
+  assert.deepEqual(calls, ['plan:none', 'write:none', 'check', 'repair:none', 'check']);
   assert.equal(done.repairs, 1);
   assert.equal(done.files['script.js'], 'fixed 1');
   assert.equal(done.files['index.html'], '<p>v0</p>');
   assert.ok(done.plan.every((step) => step.status === 'done'));
+});
+
+test('only a repair after a repair thinks long', async () => {
+  const { deps, calls } = world([fail('Broken'), fail('Still broken'), pass]);
+  await runBuild(newBuildSession('s1b', 'Build'), deps);
+  assert.deepEqual(calls.filter((call) => call.startsWith('repair')), ['repair:none', 'repair:high']);
 });
 
 test('it keeps repairing while repairs change something, with no fixed number of tries', async () => {

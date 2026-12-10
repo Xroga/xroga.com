@@ -11,15 +11,11 @@ const base: BuilderDeps = {
   plan: async () => ['Build'], write: async () => ({ 'index.html': 'a' }), repair: async () => ({}), check: async () => ok, save: async () => {},
 };
 
-test('a review that finds something missing is repaired once, then the build is done', async () => {
-  let reviews = 0;
-  const asked: string[][] = [];
-  const done = await runBuild(newBuildSession('1', 'x'), { ...base,
-    review: async () => { reviews++; return ['The total is missing.']; },
-    repair: async (_r, _f, failures) => { asked.push([...failures]); return { 'index.html': 'b' }; } });
+test('a build that runs is finished at once, with no second pass over it', async () => {
+  let repairs = 0;
+  const done = await runBuild(newBuildSession('1', 'x'), { ...base, repair: async () => { repairs++; return {}; } });
   assert.equal(done.status, 'done');
-  assert.equal(reviews, 1);
-  assert.deepEqual(asked, [['The total is missing.']]);
+  assert.equal(repairs, 0);
 });
 
 test('a cut-off reply is continued with what is already written', async () => {

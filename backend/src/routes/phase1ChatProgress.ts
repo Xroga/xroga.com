@@ -128,12 +128,14 @@ router.post('/chat', (req: AuthRequest, res, next) => {
   // The answer as it is written: readable prose only, with the same identity and secret filtering as the
   // finished reply. The checked result that follows replaces it.
   let shown = '';
-  const partial = (raw: string) => {
+  let finished = false;
+  const partial = (raw: string, written?: boolean) => {
     // Pictures appear only in the checked reply, so a half-written draft can never load an address.
     const text = publicAiText(redactSecrets(resolvePictureBlocks(splitNativeOpenUiAnswer(raw, true).text, []))).trim();
-    if (!text || text === shown || text.startsWith('{')) return;
+    if (!text || text.startsWith('{') || (text === shown && (finished || !written))) return;
     shown = text;
-    write('partial', { text });
+    finished = Boolean(written);
+    write('partial', { text, ...(written ? { written: true } : {}) });
   };
 
   return withPartialSink(partial, () => withProgressSink((frame) => {

@@ -10,27 +10,24 @@
 export type Effort = 'none' | 'high' | 'max';
 
 const PROGRESS_TURNS_TO_RELAX = 4;
-/** Adaptive runs: calm turns after which a `high` turn goes back to `none`. */
-const CALM_TO_NONE = 2;
+/** Adaptive runs: a `high` turn that works goes straight back to `none`. */
+const CALM_TO_NONE = 1;
+/** Adaptive runs: failures in a row before the next turn thinks. One failure is retried another way at `none`. */
+const FAILURES_TO_HIGH = 2;
 
-/**
- * What the turn just finished says about the next one. Measured (2026-11-23, live DeepSeek, 18 replica tasks): with no reasoning, routine work (forms, painted menus,
- * timelines, CRM, database) was about a quarter to a half faster with the same pass rate, but the judgement after an uncertain save failed (2 of 2 lost-acknowledgement
- * runs claimed four drafts while fewer were saved). So an adaptive run thinks only where the evidence says it must: after an error or an uncertain result, and on the
- * turn that reads back what was written.
- */
+/** What the turn just finished says about the next one. Only failure asks for thought: never the wording of a task, how
+ * large it looks, or a read-back of finished work. */
 export interface TurnSignal {
   /** The call failed. */
   error?: boolean;
-  /** The call worked but its result is in doubt: a save answered with a timeout or "not saved", a postcondition not met, an action with no effect. */
+  /** The call did not achieve what it was for: a save answered with a timeout or "not saved", a postcondition not met. */
   uncertain?: boolean;
-  /** The call reads back what earlier writes did (a reload, a read or snapshot after a write): the next turn judges whether the work is done. */
-  verify?: boolean;
 }
 
 export class EffortControl {
   #level: Effort;
   #calm = 0;
+  #failures = 0;
   #changes: Array<{ turn: number; level: Effort; why: string }> = [];
   #turn = 0;
 
@@ -38,14 +35,13 @@ export class EffortControl {
   readonly #fixed: boolean;
   readonly #noMax: boolean;
 
-  /** `adaptive`: start at `start` (high) for planning, drop to none after routine turns, and think again where a turn's evidence asks for it (see TurnSignal). */
-  constructor(start: Effort = 'high', options: { adaptive?: boolean; fixed?: boolean; noMax?: boolean } = {}) {
+  /** `adaptive`: think only after failures (see TurnSignal), and return to none once a turn works. */
+  constructor(start: Effort = 'none', options: { adaptive?: boolean; fixed?: boolean; noMax?: boolean } = {}) {
     // `noMax`: a stall asks for high (already the top of what this run uses), never max.
     this.#noMax = options.noMax === true;
     // `fixed`: the level never changes (the product runs at high on every turn, by the owner's decision).
     this.#fixed = options.fixed === true;
     this.#adaptive = options.adaptive === true && !this.#fixed;
-    // An adaptive run thinks first (the turns that read the task, plan and compute), then drops to none after two routine turns.
     this.#level = start;
   }
 
@@ -73,14 +69,16 @@ export class EffortControl {
       this.#set(this.#noMax ? 'high' : 'max', 'the run stopped making progress');
       return;
     }
-    if (this.#adaptive && (signal.error || signal.uncertain || signal.verify)) {
+    if (this.#adaptive && (signal.error || signal.uncertain)) {
       this.#calm = 0;
-      if (this.#level === 'none') this.#set('high', signal.error ? 'a call failed' : signal.uncertain ? 'a result is in doubt' : 'checking written work');
+      this.#failures++;
+      if (this.#failures >= FAILURES_TO_HIGH && this.#level === 'none') this.#set('high', `${this.#failures} failures in a row`);
       return;
     }
+    this.#failures = 0;
     this.#calm++;
     if (this.#level === 'max' && this.#calm >= PROGRESS_TURNS_TO_RELAX) this.#set('high', `${PROGRESS_TURNS_TO_RELAX} turns of progress`);
-    else if (this.#adaptive && this.#level === 'high' && this.#calm >= CALM_TO_NONE) this.#set('none', `${CALM_TO_NONE} routine turns`);
+    else if (this.#adaptive && this.#level === 'high' && this.#calm >= CALM_TO_NONE) this.#set('none', 'the step worked');
   }
 }
 

@@ -11,7 +11,8 @@ import type { Phase1ChatResult, SemanticRequestPlan } from './api';
 type Goal = SemanticRequestPlan['goalContract'];
 export type AnswerHandlers = {
   signal?: AbortSignal;
-  onPartial?: (text: string) => void;
+  /** `written`: the whole answer is there; only photos and links may still be added. */
+  onPartial?: (text: string, written?: boolean) => void;
   onProgress?: (frame: Record<string, unknown>) => void;
 };
 export type RunAnswer = (body: Record<string, unknown>, options: AnswerHandlers) => Promise<Phase1ChatResult>;
@@ -103,12 +104,13 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
   else signal.addEventListener('abort', stop, { once: true });
   let live: AnswerHandlers | undefined;
   let latest: string | undefined;
+  let written: boolean | undefined;
   const progress: Record<string, unknown>[] = [];
   const answer = Promise.resolve().then(() => run(body, {
     signal: controller.signal,
-    onPartial: (text) => {
-      if (live) live.onPartial?.(text);
-      else latest = text;
+    onPartial: (text, done) => {
+      if (live) live.onPartial?.(text, done);
+      else { latest = text; written = done; }
     },
     onProgress: (frame) => {
       if (live) live.onProgress?.(frame);
@@ -121,7 +123,7 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
     adopt: (handlers) => {
       live = handlers;
       for (const frame of progress.splice(0)) handlers.onProgress?.(frame);
-      if (latest !== undefined) handlers.onPartial?.(latest);
+      if (latest !== undefined) handlers.onPartial?.(latest, written);
       return answer;
     },
     discard: stop,

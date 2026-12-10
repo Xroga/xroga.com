@@ -78,20 +78,22 @@ export async function trackProgress<T>(doing: string, done: (result: T) => strin
   }
 }
 
-const partialChannel = new AsyncLocalStorage<(text: string) => void>();
+/** `written` marks the whole finished text, as opposed to a reply still being written. */
+type PartialSink = (text: string, written?: boolean) => void;
+const partialChannel = new AsyncLocalStorage<PartialSink>();
 const PARTIAL_EVERY_MS = 150;
 
 /** A request that can show an answer while it is written listens here for the duration of its handler. */
-export function withPartialSink<T>(sink: (text: string) => void, run: () => T): T {
+export function withPartialSink<T>(sink: PartialSink, run: () => T): T {
   return partialChannel.run(sink, run);
 }
 
 /** Lets server work follow the answer while it is written, without changing what the reader is shown. */
 export function observePartial<T>(observe: (text: string) => void, run: () => T): T {
   const shown = partialChannel.getStore();
-  return partialChannel.run((text) => {
+  return partialChannel.run((text, written) => {
     try { observe(text); } catch { /* Looking ahead never affects the answer. */ }
-    shown?.(text);
+    shown?.(text, written);
   }, run);
 }
 
@@ -121,7 +123,7 @@ export function partialReporter(now: () => number = Date.now): ((piece: string) 
  */
 export function showDraft(text: string): void {
   if (!text.trim()) return;
-  try { partialChannel.getStore()?.(text); } catch { /* Display only. */ }
+  try { partialChannel.getStore()?.(text, true); } catch { /* Display only. */ }
 }
 
 /** "GMAIL_FETCH_EMAILS" becomes "Gmail: fetch emails". Built from the tool's own name, never from its data. */
