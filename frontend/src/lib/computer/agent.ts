@@ -6,6 +6,7 @@ export type Outcome = 'complete' | 'partial' | 'blocked' | 'question';
 export type Reply = { tool?: string; args?: Record<string, unknown>; say?: string; next?: Array<{ tool: string; args?: Record<string, unknown> }>; also?: Array<{ tool: string; args?: Record<string, unknown> }>; plan?: string[]; step?: number; done?: string; status?: Outcome; remaining?: string[]; workspace?: boolean };
 export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsApproval?: boolean };
 import { stepLabel, type Progress } from './narration';
+import { NOTHING_CHANGED, unchanged, unproven } from './proof';
 
 export interface Turn { tool: string; args: Record<string, unknown>; result: string }
 
@@ -134,6 +135,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   let planAt = 0;
   let stepId = 0;
   let failures = 0;
+  let challenged = false;
   // Calls may run side by side, but the person is asked about one thing at a time.
   let asking: Promise<unknown> = Promise.resolve();
   const approve = (name: string, args: Record<string, unknown>) => {
@@ -178,6 +180,14 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     signal.throwIfAborted();
     if (reply.workspace && !turns.length) return null;
     if (reply.done) {
+      const claimed = reply.status === 'question' ? [] : unproven(reply.done, turns);
+      if (claimed.length && !challenged && turns.length) {
+        challenged = true;
+        turns.push({ tool: 'info', args: {}, result: `Failed: Xroga checked your answer and no successful step shows ${claimed.join(', ')}. Do that step now, or answer again without claiming it.` });
+        continue;
+      }
+      // Still claimed after being asked: it is not shown as finished.
+      if (claimed.length && reply.status === 'complete') reply.status = 'partial';
       // No forced extra round trip: the model is told to put its check inside the same batch as the change,
       // and the answer is never shown as finished unless it says "complete".
       // Work that comes back without a status is never shown as finished.
@@ -185,7 +195,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       deps.finish?.(reply);
       if (reply.status === 'complete') deps.learn?.(turns);
       const badge = BADGES[reply.status ?? (turns.length ? 'partial' : 'question')];
-      return badge ? `${badge}\n\n${reply.done}` : reply.done;
+      const record = reply.status !== 'question' && unchanged(turns.filter(turn => turn.tool !== 'info')) ? `\n\n${NOTHING_CHANGED}` : '';
+      return `${badge ? `${badge}\n\n` : ''}${reply.done}${record}`;
     }
     if (!reply.tool) throw new Error('Xroga did not say what to do next.');
     if (!queued) queue = [...reply.next ?? []];

@@ -29,6 +29,8 @@
     "frontend/src/lib/computer/handoff.test.ts",
     "frontend/src/lib/computer/handoff.ts",
     "frontend/src/lib/computer/narration.ts",
+    "frontend/src/lib/computer/proof.test.ts",
+    "frontend/src/lib/computer/proof.ts",
     "frontend/src/lib/computer/store.ts",
     "frontend/src/lib/semanticExecution.test.ts",
     "frontend/src/lib/semanticExecution.ts"
@@ -116,6 +118,12 @@
       "scope": "Which messages go to the lead without a computer.",
       "negative": true,
       "reference": "frontend/src/lib/semanticExecution.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/computer/proof.test.ts",
+      "scope": "A claim of work with no successful step is sent back once and never shown as complete.",
+      "negative": true,
+      "reference": "frontend/src/lib/computer/proof.test.ts"
     }
   ],
   "rollout": "API and website together, following docs/operations/builder-worker-release.md.",

@@ -1,0 +1,30 @@
+/**
+ * What the steps of a task show, read by code rather than by the model, so an answer cannot claim work that never ran.
+ */
+type Turn = { tool: string; args: Record<string, unknown>; result: string };
+
+const CHANGES = ['write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip', 'delete', 'record', 'save_build'];
+/** These can change files without saying which, so nothing is stated about a task that used one. */
+const MAY_CHANGE = ['run', 'input', 'kill', 'open', 'click', 'type', 'keys', 'mouse', 'window', 'clipboard', 'endprocess', 'browser'];
+const ONLY_READ = ['info', 'list', 'read', 'search', 'largest', 'duplicates', 'output', 'windows', 'screen', 'look', 'see', 'ocr', 'displays', 'selfcheck', 'registry', 'document', 'processes', 'wait'];
+const PATH = /(?:\b[A-Za-z]:\\|~[\\/])[^\s`'"<>|*?,;()]+/g;
+
+const done = (turns: Turn[]) => turns.filter(turn => !turn.result.startsWith('Failed:'));
+const plain = (text: string) => text.toLowerCase().replace(/\\+/g, '/');
+
+/** Paths the answer names that appear in no successful step. */
+export function unproven(answer: string, turns: Turn[]): string[] {
+  const seen = plain(done(turns).map(turn => `${JSON.stringify(turn.args)} ${turn.result}`).join(' '));
+  return [...new Set(answer.match(PATH) ?? [])]
+    .map(path => path.replace(/[.:!\\/]+$/, ''))
+    .filter(path => { const name = plain(path).split('/').pop()!; return name.length > 1 && !seen.includes(name); });
+}
+
+/** True when the task did more than look, and certainly changed no file. */
+export function unchanged(turns: Turn[]): boolean {
+  const ran = done(turns);
+  return ran.some(turn => !ONLY_READ.includes(turn.tool))
+    && !ran.some(turn => CHANGES.includes(turn.tool) || MAY_CHANGE.includes(turn.tool));
+}
+
+export const NOTHING_CHANGED = '{shield} Xroga’s own record: No file was saved or changed on your computer in this task.';
