@@ -196,7 +196,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       deps.finish?.(reply);
       if (reply.status === 'complete') deps.learn?.(turns);
       const badge = BADGES[reply.status ?? (turns.length ? 'partial' : 'question')];
-      const record = reply.status !== 'question' && unchanged(turns.filter(turn => turn.tool !== 'info')) ? `\n\n${NOTHING_CHANGED}` : '';
+      const record = reply.status !== 'question' && unchanged(turns.filter(turn => turn.tool !== 'info'), reply.done) ? `\n\n${NOTHING_CHANGED}` : '';
       return `${badge ? `${badge}\n\n` : ''}${reply.done}${record}`;
     }
     if (!reply.tool) throw new Error('Xroga did not say what to do next.');

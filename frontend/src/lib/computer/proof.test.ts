@@ -17,6 +17,9 @@ test('only a task that acted but changed no file is told so, and never one that 
   assert.equal(unchanged([turn('run')]), false);
   assert.equal(unchanged([turn('list'), turn('read')]), false);
   assert.equal(unchanged([]), false);
+  assert.equal(unchanged([turn('list')], 'میں نے ~/Desktop/plan.md محفوظ کر دیا'), true);
+  assert.equal(unchanged([], 'Saved to C:\\Users\\a\\plan.md'), true);
+  assert.equal(unchanged([turn('write')], 'Saved to ~/Desktop/plan.md'), false);
 });
 
 const deps = (replies: Reply[], seen: string[]) => ({

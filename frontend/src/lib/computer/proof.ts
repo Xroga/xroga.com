@@ -20,11 +20,13 @@ export function unproven(answer: string, turns: Turn[]): string[] {
     .filter(path => { const name = plain(path).split('/').pop()!; return name.length > 1 && !seen.includes(name); });
 }
 
-/** True when the task did more than look, and certainly changed no file. */
-export function unchanged(turns: Turn[]): boolean {
+/** True when no file was certainly changed and the answer could be read as if one had been: the task did more than
+ *  look, or the answer names a file or folder. The second holds in any language, so "saved" after only looking is
+ *  never left standing alone. */
+export function unchanged(turns: Turn[], answer = ''): boolean {
   const ran = done(turns);
-  return ran.some(turn => !ONLY_READ.includes(turn.tool))
-    && !ran.some(turn => CHANGES.includes(turn.tool) || MAY_CHANGE.includes(turn.tool));
+  return !ran.some(turn => CHANGES.includes(turn.tool) || MAY_CHANGE.includes(turn.tool))
+    && (ran.some(turn => !ONLY_READ.includes(turn.tool)) || answer.search(PATH) >= 0);
 }
 
 export const NOTHING_CHANGED = '{shield} Xroga’s own record: No file was saved or changed on your computer in this task.';
