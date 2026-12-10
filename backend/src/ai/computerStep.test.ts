@@ -256,11 +256,13 @@ test('an extension without a computer gets the specialist instructions, and plai
 });
 
 test('without a computer a first answer goes back to the ordinary path, but a question or a result stays', () => {
-  const step = (turns: unknown[], computer: string = NO_COMPUTER) => computerStepSchema.parse({ attempt: '00000000-0000-4000-8000-000000000000', request: 'what is TCP', computer, turns });
+  const step = (turns: unknown[], computer = `${NO_COMPUTER} The Xroga browser extension is connected.`) => computerStepSchema.parse({ attempt: '00000000-0000-4000-8000-000000000000', request: 'what is TCP', computer, turns });
   assert.deepEqual(handBack(step([]), { done: 'TCP is…', status: 'complete' }), { workspace: true });
   assert.deepEqual(handBack(step([]), { done: 'Please connect your computer.', status: 'blocked' }), { workspace: true });
   assert.deepEqual(handBack(step([]), { done: 'Which store?', status: 'question' }), { done: 'Which store?', status: 'question' });
   const done = { done: 'Done.', status: 'complete' } as const;
   assert.equal(handBack(step([{ tool: 'build', args: {}, result: '{"ok":true}' }]), done), done);
   assert.equal(handBack(step([], 'Windows 11'), done), done);
+  assert.equal(handBack(step([], NO_COMPUTER), done), done, 'without the extension the ordinary path would refuse a two-specialist job');
+  assert.doesNotMatch(String(computerStepMessages(step([], NO_COMPUTER))[0]!.content), /workspace":true/);
 });
