@@ -145,3 +145,6 @@
 @media (forced-colors: active) {
   .line[data-state='live'] .lineText { animation: none; background: none; color: CanvasText; }
 }
+
+/* Steps read from the left, like a list of commands. */
+.stream .lineButton { display: flex; justify-content: flex-start; text-align: left; border: 0; padding: 2px 4px; }

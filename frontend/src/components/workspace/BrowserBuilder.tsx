@@ -114,14 +114,16 @@ export function BrowserBuild({ id }: { id: string }) {
       const change = before ? lineChanges(before, files[path]!) : undefined;
       return { path, before, after: files[path]!, added: change?.added ?? files[path]!.replace(/\n$/, '').split('\n').length, removed: change?.removed ?? 0 };
     });
-    // Files, Code, Preview, Changes, Terminal and Deploy all speak about this build.
+    // Files, Code, Preview, Changes, Terminal and Deploy all speak about this build. Code starts on its main file.
+    const main = paths.find((path) => path === 'index.html') ?? paths[0]!;
+    useProjectWorkspaceStore.setState({ openFilePath: main, openFilePaths: [main] });
     useProjectWorkspaceStore.setState({ projectFiles: shownFiles, lastFileTrail: trail, lastChanges: trail.map((file) => `${file.before ? 'Edited' : 'Created'} ${file.path}`),
       terminalLog: [...(session?.check?.checked ?? []).map((text) => '✓ ' + text), ...(session?.check?.failures ?? []).map((text) => '✗ ' + text)] });
     panelBuild.set(id);
     // Leaving this chat takes all of it away, so another chat never shows it.
     return () => {
       if (useProjectWorkspaceStore.getState().projectFiles !== shownFiles) return;
-      useProjectWorkspaceStore.setState({ projectFiles: [], lastFileTrail: [], lastChanges: [], terminalLog: [] });
+      useProjectWorkspaceStore.setState({ projectFiles: [], lastFileTrail: [], lastChanges: [], terminalLog: [], openFilePath: null, openFilePaths: [] });
       panelBuild.set(undefined);
     };
   }, [files, running]);
