@@ -8,7 +8,7 @@ export type StepStatus = 'pending' | 'active' | 'done' | 'failed';
 export interface PlanStep { id: string; title: string; status: StepStatus }
 export type BuildFiles = Record<string, string>;
 /** What a step wrote; `unapplied` names the changes that could not be put into the files. */
-export type Written = BuildFiles | { files: BuildFiles; unapplied?: string[]; partial?: boolean } | { need: Need } | { question: string };
+export type Written = BuildFiles | { files: BuildFiles; unapplied?: string[]; partial?: boolean; report?: string } | { need: Need } | { question: string };
 /** What the model asked to see before writing. */
 export interface Need { read: string[]; search: string[]; web: string[] }
 /** What a writing or repairing step is given beyond the request and the files. */
@@ -56,6 +56,8 @@ export interface BuildSession {
   notes?: string;
   /** Files completed by replies that were cut off. */
   written?: string[];
+  /** What the model wrote to the person about what it made. */
+  report?: string;
   /** Whether the result has been compared with the request. */
   reviewed?: boolean;
 }
@@ -88,12 +90,12 @@ const sorted = (files: BuildFiles) => Object.keys(files).sort().map((path) => [p
 
 const CHECK_STEP = 'check';
 
-const read = (written: Written): { files: BuildFiles; unapplied: string[]; partial: boolean; need?: Need; question?: string } => {
-  const reply = written as { files?: unknown; unapplied?: string[]; partial?: boolean; need?: Need; question?: unknown };
+const read = (written: Written): { files: BuildFiles; unapplied: string[]; partial: boolean; need?: Need; question?: string; report?: string } => {
+  const reply = written as { files?: unknown; unapplied?: string[]; partial?: boolean; need?: Need; question?: unknown; report?: string };
   if (typeof reply.question === 'string' && !reply.files) return { files: {}, unapplied: [], partial: false, question: reply.question };
   if (reply.need && typeof reply.need === 'object') return { files: {}, unapplied: [], partial: false, need: reply.need };
   return reply.files && typeof reply.files === 'object'
-    ? { files: reply.files as BuildFiles, unapplied: reply.unapplied ?? [], partial: Boolean(reply.partial) }
+    ? { files: reply.files as BuildFiles, unapplied: reply.unapplied ?? [], partial: Boolean(reply.partial), report: reply.report }
     : { files: written as BuildFiles, unapplied: [], partial: false };
 };
 
@@ -161,11 +163,13 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         await keep({ status: 'writing', skills, plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
       } else if (session.status === 'writing') {
         const base = session.written?.length ? session.files : session.base;
-        const { files: written, unapplied, partial, need, question } = read(await deps.write(session.request, session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title), 'none', signal, base, more(session)));
+        const { files: written, unapplied, partial, need, question, report } = read(await deps.write(session.request, session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title), 'none', signal, base, more(session)));
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
         if (need) { if (await lookUp(need)) continue; return session; }
         // A change returns only what it touched; everything else stays as it was.
         const files = Object.keys(written).length || unapplied.length ? { ...base, ...written } : session.written?.length ? session.files : written;
+        // The first reply says what is being made; a continuation of it does not replace that.
+        if (report && !(session.written?.length && session.report)) await keep({ report });
         // A cut-off reply is continued for as long as it keeps adding files.
         if (partial && Object.keys(written).some((path) => !session.written?.includes(path))) {
           await keep({ files, written: [...new Set([...(session.written ?? []), ...Object.keys(written)])], notes: undefined });
