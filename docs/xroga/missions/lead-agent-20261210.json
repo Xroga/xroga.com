@@ -16,6 +16,8 @@
     "backend/src/ai/universal/capabilityReadiness.test.ts",
     "backend/src/ai/universal/productTruth.ts",
     "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "backend/src/routes/browserBuilder.test.ts",
+    "backend/src/routes/browserBuilder.ts",
     "backend/src/routes/computer.ts",
     "docs/xroga/computer-capability-study.md",
     "docs/xroga/missions/lead-agent-20261210.json",

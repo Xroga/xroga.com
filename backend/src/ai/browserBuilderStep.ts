@@ -172,6 +172,15 @@ export function readBuilderStep(step: BuilderStep['step'], text: string, current
   return unapplied.length ? { files, unapplied: unapplied.slice(0, 20).map((item) => item.slice(0, 900)) } : { files };
 }
 
+/** A write or repair cut off at the output limit keeps its complete files; the loop's next step does the rest. */
+export function readFinished(step: BuilderStep['step'], text: string, finishReason: string | null | undefined, current?: Record<string, string>, outline?: string): (BuilderReply & { partial?: true }) | undefined {
+  const cut = finishReason === 'length' && (step === 'write' || step === 'repair');
+  if (finishReason !== 'stop' && !cut) return;
+  const read = readBuilderStep(step, text, current, outline);
+  if (!cut) return read;
+  return read && 'files' in read ? { ...read, partial: true } : undefined;
+}
+
 const GENERATED = /(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|composer\.lock|Cargo\.lock|poetry\.lock)$|\.min\.(js|css)$|\.map$|\.svg$|(^|\/)(dist|build|vendor|node_modules)\//i;
 const SECRET_FILE = /(^|\/)\.env(\.(?!example|sample)[^/]*)?$|\.(pem|key)$/i;
 

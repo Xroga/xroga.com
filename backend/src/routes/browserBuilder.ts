@@ -6,7 +6,7 @@ import { chatCompletionStream, type ChatMessage } from '../ai/openaiCompat.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
-import { builderStepLimits, builderStepMessages, builderStepSchema, lookInRepository, readBuilderStep, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
+import { builderStepLimits, builderStepMessages, builderStepSchema, lookInRepository, readFinished, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
 import { prepareAttachments } from '../ai/attachments.js';
 import { readPageNotes, sharedPageRead } from '../ai/pageText.js';
 import { containsCredentialSecretText } from '../security/egress/dataClassification.js';
@@ -60,11 +60,9 @@ router.post('/step', (req, res, next) => {
         credentialOverride: dispatch.credentialOverride,
       }),
     });
-    // A reply cut off at the output limit keeps its complete files; the next step writes the rest.
-    const cut = result.finishReason === 'length' && body.data.step === 'write';
-    const read = result.finishReason === 'stop' || cut ? readBuilderStep(body.data.step, result.text, 'files' in body.data ? body.data.files : undefined, 'outline' in body.data ? body.data.outline : undefined) : undefined;
-    if (!read || (cut && !('files' in read))) return res.status(502).json({ error: 'The builder step returned nothing usable. Try it again.' });
-    return res.json(cut ? { ...read, partial: true } : read);
+    const read = readFinished(body.data.step, result.text, result.finishReason, 'files' in body.data ? body.data.files : undefined, 'outline' in body.data ? body.data.outline : undefined);
+    if (!read) return res.status(502).json({ error: 'The builder step returned nothing usable. Try it again.' });
+    return res.json(read);
   } catch (error) {
     if (controller.signal.aborted || res.destroyed) return;
     const failure = publicRuntimeFailure(error);
