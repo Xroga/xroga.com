@@ -15,6 +15,7 @@ import { ComparisonV2 } from './ComparisonV2';
 import { remarkEntityRolesV2 } from './entityRegistry';
 import { supportedDiagramV2 } from './diagramSyntax';
 import { headingV2 } from './headingMark';
+import { withoutLongDashes } from '@/lib/longDashes';
 const MathV2 = lazy(() => import('./MathV2'));
 const ArchitectureV2 = lazy(() => import('./ArchitectureV2'));
 
@@ -62,5 +63,5 @@ export function ProseV2({ text, sources = [] }: { text: string; sources?: Citati
         const data = props as Record<string, unknown>;
         return typeof data['data-math-v2'] === 'string' ? <Suspense fallback={<span>{String(data['data-math-source'])}</span>}><MathV2 formula={data['data-math-v2']} source={String(data['data-math-source'])} display={data['data-display'] === 'true'} /></Suspense> : <span>{children as ReactNode}</span>;
       },
-    }}>{normalizeMathDelimitersV2(text)}</ReactMarkdown></div>;
+    }}>{normalizeMathDelimitersV2(withoutLongDashes(text))}</ReactMarkdown></div>;
 }

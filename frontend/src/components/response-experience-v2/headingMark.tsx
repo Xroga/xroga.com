@@ -9,5 +9,5 @@ export function headingV2(children: ReactNode): ReactNode {
   // The joiner keeps the space between the mark's words and a following link.
   const { text, icon, tone } = takeMark(first + (rest.length ? '⁠' : ''));
   if (!icon || !(tone || icon.includes('-') || hasIcon(icon))) return children;
-  return <><AnswerIcon icon={icon} tone={tone} />{text.replace('⁠', '')}{rest}</>;
+  return <><span style={{ display: 'inline-flex', verticalAlign: '-0.15em', marginInlineEnd: '0.4em' }}><AnswerIcon icon={icon} tone={tone} /></span>{text.replace('⁠', '')}{rest}</>;
 }
