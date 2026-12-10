@@ -90,3 +90,19 @@ test('a long brief and a long plan are taken whole, not refused', () => {
   const read = readBuilderStep('plan', JSON.stringify({ steps: Array.from({ length: 34 }, (_, i) => `step ${i}`) }));
   assert.equal(read && 'plan' in read ? read.plan.length : 0, 34);
 });
+
+test('a reply with no file names keeps the page with its stylesheet, script and checks, or nothing', () => {
+  const page = '```html\n<!DOCTYPE html>\n<link rel="stylesheet" href="app.css"><script src="./app.js"></script>\n```\n';
+  const rest = '```css\nbody{}\n```\n```javascript\nstart();\n```\n```js\ncheck("works", async () => {});\n```';
+  const read = readBuilderStep('write', page + rest) as { files: Record<string, string> };
+  assert.deepEqual(Object.keys(read.files), ['index.html', 'app.css', 'app.js', 'xroga.test.js']);
+  assert.equal(readBuilderStep('write', page + rest + '\n```json\n{"name":"x"}\n```'), undefined);
+  assert.equal(readBuilderStep('write', page), undefined);
+});
+
+test('the plan keeps parts only when no file is in two of them', () => {
+  const plan = (parts: unknown) => readBuilderStep('plan', JSON.stringify({ steps: ['Build'], parts, agreement: 'ids' })) as { parts?: string[][] };
+  assert.deepEqual(plan([{ files: ['a.js'] }, { files: ['b.js'] }]).parts, [['a.js'], ['b.js']]);
+  assert.equal(plan([{ files: ['a.js'] }, { files: ['a.js'] }]).parts, undefined);
+  assert.equal(plan([]).parts, undefined);
+});

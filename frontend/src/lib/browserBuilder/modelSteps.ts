@@ -9,7 +9,7 @@ export type SendStep = (body: Record<string, unknown>, signal?: AbortSignal) => 
 const isFiles = (value: unknown): value is BuildFiles =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value) && Object.values(value as object).every((body) => typeof body === 'string');
 
-interface Reply { plan?: unknown; skills?: unknown; question?: unknown; findings?: unknown; files?: unknown; unapplied?: unknown; partial?: boolean; need?: Partial<Need>; report?: unknown }
+interface Reply { parts?: unknown; agreement?: unknown; plan?: unknown; skills?: unknown; question?: unknown; findings?: unknown; files?: unknown; unapplied?: unknown; partial?: boolean; need?: Partial<Need>; report?: unknown }
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
 
 /** A long error keeps its start and its end, where the cause usually is, within what the server accepts. */
@@ -54,10 +54,11 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
   };
   return {
     plan: async (request, _effort, signal, history) => {
-      const { plan, skills, question } = await ask({ step: 'plan', request, ...(history?.length ? { history } : {}), ...given }, signal);
+      const { plan, skills, question, parts, agreement } = await ask({ step: 'plan', request, ...(history?.length ? { history } : {}), ...given }, signal);
       if (typeof question === 'string' && question) return { plan: [], question };
       if (!Array.isArray(plan) || !plan.every((item) => typeof item === 'string')) throw new Error('The builder step returned no plan.');
-      return strings(skills).length ? { plan: plan as string[], skills: strings(skills) } : plan as string[];
+      const shares = Array.isArray(parts) && parts.length > 1 && typeof agreement === 'string' ? { parts: parts.map(strings), agreement } : undefined;
+      return strings(skills).length || shares ? { plan: plan as string[], ...(strings(skills).length ? { skills: strings(skills) } : {}), ...shares } : plan as string[];
     },
     write: async (request, plan, _effort, signal, base, more) => files(await ask({ step: 'write', request, plan: [...plan], ...(base ? { files: base } : {}), ...more, ...given, ...kind }, signal)),
     repair: async (request, current, failures, effort, signal, more) => {

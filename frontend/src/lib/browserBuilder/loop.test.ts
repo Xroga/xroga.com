@@ -100,3 +100,37 @@ test('a problem that survives a repair asks for a different fix', async () => {
   assert.equal(asked[0]!.length, 1);
   assert.match(asked[1]![0]!, /different way/);
 });
+
+const sharedDeps = (write: BuilderDeps['write']): BuilderDeps => ({
+  plan: async () => ({ plan: ['Make it'], parts: [['index.html'], ['script.js']], agreement: 'ids' }),
+  write, repair: async () => ({}),
+  check: async () => ({ failures: [], checked: [], unchecked: [] }),
+  save: async () => {},
+});
+
+test('shares of a large build are written at the same time and each keeps only its own files', async () => {
+  let running = 0, most = 0;
+  const done = await runBuild(newBuildSession('s1', 'a big app'), sharedDeps(async (_request, _plan, _effort, _signal, _base, more) => {
+    most = Math.max(most, ++running);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    running--;
+    return { [more!.part!.files[0]!]: 'mine', [more!.part!.others[0]!]: 'not mine' };
+  }));
+  assert.equal(most, 2);
+  assert.deepEqual(done.files, { 'index.html': 'mine', 'script.js': 'mine' });
+  assert.equal(done.status, 'done');
+});
+
+test('a share that fails is finished by the ordinary writing step', async () => {
+  const asked: Array<string[] | undefined> = [];
+  const done = await runBuild(newBuildSession('s2', 'a big app'), sharedDeps(async (_request, _plan, _effort, _signal, base, more) => {
+    if (more?.part && !more.part.first) throw new Error('no answer');
+    if (more?.part) return { 'index.html': 'page' };
+    asked.push(more?.written);
+    assert.deepEqual(base, { 'index.html': 'page' });
+    return { 'script.js': 'rest' };
+  }));
+  assert.deepEqual(asked, [['index.html']]);
+  assert.deepEqual(done.files, { 'index.html': 'page', 'script.js': 'rest' });
+  assert.equal(done.status, 'done');
+});

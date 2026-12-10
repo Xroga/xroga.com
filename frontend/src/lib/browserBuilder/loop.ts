@@ -12,10 +12,12 @@ export type Written = BuildFiles | { files: BuildFiles; unapplied?: string[]; pa
 /** What the model asked to see before writing. */
 export interface Need { read: string[]; search: string[]; web: string[] }
 /** What a writing or repairing step is given beyond the request and the files. */
-export interface More { skills?: string[]; history?: string[]; notes?: string; written?: string[]; outline?: string }
+export interface More { skills?: string[]; history?: string[]; notes?: string; written?: string[]; outline?: string; part?: Share }
+/** One share of a large build, written at the same time as the others. */
+export interface Share { files: string[]; others: string[]; agreement: string; first: boolean }
 /** Files the person attached and the chat before the request. Kept in memory only. */
 export interface Given { attachments?: Array<{ url: string; name?: string; mimeType?: string }>; material?: string }
-export type Planned = string[] | { plan: string[]; skills?: string[]; question?: string };
+export type Planned = string[] | { plan: string[]; skills?: string[]; question?: string; parts?: string[][]; agreement?: string };
 
 export interface CheckResult {
   /** Problems that stop the build from being called done, each a plain sentence. */
@@ -56,6 +58,9 @@ export interface BuildSession {
   notes?: string;
   /** Files completed by replies that were cut off. */
   written?: string[];
+  /** The shares of a large new build that are still to be written, and what they agreed on. */
+  parts?: string[][];
+  agreement?: string;
   /** What the model wrote to the person about what it made. */
   report?: string;
   /** Set while the files shown are the ones from before this change. */
@@ -112,6 +117,39 @@ function mark(plan: PlanStep[], status: StepStatus, only?: (step: PlanStep) => b
 }
 
 /**
+ * Writes the shares at the same time. Each keeps only its own files. Whatever a share did not deliver is left to the
+ * ordinary writing step, which continues from the files that are there.
+ */
+async function writeShares(session: BuildSession, deps: BuilderDeps, signal?: AbortSignal): Promise<{ files: BuildFiles; report?: string; whole: boolean }> {
+  const parts = session.parts!;
+  const titles = session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title);
+  const files: BuildFiles = {};
+  let report: string | undefined;
+  let fault: unknown;
+  const missing = () => parts.map((share) => share.filter((path) => files[path] === undefined));
+  // A share that fell short is asked once more, for just what it still lacks, again at the same time as the others.
+  for (let round = 0; round < 2; round++) {
+    const wanted = missing();
+    const asked = wanted.flatMap((share, index) => (share.length ? [index] : []));
+    if (!asked.length || signal?.aborted) break;
+    const settled = await Promise.allSettled(asked.map((index) => deps.write(session.request, titles, 'none', signal, undefined, {
+      ...more(session),
+      part: { files: wanted[index]!, others: parts.flat().filter((path) => !wanted[index]!.includes(path)), agreement: session.agreement ?? '', first: index === 0 },
+    })));
+    settled.forEach((result, at) => {
+      if (result.status === 'rejected') { fault = result.reason; return; }
+      const reply = read(result.value);
+      // A reply cut off or with unapplied changes keeps only what it completed.
+      for (const path of wanted[asked[at]!]!) if (reply.files[path] !== undefined) files[path] = reply.files[path]!;
+      report ??= reply.report;
+    });
+  }
+  // Nothing at all came back: the refusal or fault is the reader's to see.
+  if (!Object.keys(files).length && fault) throw fault;
+  return { files, report, whole: missing().every((share) => !share.length) };
+}
+
+/**
  * Runs a session until it is done or needs the reader. Giving it a saved session continues from the step that was
  * saved: finished steps are not paid for again.
  */
@@ -153,12 +191,21 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
       if (stopped()) { await keep({ status: 'cancelled' }); return session; }
       if (session.status === 'planning') {
         const planned = await deps.plan(session.request, 'none', signal, session.history);
-        const { plan: steps, skills, question } = Array.isArray(planned) ? { plan: planned, skills: undefined, question: undefined } : planned;
+        const { plan: steps, skills, question, parts, agreement } = Array.isArray(planned) ? { plan: planned, skills: undefined, question: undefined, parts: undefined, agreement: undefined } : planned;
+        // Shares are for something new: a change or a repository is written in one piece, from what is there.
+        const shared = parts && !session.base && !session.repo ? { parts, agreement } : {};
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
         const titles = steps.map((title) => title.trim()).filter(Boolean);
         if (!titles.length) { await keep({ status: 'needs_reader', question: 'No plan could be made from this request. Describe what should be built.' }); return session; }
         const plan: PlanStep[] = titles.map((title, index) => ({ id: 'step-' + index, title, status: index ? 'pending' : 'active' }));
-        await keep({ status: 'writing', skills, plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
+        await keep({ status: 'writing', skills, ...shared, plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
+      } else if (session.status === 'writing' && session.parts) {
+        const { files, report, whole } = await writeShares(session, deps, signal);
+        if (stopped()) continue;
+        const done = { files, report, parts: undefined, agreement: undefined };
+        if (!whole || !Object.keys(files).length) { await keep({ ...done, written: Object.keys(files).length ? Object.keys(files) : undefined }); continue; }
+        const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
+        await keep({ ...done, status: 'checking', plan, notes: undefined });
       } else if (session.status === 'writing') {
         const base = session.written?.length ? session.files : session.base;
         const { files: written, unapplied, partial, need, question, report } = read(await deps.write(session.request, session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title), 'none', signal, base, more(session)));
