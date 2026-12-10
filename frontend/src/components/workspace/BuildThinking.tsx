@@ -13,6 +13,19 @@ const PLAN_WORTH_SHOWING = 3;
 const NOW_DOING = { planning: 'Thinking', writing: 'Writing the files', checking: 'Running and checking it', repairing: 'Fixing what failed' } as const;
 const MARK = { pending: 'pending', active: 'active', done: 'done', failed: 'failed' } as const;
 
+/** What one check looked at and what it found, in words, from the check's own report. */
+function found(check: string, session: BuildSession): string {
+  const pages = Object.keys(session.files).filter((name) => /\.html?$/i.test(name));
+  const unchecked = session.check?.unchecked ?? [];
+  const clean = session.check?.failures.length ? 'See the failed rows for what went wrong.' : 'No errors were reported.';
+  if (/^Opened/.test(check)) return `Loaded ${pages.join(', ') || 'the page'} in a sealed preview.\n${clean}`;
+  if (/^Tried/.test(check)) return `${check.replace(/^Tried/, 'Pressed')} on the page.\n${unchecked.find((item) => item.startsWith('No visible change')) ?? 'Each one changed something on screen.'}`;
+  if (/phone width/.test(check)) return `Laid the page out at phone width.\n${clean}`;
+  if (/^Compared/.test(check)) return `Read the finished files against the request:\n${session.request}\n\nNothing was reported as missing.`;
+  if (/^Looked at a picture/.test(check)) return 'A picture of the page at phone size was reviewed.\nNothing was reported as wrong.';
+  return `${check}\n${clean}`;
+}
+
 /** A build's work in the Workspace's own thinking line: the same component, rows and plan card every reply uses. */
 export default function BuildThinking({ session, running }: { session: BuildSession; running: boolean }) {
   const [startedAt] = useState(() => Date.now());
@@ -31,13 +44,13 @@ export default function BuildThinking({ session, running }: { session: BuildSess
     const now_ = session.files[name]!;
     if (before === now_) continue;
     const change = before === undefined ? undefined : lineChanges(before, now_);
-    stream.push({ type: 'step', id: 'file:' + name, family: 'write', state: 'done', text: `${change ? 'Edited' : 'Wrote'} ${name}`,
+    stream.push({ type: 'step', loose: true, id: 'file:' + name, family: 'write', state: 'done', text: `${change ? 'Edited' : 'Wrote'} ${name}`,
       detail: change ? `+${change.added} −${change.removed}` : `+${now_.replace(/\n$/, '').split('\n').length}`,
       // Opening the row shows what was written, as opening a command shows what it printed.
       evidence: { notes: change ? change.lines.map((line) => `${line.mark} ${line.text}`).join('\n') : now_ } });
   }
-  session.check?.checked.forEach((text, index) => stream.push({ type: 'step', id: 'check:' + index, family: 'verify', state: 'done', text }));
-  session.check?.failures.forEach((text, index) => stream.push({ type: 'step', id: 'fail:' + index, family: 'issue', state: 'failed', text }));
+  session.check?.checked.forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'check:' + index, family: 'verify', state: 'done', text, evidence: { notes: found(text, session) } }));
+  session.check?.failures.forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'fail:' + index, family: 'issue', state: 'failed', text, evidence: { notes: text } }));
   const doing = NOW_DOING[session.status as keyof typeof NOW_DOING];
   if (running && doing) stream.push({ type: 'step', id: 'now', family: session.status === 'checking' ? 'verify' : session.status === 'planning' ? 'other' : 'write', state: 'live', text: doing });
 

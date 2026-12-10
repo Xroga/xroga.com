@@ -2,6 +2,7 @@
 
 import { SwarmMessageLog } from '@/components/terminal/SwarmMessageLog';
 import { DevWorkspacePanel } from '@/components/terminal/DevWorkspacePanel';
+import UpdateNotice from '@/components/workspace/UpdateNotice';
 import { TerminalSkinPicker } from '@/components/terminal/TerminalSkinPicker';
 import { WorkspaceLauncher } from '@/components/terminal/WorkspaceLauncher';
 import { WorkspacePeopleControls } from '@/components/terminal/WorkspacePeopleControls';
@@ -329,6 +330,7 @@ export function DashboardView({ browserOperator }: { browserOperator?: ReactNode
               grid columns, so the terminal still widens and narrows smoothly whether or
               not the panel is in the tree. */}
           <DevWorkspacePanel flush />
+          <UpdateNotice />
         </div>
       </div>
     </div>

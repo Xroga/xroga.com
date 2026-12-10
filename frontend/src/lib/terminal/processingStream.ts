@@ -25,6 +25,8 @@ export interface StreamEvidence {
 }
 
 export interface StreamStep {
+  /** Listed on its own line, never folded into a summary of several steps. */
+  loose?: boolean;
   type: 'step'; id: string; text: string; state: StreamLineState; family: TimelineFamily; kind?: XrogaActivityKind; icon?: StepIconKey; detail?: string;
   /** Present only when the row really carries something to open. */
   evidence?: StreamEvidence;
@@ -81,7 +83,7 @@ export function groupStream(entries: readonly StreamEntry[]): Array<StreamEntry 
   for (const entry of entries) {
     // The Thinking line stays on its own; only the work under it folds.
     const standalone = entry.type === 'step' && isClientStep(entry.id);
-    if (entry.type === 'step' && !standalone && (entry.state === 'done' || entry.state === 'reported')) { run.push(entry); continue; }
+    if (entry.type === 'step' && !standalone && (entry.state === 'done' || entry.state === 'reported') && !entry.loose) { run.push(entry); continue; }
     flush();
     if (entry.type === 'note' && entry.plan) {
       const open = out.at(-1);

@@ -10,6 +10,7 @@ export async function GET() {
       release: webReleaseIdentity({XROGA_RELEASE_SHA:process.env.XROGA_RELEASE_SHA,
         VERCEL_GIT_COMMIT_SHA:process.env.VERCEL_GIT_COMMIT_SHA,GITHUB_SHA:process.env.GITHUB_SHA}),
       environment: process.env.VERCEL_ENV ?? 'local',
+      deployment: process.env.VERCEL_DEPLOYMENT_ID,
     },
     { headers: { 'Cache-Control': 'no-store, max-age=0' } },
   );

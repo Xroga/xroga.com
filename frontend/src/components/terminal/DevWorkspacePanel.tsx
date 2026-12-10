@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Download,
   ChevronRight,
   Code2,
@@ -45,6 +45,8 @@ import { RuntimePreviewControls } from './RuntimePreviewControls';
 import {
   ProjectDeliveryPanel,
 } from './ProjectDeliveryPanel';
+import BuildDelivery from '@/components/workspace/BuildDelivery';
+import { panelBuild } from '@/lib/browserBuilder/panelBuild';
 import { BuilderProjectPanel } from './BuilderProjectPanel';
 import { BUILDER_ENABLED, builderApi } from '@/lib/builderApi';
 import { useBuilderProjectStore } from '@/store/useBuilderProjectStore';
@@ -306,6 +308,7 @@ export function DevWorkspacePanel({
   const closeFileTab = useProjectWorkspaceStore((s) => s.closeFileTab);
   const upsertFile = useProjectWorkspaceStore((s) => s.upsertFile);
   const deleteFile = useProjectWorkspaceStore((s) => s.deleteFile);
+  const buildId = useSyncExternalStore(panelBuild.subscribe, panelBuild.get, () => undefined);
   const lastFileTrail = useProjectWorkspaceStore((s) => s.lastFileTrail);
   const terminalLog = useProjectWorkspaceStore((s) => s.terminalLog);
   const deployUrl = useProjectWorkspaceStore((s) => s.deployUrl);
@@ -677,7 +680,7 @@ export function DevWorkspacePanel({
 
                {activeTab === 'deploy' ? (
           <div className="h-full overflow-y-auto p-4">
-            <ProjectDeliveryPanel />
+            {buildId ? <BuildDelivery id={buildId} /> : <ProjectDeliveryPanel />}
           </div>
         ) : null}
 

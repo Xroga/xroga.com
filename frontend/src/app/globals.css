@@ -14952,3 +14952,14 @@ body.xv-sidebar-resizing .xv-terminal-dock {
   outline: 2px solid var(--accent, currentColor);
   outline-offset: 2px;
 }
+
+/* Nothing of the conversation shows through or under a docked chat bar: it fades out just above it, as in other chat apps. */
+.xv-terminal-dock:not(.xv-terminal-dock--idle):not(.xv-terminal-dock--incognito) .xv-terminal-dock-inner { position: relative; isolation: isolate; }
+.xv-terminal-dock:not(.xv-terminal-dock--idle):not(.xv-terminal-dock--incognito) .xv-terminal-dock-inner::before {
+  content: '';
+  position: absolute;
+  inset: -22px 0 -60px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--terminal-ui-surface, var(--background)) 30px);
+}

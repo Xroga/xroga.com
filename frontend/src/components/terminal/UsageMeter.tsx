@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ChatBarPortalPopover } from '@/components/ui/ChatBarPortalPopover';
+import { AnchoredPortalPopover } from '@/components/ui/AnchoredPortalPopover';
 import { api } from '@/lib/api';
 import styles from './usageMeter.module.css';
 import { usageTone, usedPercent } from './usageGauge';
@@ -57,14 +57,14 @@ export function UsageMeter() {
         aria-haspopup="dialog" aria-expanded={open} aria-label={used === undefined ? 'Plan usage' : `Plan usage: ${used}% used`}>
         <Gauge used={used} tone={tone} />
       </button>
-      <ChatBarPortalPopover open={open} onClose={() => setOpen(false)} anchorRef={button} width={300}>
+      <AnchoredPortalPopover open={open} onClose={() => setOpen(false)} anchorRef={button} placement="top-end" width={300} ariaLabel="Plan usage">
         <div className={styles.panel} data-testid="usage-panel">
           <div className={styles.heading}><strong>Plan usage</strong>{resets && !Number.isNaN(resets.getTime()) ? <span>More at {resets.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span> : null}</div>
           <Row label="Available now" remaining={usage?.availableNowPercent ?? null} />
           <Row label="Whole plan" remaining={usage?.capacityRemainingPercent ?? null} />
           
         </div>
-      </ChatBarPortalPopover>
+      </AnchoredPortalPopover>
     </div>
   );
 }
