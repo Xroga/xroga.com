@@ -112,6 +112,8 @@ async function currentAccess(device: Device, stale?: Access): Promise<Access> {
     } catch (error) {
       valid = false;
       access = undefined;
+      // The server no longer knows this sign-in. Dropping it lets the panel sign in again by itself.
+      if (error instanceof DeviceError && error.status === 401) await chrome.storage.local.remove(DEVICE_KEY);
       throw error;
     }
   })().finally(() => { refreshing = undefined; });
