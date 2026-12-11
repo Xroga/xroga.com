@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkFromReport, localName, missingFiles, sitePage, sitePages } from './browserCheck';
-import { newBuildSession } from './loop';
+import { newBuildSession, runBuild } from './loop';
 import { modelSteps } from './modelSteps';
 import { loadSessions, saveSession } from './sessionStore';
 
@@ -67,4 +67,21 @@ test('a page that points to a file nobody wrote fails, while outside and inline 
   const html = '<link rel="stylesheet" href="./styles.css?v=1"><img src="photo.jpg"><a href="#top"></a><a href="mailto:a@b.co"></a><img src="data:image/png;base64,x"><script src="https://cdn.example.com/x.js"></script><script src="script.js"></script>';
   assert.equal(missingFiles({ 'index.html': html }).length, 3);
   assert.deepEqual(missingFiles({ 'index.html': html, 'styles.css': '', 'script.js': '', 'photo.jpg': '' }), []);
+});
+
+test('shares are written again once the data one of them asked for has been read', async () => {
+  let looked = 0;
+  const writes: Array<string | undefined> = [];
+  const done = await runBuild(newBuildSession('shop from my sheet', 'r'), {
+    save: async () => {}, check: async () => ({ failures: [], checked: [], unchecked: [] }), repair: async () => ({}),
+    plan: async () => ({ plan: ['write'], parts: [['a.js'], ['index.html']], agreement: 'x' }),
+    look: async () => { looked++; return { files: {}, notes: 'Mug, Cap' }; },
+    write: async (_r, _p, _e, _s, _b, more) => {
+      writes.push(more?.notes);
+      if (!more?.notes && more?.part?.first) return { need: { read: [], search: [], web: [], app: ['my products sheet'] } };
+      return Object.fromEntries((more?.part?.files ?? []).map((path) => [path, more?.notes ?? 'placeholder']));
+    },
+  });
+  assert.equal(looked, 1);
+  assert.deepEqual(done.files, { 'a.js': 'Mug, Cap', 'index.html': 'Mug, Cap' });
 });
