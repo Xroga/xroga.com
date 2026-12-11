@@ -15,6 +15,12 @@ function path(el){var out=[];while(el&&el.nodeType===1&&el!==document.body){if(e
 var s=el.tagName.toLowerCase(),i=1,p=el;while((p=p.previousElementSibling))if(p.tagName===el.tagName)i++;out.unshift(s+':nth-of-type('+i+')');el=el.parentElement}if(el===document.body)out.unshift('body');return out.join(' > ')}
 addEventListener('message',function(e){if(e.source!==parent||!e.data||e.data.xrogaPoint!==N)return;on=!!e.data.on;if(!on)mark(null)});
 addEventListener('mouseover',function(e){if(on)mark(e.target)},true);
+var from=null;
+addEventListener('pointerdown',function(e){if(!on)return;e.preventDefault();from={el:e.target,x:e.clientX,y:e.clientY}},true);
+addEventListener('pointerup',function(e){if(!on||!from)return;var a=from;from=null;if(Math.abs(e.clientX-a.x)+Math.abs(e.clientY-a.y)<12)return;
+var t=document.elementFromPoint(e.clientX,e.clientY);if(!t||t===a.el||a.el.contains(t)||t.contains(a.el))return;var r=t.getBoundingClientRect();mark(null);on=false;
+send({moved:{from:path(a.el),to:path(t),after:e.clientY>r.top+r.height/2}})},true);
+addEventListener('dragstart',function(e){if(on)e.preventDefault()},true);
 addEventListener('click',function(e){if(!on)return;e.preventDefault();e.stopImmediatePropagation();var el=e.target;mark(null);on=false;
 send({picked:{tag:el.tagName.toLowerCase(),text:String(el.innerText||el.getAttribute('alt')||el.getAttribute('aria-label')||'').slice(0,200),selector:path(el),html:String(el.outerHTML).slice(0,800)}})},true);
 // A sealed page would resolve a link against Xroga's own address. A place on the page is scrolled to, and another page
@@ -31,13 +37,17 @@ export function withPointer(page: string, nonce: string): string {
 const short = (value: unknown, length: number) => (typeof value === 'string' ? value.slice(0, length) : '');
 
 /** What the frame sent, if it is from this preview. The page is the model's own code, so everything is cut to size. */
-export function readPointer(data: unknown, nonce: string): { picked?: Picked; error?: string; go?: string } | undefined {
+export interface Moved { from: string; to: string; after: boolean }
+
+export function readPointer(data: unknown, nonce: string): { picked?: Picked; moved?: Moved; error?: string; go?: string } | undefined {
   const message = data as { xrogaPointer?: unknown; picked?: Partial<Picked>; error?: unknown; go?: unknown } | null;
   if (!message || message.xrogaPointer !== nonce) return;
   if (message.picked) {
     const { tag, text, selector, html } = message.picked;
     return { picked: { tag: short(tag, 20), text: short(text, 200).replace(/\s+/g, ' ').trim(), selector: short(selector, 900), html: short(html, 800) } };
   }
+  const moved = (data as { moved?: Partial<Moved> }).moved;
+  if (moved) return { moved: { from: short(moved.from, 900), to: short(moved.to, 900), after: Boolean(moved.after) } };
   if (message.go) return { go: short(message.go, 300) };
   return message.error ? { error: short(message.error, 300) } : undefined;
 }

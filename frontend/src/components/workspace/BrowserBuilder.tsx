@@ -17,7 +17,8 @@ import { programDocument } from '@/lib/browserBuilder/programs';
 import { RUN_FRAME } from '@/lib/runPreview';
 import { usesSupabase, withSupabase, type SupabasePublic } from '@/lib/browserBuilder/services';
 import { builds, type BuildView } from '@/lib/browserBuilder/runner';
-import { errorNote, pickedNote, readPointer, restyle, reword, withPointer, type Look, type Picked } from '@/lib/browserBuilder/pointer';
+import { ADDABLE, arrange, type Arrange } from '@/lib/browserBuilder/arrange';
+import { errorNote, pickedNote, readPointer, restyle, reword, withPointer, type Look, type Moved, type Picked } from '@/lib/browserBuilder/pointer';
 // A build answers in the same presentation as every other Xroga answer: its text, icons, code blocks and badges.
 import { MarkdownBlocks } from '@/components/native-openui/upstream/components/markdown';
 
@@ -58,6 +59,8 @@ export function BrowserBuild({ id }: { id: string }) {
   const [raised, setRaised] = useState<string>();
   const [words, setWords] = useState('');
   const chosenLook = useRef(new Map<string, Look>());
+  const rearrangeRef = useRef<(selector: string, change: Arrange) => void>(undefined);
+  const [moved, setMoved] = useState<Moved>();
   /** The page of the site being looked at, and the link just pressed in it. */
   const [shown, setShown] = useState<string>();
   const [asked, setAsked] = useState<{ to: string }>();
@@ -83,6 +86,7 @@ export function BrowserBuild({ id }: { id: string }) {
       if (event.source !== frame.current?.contentWindow) return;
       const got = readPointer(event.data, nonce);
       if (got?.picked) { setPart(got.picked); setWords(got.picked.text); setPointing(false); builds.pick(id, pickedNote(got.picked)); }
+      if (got?.moved) { setMoved(got.moved); setPointing(false); }
       if (got?.error) setRaised(got.error);
       if (got?.go) setAsked({ to: got.go });
     };
@@ -105,6 +109,8 @@ export function BrowserBuild({ id }: { id: string }) {
     if (found) setShown(found);
     if (asked) setAsked(undefined);
   }, [asked, shown, files]);
+  // A part dragged onto another is moved there.
+  useEffect(() => { if (moved) { rearrangeRef.current?.(moved.from, { do: 'drop', onto: moved.to, after: moved.after }); setMoved(undefined); } }, [moved]);
   // A new version of the page starts with nothing pointed at or raised.
   useEffect(() => { setPointing(false); setPart(undefined); setRaised(undefined); }, [preview]);
   const program = useMemo(() => (session ? programDocument(files, 'preview') : undefined), [session, files]);
@@ -147,6 +153,14 @@ export function BrowserBuild({ id }: { id: string }) {
     const painted = restyle(session.files, shown && session.files[shown] !== undefined ? shown : page, part.selector, look);
     if (painted) { builds.edit(id, painted); builds.pick(id); }
   };
+  const shownPage = shown && session.files[shown] !== undefined ? shown : page;
+  const rearrange = (selector: string, change: Arrange) => {
+    const next = arrange(session.files, shownPage, selector, change);
+    if (next) { builds.edit(id, next); builds.pick(id); }
+  };
+  rearrangeRef.current = rearrange;
+  // Only a part written in the page's own source can be moved; one drawn by a script is changed by asking.
+  const movable = Boolean(part && !session.repo && arrange(session.files, shownPage, part.selector, { do: 'delete' }));
   const names = Object.keys(session.files).sort();
   const summary = buildSummary(session);
 
@@ -163,12 +177,19 @@ export function BrowserBuild({ id }: { id: string }) {
         onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} />
         : <iframe ref={frame} title="Preview of the build" sandbox="allow-scripts allow-forms" srcDoc={preview} />}
       {!chosen && !program && !running ? <div className="flex flex-wrap items-center gap-2 text-sm">
-        <button type="button" className={button} aria-pressed={pointing} onClick={() => point(!pointing)}>{pointing ? 'Click a part of the preview (press again to cancel)' : 'Point at a part to change'}</button>
+        <button type="button" className={button} aria-pressed={pointing} onClick={() => point(!pointing)}>{pointing ? 'Click a part, or drag one onto another (press again to cancel)' : 'Point at a part to change'}</button>
         {part && builds.picked() === id ? <span>Selected {part.text ? `“${part.text.slice(0, 60)}”` : `a ${part.tag}`}. Type the change in the chat.</span> : null}
         {part && !session.repo && reword(session.files, page, part.text, 'x') ? <span className="flex flex-wrap items-center gap-2">
           <input aria-label="New words for the selected part" value={words} onChange={(event) => setWords(event.target.value)} className="rounded-md border px-2 py-1" style={{ background: 'transparent' }} />
           <button type="button" className={button} disabled={!reworded} onClick={() => { if (reworded) { builds.edit(id, reworded); builds.pick(id); } }}>Change the words</button>
         </span> : null}
+        {part && movable ? <span className="flex flex-wrap items-center gap-2">
+          {(['up', 'down', 'copy', 'delete'] as const).map((what) => <button key={what} type="button" className={button} onClick={() => rearrange(part.selector, { do: what })}>{{ up: 'Move up', down: 'Move down', copy: 'Copy', delete: 'Delete' }[what]}</button>)}
+          <select aria-label="Add after the selected part" value="" onChange={(event) => rearrange(part.selector, { do: 'add', what: event.target.value as keyof typeof ADDABLE })} className="rounded-md border px-2 py-1" style={{ background: 'transparent' }}>
+            <option value="" disabled>Add after it</option>{Object.keys(ADDABLE).map((what) => <option key={what}>{what}</option>)}
+          </select>
+        </span> : null}
+        {part && part.selector.split(' > ').length > 2 ? <button type="button" className={button} onClick={() => setPart({ ...part, text: '', tag: 'block', selector: part.selector.split(' > ').slice(0, -1).join(' > ') })}>Select the block around it</button> : null}
         {part && !session.repo ? <span className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1">Text colour<input type="color" onBlur={(event) => paint({ color: event.target.value })} /></label>
           <label className="flex items-center gap-1">Background<input type="color" onBlur={(event) => paint({ background: event.target.value })} /></label>
