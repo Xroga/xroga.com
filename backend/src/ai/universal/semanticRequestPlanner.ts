@@ -1305,8 +1305,9 @@ export async function planSemanticRequest(
 ): Promise<SemanticRequestPlan> {
   const actor = requireTenantContext(input.tenantContext);
   requireResourceOwner(actor, input.userId);
-  const { tenantContext: _context, ...requestData } = input;
-  input = { ...structuredClone(requestData), tenantContext: actor };
+  // The abort signal is not data: copying it would leave a dead object, so it is set aside and put back after the copy.
+  const { tenantContext: _context, signal: stopWaiting, ...requestData } = input;
+  input = { ...structuredClone(requestData), tenantContext: actor, ...(stopWaiting ? { signal: stopWaiting } : {}) };
   // Explicit model selection is a request to review a separate bounded
   // engineering response, never a semantic-model purchase or repository grant.
   if(requestedSonnetReason(input.message)){
