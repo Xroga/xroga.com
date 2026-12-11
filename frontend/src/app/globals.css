@@ -15031,3 +15031,12 @@ body.xv-sidebar-resizing .xv-terminal-dock {
 .xv-file-dot { width: 6px; height: 6px; flex: none; border-radius: 99px; background: #34d399; }
 .xv-file-dot.is-edited { background: #fbbf24; }
 @media (max-width: 700px) { .xv-code-split { flex-direction: column; } .xv-code-tree { width: auto; max-height: 38%; border-right: 0; border-bottom: 1px solid var(--card-border, rgba(255,255,255,.08)); } .xv-code-tree .xv-file-delete { visibility: visible; } }
+.xv-project { margin: 14px 0; border: 1px solid var(--card-border, rgba(255,255,255,.1)); border-radius: 12px; overflow: hidden; }
+.xv-project-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
+.xv-project-head > svg { color: #6ea8ff; flex: none; }
+.xv-project-head > span { display: grid; flex: 1; min-width: 0; font-size: 12.5px; color: var(--muted); }
+.xv-project-head strong { font-size: 13.5px; color: var(--foreground); }
+.xv-project-head button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; background: #2f7cff; color: #fff; font-size: 12.5px; font-weight: 600; }
+.xv-project-head button[data-quiet] { background: color-mix(in srgb, var(--foreground) 8%, transparent); color: var(--foreground); }
+.xv-project-run { position: relative; height: 480px; background: #fff; border-top: 1px solid var(--card-border, rgba(255,255,255,.1)); resize: vertical; overflow: hidden; }
+.xv-project-run iframe { width: 100%; height: 100%; border: 0; }
