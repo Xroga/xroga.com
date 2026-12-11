@@ -7,9 +7,11 @@ import type { Given } from './loop';
 export function givenWithBuild(
   history: ReadonlyArray<{ role: string; content: string }> = [],
   attachments?: ReadonlyArray<{ url: string; name?: string; mimeType?: string }>,
+  /** What an earlier build in this chat was and made, so the builder knows what the chat has already produced. */
+  built?: (id: string) => string | undefined,
 ): Given | undefined {
   const said = history
-    .map(({ role, content }) => ({ role, content: content.replace(/```xroga-build[\s\S]*?```/g, '').trim() }))
+    .map(({ role, content }) => ({ role, content: content.replace(/```xroga-build\s*([^\s`]*)\s*```/g, (_all, id: string) => (built?.(id) ? `(${built(id)})` : '')).trim() }))
     .filter((message) => message.content)
     .slice(-6)
     .map((message) => `${message.role === 'user' ? 'Person' : 'Xroga'}: ${message.content.slice(0, 6_000)}`)

@@ -1,3 +1,4 @@
+import { symbolNotes } from '../ai/symbolIndex.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { authMiddleware, type AuthRequest } from '../middleware/auth.js';
@@ -7,7 +8,7 @@ import { stallGuard } from '../ai/stall.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
-import { builderStepLimits, builderStepMessages, builderStepSchema, lookInRepository, readFinished, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
+import { builderStepLimits, builderStepMessages, builderStepSchema, lookInRepository, readFinished, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
 import { prepareAttachments } from '../ai/attachments.js';
 import { readPageNotes, sharedPageRead } from '../ai/pageText.js';
 import { readPageLooks } from '../ai/pageLook.js';
@@ -157,9 +158,13 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
   try {
     const context = requireTenantContext(req.tenantContext);
     let files: Record<string, string> = {};
+    let symbols = '';
     if (repo && (read.length || search.length)) {
       const { fetchRepositoryTextFilesFromGitHub } = await import('../services/integrations/githubDeploy.js');
-      files = lookInRepository(await fetchRepositoryTextFilesFromGitHub(context.userId, repo, branch ?? 'main', context), read, search);
+      const snapshot = await fetchRepositoryTextFilesFromGitHub(context.userId, repo, branch ?? 'main', context);
+      files = lookInRepository(snapshot, read, search);
+      // Secret files were never given to the model, so they are not searched for names either.
+      symbols = symbolNotes(snapshot.filter((file) => !SECRET_FILE.test(file.path)), search);
     }
     // Search, documentation and connected apps are asked at the same time and kept in this order.
     const searchWeb = async () => {
@@ -169,7 +174,7 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
       return searched ? presentResearchResult({ ok: true, operation: 'search', result: searched.result }, undefined).sources.slice(0, 6)
         .map((source) => `${source.title} (${source.url})\n${source.snippet.slice(0, 1_200)}`).join('\n\n').slice(0, 9_000) : '';
     };
-    const notes = (await Promise.all([searchWeb(), docs.length ? readPackageDocs(docs) : '', app.length ? readConnectedApps(context, app) : ''])).filter(Boolean).join('\n\n');
+    const notes = (await Promise.all([symbols, searchWeb(), docs.length ? readPackageDocs(docs) : '', app.length ? readConnectedApps(context, app) : ''])).filter(Boolean).join('\n\n');
     return res.json({ files, notes });
   } catch {
     return res.status(502).json({ error: 'The lookup could not be completed.' });

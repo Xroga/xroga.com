@@ -1906,6 +1906,8 @@ export async function apiFetch<
 }
 
 
+let githubStatusInFlight: Promise<GitHubStatus> | null = null;
+
 export const api = {
 
   projects: {
@@ -2442,11 +2444,14 @@ export const api = {
           },
         ),
 
+    // Many screens ask at once on load; they share one request instead of each making their own.
     status:
-      () =>
-        apiFetch<GitHubStatus>(
-          '/api/github/status',
-        ),
+      () => {
+        if (!githubStatusInFlight) {
+          githubStatusInFlight = apiFetch<GitHubStatus>('/api/github/status').finally(() => { githubStatusInFlight = null; });
+        }
+        return githubStatusInFlight;
+      },
 
     updateSettings:
       (

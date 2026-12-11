@@ -23,7 +23,7 @@ import { cardsFor, type AttachmentCard } from '@/lib/video/cards';
 import { rememberPictures, savedPictures } from '@/lib/offeredPictures';
 import { continueInspection } from '@/lib/video/continuation';
 import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
-import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
+import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, buildPlan, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
 import {attachModelResult,markModelUnavailable,pendingModelConfirmation,type ModelHandoff} from '@/lib/modelHandoff';
@@ -108,6 +108,14 @@ import { needsTeam, onlyBuild, requiresSoftwareExecution } from '@/lib/semanticE
 import { browserOperatorReady } from '@/lib/computer/handoff';
 import { builds, lastBuildId } from '@/lib/browserBuilder/runner';
 import { givenWithBuild } from '@/lib/browserBuilder/given';
+
+/** One line on an earlier build in this chat: what was asked for and which files it made. */
+const describeBuild = (id: string): string | undefined => {
+  const session = builds.view(id).session;
+  if (!session) return undefined;
+  const names = Object.keys(session.files);
+  return `Xroga built this earlier in this chat for the request “${session.request.slice(0, 300)}”${names.length ? `, as the files ${names.slice(0, 12).join(', ')}` : ''}`;
+};
 import { useBackgroundBuildJobs } from '@/hooks/useBackgroundBuildJobs';
 import { requestBuildNotificationPermission } from '@/lib/buildBrowserNotify';
 import { deriveLandingOutcome } from '@/lib/landingOutcome';
@@ -2978,7 +2986,7 @@ const stopRequestedRunIdRef =
           }, {
             buildId: lastBuildId(buildChatRef.current),
             repo: stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch } : undefined,
-            given: givenWithBuild(history),
+            given: givenWithBuild(history, undefined, describeBuild),
             onBuild: buildId => {
               built = '```xroga-build\n' + buildId + '\n```';
               builds.setOwner(session.user.id);
@@ -3031,11 +3039,18 @@ const stopRequestedRunIdRef =
         // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
         // it back costs the reader no wait. A task that is carried out leaves that answer unread.
         const connected = !incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready());
-        const plannedAlongside = connected ? requestPlan() : undefined;
         // Planning and the lead read the same message together. Once the plan says it is only something to build, and
         // nothing has been done on the computer, the lead is let go and the builder starts: no second decision to wait on.
         const handOver = new AbortController();
         let leadActed = false;
+        // When this chat already holds a build, a message that the planner has not read within a few seconds is taken as a
+        // change to that build. Waiting minutes for a model to say so made a one-word edit slower than the edit itself.
+        const buildInChat = !incognito && !attachments?.length && !resumeRunId && Boolean(lastBuildId(buildChatRef.current));
+        const sooner = (plan: ReturnType<typeof requestPlan>): ReturnType<typeof requestPlan> => (buildInChat ? new Promise((resolve, reject) => {
+          const timer = setTimeout(() => { earlyAnswer?.discard(); resolve(buildPlan(displayPrompt)); }, 8_000);
+          plan.then(value => { clearTimeout(timer); resolve(value); }, (error: unknown) => { clearTimeout(timer); reject(error); });
+        }) : plan);
+        const plannedAlongside = connected ? sooner(requestPlan()) : undefined;
         // Each thing being done before the work starts has its own row, so opening the line shows real progress.
         const early = (id: string, status: 'running' | 'completed', text: string) => pushTerminalEvent('progress', thoughtFrame(status, text, {}, id));
         if (plannedAlongside) {
@@ -3043,13 +3058,15 @@ const stopRequestedRunIdRef =
           early('early-computer', 'running', 'Checking whether your computer is needed');
           plannedAlongside.then(() => early('early-plan', 'completed', 'Planned the work'), () => early('early-plan', 'completed', 'Planning took too long, so I carried on'));
         }
-        plannedAlongside?.then(plan => { if (onlyBuild(plan) && !leadActed) handOver.abort(); }, () => undefined);
+        // A plan that failed is no reason to keep waiting on the lead, which can take over a minute to give up: nothing has been
+// done on the computer, so the lead is let go and the plan is asked again below.
+plannedAlongside?.then(plan => { if (onlyBuild(plan) && !leadActed) handOver.abort(); }, () => { if (!leadActed) handOver.abort(); });
         if (connected && await leadHere(handOver.signal).catch((error: unknown) => { earlyAnswer?.discard(); throw error; })) {
           earlyAnswer?.discard();
           return;
         }
         if (plannedAlongside) early('early-computer', 'completed', 'Your computer is not needed');
-        const semanticPlan = await (plannedAlongside ?? requestPlan()).catch(async (planError: unknown) => {
+        const semanticPlan = await (plannedAlongside ?? sooner(requestPlan())).catch(async (planError: unknown) => {
           if (planningUnavailable(planError) && !controller.signal.aborted) {
             // Planned once more, since only the plan can tell something to build from something to answer: a written answer
             // in its place would print an app's code at someone who asked for the app. It is shown when planning fails twice.
@@ -3123,7 +3140,7 @@ const startBrowserBuild = () => {
   // A later request in the same chat changes the build before it rather than starting over.
   void builds.start(buildId, displayPrompt, lastBuildId(buildChatRef.current),
     stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined,
-    givenWithBuild(history, attachments));
+    givenWithBuild(history, attachments, describeBuild));
   setMessages((current) => current.map((message) =>
     message.id === assistantId ? { ...message, content: fullReply, agent: 'Xroga AI' } : message
   ));

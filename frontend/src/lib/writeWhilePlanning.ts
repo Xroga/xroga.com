@@ -72,6 +72,16 @@ export function writtenAnswerPlan(prompt: string): SemanticRequestPlan {
   } as unknown as SemanticRequestPlan;
 }
 
+/** A change to a build already in this chat is something to build; the plan that says so is known without a model call. */
+export function buildPlan(prompt: string): SemanticRequestPlan {
+  return {
+    goalContract: {
+      ...provisionalGoal(prompt), desiredOutcome: 'The existing build changed as asked.', semanticIntent: 'BUILD',
+      requiredCapabilities: ['software.implement'], requiredAuthorities: ['model:execute'], previewRequirement: 'REQUIRED',
+    }, dispatch: 'build', capabilityIds: ['software.implement'], rationale: 'A change to the build already in this chat.', blockers: [],
+  } as unknown as SemanticRequestPlan;
+}
+
 /** Shapes an answer writes directly. Calculators and relationship diagrams are written again with the plan's outline. */
 const WRITTEN: ReadonlySet<string> = new Set(['prose', 'table', 'steps']);
 

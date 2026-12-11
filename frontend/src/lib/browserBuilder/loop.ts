@@ -215,7 +215,10 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
     while (true) {
       if (stopped()) { await keep({ status: 'cancelled' }); return session; }
       if (session.status === 'planning') {
-        const planned = await deps.plan(session.request, 'none', signal, session.history);
+        // A change to files that are already there needs no plan: it is one step, and the write step reads the files. Asking
+        // the model for a plan first cost a whole round trip, often a minute, before a one-word change could begin.
+        const changing = Boolean(session.base && Object.keys(session.base).length) && !session.repo;
+        const planned = changing ? ['Make the change you asked for'] : await deps.plan(session.request, 'none', signal, session.history);
         const { plan: steps, skills, question, parts, agreement } = Array.isArray(planned) ? { plan: planned, skills: undefined, question: undefined, parts: undefined, agreement: undefined } : planned;
         // Shares are for something new: a change or a repository is written in one piece, from what is there.
         const shared = parts && !session.base && !session.repo ? { parts, agreement } : {};

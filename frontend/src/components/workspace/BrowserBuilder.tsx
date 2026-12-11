@@ -9,6 +9,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { AppWindow, PanelRight, Redo2, Undo2 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { useTerminalChat } from '@/context/TerminalChatContext';
 import { panelBuild } from '@/lib/browserBuilder/panelBuild';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
@@ -58,6 +59,8 @@ export function BrowserBuild({ id }: { id: string }) {
   const [nonce] = useState(() => Math.random().toString(36).slice(2));
   const [pointing, setPointing] = useState(false);
   const [part, setPart] = useState<Picked>();
+  const { submit } = useTerminalChat();
+  const [ask, setAsk] = useState('');
   const [raised, setRaised] = useState<string>();
   const [words, setWords] = useState('');
   const chosenLook = useRef(new Map<string, Look>());
@@ -193,37 +196,8 @@ export function BrowserBuild({ id }: { id: string }) {
         onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} />
         : <iframe ref={frame} title="Preview of the build" sandbox="allow-scripts allow-forms allow-modals" srcDoc={preview} onLoad={() => { if (wantPoint.current) { wantPoint.current = false; point(true); } }} />}
       {!chosen && !program && !running ? <div className="flex flex-wrap items-center gap-2 text-sm">
-        <button type="button" className={button} aria-pressed={pointing} onClick={() => point(!pointing)}>{pointing ? 'Click a part, or drag one onto another (press again to cancel)' : 'Point at a part to change'}</button>
         <button type="button" className={button} onClick={() => downloadPage(session.request, sitePage(files, shownPage) ?? '')}>Download as one page</button>
         <button type="button" className={button} onClick={() => frame.current?.contentWindow?.postMessage({ xrogaPrint: nonce }, '*')}>Save as PDF</button>
-        {!part && !session.repo ? <span className="flex flex-wrap items-center gap-2">
-          {themeColors(session.files).map((color) => <input key={color} type="color" defaultValue={color} aria-label={`Change the colour ${color} everywhere`} title={`Change ${color} everywhere`} onBlur={(event) => { const next = recolor(session.files, color, event.target.value); if (next) builds.edit(id, next); }} />)}
-          <select aria-label="Font of the whole page" value="" onChange={(event) => { const next = refont(session.files, shownPage, event.target.value as keyof typeof FONTS); if (next) builds.edit(id, next); }} className="rounded-md border px-2 py-1" style={{ background: 'transparent' }}>
-            <option value="" disabled>Font</option>{Object.keys(FONTS).map((font) => <option key={font}>{font}</option>)}
-          </select>
-        </span> : null}
-        {part && builds.picked() === id ? <span>Selected {part.text ? `“${part.text.slice(0, 60)}”` : `a ${part.tag}`}. Type the change in the chat.</span> : null}
-        {part && !session.repo && reword(session.files, page, part.text, 'x') ? <span className="flex flex-wrap items-center gap-2">
-          <input aria-label="New words for the selected part" value={words} onChange={(event) => setWords(event.target.value)} className="rounded-md border px-2 py-1" style={{ background: 'transparent' }} />
-          <button type="button" className={button} disabled={!reworded} onClick={() => { if (reworded) { builds.edit(id, reworded); builds.pick(id); } }}>Change the words</button>
-        </span> : null}
-        {part && movable ? <span className="flex flex-wrap items-center gap-2">
-          {(['up', 'down', 'copy', 'delete'] as const).map((what) => <button key={what} type="button" className={button} onClick={() => rearrange(part.selector, { do: what })}>{{ up: 'Move up', down: 'Move down', copy: 'Copy', delete: 'Delete' }[what]}</button>)}
-          <select aria-label="Add after the selected part" value="" onChange={(event) => rearrange(part.selector, { do: 'add', what: event.target.value as keyof typeof ADDABLE })} className="rounded-md border px-2 py-1" style={{ background: 'transparent' }}>
-            <option value="" disabled>Add after it</option>{Object.keys(ADDABLE).map((what) => <option key={what}>{what}</option>)}
-          </select>
-        </span> : null}
-        {part && part.selector.split(' > ').length > 2 ? <button type="button" className={button} onClick={() => setPart({ ...part, text: '', tag: 'block', selector: part.selector.split(' > ').slice(0, -1).join(' > ') })}>Select the block around it</button> : null}
-        {part && !session.repo ? <span className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1">Text colour<input type="color" onBlur={(event) => paint({ color: event.target.value })} /></label>
-          <label className="flex items-center gap-1">Background<input type="color" onBlur={(event) => paint({ background: event.target.value })} /></label>
-          <select aria-label="Text size of the selected part" defaultValue="" onChange={(event) => paint({ size: event.target.value })} className="rounded-md border px-2 py-1" style={{ background: 'transparent' }}>
-            <option value="" disabled>Text size</option>{['14px', '16px', '20px', '28px', '40px', '56px'].map((size) => <option key={size} value={size}>{size}</option>)}
-          </select>
-          {([['padding', 'Space inside'], ['margin', 'Space around'], ['corners', 'Rounded corners']] as const).map(([key, label]) => <select key={key} aria-label={`${label} of the selected part`} defaultValue="" onChange={(event) => paint({ [key]: event.target.value })} className="rounded-md border px-2 py-1" style={{ background: 'transparent' }}>
-            <option value="" disabled>{label}</option>{['0px', '8px', '16px', '24px', '40px', '64px'].map((size) => <option key={size} value={size}>{size}</option>)}
-          </select>)}
-        </span> : null}
       </div> : null}
     </BuildPreviewPanel> : null}
     {raised && !running ? <p role="alert">The preview raised: {raised}{' '}
@@ -236,7 +210,6 @@ export function BrowserBuild({ id }: { id: string }) {
     {(preview || program) && !running ? <div className="xv-ready">
       <AppWindow aria-hidden="true" />
       <div><strong>{program ? 'Your program is ready' : 'Your preview is ready'}</strong><small>Runs beside the chat, right here in your browser.</small></div>
-      {preview && !program && !session.repo ? <button type="button" data-quiet="true" onClick={() => showPreview(id)}>Point at a part</button> : null}
       <button type="button" onClick={() => (session.repo ? showPreview(id) : openInPanel('preview'))}>Open preview</button>
     </div> : null}
     {needsSupabase && !project.url ? <p>This build saves data in Supabase. <Link href="/dashboard/integrations/">Connect your Supabase project</Link>, then run supabase.sql there.</p> : null}

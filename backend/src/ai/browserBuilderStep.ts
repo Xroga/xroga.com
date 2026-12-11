@@ -2,6 +2,7 @@
  * One model step of the browser builder (RFC-001): what the model is asked and how its reply is read. It holds no
  * authority; the route that calls it owns identity, spending and the model call.
  */
+import { rankedBySymbol } from './symbolIndex.js';
 import { z } from 'zod';
 import { applyEdit, LEFT_OUT, readEdits } from './builderEdits.js';
 import { skillCatalog, skillGuidance } from './builderSkills.js';
@@ -48,7 +49,7 @@ const REPORT = 'Before the files, write your answer to the person as you would a
 const NEED = 'Look things up whenever current facts, documentation or real examples would make the result better. To see more before writing, reply with only one fenced block whose language is need, one request per line: "web: <search words>" to look up current public documentation or facts, "docs: <package name> <what you need to know>" to read the current documentation of an npm package (or "docs: pypi <name> <what you need to know>"), "app: <what to read, naming the app>" to read the person’s own data in an app they connected (only when the request asks for that data)';
 /** Shares are written at the same time, so one of them asks for data from the person’s apps on behalf of all. */
 const NEED_APP = 'Only if the request asks to use the person’s own data from an app they connected, reply with just one fenced block whose language is need, holding "app: <what to read, naming the app>", and write nothing else.';
-const NEED_FILES = ', "read: <path>" for a listed file, or "search: <text>" to find the files that contain it';
+const NEED_FILES = ', "read: <path>" for a listed file, or "search: <text>" to find the files that contain it (for a function, class, component or style name you also get where it is defined and where it is used)';
 const TESTS = 'When the app has behaviour that can be tried (adding, calculating, filtering, scoring), also write xroga.test.js: a few calls of check("what should work", async () => { ... }) that use the real page through document queries, element.click(), await type(element or selector, "text") to fill a field (never set .value yourself), await wait(ms) after every action, await see("text") to wait until that text is on screen (use it for anything that arrives later), and expect(condition, "what was wrong"). Each check works on its own, whatever earlier checks left behind. On a site with several pages a check runs on one page only: give that page as the third argument, check("...", async () => { ... }, "contact.html"), and never press a link to another page inside a check. Test only what the request asks for.';
 
 const listing = (value: Record<string, string>) => Object.entries(value).map(([name, body]) => `### ${name}\n\`\`\`\n${body}\n\`\`\``).join('\n\n');
@@ -258,7 +259,7 @@ export function readFinished(step: BuilderStep['step'], text: string, finishReas
 }
 
 const GENERATED = /(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|composer\.lock|Cargo\.lock|poetry\.lock)$|\.min\.(js|css)$|\.map$|\.svg$|(^|\/)(dist|build|vendor|node_modules)\//i;
-const SECRET_FILE = /(^|\/)\.env(\.(?!example|sample)[^/]*)?$|\.(pem|key)$/i;
+export const SECRET_FILE = /(^|\/)\.env(\.(?!example|sample)[^/]*)?$|\.(pem|key)$/i;
 
 const DEFINITION = /^(?:export\s+(?:default\s+)?)?(?:async\s+)?(?:function|class|interface|type|enum|const|def|func|fn|struct|trait|pub\s+(?:fn|struct|enum|trait))\s+[A-Za-z_$][\w$]*[^\n]*/gm;
 /** Java, C#, PHP and Ruby declare inside a type, behind access words, so they are matched indented (the symbol
@@ -282,7 +283,11 @@ export function lookInRepository(snapshot: ReadonlyArray<{ path: string; content
   const open = snapshot.filter((file) => !SECRET_FILE.test(file.path) && safePath(file.path));
   const wanted = [
     ...open.filter((file) => read.includes(file.path)),
-    ...search.flatMap((text) => open.filter((file) => !GENERATED.test(file.path) && file.content.toLowerCase().includes(text.toLowerCase())).slice(0, 5)),
+    // A name is found by what defines it first, then by what uses it; other text is found where it appears.
+    ...search.flatMap((text) => {
+      const ranked = rankedBySymbol(open, text).map((path) => open.find((file) => file.path === path)).filter((file): file is { path: string; content: string } => file !== undefined && !GENERATED.test(file.path));
+      return (ranked.length ? ranked : open.filter((file) => !GENERATED.test(file.path) && file.content.toLowerCase().includes(text.toLowerCase()))).slice(0, 5);
+    }),
   ];
   const files: Record<string, string> = {};
   let used = 0;
