@@ -87,3 +87,26 @@ licence check per repository, where the code runs (the user's computer), and wha
 - No code from these repositories was added to Xroga in this batch.
 - Batch 1 was read for builder mode only; it still needs a pass for the wider Workspace.
 - Nango's repository is incomplete locally.
+
+## Batch 1 again, for the whole Workspace (second pass, partly read)
+
+Read for what each repository gives beyond builder mode. Checked directly: skill folders in OpenHands and dyad (both use
+`<name>/SKILL.md`, the shared Agent Skills format), the interrupt primitive in langgraph, the checkpoint packages. Not
+read in depth: crewAI flows, semantic-kernel plugins, AutoGPT platform blocks, autogen's Magentic-One agents.
+
+- **Agent Skills format** (`SKILL.md` in a folder; OpenHands `.agents/skills`, dyad `.claude/skills`, context7 `skills/`):
+  one format used across tools. Xroga should read these from a repository the person gives, as extra instructions for that
+  repository, and use the same shape for its own skills (see `XROGA-SKILLS-DESIGN-20261212.md`).
+- **langgraph** (MIT): checkpointers (memory, SQLite, Postgres) and `interrupt()` that pauses a run for a person's answer
+  and resumes it. This is the pattern for the approval boundary and for work that must survive a closed browser (INV-06,
+  INV-09). Xroga already stores runs durably; the interrupt-and-resume contract is the part worth matching for
+  approvals in long Workspace tasks.
+- **OpenHands** (MIT outside its enterprise folder): a sandboxed runtime per task and skill triggers. Fits "run on the
+  person's computer", not our servers.
+- **Aider**: repository map and search/replace edits, already wired in builder mode; the same map helps any task that reads
+  a large repository.
+- **crewAI, autogen, semantic-kernel, AutoGPT**: role and team patterns and plugin import from an OpenAPI description
+  (semantic-kernel). The OpenAPI import idea matters for the Workspace: an API's spec (see APIs-guru/openapi-directory in
+  batch 6) can become a set of callable tools without writing each by hand. Extra agents debating were not adopted in
+  builder mode (cost, no evidence of benefit) and stay out of scope until measured. AutoGPT's platform is Polyform
+  Shield: read only.
