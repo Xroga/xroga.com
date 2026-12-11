@@ -167,6 +167,8 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal: Abo
  * Runs a session until it is done or needs the reader. Giving it a saved session continues from the step that was
  * saved: finished steps are not paid for again.
  */
+const DEAD = /Nothing happens when “/;
+
 export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: AbortSignal): Promise<BuildSession> {
   let session: BuildSession = { ...start, question: undefined };
   if (session.status === 'done') return session;
@@ -244,8 +246,9 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         if (stopped()) continue;
         // A change that is not in the files is a failure even when what is there runs.
         const check = session.unapplied?.length ? { ...ran, failures: [...session.unapplied, ...ran.failures] } : ran;
-        if (!check.failures.length) {
-          await keep({ status: 'done', check, plan: mark(session.plan, 'done') });
+        // A control that still does nothing after one repair is told to the reader; it never holds the build back.
+        if (!check.failures.length || (session.repairs > 0 && check.failures.every((failure) => DEAD.test(failure)))) {
+          await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: mark(session.plan, 'done') });
           return session;
         }
         const met = fingerprint([...check.failures].sort()) + '|' + fingerprint(sorted(session.files));

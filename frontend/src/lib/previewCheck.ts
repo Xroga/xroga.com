@@ -35,7 +35,8 @@ var errors=window.__xrogaErrors||[],loadErrors=errors.slice(0,5),failed=[],quiet
 var wait=function(){return new Promise(function(r){setTimeout(r,60)})};
 var shown=function(el){var s=getComputedStyle(el);return !el.disabled&&s.display!=='none'&&s.visibility!=='hidden'&&el.getClientRects().length>0};
 var name=function(el){return String(el.getAttribute('aria-label')||el.innerText||el.value||el.getAttribute('title')||el.id||el.tagName).replace(/\\s+/g,' ').trim().slice(0,40)||el.tagName};
-document.querySelectorAll('input:not([type]),input[type="text"],input[type="number"],textarea').forEach(function(el){if(!el.value){el.value=el.type==='number'?'5':'Test';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}});
+var sample={number:'5',email:'test@example.com',tel:'5550100',date:'2030-01-15',time:'12:00',url:'https://example.com',password:'Test-1234'};
+document.querySelectorAll('input:not([type]),input[type="text"],input[type="search"],input[type="number"],input[type="email"],input[type="tel"],input[type="date"],input[type="time"],input[type="url"],input[type="password"],textarea').forEach(function(el){if(!el.value){el.value=sample[el.type]||'Test';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}});
 await wait();
 var list=Array.prototype.slice.call(document.querySelectorAll(${JSON.stringify(CONTROLS)})).slice(0,40);
 // The pointer goes to each control before it is used, so whoever is watching sees what is being tried.
@@ -46,12 +47,17 @@ document.documentElement.appendChild(pointer);
 for(var i=0;i<list.length;i++){var el=list[i];if(!el.isConnected||!shown(el))continue;
 if(el.scrollIntoView)el.scrollIntoView({block:'nearest'});var spot=el.getBoundingClientRect();pointer.style.left=(spot.left+spot.width/2)+'px';pointer.style.top=(spot.top+spot.height/2)+'px';
 parent.postMessage({xrogaCheck:${JSON.stringify(nonce)},step:i+1},'*');await new Promise(function(r){setTimeout(r,160)});
+// Using what is already chosen, or a form the browser itself holds back, rightly changes nothing.
+var rests=el.matches('[aria-pressed="true"],[aria-selected="true"],[aria-current],.active,.current,.selected,input[type="radio"]:checked,input[type="reset"]')||(el.form&&el.type==='submit'&&!el.form.checkValidity())||!!document.querySelector('canvas');
 var before=errors.length,moved=0,place=scrollY+location.hash,state=String(el.checked)+el.value;window.__xrogaSaid=false;
 var watch=new MutationObserver(function(m){moved+=m.length});watch.observe(document.documentElement,{subtree:true,childList:true,attributes:true,characterData:true});
 try{if(el.tagName==='SELECT'){if(el.options.length>1){el.selectedIndex=(el.selectedIndex+1)%el.options.length;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}}else el.click()}catch(error){errors.push(String(error&&error.message||error))}
-await wait();watch.disconnect();pressed++;
+await wait();
+// What answers a little later is given that moment before it is called silent.
+if(!moved&&!window.__xrogaSaid&&place===scrollY+location.hash)await new Promise(function(r){setTimeout(r,400)});
+watch.disconnect();pressed++;
 if(errors.length>before)failed.push({name:name(el),error:String(errors[before]).slice(0,160)});
-else if(!moved&&place===scrollY+location.hash&&state===String(el.checked)+el.value&&!window.__xrogaSaid)quiet.push(name(el));}
+else if(!rests&&!moved&&place===scrollY+location.hash&&state===String(el.checked)+el.value&&!window.__xrogaSaid)quiet.push(name(el));}
 pointer.remove();
 parent.postMessage({xrogaCheck:${JSON.stringify(nonce)},report:{pressed:pressed,failed:failed,quiet:quiet,loadErrors:loadErrors}},'*');
 },300)});</script>`;
