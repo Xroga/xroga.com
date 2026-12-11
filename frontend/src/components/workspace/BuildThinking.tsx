@@ -63,12 +63,18 @@ export default function BuildThinking({ session, running }: { session: BuildSess
       // Opening the row shows what was written, as opening a command shows what it printed.
       evidence: { diff: change ? change.lines : asAdded(now_) } });
   }
+  // A file shows as soon as the model starts on it, so there is always something true to read while it works.
+  if (running) for (const name of session.writing ?? []) if (session.files[name] === undefined || session.status === 'repairing') {
+    stream.push({ type: 'step', loose: true, id: 'writing:' + name, family: 'write', state: 'live', text: `${session.files[name] === undefined ? 'Writing' : 'Fixing'} ${name}` });
+  }
   if (session.check?.checked.length || session.check?.failures.length) say('check', session.repairs
     ? `Checks found problems, so I repaired the code ${session.repairs === 1 ? 'once' : `${session.repairs} times`} and ran them again.`
     : 'Now running it and checking what it does.');
   session.check?.checked.forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'check:' + index, family: 'verify', state: 'done', text, evidence: { notes: found(text, session) } }));
   session.check?.failures.forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'fail:' + index, family: 'issue', state: 'failed', text, evidence: { notes: text } }));
   const doing = NOW_DOING[session.status as keyof typeof NOW_DOING];
+  // Before any file has a name, the thinking line says what is being worked out.
+  if (running && session.status === 'planning') say('plan', 'Reading your request and planning the pages, the files and the design.');
   if (running && doing) stream.push({ type: 'step', id: 'now', family: session.status === 'checking' ? 'verify' : session.status === 'planning' ? 'other' : 'write', state: 'live', text: doing });
 
   const steps = stream.filter((entry) => entry.type === 'step');

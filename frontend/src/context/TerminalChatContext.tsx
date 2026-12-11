@@ -2796,6 +2796,8 @@ const stopRequestedRunIdRef =
         void requestBuildNotificationPermission();
       }
 
+      // A build's timer counts on from here, so the seconds do not start again when the builder takes over.
+      const turnStartedAt = Date.now();
       let fullReply = '';
       let buildHadVisibleResult = false;
       let semanticBuildPlanned = false;

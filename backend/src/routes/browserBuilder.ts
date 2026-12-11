@@ -17,6 +17,8 @@ const modelId = 'deepseek_v4_1_flash_1017';
 /** Kept under the browser's own wait for a step. */
 const LONGEST_STEP_MS = 900_000;
 
+import { liveFiles } from '../ai/liveFiles.js';
+
 const router = Router();
 
 /** Reads what the request points at: the attached files, and the pages whose addresses the person wrote. */
@@ -47,6 +49,16 @@ router.post('/step', (req, res, next) => {
   const cancel = () => { if (!res.writableEnded) controller.abort(); };
   res.once('close', cancel);
   const quiet = stallGuard(controller.signal);
+  // A caller that can read lines is told each file's name as the model starts writing it, then given the reply.
+  const live = req.headers.accept === 'application/x-ndjson' && (body.data.step === 'write' || body.data.step === 'repair');
+  const tell = liveFiles((writing) => {
+    if (res.destroyed) return;
+    if (!res.headersSent) res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
+    res.write(JSON.stringify({ writing }) + '\n');
+  });
+  const answer = (status: number, reply: object) => (res.headersSent
+    ? res.end(JSON.stringify(status === 200 ? { result: reply } : { ...reply, status }) + '\n')
+    : res.status(status).json(reply));
   try {
     const context = requireTenantContext(req.tenantContext);
     await assertCanUseModel(context.userId, modelId);
@@ -76,25 +88,26 @@ router.post('/step', (req, res, next) => {
         beforeDispatch: dispatch.beforeDispatch, onDispatch: () => quiet.alive(),
         onActivity: () => quiet.alive(), signal: quiet.signal,
         credentialOverride: dispatch.credentialOverride,
+        ...(live ? { onDelta: tell } : {}),
       }).finally(() => quiet.done()),
     });
     const read = readFinished(body.data.step, result.text, result.finishReason, 'files' in body.data ? body.data.files : undefined, 'outline' in body.data ? body.data.outline : undefined);
     if (!read) {
       // How the reply ended and how long it was say which fault this is; its text is not written.
       console.warn('[builder-step-unusable]', { step: body.data.step, finishReason: String(result.finishReason), characters: result.text.length });
-      return res.status(502).json({ error: 'The builder step returned nothing usable. Try it again.' });
+      return answer(502, { error: 'The builder step returned nothing usable. Try it again.' });
     }
-    return res.json(read);
+    return answer(200, read);
   } catch (error) {
     if (controller.signal.aborted || res.destroyed) return;
-    if (quiet.stalled) return res.status(504).json({ error: 'The model stopped answering. Asking again.' });
+    if (quiet.stalled) return answer(504, { error: 'The model stopped answering. Asking again.' });
     const failure = publicRuntimeFailure(error);
     // Without this line a failed step leaves no trace of why. Neither the request nor any credential is written.
     if (failure.status >= 500) {
       const cause = error as { name?: unknown; code?: unknown; message?: unknown };
       console.warn('[builder-step-failed]', { step: body.data.step, name: String(cause?.name), code: String(cause?.code ?? ''), message: String(cause?.message ?? '').slice(0, 200) });
     }
-    return res.status(failure.status).json(failure.body);
+    return answer(failure.status, failure.body);
   } finally {
     quiet.done();
     res.removeListener('close', cancel);

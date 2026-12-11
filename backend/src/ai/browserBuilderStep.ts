@@ -88,7 +88,8 @@ function asked(step: BuilderStep): ChatMessage[] {
 
 /** The server decides how hard the model thinks: only a repair of a repair, which follows two failures, thinks long. */
 export function builderStepLimits(step: BuilderStep): { reasoningMode: 'none' | 'high'; maxTokens: number } {
-  return step.step === 'plan' || step.step === 'review' ? { reasoningMode: 'none', maxTokens: step.step === 'plan' ? 6_144 : 4_096 }
+  // No step has a token cap of its own: the model writes what the step needs, and the account pays only for what is used.
+  return step.step === 'plan' || step.step === 'review' ? { reasoningMode: 'none', maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS }
     : { reasoningMode: step.step === 'repair' && step.effort !== 'none' ? 'high' : 'none', maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS };
 }
 
