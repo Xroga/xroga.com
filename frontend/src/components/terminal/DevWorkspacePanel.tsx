@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { Download,
   ChevronRight,
   Code2,
@@ -705,8 +706,9 @@ export function DevWorkspacePanel({
           expanding the panel still wraps the preview in tab chrome and a search row,
           which is not what "see the whole thing" means. This is the rendered product
           edge to edge, with one way out. */}
-      {previewFullscreen && (
-        <div className="fixed inset-0 z-[200] flex flex-col bg-[var(--surface-page,var(--background))]">
+      {/* On the page itself: inside the panel, "fixed" only fills the panel. */}
+      {previewFullscreen && createPortal(
+        <div className="fixed inset-0 z-[300] flex flex-col bg-[var(--surface-page,var(--background))]">
           <div className="flex items-center gap-2 border-b border-[var(--card-border)]/50 px-3 py-2">
             <Eye className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
             <span className="text-xs font-semibold">{projectName || 'Preview'}</span>
@@ -733,7 +735,8 @@ export function DevWorkspacePanel({
           <div className="flex-1 min-h-0 overflow-auto bg-[var(--foreground)]/5 p-2">
             <PreviewPane viewport={viewport} nonce={previewNonce} />
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </aside>
   );
