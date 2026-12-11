@@ -171,7 +171,18 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
     const tried = await runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name)!), tests, nonce, name), nonce, false, signal, page);
     // Checks that never reported are said to have not run, never passed over.
     if (!tried.checked.length) return { ...opened, unchecked: [...(tests ? ['The checks written for it did not finish, so they are not counted'] : []), ...opened.unchecked] };
-    failures.push(...tried.failures.map((failure) => (checkedPages.length > 1 ? `${name}: ${failure}` : failure)));
+    // Checks share one page, so what one leaves behind (a saved booking) can fail the next. A failed check is tried
+    // again alone on a fresh page, and only what fails there too is a fault of the app.
+    const real: string[] = [];
+    for (const failure of tried.failures) {
+      const only = /^The check “([\s\S]*?)” failed: /.exec(failure)?.[1];
+      if (!only) { real.push(failure); continue; }
+      const again = Math.random().toString(36).slice(2);
+      const alone = await runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name)!), tests, again, name, only), again, false, signal, page);
+      if (!alone.checked.length) real.push(failure);
+      else real.push(...alone.failures.filter((other) => other.startsWith(`The check “${only}” failed: `)));
+    }
+    failures.push(...real.map((failure) => (checkedPages.length > 1 ? `${name}: ${failure}` : failure)));
     picture ??= tried.picture;
   }
   return { ...opened, ...(picture ? { picture } : {}), failures, checked: [...opened.checked, 'Checked the layout at phone width', ...(tests ? ['Ran the checks written for it'] : [])] };

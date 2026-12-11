@@ -49,7 +49,7 @@ export const CHECKS_FILE = 'xroga.test.js';
 const harness = (tests: string) => script('window.__checks=[];window.check=function(n,f,p){__checks.push([String(n),f,p])};window.expect=function(ok,m){if(!ok)throw new Error(m||"not as expected")};window.wait=function(ms){return new Promise(function(r){setTimeout(r,ms||50)})};'
   // Typing goes through the browser\u2019s own value setter, so frameworks that track the value notice it.
   + 'window.type=async function(el,text){var e=typeof el==="string"?document.querySelector(el):el;if(!e)throw new Error("no field "+el);var s=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e),"value");if(s&&s.set)s.set.call(e,String(text));else e.value=String(text);e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}));await wait(30)};'
-  + 'window.__runChecks=async function(note){var all=__checks.filter(function(c){return!window.__page||(c[2]||"index.html")===window.__page});for(var i=0;i<all.length&&i<12;i++){window.__left="";try{await Promise.race([all[i][1](),wait(15000)])}catch(e){note("The check \\u201c"+all[i][0]+"\\u201d failed: "+(e&&e.message||e)+(window.__left?" (it pressed a link to "+window.__left+", which a check cannot follow: give that page as the third argument of check)":""))}}};')
+  + 'window.__runChecks=async function(note){var all=__checks.filter(function(c){return(!window.__page||(c[2]||"index.html")===window.__page)&&(!window.__only||c[0]===window.__only)});for(var i=0;i<all.length&&i<12;i++){window.__left="";try{await Promise.race([all[i][1](),wait(15000)])}catch(e){note("The check \\u201c"+all[i][0]+"\\u201d failed: "+(e&&e.message||e)+(window.__left?" (it pressed a link to "+window.__left+", which a check cannot follow: give that page as the third argument of check)":""))}}};')
   + script(tests.replace(/<\/script/gi, '<\\/script'));
 
 /** What a reader on a phone would see wrong: a page wider than the screen, and pictures that do not load. */
@@ -68,11 +68,11 @@ const SHOT = 'window.__shot=function(){return new Promise(function(resolve){try{
 const STAY = 'document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");if(!a||e.defaultPrevented)return;var to=a.getAttribute("href");if(to.charAt(0)==="#"){e.preventDefault();location.hash=to}else if(!/^(mailto|tel):/i.test(to)){e.preventDefault();window.__left=to}});';
 
 /** `name` is the page of a site these checks are for. */
-export function checksDocument(page: string, tests: string, nonce: string, name = 'index.html'): string {
+export function checksDocument(page: string, tests: string, nonce: string, name = 'index.html', only = ''): string {
   const run = `${report(nonce)}
 var ran=false;function go(){if(ran)return;ran=true;__layout(note);__runChecks(note).then(finish)}
 window.addEventListener("load",function(){setTimeout(go,300)});setTimeout(go,5000);`;
-  const added = script(`window.__page=${data(name)};${STAY}`) + script(FORMS) + script(LAYOUT) + harness(tests) + script(SHOT) + script(run);
+  const added = script(`window.__page=${data(name)};window.__only=${data(only)};${STAY}`) + script(FORMS) + script(LAYOUT) + harness(tests) + script(SHOT) + script(run);
   const end = page.lastIndexOf('</body>');
   return end < 0 ? page + added : page.slice(0, end) + added + page.slice(end);
 }
