@@ -12,10 +12,12 @@ const hash = (value: string) => createHash('sha256').update(value).digest('base6
 const secret = () => randomBytes(32).toString('base64url');
 const accessToken = () => 'xroga_browser_' + secret();
 
+/** Signed-in accounts that may use the extension: a list of ids, or "*" to open it to every account. Each model
+ * turn is still charged to the account's own balance. Unset stays closed in production. */
 export function localBrowserAccountAllowed(owner: string) {
   const configured = process.env.XROGA_LOCAL_BROWSER_ALLOWED_USER_IDS;
   return configured === undefined && process.env.NODE_ENV !== 'production'
-    || (configured ?? '').split(',').some(value => value.trim() === owner);
+    || (configured ?? '').split(',').some(value => ['*', owner].includes(value.trim()));
 }
 
 export function browserDeviceExtension() {
