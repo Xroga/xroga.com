@@ -213,6 +213,9 @@ export function BrowserBuild({ id }: { id: string }) {
           <select aria-label="Text size of the selected part" defaultValue="" onChange={(event) => paint({ size: event.target.value })} className="rounded-md border px-2 py-1" style={{ background: 'transparent' }}>
             <option value="" disabled>Text size</option>{['14px', '16px', '20px', '28px', '40px', '56px'].map((size) => <option key={size} value={size}>{size}</option>)}
           </select>
+          {([['padding', 'Space inside'], ['margin', 'Space around'], ['corners', 'Rounded corners']] as const).map(([key, label]) => <select key={key} aria-label={`${label} of the selected part`} defaultValue="" onChange={(event) => paint({ [key]: event.target.value })} className="rounded-md border px-2 py-1" style={{ background: 'transparent' }}>
+            <option value="" disabled>{label}</option>{['0px', '8px', '16px', '24px', '40px', '64px'].map((size) => <option key={size} value={size}>{size}</option>)}
+          </select>)}
         </span> : null}
       </div> : null}
     </BuildPreviewPanel> : null}
