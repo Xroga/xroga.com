@@ -5,8 +5,9 @@
  */
 import { PYTHON_RUNTIME } from '@/lib/runPreview';
 import type { BuildFiles } from './loop';
+import { SERVER_RUNTIME, serverEntry } from './serverRuntime';
 
-export type ProjectKind = 'site' | 'react' | 'python' | 'other';
+export type ProjectKind = 'site' | 'react' | 'server' | 'python' | 'other';
 
 const PACKAGES = 'https://cdn.jsdelivr.net/npm/';
 /** Where an app's packages come from. Every one is asked to use the app's own React: a second copy breaks every hook. */
@@ -24,6 +25,7 @@ export function reactEntry(files: BuildFiles): string | undefined {
 }
 
 export function projectKind(files: BuildFiles): ProjectKind {
+  if (serverEntry(files) && !OWN_TOOLING.test((files['package.json'] ?? '').replace(/"(?:express)"\s*:/g, '"":'))) return 'server';
   if (OWN_TOOLING.test(files['package.json'] ?? '')) return 'other';
   if (reactEntry(files)) return 'react';
   if (names(files, /\.(?:tsx|jsx|ts)$/i).length) return 'other';
@@ -167,9 +169,45 @@ worker.postMessage(${data({ files, python, main: server || syntaxOnly ? undefine
     + '<p id="state">Starting Python…</p><pre id="out"></pre>' + script(run) + '</body></html>';
 }
 
+/** An Express app: its server runs in the frame, and the page it serves is opened with its requests answered by it. */
+function serverDocument(files: BuildFiles, nonce: string): string {
+  const preview = nonce === 'preview';
+  const tools = script(FORMS) + (preview ? '' : script(STAY) + script(PRESS) + script(LAYOUT) + (files[CHECKS_FILE] ? harness(files[CHECKS_FILE]) : '') + script(SHOT));
+  const run = `${report(nonce)}
+window.onerror=function(m){note(window.__pressing?"Using “"+window.__pressing+"” raised: "+m:m)};window.onunhandledrejection=function(e){note(e.reason&&e.reason.message||e.reason)};
+var files=${data(files)},entry=${data(serverEntry(files))};
+function compiled(name){var out=ts.transpileModule(disk[name],{fileName:name,reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true,allowJs:true}});
+(out.diagnostics||[]).forEach(function(d){note(name+": "+ts.flattenDiagnosticMessageText(d.messageText," "))});return out.outputText}
+${SERVER_RUNTIME}
+var real=window.fetch.bind(window);
+window.fetch=async function(input,init){var url=typeof input==="string"?input:input.url||String(input);if(/^(https?:)?\\/\\//.test(url)&&!/^https?:\\/\\/(localhost|127\\.0\\.0\\.1)/.test(url))return real(input,init);
+var o=init||{},headers={};new Headers(o.headers||{}).forEach(function(v,k){headers[k]=v});var got=await serve((o.method||"GET").toUpperCase(),url,o.body,headers);
+return new Response(got.status===204?null:got.body,{status:got.status,headers:got.headers})};
+(async function(){try{load(entry);
+var got=await serve("GET","/");for(var hop=0;hop<3&&got.status>=300&&got.status<400;hop++)got=await serve("GET",got.headers.location);
+var page=got.body,json=/json/.test(got.headers["content-type"]||"")||!/<[a-z!]/i.test(page);
+if(got.status>=400){note("Opening the app’s first page answered "+got.status+".");return done(true)}
+var parsed=new DOMParser().parseFromString(json?"<body><h3>The server answers GET / with:</h3><pre></pre></body>":page,"text/html");
+if(json)parsed.querySelector("pre").textContent=page;
+var asset=async function(url){var found=await serve("GET",url);return found.status<300?found.body:undefined};
+for(var link of [].slice.call(parsed.querySelectorAll('link[rel="stylesheet"][href]'))){if(/^(https?:)?\\/\\//.test(link.getAttribute("href")))continue;var css=await asset("/"+link.getAttribute("href").replace(/^\\.?\\//,""));if(css!==undefined){var style=parsed.createElement("style");style.textContent=css;link.replaceWith(style)}}
+parsed.head.querySelectorAll("style,link").forEach(function(e){document.head.appendChild(document.importNode(e,true))});
+var scripts=[].slice.call(parsed.querySelectorAll("script"));scripts.forEach(function(e){e.remove()});
+document.getElementById("app").innerHTML=parsed.body.innerHTML;
+for(var old of scripts){var next=document.createElement("script"),from=old.getAttribute("src");if(from&&!/^(https?:)?\\/\\//.test(from)){var code=await asset("/"+from.replace(/^\\.?\\//,""));if(code===undefined){note("The page asks for "+from+", which the server does not serve.");continue}next.textContent=code}else if(from){next.src=from}else next.textContent=old.textContent;
+if(old.type)next.type=old.type;document.body.appendChild(next)}
+document.dispatchEvent(new Event("DOMContentLoaded"));window.dispatchEvent(new Event("load"));
+document.addEventListener("submit",function(e){var f=e.target;if(e.defaultPrevented||!f.getAttribute)return;e.preventDefault();var method=(f.getAttribute("method")||"GET").toUpperCase();if(method!=="GET")serve(method,f.getAttribute("action")||"/",new URLSearchParams(new FormData(f)))});
+setTimeout(function(){if(window.__layout&&!problems.length)__layout(note);var press=function(){return window.__press&&!problems.length?__press(note):Promise.resolve()};if(window.__runChecks&&!problems.length)__runChecks(note).then(press).then(finish,finish);else press().then(finish,finish)},1500)
+}catch(e){note(e&&e.message||e);done(true)}})();`;
+  return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+    + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style></head><body><div id="app"></div>' + tools
+    + `<script src="${TYPESCRIPT}"></scr` + 'ipt>' + script(`if(!window.ts){parent.postMessage({xrogaProgram:${data(nonce)},problems:[],engine:false},"*")}else{${run}}`) + '</body></html>';
+}
+
 export function programDocument(files: BuildFiles, nonce: string): string | undefined {
   const kind = projectKind(files);
-  return kind === 'react' ? reactDocument(files, nonce) : kind === 'python' ? pythonDocument(files, nonce) : undefined;
+  return kind === 'react' ? reactDocument(files, nonce) : kind === 'server' ? serverDocument(files, nonce) : kind === 'python' ? pythonDocument(files, nonce) : undefined;
 }
 
 const SCRIPTS = /\.(?:tsx?|jsx?|mjs|cjs|mts|cts)$/i;
@@ -192,6 +230,9 @@ var files=${data(files)};Object.keys(files).forEach(function(name){var out=ts.tr
 
 /** What a successful run really tried, in the reader's words. */
 export function triedFor(files: BuildFiles): { checked: string[]; unchecked: string[] } {
+  if (projectKind(files) === 'server') {
+    return { checked: ['Ran the server in a stand-in, opened its page and pressed its buttons', ...(files[CHECKS_FILE] ? ['Ran the checks written for it'] : [])], unchecked: ['It was not run on real Node, and its data is kept in memory'] };
+  }
   if (projectKind(files) === 'react') {
     return { checked: ['Compiled the app, opened it and pressed its buttons', ...(files[CHECKS_FILE] ? ['Ran the checks written for it'] : [])], unchecked: [...(Object.values(files).some((body) => body.includes('__SUPABASE_URL__')) ? ['Supabase is not called in this check'] : []), 'Types were not checked', ...(files[CHECKS_FILE] ? [] : ['Its forms were not filled in']), 'Outside services, sign-in and saved data on a server'] };
   }
