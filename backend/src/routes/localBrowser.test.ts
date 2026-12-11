@@ -191,6 +191,16 @@ test('local Chrome shares canonical ownership, turn fencing, cancellation and re
     const { runId: otherRun } = await other.json() as { runId: string };
     assert.equal((await send(`/runs/${otherRun}/finish`, 'POST', { status: 'completed', result: answer, actions: ['navigate', 'read'], direct: true })).status, 400, 'an ineligible goal');
 
+    // A conversational answer needs no browser action, but only after a real model turn of this run, and never without a reply.
+    const chatRun = await send('/runs', 'POST', { goal: 'hi', startUrl: 'https://example.com/' });
+    const { runId: chatId } = await chatRun.json() as { runId: string };
+    const chatPath = `/runs/${chatId}`;
+    assert.equal((await send(`${chatPath}/finish`, 'POST', { status: 'completed', result: 'Hello!', actions: [], chat: true })).status, 400, 'no model turn happened');
+    assert.equal((await send(`${chatPath}/turn`, 'POST', request)).status, 200);
+    assert.equal((await send(`${chatPath}/finish`, 'POST', { status: 'completed', result: '', actions: [], chat: true })).status, 400, 'an empty reply');
+    assert.equal((await send(`${chatPath}/finish`, 'POST', { status: 'completed', result: 'Hello!', actions: [] })).status, 400, 'not marked as a conversation');
+    assert.equal((await send(`${chatPath}/finish`, 'POST', { status: 'completed', result: 'Hello!', actions: [], chat: true })).status, 200);
+
     const extended = await send('/runs', 'POST', { goal: 'Read the attached specification', startUrl: 'https://example.com/', attachmentCount: 1 });
     const accepted = await extended.json() as { runId: string; maxTurns: number; remainingMs: number };
     assert.ok(accepted.maxTurns > 12);
