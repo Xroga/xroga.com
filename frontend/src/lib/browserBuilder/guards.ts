@@ -29,8 +29,56 @@ function missingRouter(files: BuildFiles): string[] {
   return user ? [`${user[0]} uses links or routes from react-router, but no router is set up. Wrap the app in HashRouter.`] : [];
 }
 
+const SCRIPT = /\.(?:tsx|ts|jsx|js|mjs)$/i;
+const bare = (body: string) => body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+/** What a file exports by name, or undefined when that cannot be told for certain from its text. */
+function exported(body: string): Set<string> | undefined {
+  const text = bare(body);
+  if (/\bmodule\.exports\b|\bexports\.\w|export\s*=|export\s*\*\s*from|export\s+(?:declare\s+)?(?:const|let|var)\s*[{[]|export\s+(?:const|let|var)\s[^;\n]*,\s*\w+\s*=/.test(text)) return;
+  const names = new Set<string>();
+  for (const match of text.matchAll(/export\s+(?:declare\s+)?(?:async\s+)?(?:abstract\s+)?(?:function\s*\*?|class|const\s+enum|const|let|var|type|interface|enum|namespace)\s+([A-Za-z_$][\w$]*)/g)) names.add(match[1]!);
+  for (const match of text.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}/g)) {
+    for (const part of match[1]!.split(',')) { const name = part.trim().split(/\s+as\s+/).pop()!.trim(); if (name) names.add(name); }
+  }
+  for (const match of text.matchAll(/export\s*\*\s*as\s+([\w$]+)/g)) names.add(match[1]!);
+  if (/export\s+default\b/.test(text)) names.add('default');
+  return names;
+}
+
+/** The project file an import points at. */
+function imported(files: BuildFiles, from: string, spec: string): string | undefined {
+  if (!spec.startsWith('.') && !spec.startsWith('@/')) return;
+  const parts = spec.startsWith('@/') ? ['src'] : from.split('/').slice(0, -1);
+  for (const step of spec.replace(/^@\//, '').split('/')) { if (step === '..') parts.pop(); else if (step !== '.') parts.push(step); }
+  const path = parts.join('/');
+  return ['', '.tsx', '.ts', '.jsx', '.js', '.mjs', '/index.tsx', '/index.ts', '/index.js'].map((end) => path + end).find((name) => files[name] !== undefined && SCRIPT.test(name));
+}
+
+/**
+ * A name imported from a project file that does not export it: the type error a model makes most across files, and one
+ * that only shows when that screen is opened (Dyad finds it with a type check after each edit).
+ */
+function missingExports(files: BuildFiles, base: BuildFiles): string[] {
+  const problems: string[] = [];
+  for (const [name, body] of Object.entries(files)) {
+    if (!SCRIPT.test(name)) continue;
+    for (const match of bare(body).matchAll(/^\s*import\s+(?!type\s)([\w$]+\s*,?\s*)?(?:\{([^}]*)\})?\s*from\s*['"]([^'"]+)['"]/gm)) {
+      const target = imported(files, name, match[3]!);
+      if (!target || (body === base[name] && files[target] === base[target])) continue;
+      const has = exported(files[target]!);
+      if (!has) continue;
+      const wanted = [...(match[1] ? ['default'] : []), ...(match[2] ?? '').split(',').map((part) => part.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0]!).filter(Boolean)];
+      for (const item of wanted.filter((one) => !has.has(one))) {
+        problems.push(item === 'default' ? `${name} imports a default from ${target}, which has no default export.` : `${name} imports “${item}” from ${target}, which does not export it.`);
+      }
+    }
+  }
+  return problems;
+}
+
 export function staticProblems(files: BuildFiles, base: BuildFiles = {}): string[] {
-  const problems: string[] = missingRouter(files);
+  const problems: string[] = [...missingRouter(files), ...missingExports(files, base)];
   for (const [name, body] of Object.entries(files)) {
     if (body === base[name]) continue;
     if (/\.json$/i.test(name) && !/(^|\/)(tsconfig|jsconfig)[^/]*\.json$|(^|\/)\.vscode\//i.test(name)) {

@@ -27,3 +27,16 @@ test('links with no router around them are a problem to repair', () => {
   assert.match(staticProblems({ 'src/Home.tsx': page })[0]!, /no router is set up/);
   assert.deepEqual(staticProblems({ 'src/Home.tsx': page, 'src/main.tsx': 'root.render(<HashRouter><App /></HashRouter>)' }), []);
 });
+
+test('a name imported from a project file that does not export it is a problem', () => {
+  const files = {
+    'src/App.tsx': "import Card, { total, type Item, missing as m } from './Card';\nimport { x } from '@/lib/all';\nimport React from 'react';",
+    'src/Card.tsx': "export type Item = {};\nexport function total() {}",
+    'src/lib/all.js': "export * from './other';",
+  };
+  assert.deepEqual(staticProblems(files), [
+    'src/App.tsx imports a default from src/Card.tsx, which has no default export.',
+    'src/App.tsx imports “missing” from src/Card.tsx, which does not export it.',
+  ]);
+  assert.deepEqual(staticProblems(files, files), []);
+});
