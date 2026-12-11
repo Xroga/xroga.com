@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityTimeline } from '@/components/activity/ActivityTimeline';
 import type { ActivityTimelineModel } from '@/lib/terminal/activityTimeline';
 import type { StreamEntry } from '@/lib/terminal/processingStream';
+import { inPlainWords } from '@/lib/browserBuilder/summary';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { asAdded } from '@/components/code/DiffView';
 import type { BuildSession } from '@/lib/browserBuilder/loop';
@@ -74,7 +75,15 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   session.check?.failures.forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'fail:' + index, family: 'issue', state: 'failed', text, evidence: { notes: text } }));
   const doing = NOW_DOING[session.status as keyof typeof NOW_DOING];
   // Before any file has a name, the thinking line says what is being worked out.
-  if (running && session.status === 'planning') say('plan', 'Reading your request and planning the pages, the files and the design.');
+  // While it works, one or two plain sentences say what is happening now and why.
+  if (running && session.status === 'planning') say('plan', 'I am reading your request and working out the pages, the files and the design before writing any code.');
+  const current = session.writing?.at(-1);
+  if (running && session.status === 'writing') say('now', `I am writing the code now${current ? `, currently ${current}` : ''}. Each file appears here as soon as it is started.`);
+  if (running && session.status === 'checking') say('now', 'The files are written. I am opening the app and trying it, to catch anything that does not work before you see it.');
+  if (running && session.status === 'repairing') {
+    const problem = session.check?.failures[0];
+    say('now', `${problem ? `A check found a problem: ${inPlainWords(problem)} ` : ''}I am fixing it and will run the checks again.`);
+  }
   if (running && doing) stream.push({ type: 'step', id: 'now', family: session.status === 'checking' ? 'verify' : session.status === 'planning' ? 'other' : 'write', state: 'live', text: doing });
 
   const steps = stream.filter((entry) => entry.type === 'step');

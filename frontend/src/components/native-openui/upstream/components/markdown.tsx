@@ -8,6 +8,9 @@ import { isPresentationLanguage, publicAnswerText } from "@/lib/publicAnswerText
 import { cx, isLongAnswerTable, webUrl } from "./style";
 import { staticChartTable } from "./chart";
 import { CodePanel } from "./code-panel";
+import { AnswerProject } from "./answer-project";
+import { IN_EXTENSION } from "@/lib/surface";
+import { fileName, type AnswerFiles } from "@/lib/answerProject";
 import { AnswerIcon, hasIcon } from "./answer-icon";
 import { splitLaterMark, takeAccent, takeMark, type AnswerMark } from "@/lib/answerMarks";
 import { calloutTone } from "@/lib/answerCallout";
@@ -142,7 +145,7 @@ type Block =
   | { kind: "p" | "quote"; text: string }
   | { kind: "h"; level: number; text: string; icon?: string; tone?: AnswerMark["tone"] }
   | { kind: "list"; ordered: boolean; start: number; items: string[] }
-  | { kind: "code"; text: string; language?: string }
+  | { kind: "code"; text: string; language?: string; info?: string }
   | { kind: "math"; text: string }
   | { kind: "hr" }
   | { kind: "table"; head: string[]; rows: string[][] };
@@ -468,6 +471,7 @@ function blocks(source: string): Block[] {
     const opening = /^ {0,3}(\x60{3,}|~{3,})[ \t]*([^\s]*)/.exec(line);
     if (opening) {
       const [, fence, language] = opening;
+      const info = line.slice(opening[0].length);
       const body: string[] = [];
       const opened = i;
       for (i++; i < lines.length; i++) {
@@ -481,7 +485,7 @@ function blocks(source: string): Block[] {
         i = opened;
         continue;
       }
-      out.push({ kind: "code", text: body.join("\n"), language });
+      out.push({ kind: "code", text: body.join("\n"), language, ...(info.trim() ? { info } : {}) });
       i++;
       continue;
     }
@@ -670,6 +674,18 @@ export function MarkdownBlocks({ text, renderCitation, deduplicateTables = false
   const seenTables = new Set<string>();
   const items = blocks(text);
   const contextualTables = contextualMarkdownTableKeys(items);
+  // Blocks that are files carry their names, and together they can be run.
+  const named = new Map<number, string>();
+  const files: AnswerFiles = {};
+  items.forEach((block, i) => {
+    if (block.kind !== "code") return;
+    const before = items[i - 1];
+    const name = fileName(block.info ?? "", before && (before.kind === "p" || before.kind === "h") ? before.text : "");
+    if (!name) return;
+    named.set(i, name);
+    files[name] = block.text;
+  });
+  const together = Object.keys(files).length > 1;
   const rendered = items.map((b, i) => {
         if (inlineSections?.replacedBlocks.has(i)) return null;
         const k = `b${i}`;
@@ -702,7 +718,7 @@ export function MarkdownBlocks({ text, renderCitation, deduplicateTables = false
           }
           case "code":
             if (matches?.code.has(b.text.trimEnd())) return null;
-            return <CodePanel key={k} code={b.text} language={b.language} />;
+            return <CodePanel key={k} code={b.text} language={b.language} file={named.get(i)} inProject={together && named.has(i)} />;
           case "math":
             if (matches?.paragraphs.has(citationTextKey(b.text))) return null;
             return <MathExpression key={k} tex={b.text} />;
@@ -761,5 +777,5 @@ export function MarkdownBlocks({ text, renderCitation, deduplicateTables = false
   });
   return <>{inlineSections ? rendered.map((element, index) => inlineSections.nodes.has(index)
     ? <Fragment key={`section-${index}`}>{element}{inlineSections.nodes.get(index)}</Fragment>
-    : element) : rendered}</>;
+    : element) : rendered}{together && !IN_EXTENSION ? <AnswerProject files={files} /> : null}</>;
 }

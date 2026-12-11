@@ -24,7 +24,7 @@ const languageLabels: Record<string, string> = {
   text: "Plain text", plaintext: "Plain text", txt: "Plain text",
 };
 
-export function CodePanel(written: { code: string; language?: string }) {
+export function CodePanel(written: { code: string; language?: string; file?: string; inProject?: boolean }) {
   const { code, language } = drawnFence(written.code, written.language);
   const [copied, setCopied] = useState(false);
   const [running, setRunning] = useState(false);
@@ -87,13 +87,14 @@ export function CodePanel(written: { code: string; language?: string }) {
   );
   // A drawn block that cannot be drawn is read as plain lines. The reader never sees its notation.
   if (DRAWN_BLOCKS.has(key)) return <ul className="xv-plain-block">{readableBlockLines(code).map((line, i) => <li key={i} dir="auto">{line}</li>)}</ul>;
-  const runs = writing || IN_EXTENSION ? null : runnableKind(code, language);
+  // One file of several cannot run alone; the answer runs them together.
+  const runs = writing || IN_EXTENSION || written.inProject ? null : runnableKind(code, language);
   const open = Boolean(runs) && running;
   const runLabel = runs && showsPage(runs) ? "Preview" : "Run";
   return (
     <div className={writing ? "iui-codeblock xv-writing" : "iui-codeblock"}>
       <div className="iui-codeblock-head">
-        <span className="iui-codeblock-language">{writing ? <PenLine size={15} aria-hidden="true" /> : <Code2 size={15} aria-hidden="true" />}{label}</span>
+        <span className="iui-codeblock-language">{writing ? <PenLine size={15} aria-hidden="true" /> : <Code2 size={15} aria-hidden="true" />}{written.file ?? label}</span>
         <span className="iui-codeblock-actions">
           {runs ? <button type="button" onClick={() => setRunning(value => !value)} aria-label={open ? "Show code" : "Run code"} aria-pressed={open}>
             {open ? <Code2 size={14} /> : <Play size={14} />}
