@@ -9,11 +9,11 @@ Source: the owner's repository list as recorded in memory (18 batches, 173 entri
 | 1 | Aider-AI/aider | Wired: SEARCH/REPLACE edits, repository outline. |
 | 1 | SWE-agent/mini-swe-agent (the listed path 404s) | Wired: long errors keep head and tail. |
 | 1 | badlogic/pi-mono | Wired: rule files and key files read first. |
-| 1 | crewAIInc/crewAI | Read: skills format, tools catalogue (86 tools). Wired: guardrail idea. Not read: memory, knowledge, flows. |
-| 1 | langchain-ai/langgraph | Read: retry and timeout policy (wired as retry and stall guard), interrupt and checkpoint. Not wired: pause-and-resume approvals. |
-| 1 | microsoft/autogen | Read lightly. Not adopted. |
-| 1 | microsoft/semantic-kernel | Read lightly. OpenAPI-to-tools idea not built. |
-| 1 | Significant-Gravitas/AutoGPT | Polyform Shield: read only. |
+| 1 | crewAIInc/crewAI | Read: skills format, memory recall scoring, tools catalogue (86 tools). Wired: guardrail idea. Memory design needs the owner's yes (schema). |
+| 1 | langchain-ai/langgraph | Read: retry and timeout policy (wired as retry with jitter and stall guard), interrupt and checkpoint. Pause-and-resume already exists in Xroga. |
+| 1 | microsoft/autogen | Read lightly. Not adopted (extra agents add cost without evidence). |
+| 1 | microsoft/semantic-kernel | Read lightly. OpenAPI-to-tools idea not built: needs a consumer first. |
+| 1 | Significant-Gravitas/AutoGPT | Polyform Shield: read only. About 150 blocks read as a capability map. |
 | 2 | dyad-sh/dyad | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
 | 2 | onlook-dev/onlook | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
 | 2 | stackblitz-labs/bolt.diy | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
