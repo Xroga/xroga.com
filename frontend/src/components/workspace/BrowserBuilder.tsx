@@ -19,6 +19,7 @@ import { usesSupabase, withSupabase, type SupabasePublic } from '@/lib/browserBu
 import { builds, type BuildView } from '@/lib/browserBuilder/runner';
 import { downloadPage } from '@/lib/projectZip';
 import { ADDABLE, arrange, type Arrange } from '@/lib/browserBuilder/arrange';
+import { FONTS, recolor, refont, themeColors } from '@/lib/browserBuilder/theme';
 import { errorNote, pickedNote, readPointer, restyle, reword, withPointer, type Look, type Moved, type Picked } from '@/lib/browserBuilder/pointer';
 // A build answers in the same presentation as every other Xroga answer: its text, icons, code blocks and badges.
 import { MarkdownBlocks } from '@/components/native-openui/upstream/components/markdown';
@@ -195,6 +196,12 @@ export function BrowserBuild({ id }: { id: string }) {
         <button type="button" className={button} aria-pressed={pointing} onClick={() => point(!pointing)}>{pointing ? 'Click a part, or drag one onto another (press again to cancel)' : 'Point at a part to change'}</button>
         <button type="button" className={button} onClick={() => downloadPage(session.request, sitePage(files, shownPage) ?? '')}>Download as one page</button>
         <button type="button" className={button} onClick={() => frame.current?.contentWindow?.postMessage({ xrogaPrint: nonce }, '*')}>Save as PDF</button>
+        {!part && !session.repo ? <span className="flex flex-wrap items-center gap-2">
+          {themeColors(session.files).map((color) => <input key={color} type="color" defaultValue={color} aria-label={`Change the colour ${color} everywhere`} title={`Change ${color} everywhere`} onBlur={(event) => { const next = recolor(session.files, color, event.target.value); if (next) builds.edit(id, next); }} />)}
+          <select aria-label="Font of the whole page" value="" onChange={(event) => { const next = refont(session.files, shownPage, event.target.value as keyof typeof FONTS); if (next) builds.edit(id, next); }} className="rounded-md border px-2 py-1" style={{ background: 'transparent' }}>
+            <option value="" disabled>Font</option>{Object.keys(FONTS).map((font) => <option key={font}>{font}</option>)}
+          </select>
+        </span> : null}
         {part && builds.picked() === id ? <span>Selected {part.text ? `“${part.text.slice(0, 60)}”` : `a ${part.tag}`}. Type the change in the chat.</span> : null}
         {part && !session.repo && reword(session.files, page, part.text, 'x') ? <span className="flex flex-wrap items-center gap-2">
           <input aria-label="New words for the selected part" value={words} onChange={(event) => setWords(event.target.value)} className="rounded-md border px-2 py-1" style={{ background: 'transparent' }} />
