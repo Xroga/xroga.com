@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Loader2, UsersRound, X } from 'lucide-react';
 import { useWorkspaceIdentity } from '@/components/layout/WorkspaceIdentityContext';
 import { TEAM_CHANGED_EVENT, announceTeamChange, errorText, teamsApi, type TeamInvitationForMe } from '@/lib/teams';
@@ -28,7 +28,11 @@ export function TeamInvitePopup() {
   const [joined, setJoined] = useState('');
   const authed = identity.status === 'authenticated';
 
-  const load = useCallback(async () => {
+  // Focus, the team-changed event and the timer can all ask at once; one answer is enough for the next 15 seconds.
+  const lastAsked = useRef(0);
+  const load = useCallback(async (force = false) => {
+    if (!force && Date.now() - lastAsked.current < 15_000) return;
+    lastAsked.current = Date.now();
     try { const inbox = await teamsApi.inbox(); setInvites(inbox.invitations); } catch { /* stay quiet: the popup is a courtesy, the Team panel shows real errors */ }
   }, []);
 
@@ -38,9 +42,11 @@ export function TeamInvitePopup() {
     void load();
     const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, POLL_MS);
     const onFocus = () => { void load(); };
+    // A change made here must show at once.
+    const onChanged = () => { void load(true); };
     window.addEventListener('focus', onFocus);
-    window.addEventListener(TEAM_CHANGED_EVENT, onFocus);
-    return () => { window.clearInterval(timer); window.removeEventListener('focus', onFocus); window.removeEventListener(TEAM_CHANGED_EVENT, onFocus); };
+    window.addEventListener(TEAM_CHANGED_EVENT, onChanged);
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', onFocus); window.removeEventListener(TEAM_CHANGED_EVENT, onChanged); };
   }, [authed, load]);
   useEffect(() => { if (!joined) return; const t = window.setTimeout(() => setJoined(''), 5000); return () => window.clearTimeout(t); }, [joined]);
 
@@ -57,7 +63,7 @@ export function TeamInvitePopup() {
       setInvites(current => current.filter(item => item.id !== invite.id));
       if (accept) setJoined(`You joined ${invite.teamName}.`);
       announceTeamChange();
-    } catch (e) { setError(errorText(e)); void load(); } finally { setBusy(null); }
+    } catch (e) { setError(errorText(e)); void load(true); } finally { setBusy(null); }
   }
 
   const visible = invites.filter(invite => !snoozed.includes(invite.id)).slice(0, 2);
