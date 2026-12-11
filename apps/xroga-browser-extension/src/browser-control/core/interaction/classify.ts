@@ -125,8 +125,11 @@ const EDITOR_SHORTCUT = /(?:\s[—–-]\s|\s\()\s*(?:⌫|⌦|del(?:ete)?|backspa
 /** A plain "Delete" or "Remove" of the selected object, as a drawing editor labels it. On its own it is not enough: the page must be a drawing surface and the control outside any form. */
 const OBJECT_REMOVAL = /^(?:delete|remove|erase|trash)(?: (?:selected|selection|shape|element|object|item))?$/i;
 
+/** A pricing-page billing-period choice ("Pay monthly", "Pay yearly"): it only switches the prices shown, it pays nothing. */
+const BILLING_PERIOD = /^pay\s+(?:monthly|yearly|annual(?:ly)?|quarterly|weekly)\b/i;
+
 function byName(name: string, money: string, url?: string, drawing = false): Classification | null {
-  if (PAY_WORDS.test(name)) return { category: 'pay', reason: `the name ${quote(name)} is payment vocabulary` };
+  if (!BILLING_PERIOD.test(name.trim()) && PAY_WORDS.test(name)) return { category: 'pay', reason: `the name ${quote(name)} is payment vocabulary` };
   // Grant before submit, so a consent form's submit button is a grant.
   if (GRANT_WORDS.test(name)) return { category: 'grant', reason: `the name ${quote(name)} grants access` };
   if (AFFIRMATIVE.test(name.trim()) && onConsentPage(url)) {
