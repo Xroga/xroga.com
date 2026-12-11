@@ -291,10 +291,17 @@ export function Composer({
     if (!current || phase.current !== 'recording') return;
     recorder.current = null;
     setPhase('transcribing');
+    const add = (words: string) => setText(before => (before.trim() ? `${before.replace(/\s+$/, '')} ${words}` : words));
+    let early = '';
     try {
       let said: string;
       if (current instanceof Dictation) {
         // The words were already being turned into text while the person spoke; this only waits for the last part.
+        // Without a network the last part has to wait, so the words already understood go in at once.
+        if (!navigator.onLine) {
+          early = current.takeReady();
+          if (early) add(early);
+        }
         said = await current.stop();
       } else {
         const audio = await toWav(await current.stop(), XROGA_PRODUCT ? WORKSPACE_SAMPLE_RATE : undefined);
@@ -303,9 +310,11 @@ export function Composer({
         said = await send(audio);
       }
       if (!alive.current) return;
-      if (said) setText(before => (before.trim() ? `${before.replace(/\s+$/, '')} ${said}` : said));
-      else setVoiceNotice({ title: 'composer.voiceNothingTitle', text: t('composer.voiceNothing') });
+      if (said) add(said);
+      else if (!early) setVoiceNotice({ title: 'composer.voiceNothingTitle', text: t('composer.voiceNothing') });
     } catch (error) {
+      const { partial } = error as { partial?: string };
+      if (partial) add(partial);
       setVoiceNotice({
         title: 'composer.voiceErrorTitle',
         text: t('composer.voiceError', { error: (error as Error).message || String(error) }),

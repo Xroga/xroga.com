@@ -3,8 +3,8 @@
  * de-duplication that could delete a phrase the speaker really repeated.
  * Each cut lands on the quietest 50 ms frame in the last part of the window.
  */
-export const SEGMENT_TARGET_SECONDS = 25;
-export const SEGMENT_SEARCH_FROM_SECONDS = 18;
+export const SEGMENT_TARGET_SECONDS = 14;
+export const SEGMENT_SEARCH_FROM_SECONDS = 9;
 const FRAME_SECONDS = 0.05;
 /** A window that mixes languages is decoded under one language, which can silently drop the other
  * language's speech. Cutting at a real pause once a segment is long enough keeps segments short and

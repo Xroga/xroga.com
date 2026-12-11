@@ -1,4 +1,5 @@
 import { EgressDenied } from '../security/egress/egressPolicy.js';
+import freeVoice from './voiceFree.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { Router, type Response } from 'express';
 import { z } from 'zod';
@@ -537,6 +538,8 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
   };
   const router = Router();
   router.use('/plugins', createLocalBrowserPluginCatalog());
+  // Dictation for the extension: the same free-plan handler the Workspace uses, under the device sign-in.
+  router.use('/voice', freeVoice);
   const route = (handler: (req: BrowserDeviceRequest, res: Response, runtime: Runtime) => Promise<unknown>) =>
     async (req: BrowserDeviceRequest, res: Response) => {
       res.set('Cache-Control', 'no-store');

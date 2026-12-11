@@ -9,15 +9,17 @@ import type { VoiceSegment } from './voiceSegmenter';
 export const SILENCE_MEAN_SQUARE = 2.5e-7;
 export const MIN_SEGMENT_SECONDS = 0.25;
 export const MAX_CONCURRENT_UPLOADS = 2;
-/** Most unsent audio held in memory (about 9 MB). It counts seconds, not pieces: short pieces must not
- * stop a recording while the voice server is still starting. */
-export const MAX_RETAINED_SECONDS = 200;
-export const MAX_RECORDING_SECONDS = 30 * 60;
+/** Most unsent audio held in memory (about 80 MB), so speech keeps being recorded through a long connection
+ * drop. It counts seconds, not pieces: short pieces must not stop a recording while the voice server starts. */
+export const MAX_RETAINED_SECONDS = 30 * 60;
+export const MAX_RECORDING_SECONDS = 3 * 60 * 60;
+/** Longest Stop waits for the second pass that writes a mixed recording in one script. */
+export const UNIFY_WAIT_MS = 1200;
 /** Waits before a segment is sent again after a passing failure. */
 export const TRANSIENT_RETRY_DELAYS_MS = [800, 2500] as const;
 
 type State = 'queued' | 'sending' | 'done' | 'failed' | 'silent';
-interface Item { state: State; wav?: Blob; text?: string; error?: unknown; seconds: number; ms?: number; language?: string; spare?: Blob }
+interface Item { taken?: boolean; state: State; wav?: Blob; text?: string; error?: unknown; seconds: number; ms?: number; language?: string; spare?: Blob }
 export interface HeardSpeech { text: string; language?: string }
 /** `script` names the language to write in; it is only passed when a piece is sent a second time. */
 export type TranscribeSegment = (wav: Blob, signal: AbortSignal, script?: string) => Promise<string | HeardSpeech>;
@@ -165,7 +167,10 @@ export function createDictationPipeline(options: {
     async settle(): Promise<void> {
       await uploaded();
       unifying ??= unify().finally(() => { unifying = undefined; });
-      await unifying;
+      // The words are already here. The tidy-up gets a moment, never a long wait.
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([unifying, new Promise<void>(resolve => { timer = setTimeout(resolve, UNIFY_WAIT_MS); })]);
+      clearTimeout(timer);
     },
     retry(): Promise<void> {
       halted = undefined;
@@ -177,13 +182,23 @@ export function createDictationPipeline(options: {
       const ordered = [...items.entries()].sort((a, b) => a[0] - b[0]).map(([, item]) => item);
       const unfinished = ordered.filter(item => item.state === 'failed' || item.state === 'queued');
       return {
-        text: ordered.filter(item => item.state === 'done' && item.text).map(item => item.text).join(' '),
+        text: ordered.filter(item => item.state === 'done' && item.text && !item.taken).map(item => item.text).join(' '),
         complete: unfinished.length === 0,
         unfinished: unfinished.length,
         hadSpeechSegments: ordered.some(item => item.state !== 'silent'),
         error: unfinished.find(item => item.error !== undefined)?.error ?? halted,
         segmentMs: ordered.flatMap(item => item.ms === undefined ? [] : [item.ms]),
       };
+    },
+    /** The finished words from the start up to the first piece still waiting, handed out once, so a failure
+     * never holds back what was already understood. `result().text` then holds only the rest. */
+    takeReady(): string {
+      const words: string[] = [];
+      for (const [, item] of [...items.entries()].sort((a, b) => a[0] - b[0])) {
+        if (item.state === 'failed' || item.state === 'queued' || item.state === 'sending') break;
+        if (item.state === 'done' && item.text && !item.taken) { item.taken = true; words.push(item.text); }
+      }
+      return words.join(' ');
     },
     dispose() {
       disposed = true;
