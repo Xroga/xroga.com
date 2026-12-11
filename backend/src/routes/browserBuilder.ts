@@ -62,9 +62,9 @@ router.post('/step', (req, res, next) => {
     : res.status(status).json(reply));
   try {
     const context = requireTenantContext(req.tenantContext);
-    // Both take a few seconds and neither needs the other; nothing is sent to the model unless the account has budget.
-    const [, seen] = await Promise.all([assertCanUseModel(context.userId, modelId), seenBy(body.data, controller.signal)]);
-    const messages: ChatMessage[] = builderStepMessages(body.data, seen);
+    // Budget is checked first, so nothing is fetched for an account that may not use the model.
+    await assertCanUseModel(context.userId, modelId);
+    const messages: ChatMessage[] = builderStepMessages(body.data, await seenBy(body.data, controller.signal));
     const limits = builderStepLimits(body.data);
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
     const result = await withTenantModelReservation({
