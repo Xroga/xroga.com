@@ -3043,7 +3043,9 @@ const stopRequestedRunIdRef =
           early('early-computer', 'running', 'Checking whether your computer is needed');
           plannedAlongside.then(() => early('early-plan', 'completed', 'Planned the work'), () => early('early-plan', 'completed', 'Planning took too long, so I carried on'));
         }
-        plannedAlongside?.then(plan => { if (onlyBuild(plan) && !leadActed) handOver.abort(); }, () => undefined);
+        // A plan that failed is no reason to keep waiting on the lead, which can take over a minute to give up: nothing has been
+// done on the computer, so the lead is let go and the plan is asked again below.
+plannedAlongside?.then(plan => { if (onlyBuild(plan) && !leadActed) handOver.abort(); }, () => { if (!leadActed) handOver.abort(); });
         if (connected && await leadHere(handOver.signal).catch((error: unknown) => { earlyAnswer?.discard(); throw error; })) {
           earlyAnswer?.discard();
           return;
