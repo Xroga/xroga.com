@@ -1083,7 +1083,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         return dispatch({ job, authority: { context: ctx, revalidate },
           modelId: MODEL, signal: AbortSignal.any([cancelled, AbortSignal.timeout(policy.timeoutMs)]),
           onTiming: (phase, elapsed) => { timings[phase] = Math.round(elapsed); },
-          body: { ...body, messages: told, stream: false, reasoning_effort: policy.effort, max_tokens: maxTokens },
+          body: { ...body, messages: told, stream: false, ...(policy.effort === 'none' ? { thinking: { type: 'disabled' } } : { reasoning_effort: policy.effort }), max_tokens: maxTokens },
           estimatedInputTokens: Math.ceil(requestBytes / 3),
           maximumOutputTokens: maxTokens, platformCostCeiling: turnCeiling,
           idempotencyKey: `${key.slice(0, 8)}-${key.slice(8, 12)}-4${key.slice(13, 16)}-8${key.slice(17, 20)}-${key.slice(20, 32)}`,

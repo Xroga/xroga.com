@@ -262,7 +262,7 @@ test('direct DeepSeek output retains terminal cost and length metadata through c
   let calls=0;
   mockProviderHttp(t,async(_path:unknown,options:unknown)=>{
     calls++;const body=(options as {body:Record<string,unknown>}).body;
-    assert.equal(body.reasoning,undefined);assert.equal(body.reasoning_effort,'none');
+    assert.equal(body.reasoning,undefined);assert.equal(body.reasoning_effort,undefined);assert.deepEqual(body.thinking,{type:'disabled'});
     assert.equal(body.provider,undefined);
     assert.equal(body.max_tokens,4096);
     assert.deepEqual(body.stream_options,{include_usage:true});
