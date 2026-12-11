@@ -134,3 +134,10 @@ test('a share that fails is finished by the ordinary writing step', async () => 
   assert.deepEqual(done.files, { 'index.html': 'page', 'script.js': 'rest' });
   assert.equal(done.status, 'done');
 });
+
+test('a change to files already there goes straight to writing, with no plan call', async () => {
+  const { deps, calls } = world([pass]);
+  const done = await runBuild(newBuildSession('s-change', 'Make the button say Reserve', { 'index.html': '<button>Book</button>' }), deps);
+  assert.equal(done.status, 'done');
+  assert.deepEqual(calls, ['write:none', 'check']);
+});

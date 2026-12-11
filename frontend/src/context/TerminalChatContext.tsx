@@ -108,6 +108,14 @@ import { needsTeam, onlyBuild, requiresSoftwareExecution } from '@/lib/semanticE
 import { browserOperatorReady } from '@/lib/computer/handoff';
 import { builds, lastBuildId } from '@/lib/browserBuilder/runner';
 import { givenWithBuild } from '@/lib/browserBuilder/given';
+
+/** One line on an earlier build in this chat: what was asked for and which files it made. */
+const describeBuild = (id: string): string | undefined => {
+  const session = builds.view(id).session;
+  if (!session) return undefined;
+  const names = Object.keys(session.files);
+  return `Xroga built this earlier in this chat for the request “${session.request.slice(0, 300)}”${names.length ? `, as the files ${names.slice(0, 12).join(', ')}` : ''}`;
+};
 import { useBackgroundBuildJobs } from '@/hooks/useBackgroundBuildJobs';
 import { requestBuildNotificationPermission } from '@/lib/buildBrowserNotify';
 import { deriveLandingOutcome } from '@/lib/landingOutcome';
@@ -2978,7 +2986,7 @@ const stopRequestedRunIdRef =
           }, {
             buildId: lastBuildId(buildChatRef.current),
             repo: stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch } : undefined,
-            given: givenWithBuild(history),
+            given: givenWithBuild(history, undefined, describeBuild),
             onBuild: buildId => {
               built = '```xroga-build\n' + buildId + '\n```';
               builds.setOwner(session.user.id);
@@ -3132,7 +3140,7 @@ const startBrowserBuild = () => {
   // A later request in the same chat changes the build before it rather than starting over.
   void builds.start(buildId, displayPrompt, lastBuildId(buildChatRef.current),
     stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined,
-    givenWithBuild(history, attachments));
+    givenWithBuild(history, attachments, describeBuild));
   setMessages((current) => current.map((message) =>
     message.id === assistantId ? { ...message, content: fullReply, agent: 'Xroga AI' } : message
   ));
