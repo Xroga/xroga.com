@@ -46,7 +46,7 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
   };
   const files = (reply: Reply): Written => {
     if (typeof reply.question === 'string' && reply.question && !reply.files) return { question: reply.question };
-    if (reply.need) return { need: { read: strings(reply.need.read), search: strings(reply.need.search), web: strings(reply.need.web) } };
+    if (reply.need) return { need: { read: strings(reply.need.read), search: strings(reply.need.search), web: strings(reply.need.web), ...(strings(reply.need.app).length ? { app: strings(reply.need.app) } : {}) } };
     if (!isFiles(reply.files)) throw new Error('The builder step returned no files.');
     const missed = strings(reply.unapplied);
     const told = typeof reply.report === 'string' && reply.report ? { report: reply.report } : {};

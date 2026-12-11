@@ -130,13 +130,14 @@ const look = z.object({
   read: z.array(z.string().max(300)).max(20).default([]),
   search: z.array(z.string().max(300)).max(5).default([]),
   web: z.array(z.string().max(300)).max(3).default([]),
+  app: z.array(z.string().min(2).max(300)).max(2).default([]),
 }).strict();
 
 /** What the model asked to see: files of the account's own repository, and public web results. */
 router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
   const body = look.safeParse(req.body);
   if (!body.success) return res.status(400).json({ error: 'This lookup is not valid.' });
-  const { repo, branch, read, search, web } = body.data;
+  const { repo, branch, read, search, web, app } = body.data;
   try {
     const context = requireTenantContext(req.tenantContext);
     let files: Record<string, string> = {};
@@ -151,11 +152,28 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
       notes = searched ? presentResearchResult({ ok: true, operation: 'search', result: searched.result }, undefined).sources.slice(0, 6)
         .map((source) => `${source.title} (${source.url})\n${source.snippet.slice(0, 1_200)}`).join('\n\n').slice(0, 9_000) : '';
     }
+    if (app.length) {
+      const read = await readConnectedApps(context, app);
+      notes = [notes, read].filter(Boolean).join('\n\n');
+    }
     return res.json({ files, notes });
   } catch {
     return res.status(502).json({ error: 'The lookup could not be completed.' });
   }
 });
+
+/** The person's own connected apps, read only, through the same approval boundary chat uses. */
+async function readConnectedApps(context: ReturnType<typeof requireTenantContext>, wanted: readonly string[]): Promise<string> {
+  const { readBusinessData } = await import('../services/integrations/businessRead.js');
+  const found = await Promise.all(wanted.map(async (useCase) => {
+    const result = await readBusinessData({ userId: context.userId, tenantContext: context, useCase }).catch(() => undefined);
+    if (result?.status === 'success') return `From ${result.toolkit} (“${useCase}”):\n${result.evidenceText.slice(0, 12_000)}`;
+    const why = result?.status === 'connection_required' ? `${result.toolkit} is not connected; the person can connect it with Connect Apps`
+      : result?.status === 'confirmation_required' ? `it needs the person’s approval first: ${result.reviewUrl}` : 'it could not be read';
+    return `“${useCase}” was not read: ${why}. Show a clearly marked place for this data and say so; never invent it.`;
+  }));
+  return found.join('\n\n');
+}
 
 const newRepository = z.object({
   name: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{2,60}$/),
