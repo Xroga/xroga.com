@@ -110,11 +110,25 @@ export function BrowserBuild({ id }: { id: string }) {
     if (found) setShown(found);
     if (asked) setAsked(undefined);
   }, [asked, shown, files]);
+  const program = useMemo(() => (session ? programDocument(files, 'preview') : undefined), [session, files]);
+  // The side panel's Edit button opens this editor, already pointing, when the build is a page it can edit.
+  const wantPoint = useRef(false);
+  const editable = Boolean(preview && !program && !running && !session?.repo);
+  useEffect(() => {
+    const asked = (event: Event) => {
+      if ((event as CustomEvent).detail !== id || !editable) return;
+      event.preventDefault();
+      wantPoint.current = true;
+      useProjectWorkspaceStore.getState().setWorkspaceOpen(false);
+      showPreview(id);
+    };
+    window.addEventListener('xroga:edit-build', asked);
+    return () => window.removeEventListener('xroga:edit-build', asked);
+  }, [id, editable]);
   // A part dragged onto another is moved there.
   useEffect(() => { if (moved) { rearrangeRef.current?.(moved.from, { do: 'drop', onto: moved.to, after: moved.after }); setMoved(undefined); } }, [moved]);
   // A new version of the page starts with nothing pointed at or raised.
   useEffect(() => { setPointing(false); setPart(undefined); setRaised(undefined); }, [preview]);
-  const program = useMemo(() => (session ? programDocument(files, 'preview') : undefined), [session, files]);
   // The side panel's Files, Code and Preview tabs show what was built. A connected project is left as it is.
   useEffect(() => {
     const store = useProjectWorkspaceStore.getState();
@@ -176,7 +190,7 @@ export function BrowserBuild({ id }: { id: string }) {
     {previewOpen && (preview || program || chosen) ? <BuildPreviewPanel title={chosen ?? (program ? 'Preview' : page)} onClose={closePreview}>
       {chosen && session.files[chosen] !== undefined ? <BuildFileChange name={chosen} before={session.base?.[chosen]} now={session.files[chosen]!} /> : program ? <iframe key={program} title="The build running" sandbox="allow-scripts" src={RUN_FRAME}
         onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} />
-        : <iframe ref={frame} title="Preview of the build" sandbox="allow-scripts allow-forms allow-modals" srcDoc={preview} />}
+        : <iframe ref={frame} title="Preview of the build" sandbox="allow-scripts allow-forms allow-modals" srcDoc={preview} onLoad={() => { if (wantPoint.current) { wantPoint.current = false; point(true); } }} />}
       {!chosen && !program && !running ? <div className="flex flex-wrap items-center gap-2 text-sm">
         <button type="button" className={button} aria-pressed={pointing} onClick={() => point(!pointing)}>{pointing ? 'Click a part, or drag one onto another (press again to cancel)' : 'Point at a part to change'}</button>
         <button type="button" className={button} onClick={() => downloadPage(session.request, sitePage(files, shownPage) ?? '')}>Download as one page</button>

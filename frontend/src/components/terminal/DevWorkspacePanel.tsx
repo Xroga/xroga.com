@@ -683,7 +683,11 @@ export function DevWorkspacePanel({
                 </button>
               ))}
               <button type="button" className={cn('xv-ws-device xv-ws-edit', editing && 'is-active')} aria-pressed={editing}
-                onClick={() => setEditing((on) => !on)} title="Press a part of the preview, then say what to change">
+                onClick={() => {
+                  // A page built in the chat has the full editor (move, colour, words); other previews take the change in words.
+                  if (!editing && buildId && !window.dispatchEvent(new CustomEvent('xroga:edit-build', { detail: buildId, cancelable: true }))) return;
+                  setEditing((on) => !on);
+                }} title="Press a part of the preview, then say what to change">
                 <MousePointerClick className="h-3.5 w-3.5" /><span>{editing ? 'Press a part' : 'Edit'}</span>
               </button>
               <div className="ml-auto flex items-center gap-1">
