@@ -50,6 +50,10 @@ import DiffView, { asAdded } from '@/components/code/DiffView';
 import codeStyles from '@/components/code/code.module.css';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { panelBuild } from '@/lib/browserBuilder/panelBuild';
+import ComputerTerminal from './ComputerTerminal';
+import { BuildCodeSave } from './BuildCodeSave';
+import { programDocument } from '@/lib/browserBuilder/programs';
+import { RUN_FRAME } from '@/lib/runPreview';
 import { BuilderProjectPanel } from './BuilderProjectPanel';
 import { BUILDER_ENABLED, builderApi } from '@/lib/builderApi';
 import { useBuilderProjectStore } from '@/store/useBuilderProjectStore';
@@ -191,6 +195,20 @@ function PreviewPane({
       ? runtimePreview
           .url
       : null;
+
+  // A React or Python build runs in the same sealed frame as it does in the chat.
+  const program = useMemo(
+    () => (html?.trim() || repo ? undefined : programDocument(Object.fromEntries(projectFiles.map((file) => [file.path, file.content])), 'preview')),
+    [html, repo, projectFiles],
+  );
+  if (!runtimeUrl && program) {
+    return (
+      <div className={cn('mx-auto h-full w-full bg-white', width)}>
+        <iframe key={`${nonce}:${program}`} title="The build running" sandbox="allow-scripts" src={RUN_FRAME} className="h-full w-full border-0"
+          onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} />
+      </div>
+    );
+  }
 
   if (
     !runtimeUrl &&
@@ -532,6 +550,8 @@ export function DevWorkspacePanel({
               ))}
             </div>
             {activeFile ? (
+              <>
+              <BuildCodeSave path={activeFile.path} content={activeFile.content} />
               <textarea
                 key={activeFile.path}
                 value={activeFile.content}
@@ -540,6 +560,7 @@ export function DevWorkspacePanel({
                 className={codeStyles.editor}
                 aria-label={`Code of ${activeFile.path}`}
               />
+              </>
             ) : (
               <div className="xv-ws-empty-state">
                 <FileCode2 aria-hidden="true" />
@@ -556,7 +577,7 @@ export function DevWorkspacePanel({
               <p className="text-[var(--muted)] text-center py-8">Nothing has changed yet. Changes appear here as a build writes them.</p>
             ) : (
               lastFileTrail.map((f) => (
-                <DiffView key={f.path} name={f.path} added={f.added} removed={f.removed}
+                <DiffView key={f.path} name={f.path} added={f.added} removed={f.removed} folded={lastFileTrail.length > 1}
                   lines={f.before ? lineChanges(f.before, f.after || '').lines : asAdded(f.after || '')} />
               ))
             )}
@@ -603,20 +624,8 @@ export function DevWorkspacePanel({
                 </button>
               </div>
             </div>
-            <div className={codeStyles.window} aria-hidden="true"><i /><i /><i /><span>xroga · {projectName || 'workspace'}</span></div>
-            <div className={codeStyles.terminal}>
-                            {terminalLog.length === 0 ? (
-                <p>Nothing has run yet. Checks and command output appear here.</p>
-              ) : (
-                terminalLog.map((line, i) => {
-                  const kind = ({ '✓': 'ok', '✗': 'bad', '–': 'skip', '$': 'command' } as const)[line[0] as '✓' | '✗' | '–' | '$'];
-                  const key = `${i}-${line.slice(0, 24)}`;
-                  if (kind === 'command') return <p key={key} data-kind={kind}><b>$</b>{line.slice(1)}</p>;
-                  return <p key={key} data-kind={kind}>{kind ? <><span className={codeStyles.tag}>{kind === 'ok' ? 'PASS' : kind === 'bad' ? 'FAIL' : 'SKIP'}</span>{line.slice(1).trim()}</> : line || ' '}</p>;
-                })
-              )}
-              <p className={codeStyles.prompt}><b>$</b><span className={codeStyles.cursor} /></p>
-            </div>
+            <div className={codeStyles.window} aria-hidden="true"><i /><i /><i /><span>your computer · {projectName || 'workspace'}</span></div>
+            <ComputerTerminal checks={terminalLog} />
           </div>
         ) : null}
 

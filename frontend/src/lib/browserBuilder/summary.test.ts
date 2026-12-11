@@ -13,5 +13,7 @@ test('every build ends with what was done, tested and not checked', () => {
   assert.doesNotMatch(text, /Run it/);
   assert.match(buildSummary({ ...done, report: 'You now have a calculator.' }), /^You now have a calculator\.\n\n### Tested/);
   assert.match(buildSummary({ ...done, status: 'needs_reader', plan: [{ id: 'step-0', title: 'History', status: 'active' }] }), /Partly done[\s\S]*Not done yet\n- History/);
+  assert.match(buildSummary({ ...done, report: "I'll build the shell. Here are the complete files:" }), /^\*\*Built 1 file/);
+  assert.match(buildSummary({ ...done, report: 'Here are the complete files:' }), /^\*\*Built 1 file/);
   assert.equal(buildSummary(newBuildSession('b', 'x')), '');
 });

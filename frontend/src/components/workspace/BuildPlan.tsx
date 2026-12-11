@@ -1,0 +1,29 @@
+'use client';
+
+import { useState } from 'react';
+import { Check, ChevronDown, Circle, ListChecks, Loader2, X } from 'lucide-react';
+import { withoutLongDashes } from '@/lib/longDashes';
+import type { BuildSession } from '@/lib/browserBuilder/loop';
+
+/** Plans longer than this are work worth showing; a small job is just done. The check step is not counted. */
+const PLAN_WORTH_SHOWING = 3;
+const MARK = { active: Loader2, done: Check, failed: X } as const;
+
+/** The build's plan, in a card of its own beside the thinking history, not inside it. Open while it is being worked. */
+export default function BuildPlan({ session, running }: { session: BuildSession; running: boolean }) {
+  const [chosen, setOpen] = useState<boolean>();
+  if (session.plan.length - 1 <= PLAN_WORTH_SHOWING) return null;
+  const done = session.plan.filter((step) => step.status === 'done').length;
+  const open = chosen ?? running;
+  return <section className="xv-plan" aria-label="Plan">
+    <button type="button" className="xv-plan-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <ListChecks aria-hidden="true" /><span>Plan</span><em>{done} of {session.plan.length} done</em><ChevronDown aria-hidden="true" />
+    </button>
+    <i className="xv-plan-bar" aria-hidden="true"><b style={{ width: `${Math.round((done / session.plan.length) * 100)}%` }} /></i>
+    {open ? <ol>{session.plan.map((step) => {
+      const status = !running && step.status === 'active' ? 'pending' : step.status;
+      const Icon = MARK[status as keyof typeof MARK] ?? Circle;
+      return <li key={step.id} data-status={status} dir="auto"><Icon aria-hidden="true" /><span>{withoutLongDashes(step.title)}</span></li>;
+    })}</ol> : null}
+  </section>;
+}

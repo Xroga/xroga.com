@@ -7,7 +7,7 @@ import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { PanelRight, Redo2, Undo2 } from 'lucide-react';
+import { AppWindow, PanelRight, Redo2, Undo2 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { panelBuild } from '@/lib/browserBuilder/panelBuild';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
@@ -23,6 +23,7 @@ import { MarkdownBlocks } from '@/components/native-openui/upstream/components/m
 
 // The renderer every chat answer uses. Loaded when first drawn: it brings its own styles and imports this file back.
 const BuildThinking = dynamic(() => import('./BuildThinking'));
+const BuildPlan = dynamic(() => import('./BuildPlan'));
 const BuildFileChange = dynamic(() => import('./BuildFileChange'));
 const Answer = dynamic(() => import('@/lib/formatAiMarkdown').then((module) => module.FormattedAiMarkdown));
 
@@ -111,18 +112,21 @@ export function BrowserBuild({ id }: { id: string }) {
     });
     // Files, Code, Preview, Changes, Terminal and Deploy all speak about this build. Code starts on its main file.
     const main = paths.find((path) => path === 'index.html') ?? paths[0]!;
-    useProjectWorkspaceStore.setState({ openFilePath: main, openFilePaths: [main] });
+    // The file being read stays open when the build's files change.
+    const open = store.openFilePaths.filter((path) => files[path] !== undefined);
+    useProjectWorkspaceStore.setState(open.length && store.openFilePath && files[store.openFilePath] !== undefined ? { openFilePaths: open } : { openFilePath: main, openFilePaths: [main] });
     useProjectWorkspaceStore.setState({ projectFiles: shownFiles, lastFileTrail: trail, lastChanges: trail.map((file) => `${file.before ? 'Edited' : 'Created'} ${file.path}`),
       terminalLog: session?.check ? ['$ xroga verify ' + main, ...session.check.checked.map((text) => '✓ ' + text), ...session.check.failures.map((text) => '✗ ' + text), ...session.check.unchecked.map((text) => '– ' + text),
         '', `${session.check.checked.length} passed, ${session.check.failures.length} failed, ${session.check.unchecked.length} not checked`] : [] });
     panelBuild.set(id);
-    // Leaving this chat takes all of it away, so another chat never shows it.
-    return () => {
-      if (useProjectWorkspaceStore.getState().projectFiles !== shownFiles) return;
-      useProjectWorkspaceStore.setState({ projectFiles: [], lastFileTrail: [], lastChanges: [], terminalLog: [], openFilePath: null, openFilePaths: [] });
-      panelBuild.set(undefined);
-    };
   }, [files, running]);
+  // Leaving this chat takes all of it away, so another chat never shows it.
+  useEffect(() => () => {
+    if (panelBuild.get() !== id) return;
+    const store = useProjectWorkspaceStore.getState();
+    if (!store.repo && !store.activeProjectContext) useProjectWorkspaceStore.setState({ projectFiles: [], lastFileTrail: [], lastChanges: [], terminalLog: [], openFilePath: null, openFilePaths: [] });
+    panelBuild.set(undefined);
+  }, [id]);
   if (!session) return <p>This build was made in another browser, so its files are not here.</p>;
   const page = shown && session.files[shown] !== undefined ? shown : 'index.html';
   const reworded = part && !session.repo && words.trim() !== part.text ? reword(session.files, page, part.text, words) : undefined;
@@ -130,16 +134,13 @@ export function BrowserBuild({ id }: { id: string }) {
   const summary = buildSummary(session);
 
   const changed = session.repo ? names.filter((name) => session.base?.[name] !== session.files[name]) : [];
-  return <section aria-live="polite" className="xroga-native-openui" dir="auto" style={{ display: 'grid', gap: 12 }}>
+  return <section aria-live="polite" className="xroga-native-openui" dir="auto" style={{ display: 'grid', gap: 14 }}>
+    <BuildPlan session={session} running={running} />
     <BuildThinking session={session} running={running} />
     {running && session.status === 'checking' ? <LiveTest /> : null}
     {session.question ? <div className="iui-markdown"><MarkdownBlocks text={withoutLongDashes(session.question)} /></div> : null}
     {problem ? <p role="alert">{problem}</p> : null}
     {summary && !running ? <Answer content={withoutLongDashes(summary)} /> : null}
-    {(preview || program) && !running ? <div className="flex flex-wrap items-center gap-3 rounded-xl border border-black/15 px-3 py-2 text-sm dark:border-white/15">
-      <span className="min-w-0 flex-1 truncate font-medium">{program ? 'Your program is ready' : 'Your preview is ready'}</span>
-      <button type="button" className={button} aria-pressed={previewOpen && !chosen} onClick={() => showPreview(previewOpen && !chosen ? undefined : id)}>{previewOpen && !chosen ? 'Close preview' : 'Open preview'}</button>
-    </div> : null}
     {previewOpen && (preview || program || chosen) ? <BuildPreviewPanel title={chosen ?? (program ? 'Running' : page)} onClose={closePreview}>
       {chosen && session.files[chosen] !== undefined ? <BuildFileChange name={chosen} before={session.base?.[chosen]} now={session.files[chosen]!} /> : program ? <iframe key={program} title="The build running" sandbox="allow-scripts" src={RUN_FRAME}
         onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} />
@@ -159,6 +160,11 @@ export function BrowserBuild({ id }: { id: string }) {
       { label: 'Open side panel', icon: PanelRight, run: () => { showPreview(undefined); panelBuild.set(id); useProjectWorkspaceStore.getState().setActiveTab('changes'); } },
       session.base && !session.repo && Object.keys(session.base).length ? { label: session.undone ? 'Put the change back' : 'Undo this change', icon: session.undone ? Redo2 : Undo2, run: () => builds.undo(id) } : undefined,
     ].filter((action) => action !== undefined)} />}
+    {(preview || program) && !running ? <div className="xv-ready">
+      <AppWindow aria-hidden="true" />
+      <div><strong>{program ? 'Your program is ready' : 'Your preview is ready'}</strong><small>Runs beside the chat, right here in your browser.</small></div>
+      <button type="button" aria-pressed={previewOpen && !chosen} onClick={() => showPreview(previewOpen && !chosen ? undefined : id)}>{previewOpen && !chosen ? 'Close preview' : 'Open preview'}</button>
+    </div> : null}
     {needsSupabase && !project.url ? <p>This build saves data in Supabase. <Link href="/dashboard/integrations/">Connect your Supabase project</Link>, then run supabase.sql there.</p> : null}
   </section>;
 }

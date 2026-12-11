@@ -1,6 +1,17 @@
 export interface PublishTarget { name: string; domain: string; how: string; url: string }
 export interface PublishPlan { kind: string; targets: PublishTarget[] }
 
+/** Places that take most projects, offered beside the ones that suit this one, so the choice is never narrowed. */
+export const ELSEWHERE: readonly PublishTarget[] = [
+  { name: 'GitLab', domain: 'gitlab.com', url: 'https://gitlab.com/projects/new', how: 'Create a project and add the files.' },
+  { name: 'Vercel', domain: 'vercel.com', url: 'https://vercel.com/new', how: 'Import a repository.' },
+  { name: 'Netlify', domain: 'netlify.com', url: 'https://app.netlify.com/drop', how: 'Drop the unzipped folder.' },
+  { name: 'Cloudflare', domain: 'cloudflare.com', url: 'https://dash.cloudflare.com', how: 'Pages or Workers.' },
+  { name: 'Render', domain: 'render.com', url: 'https://dashboard.render.com', how: 'Sites and servers.' },
+  { name: 'Railway', domain: 'railway.app', url: 'https://railway.app/new', how: 'Servers and databases.' },
+  { name: 'Hostinger', domain: 'hostinger.com', url: 'https://hpanel.hostinger.com', how: 'Upload to your hosting.' },
+];
+
 const target = (name: string, domain: string, url: string, how: string): PublishTarget => ({ name, domain, url, how });
 
 /** Where a project like this one is usually put online, read from its files. The reader always chooses. */

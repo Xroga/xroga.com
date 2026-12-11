@@ -4,15 +4,11 @@ import { useEffect, useState } from 'react';
 import { ActivityTimeline } from '@/components/activity/ActivityTimeline';
 import type { ActivityTimelineModel } from '@/lib/terminal/activityTimeline';
 import type { StreamEntry } from '@/lib/terminal/processingStream';
-import { withoutLongDashes } from '@/lib/longDashes';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { asAdded } from '@/components/code/DiffView';
 import type { BuildSession } from '@/lib/browserBuilder/loop';
 
-/** Plans longer than this are work worth showing; a small job is just done. The check step is not counted. */
-const PLAN_WORTH_SHOWING = 3;
 const NOW_DOING = { planning: 'Thinking', writing: 'Writing the files', checking: 'Running and checking it', repairing: 'Fixing what failed' } as const;
-const MARK = { pending: 'pending', active: 'active', done: 'done', failed: 'failed' } as const;
 
 /** What one check looked at and what it found, in words, from the check's own report. */
 function found(check: string, session: BuildSession): string {
@@ -27,7 +23,7 @@ function found(check: string, session: BuildSession): string {
   return `${check}\n${clean}`;
 }
 
-/** A build's work in the Workspace's own thinking line: the same component, rows and plan card every reply uses. */
+/** A build's work in the Workspace's own thinking line: the same component and rows every reply uses. */
 export default function BuildThinking({ session, running }: { session: BuildSession; running: boolean }) {
   const [startedAt] = useState(() => Date.now());
   const [now, setNow] = useState(startedAt);
@@ -38,8 +34,6 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   }, [running]);
 
   const stream: StreamEntry[] = [];
-  if (session.plan.length - 1 > PLAN_WORTH_SHOWING) session.plan.forEach((step, index) => stream.push(
-    { type: 'note', id: step.id, text: withoutLongDashes(step.title), plan: true, planNumber: index + 1, planStatus: MARK[step.status as keyof typeof MARK] ?? 'pending' }));
   for (const name of Object.keys(session.files).sort()) {
     const before = session.base?.[name];
     const now_ = session.files[name]!;

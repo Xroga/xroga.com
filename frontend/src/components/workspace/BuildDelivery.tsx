@@ -7,7 +7,7 @@ import { api, apiFetch } from '@/lib/api';
 import { builds } from '@/lib/browserBuilder/runner';
 import { repositoryName, withSupabase } from '@/lib/browserBuilder/services';
 import { downloadProject } from '@/lib/projectZip';
-import { publishTargets } from '@/lib/browserBuilder/publishTargets';
+import { ELSEWHERE, publishTargets } from '@/lib/browserBuilder/publishTargets';
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { SourceLogo } from '@/components/terminal/SourceLogo';
 import styles from '@/components/code/code.module.css';
@@ -63,6 +63,15 @@ export default function BuildDelivery({ id }: { id: string }) {
       <div><strong>{place.name}</strong><span>{place.how}</span></div>
       <a className={styles.secondary} href={place.name === 'Vercel' && saved?.repo ? 'https://vercel.com/new/import?s=' + encodeURIComponent('https://github.com/' + saved.repo) : place.url} target="_blank" rel="noreferrer" aria-label={`Open ${place.name}`}>Open<ArrowUpRight aria-hidden="true" /></a>
     </li>)}</ul>
+    <details>
+      <summary className={styles.section}>Somewhere else</summary>
+      <ul className={styles.rows}>{ELSEWHERE.filter((place) => !plan.targets.some((shown) => shown.name === place.name)).map((place) => <li key={place.name} className={styles.rowItem}>
+        <SourceLogo domain={place.domain} size={20} className={styles.logo} />
+        <div><strong>{place.name}</strong><span>{place.how}</span></div>
+        <a className={styles.secondary} href={place.url} target="_blank" rel="noreferrer" aria-label={`Open ${place.name}`}>Open<ArrowUpRight aria-hidden="true" /></a>
+      </li>)}</ul>
+      <p className={styles.foot}>Any other host works too: download the ZIP and upload it there.</p>
+    </details>
     <p className={styles.foot}>Publishing happens in your own account on the service you choose.</p>
   </div>;
 }

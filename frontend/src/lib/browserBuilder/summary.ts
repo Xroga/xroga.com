@@ -14,13 +14,16 @@ export function buildSummary(session: BuildSession): string {
   const finished = session.status === 'done' && !failures.length;
   const files = `${changed.length} ${changed.length === 1 ? 'file' : 'files'}`;
   const verb = session.base ? 'Updated' : 'Built';
-  const opening = session.report?.trim()
+  // A lead-in such as "Here are the files:" was written before the work, so it does not report on it.
+  const said = session.report?.trim() ?? '';
+  const own = said.endsWith(':') ? '' : said;
+  const opening = own
     || (finished ? `**${verb} ${files}** for your request.` : `**Partly done.** ${verb} ${files}, but the work is not finished.`);
   const steps = session.plan.filter((step) => step.id !== 'check');
   return [
     opening,
     // The model's own words already say what was made; the plan stands in when it said nothing.
-    session.report?.trim() ? '' : part(finished ? 'What was done' : 'Done so far', steps.filter((step) => finished || step.status === 'done').map((step) => step.title)),
+    own ? '' : part(finished ? 'What was done' : 'Done so far', steps.filter((step) => finished || step.status === 'done').map((step) => step.title)),
     finished ? '' : part('Not done yet', steps.filter((step) => step.status !== 'done').map((step) => step.title)),
     part('Tested', session.check?.checked ?? []),
     part('Problems left', failures),

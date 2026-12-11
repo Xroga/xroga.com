@@ -135,6 +135,8 @@ export const computer = {
     void navigator.clipboard?.writeText(command).catch(() => undefined);
     change({ waiting: { how: 'terminal', command } });
   },
+  /** A command the reader typed into the Terminal: their pressing Enter is the Allow. */
+  command: (tool: 'run' | 'output' | 'input' | 'kill', args: Record<string, unknown>) => helper('/tool', { tool, args, approved: true }),
   cancelConnect() { change({ waiting: undefined }); },
   /** Whether this browser has paired before, so asking the helper is expected. */
   paired: () => Boolean(localStorage.getItem(KEY_NAME)),

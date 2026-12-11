@@ -14973,3 +14973,35 @@ body.xv-sidebar-resizing .xv-terminal-dock {
 .xv-live-test p { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; font-size: 12.5px; font-weight: 600; }
 .xv-live-test p svg { width: 14px; height: 14px; color: #7ea6f2; }
 .xv-live-test > div { height: min(300px, 34vh); background: rgba(127, 140, 165, .08); }
+
+/* The build's plan: its own card, outside the thinking history. */
+.xv-plan { overflow: hidden; border: 1px solid color-mix(in srgb, var(--foreground, #0a0a0a) 12%, transparent); border-radius: 14px; }
+.xv-plan-head { display: flex; width: 100%; align-items: center; gap: 10px; padding: 11px 14px; font-size: 13px; font-weight: 600; text-align: start; }
+.xv-plan-head svg { flex: none; width: 15px; height: 15px; color: #7ea6f2; }
+.xv-plan-head span { flex: 1; }
+.xv-plan-head em { font-style: normal; font-weight: 400; font-variant-numeric: tabular-nums; opacity: .6; }
+.xv-plan-head[aria-expanded='true'] svg:last-child { transform: rotate(180deg); }
+.xv-plan-bar { display: block; height: 2px; background: color-mix(in srgb, var(--foreground, #0a0a0a) 8%, transparent); }
+.xv-plan-bar b { display: block; height: 100%; background: #006aff; transition: width .4s ease; }
+.xv-plan ol { display: grid; gap: 10px; margin: 0; padding: 12px 14px 14px; list-style: none; }
+.xv-plan li { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; line-height: 1.5; opacity: .62; }
+.xv-plan li svg { flex: none; width: 15px; height: 15px; margin-top: 2px; }
+.xv-plan li[data-status='active'] { opacity: 1; }
+.xv-plan li[data-status='active'] svg { color: #006aff; animation: xv-plan-spin 1s linear infinite; }
+.xv-plan li[data-status='done'] { opacity: .85; }
+.xv-plan li[data-status='done'] svg { color: #1f9d55; }
+.xv-plan li[data-status='failed'] { opacity: 1; color: #d1383f; }
+@keyframes xv-plan-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .xv-plan li svg { animation: none !important; } }
+
+/* What was built, ready to open: the last and clearest thing in the answer. */
+.xv-ready { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 6px; padding: 14px 16px; border: 1px solid rgba(0, 106, 255, .35); border-radius: 14px; background: rgba(0, 106, 255, .07); }
+.xv-ready > svg { flex: none; width: 22px; height: 22px; color: #7ea6f2; }
+.xv-ready div { display: grid; flex: 1; min-width: 160px; }
+.xv-ready strong { font-size: 14px; }
+.xv-ready small { font-size: 12.5px; opacity: .65; }
+.xv-ready button { min-height: 36px; padding: 0 16px; border-radius: 9px; background: #006aff; color: #fff; font-size: 13px; font-weight: 600; }
+.xv-ready button:hover { background: #005ad6; }
+.xv-code-save { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px; border-bottom: 1px solid rgba(0, 106, 255, .3); background: rgba(0, 106, 255, .08); font-size: 12px; }
+.xv-code-save button { padding: 3px 12px; border-radius: 7px; background: #006aff; color: #fff; font-weight: 600; }
+.xv-code-save kbd { margin-left: 6px; font-size: 10px; opacity: .75; }
