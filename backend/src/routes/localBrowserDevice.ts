@@ -136,7 +136,7 @@ export function createLocalBrowserAuth(db = database, configured = browserDevice
     const pluginGet = /^\/plugins\/(?:catalog|connected|details\/[a-z0-9_-]{2,80}|permission(?:\/[a-z0-9_-]{2,80})?)$/i;
     const permitted = (req.method === 'GET' && (req.path === '/session' || taskPath.test(req.path) || pluginGet.test(req.path)))
       || (req.method === 'DELETE' && taskPath.test(req.path))
-      || (req.method === 'POST' && (req.path === '/runs' || req.path === '/documents' || req.path === '/plugins/link' || req.path === '/plugins/permission' || taskAction.test(req.path)));
+      || (req.method === 'POST' && (req.path === '/runs' || req.path === '/documents' || req.path === '/voice/transcribe-free' || req.path === '/plugins/link' || req.path === '/plugins/permission' || taskAction.test(req.path)));
     res.set('Cache-Control', 'no-store');
     if (!extensionId || !permitted || !bearer || !accessPattern.test(bearer) || !sameOrigin(req, extensionId)) {
       return res.status(401).json({ error: 'BROWSER_DEVICE_AUTH_REQUIRED' });

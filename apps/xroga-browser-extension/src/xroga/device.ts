@@ -45,10 +45,10 @@ async function request(path: string, method: string, data?: unknown, bearer?: st
     credentials: 'omit',
     cache: 'no-store',
     headers: {
-      ...(data === undefined ? {} : { 'Content-Type': 'application/json' }),
+      ...(data === undefined ? {} : { 'Content-Type': data instanceof Uint8Array ? 'audio/wav' : 'application/json' }),
       ...(bearer ? { Authorization: 'Bearer ' + bearer } : {}),
     },
-    body: data === undefined ? undefined : JSON.stringify(data),
+    body: data === undefined ? undefined : data instanceof Uint8Array ? new Uint8Array(data) : JSON.stringify(data),
     signal: AbortSignal.any([AbortSignal.timeout(85_000), ...(signal ? [signal] : [])]),
   });
   if (response.status === 204) return;

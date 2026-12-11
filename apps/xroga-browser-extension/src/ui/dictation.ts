@@ -8,12 +8,12 @@ import type { RecordError } from '@src/ui/voice';
 export const WORKLET_PATH = '/voice-capture-worklet.js';
 /** The Workspace voice endpoint validates this exact rate. */
 export const DICTATION_RATE = 22_050;
-export const MAX_DICTATION_SECONDS = 10 * 60;
+export const MAX_DICTATION_SECONDS = 3 * 60 * 60;
 export const WAVE_HISTORY = 240;
-const SEGMENT_TARGET_SECONDS = 25;
-const SEGMENT_SEARCH_FROM_SECONDS = 18;
-const PAUSE_CUT_MIN_SECONDS = 6;
-const PAUSE_SECONDS = 0.35;
+const SEGMENT_TARGET_SECONDS = 14;
+const SEGMENT_SEARCH_FROM_SECONDS = 9;
+const PAUSE_CUT_MIN_SECONDS = 3;
+const PAUSE_SECONDS = 0.5;
 const PAUSE_RELATIVE_ENERGY = 0.03;
 const PAUSE_FRAME_SECONDS = 0.02;
 const FRAME_SECONDS = 0.05;
@@ -139,9 +139,41 @@ export function createSegmenter(rate: number, emit: (segment: Segment) => void) 
   };
 }
 
-/** Ordered upload queue: up to two segments are transcribed at once, the words come back in speaking order. */
-export function createQueue(transcribe: (wav: Uint8Array) => Promise<string>) {
-  const items = new Map<number, { text?: string; error?: unknown; done: boolean }>();
+/** Waits before a failed piece is sent again. */
+export const RETRY_DELAYS_MS = [800, 2500, 5000];
+
+/**
+ * Ordered upload queue: up to two segments are transcribed at once, the words come back in speaking order. A failed
+ * piece is sent again, and while the computer is offline it waits for the network, so speech is not lost.
+ */
+export function createQueue(transcribe: (wav: Uint8Array) => Promise<string>, delays: readonly number[] = RETRY_DELAYS_MS) {
+  const items = new Map<number, { text?: string; error?: unknown; done: boolean; taken?: boolean }>();
+  const cancels = new Set<() => void>();
+  /** Resolves after the delay, or when the network returns if there is none now. dispose() ends every wait. */
+  const pause = (ms: number) => new Promise<void>(resolve => {
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const end = () => {
+      clearTimeout(timer);
+      if (offline) removeEventListener('online', end);
+      cancels.delete(end);
+      resolve();
+    };
+    cancels.add(end);
+    if (offline) addEventListener('online', end);
+    else timer = setTimeout(end, ms);
+  });
+  const send = async (wav: Uint8Array): Promise<string> => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await transcribe(wav);
+      } catch (error) {
+        if (dead || (attempt >= delays.length && !(typeof navigator !== 'undefined' && navigator.onLine === false))) throw error;
+        await pause(delays[Math.min(attempt, delays.length - 1)] ?? 0);
+        if (dead) throw error;
+      }
+    }
+  };
   let active = 0;
   let waiting: Array<() => void> = [];
   let jobs: Array<() => void> = [];
@@ -169,14 +201,12 @@ export function createQueue(transcribe: (wav: Uint8Array) => Promise<string>) {
       items.set(segment.seq, item);
       jobs.push(() => {
         active++;
-        transcribe(wav)
+        send(wav)
           .then(text => {
             item.text = text.trim();
           })
           .catch(error => {
             item.error = error ?? new Error('failed');
-            dead = true;
-            jobs = [];
           })
           .finally(() => {
             item.done = true;
@@ -191,12 +221,23 @@ export function createQueue(transcribe: (wav: Uint8Array) => Promise<string>) {
     result() {
       const ordered = [...items.entries()].sort((a, b) => a[0] - b[0]).map(([, item]) => item);
       const failed = ordered.find(item => item.error !== undefined);
-      return { text: ordered.map(item => item.text ?? '').filter(Boolean).join(' '), error: failed?.error };
+      return { text: ordered.filter(item => !item.taken).map(item => item.text ?? '').filter(Boolean).join(' '), error: failed?.error };
+    },
+    /** The finished words from the start up to the first piece still waiting, handed out once. */
+    takeReady() {
+      const words: string[] = [];
+      for (const [, item] of [...items.entries()].sort((a, b) => a[0] - b[0])) {
+        if (!item.done || item.error !== undefined) break;
+        if (item.text && !item.taken) words.push(item.text);
+        item.taken = true;
+      }
+      return words.join(' ');
     },
     dispose() {
       dead = true;
       jobs = [];
       items.clear();
+      [...cancels].forEach(end => end());
       wake();
     },
   };
@@ -300,8 +341,16 @@ export class Dictation {
     await this.#queue.settle();
     const { text, error } = this.#queue.result();
     this.#queue.dispose();
-    if (error !== undefined) throw error instanceof Error ? error : new Error('A part of the recording could not be transcribed.');
+    // What was understood travels with the error, so it still reaches the chat box.
+    if (error !== undefined) {
+      throw Object.assign(error instanceof Error ? error : new Error('A part of the recording could not be transcribed.'), { partial: text });
+    }
     return text;
+  }
+
+  /** Words already understood, for the chat box while the rest is still being sent. */
+  takeReady(): string {
+    return this.#queue.takeReady();
   }
 
   /** Stops and drops everything. */

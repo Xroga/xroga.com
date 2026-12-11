@@ -208,7 +208,7 @@ export function listenForWorkspace(
           reply({
             paired: !signingOut && workspacePaired(),
             direct: deviceMode,
-            voice: !!workspace,
+            voice: !!workspace || deviceMode,
             connecting: enrolling || (!pairFailure && !!waiting),
             failure: pairFailure ?? (pairing && !waiting ? 'timeout' : undefined),
           });
@@ -451,6 +451,14 @@ export function postWorkspace(value: Record<string, unknown>) {
 }
 
 export async function workspaceRequest(op: Operation, value: unknown, signal?: AbortSignal): Promise<unknown> {
+  // The microphone works with the extension's own sign-in; no Workspace tab has to be open.
+  if (op === 'voice' && directConfigured()) {
+    const device = await savedDevice();
+    if (device) {
+      const audio = Uint8Array.from(atob((value as { body: string }).body), c => c.charCodeAt(0));
+      return deviceRequest(device, '/voice/transcribe-free', 'POST', audio, signal);
+    }
+  }
   if (directConfigured() && op !== 'voice' && op !== 'authorize-device') {
     const device = await savedDevice();
     if (device || deviceMode) {

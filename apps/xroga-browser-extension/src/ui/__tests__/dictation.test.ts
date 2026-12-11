@@ -43,12 +43,27 @@ describe('dictation', () => {
     const queue = createQueue(async () => {
       sent++;
       throw new Error('down');
-    });
+    }, []);
     queue.add({ seq: 0, samples: new Float32Array(16_000), rate: 16_000 });
     queue.add({ seq: 1, samples: tone(1, 16_000), rate: 16_000 });
     await queue.settle();
     expect(sent).toBe(1);
     expect((queue.result().error as Error).message).toBe('down');
+  });
+
+  it('sends a failed part again, and hands out the words already understood once', async () => {
+    let calls = 0;
+    const queue = createQueue(async () => {
+      if (++calls === 2) throw new Error('dropped');
+      return calls === 1 ? 'hello' : 'world';
+    }, [0]);
+    queue.add({ seq: 0, samples: tone(1, 16_000), rate: 16_000 });
+    queue.add({ seq: 1, samples: tone(1, 16_000), rate: 16_000 });
+    await queue.settle();
+    expect(queue.result()).toEqual({ text: 'hello world', error: undefined });
+    expect(queue.takeReady()).toBe('hello world');
+    expect(queue.takeReady()).toBe('');
+    expect(queue.result().text).toBe('');
   });
 
   it('measures loudness between 0 and 1', () => {
