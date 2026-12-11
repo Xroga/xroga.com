@@ -7,6 +7,7 @@ import type { StreamEntry } from '@/lib/terminal/processingStream';
 import { withoutLongDashes } from '@/lib/longDashes';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { asAdded } from '@/components/code/DiffView';
+import { progressNote, stillWorking } from '@/lib/browserBuilder/progressNote';
 import type { BuildSession } from '@/lib/browserBuilder/loop';
 
 /** Plans longer than this are work worth showing; a small job is just done. The check step is not counted. */
@@ -27,6 +28,9 @@ function found(check: string, session: BuildSession): string {
   return `${check}\n${clean}`;
 }
 
+/** The notes of each build, kept while the page is open so leaving a chat and coming back does not lose them. */
+const NOTES = new Map<string, string[]>();
+
 /** A build's work in the Workspace's own thinking line: the same component, rows and plan card every reply uses. */
 export default function BuildThinking({ session, running }: { session: BuildSession; running: boolean }) {
   const [startedAt] = useState(() => Date.now());
@@ -36,6 +40,13 @@ export default function BuildThinking({ session, running }: { session: BuildSess
     const clock = setInterval(() => setNow(Date.now()), 1_000);
     return () => clearInterval(clock);
   }, [running]);
+
+  const minutes = Math.floor((now - startedAt) / 60_000);
+  const notes = NOTES.get(session.id) ?? [];
+  const reached = running ? progressNote(session) : undefined;
+  const waiting = running ? stillWorking(session, minutes) : undefined;
+  for (const note of [reached, waiting]) if (note && !notes.includes(note)) notes.push(note);
+  if (notes.length) NOTES.set(session.id, notes);
 
   const stream: StreamEntry[] = [];
   if (session.plan.length - 1 > PLAN_WORTH_SHOWING) session.plan.forEach((step, index) => stream.push(
@@ -52,6 +63,8 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   }
   session.check?.checked.forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'check:' + index, family: 'verify', state: 'done', text, evidence: { notes: found(text, session) } }));
   session.check?.failures.forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'fail:' + index, family: 'issue', state: 'failed', text, evidence: { notes: text } }));
+  // A quick small job needs no commentary; a planned or slow one says where it has got to.
+  if (session.plan.length - 1 > PLAN_WORTH_SHOWING || minutes > 0) notes.forEach((text, index) => stream.push({ type: 'note', id: 'note:' + index, text: withoutLongDashes(text) }));
   const doing = NOW_DOING[session.status as keyof typeof NOW_DOING];
   if (running && doing) stream.push({ type: 'step', id: 'now', family: session.status === 'checking' ? 'verify' : session.status === 'planning' ? 'other' : 'write', state: 'live', text: doing });
 

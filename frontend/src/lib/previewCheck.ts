@@ -38,13 +38,21 @@ var name=function(el){return String(el.getAttribute('aria-label')||el.innerText|
 document.querySelectorAll('input:not([type]),input[type="text"],input[type="number"],textarea').forEach(function(el){if(!el.value){el.value=el.type==='number'?'5':'Test';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}});
 await wait();
 var list=Array.prototype.slice.call(document.querySelectorAll(${JSON.stringify(CONTROLS)})).slice(0,40);
+// The pointer goes to each control before it is used, so whoever is watching sees what is being tried.
+var pointer=document.createElement('div');pointer.setAttribute('aria-hidden','true');
+pointer.style.cssText='position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-4px 0 0 -4px;z-index:2147483647;pointer-events:none;transition:left .14s ease,top .14s ease';
+pointer.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 3l16 8-7 2-3 7z" fill="#006aff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+document.documentElement.appendChild(pointer);
 for(var i=0;i<list.length;i++){var el=list[i];if(!el.isConnected||!shown(el))continue;
+if(el.scrollIntoView)el.scrollIntoView({block:'nearest'});var spot=el.getBoundingClientRect();pointer.style.left=(spot.left+spot.width/2)+'px';pointer.style.top=(spot.top+spot.height/2)+'px';
+parent.postMessage({xrogaCheck:${JSON.stringify(nonce)},step:i+1},'*');await new Promise(function(r){setTimeout(r,160)});
 var before=errors.length,moved=0,place=scrollY+location.hash,state=String(el.checked)+el.value;window.__xrogaSaid=false;
 var watch=new MutationObserver(function(m){moved+=m.length});watch.observe(document.documentElement,{subtree:true,childList:true,attributes:true,characterData:true});
 try{if(el.tagName==='SELECT'){if(el.options.length>1){el.selectedIndex=(el.selectedIndex+1)%el.options.length;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}}else el.click()}catch(error){errors.push(String(error&&error.message||error))}
 await wait();watch.disconnect();pressed++;
 if(errors.length>before)failed.push({name:name(el),error:String(errors[before]).slice(0,160)});
 else if(!moved&&place===scrollY+location.hash&&state===String(el.checked)+el.value&&!window.__xrogaSaid)quiet.push(name(el));}
+pointer.remove();
 parent.postMessage({xrogaCheck:${JSON.stringify(nonce)},report:{pressed:pressed,failed:failed,quiet:quiet,loadErrors:loadErrors}},'*');
 },300)});</script>`;
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { withoutLongDashes } from '@/lib/longDashes';
+import LiveTest from './LiveTest';
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
@@ -137,6 +138,7 @@ export function BrowserBuild({ id }: { id: string }) {
   const changed = session.repo ? names.filter((name) => session.base?.[name] !== session.files[name]) : [];
   return <section aria-live="polite" className="xroga-native-openui" dir="auto" style={{ display: 'grid', gap: 12 }}>
     <BuildThinking session={session} running={running} />
+    {running && session.status === 'checking' ? <LiveTest /> : null}
     {!running && (session.status !== 'done' || session.check?.failures.length) ? <p><span className="xv-badge" data-tone="orange">{session.status === 'done' ? 'Partly done' : open ? 'Paused' : STATUS[session.status]}</span></p> : null}
     {session.question ? <div className="iui-markdown"><MarkdownBlocks text={withoutLongDashes(session.question)} /></div> : null}
     {problem ? <p role="alert">{problem}</p> : null}

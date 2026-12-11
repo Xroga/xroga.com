@@ -4,6 +4,7 @@
  */
 import { CHECK_SANDBOX, previewCheckOf, readPreviewCheckReport, type PreviewCheckReport } from '@/lib/previewCheck';
 import { RUN_FRAME } from '@/lib/runPreview';
+import { showTest } from './testStage';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
 import type { BuildFiles, CheckResult } from './loop';
 import { CHECKS_FILE, checksDocument, programDocument, projectKind, syntaxDocument, syntaxFiles, triedFor } from './programs';
@@ -102,8 +103,8 @@ async function runSealed(files: BuildFiles, document: string, nonce: string, run
   frame.setAttribute('sandbox', 'allow-scripts');
   frame.setAttribute('aria-hidden', 'true');
   frame.tabIndex = -1;
-  frame.style.cssText = 'position:fixed;left:-12000px;top:0;width:390px;height:780px;border:0;pointer-events:none';
   const view = page.defaultView!;
+  const hide = showTest(frame, 390, 780, view);
   const notRun: CheckResult = { failures: [], checked: [], unchecked: ['The runtime could not be loaded, so it was not run. Check the connection and try again.'] };
   let timer = 0;
   let heard: (event: MessageEvent) => void = () => {};
@@ -131,6 +132,7 @@ async function runSealed(files: BuildFiles, document: string, nonce: string, run
     view.clearTimeout(timer);
     view.removeEventListener('message', heard);
     signal?.removeEventListener('abort', stop);
+    hide();
     frame.remove();
   }
 }
@@ -206,8 +208,8 @@ async function tryPage(document: string, signal: AbortSignal | undefined, page: 
   frame.setAttribute('sandbox', CHECK_SANDBOX);
   frame.setAttribute('aria-hidden', 'true');
   frame.tabIndex = -1;
-  frame.style.cssText = 'position:fixed;left:-12000px;top:0;width:1024px;height:768px;border:0;pointer-events:none';
   const view = page.defaultView!;
+  const hide = showTest(frame, 1024, 768, view);
   let timer = 0;
   let heard: (event: MessageEvent) => void = () => {};
   let stop = () => {};
@@ -233,6 +235,7 @@ async function tryPage(document: string, signal: AbortSignal | undefined, page: 
     view.clearTimeout(timer);
     view.removeEventListener('message', heard);
     signal?.removeEventListener('abort', stop);
+    hide();
     frame.remove();
   }
 }

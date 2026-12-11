@@ -14967,3 +14967,9 @@ body.xv-sidebar-resizing .xv-terminal-dock {
 /* Lucide icons carry the Xroga answer blue wherever an answer, its work or its panel draws them. */
 .xv-heading-mark .xv-icon:not([data-tone]) { color: #7ea6f2; }
 .xv-ws-tab svg { color: #7ea6f2; }
+
+/* A test shown while it runs. Global, because answers import the builder and tests load them without CSS modules. */
+.xv-live-test { overflow: hidden; border: 1px solid rgba(0, 106, 255, .35); border-radius: 12px; }
+.xv-live-test p { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; font-size: 12.5px; font-weight: 600; }
+.xv-live-test p svg { width: 14px; height: 14px; color: #7ea6f2; }
+.xv-live-test > div { height: min(300px, 34vh); background: rgba(127, 140, 165, .08); }
