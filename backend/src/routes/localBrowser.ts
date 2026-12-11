@@ -1045,8 +1045,11 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
 
     const job = parseBrowserJob({ version: 1, userId: ctx.userId, tenantId: ctx.tenantId, projectId: row.projectKey,
       runId: row.runId, taskId: task.id, attempt: 1, startUrl: row.spec.startUrl, allowedOrigins: row.spec.allowedOrigins, limits });
-    // The three checks run side by side: the database is far from this server, and a turn repeats them several times.
-    const revalidate = async () => {
+    // The three checks run side by side: the database is far from this server, and a turn repeats them many times (before
+    // and after each model call, and once a second while it waits). A check that is already running, or finished less than
+    // 400 ms ago, is shared instead of repeated; a failure is never kept, so a revoked device or lost lease still stops the
+    // turn at once. The wait is far shorter than the second the timer already allowed.
+    const checkOnce = async () => {
       await Promise.all([
         (async () => {
           if (req.revalidateBrowserDevice && !await req.revalidateBrowserDevice()) {
@@ -1056,6 +1059,14 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         rt.leases.assertCurrent(lease),
         rt.runs.load(ctx.userId, row.runId).then(record => active(localRecord(record, ctx.userId))),
       ]);
+    };
+    let sharedCheck: { startedAt: number; done: Promise<void> } | undefined;
+    const revalidate = (): Promise<void> => {
+      if (sharedCheck && performance.now() - sharedCheck.startedAt < 400) return sharedCheck.done;
+      const entry = { startedAt: performance.now(), done: checkOnce() };
+      sharedCheck = entry;
+      entry.done.catch(() => { if (sharedCheck === entry) sharedCheck = undefined; });
+      return entry.done;
     };
     const abort = new AbortController();
     const disconnect = () => { if (!res.writableFinished) abort.abort(); };
