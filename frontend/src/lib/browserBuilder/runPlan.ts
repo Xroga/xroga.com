@@ -27,7 +27,7 @@ const PROVIDERS: Provider[] = [
     return { version: pinned(files, 'node|nodejs', '.nvmrc', '.node-version') ?? manifest.engines?.node, install: `${tool} install`,
       ...(scripts.build ? { build: run('build') } : {}), start: scripts.start ? run('start') : scripts.dev ? run('dev') : `node ${manifest.main ?? entry ?? 'index.js'}` };
   } },
-  { language: 'Deno', marker: /^deno\.jsonc?$/, plan: (files) => ({ start: json(files['deno.json']).tasks?.start ? 'deno task start' : 'deno run -A main.ts' }) },
+  { language: 'Deno', marker: /^deno\.jsonc?$/, plan: (files) => ({ version: pinned(files, 'deno', '.deno-version'), start: json(files['deno.json']).tasks?.start ? 'deno task start' : 'deno run -A main.ts' }) },
   { language: 'Python', marker: /^(?:requirements\.txt|pyproject\.toml|Pipfile|[^/]+\.py)$/, plan: (files, _marker, find) => {
     const uses = (name: string) => Object.entries(files).some(([file, body]) => /\.py$/.test(file) && new RegExp(`^\\s*(?:from|import)\\s+${name}\\b`, 'm').test(body));
     const main = find(/^(?:main|app|server|run)\.py$/) ?? find(/\.py$/) ?? 'main.py';
@@ -36,8 +36,8 @@ const PROVIDERS: Provider[] = [
       install: files['requirements.txt'] !== undefined ? 'pip install -r requirements.txt' : files['pyproject.toml'] !== undefined ? 'pip install .' : files['Pipfile'] !== undefined ? 'pipenv install' : undefined,
       start: files['manage.py'] !== undefined ? 'python manage.py migrate && python manage.py runserver' : uses('streamlit') ? `streamlit run ${main}` : uses('fastapi') ? `uvicorn ${moduleName}:app` : uses('flask') ? `flask --app ${moduleName} run` : `python ${main}` };
   } },
-  { language: 'Go', marker: /^go\.mod$/, plan: (files) => ({ version: /^go\s+([\d.]+)/m.exec(files['go.mod']!)?.[1], install: 'go mod tidy', build: 'go build ./...', start: 'go run .' }) },
-  { language: 'Rust', marker: /^Cargo\.toml$/, plan: (files) => ({ version: pinned(files, 'rust', 'rust-toolchain'), build: 'cargo build', start: 'cargo run' }) },
+  { language: 'Go', marker: /^go\.mod$/, plan: (files) => ({ version: pinned(files, 'go|golang', '.go-version') ?? /^go\s+([\d.]+)/m.exec(files['go.mod']!)?.[1], install: 'go mod tidy', build: 'go build ./...', start: 'go run .' }) },
+  { language: 'Rust', marker: /^Cargo\.toml$/, plan: (files) => ({ version: /channel\s*=\s*"([\w.\-]+)"/.exec(files['rust-toolchain.toml'] ?? '')?.[1] ?? pinned(files, 'rust', 'rust-toolchain'), build: 'cargo build', start: 'cargo run' }) },
   { language: 'PHP', marker: /^(?:composer\.json|index\.php|public\/index\.php)$/, plan: (files) => ({ version: pinned(files, 'php', '.php-version'),
     ...(files['composer.json'] !== undefined ? { install: 'composer install' } : {}),
     start: files['artisan'] !== undefined ? 'php artisan serve' : files['public/index.php'] !== undefined ? 'php -S localhost:8000 -t public' : 'php -S localhost:8000' }) },
@@ -55,6 +55,10 @@ const PROVIDERS: Provider[] = [
   { language: 'R', marker: /^(?:app|server)\.R$/i, plan: (_files, marker) => ({ start: marker.toLowerCase() === 'app.r' ? 'Rscript -e "shiny::runApp()"' : `Rscript ${marker}` }) },
   { language: 'Lua', marker: /^main\.lua$/, plan: (files) => ({ start: /\blove\./.test(files['main.lua']!) ? 'love .' : 'lua main.lua' }) },
   { language: 'C or C++ (CMake)', marker: /^CMakeLists\.txt$/, plan: (files) => ({ install: 'cmake -S . -B build', build: 'cmake --build build', start: `./build/${/add_executable\(\s*([\w-]+)/.exec(files['CMakeLists.txt']!)?.[1] ?? 'app'}` }) },
+  { language: 'Gleam', marker: /^gleam\.toml$/, plan: () => ({ install: 'gleam deps download', build: 'gleam build', start: 'gleam run' }) },
+  // A Procfile says how the project is started, and a start script does too (Railpack reads both).
+  { language: 'Procfile', marker: /^Procfile$/, plan: (files) => ({ start: /^web:\s*(.+)$/m.exec(files.Procfile!)?.[1]?.trim() ?? /^[\w-]+:\s*(.+)$/m.exec(files.Procfile!)?.[1]?.trim() ?? 'foreman start' }) },
+  { language: 'Shell', marker: /^start\.sh$/, plan: () => ({ start: 'sh start.sh' }) },
   { language: 'C or C++ (Make)', marker: /^Makefile$/, plan: (files) => ({ build: 'make', start: /^run:/m.test(files['Makefile']!) ? 'make run' : './a.out' }) },
 ];
 

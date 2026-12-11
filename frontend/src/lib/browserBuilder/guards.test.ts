@@ -27,3 +27,28 @@ test('links with no router around them are a problem to repair', () => {
   assert.match(staticProblems({ 'src/Home.tsx': page })[0]!, /no router is set up/);
   assert.deepEqual(staticProblems({ 'src/Home.tsx': page, 'src/main.tsx': 'root.render(<HashRouter><App /></HashRouter>)' }), []);
 });
+
+test('a name imported from a project file that does not export it is a problem', () => {
+  const files = {
+    'src/App.tsx': "import Card, { total, type Item, missing as m } from './Card';\nimport { x } from '@/lib/all';\nimport React from 'react';",
+    'src/Card.tsx': "export type Item = {};\nexport function total() {}",
+    'src/lib/all.js': "export * from './other';",
+  };
+  assert.deepEqual(staticProblems(files), [
+    'src/App.tsx imports a default from src/Card.tsx, which has no default export.',
+    'src/App.tsx imports “missing” from src/Card.tsx, which does not export it.',
+  ]);
+  assert.deepEqual(staticProblems(files, files), []);
+});
+
+test('SQL that gets round row level security is a problem', () => {
+  const sql = [
+    'create policy "all" on notes for update using (true)', 'create policy "send" on messages for insert with check (true)',
+    'create view totals as select 1', 'create view safe with (security_invoker = true) as select 1',
+    'create function f() returns void language plpgsql security definer as $$ begin; end $$',
+    "create function g() returns void language sql security definer set search_path = '' as $$ select 1; $$",
+  ].join(';\n');
+  const found = staticProblems({ 'supabase.sql': sql });
+  assert.equal(found.length, 3);
+  assert.match(found.join(' '), /notes.*totals.*“f”/);
+});
