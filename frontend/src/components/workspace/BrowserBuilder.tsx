@@ -2,6 +2,7 @@
 
 import { withoutLongDashes } from '@/lib/longDashes';
 import LiveTest from './LiveTest';
+import { buildSummary } from '@/lib/browserBuilder/summary';
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
@@ -12,7 +13,6 @@ import { panelBuild } from '@/lib/browserBuilder/panelBuild';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
 import { localName, sitePage } from '@/lib/browserBuilder/browserCheck';
-import type { BuildStatus } from '@/lib/browserBuilder/loop';
 import { programDocument } from '@/lib/browserBuilder/programs';
 import { RUN_FRAME } from '@/lib/runPreview';
 import { usesSupabase, withSupabase, type SupabasePublic } from '@/lib/browserBuilder/services';
@@ -26,14 +26,8 @@ const BuildThinking = dynamic(() => import('./BuildThinking'));
 const BuildFileChange = dynamic(() => import('./BuildFileChange'));
 const Answer = dynamic(() => import('@/lib/formatAiMarkdown').then((module) => module.FormattedAiMarkdown));
 
-const STATUS: Record<BuildStatus, string> = {
-  planning: 'Planning', writing: 'Writing the files', checking: 'Running and checking it', repairing: 'Fixing what failed',
-  done: 'Done', needs_reader: 'Needs you', cancelled: 'Stopped',
-};
 const NONE: BuildView = { running: false };
 const button = 'inline-flex min-h-9 items-center gap-2 rounded-lg border border-black/15 px-3 text-xs font-medium transition-colors hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10';
-const line = (text: string) => text.replace(/\s+/g, ' ').trim();
-const list = (items: readonly string[], mark: string) => items.map((item) => `- ${mark} ${line(item)}`).join('\n');
 const BuildPreviewPanel = dynamic(() => import('./BuildPreviewPanel').then((module) => module.BuildPreviewPanel));
 const BuildFilesCard = dynamic(() => import('./BuildFilesCard'));
 // Only one preview is open at a time, whichever build it belongs to.
@@ -133,16 +127,15 @@ export function BrowserBuild({ id }: { id: string }) {
   const page = shown && session.files[shown] !== undefined ? shown : 'index.html';
   const reworded = part && !session.repo && words.trim() !== part.text ? reword(session.files, page, part.text, words) : undefined;
   const names = Object.keys(session.files).sort();
-  const open = !['done', 'needs_reader', 'cancelled'].includes(session.status);
+  const summary = buildSummary(session);
 
   const changed = session.repo ? names.filter((name) => session.base?.[name] !== session.files[name]) : [];
   return <section aria-live="polite" className="xroga-native-openui" dir="auto" style={{ display: 'grid', gap: 12 }}>
     <BuildThinking session={session} running={running} />
     {running && session.status === 'checking' ? <LiveTest /> : null}
-    {!running && (session.status !== 'done' || session.check?.failures.length) ? <p><span className="xv-badge" data-tone="orange">{session.status === 'done' ? 'Partly done' : open ? 'Paused' : STATUS[session.status]}</span></p> : null}
     {session.question ? <div className="iui-markdown"><MarkdownBlocks text={withoutLongDashes(session.question)} /></div> : null}
     {problem ? <p role="alert">{problem}</p> : null}
-    {session.report && !running ? <Answer content={withoutLongDashes(session.report)} /> : null}
+    {summary && !running ? <Answer content={withoutLongDashes(summary)} /> : null}
     {(preview || program) && !running ? <div className="flex flex-wrap items-center gap-3 rounded-xl border border-black/15 px-3 py-2 text-sm dark:border-white/15">
       <span className="min-w-0 flex-1 truncate font-medium">{program ? 'Your program is ready' : 'Your preview is ready'}</span>
       <button type="button" className={button} aria-pressed={previewOpen && !chosen} onClick={() => showPreview(previewOpen && !chosen ? undefined : id)}>{previewOpen && !chosen ? 'Close preview' : 'Open preview'}</button>
@@ -166,10 +159,6 @@ export function BrowserBuild({ id }: { id: string }) {
       { label: 'Open side panel', icon: PanelRight, run: () => { showPreview(undefined); panelBuild.set(id); useProjectWorkspaceStore.getState().setActiveTab('changes'); } },
       session.base && !session.repo && Object.keys(session.base).length ? { label: session.undone ? 'Put the change back' : 'Undo this change', icon: session.undone ? Redo2 : Undo2, run: () => builds.undo(id) } : undefined,
     ].filter((action) => action !== undefined)} />}
-    {/* What was checked is in the thinking rows above; only what was not is repeated under the answer. */}
-    {!running && session.check?.failures.length ? <div className="iui-markdown"><MarkdownBlocks text={list(session.check.failures, '{circle-x red}')} /></div> : null}
-    {!running && session.check?.unchecked.length ? <p className="text-xs opacity-60">Not checked: {session.check.unchecked.map(line).join('; ')}</p> : null}
-    {!running && session.status !== 'done' ? <div><button type="button" className={button} onClick={() => void builds.resume(id)}>Continue</button></div> : null}
     {needsSupabase && !project.url ? <p>This build saves data in Supabase. <Link href="/dashboard/integrations/">Connect your Supabase project</Link>, then run supabase.sql there.</p> : null}
   </section>;
 }

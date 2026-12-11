@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { buildSummary } from './summary';
+import { newBuildSession } from './loop';
+
+const done = { ...newBuildSession('a', 'a calculator'), status: 'done' as const, files: { 'index.html': '<p>' },
+  plan: [{ id: 'step-0', title: 'Digit buttons', status: 'done' as const }, { id: 'check', title: 'Run it', status: 'done' as const }],
+  check: { failures: [], checked: ['Opened the page'], unchecked: ['Sign-in'] } };
+
+test('every build ends with what was done, tested and not checked', () => {
+  const text = buildSummary(done);
+  for (const part of [/Built 1 file/, /What was done\n- Digit buttons/, /Tested\n- Opened the page/, /Not checked\n- Sign-in/]) assert.match(text, part);
+  assert.doesNotMatch(text, /Run it/);
+  assert.match(buildSummary({ ...done, report: 'You now have a calculator.' }), /^You now have a calculator\.\n\n### Tested/);
+  assert.match(buildSummary({ ...done, status: 'needs_reader', plan: [{ id: 'step-0', title: 'History', status: 'active' }] }), /Partly done[\s\S]*Not done yet\n- History/);
+  assert.equal(buildSummary(newBuildSession('b', 'x')), '');
+});
