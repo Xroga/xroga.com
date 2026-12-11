@@ -65,7 +65,9 @@ async function openPairing(manual: boolean) {
   if (signingOut) return;
   if (directConfigured() && await savedDevice()) {
     deviceMode = true;
-    if (await verifyDevice() || !manual) return;
+    if (await verifyDevice()) return;
+    // A sign-in the server still knows (a passing network fault) is left alone until the person asks.
+    if (!manual && await savedDevice()) return;
     workspace?.disconnect();
     workspace = undefined;
   }
