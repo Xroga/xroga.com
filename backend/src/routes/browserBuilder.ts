@@ -12,6 +12,7 @@ import { builderStepLimits, builderStepMessages, builderStepSchema, lookInReposi
 import { prepareAttachments } from '../ai/attachments.js';
 import { readPageNotes, sharedPageRead } from '../ai/pageText.js';
 import { readPageLooks } from '../ai/pageLook.js';
+import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import { containsCredentialSecretText } from '../security/egress/dataClassification.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
@@ -68,7 +69,9 @@ router.post('/step', (req, res, next) => {
     const context = requireTenantContext(req.tenantContext);
     // Budget is checked first, so nothing is fetched for an account that may not use the model.
     await assertCanUseModel(context.userId, modelId);
-    const messages: ChatMessage[] = builderStepMessages(body.data, await seenBy(body.data, controller.signal));
+    // The person's saved notes are read beside the pages and files, so they add no wait.
+    const [seen, remembered] = await Promise.all([seenBy(body.data, controller.signal), body.data.step === 'plan' || body.data.step === 'write' ? loadMemoryBlock(context, 'builder', body.data.request) : '']);
+    const messages: ChatMessage[] = builderStepMessages(body.data, remembered ? { ...seen, text: [remembered, seen.text].filter(Boolean).join('\n\n') } : seen);
     const limits = builderStepLimits(body.data);
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
     const result = await withTenantModelReservation({

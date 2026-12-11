@@ -34,6 +34,7 @@ import {
   getProviderEntitlementStatus,
 } from '../ai/providerBudget.js';
 
+import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import {
   enforceExplicitBusinessWorkflowControls,
   enforceExplicitExecutionControls,
@@ -521,12 +522,16 @@ router.post(
       const gone = new AbortController();
       const onGone = () => { if (!res.writableEnded) gone.abort(); };
       res.once('close', onGone);
+      const tenant = requireTenantContext(req.tenantContext);
+      // The person's saved notes are read while the plan is prepared; a failure simply leaves them out.
+      const savedNotes = await loadMemoryBlock(tenant, 'chat', message);
       const plan =
         await planSemanticRequest(
           {
             userId,
             signal: gone.signal,
-            tenantContext: requireTenantContext(req.tenantContext),
+            tenantContext: tenant,
+            savedNotes,
 
             message,
 
