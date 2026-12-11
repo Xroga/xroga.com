@@ -37,7 +37,7 @@ test('actual semantic planner carries issued actor, platform reservation and exa
       if (mode === 'literal-answer') {
         assert.equal(body.model, 'deepseek-v4.1-flash-1017');
         assert.equal(body.messages.at(-1).content, literalPrompt);
-        assert.equal(body.reasoning_effort, 'none');
+        assert.deepEqual(body.thinking, {type:'disabled'});
         assert.ok(body.max_tokens >= 16384);
         assert.equal(body.response_format, undefined);
         const response = {
@@ -63,7 +63,7 @@ test('actual semantic planner carries issued actor, platform reservation and exa
       assert.deepEqual(suppliedContext.history, contextualLiteral ? contextualLiteral.history : suppliedHistory);
       assert.deepEqual(suppliedContext.projectState, contextualLiteral ? contextualLiteral.projectState : suppliedProjectState);
       assert.doesNotMatch(JSON.stringify(body), /synthetic-platform-credential/);
-      assert.equal(new Headers(init?.headers).get('x-zurelay-fallback'),'off');assert.equal(body.model,'deepseek-v4.1-flash-1017');assert.equal(body.reasoning_effort,'none');
+      assert.equal(new Headers(init?.headers).get('x-zurelay-fallback'),'off');assert.equal(body.model,'deepseek-v4.1-flash-1017');assert.deepEqual(body.thinking,{type:'disabled'});
       assert.equal(body.max_tokens, 8192);
       assert.deepEqual(body.response_format, { type: 'json_object' });
       if (mode === 'truncated') {

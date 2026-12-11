@@ -86,7 +86,10 @@ export function providerReasoningControls(
   mode: ReasoningMode = 'default',
   modelId?: ModelId,
 ): Record<string, unknown> {
-  if(provider==='zurelay' && (mode==='none' || mode==='high') && modelId==='deepseek_v4_1_flash_1017')return {reasoning_effort:mode};
+  // `reasoning_effort: 'none'` makes Zurelay hold the request for 40 s or more (measured 2026-12-11, repeatedly), while turning
+  // thinking off with `thinking: {type: 'disabled'}` answers normally with no reasoning tokens. Same meaning, so that is what is sent.
+  if(provider==='zurelay' && mode==='none' && modelId==='deepseek_v4_1_flash_1017')return {thinking:{type:'disabled'}};
+  if(provider==='zurelay' && mode==='high' && modelId==='deepseek_v4_1_flash_1017')return {reasoning_effort:mode};
   return {};
 }
 
