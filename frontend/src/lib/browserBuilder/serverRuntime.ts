@@ -6,15 +6,15 @@
 import type { BuildFiles } from './loop';
 
 const SERVER_FILES = ['server.js', 'server.ts', 'index.js', 'index.ts', 'app.js', 'app.ts', 'src/server.js', 'src/server.ts', 'src/index.js', 'src/index.ts', 'src/app.js', 'src/app.ts', 'server/index.js', 'server/index.ts'];
-/** Packages the stand-in provides. A server needing anything else is not claimed to run. */
-const PROVIDED = new Set(['express', 'cors', 'body-parser', 'dotenv', 'path', 'fs', 'crypto', 'morgan']);
-const IMPORTED = /(?:\brequire\(\s*|\bfrom\s+|^\s*import\s+)["']([^"'./][^"']*)["']/gm;
-
 export function serverEntry(files: BuildFiles): string | undefined {
-  const entry = SERVER_FILES.find((name) => /\brequire\(\s*["']express["']|\bfrom\s+["']express["']/.test(files[name] ?? ''));
-  if (!entry) return undefined;
-  const code = Object.entries(files).filter(([name]) => /\.[cm]?[jt]s$/.test(name) && !/(^|\/)(public|static)\//.test(name) && !/\.test\.|\.config\./.test(name));
-  return code.every(([, body]) => [...body.matchAll(IMPORTED)].every((found) => PROVIDED.has(found[1]!.replace(/^node:/, '')))) ? entry : undefined;
+  return SERVER_FILES.find((name) => /\brequire\(\s*["']express["']|\bfrom\s+["']express["']/.test(files[name] ?? ''));
+}
+
+const PYTHON_FILES = ['main.py', 'app.py', 'server.py', 'run.py', 'wsgi.py', 'src/main.py', 'src/app.py', 'app/main.py'];
+
+/** A Flask or FastAPI program, which the preview serves the same way. */
+export function pythonServerEntry(files: BuildFiles): string | undefined {
+  return PYTHON_FILES.find((name) => /^\s*(?:from|import)\s+(?:flask|fastapi)\b/m.test(files[name] ?? ''));
 }
 
 /**
@@ -45,11 +45,12 @@ var path={join:function(){return"/"+clean([].slice.call(arguments).join("/"))},r
 function missing(p){var e=new Error("ENOENT: no such file "+p);e.code="ENOENT";return e}
 var fs={existsSync:function(p){return clean(p)in disk},readFileSync:function(p){var k=clean(p);if(!(k in disk))throw missing(p);return disk[k]},writeFileSync:function(p,d){disk[clean(p)]=String(d)},mkdirSync:function(){}};
 fs.promises={readFile:async function(p){return fs.readFileSync(p)},writeFile:async function(p,d){fs.writeFileSync(p,d)},mkdir:async function(){}};
+var outside={};
 var provided={express:express,cors:function(){return function(q,s,n){n()}},morgan:function(){return function(q,s,n){n()}},"body-parser":{json:express.json,urlencoded:express.urlencoded},dotenv:{config:function(){return{}}},path:path,fs:fs,"fs/promises":fs.promises,crypto:window.crypto};
 var proc={env:{},cwd:function(){return"/"},on:function(){}};
 function load(name){if(cache[name])return cache[name].exports;var module=cache[name]={exports:{}};if(/\\.json$/.test(name)){module.exports=JSON.parse(disk[name]);return module.exports}
 var dir="/"+name.split("/").slice(0,-1).join("/");
-new Function("require","module","exports","__dirname","__filename","process",compiled(name))(function(spec){var bare=spec.replace(/^node:/,"");if(bare in provided)return provided[bare];
+new Function("require","module","exports","__dirname","__filename","process",compiled(name))(function(spec){var bare=spec.replace(/^node:/,"");if(bare in provided)return provided[bare];if(bare in outside)return outside[bare];
 var base=clean(dir+"/"+spec),next=["",".js",".ts",".json","/index.js","/index.ts"].map(function(e){return base+e}).filter(function(n){return n in disk})[0];
 if(!next&&/\\.js$/.test(base))next=base.replace(/js$/,"ts");if(!(next in disk))throw new Error(name+" imports "+spec+", which was never written.");return load(next)},module,module.exports,dir,"/"+name,proc);return module.exports}
 function serve(method,url,body,headers){return new Promise(function(resolve){var at=new URL(url,"http://app.local"),sent={status:200,headers:{},body:""};
@@ -64,4 +65,52 @@ sendStatus:function(c){return this.status(c).send(String(c))},end:function(b){re
 sendFile:function(p){var k=clean(p);return k in disk?this.type(k).send(disk[k]):this.status(404).send("Not found")}};
 res.setHeader=res.header=res.set;
 run(app.stack,req,res,function(error){if(error){note("The server failed on "+method+" "+req.path+": "+(error.message||error));res.status(500).json({error:String(error.message||error)})}else res.status(404).send("Cannot "+method+" "+req.path)})})}
+`;
+
+/** The same job for a Flask or FastAPI app: requests are handed to it inside the page, as its test client does. */
+export const PYTHON_SERVE = `
+import sys, json, importlib, asyncio
+_app = None
+def _find(module_name):
+    global _app
+    if 'flask' in sys.modules:
+        sys.modules['flask'].Flask.run = lambda *a, **k: None
+    try:
+        # The browser has no threads, so work FastAPI would hand to one is done where it stands.
+        import anyio.to_thread
+        async def _here(func, *args, **kwargs):
+            return func(*args)
+        anyio.to_thread.run_sync = _here
+    except ImportError:
+        pass
+    module = importlib.import_module(module_name)
+    found = [v for v in vars(module).values() if type(v).__name__ in ('Flask', 'FastAPI')]
+    if not found and callable(getattr(module, 'create_app', None)):
+        found = [module.create_app()]
+    if not found:
+        raise RuntimeError('No Flask or FastAPI app was found in ' + module_name)
+    _app = found[0]
+
+async def _serve(method, url, body, headers):
+    headers = json.loads(headers)
+    if type(_app).__name__ == 'Flask':
+        if not getattr(_app, '_client', None):
+            _app._client = _app.test_client()
+        got = _app._client.open(url, method=method, data=body.encode(), headers=headers)
+        return json.dumps({'status': got.status_code, 'headers': {k.lower(): v for k, v in got.headers.items()}, 'body': got.get_data(as_text=True)})
+    path, _, query = url.partition('?')
+    scope = {'type': 'http', 'asgi': {'version': '3.0'}, 'http_version': '1.1', 'method': method, 'scheme': 'http', 'path': path, 'raw_path': path.encode(),
+             'query_string': query.encode(), 'root_path': '', 'headers': [(k.lower().encode(), str(v).encode()) for k, v in headers.items()], 'client': ('local', 1), 'server': ('app.local', 80)}
+    sent = {'status': 500, 'headers': {}, 'body': b''}
+    waiting = [{'type': 'http.request', 'body': body.encode(), 'more_body': False}]
+    async def receive():
+        return waiting.pop() if waiting else {'type': 'http.disconnect'}
+    async def send(message):
+        if message['type'] == 'http.response.start':
+            sent['status'] = message['status']
+            sent['headers'] = {k.decode(): v.decode() for k, v in message.get('headers', [])}
+        else:
+            sent['body'] += message.get('body', b'')
+    await _app(scope, receive, send)
+    return json.dumps({'status': sent['status'], 'headers': sent['headers'], 'body': sent['body'].decode('utf-8', 'replace')})
 `;

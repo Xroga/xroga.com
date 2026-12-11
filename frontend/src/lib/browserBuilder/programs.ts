@@ -3,11 +3,20 @@
  * the same sealed run frame and on the same pinned open runtimes as "Run" on a code block, on the reader's device.
  * Each document reports what went wrong to the page that opened it.
  */
-import { PYTHON_RUNTIME } from '@/lib/runPreview';
+import { PYTHON_RUNTIME, previewDocument, type RunnableKind } from '@/lib/runPreview';
 import type { BuildFiles } from './loop';
-import { SERVER_RUNTIME, serverEntry } from './serverRuntime';
+import { PYTHON_SERVE, SERVER_RUNTIME, pythonServerEntry, serverEntry } from './serverRuntime';
 
-export type ProjectKind = 'site' | 'react' | 'server' | 'python' | 'other';
+export type ProjectKind = 'site' | 'react' | 'server' | 'python' | 'program' | 'other';
+
+/** One program in a language the preview has a runtime for, with no page or manifest beside it. */
+const LANGUAGES: Array<[RegExp, RunnableKind]> = [[/\.java$/i, 'java'], [/\.(?:cpp|cc|cxx)$/i, 'cpp'], [/\.c$/i, 'c'], [/\.rb$/i, 'ruby'], [/\.lua$/i, 'lua'], [/\.sql$/i, 'sql']];
+function singleProgram(files: BuildFiles): { code: string; kind: RunnableKind } | undefined {
+  for (const [extension, kind] of LANGUAGES) {
+    const found = Object.keys(files).filter((name) => extension.test(name));
+    if (found.length === 1) return { code: files[found[0]!]!, kind };
+  }
+}
 
 const PACKAGES = 'https://cdn.jsdelivr.net/npm/';
 /** Where an app's packages come from. Every one is asked to use the app's own React: a second copy breaks every hook. */
@@ -30,7 +39,9 @@ export function projectKind(files: BuildFiles): ProjectKind {
   if (reactEntry(files)) return 'react';
   if (names(files, /\.(?:tsx|jsx|ts)$/i).length) return 'other';
   if (files['index.html']) return files['package.json'] ? 'other' : 'site';
-  return names(files, /\.py$/i).length ? 'python' : 'other';
+  if (pythonServerEntry(files)) return 'server';
+  if (names(files, /\.py$/i).length) return 'python';
+  return !files['package.json'] && singleProgram(files) ? 'program' : 'other';
 }
 
 const data = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
@@ -169,45 +180,92 @@ worker.postMessage(${data({ files, python, main: server || syntaxOnly ? undefine
     + '<p id="state">Starting Python…</p><pre id="out"></pre>' + script(run) + '</body></html>';
 }
 
+/**
+ * Opens a server app's pages in the frame, answering the page's requests with serve(). Links, forms and redirects
+ * to the server's own addresses open the next page, as a browser would.
+ */
+const SERVED_PAGE = `
+var real=window.fetch.bind(window),outsideAddress=function(u){return/^(https?:)?\\/\\//.test(u)&&!/^https?:\\/\\/(localhost|127\\.0\\.0\\.1)/.test(u)};
+window.fetch=async function(input,init){var url=typeof input==="string"?input:input.url||String(input);if(outsideAddress(url))return real(input,init);
+var o=init||{},headers={};new Headers(o.headers||{}).forEach(function(v,k){headers[k]=v});if(o.body instanceof URLSearchParams&&!headers["content-type"])headers["content-type"]="application/x-www-form-urlencoded";
+var got=await serve((o.method||"GET").toUpperCase(),url,o.body,headers);return new Response(got.status===204?null:got.body,{status:got.status,headers:got.headers})};
+var added=[],shown=0;
+async function visit(method,url,body){var headers=body===undefined?{}:{"content-type":"application/x-www-form-urlencoded"};
+var got=await serve(method,url,body,headers);for(var hop=0;hop<4&&got.status>=300&&got.status<400;hop++){url=new URL(got.headers.location,"http://app.local"+url).pathname;got=await serve("GET",url)}
+var page=got.body,json=/json/.test(got.headers["content-type"]||"")||!/<[a-z!]/i.test(page);
+if(got.status>=400){note("Opening "+url+" answered "+got.status+".");return}
+var parsed=new DOMParser().parseFromString(json?"<body><h3></h3><pre></pre></body>":page,"text/html");
+if(json){parsed.querySelector("h3").textContent="The server answers "+method+" "+url+" with:";parsed.querySelector("pre").textContent=page}
+var asset=async function(from){var found=await serve("GET",new URL(from,"http://app.local"+url).pathname);return found.status<300?found.body:undefined};
+for(var link of [].slice.call(parsed.querySelectorAll('link[rel="stylesheet"][href]'))){if(outsideAddress(link.getAttribute("href")))continue;var css=await asset(link.getAttribute("href"));if(css!==undefined){var style=parsed.createElement("style");style.textContent=css;link.replaceWith(style)}}
+added.forEach(function(e){e.remove()});added=[];
+parsed.head.querySelectorAll("style,link").forEach(function(e){var copy=document.importNode(e,true);added.push(copy);document.head.appendChild(copy)});
+var scripts=[].slice.call(parsed.querySelectorAll("script"));scripts.forEach(function(e){e.remove()});
+document.getElementById("app").innerHTML=parsed.body.innerHTML;shown++;
+for(var old of scripts){var next=document.createElement("script"),from=old.getAttribute("src"),code=old.textContent;
+if(from&&outsideAddress(from)){next.src=from;next.async=false}else{if(from){code=await asset(from);if(code===undefined){note("The page asks for "+from+", which the server does not serve.");continue}}
+next.textContent=shown>1&&old.type!=="module"?"{"+code+"\\n}":code}
+if(old.type)next.type=old.type;document.body.appendChild(next);added.push(next)}
+document.dispatchEvent(new Event("DOMContentLoaded"));if(shown===1)window.dispatchEvent(new Event("load"))}
+document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");if(!a||e.defaultPrevented)return;var to=a.getAttribute("href");if(to.charAt(0)==="#"||outsideAddress(to))return;e.preventDefault();visit("GET",to)});
+document.addEventListener("submit",function(e){var f=e.target;if(e.defaultPrevented||!f.getAttribute)return;e.preventDefault();var method=(f.getAttribute("method")||"GET").toUpperCase(),to=f.getAttribute("action")||"/",sent=new URLSearchParams(new FormData(f)).toString();
+if(method==="GET")visit("GET",to.split("?")[0]+"?"+sent);else visit(method,to,sent)});
+function openApp(){return visit("GET","/").then(function(){setTimeout(function(){if(window.__layout&&!problems.length)__layout(note);var press=function(){return window.__press&&!problems.length?__press(note):Promise.resolve()};if(window.__runChecks&&!problems.length)__runChecks(note).then(press).then(finish,finish);else press().then(finish,finish)},1500)})}
+`;
+
+/** The frame around a server app: the checks, and room for the page the server answers with. */
+function servedDocument(files: BuildFiles, nonce: string, loader: string, run: string): string {
+  const preview = nonce === 'preview';
+  const tools = script(FORMS) + (preview ? '' : script(PRESS) + script(LAYOUT) + (files[CHECKS_FILE] ? harness(files[CHECKS_FILE]) : '') + script(SHOT));
+  return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+    + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style></head><body><div id="app"></div>' + tools + loader + script(run) + '</body></html>';
+}
+
 /** An Express app: its server runs in the frame, and the page it serves is opened with its requests answered by it. */
 function serverDocument(files: BuildFiles, nonce: string): string {
-  const preview = nonce === 'preview';
-  const tools = script(FORMS) + (preview ? '' : script(STAY) + script(PRESS) + script(LAYOUT) + (files[CHECKS_FILE] ? harness(files[CHECKS_FILE]) : '') + script(SHOT));
-  const run = `${report(nonce)}
+  const run = `if(!window.ts){parent.postMessage({xrogaProgram:${data(nonce)},problems:[],engine:false},"*")}else{${report(nonce)}
 window.onerror=function(m){note(window.__pressing?"Using “"+window.__pressing+"” raised: "+m:m)};window.onunhandledrejection=function(e){note(e.reason&&e.reason.message||e.reason)};
 var files=${data(files)},entry=${data(serverEntry(files))};
 function compiled(name){var out=ts.transpileModule(disk[name],{fileName:name,reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true,allowJs:true}});
 (out.diagnostics||[]).forEach(function(d){note(name+": "+ts.flattenDiagnosticMessageText(d.messageText," "))});return out.outputText}
 ${SERVER_RUNTIME}
-var real=window.fetch.bind(window);
-window.fetch=async function(input,init){var url=typeof input==="string"?input:input.url||String(input);if(/^(https?:)?\\/\\//.test(url)&&!/^https?:\\/\\/(localhost|127\\.0\\.0\\.1)/.test(url))return real(input,init);
-var o=init||{},headers={};new Headers(o.headers||{}).forEach(function(v,k){headers[k]=v});var got=await serve((o.method||"GET").toUpperCase(),url,o.body,headers);
-return new Response(got.status===204?null:got.body,{status:got.status,headers:got.headers})};
-(async function(){try{load(entry);
-var got=await serve("GET","/");for(var hop=0;hop<3&&got.status>=300&&got.status<400;hop++)got=await serve("GET",got.headers.location);
-var page=got.body,json=/json/.test(got.headers["content-type"]||"")||!/<[a-z!]/i.test(page);
-if(got.status>=400){note("Opening the app’s first page answered "+got.status+".");return done(true)}
-var parsed=new DOMParser().parseFromString(json?"<body><h3>The server answers GET / with:</h3><pre></pre></body>":page,"text/html");
-if(json)parsed.querySelector("pre").textContent=page;
-var asset=async function(url){var found=await serve("GET",url);return found.status<300?found.body:undefined};
-for(var link of [].slice.call(parsed.querySelectorAll('link[rel="stylesheet"][href]'))){if(/^(https?:)?\\/\\//.test(link.getAttribute("href")))continue;var css=await asset("/"+link.getAttribute("href").replace(/^\\.?\\//,""));if(css!==undefined){var style=parsed.createElement("style");style.textContent=css;link.replaceWith(style)}}
-parsed.head.querySelectorAll("style,link").forEach(function(e){document.head.appendChild(document.importNode(e,true))});
-var scripts=[].slice.call(parsed.querySelectorAll("script"));scripts.forEach(function(e){e.remove()});
-document.getElementById("app").innerHTML=parsed.body.innerHTML;
-for(var old of scripts){var next=document.createElement("script"),from=old.getAttribute("src");if(from&&!/^(https?:)?\\/\\//.test(from)){var code=await asset("/"+from.replace(/^\\.?\\//,""));if(code===undefined){note("The page asks for "+from+", which the server does not serve.");continue}next.textContent=code}else if(from){next.src=from}else next.textContent=old.textContent;
-if(old.type)next.type=old.type;document.body.appendChild(next)}
-document.dispatchEvent(new Event("DOMContentLoaded"));window.dispatchEvent(new Event("load"));
-document.addEventListener("submit",function(e){var f=e.target;if(e.defaultPrevented||!f.getAttribute)return;e.preventDefault();var method=(f.getAttribute("method")||"GET").toUpperCase();if(method!=="GET")serve(method,f.getAttribute("action")||"/",new URLSearchParams(new FormData(f)))});
-setTimeout(function(){if(window.__layout&&!problems.length)__layout(note);var press=function(){return window.__press&&!problems.length?__press(note):Promise.resolve()};if(window.__runChecks&&!problems.length)__runChecks(note).then(press).then(finish,finish);else press().then(finish,finish)},1500)
-}catch(e){note(e&&e.message||e);done(true)}})();`;
-  return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-    + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style></head><body><div id="app"></div>' + tools
-    + `<script src="${TYPESCRIPT}"></scr` + 'ipt>' + script(`if(!window.ts){parent.postMessage({xrogaProgram:${data(nonce)},problems:[],engine:false},"*")}else{${run}}`) + '</body></html>';
+${SERVED_PAGE}
+(async function(){try{
+// Every other package the server names is fetched before its code runs, since require cannot wait.
+for(var name of Object.keys(files).filter(function(n){return/\\.[cm]?[jt]s$/.test(n)&&!/^(public|static)\\//.test(n)&&!/\\.test\\./.test(n)})){var found=compiled(name).match(/require\\(["'][^"'.\\/][^"']*["']\\)/g)||[];
+for(var one of found){var spec=one.slice(9,-2).replace(/^node:/,"");if(spec in provided||spec in outside)continue;
+try{var got=await import(${data(MODULES)}+spec);outside[spec]=got.default&&Object.keys(got).length===1?got.default:Object.assign({__esModule:true},got)}catch(e){note("The package "+spec+" cannot run in the preview.")}}}
+if(problems.length)return done(true);
+load(entry);await openApp()}catch(e){note(e&&e.message||e);done(true)}})()}`;
+  return servedDocument(files, nonce, `<script src="${TYPESCRIPT}"></scr` + 'ipt>', run);
+}
+
+/** A Flask or FastAPI app, started with Python in the frame. */
+function pythonServerDocument(files: BuildFiles, nonce: string): string {
+  const entry = pythonServerEntry(files)!;
+  const wanted = (files['requirements.txt'] ?? '').split('\n').map((line) => line.split(/[#;<>=~!\[ ]/)[0]!.trim()).filter((name) => name && !/^(uvicorn|gunicorn|flask|fastapi)$/i.test(name));
+  const framework = /^\s*(?:from|import)\s+fastapi\b/m.test(files[entry]!) ? 'fastapi' : 'flask';
+  const run = `if(!window.loadPyodide){parent.postMessage({xrogaProgram:${data(nonce)},problems:[],engine:false},"*")}else{${report(nonce)}
+window.onerror=function(m){note(m)};window.onunhandledrejection=function(e){note(e.reason&&e.reason.message||e.reason)};
+var files=${data(files)},engine,answer;
+async function serve(method,url,body,headers){var at=new URL(url,"http://app.local"),text=typeof body==="string"?body:body?String(body):"";
+try{return JSON.parse(await answer(method,at.pathname+at.search,text,JSON.stringify(headers||{})))}catch(e){var why=String(e.message||e).trim().split("\\n").pop();note("The server failed on "+method+" "+at.pathname+": "+why);return{status:500,headers:{},body:why}}}
+${SERVED_PAGE}
+(async function(){var state=document.getElementById("app");state.textContent="Starting Python. The first run takes a few seconds.";
+try{engine=await loadPyodide({indexURL:${data(PYTHON_RUNTIME)}});await engine.loadPackage("micropip");var pip=engine.pyimport("micropip");
+await pip.install(${data(framework)});for(var name of ${data(wanted)}){try{await pip.install(name)}catch(e){note("The Python package "+name+" cannot run in the preview.")}}
+for(var path in files){var folders=path.split("/").slice(0,-1),at="";for(var folder of folders){at+=(at?"/":"")+folder;try{engine.FS.mkdir(at)}catch(e){}}engine.FS.writeFile(path,files[path])}
+engine.runPython("import sys,os\\nsys.path.insert(0,os.getcwd())\\n"+${data(PYTHON_SERVE)});
+engine.globals.get("_find")(${data(entry.replace(/\.py$/, '').replace(/\//g, '.'))});answer=engine.globals.get("_serve");
+if(problems.length)return done(true);await openApp()}catch(e){note(String(e.message||e).trim().split("\\n").slice(-3).join(" "));done(true)}})()}`;
+  return servedDocument(files, nonce, `<script src="${PYTHON_RUNTIME}pyodide.js"></scr` + 'ipt>', run);
 }
 
 export function programDocument(files: BuildFiles, nonce: string): string | undefined {
   const kind = projectKind(files);
-  return kind === 'react' ? reactDocument(files, nonce) : kind === 'server' ? serverDocument(files, nonce) : kind === 'python' ? pythonDocument(files, nonce) : undefined;
+  if (kind === 'server') return serverEntry(files) ? serverDocument(files, nonce) : pythonServerDocument(files, nonce);
+  if (kind === 'program') { const one = singleProgram(files)!; return previewDocument(one.code, one.kind); }
+  return kind === 'react' ? reactDocument(files, nonce) : kind === 'python' ? pythonDocument(files, nonce) : undefined;
 }
 
 const SCRIPTS = /\.(?:tsx?|jsx?|mjs|cjs|mts|cts)$/i;
@@ -231,7 +289,7 @@ var files=${data(files)};Object.keys(files).forEach(function(name){var out=ts.tr
 /** What a successful run really tried, in the reader's words. */
 export function triedFor(files: BuildFiles): { checked: string[]; unchecked: string[] } {
   if (projectKind(files) === 'server') {
-    return { checked: ['Ran the server in a stand-in, opened its page and pressed its buttons', ...(files[CHECKS_FILE] ? ['Ran the checks written for it'] : [])], unchecked: ['It was not run on real Node, and its data is kept in memory'] };
+    return { checked: ['Ran the server in a stand-in, opened its page and pressed its buttons', ...(files[CHECKS_FILE] ? ['Ran the checks written for it'] : [])], unchecked: ['It was not run on a real server, and data in memory is lost on reload'] };
   }
   if (projectKind(files) === 'react') {
     return { checked: ['Compiled the app, opened it and pressed its buttons', ...(files[CHECKS_FILE] ? ['Ran the checks written for it'] : [])], unchecked: [...(Object.values(files).some((body) => body.includes('__SUPABASE_URL__')) ? ['Supabase is not called in this check'] : []), 'Types were not checked', ...(files[CHECKS_FILE] ? [] : ['Its forms were not filled in']), 'Outside services, sign-in and saved data on a server'] };

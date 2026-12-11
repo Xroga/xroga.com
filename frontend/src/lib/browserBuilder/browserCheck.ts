@@ -152,7 +152,9 @@ export async function checkSyntax(files: BuildFiles, signal?: AbortSignal, page:
 
 export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<CheckResult> {
   const kind = projectKind(files);
-  if (kind === 'react' || kind === 'python') {
+  // One program in another language is run when the reader opens Preview; its output is theirs to judge.
+  if (kind === 'program') return { failures: [], checked: [], unchecked: ['It was not run automatically: open Preview to run it'] };
+  if (kind === 'react' || kind === 'python' || kind === 'server') {
     const nonce = Math.random().toString(36).slice(2);
     return runSealed(files, programDocument(files, nonce)!, nonce, true, signal, page);
   }

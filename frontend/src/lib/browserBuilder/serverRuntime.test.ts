@@ -17,7 +17,8 @@ test('an express app is recognised and given a runnable document', () => {
   assert.equal(serverEntry(files), 'server.js');
   assert.equal(projectKind(files), 'server');
   assert.ok(programDocument(files, 'preview'));
-  assert.equal(projectKind({ ...files, 'server.js': files['server.js'] + "require('mongoose')" }), 'other');
+  assert.equal(projectKind({ 'app.py': 'from flask import Flask' }), 'server');
+  assert.equal(projectKind({ 'Main.java': 'class Main {}' }), 'program');
 });
 
 test('routes, routers, static files and errors answer as the server would', async () => {

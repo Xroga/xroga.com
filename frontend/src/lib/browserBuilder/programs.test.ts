@@ -18,8 +18,9 @@ test('a document never lets project text close its script', () => {
   assert.equal(programDocument({ 'index.html': 'x' }, 'n'), undefined);
 });
 
-test('a Python server is reported as not started', () => {
-  assert.match(triedFor({ 'app.py': 'from flask import Flask' }).unchecked[0]!, /not started/);
+test('what a Python server run did not try is said', () => {
+  assert.match(triedFor({ 'app.py': 'from flask import Flask' }).unchecked[0]!, /not run on a real server/);
+  assert.match(triedFor({ 'tool.py': 'from django.db import models' }).unchecked[0]!, /not started/);
 });
 
 test('the checks of a site are told which page is open, and a link cannot take the page away from them', () => {
