@@ -1,13 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, ChevronDown, Circle, ListChecks, Loader2, X } from 'lucide-react';
+import { ChevronDown, Circle, CircleCheck, CircleX, ListChecks, LoaderCircle } from 'lucide-react';
 import { withoutLongDashes } from '@/lib/longDashes';
 import type { BuildSession } from '@/lib/browserBuilder/loop';
 
 /** Plans longer than this are work worth showing; a small job is just done. The check step is not counted. */
 const PLAN_WORTH_SHOWING = 3;
-const MARK = { active: Loader2, done: Check, failed: X } as const;
+const MARK = { active: LoaderCircle, done: CircleCheck, failed: CircleX } as const;
 
 /** The build's plan, in a card of its own beside the thinking history, not inside it. Open while it is being worked. */
 export default function BuildPlan({ session, running }: { session: BuildSession; running: boolean }) {

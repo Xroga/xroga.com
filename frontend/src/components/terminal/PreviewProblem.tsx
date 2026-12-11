@@ -19,6 +19,5 @@ export function PreviewProblem() {
     <strong>This app could not start properly</strong>
     {[...new Set(problems.map(inPlainWords))].map((text) => <p key={text}>{text}</p>)}
     <p>Send <b>fix the problems</b> in the chat and I will repair it.</p>
-    <details><summary>Technical details</summary>{problems.map((text) => <code key={text}>{text}</code>)}</details>
   </div>;
 }

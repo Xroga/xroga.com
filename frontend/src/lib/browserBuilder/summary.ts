@@ -43,7 +43,6 @@ export function buildSummary(session: BuildSession): string {
     part('circle-check green', 'Tested', session.check?.checked ?? []),
     part('triangle-alert red', 'What is not working yet', [...new Set(failures.map(inPlainWords))]),
     part('info violet', 'Not checked', session.check?.unchecked ?? []),
-    failures.some((text) => inPlainWords(text) !== text) ? part('wrench blue', 'Technical details', [...new Set(failures.map((text) => '`' + text.replace(/`/g, "'").replace(/^Uncaught /, '') + '`'))]) : '',
     finished ? '' : `### {arrow-right-circle blue} What to do next\n${failures.length ? 'Send **fix the problems** and I will repair them in these files.' : 'Send **continue** and I will finish the remaining steps from these files.'}`,
   ].filter(Boolean).join('\n\n');
 }
