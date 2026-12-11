@@ -15067,3 +15067,9 @@ body.xv-sidebar-resizing .xv-terminal-dock {
 .xv-term-brand span { font-size: 12px; color: #4c8dff; }
 .xv-term-brand em { font-style: normal; font-size: 12px; color: #2fcf73; }
 .xv-ws-edit { display: inline-flex; align-items: center; gap: 5px; width: auto; padding-inline: 9px; font-size: 12px; font-weight: 600; }
+
+/* A build's own lists (its steps and its files) are not prose: no step numbers and no bullet dots, wherever shown. */
+section[data-xroga-build][data-xroga-build][data-xroga-build] > :not(.iui-markdown) :is(ul, ol) { list-style: none; padding-inline-start: 0; counter-reset: none; }
+section[data-xroga-build][data-xroga-build][data-xroga-build] > :not(.iui-markdown) :is(ul, ol) > li { list-style: none; padding-inline-start: 0; }
+section[data-xroga-build][data-xroga-build][data-xroga-build] > :not(.iui-markdown) :is(ul, ol) > li::before { content: none; }
+section[data-xroga-build][data-xroga-build][data-xroga-build] > :not(.iui-markdown) li::marker { content: ''; }

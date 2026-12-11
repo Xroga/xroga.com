@@ -52,8 +52,6 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   const stream: StreamEntry[] = [];
   // Short updates between the rows, saying what the rows under each one are for.
   const say = (id: string, text: string) => stream.push({ type: 'note', id: 'say:' + id, text });
-  const count = Object.entries(session.files).filter(([name, content]) => session.base?.[name] !== content).length;
-  if (count) say('write', session.base ? `Changing ${count} ${count === 1 ? 'file' : 'files'}.` : `Writing ${count} ${count === 1 ? 'file' : 'files'}.`);
   for (const name of Object.keys(session.files).sort()) {
     const before = session.base?.[name];
     const now_ = session.files[name]!;
@@ -68,9 +66,8 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   if (running) for (const name of session.writing ?? []) if (session.files[name] === undefined || session.status === 'repairing') {
     stream.push({ type: 'step', loose: true, id: 'writing:' + name, family: 'write', state: 'live', text: `${session.files[name] === undefined ? 'Writing' : 'Fixing'} ${name}` });
   }
-  if (session.check?.checked.length || session.check?.failures.length) say('check', session.repairs
-    ? `Checks found problems, so I repaired the code ${session.repairs === 1 ? 'once' : `${session.repairs} times`} and ran them again.`
-    : 'Now running it and checking what it does.');
+  // The rows already say that files were written and checked; a sentence is added only when something had to be repaired.
+  if (session.repairs && (session.check?.checked.length || session.check?.failures.length)) say('check', `Checks found problems, so I repaired the code ${session.repairs === 1 ? 'once' : `${session.repairs} times`} and ran them again.`);
   session.check?.checked.forEach((text, index) => stream.push({ type: 'step', loose: running, id: 'check:' + index, family: 'verify', state: 'done', text, evidence: { notes: found(text, session) } }));
   // What went wrong is said in everyday words; the raw message stays in the terminal for whoever wants it.
   [...new Set(session.check?.failures.map(inPlainWords))].forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'fail:' + index, family: 'issue', state: 'failed', text }));

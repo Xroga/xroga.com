@@ -2971,7 +2971,7 @@ const stopRequestedRunIdRef =
             if (event.phase === 'plan') { plan = event.items; planAt = Math.max(1, planAt); showPlan(planAt); }
             else if (event.phase === 'planStep') { planAt = event.index; showPlan(planAt); }
             else if (event.phase === 'planEnd') { if (plan.length) showPlan(event.complete ? plan.length + 1 : planAt, event.complete ? undefined : 'failed'); }
-            else if (event.phase === 'waiting') workOnThought(event.what === 'computer' ? 'Waiting for your computer to answer' : 'The AI service is slow to answer, so I am trying again');
+            else if (event.phase === 'waiting') workOnThought(event.what === 'computer' ? 'Waiting for your computer to answer' : steps ? 'Working out the next step' : 'Understanding your request');
             else if (event.phase === 'thinking') workOnThought(steps ? 'Working out the next step' : 'Understanding your request');
             else if (event.phase === 'doing') { steps += 1; leadActed = true; workOnThought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
             else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
@@ -3036,11 +3036,19 @@ const stopRequestedRunIdRef =
         // nothing has been done on the computer, the lead is let go and the builder starts: no second decision to wait on.
         const handOver = new AbortController();
         let leadActed = false;
+        // Each thing being done before the work starts has its own row, so opening the line shows real progress.
+        const early = (id: string, status: 'running' | 'completed', text: string) => pushTerminalEvent('progress', thoughtFrame(status, text, {}, id));
+        if (plannedAlongside) {
+          early('early-plan', 'running', 'Planning the work');
+          early('early-computer', 'running', 'Checking whether your computer is needed');
+          plannedAlongside.then(() => early('early-plan', 'completed', 'Planned the work'), () => early('early-plan', 'completed', 'Planning took too long, so I carried on'));
+        }
         plannedAlongside?.then(plan => { if (onlyBuild(plan) && !leadActed) handOver.abort(); }, () => undefined);
         if (connected && await leadHere(handOver.signal).catch((error: unknown) => { earlyAnswer?.discard(); throw error; })) {
           earlyAnswer?.discard();
           return;
         }
+        if (plannedAlongside) early('early-computer', 'completed', 'Your computer is not needed');
         const semanticPlan = await (plannedAlongside ?? requestPlan()).catch(async (planError: unknown) => {
           if (planningUnavailable(planError) && !controller.signal.aborted) {
             // Planned once more, since only the plan can tell something to build from something to answer: a written answer

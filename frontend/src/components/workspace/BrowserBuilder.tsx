@@ -142,7 +142,7 @@ export function BrowserBuild({ id }: { id: string }) {
   const summary = buildSummary(session);
 
   const changed = session.repo ? names.filter((name) => session.base?.[name] !== session.files[name]) : [];
-  return <section aria-live="polite" className="xroga-native-openui" dir="auto" style={{ display: 'grid', gap: 14 }}>
+  return <section aria-live="polite" data-xroga-build="" className="xroga-native-openui" dir="auto" style={{ display: 'grid', gap: 14 }}>
     <BuildThinking session={session} running={running} />
     {running && session.status === 'checking' ? <LiveTest /> : null}
     <BuildPlan session={session} running={running} />

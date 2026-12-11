@@ -10,6 +10,12 @@ const MADE_WITH: ReadonlyArray<[RegExp, string]> = [[/\.(tsx|jsx)$/i, 'React'], 
 const USES: ReadonlyArray<[RegExp, string]> = ([['react-router(?:-dom)?', 'React Router'], ['@supabase/supabase-js', 'Supabase'], ['tailwindcss', 'Tailwind CSS'], ['express', 'Express'], ['flask', 'Flask'], ['fastapi', 'FastAPI'], ['firebase(?:/\\w+)?', 'Firebase'], ['(?:@stripe/)?stripe(?:-js)?', 'Stripe'], ['framer-motion', 'Framer']] as const)
   .map(([name, shown]) => [new RegExp(`(?:from\\s+|require\\(\\s*)["']${name}["']|^from ${name} import|^import ${name}\\b`, 'm'), shown]);
 
+/** Each technology's own site, so its logo is drawn beside its name. */
+const HOME: Record<string, string> = { React: 'react.dev', TypeScript: 'www.typescriptlang.org', JavaScript: 'www.javascript.com',
+  Python: 'www.python.org', HTML: 'html.spec.whatwg.org', CSS: 'www.w3.org', 'React Router': 'reactrouter.com', Supabase: 'supabase.com',
+  'Tailwind CSS': 'tailwindcss.com', Express: 'expressjs.com', Flask: 'flask.palletsprojects.com', FastAPI: 'fastapi.tiangolo.com' };
+const logoed = (name: string) => (HOME[name] ? `[${name}](https://${HOME[name]})` : name);
+
 /** Hosts that only deliver files or name a standard: they are not a company the app works with. */
 const PLUMBING = /(^|\.)(w3\.org|schema\.org|example\.(com|org)|localhost|esm\.sh|unpkg\.com|jsdelivr\.net|cdnjs\.cloudflare\.com|fonts\.(googleapis|gstatic)\.com|app\.local)$/i;
 
@@ -58,7 +64,7 @@ export function buildSummary(session: BuildSession): string {
     ...USES.filter(([kind]) => kind.test(code)).map(([, name]) => name)].filter((name, at, all) => all.indexOf(name) === at);
   return [
     opening,
-    made.length ? `Made with **${made.join(', ')}**` : '',
+    made.length ? `Made with ${made.map(logoed).join(', ')}` : '',
     services(changed.map((name) => session.files[name]!)),
     // The model's own words already say what was made; the plan stands in when it said nothing.
     own ? '' : part('hammer blue', finished ? 'What was done' : 'Done so far', steps.filter((step) => finished || step.status === 'done').map((step) => step.title)),
