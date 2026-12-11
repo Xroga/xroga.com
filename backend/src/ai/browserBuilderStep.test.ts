@@ -118,6 +118,6 @@ test('a plan with its steps as one text and the agreement inside each share is r
 });
 
 test('a plan with shares and no steps is read, one step for each share', () => {
-  const read = readBuilderStep('plan', JSON.stringify({ parts: [{ files: ['a.ts'] }, { files: ['b.ts', 'c.ts'] }], agreement: 'a exports x' })) as { plan: string[] };
+  const read = readBuilderStep('plan', JSON.stringify({ steps: [], parts: [{ files: ['a.ts'] }, { files: ['b.ts', 'c.ts'] }], agreement: 'a exports x' })) as { plan: string[] };
   assert.deepEqual(read.plan, ['Write a.ts', 'Write b.ts, c.ts']);
 });
