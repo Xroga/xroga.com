@@ -453,7 +453,7 @@ export function Composer({
     ) : null;
   return (
     <div
-      className="flex shrink-0 flex-col gap-2 px-3 pb-3 pt-1"
+      className="nb-composer flex shrink-0 flex-col gap-2 px-3 pb-3 pt-1"
       onDragOver={e => {
         if (canAttach && e.dataTransfer.types.includes('Files')) e.preventDefault();
       }}

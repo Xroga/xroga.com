@@ -45,7 +45,7 @@ const NO_KEYS: Record<string, string> = {};
 const PAIR_ERRORS: Record<string, string> = {
   'sign-in': 'Sign in to Xroga in this Chrome profile to connect.',
   unavailable: 'Browser Automation is unavailable in this Workspace release.',
-  'extension-id': `This copy is configured for ${WORKSPACE_ENVIRONMENT}. Load the Xroga extension package that matches this Workspace, then reconnect.`,
+  'extension-id': 'xroga.com could not connect to this extension yet. Reload the Xroga page, then press Connect again.',
   account: 'This Chrome profile is linked to another Xroga account. Switch accounts or use a separate profile.',
   failed: 'Workspace couldn’t connect. Try connecting again.',
   timeout: 'Workspace didn’t respond. Check the Workspace tab for a message.',
@@ -511,13 +511,43 @@ export function App() {
         run: () => sendMessage(t(s.text)),
       }));
   const empty = !state.entries.length && !state.streaming;
+  const connect = (
+            <button
+              type="button"
+              disabled={connecting}
+              className="nb-connect"
+              onClick={() => {
+                setConnecting(true);
+                setConnectionError('');
+                void chrome.runtime.sendMessage({ type: 'xroga.browser.connect.v1' }).then(
+                  ok => {
+                    if (!ok) {
+                      setConnecting(false);
+                      setConnectionError('Could not open Workspace.');
+                    }
+                  },
+                  () => {
+                    setConnecting(false);
+                    setConnectionError('Could not open Workspace.');
+                  },
+                );
+              }}>
+              <img src="/brand/orb.png" alt="" width="22" height="22" />
+              {connecting
+                ? 'Connecting to Workspace…'
+                : connectionError === PAIR_ERRORS['sign-in']
+                  ? 'Sign in to Xroga'
+                  : 'Connect Xroga Workspace'}
+            </button>
+  );
 
   return (
     <div className={`flex h-full flex-col overflow-hidden${empty && state.loaded ? ' nb-start' : ''}`}>
       {/* The header has no field of its own, so it is part of the panel; a line under it only above a conversation. */}
       <header
         className={`flex items-center gap-1 border-b px-2 py-1.5 ${empty && state.loaded ? 'border-transparent' : 'border-nb-border/60'}`}>
-        {/* The mark opens the website in a new tab. */}
+        {/* Chrome's own title bar already names Xroga above the panel, so the header does not repeat it. */}
+        {!XROGA_PRODUCT && (
         <a
           href={websiteUrl('/', 'side-panel')}
           target="_blank"
@@ -525,10 +555,10 @@ export function App() {
           title={t('panel.website')}
           aria-label={t('panel.website')}
           className="ml-1 flex shrink-0 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-nb-accent">
-          {XROGA_PRODUCT ? <img src="/xroga-icon.png" alt="" width="20" height="20" /> : <LogoMark size={20} />}
+          <LogoMark size={20} />
         </a>
-        {XROGA_PRODUCT && <span className="ml-1 font-display text-[17px] italic leading-none">Xroga</span>}
-        {/* The title is for screen readers only; the header shows the mark and three buttons. */}
+        )}
+        {/* The title is for screen readers only; the header shows three buttons. */}
         <h1 className="sr-only">{conversation?.title || t('panel.newChat')}</h1>
         <span className="flex-1" />
         <IconButton label={t('panel.newChat')} onClick={() => newChat(confirmNewChat)}>
@@ -546,13 +576,13 @@ export function App() {
           <SettingsIcon />
         </IconButton>
       </header>
-      {XROGA_PRODUCT ? (
+      {XROGA_PRODUCT && (!empty || WORKSPACE_ENVIRONMENT !== 'Production' || paired) ? (
         <div className="flex flex-col gap-2 border-b border-nb-border/60 px-3 py-2">
           {/* Testers need to know which server a preview talks to; everyone else sees nothing here. */}
           {WORKSPACE_ENVIRONMENT !== 'Production' ? (
             <span className="text-xs text-nb-muted">{WORKSPACE_ENVIRONMENT} · v{chrome.runtime.getManifest().version}</span>
           ) : null}
-          {paired || direct ? (
+          {(paired || direct) && (paired || !empty) ? (
             <div className="flex items-center justify-between gap-2">
               <span role="status" className="text-xs text-nb-muted">
                 {paired ? (direct ? 'Signed in to Xroga' : 'Workspace connected') : 'Xroga session unavailable'}
@@ -567,35 +597,8 @@ export function App() {
               ) : null}
             </div>
           ) : null}
-          {!paired ? (
-            <button
-              type="button"
-              disabled={connecting}
-              className="self-start rounded-full bg-nb-accent px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-nb-accent-strong disabled:opacity-70"
-              onClick={() => {
-                setConnecting(true);
-                setConnectionError('');
-                void chrome.runtime.sendMessage({ type: 'xroga.browser.connect.v1' }).then(
-                  ok => {
-                    if (!ok) {
-                      setConnecting(false);
-                      setConnectionError('Could not open Workspace.');
-                    }
-                  },
-                  () => {
-                    setConnecting(false);
-                    setConnectionError('Could not open Workspace.');
-                  },
-                );
-              }}>
-              {connecting
-                ? 'Connecting to Workspace…'
-                : connectionError === PAIR_ERRORS['sign-in']
-                  ? 'Sign in to Xroga'
-                  : 'Connect Xroga Workspace'}
-            </button>
-          ) : null}
-          {connectionError ? (
+          {!paired && !empty ? connect : null}
+          {connectionError && !empty ? (
             <p role="alert" className="text-xs text-nb-muted">
               {connectionError}
             </p>
@@ -636,20 +639,35 @@ export function App() {
         />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+          <div className="relative z-0 flex flex-1 flex-col items-center justify-center gap-3 overflow-hidden p-6 text-center">
             {state.loaded ? (
               XROGA_PRODUCT ? (
-                <img src="/xroga-icon.png" alt="" width="64" height="64" className="nb-orb" />
+                <div className="nb-heart">
+                  <img src="/brand/orb.png" alt="" width="96" height="96" className="nb-orb" />
+                  <svg className="nb-ecg" viewBox="0 0 400 64" preserveAspectRatio="none" aria-hidden="true">
+                    {['nb-ecg-base', 'nb-ecg-pulse'].map(name => (
+                      <path key={name} className={name} pathLength={100}
+                        d="M0 36 H146 Q156 24 166 36 H178 L186 44 L198 6 L210 58 L220 36 H236 Q250 18 264 36 H400" />
+                    ))}
+                  </svg>
+                </div>
               ) : (
                 <LogoMark size={40} />
               )
             ) : null}
             {state.loaded ? (
-              <p className="max-w-xs text-[26px] font-semibold leading-tight tracking-tight text-nb-fg">
-                {XROGA_PRODUCT ? (
-                  <>What should Xroga do in <em className="font-display font-normal">Chrome</em>?</>
-                ) : t('panel.empty')}
-              </p>
+              <div className="flex w-full flex-col items-center gap-2">
+                <p className="max-w-xs text-balance text-[22px] font-medium leading-snug tracking-[-0.01em] text-nb-fg">
+                  {XROGA_PRODUCT ? 'What should I do for you?' : t('panel.empty')}
+                </p>
+                {XROGA_PRODUCT && <p className="max-w-[260px] text-balance text-[13px] leading-relaxed text-nb-muted">Give me a task and I will do it in your Chrome tabs.</p>}
+                {XROGA_PRODUCT && !paired && (
+                  <div className="mt-3 flex w-full flex-col items-center gap-2">
+                    {connect}
+                    {connectionError ? <p role="alert" className="max-w-[270px] text-xs leading-relaxed text-nb-muted">{connectionError}</p> : null}
+                  </div>
+                )}
+              </div>
             ) : (
               <p className="text-sm text-nb-muted">{t('panel.loading')}</p>
             )}

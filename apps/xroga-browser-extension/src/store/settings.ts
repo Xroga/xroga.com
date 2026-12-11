@@ -46,7 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reasoning: 'medium',
   turnCap: 100_000,
   customInstructions: '',
-  theme: 'system',
+  theme: 'dark',
   uiLanguage: 'auto',
   responseLanguage: 'auto',
   voiceModel: null,

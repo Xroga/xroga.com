@@ -1,10 +1,10 @@
-# Chrome Web Store submission: Xroga Browser Automation 0.2.8
+# Chrome Web Store submission: Xroga Browser Automation 0.3.0
 
-Upload file: `C:\xr-extension-store\xroga-browser-extension-0.2.8.zip` (built without a `key`, as the store requires).
+Upload file: `C:\xr-extension-store\xroga-browser-extension-0.3.0.zip` (built without a `key`, as the store requires).
 
 ## Only you can do these
 1. Register a developer account at https://chrome.google.com/webstore/devconsole (one-time 5 US dollar fee, accept the developer agreement).
-2. Publish the privacy text below at a public address on xroga.com, for example `/privacy/extension`.
+2. Privacy page for the listing: https://xroga.com/privacy/extension (live after the next web release).
 3. Upload the zip, paste the text below, add screenshots (1280x800), submit.
 4. After upload the store shows the item's **ID**. It will differ from the test ID `ogebkgkppocnjeojdbkiokcpeaenonop`. Set `XROGA_LOCAL_BROWSER_DEVICE_EXTENSION_ID` on the API to the store ID (and the public key from the store's Package tab for future test builds), or signed-in use will be refused.
 
