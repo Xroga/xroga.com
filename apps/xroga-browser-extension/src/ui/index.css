@@ -111,11 +111,13 @@ h3 {
   background: rgb(var(--nb-canvas));
 }
 
-/* A heartbeat behind the mark on the new-chat page: two quick beats and a rest, each sending a soft ring outwards. */
+/* The new-chat page's heartbeat, made of light only: the mark itself beats twice and rests, and the light around it
+   flares with each beat. No outlines. */
 .nb-heart {
   position: relative;
   display: grid;
   place-items: center;
+  margin-bottom: 28px;
 }
 .nb-heart::before,
 .nb-heart::after {
@@ -127,30 +129,37 @@ h3 {
   pointer-events: none;
   z-index: -1;
 }
+/* The wide light that fills the panel. */
 .nb-heart::before {
-  width: 340px;
-  height: 340px;
-  margin: -170px 0 0 -170px;
-  background: radial-gradient(closest-side, rgb(0 106 255 / 0.42), rgb(0 106 255 / 0.1) 55%, transparent);
-  animation: nb-beat 1.6s ease-in-out infinite;
+  width: 640px;
+  height: 640px;
+  margin: -320px 0 0 -320px;
+  background: radial-gradient(closest-side, rgb(0 106 255 / 0.34), rgb(0 80 220 / 0.12) 45%, transparent 78%);
+  animation: nb-flare 1.5s cubic-bezier(0.3, 0, 0.2, 1) infinite;
 }
+/* The hot core right behind the mark. */
 .nb-heart::after {
-  width: 96px;
-  height: 96px;
-  margin: -48px 0 0 -48px;
-  border: 1px solid rgb(46 140 255 / 0.7);
-  animation: nb-ring 1.6s ease-out infinite;
+  width: 190px;
+  height: 190px;
+  margin: -95px 0 0 -95px;
+  background: radial-gradient(closest-side, rgb(90 170 255 / 0.85), rgb(0 106 255 / 0.4) 42%, transparent 100%);
+  filter: blur(10px);
+  animation: nb-flare 1.5s cubic-bezier(0.3, 0, 0.2, 1) infinite;
+}
+.nb-heart .nb-orb {
+  animation: nb-beat 1.5s cubic-bezier(0.3, 0, 0.2, 1) infinite;
 }
 @keyframes nb-beat {
-  0%, 45%, 100% { transform: scale(0.82); opacity: 0.55; }
-  10% { transform: scale(1.08); opacity: 1; }
-  20% { transform: scale(0.9); opacity: 0.7; }
-  30% { transform: scale(1.03); opacity: 0.95; }
+  0%, 46%, 100% { transform: scale(1); filter: drop-shadow(0 0 14px rgb(0 106 255 / 0.55)) brightness(0.92); }
+  9% { transform: scale(1.2); filter: drop-shadow(0 0 34px rgb(80 165 255 / 1)) brightness(1.25); }
+  19% { transform: scale(1.02); filter: drop-shadow(0 0 18px rgb(0 106 255 / 0.7)) brightness(1); }
+  29% { transform: scale(1.13); filter: drop-shadow(0 0 28px rgb(80 165 255 / 0.9)) brightness(1.18); }
 }
-@keyframes nb-ring {
-  0%, 8% { transform: scale(0.8); opacity: 0; }
-  14% { opacity: 0.9; }
-  70%, 100% { transform: scale(3); opacity: 0; }
+@keyframes nb-flare {
+  0%, 52%, 100% { transform: scale(0.78); opacity: 0.35; }
+  9% { transform: scale(1.12); opacity: 1; }
+  19% { transform: scale(0.9); opacity: 0.55; }
+  29% { transform: scale(1.04); opacity: 0.85; }
 }
 
 /* Light rising from behind the chat bar. */

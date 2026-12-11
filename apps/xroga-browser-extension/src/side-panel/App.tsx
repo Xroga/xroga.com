@@ -637,20 +637,21 @@ export function App() {
         />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <div className="relative z-0 flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+          <div className="relative z-0 flex flex-1 flex-col items-center justify-center gap-3 overflow-hidden p-6 text-center">
             {state.loaded ? (
               XROGA_PRODUCT ? (
-                <div className="nb-heart"><img src="/xroga-icon.png" alt="" width="64" height="64" className="nb-orb" /></div>
+                <div className="nb-heart"><img src="/xroga-icon.png" alt="" width="80" height="80" className="nb-orb" /></div>
               ) : (
                 <LogoMark size={40} />
               )
             ) : null}
             {state.loaded ? (
-              <p className="max-w-xs text-[26px] font-semibold leading-tight tracking-tight text-nb-fg">
-                {XROGA_PRODUCT ? (
-                  <>What should Xroga do in <em className="font-display font-normal">Chrome</em>?</>
-                ) : t('panel.empty')}
-              </p>
+              <div className="flex flex-col items-center gap-2">
+                <p className="max-w-xs text-balance text-[22px] font-medium leading-snug tracking-[-0.01em] text-nb-fg">
+                  {XROGA_PRODUCT ? 'What should I do for you?' : t('panel.empty')}
+                </p>
+                {XROGA_PRODUCT && <p className="max-w-[260px] text-balance text-[13px] leading-relaxed text-nb-muted">Give me a task and I will do it in your Chrome tabs.</p>}
+              </div>
             ) : (
               <p className="text-sm text-nb-muted">{t('panel.loading')}</p>
             )}
