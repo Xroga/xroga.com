@@ -17,6 +17,18 @@ const stepWords = (request: string) =>
 /** Domain playbooks come first, so a four-playbook limit keeps the most specific ones. */
 export const SKILLS: Skill[] = [
   {
+    id: 'spreadsheet-entry',
+    when: has(/\b(?:excel|spreadsheet|workbook|google sheets?|sheets|worksheet|xlsx|csv|airtable|numbers app)\b/i),
+    body: [
+      'Putting data into a spreadsheet in the browser (Excel online, Google Sheets, Airtable and similar):',
+      '- Work in the grid with keys, never with paste. Paste asks Chrome for clipboard access in a bubble that is not on the page and not in a screenshot, and only a person can answer it: the page then waits with no error and minutes are lost. Do not press Control+V, and do not pick a menu item that pastes.',
+      '- Go to the first cell by its address: click the Name Box (the small box left of the formula bar), type the address such as A1 and press Enter. Then, in the grid, a tab moves to the next cell and Enter at the end of a row returns to the first column of that row. Put the whole table into ONE type call: type accepts a tab character (move right) and a newline (Enter), so one text such as "Name\tRating\nClinic A\t4.8\n" fills a whole table from the first cell; never one call per cell, and never one model turn per row.',
+      '- Put each value in its own cell: a label in one column and its number in the next. A formula starts with = and goes in the cell where the result should show. Number formats and bold come after the data, with the cells selected (Control+B for bold, or the Home tab).',
+      '- Check once at the end, from one screenshot or one read of the grid, that the rows and the formula results are right; do not re-read each cell. A chart is added last: select the range, then Insert, then the chart type.',
+      '- If a key press seems to do nothing, a Chrome bubble (clipboard, notifications, location) may be waiting: do not repeat the action; use a different way or ask the person, with ask_user kind "takeover", to answer the bubble.',
+    ].join('\n'),
+  },
+  {
     id: 'account-setup',
     when: has(/\b(?:sign(?:ing)?[ -]?up|register(?:ing)?|(?:create|open|make|set[ -]?up)\b.{0,30}\baccount|new account|account setup|onboard(?:ing)?)\b/i),
     body: [
