@@ -3105,6 +3105,7 @@ const startBrowserBuild = () => {
   const buildId = crypto.randomUUID();
   fullReply = '```xroga-build\n' + buildId + '\n```';
   builds.setOwner(session.user.id);
+  try { localStorage.setItem('xroga-build-time:' + buildId, JSON.stringify({ start: turnStartedAt })); } catch { /* the timer then starts with the build */ }
   // A later request in the same chat changes the build before it rather than starting over.
   void builds.start(buildId, displayPrompt, lastBuildId(buildChatRef.current),
     stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined,
