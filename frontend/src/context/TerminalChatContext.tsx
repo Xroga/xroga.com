@@ -104,7 +104,7 @@ import {
   updatePendingBuildSequence,
 } from '@/lib/pendingBuildJobs';
 import { dispatchCompanionEvent, operationFromProgress } from '@/lib/companion';
-import { needsTeam, requiresSoftwareExecution } from '@/lib/semanticExecution';
+import { needsTeam, onlyBuild, requiresSoftwareExecution } from '@/lib/semanticExecution';
 import { browserOperatorReady } from '@/lib/computer/handoff';
 import { builds, lastBuildId } from '@/lib/browserBuilder/runner';
 import { givenWithBuild } from '@/lib/browserBuilder/given';
@@ -2940,7 +2940,7 @@ const stopRequestedRunIdRef =
         startThinking();
         // The lead (RFC-003): it carries a message out on the computer, or shares one job among the specialists.
         // Says true when the turn is finished here; false when the ordinary answer should carry on.
-        const leadHere = async (): Promise<boolean> => {
+        const leadHere = async (handedOver?: AbortSignal): Promise<boolean> => {
           // The header says what is happening now; each step keeps one short line of its own, like a colleague narrating.
           let steps = 0;
           const kinds: StepKind[] = [];
@@ -2966,13 +2966,14 @@ const stopRequestedRunIdRef =
               message.id === assistantId ? { ...message, content, agent: 'Xroga AI' } : message
             ));
           };
-          const reply = await computer.run(displayPrompt, earlier, controller.signal, () => undefined, displayPrompt, event => {
+          const stop = handedOver ? AbortSignal.any([controller.signal, handedOver]) : controller.signal;
+          const reply = await computer.run(displayPrompt, earlier, stop, () => undefined, displayPrompt, event => {
             if (event.phase === 'plan') { plan = event.items; planAt = Math.max(1, planAt); showPlan(planAt); }
             else if (event.phase === 'planStep') { planAt = event.index; showPlan(planAt); }
             else if (event.phase === 'planEnd') { if (plan.length) showPlan(event.complete ? plan.length + 1 : planAt, event.complete ? undefined : 'failed'); }
             else if (event.phase === 'waiting') workOnThought(event.what === 'computer' ? 'Waiting for your computer to answer' : 'Waiting for the connection to come back');
-            else if (event.phase === 'thinking') workOnThought(steps ? 'Working out the next step' : computer.state().connected || computer.state().folder ? 'Working on your computer' : 'Working out who does what');
-            else if (event.phase === 'doing') { steps += 1; workOnThought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
+            else if (event.phase === 'thinking') workOnThought(steps ? 'Working out the next step' : 'Understanding your request');
+            else if (event.phase === 'doing') { steps += 1; leadActed = true; workOnThought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
             else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
           }, {
             buildId: lastBuildId(buildChatRef.current),
@@ -2985,7 +2986,8 @@ const stopRequestedRunIdRef =
             },
             history,
             onCard: card => { cards.push(card); showWork(); },
-          });
+          }).catch((error: unknown) => { if (handedOver?.aborted && !controller.signal.aborted) return null; throw error; });
+          if (handedOver?.aborted && !steps && !controller.signal.aborted) return false;
           if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return true;
           if (reply !== null) {
             const summary = summarizeSteps(kinds);
@@ -3029,9 +3031,13 @@ const stopRequestedRunIdRef =
         // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
         // it back costs the reader no wait. A task that is carried out leaves that answer unread.
         const connected = !incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready());
-        const plannedAlongside = connected && earlyAnswer ? requestPlan() : undefined;
-        plannedAlongside?.catch(() => undefined);
-        if (connected && await leadHere().catch((error: unknown) => { earlyAnswer?.discard(); throw error; })) {
+        const plannedAlongside = connected ? requestPlan() : undefined;
+        // Planning and the lead read the same message together. Once the plan says it is only something to build, and
+        // nothing has been done on the computer, the lead is let go and the builder starts: no second decision to wait on.
+        const handOver = new AbortController();
+        let leadActed = false;
+        plannedAlongside?.then(plan => { if (onlyBuild(plan) && !leadActed) handOver.abort(); }, () => undefined);
+        if (connected && await leadHere(handOver.signal).catch((error: unknown) => { earlyAnswer?.discard(); throw error; })) {
           earlyAnswer?.discard();
           return;
         }

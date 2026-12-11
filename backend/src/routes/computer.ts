@@ -5,7 +5,7 @@ import { chatCompletionStream, type ChatMessage } from '../ai/openaiCompat.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
-import { stallGuard, QUIET_MS } from '../ai/stall.js';
+import { stallGuard } from '../ai/stall.js';
 import { computerStepEffort, computerStepMessages, handBack, computerStepSchema, computerStepCorrection, readComputerStep } from '../ai/computerStep.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
@@ -24,8 +24,7 @@ router.post('/step', (_req, res, next) => {
   const controller = new AbortController();
   const cancel = () => { if (!res.writableEnded) controller.abort(); };
   res.once('close', cancel);
-  // With thinking off the first words come within seconds, so a silent call is given up sooner and asked again.
-  const quiet = stallGuard(controller.signal, computerStepEffort(body.data) === 'none' ? 40_000 : QUIET_MS);
+  const quiet = stallGuard(controller.signal);
   try {
     const context = requireTenantContext(req.tenantContext);
     await assertCanUseModel(context.userId, modelId);

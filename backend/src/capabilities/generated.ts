@@ -2,6 +2,7 @@
 import { attachmentAnalyzeCapability } from './modules/attachmentAnalyze.js';
 import { businessActionCapability } from './modules/businessAction.js';
 import { businessReadCapability } from './modules/businessRead.js';
+import { computerUseCapability } from './modules/computerUse.js';
 import { conversationRespondCapability } from './modules/conversationRespond.js';
 import { publicResearchCapability } from './modules/publicResearch.js';
 import { repositoryReadCapability } from './modules/repositoryRead.js';
@@ -14,6 +15,7 @@ export const generatedCapabilities = [
   attachmentAnalyzeCapability,
   businessActionCapability,
   businessReadCapability,
+  computerUseCapability,
   conversationRespondCapability,
   publicResearchCapability,
   repositoryReadCapability,

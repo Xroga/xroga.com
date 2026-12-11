@@ -15,6 +15,11 @@ export function requiresSoftwareExecution(plan: SemanticRequestPlan): boolean {
     || plan.goalContract.requiredCapabilities.includes('software.implement');
 }
 
+/** Something to build and nothing else: no connected app and nothing on the person's computer, so the builder takes it. */
+export function onlyBuild(plan: SemanticRequestPlan): boolean {
+  return requiresSoftwareExecution(plan) && !needsTeam(plan) && !plan.goalContract.requiredCapabilities.includes('computer.use');
+}
+
 /**
  * One message that needs a build and a connected app together needs two specialists, so the lead takes it (RFC-003).
  * The planner already decided what is needed, so this costs no extra model call.
