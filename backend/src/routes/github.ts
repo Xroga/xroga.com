@@ -287,22 +287,14 @@ router.get('/status', async (req: AuthRequest, res) => {
 
   const supabase = getSupabaseAdmin();
 
-  const { data: ghInt } = await supabase
-    .from('github_integrations')
-    .select('repo_strategy, default_repo')
-    .eq('user_id', req.userId!)
-    .maybeSingle();
-
-  const storageMeta = await getGitHubStorageMeta(req.userId!);
+  // The three reads do not depend on each other, so they run together instead of one after another.
+  const [{ data: ghInt }, storageMeta, { data: userInt, error: userIntErr }] = await Promise.all([
+    supabase.from('github_integrations').select('repo_strategy, default_repo').eq('user_id', req.userId!).maybeSingle(),
+    getGitHubStorageMeta(req.userId!),
+    supabase.from('user_integrations').select('metadata').eq('user_id', req.userId!).eq('provider', 'github').maybeSingle(),
+  ]);
 
   let username: string | null = storageMeta?.username ?? null;
-
-  const { data: userInt, error: userIntErr } = await supabase
-    .from('user_integrations')
-    .select('metadata')
-    .eq('user_id', req.userId!)
-    .eq('provider', 'github')
-    .maybeSingle();
 
   if (!username && !userIntErr && userInt?.metadata) {
     const metadata = userInt.metadata as { username?: string };

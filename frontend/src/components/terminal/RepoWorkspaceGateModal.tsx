@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { GitBranch, X } from 'lucide-react';
 import { api, type GitHubRepo } from '@/lib/api';
 import { openGitHubOAuthPopup } from '@/lib/githubConnect';
@@ -36,6 +36,11 @@ export function RepoWorkspaceGateModal({
     reason === 'not_connected' ? 'connect' : 'select'
   );
 
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stopPoll = () => { if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; } };
+  // The poll must never outlive this dialog.
+  useEffect(() => { if (!open) stopPoll(); return stopPoll; }, [open]);
+
   useEffect(() => {
     if (!open) return;
     setError(null);
@@ -70,28 +75,32 @@ export function RepoWorkspaceGateModal({
       }
       const popup = result.popup;
       if (!popup) return;
-      const poll = setInterval(async () => {
+      stopPoll();
+      const startedAt = Date.now();
+      const finish = () => { stopPoll(); setConnecting(false); };
+      pollRef.current = setInterval(async () => {
+        // A closed window or a five-minute wait ends it, even if the server cannot be reached.
+        if (popup.closed || Date.now() - startedAt > 5 * 60_000) {
+          try {
+            const status = popup.closed ? await api.github.status() : null;
+            if (status?.connected) { finish(); setStep('select'); void loadRepos(); return; }
+          } catch { /* fall through */ }
+          finish();
+          setError('GitHub connection was not completed.');
+          return;
+        }
         try {
           const status = await api.github.status();
           if (status.connected) {
-            clearInterval(poll);
-            try {
-              popup.close();
-            } catch {
-              /* ignore */
-            }
-            setConnecting(false);
+            finish();
+            try { popup.close(); } catch { /* ignore */ }
             setStep('select');
             void loadRepos();
-          } else if (popup.closed) {
-            clearInterval(poll);
-            setConnecting(false);
-            setError('GitHub connection was not completed.');
           }
         } catch {
-          /* keep polling */
+          /* try again on the next tick; the checks above still end it */
         }
-      }, 900);
+      }, 1500);
     } catch (err) {
       setError((err as Error).message || 'Could not start GitHub connect');
       setConnecting(false);

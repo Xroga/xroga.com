@@ -63,8 +63,15 @@ export function GitHubBuildGateModal({ open, onClose, onConnected }: GitHubBuild
       const popup = result.popup;
       if (!popup) return;
 
+      const startedAt = Date.now();
       pollRef.current = setInterval(async () => {
         try {
+          if (Date.now() - startedAt > 5 * 60_000) {
+            stopPoll();
+            setConnecting(false);
+            setError('GitHub authorization timed out. Try again.');
+            return;
+          }
           if (popup.closed) {
             stopPoll();
             const status = await api.github.status();
