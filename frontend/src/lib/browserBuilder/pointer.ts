@@ -78,7 +78,7 @@ export function reword(files: Record<string, string>, page: string, from: string
 }
 
 /** What can be changed about the part pointed at without asking the model. */
-export interface Look { color?: string; background?: string; size?: string }
+export interface Look { color?: string; background?: string; size?: string; padding?: string; margin?: string; corners?: string }
 
 const SAFE = /^(#[0-9a-f]{6}|\d{1,3}(\.\d+)?(px|em|rem|%))$/i;
 
@@ -89,7 +89,7 @@ const SAFE = /^(#[0-9a-f]{6}|\d{1,3}(\.\d+)?(px|em|rem|%))$/i;
  */
 export function restyle(files: Record<string, string>, page: string, selector: string, look: Look): Record<string, string> | undefined {
   const html = files[page];
-  const rules = ([['color', look.color], ['background', look.background], ['font-size', look.size]] as const)
+  const rules = ([['color', look.color], ['background', look.background], ['font-size', look.size], ['padding', look.padding], ['margin', look.margin], ['border-radius', look.corners]] as const)
     .flatMap(([property, value]) => (value && SAFE.test(value) ? [`${property}: ${value} !important;`] : []));
   if (html === undefined || !rules.length || !/^[\w#.:()> -]+$/.test(selector)) return;
   const note = `/* chosen in the preview: ${selector} */`;
