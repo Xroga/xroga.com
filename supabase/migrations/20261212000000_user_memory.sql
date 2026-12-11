@@ -31,6 +31,7 @@ ALTER TABLE public.user_memory_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_memory_settings ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON public.user_memory_items, public.user_memory_settings FROM PUBLIC, anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.user_memory_items, public.user_memory_settings TO service_role, authenticated;
 
 DO $$
 BEGIN

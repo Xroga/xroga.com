@@ -6,7 +6,8 @@ import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
 import { stallGuard } from '../ai/stall.js';
-import { computerStepEffort, computerStepMessages, handBack, computerStepSchema, computerStepCorrection, readComputerStep } from '../ai/computerStep.js';
+import { loadMemoryBlock } from '../ai/userMemoryStore.js';
+import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, computerStepSchema, computerStepCorrection, readComputerStep } from '../ai/computerStep.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
 const MAX_TOKENS = 12_000;
@@ -28,7 +29,8 @@ router.post('/step', (_req, res, next) => {
   try {
     const context = requireTenantContext(req.tenantContext);
     await assertCanUseModel(context.userId, modelId);
-    const messages: ChatMessage[] = computerStepMessages(body.data);
+    const notes = await loadMemoryBlock(context, computerNotesScope(body.data), body.data.request);
+    const messages: ChatMessage[] = computerStepMessages(body.data, notes);
     const effort = computerStepEffort(body.data);
     // Thinking is billed as output, so a hard step gets room for it.
     const maxTokens = effort === 'high' ? MAX_TOKENS * 2 : MAX_TOKENS;

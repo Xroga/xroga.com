@@ -91,7 +91,7 @@ export function MemorySettingsPanel() {
         <select value={scope} onChange={(event) => setScope(event.target.value)} aria-label="Where this note applies" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-2 text-sm text-[var(--text-primary)]">
           {SCOPES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select>
-        <button type="button" onClick={() => void add()} disabled={!draft.trim()} className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">Save note</button>
+        <button type="button" onClick={() => void add()} disabled={!draft.trim()} className="rounded-lg bg-[var(--foreground)] px-4 py-2 text-sm font-medium text-[var(--background)] disabled:opacity-50">Save note</button>
       </div>
       {message && <p role="alert" className="text-sm text-red-500">{message}</p>}
       {loaded && !notes.length && !message && <p className="text-sm text-[var(--text-secondary)]">No saved notes yet.</p>}
