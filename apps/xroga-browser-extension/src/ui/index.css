@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /*
- * The brand (the Nanobrowser brandbook). Primary #0073DC and sky #19C2FF on a pale sky canvas in light; a deep navy
+ * The brand (the Nanobrowser brandbook). Primary #0073DC and sky #19C2FF on a pale sky canvas in light; a black
  * canvas in dark. Text colours meet WCAG AA on the canvas, the surfaces and the cards. Fonts are the system's: sans for
  * the interface, and the system's serif for answers, as in Claude in Chrome's side panel.
  */
@@ -47,18 +47,18 @@
 }
 
 .dark {
-  --nb-canvas: 10 18 32;
-  --nb-bg: 17 29 50;
-  --nb-fg: 238 244 255;
-  --nb-muted: 148 166 192;
-  --nb-border: 40 58 88;
-  --nb-surface: 26 42 69;
+  --nb-canvas: 0 0 0;
+  --nb-bg: 14 14 16;
+  --nb-fg: 240 242 246;
+  --nb-muted: 150 153 163;
+  --nb-border: 38 39 44;
+  --nb-surface: 26 27 31;
   --nb-accent: 0 115 220;
   --nb-accent-strong: 26 132 232;
   --nb-sky: 25 194 255;
   --nb-link: 92 176 255;
   --nb-auto: 251 191 36;
-  --nb-shadow: 0 8 24;
+  --nb-shadow: 0 0 0;
   color-scheme: dark;
 }
 
@@ -95,7 +95,7 @@ h3 {
     rgb(var(--nb-canvas));
 }
 .dark .nb-wave {
-  background: linear-gradient(140deg, #0b1730 0%, #0c1626 40%, #0a1220 70%, #0f1c34 100%) fixed;
+  background: rgb(var(--nb-canvas));
 }
 
 /* The panel's new-chat page, after Gemini in Chrome's: the brand background's strongest blue band, turned upside down
@@ -108,10 +108,63 @@ h3 {
     #f6fcff;
 }
 .dark .nb-start {
-  background:
-    radial-gradient(70% 30% at 50% 42%, rgb(0 106 255 / 0.22), transparent 70%),
-    radial-gradient(120% 45% at 30% 100%, rgb(0 115 220 / 0.25), transparent 70%),
-    rgb(var(--nb-canvas));
+  background: rgb(var(--nb-canvas));
+}
+
+/* A heartbeat behind the mark on the new-chat page: two quick beats and a rest, each sending a soft ring outwards. */
+.nb-heart {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.nb-heart::before,
+.nb-heart::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+}
+.nb-heart::before {
+  width: 340px;
+  height: 340px;
+  margin: -170px 0 0 -170px;
+  background: radial-gradient(closest-side, rgb(0 106 255 / 0.42), rgb(0 106 255 / 0.1) 55%, transparent);
+  animation: nb-beat 1.6s ease-in-out infinite;
+}
+.nb-heart::after {
+  width: 96px;
+  height: 96px;
+  margin: -48px 0 0 -48px;
+  border: 1px solid rgb(46 140 255 / 0.7);
+  animation: nb-ring 1.6s ease-out infinite;
+}
+@keyframes nb-beat {
+  0%, 45%, 100% { transform: scale(0.82); opacity: 0.55; }
+  10% { transform: scale(1.08); opacity: 1; }
+  20% { transform: scale(0.9); opacity: 0.7; }
+  30% { transform: scale(1.03); opacity: 0.95; }
+}
+@keyframes nb-ring {
+  0%, 8% { transform: scale(0.8); opacity: 0; }
+  14% { opacity: 0.9; }
+  70%, 100% { transform: scale(3); opacity: 0; }
+}
+
+/* Light rising from behind the chat bar. */
+.nb-composer {
+  position: relative;
+  isolation: isolate;
+}
+.nb-composer::before {
+  content: '';
+  position: absolute;
+  inset: -64px 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(90% 75% at 50% 72%, rgb(0 106 255 / 0.55), rgb(0 106 255 / 0.18) 55%, transparent 78%);
 }
 
 /* The mark on the empty screen glows as it does on the website. */
@@ -120,9 +173,9 @@ h3 {
 }
 
 /* The settings page's field: the plain canvas in light, as under the panel's conversation, so the forms read calmly
-   and the page matches the panel; a navy gradient in dark. */
+   and the page matches the panel; black in dark. */
 .dark .nb-field {
-  background: linear-gradient(140deg, #0b1730 0%, #0c1626 40%, #0a1220 70%, #0f1c34 100%) fixed;
+  background: rgb(var(--nb-canvas));
 }
 
 /* Thin, quiet scrollbars in the narrow panel. */

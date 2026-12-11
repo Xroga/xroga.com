@@ -517,7 +517,8 @@ export function App() {
       {/* The header has no field of its own, so it is part of the panel; a line under it only above a conversation. */}
       <header
         className={`flex items-center gap-1 border-b px-2 py-1.5 ${empty && state.loaded ? 'border-transparent' : 'border-nb-border/60'}`}>
-        {/* The mark opens the website in a new tab. */}
+        {/* Chrome's own title bar already names Xroga above the panel, so the header does not repeat it. */}
+        {!XROGA_PRODUCT && (
         <a
           href={websiteUrl('/', 'side-panel')}
           target="_blank"
@@ -525,10 +526,10 @@ export function App() {
           title={t('panel.website')}
           aria-label={t('panel.website')}
           className="ml-1 flex shrink-0 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-nb-accent">
-          {XROGA_PRODUCT ? <img src="/xroga-icon.png" alt="" width="20" height="20" /> : <LogoMark size={20} />}
+          <LogoMark size={20} />
         </a>
-        {XROGA_PRODUCT && <span className="ml-1 font-display text-[17px] italic leading-none">Xroga</span>}
-        {/* The title is for screen readers only; the header shows the mark and three buttons. */}
+        )}
+        {/* The title is for screen readers only; the header shows three buttons. */}
         <h1 className="sr-only">{conversation?.title || t('panel.newChat')}</h1>
         <span className="flex-1" />
         <IconButton label={t('panel.newChat')} onClick={() => newChat(confirmNewChat)}>
@@ -636,10 +637,10 @@ export function App() {
         />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+          <div className="relative z-0 flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
             {state.loaded ? (
               XROGA_PRODUCT ? (
-                <img src="/xroga-icon.png" alt="" width="64" height="64" className="nb-orb" />
+                <div className="nb-heart"><img src="/xroga-icon.png" alt="" width="64" height="64" className="nb-orb" /></div>
               ) : (
                 <LogoMark size={40} />
               )
