@@ -44,10 +44,10 @@ describe('the batch list of a plan', () => {
     p.markItems(['c'], 'failed', 2, 'editor closed');
     const s = p.ledgerSummary();
     expect(s).toContain('1 of 4 verified');
-    expect(s).toContain('1 saved but not yet verified');
+    expect(s).toContain('1 saved');
     expect(s).toContain('1 failed');
-    expect(s).toContain('Not done: b, c, d');
-    expect(p.ledgerOpen().map(i => i.key)).toEqual(['b', 'c', 'd']);
+    expect(s).toContain('Not done: c, d');
+    expect(p.ledgerOpen().map(i => i.key)).toEqual(['c', 'd']);
   });
 
   it('survives a snapshot and restore', () => {

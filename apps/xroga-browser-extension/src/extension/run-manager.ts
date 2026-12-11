@@ -2079,6 +2079,7 @@ export class RunManager {
               : ''),
           tools,
           fullTools,
+          chatFirst: true,
           mode: () => this.#modes.get(conversationId) ?? conversation.mode,
           layer: layerPort(session, this.border),
           host: this.#host(conversationId, session),

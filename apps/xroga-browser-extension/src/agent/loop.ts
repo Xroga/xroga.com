@@ -223,6 +223,8 @@ export interface LoopOptions {
   tools: AgentTool[];
   /** The full tool list, when the run started with a smaller one; `enable_actions` switches to it. */
   fullTools?: AgentTool[];
+  /** Product runs only: answer a short conversational first message from a small request (see #chatFirst). Off in tests, which script every model reply. */
+  chatFirst?: boolean;
   layer: LayerPort;
   host: HostPort;
   signal: AbortSignal;
@@ -351,6 +353,17 @@ export function stopsBatch(call: ToolCallRequest, outcome: CallOutcome): boolean
 const PROGRESS_REVIEW_TURNS = [20, 35, 50];
 
 const MODEL_STALL_MS = 240_000;
+
+/** A short message is tried as conversation first; a longer one is a task by its length alone. */
+const CHAT_FIRST_MAX_CHARS = 240;
+const CHAT_FIRST_MAX_MS = 20_000;
+const CHAT_FIRST_SYSTEM = [
+  "You are Xroga, an assistant in the user's own Chrome browser, in a side panel.",
+  'If the message is only conversation (a greeting, thanks, small talk, a question about you, or a question you can answer fully from your own knowledge that needs no page, no tab, no site, no app and no current or live information), answer it directly: warm, short, no preamble, in the language of the message.',
+  'If the message asks for anything that needs the browser, a web page, a site, an app, an account, a file, current or live data, a search, or any action, call begin_task at once and write nothing else.',
+  'When unsure, call begin_task.',
+].join('\n');
+const CHAT_FIRST_TOOL = 'Start the real task: opens the full browser tools. Call it, with no text, when the message needs the browser, a page, an app, live data or any action.';
 
 export class AgentLoop {
   readonly writer: RunWriter;
@@ -703,6 +716,63 @@ export class AgentLoop {
     return { opened: true, end: this.#end({ status: 'done', outcome: 'success', summary: answer.text, direct: true }) };
   }
 
+  /**
+   * The first model call of a short message, made with a tiny request (no tool catalogue, no page outline). The model answers conversation itself;
+   * for anything that needs the browser, a page, live data or an action it calls begin_task and the run continues on the normal path, unchanged.
+   * Any doubt (a long message, attachments, a failure, a cut-off answer) also falls through to the normal path, so quality is never traded for speed.
+   */
+  async #chatFirst(asked: EntryOf<'message'>, branch: ReadonlyArray<{ type: string }>): Promise<LoopEnd | undefined> {
+    const text = userText(asked).trim();
+    if (!text || text.length > CHAT_FIRST_MAX_CHARS || /https?:\/\/|www\./i.test(text)) return;
+    if (asked.message.parts.some(p => p.type !== 'text')) return;
+    if (isAppsFirstRequest(text) || isResearchRequest(text) || directRead(text)) return;
+    const { model, signal, emit } = this.options;
+    const history: Array<{ role: 'user' | 'assistant'; content: Array<{ type: 'text'; text: string }> }> = [];
+    for (const e of branch as EntryOf<'message'>[]) {
+      if (e.type !== 'message' || e.appOwned) continue;
+      const role = e.message.role;
+      if (role !== 'user' && role !== 'assistant') continue;
+      const body = e.message.parts.map(p => (p.type === 'text' ? p.text : '')).join('\n').trim();
+      if (body) history.push({ role, content: [{ type: 'text', text: body.slice(0, 1500) }] });
+    }
+    const messages = history.slice(-7);
+    if (!messages.length || messages[messages.length - 1].role !== 'user') return;
+    const { reasoning, noneRetry } = turnEffort(model, 'none');
+    const ctl = new AbortController();
+    const onStop = () => ctl.abort();
+    signal.addEventListener('abort', onStop, { once: true });
+    const timer = setTimeout(() => ctl.abort(), CHAT_FIRST_MAX_MS);
+    try {
+      const reply = await streamTurn({
+        chat: model.chat,
+        system: CHAT_FIRST_SYSTEM,
+        messages: messages as never,
+        tools: { begin_task: { description: CHAT_FIRST_TOOL, parameters: { type: 'object', properties: {}, additionalProperties: false } } } as never,
+        maxOutputTokens: 700,
+        reasoning,
+        noneRetry,
+        signal: ctl.signal,
+      } as never);
+      if (signal.aborted || reply.finish !== 'stop' || reply.error || reply.toolCalls.length || !reply.text?.trim()) return;
+      if (reply.usage) this.#usage = addUsage(this.#usage, { ...ZERO_USAGE, ...reply.usage });
+      this.options.timings?.mark('kind:chat-first');
+      const id = newId();
+      emit({ type: 'message_start', id });
+      const entry = await this.writer.message(
+        { role: 'assistant', parts: [{ type: 'text', text: reply.text }] },
+        { id, meta: { model: model.ref, stopReason: 'stop', durationMs: reply.durationMs, ...(this.options.startedAt ? { runStartedAt: this.options.startedAt } : {}) } },
+      );
+      emit({ type: 'message_end', entry: assistantDisplay(entry) });
+      this.#lastSaid = reply.text;
+      return this.#end({ status: 'done', outcome: 'success', summary: reply.text, direct: true });
+    } catch {
+      return;
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', onStop);
+    }
+  }
+
   /** What the run did before the first model turn (opened a site, attached its outline, read pages): counted as work done. */
   readonly preActions: string[] = [];
 
@@ -723,6 +793,12 @@ ${ledger}` : ''),
     this.#requestText = asked ? userText(asked) : '';
     if (asked) this.#askedText = userText(asked);
     this.#restorePlan(branch as never);
+    // A message that is only conversation (a greeting, thanks, a question answerable from knowledge) is answered at once from a small request,
+    // not from the whole tool catalogue: the model itself decides, by calling begin_task when the message needs the browser.
+    if (asked && !earlierResults && this.options.chatFirst) {
+      const chatEnd = await this.#chatFirst(asked, branch as never);
+      if (chatEnd) return chatEnd;
+    }
     // A request about the user's connected apps starts with the app tools: no page is opened or read for it, and the debugger is not
     // attached until a browser tool is actually used. The browser tools stay in the list for when no app tool fits.
     if (asked && this.options.tools.some(t => t.name === 'plugin_search') && isAppsFirstRequest(userText(asked))) {
@@ -1426,7 +1502,7 @@ ${ledger}` : ''),
       const notDone = this.#plan.ledgerOpen();
       if (outcomeArg === 'success' && notDone.length) {
         this.#ledgerRefusals++;
-        const text = `Not accepted as success: the list shows ${this.#plan.ledgerSummary()}. Mark each item verified from the result you already saw. Finish only the ones not done, and reopen one only when you never saw its result. Or call done with outcome partial and say exactly which are not done.`;
+        const text = `Not accepted as success: the list shows ${this.#plan.ledgerSummary()}. Mark each item saved from the result you already saw. Finish only the ones not done; never reopen or reload one whose result you already saw. Or call done with outcome partial and say exactly which are not done.`;
         if (this.#ledgerRefusals >= 2) return { call, kind, text, isError: true, done: { outcome: 'partial', summary: `${summary}\n\n${this.#plan.ledgerSummary()}` } };
         return { call, kind, text, isError: true };
       }
@@ -2353,7 +2429,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
     }
     if (args.action === 'items') {
       const err = this.#plan.setItems(args.keys);
-      return err ? fail(err) : done('List kept. Mark each item saved when it is saved; after a reload or reopen that shows it is still there, mark it verified with check {text}.');
+      return err ? fail(err) : done('List kept. Mark each item saved as soon as the result of its write shows it took effect: that counts as done. Mark it verified (with check {text}) only if you happen to see it on the page; never reload or reopen just to check.');
     }
     if (args.action === 'mark') {
       const status = args.status;

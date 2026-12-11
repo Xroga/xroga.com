@@ -139,9 +139,9 @@ export class TaskPlan {
     return null;
   }
 
-  /** Items that are not done: pending, saved without a verification, or failed. */
+  /** Items that are not done: pending or failed. A saved item is done: its write's own result showed it took effect, and reloading to see it again is not required. */
   ledgerOpen(): LedgerItem[] {
-    return this.#ledger.filter(i => i.status === 'pending' || i.status === 'saved' || i.status === 'failed');
+    return this.#ledger.filter(i => i.status === 'pending' || i.status === 'failed');
   }
 
   ledgerSummary(): string {
@@ -149,7 +149,7 @@ export class TaskPlan {
     const n = (s: LedgerStatus) => this.#ledger.filter(i => i.status === s).length;
     const open = this.ledgerOpen();
     return `list: ${n('verified')} of ${this.#ledger.length} verified` +
-      `${n('saved') ? `, ${n('saved')} saved but not yet verified after a reload` : ''}${n('failed') ? `, ${n('failed')} failed` : ''}${n('skipped') ? `, ${n('skipped')} skipped` : ''}${n('pending') ? `, ${n('pending')} not started` : ''}` +
+      `${n('saved') ? `, ${n('saved')} saved` : ''}${n('failed') ? `, ${n('failed')} failed` : ''}${n('skipped') ? `, ${n('skipped')} skipped` : ''}${n('pending') ? `, ${n('pending')} not started` : ''}` +
       `${open.length ? `. Not done: ${open.slice(0, 12).map(i => i.key).join(', ')}${open.length > 12 ? ` and ${open.length - 12} more` : ''}` : ''}`;
   }
 
