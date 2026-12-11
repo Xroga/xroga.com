@@ -10,6 +10,16 @@ const MADE_WITH: ReadonlyArray<[RegExp, string]> = [[/\.(tsx|jsx)$/i, 'React'], 
 const USES: ReadonlyArray<[RegExp, string]> = ([['react-router(?:-dom)?', 'React Router'], ['@supabase/supabase-js', 'Supabase'], ['tailwindcss', 'Tailwind CSS'], ['express', 'Express'], ['flask', 'Flask'], ['fastapi', 'FastAPI'], ['firebase(?:/\\w+)?', 'Firebase'], ['(?:@stripe/)?stripe(?:-js)?', 'Stripe'], ['framer-motion', 'Framer']] as const)
   .map(([name, shown]) => [new RegExp(`(?:from\\s+|require\\(\\s*)["']${name}["']|^from ${name} import|^import ${name}\\b`, 'm'), shown]);
 
+/** Hosts that only deliver files or name a standard: they are not a company the app works with. */
+const PLUMBING = /(^|\.)(w3\.org|schema\.org|example\.(com|org)|localhost|esm\.sh|unpkg\.com|jsdelivr\.net|cdnjs\.cloudflare\.com|fonts\.(googleapis|gstatic)\.com|app\.local)$/i;
+
+/** Every outside company the files link to, as links, so each is shown with its own logo whoever it is. */
+function services(files: readonly string[]): string {
+  const hosts = files.join('\n').match(/(?<=https:\/\/)(?:[a-z0-9-]+\.)+[a-z]{2,}/gi) ?? [];
+  const sites = [...new Set(hosts.map((host) => host.toLowerCase().replace(/^www\./, '')).filter((host) => !PLUMBING.test(host)))];
+  return sites.length ? `Links to ${sites.map((site) => `[${site}](https://${site})`).join(', ')}` : '';
+}
+
 /** What was tried and how it went, as one table. */
 function checks(passed: readonly string[], broken: readonly string[], untried: readonly string[]): string {
   const rows = [...broken.map((text) => ['{triangle-alert red} Problem', text]), ...passed.map((text) => ['{circle-check green} Passed', text]), ...untried.map((text) => ['{info violet} Not checked', text])];
@@ -49,6 +59,7 @@ export function buildSummary(session: BuildSession): string {
   return [
     opening,
     made.length ? `Made with **${made.join(', ')}**` : '',
+    services(changed.map((name) => session.files[name]!)),
     // The model's own words already say what was made; the plan stands in when it said nothing.
     own ? '' : part('hammer blue', finished ? 'What was done' : 'Done so far', steps.filter((step) => finished || step.status === 'done').map((step) => step.title)),
     finished ? '' : part('list-todo orange', 'Not done yet', steps.filter((step) => step.status !== 'done').map((step) => step.title)),

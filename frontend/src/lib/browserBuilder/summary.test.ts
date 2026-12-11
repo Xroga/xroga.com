@@ -19,3 +19,8 @@ test('every build ends with what was done, tested and not checked', () => {
   assert.match(broken, /Problem \| The app hit a coding error[\s\S]*fix the problems/);
   assert.equal(buildSummary(newBuildSession('b', 'x')), '');
 });
+
+test('any company the files link to is listed as a link, so its logo is drawn', () => {
+  const text = buildSummary({ ...done, files: { 'index.html': '<a href="https://www.opentable.com/x">Book</a><script src="https://unpkg.com/a"></script>' } });
+  assert.match(text, /Links to \[opentable\.com\]\(https:\/\/opentable\.com\)\n/);
+});
