@@ -62,8 +62,9 @@ router.post('/step', (req, res, next) => {
     : res.status(status).json(reply));
   try {
     const context = requireTenantContext(req.tenantContext);
-    await assertCanUseModel(context.userId, modelId);
-    const messages: ChatMessage[] = builderStepMessages(body.data, await seenBy(body.data, controller.signal));
+    // Both take a few seconds and neither needs the other; nothing is sent to the model unless the account has budget.
+    const [, seen] = await Promise.all([assertCanUseModel(context.userId, modelId), seenBy(body.data, controller.signal)]);
+    const messages: ChatMessage[] = builderStepMessages(body.data, seen);
     const limits = builderStepLimits(body.data);
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
     const result = await withTenantModelReservation({
@@ -160,18 +161,15 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
       const { fetchRepositoryTextFilesFromGitHub } = await import('../services/integrations/githubDeploy.js');
       files = lookInRepository(await fetchRepositoryTextFilesFromGitHub(context.userId, repo, branch ?? 'main', context), read, search);
     }
-    let notes = '';
-    if (web.length) {
+    // Search, documentation and connected apps are asked at the same time and kept in this order.
+    const searchWeb = async () => {
+      if (!web.length) return '';
       const [{ executeWorkspacePublicSearch }, { presentResearchResult }] = await Promise.all([import('../ai/parallelApproval.js'), import('../services/integrations/researchResult.js')]);
       const searched = await executeWorkspacePublicSearch({ context, userId: context.userId, connectedAccountId: 'platform' }, web[0]!, false, undefined, web[0], web.slice(1), false).catch(() => undefined);
-      notes = searched ? presentResearchResult({ ok: true, operation: 'search', result: searched.result }, undefined).sources.slice(0, 6)
+      return searched ? presentResearchResult({ ok: true, operation: 'search', result: searched.result }, undefined).sources.slice(0, 6)
         .map((source) => `${source.title} (${source.url})\n${source.snippet.slice(0, 1_200)}`).join('\n\n').slice(0, 9_000) : '';
-    }
-    if (docs.length) notes = [notes, await readPackageDocs(docs)].filter(Boolean).join('\n\n');
-    if (app.length) {
-      const read = await readConnectedApps(context, app);
-      notes = [notes, read].filter(Boolean).join('\n\n');
-    }
+    };
+    const notes = (await Promise.all([searchWeb(), docs.length ? readPackageDocs(docs) : '', app.length ? readConnectedApps(context, app) : ''])).filter(Boolean).join('\n\n');
     return res.json({ files, notes });
   } catch {
     return res.status(502).json({ error: 'The lookup could not be completed.' });
