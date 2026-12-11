@@ -9,6 +9,8 @@ import type { BuildFiles } from './loop';
 export type ProjectKind = 'site' | 'react' | 'python' | 'other';
 
 const PACKAGES = 'https://cdn.jsdelivr.net/npm/';
+/** Where an app's packages come from. Every one is asked to use the app's own React: a second copy breaks every hook. */
+const MODULES = 'https://esm.sh/';
 const TYPESCRIPT = PACKAGES + 'typescript@5.9.3/lib/typescript.js';
 /** Frameworks that need their own server or build tool, which this runtime does not have. */
 const OWN_TOOLING = /"(?:next|nuxt|@angular\/core|svelte|vue|astro|@remix-run\/[a-z]+|express|fastify|@nestjs\/core|react-native|expo)"\s*:/;
@@ -97,7 +99,8 @@ return ["",".tsx",".ts",".jsx",".js",".json","/index.tsx","/index.ts","/index.js
 function local(spec){return spec.charAt(0)==="."||spec.charAt(0)==="/"||spec.indexOf("@/")===0}
 function address(spec){var parts=spec.split("/"),size=spec.charAt(0)==="@"?2:1,name=parts.slice(0,size).join("/"),rest=parts.slice(size).join("/");
 var wanted=(versions[name]||"").replace(/^[^0-9]*/,"");if(name==="react"||name==="react-dom")wanted="18.3.1";
-return ${data(PACKAGES)}+name+(wanted?"@"+wanted:"")+(rest?"/"+rest:"")+"/+esm"}
+var shared=name==="react"?"":name==="react-dom"?"?deps=react@18.3.1":"?deps=react@18.3.1,react-dom@18.3.1";
+return ${data(MODULES)}+name+(wanted?"@"+wanted:"")+(rest?"/"+rest:"")+shared}
 function load(name){if(cache[name])return cache[name].exports;var module=cache[name]={exports:{}};
 if(/\\.css$/.test(name)){var style=document.createElement("style");style.textContent=files[name];document.head.appendChild(style);return module.exports}
 if(/\\.json$/.test(name)){module.exports=JSON.parse(files[name]);return module.exports}

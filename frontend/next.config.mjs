@@ -111,11 +111,12 @@ const framableSecurityHeaders = [
 
 /**
  * The page that runs a reader's own code in their browser. The sandbox directive gives it no origin even if it is
- * opened directly; it may load code engines from one public package source and can reach nothing else.
+ * opened directly; it may load code engines and packages from public package sources and can reach nothing else.
  */
 const ENGINES = 'https://cdn.jsdelivr.net';
+const MODULES = 'https://esm.sh';
 const RUN_FRAME_POLICY = "sandbox allow-scripts; default-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; "
-  + `script-src 'unsafe-inline' 'unsafe-eval' blob: ${ENGINES}; worker-src blob:; connect-src ${ENGINES} blob: data:; `
+  + `script-src 'unsafe-inline' 'unsafe-eval' blob: ${ENGINES} ${MODULES}; worker-src blob:; connect-src ${ENGINES} ${MODULES} blob: data:; `
   + "style-src 'unsafe-inline' https:; img-src https: data: blob:; font-src https: data:; media-src https: data: blob:";
 const RUN_FRAME_SOURCE = '/run-frame.html';
 const runFrameHeaders = [
