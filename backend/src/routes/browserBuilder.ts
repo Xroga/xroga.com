@@ -76,6 +76,11 @@ router.post('/step', (req, res, next) => {
     if (controller.signal.aborted || res.destroyed) return;
     if (quiet.stalled) return res.status(504).json({ error: 'The model stopped answering. Asking again.' });
     const failure = publicRuntimeFailure(error);
+    // Without this line a failed step leaves no trace of why. Neither the request nor any credential is written.
+    if (failure.status >= 500) {
+      const cause = error as { name?: unknown; code?: unknown; message?: unknown };
+      console.warn('[builder-step-failed]', { step: body.data.step, name: String(cause?.name), code: String(cause?.code ?? ''), message: String(cause?.message ?? '').slice(0, 200) });
+    }
     return res.status(failure.status).json(failure.body);
   } finally {
     quiet.done();
