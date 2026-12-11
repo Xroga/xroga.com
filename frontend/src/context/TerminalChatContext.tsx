@@ -3047,7 +3047,7 @@ const stopRequestedRunIdRef =
         // change to that build. Waiting minutes for a model to say so made a one-word edit slower than the edit itself.
         const buildInChat = !incognito && !attachments?.length && !resumeRunId && Boolean(lastBuildId(buildChatRef.current));
         const sooner = (plan: ReturnType<typeof requestPlan>): ReturnType<typeof requestPlan> => (buildInChat ? new Promise((resolve, reject) => {
-          const timer = setTimeout(() => { earlyAnswer?.discard(); resolve(buildPlan(displayPrompt)); }, 8_000);
+          const timer = setTimeout(() => { earlyAnswer?.discard(); resolve(buildPlan(displayPrompt)); }, 5_000);
           plan.then(value => { clearTimeout(timer); resolve(value); }, (error: unknown) => { clearTimeout(timer); reject(error); });
         }) : plan);
         const plannedAlongside = connected ? sooner(requestPlan()) : undefined;

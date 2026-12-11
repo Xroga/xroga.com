@@ -50,9 +50,12 @@ router.post('/step', (req, res, next) => {
   const controller = new AbortController();
   const cancel = () => { if (!res.writableEnded) controller.abort(); };
   res.once('close', cancel);
-  const quiet = stallGuard(controller.signal);
   // A caller that can read lines is told each file's name as the model starts writing it, then given the reply.
   const live = req.headers.accept === 'application/x-ndjson' && (body.data.step === 'write' || body.data.step === 'repair');
+  // A reply that arrives in pieces is working within seconds. One that sends nothing for this long is stuck, and asking
+  // again is quick (a failed request is not charged); waiting out the full minute and a quarter made a one-line edit take
+  // a minute and a half when the first call stalled and the second answered in twelve seconds.
+  const quiet = stallGuard(controller.signal, live ? 25_000 : undefined);
   const tell = liveFiles((writing) => {
     if (res.destroyed) return;
     if (!res.headersSent) res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
