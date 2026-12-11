@@ -51,6 +51,7 @@ import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { panelBuild } from '@/lib/browserBuilder/panelBuild';
 import ComputerTerminal from './ComputerTerminal';
 import { BuildCodeSave, editBuild } from './BuildCodeSave';
+import { PreviewProblem } from './PreviewProblem';
 import { programDocument } from '@/lib/browserBuilder/programs';
 import { RUN_FRAME } from '@/lib/runPreview';
 import { BuilderProjectPanel } from './BuilderProjectPanel';
@@ -202,7 +203,8 @@ function PreviewPane({
   );
   if (!runtimeUrl && program) {
     return (
-      <div className={cn('mx-auto h-full w-full bg-white', width)}>
+      <div className={cn('relative mx-auto h-full w-full bg-white', width)}>
+        <PreviewProblem key={`problem:${nonce}:${program}`} />
         <iframe key={`${nonce}:${program}`} title="The build running" sandbox="allow-scripts" src={RUN_FRAME} className="h-full w-full border-0"
           onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} />
       </div>

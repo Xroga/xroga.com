@@ -1,19 +1,21 @@
 'use client';
 
 import { useMemo, useState, type ComponentType } from 'react';
-import { FileCode2, FileJson, FilePlus2, FileText, FileType2, type LucideIcon } from 'lucide-react';
+import { Braces, Database, FileCode2, FileText, FileType2, Globe, Atom, Palette, Terminal, FlaskConical, type LucideIcon } from 'lucide-react';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 
 const SHOWN = 3;
-const ICON: Record<string, LucideIcon> = { json: FileJson, md: FileText, txt: FileText, css: FileType2 };
+/** Each kind of file has its own icon and colour. */
+const ICON: Record<string, [LucideIcon, string]> = { html: [Globe, '#f97316'], css: [Palette, '#a78bfa'], tsx: [Atom, '#38bdf8'], jsx: [Atom, '#38bdf8'], ts: [FileCode2, '#6ea8ff'], js: [FileCode2, '#facc15'],
+  json: [Braces, '#facc15'], md: [FileText, '#94a3b8'], txt: [FileText, '#94a3b8'], py: [Terminal, '#34d399'], sql: [Database, '#34d399'], svg: [FileType2, '#f472b6'] };
 
 /** One changed file: its name and what was added and removed. Pressing it shows the change beside the chat. */
 function Row({ name, before, now, onOpen }: { name: string; before?: string; now: string; onOpen: () => void }) {
   const change = useMemo(() => (before === undefined || before === now ? undefined : lineChanges(before, now)), [before, now]);
-  const Icon = before === undefined ? FilePlus2 : ICON[name.split('.').pop()!] ?? FileCode2;
+  const [Icon, color] = /\.test\.[a-z]+$/i.test(name) ? [FlaskConical, '#34d399'] as const : ICON[name.split('.').pop()!.toLowerCase()] ?? [FileCode2, '#6ea8ff'] as const;
   return <li className="border-t border-black/10 dark:border-white/10">
     <button type="button" onClick={onOpen} className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-black/5 dark:hover:bg-white/5">
-      <Icon className="h-4 w-4 shrink-0 text-emerald-500" />
+      <Icon className="h-4 w-4 shrink-0" style={{ color }} />
       <span className="min-w-0 flex-1 truncate font-mono text-[13px]">{name}</span>
       <span className="font-mono text-[12px] text-emerald-500">+{change ? change.added : now.replace(/\n$/, '').split('\n').length}</span>
       <span className="font-mono text-[12px] text-rose-400">−{change?.removed ?? 0}</span>

@@ -77,6 +77,8 @@ export function CodePanel(written: { code: string; language?: string }) {
   const drawn = steps.length ? <FlowRows steps={steps} /> : block ? <AnswerBlockView block={block} /> : undefined;
   // Pictures not yet resolved by the server show nothing rather than their placeholder lines.
   if (key === "pictures" && !block) return null;
+  // A build is a whole answer, not a block: the block's box would strip its bullets, spacing and type.
+  if (block?.kind === "xroga-build") return <div className="xv-build-answer">{drawn}</div>;
   if (drawn) return (
     <figure className={block ? "xv-block" : "xv-flow"} aria-label={block ? block.kind : "Flow"}>
       {drawn}

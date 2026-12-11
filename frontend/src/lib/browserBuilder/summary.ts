@@ -4,6 +4,18 @@ const bullets = (items: readonly string[]) => items.map((item) => `- ${item.repl
 // The same icon marks every Xroga answer is written with, so this is drawn like one.
 const part = (mark: string, title: string, items: readonly string[]) => (items.length ? `### {${mark}} ${title}\n${bullets(items)}` : '');
 
+/** What a project is made with, read from its files. Names are written plainly so their logos are drawn. */
+const MADE_WITH: ReadonlyArray<[RegExp, string]> = [[/\.(tsx|jsx)$/i, 'React'], [/\.tsx?$/i, 'TypeScript'], [/\.(m?js|jsx)$/i, 'JavaScript'], [/\.py$/i, 'Python'], [/\.html?$/i, 'HTML'], [/\.css$/i, 'CSS'], [/\.sql$/i, 'Supabase'], [/\.php$/i, 'PHP']];
+
+/** The headline figures, as the stat tiles every answer uses. */
+function figures(session: BuildSession, changed: readonly string[]): string {
+  const lines = changed.reduce((sum, name) => sum + (session.files[name]?.replace(/\n$/, '').split('\n').length ?? 0), 0);
+  const failures = new Set((session.check?.failures ?? []).map(inPlainWords)).size;
+  const passed = session.check?.checked.length ?? 0;
+  return ['```stats', `{files blue} Files: ${changed.length}`, `{code violet} Lines of code: ${lines.toLocaleString('en-US')}`,
+    ...(session.check ? [`{circle-check green} Checks done: ${passed}`, failures ? `{triangle-alert red} Problems: ${failures}` : '{shield-check green} Problems: 0'] : []), '```'].join('\n');
+}
+
 /** A check's finding in everyday words. The technical text is kept further down for those who want it. */
 export function inPlainWords(failure: string): string {
   const lacking = /^The package (\S+) could not be loaded/.exec(failure)?.[1];
@@ -30,8 +42,11 @@ export function buildSummary(session: BuildSession): string {
   const opening = own
     || (finished ? `**${verb} ${files}** for your request.` : `**Partly done.** ${verb} ${files}, but the work is not finished.`);
   const steps = session.plan.filter((step) => step.id !== 'check');
+  const made = MADE_WITH.filter(([kind]) => changed.some((name) => kind.test(name))).map(([, name]) => name);
   return [
     opening,
+    figures(session, changed),
+    made.length ? `Made with **${made.join(', ')}**` : '',
     // The model's own words already say what was made; the plan stands in when it said nothing.
     own ? '' : part('hammer blue', finished ? 'What was done' : 'Done so far', steps.filter((step) => finished || step.status === 'done').map((step) => step.title)),
     finished ? '' : part('list-todo orange', 'Not done yet', steps.filter((step) => step.status !== 'done').map((step) => step.title)),

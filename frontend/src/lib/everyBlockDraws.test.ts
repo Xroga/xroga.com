@@ -27,7 +27,7 @@ test('a block named on its first line instead of the fence is still drawn, and o
   for (const language of [undefined, '', 'text']) {
     for (const kind of ['calculator', 'chart', 'stats', 'bars', 'cards', 'timeline']) {
       const html = renderToStaticMarkup(React.createElement(CodePanel, { code: kind + '\n' + written[kind], language }));
-      assert.match(html, /xv-block|xv-flow/, kind + ' with fence ' + String(language));
+      assert.match(html, /xv-block|xv-flow|xv-build-answer/, kind + ' with fence ' + String(language));
       assert.doesNotMatch(html, /iui-codeblock|<pre/);
     }
   }
@@ -70,7 +70,7 @@ test('no drawn block is ever shown as code, even when it is written badly or unf
     // Written well, it is drawn, not merely listed as words. Pictures need the server's offered list, so they are left out.
     if (kind !== 'pictures') {
       const html = renderToStaticMarkup(React.createElement(CodePanel, { code, language: kind }));
-      assert.match(html, /xv-block|xv-flow/, kind + ' was not drawn');
+      assert.match(html, /xv-block|xv-flow|xv-build-answer/, kind + ' was not drawn');
     }
   }
 });

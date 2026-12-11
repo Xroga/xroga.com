@@ -11,7 +11,7 @@ test('every build ends with what was done, tested and not checked', () => {
   const text = buildSummary(done);
   for (const part of [/Built 1 file/, /What was done\n- Digit buttons/, /Tested\n- Opened the page/, /Not checked\n- Sign-in/]) assert.match(text, part);
   assert.doesNotMatch(text, /Run it/);
-  assert.match(buildSummary({ ...done, report: 'You now have a calculator.' }), /^You now have a calculator\.\n\n### \{circle-check green\} Tested/);
+  assert.match(buildSummary({ ...done, report: 'You now have a calculator.' }), /^You now have a calculator\.\n\n```stats\n\{files blue\} Files: 1\n[\s\S]*Made with \*\*HTML\*\*\n\n### \{circle-check green\} Tested/);
   assert.match(buildSummary({ ...done, status: 'needs_reader', plan: [{ id: 'step-0', title: 'History', status: 'active' }] }), /Partly done[\s\S]*Not done yet\n- History/);
   assert.match(buildSummary({ ...done, report: "I'll build the shell. Here are the complete files:" }), /^\*\*Built 1 file/);
   assert.match(buildSummary({ ...done, report: 'Here are the complete files:' }), /^\*\*Built 1 file/);
