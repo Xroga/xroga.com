@@ -121,3 +121,7 @@ test('a plan with shares and no steps is read, one step for each share', () => {
   const read = readBuilderStep('plan', JSON.stringify({ steps: [], parts: [{ files: ['a.ts'] }, { files: ['b.ts', 'c.ts'] }], agreement: 'a exports x' })) as { plan: string[] };
   assert.deepEqual(read.plan, ['Write a.ts', 'Write b.ts, c.ts']);
 });
+
+test('a build can ask to read the person’s own connected app', () => {
+  assert.deepEqual(readBuilderStep('write', '```need\napp: list my products from Google Sheets\n```'), { need: { read: [], search: [], web: [], app: ['list my products from Google Sheets'] } });
+});

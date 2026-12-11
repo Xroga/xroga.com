@@ -10,7 +10,7 @@ export type BuildFiles = Record<string, string>;
 /** What a step wrote; `unapplied` names the changes that could not be put into the files. */
 export type Written = BuildFiles | { files: BuildFiles; unapplied?: string[]; partial?: boolean; report?: string } | { need: Need } | { question: string };
 /** What the model asked to see before writing. */
-export interface Need { read: string[]; search: string[]; web: string[] }
+export interface Need { read: string[]; search: string[]; web: string[]; app?: string[] }
 /** What a writing or repairing step is given beyond the request and the files. */
 export interface More { skills?: string[]; history?: string[]; notes?: string; written?: string[]; outline?: string; part?: Share }
 /** One share of a large build, written at the same time as the others. */

@@ -45,7 +45,7 @@ const FILES = 'Reply with each file as a fenced block whose opening line is the 
 const CHANGE = 'For a file that already exists, return only the lines that change: a fenced block with path= whose body is one or more edits, each written as a line <<<<<<< SEARCH, the existing lines copied exactly with enough of them to be found only once, a line =======, the new lines, and a line >>>>>>> REPLACE. Return a whole file only when it is new or most of it changes. Never leave a comment in place of code.';
 
 const REPORT = 'Before the files, write your answer to the person as you would answer any request: choose its depth and form yourself from what they asked. It is run and checked after you reply, so do not say it was tested. Present it as every Xroga answer is presented, by these rules:\n' + readingShapeRule + '\n' + drawingCatalogue;
-const NEED = 'If you cannot do this well without seeing more, reply with only one fenced block whose language is need, one request per line: "web: <search words>" to look up current public documentation or facts';
+const NEED = 'If you cannot do this well without seeing more, reply with only one fenced block whose language is need, one request per line: "web: <search words>" to look up current public documentation or facts, "app: <what to read, naming the app>" to read the person’s own data in an app they connected (only when the request asks for that data)';
 const NEED_FILES = ', "read: <path>" for a listed file, or "search: <text>" to find the files that contain it';
 const TESTS = 'When the app has behaviour that can be tried (adding, calculating, filtering, scoring), also write xroga.test.js: a few calls of check("what should work", async () => { ... }) that use the real page through document queries, element.click(), await type(element or selector, "text") to fill a field (never set .value yourself), await wait(ms) after every action, and expect(condition, "what was wrong"). Each check works on its own, whatever earlier checks left behind. On a site with several pages a check runs on one page only: give that page as the third argument, check("...", async () => { ... }, "contact.html"), and never press a link to another page inside a check. Test only what the request asks for.';
 
@@ -140,7 +140,7 @@ function writtenFiles(text: string): Array<{ at: number; path: string; content: 
   return found.sort((a, b) => a.at - b.at);
 }
 
-export interface BuilderNeed { read: string[]; search: string[]; web: string[] }
+export interface BuilderNeed { read: string[]; search: string[]; web: string[]; app?: string[] }
 export type BuilderReply =
   | { plan: string[]; skills?: string[]; question?: string; parts?: string[][]; agreement?: string }
   | { findings: string[] }
@@ -167,8 +167,9 @@ function needed(text: string): BuilderNeed | undefined {
   const block = /^```need[ \t]*\n([\s\S]*?)^```/m.exec(text)?.[1];
   if (!block) return;
   const of = (kind: string, max: number) => [...new Set(Array.from(block.matchAll(new RegExp(`^${kind}:[ \\t]*(.+)$`, 'gm')), (match) => match[1]!.trim().slice(0, 300)))].slice(0, max);
-  const need = { read: of('read', 20), search: of('search', 5), web: of('web', 3) };
-  return need.read.length || need.search.length || need.web.length ? need : undefined;
+  const app = of('app', 2);
+  const need = { read: of('read', 20), search: of('search', 5), web: of('web', 3), ...(app.length ? { app } : {}) };
+  return need.read.length || need.search.length || need.web.length || app.length ? need : undefined;
 }
 
 export function readBuilderStep(step: BuilderStep['step'], text: string, current: Record<string, string> = {}, outline = ''): BuilderReply | undefined {
