@@ -5,6 +5,7 @@
 import { checkInBrowser, checkSyntax, NOT_RUN } from './browserCheck';
 import { staticProblems } from './guards';
 import { projectKind } from './programs';
+import { runPlan, runWords } from './runPlan';
 import { newBuildSession, runBuild, type BuildSession, type BuilderDeps, type Given } from './loop';
 import { loadSessions, saveSession } from './sessionStore';
 
@@ -62,6 +63,9 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
           const changed = () => Object.fromEntries(Object.entries(files).filter(([name, body]) => latest.base?.[name] !== body));
           const ran = !(start.repo && projectKind(files) === 'other') ? await steps.check(files, signal)
             : steps.syntax ? await steps.syntax(changed(), signal) : { failures: [], checked: [], unchecked: [NOT_RUN] };
+          // What cannot run in a browser is said together with how to run it on a computer.
+          const plan = projectKind(files) === 'other' ? runPlan(files) : undefined;
+          if (plan) ran.unchecked = [...ran.unchecked, runWords(plan)];
           const found = staticProblems(files, latest.base);
           return found.length ? { ...ran, failures: [...found, ...ran.failures] } : ran;
         },

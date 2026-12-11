@@ -2,6 +2,7 @@
  * The builder as one of the lead agent's workers (RFC-003). The builder keeps its own plan, run and repair loop in
  * this browser; the lead gives it the job, waits, and reads back what it made and what was checked.
  */
+import { runPlan, runWords } from '@/lib/browserBuilder/runPlan';
 import type { ToolAnswer } from './agent';
 import type { BuildSession, Given } from '../browserBuilder/loop';
 import { projectZip } from '../projectZip';
@@ -60,7 +61,8 @@ export function builtNote(buildId: string | undefined, builder: Builder): string
   const session = buildId ? builder.view(buildId).session : undefined;
   const files = Object.keys(session?.files ?? {}).sort();
   if (!session || !files.length) return [];
-  return [`Already built in this chat, and save_build saves it: "${session.request.slice(0, 300)}" (files: ${files.join(', ').slice(0, 500)})`];
+  const plan = runPlan(session.files);
+  return [`Already built in this chat, and save_build saves it: "${session.request.slice(0, 300)}" (files: ${files.join(', ').slice(0, 500)})`, ...(plan ? [runWords(plan)] : [])];
 }
 
 /** The files of a build as one archive, for the computer helper to write and unpack. */
