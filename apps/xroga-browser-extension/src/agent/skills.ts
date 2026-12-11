@@ -17,6 +17,27 @@ const stepWords = (request: string) =>
 /** Domain playbooks come first, so a four-playbook limit keeps the most specific ones. */
 export const SKILLS: Skill[] = [
   {
+    id: 'account-setup',
+    when: has(/\b(?:sign(?:ing)?[ -]?up|register(?:ing)?|(?:create|open|make|set[ -]?up)\b.{0,30}\baccount|new account|account setup|onboard(?:ing)?)\b/i),
+    body: [
+      'Setting up an account for the person, who may never have done it:',
+      '- Do the whole setup yourself: find the real official sign-up page, choose the right account type and free plan unless asked otherwise, fill every ordinary field from what they told you, and ask once for everything still missing.',
+      '- Hand over only what is theirs to enter: the password, card or bank details and verification codes (ask_user, kind "takeover", saying exactly which box), then carry on from there.',
+      '- Accepting terms, anything that costs money and anything published need their yes first. Say in plain words what each choice means.',
+      '- Finish the profile, settings and first use they came for, then check that signing in works and say what is set up and what is left.',
+    ].join('\n'),
+  },
+  {
+    id: 'database-console',
+    when: has(/\b(?:database|supabase|ionos|phpmyadmin|postgres(?:ql)?|mysql|mongodb|firebase|sql editor)\b/i),
+    body: [
+      'Managing a database through its website or connected app:',
+      '- Use the connected app or the console\'s SQL editor for tables and rows; click through screens only for settings that have no other way.',
+      '- Read the existing tables and the project you are in before changing anything. Prefer one script that does the whole change, then query to confirm it.',
+      '- Deleting or overwriting data, and changing access rules, need their yes first, naming exactly what will change. Never copy keys or passwords into chat.',
+    ].join('\n'),
+  },
+  {
     id: 'choose-method',
     when: has(/\b(?:tvl|price|prices|market cap|volume|rates?|exchange rate|stats?|statistics|data|dataset|api|endpoint|defi|crypto|token|stocks?|weather|latest|current|lookup|look up|find out|how much|how many|fetch|pull|get me)\b/i),
     body: [
