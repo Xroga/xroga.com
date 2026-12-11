@@ -10,6 +10,7 @@ export interface RunPlan { language: string; version?: string; install?: string;
 type Find = (name: RegExp) => string | undefined;
 interface Provider { language: string; marker: RegExp; plan(files: BuildFiles, marker: string, find: Find): Omit<RunPlan, 'language'> }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const json = (text: string | undefined): Record<string, any> => { try { return JSON.parse(text ?? '') ?? {}; } catch { return {}; } };
 const pinned = (files: BuildFiles, tool: string, ...names: string[]): string | undefined => {
   for (const name of names) if (files[name]?.trim()) return files[name]!.trim().split('\n')[0]!.replace(/^v/, '');
@@ -30,10 +31,10 @@ const PROVIDERS: Provider[] = [
   { language: 'Python', marker: /^(?:requirements\.txt|pyproject\.toml|Pipfile|[^/]+\.py)$/, plan: (files, _marker, find) => {
     const uses = (name: string) => Object.entries(files).some(([file, body]) => /\.py$/.test(file) && new RegExp(`^\\s*(?:from|import)\\s+${name}\\b`, 'm').test(body));
     const main = find(/^(?:main|app|server|run)\.py$/) ?? find(/\.py$/) ?? 'main.py';
-    const module = main.replace(/\.py$/, '');
+    const moduleName = main.replace(/\.py$/, '');
     return { version: pinned(files, 'python', '.python-version', 'runtime.txt'),
       install: files['requirements.txt'] !== undefined ? 'pip install -r requirements.txt' : files['pyproject.toml'] !== undefined ? 'pip install .' : files['Pipfile'] !== undefined ? 'pipenv install' : undefined,
-      start: files['manage.py'] !== undefined ? 'python manage.py migrate && python manage.py runserver' : uses('streamlit') ? `streamlit run ${main}` : uses('fastapi') ? `uvicorn ${module}:app` : uses('flask') ? `flask --app ${module} run` : `python ${main}` };
+      start: files['manage.py'] !== undefined ? 'python manage.py migrate && python manage.py runserver' : uses('streamlit') ? `streamlit run ${main}` : uses('fastapi') ? `uvicorn ${moduleName}:app` : uses('flask') ? `flask --app ${moduleName} run` : `python ${main}` };
   } },
   { language: 'Go', marker: /^go\.mod$/, plan: (files) => ({ version: /^go\s+([\d.]+)/m.exec(files['go.mod']!)?.[1], install: 'go mod tidy', build: 'go build ./...', start: 'go run .' }) },
   { language: 'Rust', marker: /^Cargo\.toml$/, plan: (files) => ({ version: pinned(files, 'rust', 'rust-toolchain'), build: 'cargo build', start: 'cargo run' }) },
