@@ -4,6 +4,15 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { builds } from '@/lib/browserBuilder/runner';
 import { panelBuild } from '@/lib/browserBuilder/panelBuild';
 
+/** Applies a change of files to the build the panel is showing. False when it shows no build of its own. */
+export function editBuild(change: (files: Record<string, string>) => Record<string, string>): boolean {
+  const id = panelBuild.get();
+  const session = id ? builds.view(id).session : undefined;
+  if (!id || !session || session.repo) return false;
+  builds.edit(id, change(session.files));
+  return true;
+}
+
 /** Edits made in the Code tab go back into the build, so its preview, changes, ZIP and GitHub save all carry them. */
 export function BuildCodeSave({ path, content }: { path: string; content: string }) {
   const id = useSyncExternalStore(panelBuild.subscribe, panelBuild.get, panelBuild.get);

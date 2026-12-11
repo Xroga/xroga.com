@@ -12,7 +12,6 @@ import { Download,
   GitBranch,
   GitPullRequest,
   Loader2,
-  RefreshCw,
   Rocket,
   Search,
   Terminal as TerminalIcon,
@@ -51,7 +50,7 @@ import codeStyles from '@/components/code/code.module.css';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { panelBuild } from '@/lib/browserBuilder/panelBuild';
 import ComputerTerminal from './ComputerTerminal';
-import { BuildCodeSave } from './BuildCodeSave';
+import { BuildCodeSave, editBuild } from './BuildCodeSave';
 import { programDocument } from '@/lib/browserBuilder/programs';
 import { RUN_FRAME } from '@/lib/runPreview';
 import { BuilderProjectPanel } from './BuilderProjectPanel';
@@ -340,7 +339,6 @@ export function DevWorkspacePanel({
   const [query, setQuery] = useState('');
   const [viewport, setViewport] = useState<'mobile' | 'tablet' | 'desktop'>('desktop');
   const [expanded, setExpanded] = useState(false);
-  const [draftName, setDraftName] = useState('');
   const [previewFullscreen, setPreviewFullscreen] = useState(false);
   const [logFullscreen, setLogFullscreen] = useState(false);
   /* Bumping this remounts the iframe. A preview of a static srcDoc has no reload of
@@ -382,6 +380,11 @@ export function DevWorkspacePanel({
   useEffect(() => {
     if (!workspaceOpen) setExpanded(false);
   }, [workspaceOpen]);
+
+  const remove = (path: string) => {
+    if (!window.confirm(`Delete ${path}?`)) return;
+    if (!editBuild((files) => Object.fromEntries(Object.entries(files).filter(([name]) => name !== path)))) deleteFile(path);
+  };
 
   // Closed renders nothing. Opening is `WorkspaceLauncher`'s job, which sits in the
   // flow above the terminal — this used to be a pill fixed to the middle of the
@@ -467,15 +470,17 @@ export function DevWorkspacePanel({
                 type="button"
                 className="p-1 rounded text-[var(--muted)] hover:text-[var(--foreground)]"
                 title="New file"
+                aria-label="New file"
                 onClick={() => {
-                  const name = draftName.trim() || `untitled-${Date.now()}.txt`;
-                  upsertFile(name, '', 'generated');
-                  setDraftName('');
+                  const name = window.prompt('Name of the new file, for example about.html')?.trim().replace(/^\/+/, '');
+                  if (!name || projectFiles.some((file) => file.path === name)) return;
+                  if (!editBuild((files) => ({ ...files, [name]: '' }))) upsertFile(name, '', 'generated');
+                  setOpenFilePath(name);
+                  setActiveTab('code');
                 }}
               >
                 <FilePlus className="h-3.5 w-3.5" />
               </button>
-              <RefreshCw className="h-3.5 w-3.5 text-[var(--muted)]" />
             </div>
             <div className="flex-1 overflow-y-auto p-2 space-y-0.5 font-mono text-[11px]">
               {filtered.length === 0 ? (
@@ -489,7 +494,7 @@ export function DevWorkspacePanel({
                   <button
                     key={f.path}
                     type="button"
-                    onClick={() => setOpenFilePath(f.path)}
+                    onClick={() => { setOpenFilePath(f.path); setActiveTab('code'); }}
                     className={cn(
                       'w-full flex items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-[var(--foreground)]/5',
                       openFilePath === f.path && 'bg-[var(--accent)]/10 text-[var(--accent)]'
@@ -506,12 +511,12 @@ export function DevWorkspacePanel({
                       tabIndex={0}
                       onClick={(e) => {
                         e.stopPropagation();
-                        deleteFile(f.path);
+                        remove(f.path);
                       }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
                           e.stopPropagation();
-                          deleteFile(f.path);
+                          remove(f.path);
                         }
                       }}
                       className="p-0.5 text-[var(--muted)] hover:text-rose-500"
