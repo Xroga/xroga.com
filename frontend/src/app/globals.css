@@ -15066,3 +15066,4 @@ body.xv-sidebar-resizing .xv-terminal-dock {
 .xv-term-brand strong { font: 900 34px/1 ui-monospace, 'Cascadia Mono', Consolas, monospace; letter-spacing: .12em; color: #4c8dff; }
 .xv-term-brand span { font-size: 12px; color: #4c8dff; }
 .xv-term-brand em { font-style: normal; font-size: 12px; color: #2fcf73; }
+.xv-ws-edit { display: inline-flex; align-items: center; gap: 5px; width: auto; padding-inline: 9px; font-size: 12px; font-weight: 600; }
