@@ -162,7 +162,12 @@ export function WorkspaceBrowserOperator({ extensionId, children }: { extensionI
       }
       const token = await getAccessToken();
       if (disposed) return;
-      if (!token) { failed('sign-in', 'Sign in to Xroga, then connect again from the Chrome side panel.'); return; }
+      if (!token) {
+        failed('sign-in', 'Sign in to Xroga, then connect again from the Chrome side panel.');
+        // Opened by the extension: go straight to sign-in (or sign-up) and come back here to connect.
+        if (initiatedByExtension) location.assign(`/auth/login?next=${encodeURIComponent(location.pathname + location.search)}`);
+        return;
+      }
       const session = await apiFetch<{ account: string; deviceExtension?: string }>(`${API}/session`, {}, token);
       if (!UUID.test(session.account)) throw new Error('Invalid account response');
       if (disposed) return;

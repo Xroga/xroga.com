@@ -186,6 +186,7 @@ export function Composer({
   shortcuts = [],
   onLaunch,
   noModel = false,
+  onSignIn,
 }: {
   active: boolean;
   mode: PermissionMode;
@@ -231,6 +232,8 @@ export function Composer({
   onLaunch?: (item: LauncherItem) => void;
   /** No model is set up: nothing can be typed, attached or recorded until one is. */
   noModel?: boolean;
+  /** Set while signed out: the bar stays usable, and sending or speaking opens sign-in with the text kept. */
+  onSignIn?: () => void;
 }) {
   const [text, setText] = useState('');
   const [selected, setSelected] = useState(0);
@@ -331,6 +334,7 @@ export function Composer({
    */
   const startRecording = async (retried: boolean): Promise<void> => {
     if (phase.current !== 'idle') return;
+    if (onSignIn) return onSignIn();
     if (!latest.current.transcribe) return needsModel();
     setVoiceNotice(null);
     setPhase('starting');
@@ -425,6 +429,10 @@ export function Composer({
 
   const send = () => {
     if (sendBlocked) return;
+    if (onSignIn) {
+      if (text.trim()) onSignIn();
+      return;
+    }
     const value = text.trim();
     if ((!value && !((files.length || quotes.length) && !active)) || !model) return;
     onSend(value);
@@ -735,7 +743,7 @@ export function Composer({
           ) : (
             <button
               type="button"
-              disabled={sendBlocked || (!text.trim() && !files.length && !quotes.length) || !model}
+              disabled={sendBlocked || (onSignIn ? !text.trim() : (!text.trim() && !files.length && !quotes.length) || !model)}
               aria-label={t('composer.send')}
               title={t('composer.send')}
               className="flex size-7 shrink-0 items-center justify-center rounded-full bg-nb-accent text-white shadow-sm transition-colors hover:bg-nb-accent-strong disabled:opacity-40 disabled:shadow-none disabled:hover:bg-nb-accent"
