@@ -62,6 +62,8 @@ router.post('/step', (req, res, next) => {
       maximumOutputTokens: limits.maxTokens,
       execute: dispatch => chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
         maxTokens: limits.maxTokens, temperature: 0.3, reasoningMode: limits.reasoningMode,
+        // A plan is one JSON object. Without this the model sometimes writes the whole build instead, or broken JSON.
+        ...(body.data.step === 'plan' ? { json: true } : {}),
         // Silence means a hung call only when the reply arrives in pieces. A reply that arrives whole is silent while
         // it is being written, so no quiet limit applies to it. Waiting for a turn in the queue is not counted.
         // The guard itself is what was admitted: wrapping it makes every call refused. The timer starts beside it.
