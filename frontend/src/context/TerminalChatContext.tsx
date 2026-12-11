@@ -3021,7 +3021,7 @@ const stopRequestedRunIdRef =
         })
           ? startEarlyAnswer({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt) }, controller.signal, phase1ChatWithProgress)
           : null;
-        const requestPlan = () => api.phase1.plan(
+        const planWith = (signal: AbortSignal) => api.phase1.plan(
           displayPrompt,
           history,
           attachments,
@@ -3033,8 +3033,26 @@ const stopRequestedRunIdRef =
               }
             : null,
           { hasExistingPreview: Boolean(priorSite), isUpdate: isBuildUpdate },
-          controller.signal,
+          signal,
         );
+        // The planner returns a small answer. When the first request is still unanswered after 12 seconds the model call
+        // has stalled (the same message is answered in a few seconds when asked again), so it is asked once more, one
+        // request after the other, each with its own admission. The second one is left to run to its own end.
+        const requestPlan = async (): ReturnType<typeof planWith> => {
+          const first = new AbortController();
+          const stop = () => first.abort();
+          controller.signal.addEventListener('abort', stop, { once: true });
+          const timer = setTimeout(() => first.abort(), 12_000);
+          try {
+            return await planWith(first.signal);
+          } catch (error) {
+            if (controller.signal.aborted || !first.signal.aborted) throw error;
+          } finally {
+            clearTimeout(timer);
+            controller.signal.removeEventListener('abort', stop);
+          }
+          return planWith(controller.signal);
+        };
         // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
         // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
         // it back costs the reader no wait. A task that is carried out leaves that answer unread.

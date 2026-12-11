@@ -517,10 +517,15 @@ router.post(
       }
 
       const planStarted = Date.now();
+      // A client that has stopped waiting (it asks again after a stall) must not leave this call running and paid for.
+      const gone = new AbortController();
+      const onGone = () => { if (!res.writableEnded) gone.abort(); };
+      res.once('close', onGone);
       const plan =
         await planSemanticRequest(
           {
             userId,
+            signal: gone.signal,
             tenantContext: requireTenantContext(req.tenantContext),
 
             message,

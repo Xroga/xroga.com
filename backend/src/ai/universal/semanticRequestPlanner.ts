@@ -1275,6 +1275,8 @@ export async function planSemanticRequest(
     /** Where the person most likely is, written by the server from their time zone. */
     placeRule?: string;
     tenantContext: TenantContext;
+    /** Aborted when the person's request has gone away, so a call nobody is waiting for stops being paid for. */
+    signal?: AbortSignal;
 
     message: string;
 
@@ -1495,6 +1497,8 @@ export async function planSemanticRequest(
 
   const totalController =
     new AbortController();
+  if (input.signal?.aborted) totalController.abort();
+  else input.signal?.addEventListener('abort', () => totalController.abort(), { once: true });
 
   const totalTimer =
     setTimeout(
