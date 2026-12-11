@@ -3035,8 +3035,9 @@ const stopRequestedRunIdRef =
         }
         const semanticPlan = await (plannedAlongside ?? requestPlan()).catch(async (planError: unknown) => {
           if (planningUnavailable(planError) && !controller.signal.aborted) {
-            // The answer already being written is shown instead of an error. Other turns are planned once more.
-            return earlyAnswer ? writtenAnswerPlan(displayPrompt) : requestPlan();
+            // Planned once more, since only the plan can tell something to build from something to answer: a written answer
+            // in its place would print an app's code at someone who asked for the app. It is shown when planning fails twice.
+            return requestPlan().catch((again: unknown) => { if (earlyAnswer && planningUnavailable(again) && !controller.signal.aborted) return writtenAnswerPlan(displayPrompt); throw again; });
           }
           const allowanceHeld = planError instanceof ApiError && (planError.status === 402 || planError.status === 429);
           if (!earlyAnswer || !allowanceHeld || controller.signal.aborted) {
