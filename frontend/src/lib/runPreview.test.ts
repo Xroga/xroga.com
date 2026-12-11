@@ -70,7 +70,7 @@ test('only kinds that load an engine use the run frame, and its policy allows no
   assert.match(policy, /sandbox allow-scripts; default-src 'none'/);
   assert.match(policy, /frame-ancestors 'self'/);
   assert.doesNotMatch(policy, /allow-same-origin/);
-  assert.ok(config.includes(RUN_FRAME));
+  assert.ok(config.includes(RUN_FRAME.split('?')[0]!));
 });
 
 test('a Java program runs under any class name', async () => {

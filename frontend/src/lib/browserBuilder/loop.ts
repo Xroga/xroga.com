@@ -120,10 +120,11 @@ function mark(plan: PlanStep[], status: StepStatus, only?: (step: PlanStep) => b
  * Writes the shares at the same time. Each keeps only its own files. Whatever a share did not deliver is left to the
  * ordinary writing step, which continues from the files that are there.
  */
-async function writeShares(session: BuildSession, deps: BuilderDeps, signal?: AbortSignal): Promise<{ files: BuildFiles; whole: boolean }> {
+async function writeShares(session: BuildSession, deps: BuilderDeps, signal?: AbortSignal): Promise<{ files: BuildFiles; report?: string; whole: boolean }> {
   const parts = session.parts!;
   const titles = session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title);
   const files: BuildFiles = {};
+  let report: string | undefined;
   let fault: unknown;
   const missing = () => parts.map((share) => share.filter((path) => files[path] === undefined));
   // A share that fell short is asked once more, for just what it still lacks, again at the same time as the others.
@@ -140,11 +141,12 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal?: Ab
       const reply = read(result.value);
       // A reply cut off or with unapplied changes keeps only what it completed.
       for (const path of wanted[asked[at]!]!) if (reply.files[path] !== undefined) files[path] = reply.files[path]!;
+      report ??= reply.report;
     });
   }
   // Nothing at all came back: the refusal or fault is the reader's to see.
   if (!Object.keys(files).length && fault) throw fault;
-  return { files, whole: missing().every((share) => !share.length) };
+  return { files, report, whole: missing().every((share) => !share.length) };
 }
 
 /**
@@ -198,9 +200,9 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const plan: PlanStep[] = titles.map((title, index) => ({ id: 'step-' + index, title, status: index ? 'pending' : 'active' }));
         await keep({ status: 'writing', skills, ...shared, plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
       } else if (session.status === 'writing' && session.parts) {
-        const { files, whole } = await writeShares(session, deps, signal);
+        const { files, report, whole } = await writeShares(session, deps, signal);
         if (stopped()) continue;
-        const done = { files, parts: undefined, agreement: undefined };
+        const done = { files, report, parts: undefined, agreement: undefined };
         if (!whole || !Object.keys(files).length) { await keep({ ...done, written: Object.keys(files).length ? Object.keys(files) : undefined }); continue; }
         const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
         await keep({ ...done, status: 'checking', plan, notes: undefined });

@@ -4,6 +4,15 @@ const bullets = (items: readonly string[]) => items.map((item) => `- ${item.repl
 // The same icon marks every Xroga answer is written with, so this is drawn like one.
 const part = (mark: string, title: string, items: readonly string[]) => (items.length ? `### {${mark}} ${title}\n${bullets(items)}` : '');
 
+/** A check's finding in everyday words. The technical text is kept further down for those who want it. */
+export function inPlainWords(failure: string): string {
+  const lacking = /^The package (\S+) could not be loaded/.exec(failure)?.[1];
+  if (lacking) return `A building block the app needs (${lacking}) could not be downloaded, so parts of the screen may stay empty.`;
+  if (/^(Uncaught )?(\w*Error)\b/.test(failure)) return 'The app hit a coding error while it was opening, so some or all of the screen may be blank.';
+  if (/ imports .+, which was never written/.test(failure)) return 'One part of the app points to a file that was not written yet.';
+  return failure;
+}
+
 /**
  * What the person is told when a build stops: what was made, what was tried, and what was not. Written from the
  * session itself, so it is there even when the model wrote no words of its own, and claims nothing untried.
@@ -27,8 +36,9 @@ export function buildSummary(session: BuildSession): string {
     own ? '' : part('hammer blue', finished ? 'What was done' : 'Done so far', steps.filter((step) => finished || step.status === 'done').map((step) => step.title)),
     finished ? '' : part('list-todo orange', 'Not done yet', steps.filter((step) => step.status !== 'done').map((step) => step.title)),
     part('circle-check green', 'Tested', session.check?.checked ?? []),
-    part('triangle-alert red', 'Problems left', failures),
+    part('triangle-alert red', 'What is not working yet', [...new Set(failures.map(inPlainWords))]),
     part('info violet', 'Not checked', session.check?.unchecked ?? []),
-    finished ? '' : 'Send a message to carry on from these files.',
+    failures.some((text) => inPlainWords(text) !== text) ? part('wrench blue', 'Technical details', [...new Set(failures.map((text) => '`' + text.replace(/`/g, "'").replace(/^Uncaught /, '') + '`'))]) : '',
+    finished ? '' : `### {arrow-right-circle blue} What to do next\n${failures.length ? 'Send **fix the problems** and I will repair them in these files.' : 'Send **continue** and I will finish the remaining steps from these files.'}`,
   ].filter(Boolean).join('\n\n');
 }

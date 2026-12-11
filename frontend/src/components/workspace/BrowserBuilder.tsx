@@ -25,7 +25,6 @@ import { MarkdownBlocks } from '@/components/native-openui/upstream/components/m
 const BuildThinking = dynamic(() => import('./BuildThinking'));
 const BuildPlan = dynamic(() => import('./BuildPlan'));
 const BuildFileChange = dynamic(() => import('./BuildFileChange'));
-const Answer = dynamic(() => import('@/lib/formatAiMarkdown').then((module) => module.FormattedAiMarkdown));
 
 const NONE: BuildView = { running: false };
 const button = 'inline-flex min-h-9 items-center gap-2 rounded-lg border border-black/15 px-3 text-xs font-medium transition-colors hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10';
@@ -146,9 +145,9 @@ export function BrowserBuild({ id }: { id: string }) {
     <BuildThinking session={session} running={running} />
     {running && session.status === 'checking' ? <LiveTest /> : null}
     <BuildPlan session={session} running={running} />
-    {session.question ? <div className="iui-markdown"><MarkdownBlocks text={withoutLongDashes(session.question)} /></div> : null}
+    {session.question ? <div className="iui-markdown"><MarkdownBlocks text={withoutLongDashes(/internal runtime error/i.test(session.question) ? '{triangle-alert orange} Something went wrong on Xroga’s side while it was working. Your files are saved. Send **continue** to carry on from them.' : session.question)} /></div> : null}
     {problem ? <p role="alert">{problem}</p> : null}
-    {summary && !running ? <Answer content={withoutLongDashes(summary)} /> : null}
+    {summary && !running ? <div className="iui-markdown"><MarkdownBlocks text={withoutLongDashes(summary)} /></div> : null}
     {previewOpen && (preview || program || chosen) ? <BuildPreviewPanel title={chosen ?? (program ? 'Preview' : page)} onClose={closePreview}>
       {chosen && session.files[chosen] !== undefined ? <BuildFileChange name={chosen} before={session.base?.[chosen]} now={session.files[chosen]!} /> : program ? <iframe key={program} title="The build running" sandbox="allow-scripts" src={RUN_FRAME}
         onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} />

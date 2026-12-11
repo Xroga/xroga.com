@@ -9,7 +9,8 @@ export type RunnableKind = 'page' | 'script' | 'style' | 'python' | 'typescript'
 /** Pages and plain scripts need nothing outside. The other kinds load an engine, which only the run frame allows. */
 export const needsRunFrame = (kind: RunnableKind) => !['page', 'script', 'style'].includes(kind);
 /** A page of our own whose policy lets the pinned engines load. It is framed with scripts only, like every preview. */
-export const RUN_FRAME = '/run-frame.html';
+/** The number moves when the frame's policy does: a browser may keep the old policy with the cached page. */
+export const RUN_FRAME = '/run-frame.html?v=2';
 
 export const PREVIEW_SANDBOX = 'allow-scripts';
 
