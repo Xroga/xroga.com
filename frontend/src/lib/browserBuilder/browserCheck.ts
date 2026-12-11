@@ -88,9 +88,10 @@ export function checkFromReport(report: PreviewCheckReport | undefined): CheckRe
     failures: [
       ...report.loadErrors.map((error) => `While the page opened: ${error}`),
       ...report.failed.map((item) => `Using “${item.name}” raised: ${item.error}`),
+      ...report.quiet.map((name) => `Nothing happens when “${name}” is used. Make it do what its label says, or remove it.`),
     ],
     checked: ['Opened the page', `Tried ${report.pressed} ${report.pressed === 1 ? 'control' : 'controls'}`],
-    unchecked: [...(report.quiet.length ? [`No visible change from: ${report.quiet.join(', ')}`] : []), ...NOT_TRIED],
+    unchecked: NOT_TRIED,
   };
 }
 
@@ -209,20 +210,26 @@ async function checkSite(files: BuildFiles, signal: AbortSignal | undefined, pag
     all.quiet.push(...report.quiet.map((item) => on + item));
     all.loadErrors.push(...report.loadErrors.map((error) => on + error));
   }
+  // The home page is used again at phone width, where a menu button is what the reader taps.
+  const phone = await tryPage(sitePage(files)!, signal, page, 390, 780);
+  if (phone) {
+    all.failed.push(...phone.failed.filter((item) => !all.failed.some((met) => met.name.endsWith(item.name))).map((item) => ({ ...item, name: `${item.name} (on a phone)` })));
+    all.quiet.push(...phone.quiet.filter((item) => !all.quiet.some((met) => met.endsWith(item))).map((item) => `${item} (on a phone)`));
+  }
   const result = checkFromReport(all);
   if (pages.length === 1) return result;
   const opened = Math.min(pages.length, PAGES);
   return { ...result, checked: [`Opened ${opened} pages`, ...result.checked.slice(1)], unchecked: [...(pages.length > opened ? [`${pages.length - opened} more pages were not opened`] : []), ...result.unchecked] };
 }
 
-async function tryPage(document: string, signal: AbortSignal | undefined, page: Document): Promise<PreviewCheckReport | undefined> {
+async function tryPage(document: string, signal: AbortSignal | undefined, page: Document, width = 1024, height = 768): Promise<PreviewCheckReport | undefined> {
   const nonce = Math.random().toString(36).slice(2);
   const frame = page.createElement('iframe');
   frame.setAttribute('sandbox', CHECK_SANDBOX);
   frame.setAttribute('aria-hidden', 'true');
   frame.tabIndex = -1;
   const view = page.defaultView!;
-  const hide = showTest(frame, 1024, 768, view);
+  const hide = showTest(frame, width, height, view);
   let timer = 0;
   let heard: (event: MessageEvent) => void = () => {};
   let stop = () => {};
