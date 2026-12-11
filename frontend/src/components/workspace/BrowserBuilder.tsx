@@ -183,6 +183,7 @@ export function BrowserBuild({ id }: { id: string }) {
     {running ? null : <BuildFilesCard names={session.repo ? changed : names} base={session.base} files={session.files} onOpen={(name) => (session.repo ? showPreview(id, name) : openInPanel('changes'))} actions={[
       { label: 'Open side panel', icon: PanelRight, run: () => openInPanel('changes') },
       session.base && !session.repo && Object.keys(session.base).length ? { label: session.undone ? 'Put the change back' : 'Undo this change', icon: session.undone ? Redo2 : Undo2, run: () => builds.undo(id) } : undefined,
+      session.future?.length ? { label: 'Redo the change', icon: Redo2, run: () => builds.redo(id) } : undefined,
     ].filter((action) => action !== undefined)} />}
     {(preview || program) && !running ? <div className="xv-ready">
       <AppWindow aria-hidden="true" />

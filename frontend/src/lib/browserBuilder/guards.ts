@@ -42,6 +42,9 @@ export function staticProblems(files: BuildFiles, base: BuildFiles = {}): string
         problems.push(`${name} creates the table “${table}” without row level security, so anyone with the app could read and change every row. Enable it and add policies for who may do what.`);
       }
     }
+    // Lighthouse's first mobile audit: without this tag a phone shows the page zoomed out.
+    if (/\.html?$/i.test(name) && /<head[\s>]/i.test(body) && /<body[\s>]/i.test(body) && !/<meta[^>]+name\s*=\s*["']?viewport/i.test(body)
+      && base[name] === undefined) problems.push(`${name} has no viewport tag, so phones show it zoomed out. Add one to its head.`);
     const before = new Set(secretsIn(base[name] ?? ''));
     if (secretsIn(body).some((found) => !before.has(found))) problems.push(`${name} has a secret key written into it. Remove it; secrets must never be in code the app ships.`);
   }

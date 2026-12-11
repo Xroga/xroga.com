@@ -67,6 +67,9 @@ export interface BuildSession {
   report?: string;
   /** Set while the files shown are the ones from before this change. */
   undone?: boolean;
+  /** The files before each change the person made, and those stepped back from. Kept on their device. */
+  past?: BuildFiles[];
+  future?: BuildFiles[];
 }
 
 export interface BuilderDeps {
