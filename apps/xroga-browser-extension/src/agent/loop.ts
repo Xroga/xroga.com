@@ -120,6 +120,8 @@ export const MESSAGE_SOFT_LIMIT = 1_800;
 /** Tools that change a page or make something. A run that used none of them has not done what it may claim to have done. */
 /** How long after an action a screenshot waits, so it shows the page after the action (a sheet or tab switch repaints in about a second). */
 const SETTLE_AFTER_ACT_MS = 1200;
+/** When the action's own receipt already saw the page change and settle (its structure moved, then went quiet), a short repaint wait is enough. A page that draws on a canvas reports no change of its own, so it keeps the full wait. */
+const SETTLE_AFTER_SEEN_CHANGE_MS = 250;
 const WORK_TOOLS = ['click', 'type', 'press', 'canvas', 'set', 'drag', 'fill_form', 'upload', 'batch', 'site_action', 'make_document', 'compose_video', 'convert_image', 'convert_media', 'save_file', 'run_script_console', 'menu_path', 'plugin_act'];
 const WORK_CLAIM = /\b(?:drawn|drew|created|made|added|saved|uploaded|sent|updated|deleted|removed|filled|booked|posted|published|renamed|moved|edited|configured|set up|installed|ordered|bought|submitted)\b/i;
 
@@ -1125,7 +1127,7 @@ ${ledger}` : ''),
       const keys = String((outcome.call.input as { keys?: unknown } | undefined)?.keys ?? '');
       if (VIEW_KEYS.test(keys)) notes.push(note('That key changed the view (zoom or position), so every shape moved on the screen and the pixel positions you read from earlier pictures no longer match. Take a new screenshot before the next pointer action, and do not use zoom keys in the middle of drawing.'));
     }
-    if (WORK_TOOLS.includes(outcome.call.toolName)) this.#lastActAt = Date.now();
+    if (WORK_TOOLS.includes(outcome.call.toolName)) { this.#lastActAt = Date.now(); this.#lastActSawChange = outcome.result?.receipt?.effect?.verdict === 'changed'; }
     let capture = await this.#withThumb(this.#screenshotImage(outcome) ?? outcome.extraImage);
     // A pointer action on a painted canvas is always followed by a look at the result. The look is taken here, with the coordinate grid, and
     // goes back with the action: the model checks it (right menu? right object?) and aims its next action in the same turn instead of
@@ -2412,6 +2414,8 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
   #acts = 0;
   /** When the last action finished, for the settle wait before a screenshot (see SETTLE_AFTER_ACT_MS). */
   #lastActAt = 0;
+  /** Whether the last action's receipt saw the page change and settle (see SETTLE_AFTER_SEEN_CHANGE_MS). */
+  #lastActSawChange = false;
   #lastShot: { key: string; acts: number } | undefined;
   /** What the person wrote in this conversation (their own messages, never page text or the agent's notes): the only place a local file path may come from. */
   async #personWrote(): Promise<string> {
@@ -2524,7 +2528,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       });
       const outcome: CallOutcome = { call, kind, text: done.text, isError: !done.ok };
       if (tailShot && this.options.model.profile.vision && !signal.aborted) {
-        await new Promise(r => setTimeout(r, SETTLE_AFTER_ACT_MS));
+        await new Promise(r => setTimeout(r, this.#lastActSawChange ? SETTLE_AFTER_SEEN_CHANGE_MS : SETTLE_AFTER_ACT_MS));
         const tabId = this.#activeTab;
         const shot = await layer.call('screenshot', typeof tabId === 'number' ? { tabId } : {}, signal).catch(() => undefined);
         const image = shot ? this.#screenshotImage({ ...outcome, call: { ...call, toolName: 'screenshot' }, result: shot }) : undefined;
@@ -2987,7 +2991,8 @@ ${renderSkill(top)}`);
       // A screenshot sent in the same turn as an action (a click on a tab, a key) used to be taken at once and showed the page from before it: the model saw identical
       // views and went round again. After an action the page gets a moment to repaint first.
       const sinceAct = Date.now() - this.#lastActAt;
-      if (sinceAct < SETTLE_AFTER_ACT_MS) await new Promise(r => setTimeout(r, SETTLE_AFTER_ACT_MS - sinceAct));
+      const settleMs = this.#lastActSawChange ? SETTLE_AFTER_SEEN_CHANGE_MS : SETTLE_AFTER_ACT_MS;
+      if (sinceAct < settleMs) await new Promise(r => setTimeout(r, settleMs - sinceAct));
       const key = JSON.stringify([args.tabId ?? this.#activeTab ?? null, args.ref ?? null, args.region ?? null, args.mark ?? null, !!args.marks, args.grid ?? null]);
       repeatedShot = this.#lastShot?.key === key && this.#lastShot.acts === this.#acts;
       if (!repeatedShot) this.#lastShot = { key, acts: this.#acts };
