@@ -7,6 +7,7 @@ import { api, apiFetch } from '@/lib/api';
 import { builds } from '@/lib/browserBuilder/runner';
 import { repositoryName, withSupabase } from '@/lib/browserBuilder/services';
 import { downloadProject } from '@/lib/projectZip';
+import { withDockerfile } from '@/lib/browserBuilder/runPlan';
 import { ELSEWHERE, publishTargets } from '@/lib/browserBuilder/publishTargets';
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { SourceLogo } from '@/components/terminal/SourceLogo';
@@ -54,7 +55,7 @@ export default function BuildDelivery({ id }: { id: string }) {
       <li className={styles.rowItem}>
         <Download className={styles.glyph} aria-hidden="true" />
         <div><strong>ZIP</strong><span>{files.length} {files.length === 1 ? 'file' : 'files'}, ready to upload anywhere.</span></div>
-        <button type="button" className={styles.secondary} onClick={() => void downloadProject(session.request, files)}>Download</button>
+        <button type="button" className={styles.secondary} onClick={() => void downloadProject(session.request, Object.entries(withDockerfile(Object.fromEntries(files.map((file) => [file.path, file.content])))).map(([path, content]) => ({ path, content })))}>Download</button>
       </li>
     </ul>
     <h4 className={styles.section}>Put it online <em>{plan.kind}</em></h4>

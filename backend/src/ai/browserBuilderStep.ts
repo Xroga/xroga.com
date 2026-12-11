@@ -237,12 +237,15 @@ const GENERATED = /(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.loc
 const SECRET_FILE = /(^|\/)\.env(\.(?!example|sample)[^/]*)?$|\.(pem|key)$/i;
 
 const DEFINITION = /^(?:export\s+(?:default\s+)?)?(?:async\s+)?(?:function|class|interface|type|enum|const|def|func|fn|struct|trait|pub\s+(?:fn|struct|enum|trait))\s+[A-Za-z_$][\w$]*[^\n]*/gm;
+/** Java, C#, PHP and Ruby declare inside a type, behind access words, so they are matched indented (the symbol
+ * overview of Serena, without a language server). */
+const MEMBER = /^[ \t]*(?:(?:public|private|protected|internal|static|final|abstract|sealed|override|virtual|async)\s+)+(?:class|interface|enum|record|function|[\w<>\[\],?]+)\s+[A-Za-z_$][\w$]*\s*(?:\(|\{|extends|implements|:|$)[^\n]*|^[ \t]*(?:def|module)\s+(?:self\.)?[A-Za-z_]\w*[?!]?[^\n]*/gm;
 
 /** A short map of the files that did not fit (the idea of Aider's repository map): names and what they define. */
 function outlineOf(files: ReadonlyArray<{ path: string; content: string }>, limit = 20_000): string {
   let outline = '';
   for (const file of files) {
-    const defined = Array.from(file.content.matchAll(DEFINITION), (match) => '  ' + match[0].replace(/\s*[{=:]\s*$/, '').slice(0, 120)).slice(0, 8);
+    const defined = Array.from(file.content.matchAll(/\.(java|cs|php|rb)$/i.test(file.path) ? MEMBER : DEFINITION), (match) => '  ' + match[0].trim().replace(/\s*[{=:]\s*$/, '').slice(0, 120)).slice(0, 8);
     const entry = ['- ' + file.path, ...defined].join('\n') + '\n';
     if (outline.length + entry.length > limit) break;
     outline += entry;

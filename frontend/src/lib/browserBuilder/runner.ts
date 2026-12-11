@@ -118,7 +118,16 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     edit: (id: string, files: Record<string, string>) => {
       const { session, running } = view(id);
       if (running || !session) return;
-      const next = { ...session, base: session.files, files, undone: false };
+      const next = { ...session, base: session.files, files, undone: false, past: [...(session.past ?? []), session.files].slice(-30), future: [] };
+      saveSession(storage(), owner, next);
+      put(id, { session: next, running: false });
+    },
+    /** Puts back the change last stepped back from. */
+    redo: (id: string) => {
+      const { session, running } = view(id);
+      if (running || !session?.future?.length) return;
+      const files = session.future.at(-1)!;
+      const next = { ...session, files, base: session.files, past: [...(session.past ?? []), session.files], future: session.future.slice(0, -1) };
       saveSession(storage(), owner, next);
       put(id, { session: next, running: false });
     },
@@ -126,6 +135,13 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     undo: (id: string) => {
       const { session, running } = view(id);
       if (running || !session?.base || session.repo || !Object.keys(session.base).length) return;
+      if (session.past?.length) {
+        const files = session.past.at(-1)!, past = session.past.slice(0, -1);
+        const back = { ...session, files, base: past.at(-1) ?? session.files, past, future: [...(session.future ?? []), session.files] };
+        saveSession(storage(), owner, back);
+        put(id, { session: back, running: false });
+        return;
+      }
       const next = { ...session, files: session.base, base: session.files, undone: !session.undone };
       saveSession(storage(), owner, next);
       put(id, { session: next, running: false });

@@ -22,6 +22,7 @@ export interface PreviewCheckReport {
 const CONTROLS = 'button,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],input[type="checkbox"],input[type="radio"],select,summary,a[href^="#"]';
 
 const GUARD = `<script>(function(){var errors=window.__xrogaErrors=[];
+addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&/^https:/.test(t.src))errors.push('The picture '+t.src.slice(0,200)+' did not load. Use one that exists, or draw it.')},true);
 addEventListener('error',function(e){errors.push(String(e.message||'A file did not load'))});
 addEventListener('unhandledrejection',function(e){errors.push(String(e.reason&&e.reason.message||e.reason))});
 window.alert=function(){window.__xrogaSaid=true};window.confirm=function(){window.__xrogaSaid=true;return true};window.prompt=function(){window.__xrogaSaid=true;return ''};

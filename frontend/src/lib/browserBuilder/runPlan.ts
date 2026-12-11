@@ -72,3 +72,18 @@ export function runWords(plan: RunPlan): string {
   const steps = [plan.install, plan.build, plan.start].filter(Boolean).join(', then ');
   return `To run it on your computer (${plan.language}${plan.version ? ' ' + plan.version : ''}): ${steps}`;
 }
+
+const IMAGES: Record<string, (version?: string) => string> = { 'Node.js': (v) => `node:${v ?? '22'}-slim`, Python: (v) => `python:${v ?? '3.12'}-slim`, Go: (v) => `golang:${v ?? '1.23'}` };
+const SERVES = /["'](?:express|fastify|koa|hono|next|@nestjs\/core)["']|^\s*(?:from|import)\s+(?:flask|fastapi|django)\b|^(?:flask|fastapi|django)\b|"net\/http"/im;
+
+/** A server project is downloaded with a Dockerfile (the build plan of Railpack, written out), so any host can run it. */
+export function withDockerfile(files: BuildFiles): BuildFiles {
+  const plan = runPlan(files);
+  const image = plan && IMAGES[plan.language];
+  if (!plan || !image || files.Dockerfile !== undefined || !Object.values(files).some((body) => SERVES.test(body))) return files;
+  const version = /^\D*(\d+(?:\.\d+)*)/.exec(plan.version ?? '')?.[1];
+  const lines = [`FROM ${image(version)}`, 'WORKDIR /app', 'COPY . .', plan.install ? `RUN ${plan.install}` : '', plan.build ? `RUN ${plan.build}` : '', `CMD ${plan.start}`];
+  // Inside a container the server has to listen on every address, not only its own.
+  return { ...files, Dockerfile: lines.filter(Boolean).join('\n').replace(/(uvicorn \S+)/, '$1 --host 0.0.0.0').replace('manage.py runserver', 'manage.py runserver 0.0.0.0:8000') + '\n',
+    ...(files['.dockerignore'] === undefined ? { '.dockerignore': 'node_modules\n.git\n.env\n' } : {}) };
+}

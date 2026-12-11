@@ -11,8 +11,8 @@ function send(m){m.xrogaPointer=N;parent.postMessage(m,'*')}
 addEventListener('error',function(e){if(e.message)send({error:String(e.message)})});
 addEventListener('unhandledrejection',function(e){send({error:String((e.reason&&e.reason.message)||e.reason)})});
 function mark(el){if(last){last.style.outline=last.__x||'';if(!last.getAttribute('style'))last.removeAttribute('style')}last=el;if(el){el.__x=el.style.outline;el.style.outline='2px solid #3b82f6'}}
-function path(el){var out=[];while(el&&el.nodeType===1&&el!==document.body&&out.length<5){if(el.id){out.unshift('#'+el.id);break}
-var s=el.tagName.toLowerCase(),i=1,p=el;while((p=p.previousElementSibling))if(p.tagName===el.tagName)i++;out.unshift(s+':nth-of-type('+i+')');el=el.parentElement}return out.join(' > ')}
+function path(el){var out=[];while(el&&el.nodeType===1&&el!==document.body){if(el.id){out.unshift('#'+el.id);break}
+var s=el.tagName.toLowerCase(),i=1,p=el;while((p=p.previousElementSibling))if(p.tagName===el.tagName)i++;out.unshift(s+':nth-of-type('+i+')');el=el.parentElement}if(el===document.body)out.unshift('body');return out.join(' > ')}
 addEventListener('message',function(e){if(e.source!==parent||!e.data||e.data.xrogaPoint!==N)return;on=!!e.data.on;if(!on)mark(null)});
 addEventListener('mouseover',function(e){if(on)mark(e.target)},true);
 addEventListener('click',function(e){if(!on)return;e.preventDefault();e.stopImmediatePropagation();var el=e.target;mark(null);on=false;
@@ -36,7 +36,7 @@ export function readPointer(data: unknown, nonce: string): { picked?: Picked; er
   if (!message || message.xrogaPointer !== nonce) return;
   if (message.picked) {
     const { tag, text, selector, html } = message.picked;
-    return { picked: { tag: short(tag, 20), text: short(text, 200).replace(/\s+/g, ' ').trim(), selector: short(selector, 300), html: short(html, 800) } };
+    return { picked: { tag: short(tag, 20), text: short(text, 200).replace(/\s+/g, ' ').trim(), selector: short(selector, 900), html: short(html, 800) } };
   }
   if (message.go) return { go: short(message.go, 300) };
   return message.error ? { error: short(message.error, 300) } : undefined;
@@ -64,4 +64,37 @@ export function reword(files: Record<string, string>, page: string, from: string
   const found = places(page) ? [page] : sources.filter(places);
   if (found.length !== 1 || places(found[0]!) !== 1) return;
   return { ...files, [found[0]!]: files[found[0]!]!.replace(written, (_, before: string) => before + asText(to.trim())) };
+}
+
+/** What can be changed about the part pointed at without asking the model. */
+export interface Look { color?: string; background?: string; size?: string }
+
+const SAFE = /^(#[0-9a-f]{6}|\d{1,3}(\.\d+)?(px|em|rem|%))$/i;
+
+/**
+ * Restyles the part pointed at without asking the model (the direct style editing of visual builders such as Onlook;
+ * the code is Xroga's own). The rule goes at the end of the page's own stylesheet, so it is part of the project and
+ * can be undone like any other change. Choosing again for the same part replaces its rule.
+ */
+export function restyle(files: Record<string, string>, page: string, selector: string, look: Look): Record<string, string> | undefined {
+  const html = files[page];
+  const rules = ([['color', look.color], ['background', look.background], ['font-size', look.size]] as const)
+    .flatMap(([property, value]) => (value && SAFE.test(value) ? [`${property}: ${value} !important;`] : []));
+  if (html === undefined || !rules.length || !/^[\w#.:()> -]+$/.test(selector)) return;
+  const note = `/* chosen in the preview: ${selector} */`;
+  const rule = `${note}\n${selector} { ${rules.join(' ')} }\n`;
+  const place = (text: string) => {
+    const at = text.indexOf(note);
+    if (at < 0) return text.replace(/\n*$/, '\n\n') + rule;
+    const end = text.indexOf('}', at);
+    return text.slice(0, at) + rule + text.slice(end + 1).replace(/^\n/, '');
+  };
+  // The page's last stylesheet of its own wins over the ones before it.
+  const linked = Array.from(html.matchAll(/<link\b[^>]*href=["']([^"':?#]+\.css)["']/gi), (match) => match[1]!.replace(/^\.?\//, ''))
+    .filter((name) => files[name] !== undefined).at(-1);
+  if (linked) return { ...files, [linked]: place(files[linked]!) };
+  const own = /(<style data-chosen>)([\s\S]*?)(<\/style>)/.exec(html);
+  if (own) return { ...files, [page]: html.replace(own[0], () => own[1] + place(own[2]!) + own[3]) };
+  const block = `<style data-chosen>\n${rule}</style>\n`;
+  return { ...files, [page]: html.includes('</head>') ? html.replace('</head>', () => block + '</head>') : block + html };
 }
