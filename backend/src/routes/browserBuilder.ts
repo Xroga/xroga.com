@@ -71,7 +71,11 @@ router.post('/step', (req, res, next) => {
       }).finally(() => quiet.done()),
     });
     const read = readFinished(body.data.step, result.text, result.finishReason, 'files' in body.data ? body.data.files : undefined, 'outline' in body.data ? body.data.outline : undefined);
-    if (!read) return res.status(502).json({ error: 'The builder step returned nothing usable. Try it again.' });
+    if (!read) {
+      // How the reply ended and how long it was say which fault this is; its text is not written.
+      console.warn('[builder-step-unusable]', { step: body.data.step, finishReason: String(result.finishReason), characters: result.text.length });
+      return res.status(502).json({ error: 'The builder step returned nothing usable. Try it again.' });
+    }
     return res.json(read);
   } catch (error) {
     if (controller.signal.aborted || res.destroyed) return;
