@@ -268,8 +268,11 @@ export function RepoContextBar({ outside, compact }: RepoContextBarProps) {
       if (hadCache) void refresh(true);
     });
     const onConnected = () => void refresh(true);
-    const onStorage = () => {
-      void refresh(true);
+    // Another tab's write to storage is not a reason to ask GitHub again: this list writes its own cache to storage, so
+    // two open tabs answering each other's writes asked GitHub every few seconds for as long as both stayed open.
+    // Only a change of the chosen repository is followed, and that needs no request.
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY) onCanonicalContext();
     };
     const onCanonicalContext = () => {
       const context = getSelectedRepoContext();
