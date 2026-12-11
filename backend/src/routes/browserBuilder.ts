@@ -18,6 +18,7 @@ const modelId = 'deepseek_v4_1_flash_1017';
 const LONGEST_STEP_MS = 900_000;
 
 import { liveFiles } from '../ai/liveFiles.js';
+import { readPackageDocs } from '../ai/packageDocs.js';
 
 const router = Router();
 
@@ -144,13 +145,14 @@ const look = z.object({
   search: z.array(z.string().max(300)).max(5).default([]),
   web: z.array(z.string().max(300)).max(3).default([]),
   app: z.array(z.string().min(2).max(300)).max(2).default([]),
+  docs: z.array(z.string().max(220)).max(4).default([]),
 }).strict();
 
 /** What the model asked to see: files of the account's own repository, and public web results. */
 router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
   const body = look.safeParse(req.body);
   if (!body.success) return res.status(400).json({ error: 'This lookup is not valid.' });
-  const { repo, branch, read, search, web, app } = body.data;
+  const { repo, branch, read, search, web, app, docs } = body.data;
   try {
     const context = requireTenantContext(req.tenantContext);
     let files: Record<string, string> = {};
@@ -165,6 +167,7 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
       notes = searched ? presentResearchResult({ ok: true, operation: 'search', result: searched.result }, undefined).sources.slice(0, 6)
         .map((source) => `${source.title} (${source.url})\n${source.snippet.slice(0, 1_200)}`).join('\n\n').slice(0, 9_000) : '';
     }
+    if (docs.length) notes = [notes, await readPackageDocs(docs)].filter(Boolean).join('\n\n');
     if (app.length) {
       const read = await readConnectedApps(context, app);
       notes = [notes, read].filter(Boolean).join('\n\n');

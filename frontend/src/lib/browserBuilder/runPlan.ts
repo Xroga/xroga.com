@@ -1,0 +1,73 @@
+/**
+ * How a project is installed and started on a real computer, read from its own files (the idea of Railpack's language
+ * providers and mise's per-project versions, written for Xroga). Used where the browser cannot run the project, and by
+ * the computer agent. Each language is one entry, so another is added without touching the rest.
+ */
+import type { BuildFiles } from './loop';
+
+export interface RunPlan { language: string; version?: string; install?: string; build?: string; start: string }
+
+type Find = (name: RegExp) => string | undefined;
+interface Provider { language: string; marker: RegExp; plan(files: BuildFiles, marker: string, find: Find): Omit<RunPlan, 'language'> }
+
+const json = (text: string | undefined): Record<string, any> => { try { return JSON.parse(text ?? '') ?? {}; } catch { return {}; } };
+const pinned = (files: BuildFiles, tool: string, ...names: string[]): string | undefined => {
+  for (const name of names) if (files[name]?.trim()) return files[name]!.trim().split('\n')[0]!.replace(/^v/, '');
+  const line = new RegExp(`^\\s*(?:${tool})\\s*(?:=\\s*)?["']?([\\w.\\-]+)`, 'm');
+  return line.exec(files['.tool-versions'] ?? '')?.[1] ?? line.exec(files['mise.toml'] ?? files['.mise.toml'] ?? '')?.[1];
+};
+
+const PROVIDERS: Provider[] = [
+  { language: 'Node.js', marker: /^package\.json$/, plan: (files) => {
+    const manifest = json(files['package.json']), scripts = manifest.scripts ?? {};
+    const tool = files['pnpm-lock.yaml'] ? 'pnpm' : files['yarn.lock'] ? 'yarn' : files['bun.lockb'] || files['bun.lock'] ? 'bun' : 'npm';
+    const run = (name: string) => `${tool} run ${name}`;
+    const entry = ['server.js', 'index.js', 'app.js', 'src/index.js'].find((name) => name in files);
+    return { version: pinned(files, 'node|nodejs', '.nvmrc', '.node-version') ?? manifest.engines?.node, install: `${tool} install`,
+      ...(scripts.build ? { build: run('build') } : {}), start: scripts.start ? run('start') : scripts.dev ? run('dev') : `node ${manifest.main ?? entry ?? 'index.js'}` };
+  } },
+  { language: 'Deno', marker: /^deno\.jsonc?$/, plan: (files) => ({ start: json(files['deno.json']).tasks?.start ? 'deno task start' : 'deno run -A main.ts' }) },
+  { language: 'Python', marker: /^(?:requirements\.txt|pyproject\.toml|Pipfile|[^/]+\.py)$/, plan: (files, _marker, find) => {
+    const uses = (name: string) => Object.entries(files).some(([file, body]) => /\.py$/.test(file) && new RegExp(`^\\s*(?:from|import)\\s+${name}\\b`, 'm').test(body));
+    const main = find(/^(?:main|app|server|run)\.py$/) ?? find(/\.py$/) ?? 'main.py';
+    const module = main.replace(/\.py$/, '');
+    return { version: pinned(files, 'python', '.python-version', 'runtime.txt'),
+      install: files['requirements.txt'] !== undefined ? 'pip install -r requirements.txt' : files['pyproject.toml'] !== undefined ? 'pip install .' : files['Pipfile'] !== undefined ? 'pipenv install' : undefined,
+      start: files['manage.py'] !== undefined ? 'python manage.py migrate && python manage.py runserver' : uses('streamlit') ? `streamlit run ${main}` : uses('fastapi') ? `uvicorn ${module}:app` : uses('flask') ? `flask --app ${module} run` : `python ${main}` };
+  } },
+  { language: 'Go', marker: /^go\.mod$/, plan: (files) => ({ version: /^go\s+([\d.]+)/m.exec(files['go.mod']!)?.[1], install: 'go mod tidy', build: 'go build ./...', start: 'go run .' }) },
+  { language: 'Rust', marker: /^Cargo\.toml$/, plan: (files) => ({ version: pinned(files, 'rust', 'rust-toolchain'), build: 'cargo build', start: 'cargo run' }) },
+  { language: 'PHP', marker: /^(?:composer\.json|index\.php|public\/index\.php)$/, plan: (files) => ({ version: pinned(files, 'php', '.php-version'),
+    ...(files['composer.json'] !== undefined ? { install: 'composer install' } : {}),
+    start: files['artisan'] !== undefined ? 'php artisan serve' : files['public/index.php'] !== undefined ? 'php -S localhost:8000 -t public' : 'php -S localhost:8000' }) },
+  { language: 'Ruby', marker: /^(?:Gemfile|[^/]+\.rb)$/, plan: (files, _marker, find) => ({ version: pinned(files, 'ruby', '.ruby-version'),
+    ...(files['Gemfile'] !== undefined ? { install: 'bundle install' } : {}),
+    start: files['config/application.rb'] !== undefined ? 'bin/rails server' : files['config.ru'] !== undefined ? 'bundle exec rackup' : `ruby ${find(/^(?:main|app)\.rb$/) ?? find(/\.rb$/) ?? 'main.rb'}` }) },
+  { language: 'Java (Maven)', marker: /^pom\.xml$/, plan: (files) => ({ version: pinned(files, 'java', '.java-version'), build: 'mvn package', start: /spring-boot/.test(files['pom.xml']!) ? 'mvn spring-boot:run' : 'mvn exec:java' }) },
+  { language: 'Java or Kotlin (Gradle)', marker: /^build\.gradle(?:\.kts)?$/, plan: (files, marker) => ({ version: pinned(files, 'java', '.java-version'), build: './gradlew build', start: /spring/.test(files[marker]!) ? './gradlew bootRun' : './gradlew run' }) },
+  { language: '.NET', marker: /\.(?:csproj|fsproj|sln)$/, plan: () => ({ install: 'dotnet restore', build: 'dotnet build', start: 'dotnet run' }) },
+  { language: 'Elixir', marker: /^mix\.exs$/, plan: (files) => ({ install: 'mix deps.get', start: /phoenix/.test(files['mix.exs']!) ? 'mix phx.server' : 'mix run' }) },
+  { language: 'Dart or Flutter', marker: /^pubspec\.yaml$/, plan: (files) => (/\bflutter:/.test(files['pubspec.yaml']!) ? { install: 'flutter pub get', start: 'flutter run' } : { install: 'dart pub get', start: 'dart run' }) },
+  { language: 'Swift', marker: /^Package\.swift$/, plan: () => ({ build: 'swift build', start: 'swift run' }) },
+  { language: 'Scala', marker: /^build\.sbt$/, plan: () => ({ build: 'sbt compile', start: 'sbt run' }) },
+  { language: 'Zig', marker: /^build\.zig$/, plan: () => ({ build: 'zig build', start: 'zig build run' }) },
+  { language: 'R', marker: /^(?:app|server)\.R$/i, plan: (_files, marker) => ({ start: marker.toLowerCase() === 'app.r' ? 'Rscript -e "shiny::runApp()"' : `Rscript ${marker}` }) },
+  { language: 'Lua', marker: /^main\.lua$/, plan: (files) => ({ start: /\blove\./.test(files['main.lua']!) ? 'love .' : 'lua main.lua' }) },
+  { language: 'C or C++ (CMake)', marker: /^CMakeLists\.txt$/, plan: (files) => ({ install: 'cmake -S . -B build', build: 'cmake --build build', start: `./build/${/add_executable\(\s*([\w-]+)/.exec(files['CMakeLists.txt']!)?.[1] ?? 'app'}` }) },
+  { language: 'C or C++ (Make)', marker: /^Makefile$/, plan: (files) => ({ build: 'make', start: /^run:/m.test(files['Makefile']!) ? 'make run' : './a.out' }) },
+];
+
+export function runPlan(files: BuildFiles): RunPlan | undefined {
+  const names = Object.keys(files).sort();
+  const find: Find = (name) => names.find((file) => name.test(file));
+  for (const provider of PROVIDERS) {
+    const marker = find(provider.marker);
+    if (marker) return { language: provider.language, ...provider.plan(files, marker, find) };
+  }
+}
+
+/** The plan in one line a person can follow. */
+export function runWords(plan: RunPlan): string {
+  const steps = [plan.install, plan.build, plan.start].filter(Boolean).join(', then ');
+  return `To run it on your computer (${plan.language}${plan.version ? ' ' + plan.version : ''}): ${steps}`;
+}
