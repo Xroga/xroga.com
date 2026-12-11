@@ -428,7 +428,7 @@ export function App() {
   ): void => {
     if (!client) return;
     if (XROGA_PRODUCT) {
-      if (!paired) return;
+      if (!paired) return signIn();
       extra = { mode: 'auto', model: XROGA_REF };
     }
     // `/compact` compacts the conversation now, or at the next turn boundary of a run.
@@ -489,6 +489,7 @@ export function App() {
   }, [sendNow, active]);
 
   const runShortcut = (s: SavedShortcut) => {
+    if (XROGA_PRODUCT && !paired) return signIn();
     if (!model) return;
     if (!active && s.mode === 'auto' && mode !== 'auto' && !settings.autoNoticeShown) setAutoNotice(true);
     sendMessage(s.text, active ? {} : { mode: s.mode, model: s.model, startUrl: s.startUrl, shortcut: true });
@@ -511,27 +512,29 @@ export function App() {
         run: () => sendMessage(t(s.text)),
       }));
   const empty = !state.entries.length && !state.streaming;
+  /** Opens Xroga to sign in (or create an account); the panel connects by itself afterwards. */
+  const signIn = () => {
+    setConnecting(true);
+    setConnectionError('');
+    void chrome.runtime.sendMessage({ type: 'xroga.browser.connect.v1' }).then(
+      ok => {
+        if (!ok) {
+          setConnecting(false);
+          setConnectionError('Could not open Workspace.');
+        }
+      },
+      () => {
+        setConnecting(false);
+        setConnectionError('Could not open Workspace.');
+      },
+    );
+  };
   const connect = (
             <button
               type="button"
               disabled={connecting}
               className="nb-connect"
-              onClick={() => {
-                setConnecting(true);
-                setConnectionError('');
-                void chrome.runtime.sendMessage({ type: 'xroga.browser.connect.v1' }).then(
-                  ok => {
-                    if (!ok) {
-                      setConnecting(false);
-                      setConnectionError('Could not open Workspace.');
-                    }
-                  },
-                  () => {
-                    setConnecting(false);
-                    setConnectionError('Could not open Workspace.');
-                  },
-                );
-              }}>
+              onClick={signIn}>
               <img src="/brand/orb.png" alt="" width="20" height="20" />
               {connecting
                 ? 'Connecting to Workspace…'
@@ -782,7 +785,8 @@ export function App() {
         mode={mode}
         model={model}
         models={models}
-        noModel={XROGA_PRODUCT ? !paired : providersRead && !models.length}
+        noModel={!XROGA_PRODUCT && providersRead && !models.length}
+        onSignIn={XROGA_PRODUCT && !paired ? signIn : undefined}
         history={history}
         notice={
           <>
