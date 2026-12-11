@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { authMiddleware, type AuthRequest } from '../middleware/auth.js';
 import { requireTenantContext } from '../security/tenantContext.js';
-import { chatCompletionStream, completionResponseMode, type ChatMessage } from '../ai/openaiCompat.js';
+import { chatCompletionStream, type ChatMessage } from '../ai/openaiCompat.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
@@ -48,7 +48,8 @@ router.post('/step', (_req, res, next) => {
         maxTokens, temperature: 0.2, reasoningMode: effort,
         // Silence means a hung call only when the reply arrives in pieces. A reply that arrives whole is silent while
         // it is being written, so no quiet limit applies to it. Waiting for a turn in the queue is not counted.
-        beforeDispatch: async wire => { await dispatch.beforeDispatch(wire); if (completionResponseMode(modelId) === 'stream') quiet.alive(); },
+        // The guard itself is what was admitted: wrapping it makes every call refused. The timer starts beside it.
+        beforeDispatch: dispatch.beforeDispatch, onDispatch: () => quiet.alive(),
         onActivity: () => quiet.alive(), signal: quiet.signal,
         credentialOverride: dispatch.credentialOverride,
       }).finally(() => quiet.done()),

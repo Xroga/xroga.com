@@ -399,6 +399,8 @@ export async function chatCompletionStream(
     onDelta?: (delta: string) => void;
     /** Provider stream activity, including private reasoning chunks. */
     onActivity?: (answerCharacters?:number) => void;
+    /** Called when a streamed request is about to leave: after any wait in the queue and after the guard allowed it. */
+    onDispatch?: () => void;
     /** Provider-specific reasoning control. Used only by direct-output workloads. */
     reasoningMode?: ReasoningMode;
     /** Ask the compatible endpoint to constrain the response to one JSON object. */
@@ -430,6 +432,7 @@ export async function chatCompletionStream(
       assertProviderControls(wire,modelId,endpoint.provider,opts.reasoningMode);
       if(!isDeepStrictEqual(JSON.parse(wire).response_format,responseFormat))modelAdmissionDenied();
       await opts.beforeDispatch!(wire);checkCancellation();
+      opts.onDispatch?.();
     },opts.beforeDispatch);
     if (opts.signal?.aborted) {
       const err = new Error('Build cancelled') as Error & { code?: string };
