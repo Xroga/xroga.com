@@ -133,6 +133,10 @@ outside[spec]=Object.assign({__esModule:true},found.default&&typeof found.defaul
 // The app runs at the preview page's own address, where no route written for “/” would match.
 if(spec==="react-router-dom"){outside[spec].BrowserRouter=outside[spec].HashRouter;outside[spec].createBrowserRouter=outside[spec].createHashRouter}}catch(e){note("The package "+spec+" could not be loaded.")}}));
 if(problems.length)return done(true);
+// An app that links between pages but never set up a router would not open at all, so it is given one.
+var pages=outside["react-router-dom"],dom=outside["react-dom/client"];
+if(pages&&dom&&!${Object.values(sources).some((text) => /(?:Browser|Hash|Memory|Static)Router\b|<Router\b|RouterProvider/.test(text))}){var make=dom.createRoot,routed=function(){var root=make.apply(this,arguments);return{render:function(el){root.render(outside["react"].createElement(pages.HashRouter,null,el))},unmount:function(){root.unmount()}}};
+dom.createRoot=routed;dom.default=Object.assign({},dom.default,{createRoot:routed})}
 var shown=load(entry),root=document.getElementById("root")||document.body.appendChild(document.createElement("div"));
 if(/(^|\\/)App\\.(tsx|jsx)$/.test(entry)&&shown.default)outside["react-dom/client"].createRoot(root).render(outside["react"].createElement(shown.default));
 setTimeout(function(){if(!problems.length&&!document.body.innerText.trim()&&!document.querySelector("canvas,svg,img,input,button"))note("The app showed nothing on the screen.");if(window.__layout&&!problems.length)__layout(note);var press=function(){return window.__press&&!problems.length?__press(note):Promise.resolve()};if(window.__runChecks&&!problems.length)__runChecks(note).then(press).then(finish,finish);else press().then(function(){done(true)},function(){done(true)})},1500)

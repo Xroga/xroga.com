@@ -1,7 +1,7 @@
 'use client';
 
-import React, { isValidElement, lazy, Suspense, useId, type ReactNode } from 'react';
-import ReactMarkdown from 'react-markdown';
+import React, { isValidElement, lazy, Suspense, useId, useMemo, type ReactNode } from 'react';
+import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import { normalizeMathDelimitersV2, remarkMathPresentationV2 } from './mathSyntax';
@@ -31,11 +31,7 @@ function PlainCodeV2({ text, language }: { text: string; language?: string }) {
   return <div className="xv-formatted-response"><CodePanel code={text.replace(/\n$/, '')} language={language} /></div>;
 }
 
-export function ProseV2({ text, sources = [] }: { text: string; sources?: CitationSource[] }) {
-  return <div className={styles.prose} dir="auto"><ReactMarkdown skipHtml
-    remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: false }], remarkMathPresentationV2, remarkEntityRolesV2, ...(sources.length ? [remarkCitationsV2(sources)] : [])]}
-    urlTransform={url => safeLinkV2(url) ?? ''}
-    components={{
+const renderers = (sources: CitationSource[]): Components => ({
       p: ({ children, node }) => <p dir="auto" className={node?.properties?.['data-resource-v2'] === 'true' ? styles.entityRole : undefined}>{children}</p>,
       h1: ({ children }) => <h1 dir="auto">{headingV2(children)}</h1>,
       h2: ({ children }) => <h2 dir="auto">{headingV2(children)}</h2>,
@@ -63,5 +59,17 @@ export function ProseV2({ text, sources = [] }: { text: string; sources?: Citati
         const data = props as Record<string, unknown>;
         return typeof data['data-math-v2'] === 'string' ? <Suspense fallback={<span>{String(data['data-math-source'])}</span>}><MathV2 formula={data['data-math-v2']} source={String(data['data-math-source'])} display={data['data-display'] === 'true'} /></Suspense> : <span>{children as ReactNode}</span>;
       },
-    }}>{normalizeMathDelimitersV2(withoutLongDashes(text))}</ReactMarkdown></div>;
+});
+
+const NO_SOURCES: CitationSource[] = [];
+
+export function ProseV2({ text, sources = NO_SOURCES }: { text: string; sources?: CitationSource[] }) {
+  // The renderers must stay the same functions between redraws: a new one remounts everything it drew, closing
+  // whatever the reader had opened inside the answer.
+  const key = sources.map(source => source.url).join(' ');
+  const components = useMemo(() => renderers(sources), [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <div className={styles.prose} dir="auto"><ReactMarkdown skipHtml
+    remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: false }], remarkMathPresentationV2, remarkEntityRolesV2, ...(sources.length ? [remarkCitationsV2(sources)] : [])]}
+    urlTransform={url => safeLinkV2(url) ?? ''}
+    components={components}>{normalizeMathDelimitersV2(withoutLongDashes(text))}</ReactMarkdown></div>;
 }

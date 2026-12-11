@@ -7,6 +7,15 @@ const part = (mark: string, title: string, items: readonly string[]) => (items.l
 /** What a project is made with, read from its files. Names are written plainly so their logos are drawn. */
 const MADE_WITH: ReadonlyArray<[RegExp, string]> = [[/\.(tsx|jsx)$/i, 'React'], [/\.tsx?$/i, 'TypeScript'], [/\.(m?js|jsx)$/i, 'JavaScript'], [/\.py$/i, 'Python'], [/\.html?$/i, 'HTML'], [/\.css$/i, 'CSS'], [/\.sql$/i, 'Supabase'], [/\.php$/i, 'PHP']];
 
+const USES: ReadonlyArray<[RegExp, string]> = ([['react-router(?:-dom)?', 'React Router'], ['@supabase/supabase-js', 'Supabase'], ['tailwindcss', 'Tailwind CSS'], ['express', 'Express'], ['flask', 'Flask'], ['fastapi', 'FastAPI'], ['firebase(?:/\\w+)?', 'Firebase'], ['(?:@stripe/)?stripe(?:-js)?', 'Stripe'], ['framer-motion', 'Framer']] as const)
+  .map(([name, shown]) => [new RegExp(`(?:from\\s+|require\\(\\s*)["']${name}["']|^from ${name} import|^import ${name}\\b`, 'm'), shown]);
+
+/** What was tried and how it went, as one table. */
+function checks(passed: readonly string[], broken: readonly string[], untried: readonly string[]): string {
+  const rows = [...broken.map((text) => ['{triangle-alert red} Problem', text]), ...passed.map((text) => ['{circle-check green} Passed', text]), ...untried.map((text) => ['{info violet} Not checked', text])];
+  return rows.length ? `### {shield-check blue} Checks\n| Result | What |\n| --- | --- |\n${rows.map(([mark, text]) => `| ${mark} | ${text!.replace(/\|/g, '\\|').replace(/\n+/g, ' ')} |`).join('\n')}` : '';
+}
+
 /** A check's finding in everyday words. The technical text is kept further down for those who want it. */
 export function inPlainWords(failure: string): string {
   const lacking = /^The package (\S+) could not be loaded/.exec(failure)?.[1];
@@ -33,17 +42,17 @@ export function buildSummary(session: BuildSession): string {
   const opening = own
     || (finished ? `**${verb} ${files}** for your request.` : `**Partly done.** ${verb} ${files}, but the work is not finished.`);
   const steps = session.plan.filter((step) => step.id !== 'check');
-  const made = MADE_WITH.filter(([kind]) => changed.some((name) => kind.test(name))).map(([, name]) => name);
+  // Languages come from the file names, libraries from what the files ask for.
+  const code = Object.values(session.files).join('\n');
+  const made = [...MADE_WITH.filter(([kind]) => changed.some((name) => kind.test(name))).map(([, name]) => name),
+    ...USES.filter(([kind]) => kind.test(code)).map(([, name]) => name)].filter((name, at, all) => all.indexOf(name) === at);
   return [
     opening,
     made.length ? `Made with **${made.join(', ')}**` : '',
     // The model's own words already say what was made; the plan stands in when it said nothing.
     own ? '' : part('hammer blue', finished ? 'What was done' : 'Done so far', steps.filter((step) => finished || step.status === 'done').map((step) => step.title)),
     finished ? '' : part('list-todo orange', 'Not done yet', steps.filter((step) => step.status !== 'done').map((step) => step.title)),
-    part('circle-check green', 'Tested', session.check?.checked ?? []),
-    part('triangle-alert red', 'What is not working yet', [...new Set(failures.map(inPlainWords))]),
-    part('info violet', 'Not checked', session.check?.unchecked ?? []),
-    failures.some((text) => inPlainWords(text) !== text) ? part('wrench blue', 'Technical details', [...new Set(failures.map((text) => '`' + text.replace(/`/g, "'").replace(/^Uncaught /, '') + '`'))]) : '',
+    checks(session.check?.checked ?? [], [...new Set(failures.map(inPlainWords))], session.check?.unchecked ?? []),
     finished ? '' : `### {arrow-right-circle blue} What to do next\n${failures.length ? 'Send **fix the problems** and I will repair them in these files.' : 'Send **continue** and I will finish the remaining steps from these files.'}`,
   ].filter(Boolean).join('\n\n');
 }

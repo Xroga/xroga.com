@@ -59,7 +59,7 @@ export default function BuildThinking({ session, running }: { session: BuildSess
     const now_ = session.files[name]!;
     if (before === now_) continue;
     const change = before === undefined ? undefined : lineChanges(before, now_);
-    stream.push({ type: 'step', loose: true, id: 'file:' + name, family: 'write', state: 'done', text: `${change ? 'Edited' : 'Wrote'} ${name}`,
+    stream.push({ type: 'step', loose: running, id: 'file:' + name, family: 'write', state: 'done', text: `${change ? 'Edited' : 'Wrote'} ${name}`,
       detail: change ? `+${change.added} −${change.removed}` : `+${now_.replace(/\n$/, '').split('\n').length}`,
       // Opening the row shows what was written, as opening a command shows what it printed.
       evidence: { diff: change ? change.lines : asAdded(now_) } });
@@ -71,8 +71,9 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   if (session.check?.checked.length || session.check?.failures.length) say('check', session.repairs
     ? `Checks found problems, so I repaired the code ${session.repairs === 1 ? 'once' : `${session.repairs} times`} and ran them again.`
     : 'Now running it and checking what it does.');
-  session.check?.checked.forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'check:' + index, family: 'verify', state: 'done', text, evidence: { notes: found(text, session) } }));
-  session.check?.failures.forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'fail:' + index, family: 'issue', state: 'failed', text, evidence: { notes: text } }));
+  session.check?.checked.forEach((text, index) => stream.push({ type: 'step', loose: running, id: 'check:' + index, family: 'verify', state: 'done', text, evidence: { notes: found(text, session) } }));
+  // What went wrong is said in everyday words; the raw message stays in the terminal for whoever wants it.
+  [...new Set(session.check?.failures.map(inPlainWords))].forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'fail:' + index, family: 'issue', state: 'failed', text }));
   const doing = NOW_DOING[session.status as keyof typeof NOW_DOING];
   // Before any file has a name, the thinking line says what is being worked out.
   // While it works, one or two plain sentences say what is happening now and why.

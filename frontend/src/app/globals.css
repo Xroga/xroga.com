@@ -15053,3 +15053,16 @@ body.xv-sidebar-resizing .xv-terminal-dock {
   .xv-ready button { width: 100%; min-height: 44px; }
   .xv-project-head { flex-wrap: wrap; }
 }
+/* A build's own parts are not prose: the answer's list bullets and numbers stay out of them. */
+.xroga-native-openui .iui-markdown .xv-build-answer section > :not(.iui-markdown) :is(ul, ol) { list-style: none; padding-inline-start: 0; }
+.xroga-native-openui .iui-markdown .xv-build-answer section > :not(.iui-markdown) li { list-style: none; }
+.xroga-native-openui .iui-markdown .xv-build-answer section > :not(.iui-markdown) li::before { content: none; }
+.xv-plan.xv-plan { border-color: rgba(47, 124, 255, .22); background: linear-gradient(180deg, rgba(47, 124, 255, .07), transparent 62%); }
+.xv-plan.xv-plan li { gap: 11px; padding: 8px 0; align-items: flex-start; }
+.xv-plan.xv-plan li svg { width: 18px; height: 18px; margin-top: 1px; }
+.xv-plan.xv-plan li[data-status='done'] svg { color: #2fcf73; fill: rgba(47, 207, 115, .14); }
+.xv-plan.xv-plan li[data-status='active'] svg { color: #2f7cff; }
+.xv-term-brand { display: grid; gap: 3px; margin: 10px 0 14px; }
+.xv-term-brand strong { font: 900 34px/1 ui-monospace, 'Cascadia Mono', Consolas, monospace; letter-spacing: .12em; color: #4c8dff; }
+.xv-term-brand span { font-size: 12px; color: #4c8dff; }
+.xv-term-brand em { font-style: normal; font-size: 12px; color: #2fcf73; }

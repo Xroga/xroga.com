@@ -30,6 +30,8 @@ export default function ComputerTerminal({ checks }: { checks: readonly string[]
       if (kind === 'command') return <p key={index} data-kind={kind}><b>$</b>{text.slice(1)}</p>;
       return <p key={index} data-kind={kind}>{kind ? <><span className={styles.tag}>{kind === 'ok' ? 'PASS' : kind === 'bad' ? 'FAIL' : 'SKIP'}</span>{text.slice(1).trim()}</> : text || ' '}</p>;
     })}
+    {/* The same greeting the window on the computer shows. */}
+    {connected ? <div className="xv-term-brand"><strong>XROGA</strong><span>Super Intelligence, running on your computer</span><em>Your computer is connected. Type any command below.</em></div> : null}
     {entries.map((entry) => <div key={entry.id}>
       <p data-kind="command"><b>{entry.cwd || '~'} &gt; </b>{entry.command}</p>
       {entry.output ? <p data-kind={entry.exitCode ? 'bad' : undefined}>{entry.output}</p> : null}

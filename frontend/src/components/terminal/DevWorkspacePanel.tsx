@@ -514,7 +514,6 @@ export function DevWorkspacePanel({
                   >
                     <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[#7ea6f2]" />
                     <span className="truncate flex-1">{f.path}</span>
-                    {f.flag && f.flag !== 'unchanged' ? <span className={cn('xv-file-dot', f.flag === 'modified' && 'is-edited')} title={f.flag === 'modified' ? 'Edited' : 'New'} /> : null}
                     <span
                       role="button"
                       tabIndex={0}
