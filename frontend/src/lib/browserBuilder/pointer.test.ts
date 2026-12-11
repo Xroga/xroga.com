@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Script } from 'node:vm';
-import { pickedNote, readPointer, withPointer, reword } from './pointer';
+import { pickedNote, restyle, readPointer, withPointer, reword } from './pointer';
 import { createRunner } from './runner';
 
 test('the pointer script goes first in the page and parses as a script', () => {
@@ -41,4 +41,15 @@ test('the words of one part are changed without the model, and only when there i
   assert.equal(reword(files, 'index.html', 'Open', 'Shut'), undefined);
   assert.equal(reword(files, 'index.html', 'Cakes', 'Pies')!['menu.html'], '<h2>Pies</h2>');
   assert.equal(reword(files, 'index.html', 'Missing', 'x'), undefined);
+});
+
+test('a picked part is restyled in the page’s own stylesheet, and choosing again replaces the rule', () => {
+  const files = { 'index.html': '<head><link rel="stylesheet" href="styles.css"></head><body><h1>Hi</h1></body>', 'styles.css': 'h1 { color: red; }\n' };
+  const once = restyle(files, 'index.html', 'body > h1:nth-of-type(1)', { color: '#112233' })!;
+  const twice = restyle(once, 'index.html', 'body > h1:nth-of-type(1)', { color: '#112233', size: '40px' })!;
+  assert.match(twice['styles.css']!, /body > h1:nth-of-type\(1\) \{ color: #112233 !important; font-size: 40px !important; \}/);
+  assert.equal(twice['styles.css']!.match(/chosen in the preview/g)!.length, 1);
+  assert.match(restyle({ 'index.html': '<head></head>' }, 'index.html', '#go', { background: '#000000' })!['index.html']!, /<style data-chosen>[\s\S]*#go \{ background: #000000 !important; \}/);
+  assert.equal(restyle(files, 'index.html', 'h1} body{display:none', { color: '#112233' }), undefined);
+  assert.equal(restyle(files, 'index.html', '#go', { color: 'red;}' }), undefined);
 });

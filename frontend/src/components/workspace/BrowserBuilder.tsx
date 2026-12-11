@@ -17,7 +17,7 @@ import { programDocument } from '@/lib/browserBuilder/programs';
 import { RUN_FRAME } from '@/lib/runPreview';
 import { usesSupabase, withSupabase, type SupabasePublic } from '@/lib/browserBuilder/services';
 import { builds, type BuildView } from '@/lib/browserBuilder/runner';
-import { errorNote, pickedNote, readPointer, reword, withPointer, type Picked } from '@/lib/browserBuilder/pointer';
+import { errorNote, pickedNote, readPointer, restyle, reword, withPointer, type Look, type Picked } from '@/lib/browserBuilder/pointer';
 // A build answers in the same presentation as every other Xroga answer: its text, icons, code blocks and badges.
 import { MarkdownBlocks } from '@/components/native-openui/upstream/components/markdown';
 
@@ -57,6 +57,7 @@ export function BrowserBuild({ id }: { id: string }) {
   const [part, setPart] = useState<Picked>();
   const [raised, setRaised] = useState<string>();
   const [words, setWords] = useState('');
+  const chosenLook = useRef(new Map<string, Look>());
   /** The page of the site being looked at, and the link just pressed in it. */
   const [shown, setShown] = useState<string>();
   const [asked, setAsked] = useState<{ to: string }>();
@@ -138,6 +139,14 @@ export function BrowserBuild({ id }: { id: string }) {
   if (!session) return <p>This build was made in another browser, so its files are not here.</p>;
   const page = shown && session.files[shown] !== undefined ? shown : 'index.html';
   const reworded = part && !session.repo && words.trim() !== part.text ? reword(session.files, page, part.text, words) : undefined;
+  // Choices for the same part add up, so a new colour does not undo the size chosen before it.
+  const paint = (more: Look) => {
+    if (!part) return;
+    const look = { ...chosenLook.current.get(part.selector), ...more };
+    chosenLook.current.set(part.selector, look);
+    const painted = restyle(session.files, shown && session.files[shown] !== undefined ? shown : page, part.selector, look);
+    if (painted) { builds.edit(id, painted); builds.pick(id); }
+  };
   const names = Object.keys(session.files).sort();
   const summary = buildSummary(session);
 
@@ -159,6 +168,13 @@ export function BrowserBuild({ id }: { id: string }) {
         {part && !session.repo && reword(session.files, page, part.text, 'x') ? <span className="flex flex-wrap items-center gap-2">
           <input aria-label="New words for the selected part" value={words} onChange={(event) => setWords(event.target.value)} className="rounded-md border px-2 py-1" style={{ background: 'transparent' }} />
           <button type="button" className={button} disabled={!reworded} onClick={() => { if (reworded) { builds.edit(id, reworded); builds.pick(id); } }}>Change the words</button>
+        </span> : null}
+        {part && !session.repo ? <span className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-1">Text colour<input type="color" onBlur={(event) => paint({ color: event.target.value })} /></label>
+          <label className="flex items-center gap-1">Background<input type="color" onBlur={(event) => paint({ background: event.target.value })} /></label>
+          <select aria-label="Text size of the selected part" defaultValue="" onChange={(event) => paint({ size: event.target.value })} className="rounded-md border px-2 py-1" style={{ background: 'transparent' }}>
+            <option value="" disabled>Text size</option>{['14px', '16px', '20px', '28px', '40px', '56px'].map((size) => <option key={size} value={size}>{size}</option>)}
+          </select>
         </span> : null}
       </div> : null}
     </BuildPreviewPanel> : null}
