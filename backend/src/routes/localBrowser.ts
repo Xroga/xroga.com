@@ -19,6 +19,7 @@ import { BROWSER_RUN_DEFAULTS } from '../workers/browserCapability.js';
 import { parseBrowserJob } from '../workers/browserJob.js';
 import type { Lease, LeaseStore } from '../workers/leaseStore.js';
 import { dispatchBrowserModel } from '../workers/browserModelDispatch.js';
+import { stallRace } from '../workers/stallRace.js';
 import { isTerminalRunStatus, PostgresBrowserRunStore, type BrowserRunRecord, type BrowserRunStore } from '../workers/browserRunStore.js';
 import { PostgresLeaseStore } from '../workers/postgresLeaseStore.js';
 import { DocumentError, readBrowserDocument } from './browserDocuments.js';
@@ -1059,14 +1060,20 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const started = performance.now();
     const timings: Record<string, number> = {};
     try {
-      const result = await dispatch({ job, authority: { context: ctx, revalidate },
-        modelId: MODEL, signal: AbortSignal.any([abort.signal, AbortSignal.timeout(policy.timeoutMs)]),
-        onTiming: (phase, elapsed) => { timings[phase] = Math.round(elapsed); },
-        body: { ...body, messages: told, stream: false, reasoning_effort: policy.effort, max_tokens: maxTokens },
-        estimatedInputTokens: Math.ceil(requestBytes / 3),
-        maximumOutputTokens: maxTokens, platformCostCeiling: turnCeiling,
-        idempotencyKey: `${digest.slice(0, 8)}-${digest.slice(8, 12)}-4${digest.slice(13, 16)}-8${digest.slice(17, 20)}-${digest.slice(20, 32)}`,
-      });
+      // Each attempt is a separately reserved call; see stallRace. Only turns without reasoning, whose answers are
+      // normally back in seconds, are raced.
+      const call = (attempt: 0 | 1, cancelled: AbortSignal) => {
+        const key = attempt ? createHash('sha256').update(`local-browser:${row.runId}:${turn}:stall`).digest('hex') : digest;
+        return dispatch({ job, authority: { context: ctx, revalidate },
+          modelId: MODEL, signal: AbortSignal.any([cancelled, AbortSignal.timeout(policy.timeoutMs)]),
+          onTiming: (phase, elapsed) => { timings[phase] = Math.round(elapsed); },
+          body: { ...body, messages: told, stream: false, reasoning_effort: policy.effort, max_tokens: maxTokens },
+          estimatedInputTokens: Math.ceil(requestBytes / 3),
+          maximumOutputTokens: maxTokens, platformCostCeiling: turnCeiling,
+          idempotencyKey: `${key.slice(0, 8)}-${key.slice(8, 12)}-4${key.slice(13, 16)}-8${key.slice(17, 20)}-${key.slice(20, 32)}`,
+        });
+      };
+      const result = policy.effort === 'none' && !image ? await stallRace(call, abort.signal) : await call(0, abort.signal);
       const choice = result.choices?.[0];
       if (!choice?.message) throw new BrowserRequestError(502, 'BROWSER_MODEL_EMPTY');
       const settled = actualProviderCostMicroUsd({
