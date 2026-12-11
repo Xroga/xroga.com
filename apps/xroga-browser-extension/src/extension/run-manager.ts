@@ -2293,7 +2293,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
           );
           let status: 'cancelled' | 'completed' | 'failed' = controller.signal.aborted
             ? 'cancelled'
-            : end?.status === 'done' && end.outcome === 'success' && actions.length > 0
+            : end?.status === 'done' && end.outcome === 'success' && (actions.length > 0 || end.chat === true)
               ? 'completed'
               : 'failed';
           const assistant = branch.findLast(entry => entry.type === 'message' && entry.message.role === 'assistant');
@@ -2326,6 +2326,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
               actions,
               result: status === 'completed' ? result?.slice(0, 200_000) : undefined,
               ...(end?.direct ? { direct: true as const } : {}),
+              ...(end?.chat ? { chat: true as const } : {}),
               localStatus: record.status,
             };
             await this.#setStatus(record, 'interrupted', 'Syncing the saved result with Workspace.');

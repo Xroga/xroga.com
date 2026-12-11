@@ -284,6 +284,8 @@ const endBody = z.object({
   actions: z.array(z.string().regex(/^[a-z_]{1,50}$/)).max(500).default([]),
   /** A read answered from the page by the extension itself, with no model turn (agent/direct-read.ts). See DIRECT_READ_ACTIONS. */
   direct: z.literal(true).optional(),
+  /** A conversational answer with no browser action (extension #chatFirst). Accepted only after a settled model turn of this run. */
+  chat: z.literal(true).optional(),
 }).strict();
 /**
  * The only actions a result without a model turn may report: opening a page and reading it. Nothing that changes anything can be
@@ -1174,7 +1176,9 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         && namesSite(data.result ?? '', String(row.spec.startUrl ?? ''))
         && Date.now() - Date.parse(row.state.createdAt) <= DIRECT_READ_MAX_AGE_MS
         && !(task0?.evidence?.length);
-      if (!data.actions.length || !data.result?.trim() || (!row.state.productManifest.localBrowserTurn && !direct)) {
+      // A conversation answer needs no browser action, but it does need a real, settled model turn of this run and a non-empty reply.
+      const chat = data.chat === true && !data.actions.length && !!row.state.productManifest.localBrowserTurn && !!data.result?.trim();
+      if (!chat && (!data.actions.length || !data.result?.trim() || (!row.state.productManifest.localBrowserTurn && !direct))) {
         throw new BrowserRequestError(400, 'BROWSER_RESULT_UNVERIFIED');
       }
     }
@@ -1183,7 +1187,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     task.completedAt = new Date().toISOString();
     row.state.updatedAt = task.completedAt;
     if (task.status === 'completed') task.output = { source: 'local_chrome', text: data.result ?? '' };
-    task.evidence = data.actions.map(action => ({
+    task.evidence = (data.actions.length || data.status !== 'completed' || data.chat !== true ? data.actions : ['conversation_answer']).map(action => ({
       id: randomUUID(), kind: 'local_browser_receipt', summary: action, timestamp: task.completedAt!,
     }));
     await runs.stateStore(row.userId, () => lease).save(row.state);

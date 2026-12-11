@@ -235,6 +235,8 @@ export interface RunRecord {
     result?: string;
     /** A read answered from the page with no model turn (agent/direct-read.ts); the server accepts it only for read actions. */
     direct?: true;
+    /** A conversational answer (agent/loop.ts #chatFirst): completed with no browser action, after a settled model turn. */
+    chat?: true;
     localStatus: RunStatus;
   };
   leafEntryId: string | null;

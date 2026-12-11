@@ -278,6 +278,8 @@ export interface LoopEnd {
   summary?: string;
   /** The run was answered from the page itself, with no model turn (Route A). */
   direct?: true;
+  /** A conversational answer from the first small request: no browser action was needed or taken. */
+  chat?: true;
   usage: Usage;
   turns: number;
 }
@@ -764,7 +766,7 @@ export class AgentLoop {
       );
       emit({ type: 'message_end', entry: assistantDisplay(entry) });
       this.#lastSaid = reply.text;
-      return this.#end({ status: 'done', outcome: 'success', summary: reply.text, direct: true });
+      return this.#end({ status: 'done', outcome: 'success', summary: reply.text, chat: true });
     } catch {
       return;
     } finally {
