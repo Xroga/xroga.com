@@ -64,7 +64,7 @@ export default function BuildDelivery({ id }: { id: string }) {
       <a className={styles.secondary} href={place.name === 'Vercel' && saved?.repo ? 'https://vercel.com/new/import?s=' + encodeURIComponent('https://github.com/' + saved.repo) : place.url} target="_blank" rel="noreferrer" aria-label={`Open ${place.name}`}>Open<ArrowUpRight aria-hidden="true" /></a>
     </li>)}</ul>
     <details>
-      <summary className={styles.section}>Somewhere else</summary>
+      <summary className={styles.section} style={{ display: 'list-item', cursor: 'pointer' }}>Somewhere else</summary>
       <ul className={styles.rows}>{ELSEWHERE.filter((place) => !plan.targets.some((shown) => shown.name === place.name)).map((place) => <li key={place.name} className={styles.rowItem}>
         <SourceLogo domain={place.domain} size={20} className={styles.logo} />
         <div><strong>{place.name}</strong><span>{place.how}</span></div>

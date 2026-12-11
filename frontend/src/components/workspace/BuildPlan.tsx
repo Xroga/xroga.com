@@ -21,7 +21,8 @@ export default function BuildPlan({ session, running }: { session: BuildSession;
     </button>
     <i className="xv-plan-bar" aria-hidden="true"><b style={{ width: `${Math.round((done / session.plan.length) * 100)}%` }} /></i>
     {open ? <ol>{session.plan.map((step) => {
-      const status = !running && step.status === 'active' ? 'pending' : step.status;
+      // A check that found problems is a failed step, not one still waiting.
+      const status = !running && step.id === 'check' && session.check?.failures.length ? 'failed' : !running && step.status === 'active' ? 'pending' : step.status;
       const Icon = MARK[status as keyof typeof MARK] ?? Circle;
       return <li key={step.id} data-status={status} dir="auto"><Icon aria-hidden="true" /><span>{withoutLongDashes(step.title)}</span></li>;
     })}</ol> : null}

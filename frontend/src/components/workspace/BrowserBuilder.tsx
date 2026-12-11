@@ -64,10 +64,18 @@ export function BrowserBuild({ id }: { id: string }) {
   const previewOpen = useSyncExternalStore(watchPreview, () => openPreview === id, () => false);
   const chosen = useSyncExternalStore(watchPreview, () => (openPreview === id ? openFile : undefined), () => undefined);
   const closePreview = useCallback(() => showPreview(undefined), []);
+  // Preview, files and changes open in the one side panel, never in a second panel over it.
+  const openInPanel = useCallback((tab: 'preview' | 'changes') => {
+    showPreview(undefined);
+    panelBuild.set(id);
+    const store = useProjectWorkspaceStore.getState();
+    store.setActiveTab(tab);
+    store.setWorkspaceOpen(true);
+  }, [id]);
   // A build that finishes while the reader is watching opens its preview beside the chat.
   useEffect(() => {
     if (running) seenWorking.add(id);
-    else if (session?.status === 'done' && seenWorking.delete(id)) showPreview(id);
+    else if (session?.status === 'done' && seenWorking.delete(id)) openInPanel('preview');
   }, [id, running, session?.status]);
   useEffect(() => {
     const heard = (event: MessageEvent) => {
@@ -135,13 +143,13 @@ export function BrowserBuild({ id }: { id: string }) {
 
   const changed = session.repo ? names.filter((name) => session.base?.[name] !== session.files[name]) : [];
   return <section aria-live="polite" className="xroga-native-openui" dir="auto" style={{ display: 'grid', gap: 14 }}>
-    <BuildPlan session={session} running={running} />
     <BuildThinking session={session} running={running} />
     {running && session.status === 'checking' ? <LiveTest /> : null}
+    <BuildPlan session={session} running={running} />
     {session.question ? <div className="iui-markdown"><MarkdownBlocks text={withoutLongDashes(session.question)} /></div> : null}
     {problem ? <p role="alert">{problem}</p> : null}
     {summary && !running ? <Answer content={withoutLongDashes(summary)} /> : null}
-    {previewOpen && (preview || program || chosen) ? <BuildPreviewPanel title={chosen ?? (program ? 'Running' : page)} onClose={closePreview}>
+    {previewOpen && (preview || program || chosen) ? <BuildPreviewPanel title={chosen ?? (program ? 'Preview' : page)} onClose={closePreview}>
       {chosen && session.files[chosen] !== undefined ? <BuildFileChange name={chosen} before={session.base?.[chosen]} now={session.files[chosen]!} /> : program ? <iframe key={program} title="The build running" sandbox="allow-scripts" src={RUN_FRAME}
         onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} />
         : <iframe ref={frame} title="Preview of the build" sandbox="allow-scripts allow-forms" srcDoc={preview} />}
@@ -156,14 +164,15 @@ export function BrowserBuild({ id }: { id: string }) {
     </BuildPreviewPanel> : null}
     {raised && !running ? <p role="alert">The preview raised: {raised}{' '}
       <button type="button" className={button} onClick={() => builds.pick(id, errorNote(raised))}>Fix with my next message</button></p> : null}
-    {running ? null : <BuildFilesCard names={session.repo ? changed : names} base={session.base} files={session.files} onOpen={(name) => showPreview(id, name)} actions={[
-      { label: 'Open side panel', icon: PanelRight, run: () => { showPreview(undefined); panelBuild.set(id); useProjectWorkspaceStore.getState().setActiveTab('changes'); } },
+    {running ? null : <BuildFilesCard names={session.repo ? changed : names} base={session.base} files={session.files} onOpen={(name) => (session.repo ? showPreview(id, name) : openInPanel('changes'))} actions={[
+      { label: 'Open side panel', icon: PanelRight, run: () => openInPanel('changes') },
       session.base && !session.repo && Object.keys(session.base).length ? { label: session.undone ? 'Put the change back' : 'Undo this change', icon: session.undone ? Redo2 : Undo2, run: () => builds.undo(id) } : undefined,
     ].filter((action) => action !== undefined)} />}
     {(preview || program) && !running ? <div className="xv-ready">
       <AppWindow aria-hidden="true" />
       <div><strong>{program ? 'Your program is ready' : 'Your preview is ready'}</strong><small>Runs beside the chat, right here in your browser.</small></div>
-      <button type="button" aria-pressed={previewOpen && !chosen} onClick={() => showPreview(previewOpen && !chosen ? undefined : id)}>{previewOpen && !chosen ? 'Close preview' : 'Open preview'}</button>
+      {preview && !program && !session.repo ? <button type="button" data-quiet="true" onClick={() => showPreview(id)}>Point at a part</button> : null}
+      <button type="button" onClick={() => (session.repo ? showPreview(id) : openInPanel('preview'))}>Open preview</button>
     </div> : null}
     {needsSupabase && !project.url ? <p>This build saves data in Supabase. <Link href="/dashboard/integrations/">Connect your Supabase project</Link>, then run supabase.sql there.</p> : null}
   </section>;

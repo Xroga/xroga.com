@@ -5,5 +5,5 @@
 .xv-build-preview iframe { flex: 1; min-height: 0; width: 100%; border: 1px solid #8884; border-radius: 12px; background: #fff; }
 @media (min-width: 1024px) {
   .xv-build-preview { left: auto; width: 46vw; border-left: 1px solid rgba(127, 127, 127, .28); }
-  body[data-build-preview='open'] .terminal-layout { padding-right: 46vw; transition: padding-right .26s cubic-bezier(.2, .8, .2, 1); }
+  body[data-build-preview='open'] .terminal-layout { padding-right: 46vw; }
 }
