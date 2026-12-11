@@ -189,7 +189,7 @@ export function resolveEndpoint(modelId: ModelId, credentialOverride?: string): 
 }
 
 export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispatch?:(wireBody:string)=>Promise<void>,reservationGuard=beforeDispatch,
-  onTiming?: (phase: 'queue' | 'provider_headers', elapsedMs: number) => void): OpenAI {
+  onTiming?: (phase: 'queue' | 'provider_headers', elapsedMs: number) => void, totalTimeoutMs = MODEL_PROVIDER_TIMEOUT_MS): OpenAI {
   publicHttpsUrl(endpoint.baseUrl);
   assertModelProviderDestination(endpoint.provider,endpoint.baseUrl);
   // The SDK wraps thrown fetch errors as retryable connection failures. Return
@@ -240,7 +240,7 @@ export function createModelProviderClient(endpoint: ResolvedEndpoint,beforeDispa
       let response:Response;
       const providerStarted = performance.now();
       try{
-        const signal=AbortSignal.any([...(init.signal?[init.signal as AbortSignal]:[]),AbortSignal.timeout(MODEL_PROVIDER_TIMEOUT_MS)]);
+        const signal=AbortSignal.any([...(init.signal?[init.signal as AbortSignal]:[]),AbortSignal.timeout(totalTimeoutMs)]);
         response=await globalThis.fetch(url,{method:'POST',body:init.body,headers,signal,redirect:'manual'});
       }catch(error){await release();throw error;}
       onTiming?.('provider_headers', performance.now() - providerStarted);
@@ -401,6 +401,8 @@ export async function chatCompletionStream(
     onActivity?: (answerCharacters?:number) => void;
     /** Called when a streamed request is about to leave: after any wait in the queue and after the guard allowed it. */
     onDispatch?: () => void;
+    /** The longest the whole streamed reply may take, for a caller that also stops a silent one. */
+    totalTimeoutMs?: number;
     /** Provider-specific reasoning control. Used only by direct-output workloads. */
     reasoningMode?: ReasoningMode;
     /** Ask the compatible endpoint to constrain the response to one JSON object. */
@@ -433,7 +435,7 @@ export async function chatCompletionStream(
       if(!isDeepStrictEqual(JSON.parse(wire).response_format,responseFormat))modelAdmissionDenied();
       await opts.beforeDispatch!(wire);checkCancellation();
       opts.onDispatch?.();
-    },opts.beforeDispatch);
+    },opts.beforeDispatch,undefined,opts.totalTimeoutMs);
     if (opts.signal?.aborted) {
       const err = new Error('Build cancelled') as Error & { code?: string };
       err.code = 'BUILD_CANCELLED';

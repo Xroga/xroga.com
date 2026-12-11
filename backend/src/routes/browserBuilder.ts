@@ -14,6 +14,9 @@ import { readPageLooks } from '../ai/pageLook.js';
 import { containsCredentialSecretText } from '../security/egress/dataClassification.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
+/** Kept under the browser's own wait for a step. */
+const LONGEST_STEP_MS = 900_000;
+
 const router = Router();
 
 /** Reads what the request points at: the attached files, and the pages whose addresses the person wrote. */
@@ -62,6 +65,9 @@ router.post('/step', (req, res, next) => {
       maximumOutputTokens: limits.maxTokens,
       execute: dispatch => chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
         maxTokens: limits.maxTokens, temperature: 0.3, reasoningMode: limits.reasoningMode,
+        // A large repair is still being written after the ordinary five minutes. A silent call is stopped by the quiet
+        // limit below, so the total only has to bound a reply that never ends.
+        totalTimeoutMs: LONGEST_STEP_MS,
         // A plan is one JSON object. Without this the model sometimes writes the whole build instead, or broken JSON.
         ...(body.data.step === 'plan' ? { json: true } : {}),
         // Silence means a hung call only when the reply arrives in pieces. A reply that arrives whole is silent while
