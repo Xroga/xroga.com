@@ -115,3 +115,11 @@ test('a plan asking only for text, a table or steps keeps the answer already bei
   assert.equal(plannedAsPlainAnswer(plan({ presentation: [{ kind: 'table', heading: 'Costs', instruction: 'Compare.', covers: ['costs'] }] })), true);
   assert.equal(plannedAsPlainAnswer(plan({ answerObligations: [{ id: 'steps', description: 'List the steps.', origin: 'requested', formats: ['steps', 'prose'] }] })), true);
 });
+
+test('a change to a build already in the chat is planned as something to build, with no model call', async () => {
+  const { buildPlan } = await import('./writeWhilePlanning');
+  const { onlyBuild, requiresSoftwareExecution } = await import('./semanticExecution');
+  const plan = buildPlan('Make this button say Reserve a table');
+  assert.equal(requiresSoftwareExecution(plan), true);
+  assert.equal(onlyBuild(plan), true);
+});

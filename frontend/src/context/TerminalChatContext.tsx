@@ -23,7 +23,7 @@ import { cardsFor, type AttachmentCard } from '@/lib/video/cards';
 import { rememberPictures, savedPictures } from '@/lib/offeredPictures';
 import { continueInspection } from '@/lib/video/continuation';
 import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
-import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
+import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, buildPlan, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
 import {attachModelResult,markModelUnavailable,pendingModelConfirmation,type ModelHandoff} from '@/lib/modelHandoff';
@@ -3031,11 +3031,18 @@ const stopRequestedRunIdRef =
         // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
         // it back costs the reader no wait. A task that is carried out leaves that answer unread.
         const connected = !incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready());
-        const plannedAlongside = connected ? requestPlan() : undefined;
         // Planning and the lead read the same message together. Once the plan says it is only something to build, and
         // nothing has been done on the computer, the lead is let go and the builder starts: no second decision to wait on.
         const handOver = new AbortController();
         let leadActed = false;
+        // When this chat already holds a build, a message that the planner has not read within a few seconds is taken as a
+        // change to that build. Waiting minutes for a model to say so made a one-word edit slower than the edit itself.
+        const buildInChat = !incognito && !attachments?.length && !resumeRunId && Boolean(lastBuildId(buildChatRef.current));
+        const sooner = (plan: ReturnType<typeof requestPlan>): ReturnType<typeof requestPlan> => (buildInChat ? new Promise((resolve, reject) => {
+          const timer = setTimeout(() => { earlyAnswer?.discard(); resolve(buildPlan(displayPrompt)); }, 8_000);
+          plan.then(value => { clearTimeout(timer); resolve(value); }, (error: unknown) => { clearTimeout(timer); reject(error); });
+        }) : plan);
+        const plannedAlongside = connected ? sooner(requestPlan()) : undefined;
         // Each thing being done before the work starts has its own row, so opening the line shows real progress.
         const early = (id: string, status: 'running' | 'completed', text: string) => pushTerminalEvent('progress', thoughtFrame(status, text, {}, id));
         if (plannedAlongside) {
@@ -3051,7 +3058,7 @@ plannedAlongside?.then(plan => { if (onlyBuild(plan) && !leadActed) handOver.abo
           return;
         }
         if (plannedAlongside) early('early-computer', 'completed', 'Your computer is not needed');
-        const semanticPlan = await (plannedAlongside ?? requestPlan()).catch(async (planError: unknown) => {
+        const semanticPlan = await (plannedAlongside ?? sooner(requestPlan())).catch(async (planError: unknown) => {
           if (planningUnavailable(planError) && !controller.signal.aborted) {
             // Planned once more, since only the plan can tell something to build from something to answer: a written answer
             // in its place would print an app's code at someone who asked for the app. It is shown when planning fails twice.
