@@ -147,6 +147,18 @@ export async function deviceRequest(device: Device, path: string, method: string
   }
 }
 
+/** Drops this profile's sign-in even when Xroga cannot be told: a new account must never be locked out by an old one. */
+export async function forgetDevice() {
+  try {
+    await revokeDevice();
+  } catch {
+    await chrome.storage.local.remove([DEVICE_KEY, PAIR_KEY]);
+    valid = false;
+    access = undefined;
+    nextStatusCheck = 0;
+  }
+}
+
 export async function revokeDevice() {
   switching = true;
   try {

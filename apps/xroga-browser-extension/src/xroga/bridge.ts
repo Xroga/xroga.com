@@ -1,7 +1,7 @@
 import { inRunQueue } from './run-queue';
 import { getWorkspaceExtensionStatus, isWorkspaceSender, WORKSPACE_URL } from './workspace';
 import { deviceProof, deviceRequest, directConfigured, directReady, enrollDevice, PAIR_KEY, DEVICE_PROFILE,
-  revokeDevice, savedDevice, verifyDevice } from './device';
+  forgetDevice, revokeDevice, savedDevice, verifyDevice } from './device';
 
 const CONNECT = 'xroga.browser.connect.v1';
 const STATUS = 'xroga.browser.paired.v1';
@@ -387,10 +387,10 @@ export function listenForWorkspace(
         void (async () => {
           const stored = (await chrome.storage.local.get(PAIR_KEY))[PAIR_KEY];
           if (stored && stored !== account) {
-            pairFailure = 'account';
-            port.postMessage({ type: 'pair-rejected', status: 'account' });
-            port.disconnect();
-            return;
+            // The person is now signed in to another account. Stop the old account's work and forget its sign-in;
+            // its conversations and settings stay stored under its own id (see store/db and account-state).
+            for (const handler of disconnectHandlers) handler();
+            await forgetDevice();
           }
           if (message.device && directConfigured()) {
             workspace = port; // The pending port may answer only the authorization request until enrollment succeeds.
