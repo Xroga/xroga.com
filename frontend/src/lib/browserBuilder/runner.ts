@@ -94,14 +94,16 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     },
     /** `earlier` names the build this request changes; its files are the starting point. */
     start: (id: string, request: string, earlier?: string, repo?: Repo, with_?: Given) => {
-      const told = note ? { ...with_, material: [note, with_?.material].filter(Boolean).join('\n\n') } : with_;
-      if (told) given.set(id, told);
       const chosen = picked ?? earlier;
+      const locked = (chosen ? view(chosen).session?.locked : undefined) ?? [];
+      const rule = locked.length ? `The person locked these files. Do not change them: ${locked.join(', ')}` : '';
+      const told = note || rule ? { ...with_, material: [note, rule, with_?.material].filter(Boolean).join('\n\n') } : with_;
+      if (told) given.set(id, told);
       picked = note = undefined;
       const from = chosen ? view(chosen).session : undefined;
       const base = from && Object.keys(from.files).length ? from.files : undefined;
       const same = from && from.repo?.name === repo?.name;
-      const session = newBuildSession(id, request, same ? base : undefined);
+      const session = { ...newBuildSession(id, request, same ? base : undefined), ...(same && locked.length ? { locked } : {}) };
       // Files carried over keep the map of the files that were never read.
       // The first request and the most recent ones are kept, as the ends matter most.
       const asked = from && same !== false ? [...(from.history ?? []), from.request + (from.question ? ` (you asked: ${from.question})` : '')].map((item) => item.slice(0, 2_000)) : [];
@@ -119,6 +121,15 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       const { session, running } = view(id);
       if (running || !session) return;
       const next = { ...session, base: session.files, files, undone: false, past: [...(session.past ?? []), session.files].slice(-30), future: [] };
+      saveSession(storage(), owner, next);
+      put(id, { session: next, running: false });
+    },
+    /** Locks a file against changes, or unlocks it. */
+    lock: (id: string, name: string) => {
+      const { session, running } = view(id);
+      if (running || !session) return;
+      const locked = session.locked?.includes(name) ? session.locked.filter((item) => item !== name) : [...(session.locked ?? []), name];
+      const next = { ...session, locked };
       saveSession(storage(), owner, next);
       put(id, { session: next, running: false });
     },

@@ -25,3 +25,16 @@ export async function downloadProject(project: string, files: readonly ZipFile[]
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
+/** The page with its styles and scripts inside it, as one file that opens anywhere (Onlook's HTML export). */
+export function downloadPage(name: string, html: string): void {
+  if (!html) return;
+  const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = zipName(name).replace(/\.zip$/, '') + '.html';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}

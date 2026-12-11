@@ -13,7 +13,8 @@ addEventListener('unhandledrejection',function(e){send({error:String((e.reason&&
 function mark(el){if(last){last.style.outline=last.__x||'';if(!last.getAttribute('style'))last.removeAttribute('style')}last=el;if(el){el.__x=el.style.outline;el.style.outline='2px solid #3b82f6'}}
 function path(el){var out=[];while(el&&el.nodeType===1&&el!==document.body){if(el.id){out.unshift('#'+el.id);break}
 var s=el.tagName.toLowerCase(),i=1,p=el;while((p=p.previousElementSibling))if(p.tagName===el.tagName)i++;out.unshift(s+':nth-of-type('+i+')');el=el.parentElement}if(el===document.body)out.unshift('body');return out.join(' > ')}
-addEventListener('message',function(e){if(e.source!==parent||!e.data||e.data.xrogaPoint!==N)return;on=!!e.data.on;if(!on)mark(null)});
+addEventListener('message',function(e){if(e.source===parent&&e.data&&e.data.xrogaPrint===N){print();return}
+if(e.source!==parent||!e.data||e.data.xrogaPoint!==N)return;on=!!e.data.on;if(!on)mark(null)});
 addEventListener('mouseover',function(e){if(on)mark(e.target)},true);
 var from=null;
 addEventListener('pointerdown',function(e){if(!on)return;e.preventDefault();from={el:e.target,x:e.clientX,y:e.clientY}},true);

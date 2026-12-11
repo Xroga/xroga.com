@@ -17,6 +17,7 @@ import { programDocument } from '@/lib/browserBuilder/programs';
 import { RUN_FRAME } from '@/lib/runPreview';
 import { usesSupabase, withSupabase, type SupabasePublic } from '@/lib/browserBuilder/services';
 import { builds, type BuildView } from '@/lib/browserBuilder/runner';
+import { downloadPage } from '@/lib/projectZip';
 import { ADDABLE, arrange, type Arrange } from '@/lib/browserBuilder/arrange';
 import { errorNote, pickedNote, readPointer, restyle, reword, withPointer, type Look, type Moved, type Picked } from '@/lib/browserBuilder/pointer';
 // A build answers in the same presentation as every other Xroga answer: its text, icons, code blocks and badges.
@@ -175,9 +176,11 @@ export function BrowserBuild({ id }: { id: string }) {
     {previewOpen && (preview || program || chosen) ? <BuildPreviewPanel title={chosen ?? (program ? 'Preview' : page)} onClose={closePreview}>
       {chosen && session.files[chosen] !== undefined ? <BuildFileChange name={chosen} before={session.base?.[chosen]} now={session.files[chosen]!} /> : program ? <iframe key={program} title="The build running" sandbox="allow-scripts" src={RUN_FRAME}
         onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} />
-        : <iframe ref={frame} title="Preview of the build" sandbox="allow-scripts allow-forms" srcDoc={preview} />}
+        : <iframe ref={frame} title="Preview of the build" sandbox="allow-scripts allow-forms allow-modals" srcDoc={preview} />}
       {!chosen && !program && !running ? <div className="flex flex-wrap items-center gap-2 text-sm">
         <button type="button" className={button} aria-pressed={pointing} onClick={() => point(!pointing)}>{pointing ? 'Click a part, or drag one onto another (press again to cancel)' : 'Point at a part to change'}</button>
+        <button type="button" className={button} onClick={() => downloadPage(session.request, sitePage(files, shownPage) ?? '')}>Download as one page</button>
+        <button type="button" className={button} onClick={() => frame.current?.contentWindow?.postMessage({ xrogaPrint: nonce }, '*')}>Save as PDF</button>
         {part && builds.picked() === id ? <span>Selected {part.text ? `“${part.text.slice(0, 60)}”` : `a ${part.tag}`}. Type the change in the chat.</span> : null}
         {part && !session.repo && reword(session.files, page, part.text, 'x') ? <span className="flex flex-wrap items-center gap-2">
           <input aria-label="New words for the selected part" value={words} onChange={(event) => setWords(event.target.value)} className="rounded-md border px-2 py-1" style={{ background: 'transparent' }} />
@@ -201,7 +204,7 @@ export function BrowserBuild({ id }: { id: string }) {
     </BuildPreviewPanel> : null}
     {raised && !running ? <p role="alert">The preview raised: {raised}{' '}
       <button type="button" className={button} onClick={() => builds.pick(id, errorNote(raised))}>Fix with my next message</button></p> : null}
-    {running ? null : <BuildFilesCard names={session.repo ? changed : names} base={session.base} files={session.files} onOpen={(name) => (session.repo ? showPreview(id, name) : openInPanel('changes'))} actions={[
+    {running ? null : <BuildFilesCard locked={session.locked} onLock={session.repo ? undefined : (name) => builds.lock(id, name)} names={session.repo ? changed : names} base={session.base} files={session.files} onOpen={(name) => (session.repo ? showPreview(id, name) : openInPanel('changes'))} actions={[
       { label: 'Open side panel', icon: PanelRight, run: () => openInPanel('changes') },
       session.base && !session.repo && Object.keys(session.base).length ? { label: session.undone ? 'Put the change back' : 'Undo this change', icon: session.undone ? Redo2 : Undo2, run: () => builds.undo(id) } : undefined,
       session.future?.length ? { label: 'Redo the change', icon: Redo2, run: () => builds.redo(id) } : undefined,

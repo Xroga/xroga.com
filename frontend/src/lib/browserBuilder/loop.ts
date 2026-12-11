@@ -70,6 +70,8 @@ export interface BuildSession {
   /** The files before each change the person made, and those stepped back from. Kept on their device. */
   past?: BuildFiles[];
   future?: BuildFiles[];
+  /** Files the person locked (as bolt.diy locks them): no reply may change them. */
+  locked?: string[];
 }
 
 export interface BuilderDeps {
@@ -180,6 +182,9 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
     session = { ...session, status: Object.keys(session.files).length ? 'checking' : session.plan.length ? 'writing' : 'planning', seen: [] };
   }
   const keep = async (change: Partial<BuildSession>) => {
+    const was = (name: string) => session.files[name] ?? session.base?.[name];
+    const held = (session.locked ?? []).filter((name) => was(name) !== undefined);
+    if (change.files && held.length) change = { ...change, files: { ...change.files, ...Object.fromEntries(held.map((name) => [name, was(name)!])) } };
     session = { ...session, ...(change.status ? { writing: undefined } : {}), ...change };
     await deps.save(session);
     deps.onChange?.(session);
