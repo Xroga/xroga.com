@@ -15010,3 +15010,24 @@ body.xv-sidebar-resizing .xv-terminal-dock {
 .xv-preview-problem { position: absolute; inset: auto 12px 12px; display: grid; gap: 6px; max-height: 75%; overflow: auto; padding: 14px 16px; border: 1px solid rgba(255, 107, 107, .5); border-radius: 12px; background: #14171f; color: #eef1f7; font-size: 13px; line-height: 1.55; }
 .xv-preview-problem summary { cursor: pointer; opacity: .7; }
 .xv-preview-problem code { display: block; margin-top: 4px; font-size: 11.5px; opacity: .8; white-space: pre-wrap; }
+
+/* The side panel is part of the workspace: one hairline, no floating card. */
+.xv-app-stage .xv-workspace-panel { border-radius: 0; box-shadow: none; border-left: 1px solid var(--card-border, rgba(255,255,255,.08)); background: var(--app-panel, var(--background)); }
+.xv-app-stage .xv-workspace-panel::before { display: none; }
+.xv-dev-workspace .xv-ws-tabs { height: 48px; padding: 0 10px; border-bottom: 1px solid var(--card-border, rgba(255,255,255,.08)); }
+.xv-dev-workspace .xv-ws-tab { padding: 6px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.xv-dev-workspace .xv-ws-tab:hover { color: var(--foreground); background: color-mix(in srgb, var(--foreground) 6%, transparent); }
+.xv-dev-workspace .xv-ws-tab.is-active { color: var(--foreground); background: color-mix(in srgb, var(--foreground) 10%, transparent); }
+.xv-ws-publish { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; background: #2f7cff; color: #fff; font-size: 12.5px; font-weight: 600; }
+.xv-ws-publish:hover, .xv-ws-publish.is-active { background: #1f66e0; }
+.xv-dev-workspace .xv-ws-device { display: inline-flex; padding: 6px; border-radius: 6px; color: var(--muted); }
+.xv-dev-workspace .xv-ws-device.is-active { color: var(--foreground); background: color-mix(in srgb, var(--foreground) 10%, transparent); }
+.xv-dev-workspace .xv-ws-device.is-active::after { display: none; }
+.xv-code-split { display: flex; height: 100%; min-height: 0; container-type: inline-size; }
+.xv-code-tree { display: flex; flex-direction: column; width: 220px; flex: none; min-height: 0; border-right: 1px solid var(--card-border, rgba(255,255,255,.08)); }
+.xv-code-tree button { font-size: 12px; }
+.xv-code-tree .xv-file-delete { visibility: hidden; }
+.xv-code-tree button:hover .xv-file-delete, .xv-code-tree button:focus-within .xv-file-delete { visibility: visible; }
+.xv-file-dot { width: 6px; height: 6px; flex: none; border-radius: 99px; background: #34d399; }
+.xv-file-dot.is-edited { background: #fbbf24; }
+@media (max-width: 700px) { .xv-code-split { flex-direction: column; } .xv-code-tree { width: auto; max-height: 38%; border-right: 0; border-bottom: 1px solid var(--card-border, rgba(255,255,255,.08)); } .xv-code-tree .xv-file-delete { visibility: visible; } }

@@ -14,6 +14,9 @@ import { Download,
   GitPullRequest,
   Loader2,
   Rocket,
+  Smartphone,
+  Tablet,
+  Monitor,
   Search,
   Terminal as TerminalIcon,
   Trash2,
@@ -59,12 +62,10 @@ import { BuilderProjectPanel } from './BuilderProjectPanel';
 import { BUILDER_ENABLED, builderApi } from '@/lib/builderApi';
 import { useBuilderProjectStore } from '@/store/useBuilderProjectStore';
 const TABS: Array<{ id: DevWorkspaceTab; label: string; Icon: typeof FolderTree }> = [
-  { id: 'files', label: 'Files', Icon: FolderTree },
+  { id: 'preview', label: 'Preview', Icon: Eye },
   { id: 'code', label: 'Code', Icon: Code2 },
   { id: 'changes', label: 'Changes', Icon: GitBranch },
   { id: 'terminal', label: 'Terminal', Icon: TerminalIcon },
-  { id: 'preview', label: 'Preview', Icon: Eye },
-  { id: 'deploy', label: 'Deploy', Icon: Rocket },
   // an existing repository or ZIP, edited by Xroga in isolation; absent until Batch 3 is authorised for release
   ...(EXISTING_SOURCE_ENABLED ? [{ id: 'existing' as const, label: 'Existing project', Icon: GitPullRequest }] : []),
 ];
@@ -416,15 +417,21 @@ export function DevWorkspacePanel({
               key={id}
               type="button"
               onClick={() => setActiveTab(id)}
-              className={cn('xv-ws-tab', activeTab === id && 'is-active')}
-              aria-current={activeTab === id ? 'page' : undefined}
+              className={cn('xv-ws-tab', (activeTab === 'files' ? 'code' : activeTab) === id && 'is-active')}
+              aria-current={(activeTab === 'files' ? 'code' : activeTab) === id ? 'page' : undefined}
             >
-              <Icon className="h-3 w-3" />
+              <Icon className="h-3.5 w-3.5" />
               {label}
             </button>
           ))}
         </nav>
         <div className="xv-ws-tabs__actions">
+          {projectFiles.length ? (
+            <button type="button" onClick={() => setActiveTab('deploy')} className={cn('xv-ws-publish', activeTab === 'deploy' && 'is-active')}>
+              <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
+              Publish
+            </button>
+          ) : null}
           {projectFiles.length ? (
             <button
               type="button"
@@ -459,8 +466,9 @@ export function DevWorkspacePanel({
         {activeTab === 'project' && builderProjectId ? (
           <BuilderProjectPanel projectId={builderProjectId} onOpenPreview={() => setActiveTab('preview')} />
         ) : null}
-        {activeTab === 'files' ? (
-          <div className="h-full flex flex-col">
+        {activeTab === 'files' || activeTab === 'code' ? (
+          <div className="xv-code-split">
+          <div className="xv-code-tree">
             <div className="flex items-center gap-2 px-2 py-1.5 border-b border-[var(--card-border)]/40">
               <Search className="h-3.5 w-3.5 text-[var(--muted)] shrink-0" />
               <input
@@ -497,6 +505,7 @@ export function DevWorkspacePanel({
                   <button
                     key={f.path}
                     type="button"
+                    title={f.path}
                     onClick={() => { setOpenFilePath(f.path); setActiveTab('code'); }}
                     className={cn(
                       'w-full flex items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-[var(--foreground)]/5',
@@ -505,10 +514,7 @@ export function DevWorkspacePanel({
                   >
                     <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[#7ea6f2]" />
                     <span className="truncate flex-1">{f.path}</span>
-                    <span className="text-[10px] text-[var(--muted)]">{(f.content || '').replace(/\n$/, '').split('\n').length} lines</span>
-                    {f.flag && f.flag !== 'unchanged' ? (
-                      <span className={cn('rounded px-1.5 py-px text-[9px] font-semibold', f.flag === 'modified' ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400')}>{f.flag === 'modified' ? 'Edited' : 'New'}</span>
-                    ) : null}
+                    {f.flag && f.flag !== 'unchanged' ? <span className={cn('xv-file-dot', f.flag === 'modified' && 'is-edited')} title={f.flag === 'modified' ? 'Edited' : 'New'} /> : null}
                     <span
                       role="button"
                       tabIndex={0}
@@ -522,7 +528,7 @@ export function DevWorkspacePanel({
                           remove(f.path);
                         }
                       }}
-                      className="p-0.5 text-[var(--muted)] hover:text-rose-500"
+                      className="xv-file-delete p-0.5 text-[var(--muted)] hover:text-rose-500"
                       aria-label={`Delete ${f.path}`}
                     >
                       <Trash2 className="h-3 w-3" />
@@ -533,10 +539,7 @@ export function DevWorkspacePanel({
               {Object.keys(tree).length === 0 ? null : null}
             </div>
           </div>
-        ) : null}
-
-        {activeTab === 'code' ? (
-          <div className="h-full flex flex-col min-h-0">
+          <div className="flex min-w-0 min-h-0 flex-1 flex-col">
             <div className="flex items-center gap-1 border-b border-[var(--card-border)]/40 px-1 overflow-x-auto">
               {openFilePaths.map((p) => (
                 <div
@@ -573,9 +576,10 @@ export function DevWorkspacePanel({
               <div className="xv-ws-empty-state">
                 <FileCode2 aria-hidden="true" />
                 <strong>Select a project file</strong>
-                <span>Open a file from Files, or describe the next change below.</span>
+                <span>Pick a file on the left, or describe the next change in the chat.</span>
               </div>
             )}
+          </div>
           </div>
         ) : null}
 
@@ -601,6 +605,7 @@ export function DevWorkspacePanel({
     )}
   >
     <LiveBuildTimeline />
+            {terminalLog.length ? (
             <div className="flex items-center gap-1 px-2 py-1.5 border-b border-[var(--card-border)]/40 bg-[var(--card)]/60">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
                 Output
@@ -632,7 +637,7 @@ export function DevWorkspacePanel({
                 </button>
               </div>
             </div>
-            <div className={codeStyles.window} aria-hidden="true"><i /><i /><i /><span>your computer · {projectName || 'workspace'}</span></div>
+            ) : null}
             <ComputerTerminal checks={terminalLog} />
           </div>
         ) : null}
@@ -647,8 +652,10 @@ export function DevWorkspacePanel({
                   onClick={() => setViewport(v)}
                   className={cn('xv-ws-device', viewport === v && 'is-active')}
                   aria-pressed={viewport === v}
+                  aria-label={v}
+                  title={v[0].toUpperCase() + v.slice(1)}
                 >
-                  {v}
+                  {v === 'mobile' ? <Smartphone className="h-3.5 w-3.5" /> : v === 'tablet' ? <Tablet className="h-3.5 w-3.5" /> : <Monitor className="h-3.5 w-3.5" />}
                 </button>
               ))}
               <div className="ml-auto flex items-center gap-1">

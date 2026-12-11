@@ -108,9 +108,11 @@ export interface ActivityTimelineProps {
   startOpen?: boolean;
   /** Names this run, so what was opened stays open if the chat is drawn again. */
   memoryKey?: string;
+  /** How long the whole run took, named on the finished line. */
+  workedMs?: number;
 }
 
-export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel = 'Starting request', note, processing, stream = [], startOpen = false, memoryKey }: ActivityTimelineProps) {
+export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel = 'Starting request', note, processing, stream = [], startOpen = false, memoryKey, workedMs }: ActivityTimelineProps) {
   const key = memoryKey ?? (runStartedAt ? `run:${runStartedAt}` : undefined);
   const [chosenOpen, setChosen] = useState<boolean | null>(() => (key ? OPEN_RUNS.get(key) ?? null : null));
   const setOpen = (value: boolean) => { if (key) OPEN_RUNS.set(key, value); setChosen(value); };
@@ -135,7 +137,7 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
     ].filter(Boolean).join(' · ');
     // The header names what this particular run did: how long it thought, when that is known.
     const thought = stream.find(entry => entry.type === 'step' && entry.id.endsWith(':client-thought') && entry.state === 'done');
-    const label = state === 'failed' ? 'Run failed' : state === 'stopped' ? 'Run stopped' : thought?.text ?? 'Work history';
+    const label = state === 'failed' ? 'Run failed' : state === 'stopped' ? 'Run stopped' : workedMs ? `Worked for ${formatElapsed(workedMs)}` : thought?.text ?? 'Work history';
     // The line the header already shows is not repeated below it, unless only that line holds the sources.
     const repeatsHeader = state !== 'failed' && state !== 'stopped' && thought?.type === 'step' &&
       (!thought.evidence?.sources || stream.some(entry => entry !== thought && entry.type === 'step' && Boolean(entry.evidence?.sources)));
