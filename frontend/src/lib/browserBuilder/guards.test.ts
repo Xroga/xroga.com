@@ -21,3 +21,9 @@ test('the admin key is a secret; the public key is not', () => {
   assert.match(staticProblems({ 'script.js': `const key = "${token('service_role')}"` })[0]!, /secret key/);
   assert.deepEqual(staticProblems({ 'script.js': `const key = "${token('anon')}"` }), []);
 });
+
+test('links with no router around them are a problem to repair', () => {
+  const page = 'import { Link } from "react-router-dom"; export default () => <Link to="/a">A</Link>';
+  assert.match(staticProblems({ 'src/Home.tsx': page })[0]!, /no router is set up/);
+  assert.deepEqual(staticProblems({ 'src/Home.tsx': page, 'src/main.tsx': 'root.render(<HashRouter><App /></HashRouter>)' }), []);
+});

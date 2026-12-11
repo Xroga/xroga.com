@@ -55,6 +55,10 @@ const harness = (tests: string) => script('window.__checks=[];window.check=funct
 /** What a reader on a phone would see wrong: a page wider than the screen, and pictures that do not load. */
 const LAYOUT = 'window.__layout=function(note){var w=document.documentElement.clientWidth;if(w&&w<600&&document.documentElement.scrollWidth>w+8){var wide=[].filter.call(document.body.querySelectorAll("*"),function(e){return e.getBoundingClientRect().right>w+8})[0];note("On a phone screen the page is wider than the screen"+(wide?" (see <"+wide.tagName.toLowerCase()+(wide.className&&typeof wide.className==="string"?" class=\\""+wide.className+"\\"":"")+">)":"")+". Make it fit.")}[].slice.call(document.images,0,40).forEach(function(i){var s=i.getAttribute("src")||"";if(/^https:/i.test(s)&&i.complete&&!i.naturalWidth)note("The picture "+s.slice(0,200)+" does not load. Use one that exists, or draw it with CSS or SVG.")})};';
 
+/** Every button shown is pressed once, so a page or action that breaks when used is found, not only one that breaks on opening. */
+const PRESS = 'window.__press=async function(note){var seen={},count=0,all=function(){return[].filter.call(document.querySelectorAll("button,[role=button],nav a"),function(e){var k=(e.getAttribute("aria-label")||e.textContent||"").trim().slice(0,60);return e.isConnected&&!e.disabled&&e.getClientRects().length&&!seen[k]})};'
+  + 'for(var next=all()[0];next&&count<30&&!window.__broke;next=all()[0]){var name=(next.getAttribute("aria-label")||next.textContent||"").trim().slice(0,60);seen[name]=1;count++;window.__pressing=name;try{next.click()}catch(e){note("Using \\u201c"+name+"\\u201d raised: "+(e&&e.message||e))}await new Promise(function(r){setTimeout(r,120)})}window.__pressing=""};';
+
 /** The page as it looks on this screen, drawn by the page itself: the document is copied into a picture and drawn on a canvas. */
 const SHOT = 'window.__shot=function(){return new Promise(function(resolve){try{var w=Math.min(document.documentElement.clientWidth||390,800),h=Math.min(Math.max(Math.ceil(document.body.getBoundingClientRect().bottom+(window.scrollY||0)),200),1400);'
   + 'var css="";[].forEach.call(document.styleSheets,function(s){try{[].forEach.call(s.cssRules,function(r){css+=r.cssText+" "})}catch(e){}});'
@@ -88,7 +92,7 @@ function reactDocument(files: BuildFiles, nonce: string): string {
   const body = (files['index.html'] ?? '<div id="root"></div>').replace(/<!doctype[^>]*>/gi, '').replace(/<\/?(?:html|head|body)(?:\s[^>]*)?>/gi, '')
     .replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/<(?:meta|title|link)\b[^>]*>(?:[^<]*<\/title>)?/gi, '');
   const run = `${report(nonce)}
-window.onerror=function(m){note(m)};window.onunhandledrejection=function(e){note(e.reason&&e.reason.message||e.reason)};
+window.onerror=function(m){note(window.__pressing?"Using “"+window.__pressing+"” raised: "+m:m)};window.onunhandledrejection=function(e){note(e.reason&&e.reason.message||e.reason)};
 var log=console.error;console.error=function(){var t=[].join.call(arguments," ");if(!/^Warning:/.test(t))note(t);log.apply(console,arguments)};
 var files=${data(sources)},versions=${data(versions)},entry=${data(reactEntry(files))},built={},cache={},outside={};
 function compile(name){var out=ts.transpileModule(files[name],{fileName:name,reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true,allowJs:true}});
@@ -112,14 +116,16 @@ Object.keys(files).filter(function(n){return /\\.(tsx|ts|jsx|js)$/.test(n)}).for
 (built[n].match(/require\\(["'][^"']+["']\\)/g)||[]).forEach(function(m){var spec=m.slice(9,-2);if(!local(spec)&&!/\\.css$/.test(spec))wanted[spec]=1})});
 if(problems.length)return done(true);
 await Promise.all(Object.keys(wanted).map(async function(spec){try{var found=await import(address(spec));
-outside[spec]=Object.assign({__esModule:true},found.default&&typeof found.default==="object"?found.default:{},found)}catch(e){note("The package "+spec+" could not be loaded.")}}));
+outside[spec]=Object.assign({__esModule:true},found.default&&typeof found.default==="object"?found.default:{},found);
+// The app runs at the preview page's own address, where no route written for “/” would match.
+if(spec==="react-router-dom"){outside[spec].BrowserRouter=outside[spec].HashRouter;outside[spec].createBrowserRouter=outside[spec].createHashRouter}}catch(e){note("The package "+spec+" could not be loaded.")}}));
 if(problems.length)return done(true);
 var shown=load(entry),root=document.getElementById("root")||document.body.appendChild(document.createElement("div"));
 if(/(^|\\/)App\\.(tsx|jsx)$/.test(entry)&&shown.default)outside["react-dom/client"].createRoot(root).render(outside["react"].createElement(shown.default));
-setTimeout(function(){if(!problems.length&&!document.body.innerText.trim()&&!document.querySelector("canvas,svg,img,input,button"))note("The app showed nothing on the screen.");if(window.__layout&&!problems.length)__layout(note);if(window.__runChecks&&!problems.length)__runChecks(note).then(finish);else done(true)},1500)
+setTimeout(function(){if(!problems.length&&!document.body.innerText.trim()&&!document.querySelector("canvas,svg,img,input,button"))note("The app showed nothing on the screen.");if(window.__layout&&!problems.length)__layout(note);var press=function(){return window.__press&&!problems.length?__press(note):Promise.resolve()};if(window.__runChecks&&!problems.length)__runChecks(note).then(press).then(finish,finish);else press().then(function(){done(true)},function(){done(true)})},1500)
 }catch(e){note(e&&e.message||e);done(true)}})();`;
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-    + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style></head><body>' + body + script(FORMS) + (nonce !== 'preview' ? script(LAYOUT) + script(SHOT) + (files[CHECKS_FILE] ? harness(files[CHECKS_FILE]) : '') : '')
+    + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style></head><body>' + body + script(FORMS) + (nonce !== 'preview' ? script(STAY) + script(PRESS) + script(LAYOUT) + script(SHOT) + (files[CHECKS_FILE] ? harness(files[CHECKS_FILE]) : '') : '')
     + `<script src="${TYPESCRIPT}"></scr` + 'ipt>' + script(`if(!window.ts){parent.postMessage({xrogaProgram:${data(nonce)},problems:[],engine:false},"*")}else{${run}}`) + '</body></html>';
 }
 
@@ -187,7 +193,7 @@ var files=${data(files)};Object.keys(files).forEach(function(name){var out=ts.tr
 /** What a successful run really tried, in the reader's words. */
 export function triedFor(files: BuildFiles): { checked: string[]; unchecked: string[] } {
   if (projectKind(files) === 'react') {
-    return { checked: ['Compiled the app and opened it', ...(files[CHECKS_FILE] ? ['Ran the checks written for it'] : [])], unchecked: [...(Object.values(files).some((body) => body.includes('__SUPABASE_URL__')) ? ['Supabase is not called in this check'] : []), 'Types were not checked', ...(files[CHECKS_FILE] ? [] : ['Its buttons and forms were not tried']), 'Outside services, sign-in and saved data on a server'] };
+    return { checked: ['Compiled the app, opened it and pressed its buttons', ...(files[CHECKS_FILE] ? ['Ran the checks written for it'] : [])], unchecked: [...(Object.values(files).some((body) => body.includes('__SUPABASE_URL__')) ? ['Supabase is not called in this check'] : []), 'Types were not checked', ...(files[CHECKS_FILE] ? [] : ['Its forms were not filled in']), 'Outside services, sign-in and saved data on a server'] };
   }
   const server = Object.entries(files).some(([name, body]) => /\.py$/i.test(name) && SERVER_PYTHON.test(body));
   return server ? { checked: ['Checked the Python syntax'], unchecked: ['The server was not started: a browser cannot run it'] }

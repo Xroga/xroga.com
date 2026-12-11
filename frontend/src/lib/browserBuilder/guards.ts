@@ -21,8 +21,16 @@ function openTables(sql: string): string[] {
   return names(/create\s+table\s+(?:if\s+not\s+exists\s+)?([\w.]+)/g).filter((name) => !name.includes('.') && !guarded.has(name));
 }
 
+/** Links and routes with no router around them crash the page they are on, which may not be the one that is opened. */
+function missingRouter(files: BuildFiles): string[] {
+  const scripts = Object.entries(files).filter(([name]) => /\.(?:tsx|ts|jsx|js)$/i.test(name) && !/\.test\./i.test(name));
+  if (scripts.some(([, body]) => /<(?:BrowserRouter|HashRouter|MemoryRouter|Router|StaticRouter|RouterProvider)\b|createElement\(\s*\w*Router/.test(body))) return [];
+  const user = scripts.find(([, body]) => /from\s+['"]react-router(?:-dom)?['"]/.test(body) && /<(?:Link|NavLink|Routes|Navigate)\b|\buse(?:Navigate|Location|Params|SearchParams)\(/.test(body));
+  return user ? [`${user[0]} uses links or routes from react-router, but no router is set up. Wrap the app in HashRouter.`] : [];
+}
+
 export function staticProblems(files: BuildFiles, base: BuildFiles = {}): string[] {
-  const problems: string[] = [];
+  const problems: string[] = missingRouter(files);
   for (const [name, body] of Object.entries(files)) {
     if (body === base[name]) continue;
     if (/\.json$/i.test(name) && !/(^|\/)(tsconfig|jsconfig)[^/]*\.json$|(^|\/)\.vscode\//i.test(name)) {
