@@ -532,7 +532,7 @@ export function App() {
                   },
                 );
               }}>
-              <img src="/brand/orb.png" alt="" width="22" height="22" />
+              <img src="/brand/orb.png" alt="" width="20" height="20" />
               {connecting
                 ? 'Connecting to Workspace…'
                 : connectionError === PAIR_ERRORS['sign-in']
@@ -558,7 +558,8 @@ export function App() {
           <LogoMark size={20} />
         </a>
         )}
-        {/* The title is for screen readers only; the header shows three buttons. */}
+        {XROGA_PRODUCT && !paired ? connect : null}
+        {/* The title is for screen readers only. */}
         <h1 className="sr-only">{conversation?.title || t('panel.newChat')}</h1>
         <span className="flex-1" />
         <IconButton label={t('panel.newChat')} onClick={() => newChat(confirmNewChat)}>
@@ -597,7 +598,6 @@ export function App() {
               ) : null}
             </div>
           ) : null}
-          {!paired && !empty ? connect : null}
           {connectionError && !empty ? (
             <p role="alert" className="text-xs text-nb-muted">
               {connectionError}
@@ -644,12 +644,6 @@ export function App() {
               XROGA_PRODUCT ? (
                 <div className="nb-heart">
                   <img src="/brand/orb.png" alt="" width="96" height="96" className="nb-orb" />
-                  <svg className="nb-ecg" viewBox="0 0 400 64" preserveAspectRatio="none" aria-hidden="true">
-                    {['nb-ecg-base', 'nb-ecg-pulse'].map(name => (
-                      <path key={name} className={name} pathLength={100}
-                        d="M0 36 H146 Q156 24 166 36 H178 L186 44 L198 6 L210 58 L220 36 H236 Q250 18 264 36 H400" />
-                    ))}
-                  </svg>
                 </div>
               ) : (
                 <LogoMark size={40} />
@@ -661,10 +655,9 @@ export function App() {
                   {XROGA_PRODUCT ? 'What should I do for you?' : t('panel.empty')}
                 </p>
                 {XROGA_PRODUCT && <p className="max-w-[260px] text-balance text-[13px] leading-relaxed text-nb-muted">Give me a task and I will do it in your Chrome tabs.</p>}
-                {XROGA_PRODUCT && !paired && (
+                {XROGA_PRODUCT && !paired && connectionError && (
                   <div className="mt-3 flex w-full flex-col items-center gap-2">
-                    {connect}
-                    {connectionError ? <p role="alert" className="max-w-[270px] text-xs leading-relaxed text-nb-muted">{connectionError}</p> : null}
+                    <p role="alert" className="max-w-[270px] text-xs leading-relaxed text-nb-muted">{connectionError}</p>
                   </div>
                 )}
               </div>
