@@ -9,6 +9,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { AppWindow, PanelRight, Redo2, Undo2 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { useTerminalChat } from '@/context/TerminalChatContext';
 import { panelBuild } from '@/lib/browserBuilder/panelBuild';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
@@ -58,6 +59,8 @@ export function BrowserBuild({ id }: { id: string }) {
   const [nonce] = useState(() => Math.random().toString(36).slice(2));
   const [pointing, setPointing] = useState(false);
   const [part, setPart] = useState<Picked>();
+  const { submit } = useTerminalChat();
+  const [ask, setAsk] = useState('');
   const [raised, setRaised] = useState<string>();
   const [words, setWords] = useState('');
   const chosenLook = useRef(new Map<string, Look>());
@@ -202,7 +205,11 @@ export function BrowserBuild({ id }: { id: string }) {
             <option value="" disabled>Font</option>{Object.keys(FONTS).map((font) => <option key={font}>{font}</option>)}
           </select>
         </span> : null}
-        {part && builds.picked() === id ? <span>Selected {part.text ? `“${part.text.slice(0, 60)}”` : `a ${part.tag}`}. Type the change in the chat.</span> : null}
+        {part && builds.picked() === id ? <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); const text = ask.trim(); if (!text) return; setAsk(''); void submit(text); }}>
+          <span>Selected {part.text ? `“${part.text.slice(0, 60)}”` : `a ${part.tag}`}.</span>
+          <input aria-label="Ask for a change to the selected part" placeholder="Ask for a change to this part" value={ask} onChange={(event) => setAsk(event.target.value)} className="min-w-48 flex-1 rounded-md border px-2 py-1" style={{ background: 'transparent' }} />
+          <button type="submit" className={button} disabled={!ask.trim()}>Ask Xroga</button>
+        </form> : null}
         {part && !session.repo && reword(session.files, page, part.text, 'x') ? <span className="flex flex-wrap items-center gap-2">
           <input aria-label="New words for the selected part" value={words} onChange={(event) => setWords(event.target.value)} className="rounded-md border px-2 py-1" style={{ background: 'transparent' }} />
           <button type="button" className={button} disabled={!reworded} onClick={() => { if (reworded) { builds.edit(id, reworded); builds.pick(id); } }}>Change the words</button>

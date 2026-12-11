@@ -1,0 +1,78 @@
+/**
+ * Where a name is defined and where it is used, found in a repository snapshot already held in memory. It reads the
+ * text itself (no language server is started, so it runs for any language and costs no time to warm up), and it is
+ * Xroga's own code; the idea of asking for symbols instead of grep lines comes from agents such as Serena.
+ */
+export interface SymbolHit { path: string; line: number; text: string }
+export interface SymbolReport { name: string; definitions: SymbolHit[]; references: Array<{ path: string; count: number; first: SymbolHit }> }
+
+type Snapshot = ReadonlyArray<{ path: string; content: string }>;
+
+const escape = (name: string) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** A line that introduces the name, in the common languages. */
+const definition = (name: string): RegExp => {
+  const n = escape(name);
+  return new RegExp([
+    `^\\s*(?:export\\s+)?(?:default\\s+)?(?:declare\\s+)?(?:abstract\\s+)?(?:async\\s+)?(?:function\\*?|class|interface|enum|namespace|struct|trait|object|record|protocol|extension)\\s+${n}\\b`,
+    `^\\s*(?:export\\s+)?(?:declare\\s+)?(?:const|let|var|val|final)\\s+${n}\\b\\s*(?::[^=]*)?[=;:]`,
+    `^\\s*(?:export\\s+)?type\\s+${n}\\b\\s*[=<]`,
+    `^\\s*(?:pub(?:\\([a-z]+\\))?\\s+)?(?:async\\s+)?(?:fn|def|func|fun|sub|proc)\\s+(?:\\([^)]*\\)\\s*)?${n}\\b`,
+    `^\\s*(?:(?:public|private|protected|internal|static|final|override|async|abstract|virtual)\\s+)+(?!return\\b)[\\w<>\\[\\],.?]+\\s+${n}\\s*\\(`,
+    `^\\s*${n}\\s*=\\s*(?:lambda|\\(|function|async)`,
+    `^\\s*(?:\\.|#)${n}\\b[^;{]*\\{`,
+    `\\bid\\s*=\\s*["']${n}["']`,
+    `^\\s*(?:get|set|static|async)?\\s*${n}\\s*\\([^)]*\\)\\s*(?::[^{]+)?\\{`,
+  ].join('|'));
+};
+
+const SKIP = /(^|\/)(node_modules|dist|build|\.next|coverage|vendor)\/|\.(lock|map|min\.js|png|jpe?g|gif|webp|ico|woff2?|pdf|zip)$|(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$/i;
+
+/** Names that are worth looking up: a word, not a sentence. */
+export const isSymbolName = (text: string) => /^[A-Za-z_$][\w$.-]{0,80}$/.test(text.trim());
+
+export function findSymbol(snapshot: Snapshot, rawName: string, limit = 8): SymbolReport {
+  const name = rawName.trim().replace(/^[.#]/, (mark) => mark);
+  const bare = name.replace(/^[.#]/, '');
+  const isDefinition = definition(bare);
+  const word = new RegExp(`(?<![\\w$])${escape(bare)}(?![\\w$])`);
+  const definitions: SymbolHit[] = [];
+  const references: SymbolReport['references'] = [];
+  for (const file of snapshot) {
+    if (SKIP.test(file.path)) continue;
+    const lines = file.content.split('\n');
+    let count = 0;
+    let first: SymbolHit | undefined;
+    for (let index = 0; index < lines.length; index++) {
+      const text = lines[index]!;
+      if (!text.includes(bare) || !word.test(text)) continue;
+      if (isDefinition.test(text)) { if (definitions.length < limit * 2) definitions.push({ path: file.path, line: index + 1, text: text.trim().slice(0, 160) }); continue; }
+      count++;
+      first ??= { path: file.path, line: index + 1, text: text.trim().slice(0, 160) };
+    }
+    if (count && first) references.push({ path: file.path, count, first });
+  }
+  references.sort((a, b) => b.count - a.count || a.path.localeCompare(b.path));
+  return { name: bare, definitions: definitions.slice(0, limit), references: references.slice(0, limit) };
+}
+
+/** A short map of the asked-for names, for the model to read before it opens any file. */
+export function symbolNotes(snapshot: Snapshot, names: readonly string[], cap = 6_000): string {
+  const out: string[] = [];
+  for (const asked of names.filter(isSymbolName).slice(0, 5)) {
+    const report = findSymbol(snapshot, asked);
+    if (!report.definitions.length && !report.references.length) continue;
+    out.push(`${report.name}\n` + [
+      ...report.definitions.map((hit) => `  defined at ${hit.path}:${hit.line}  ${hit.text}`),
+      ...report.references.map((use) => `  used in ${use.path} (${use.count}x, first at line ${use.first.line})  ${use.first.text}`),
+    ].join('\n'));
+  }
+  return out.length ? ('Where these names are defined and used in the repository:\n' + out.join('\n\n')).slice(0, cap) : '';
+}
+
+/** Paths ordered so the files that define the name come before the files that only use it. */
+export function rankedBySymbol(snapshot: Snapshot, name: string): string[] {
+  if (!isSymbolName(name)) return [];
+  const report = findSymbol(snapshot, name, 20);
+  return [...new Set([...report.definitions.map((hit) => hit.path), ...report.references.map((use) => use.path)])];
+}
