@@ -1045,12 +1045,17 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
 
     const job = parseBrowserJob({ version: 1, userId: ctx.userId, tenantId: ctx.tenantId, projectId: row.projectKey,
       runId: row.runId, taskId: task.id, attempt: 1, startUrl: row.spec.startUrl, allowedOrigins: row.spec.allowedOrigins, limits });
+    // The three checks run side by side: the database is far from this server, and a turn repeats them several times.
     const revalidate = async () => {
-      if (req.revalidateBrowserDevice && !await req.revalidateBrowserDevice()) {
-        throw new BrowserRequestError(403, 'BROWSER_DEVICE_REVOKED');
-      }
-      await rt.leases.assertCurrent(lease);
-      active(localRecord(await rt.runs.load(ctx.userId, row.runId), ctx.userId));
+      await Promise.all([
+        (async () => {
+          if (req.revalidateBrowserDevice && !await req.revalidateBrowserDevice()) {
+            throw new BrowserRequestError(403, 'BROWSER_DEVICE_REVOKED');
+          }
+        })(),
+        rt.leases.assertCurrent(lease),
+        rt.runs.load(ctx.userId, row.runId).then(record => active(localRecord(record, ctx.userId))),
+      ]);
     };
     const abort = new AbortController();
     const disconnect = () => { if (!res.writableFinished) abort.abort(); };
