@@ -1,5 +1,6 @@
 'use client';
 
+import { panelBuild } from '@/lib/browserBuilder/panelBuild';
 import { create } from 'zustand';
 import {
   createJSONStorage,
@@ -1983,6 +1984,11 @@ setProjectFiles:
             ...snapshotFrom(
               s,
             ),
+
+            // A build's files belong to its chat, which puts them back when it is open. Saved here they would show under other chats.
+            ...(panelBuild.get() && !s.repo && !s.activeProjectContext
+              ? { projectFiles: [], lastFileTrail: [], lastChanges: [], terminalLog: [], openFilePath: null, openFilePaths: [] }
+              : {}),
 
             activeProjectContext:
               s.activeProjectContext,
