@@ -1,0 +1,179 @@
+# Workspace repository tracker
+
+Source: the owner's repository list as recorded in memory (18 batches, 173 entries after joining a split line). The owner counts **172**; one entry may be a repeat or an organisation counted differently. Status says what was really done, not what is planned. The owner's direction (2026-12-12): every repository is read for the whole Workspace (builder, computer, normal chat, browser extension, media, 3D, MCP, security, startups), and anything that cannot be extracted is built from scratch.
+
+| Batch in list | Repository | Status |
+| --- | --- | --- |
+| 1 | OpenHands/OpenHands | Read for rule files and skills; stuck-repair idea wired. Runtime sandbox not applicable (runs on the person's computer). |
+| 1 | OpenHands/software-agent-sdk | Read lightly. |
+| 1 | Aider-AI/aider | Wired: SEARCH/REPLACE edits, repository outline. |
+| 1 | SWE-agent/mini-swe-agent (the listed path 404s) | Wired: long errors keep head and tail. |
+| 1 | badlogic/pi-mono | Wired: rule files and key files read first. |
+| 1 | crewAIInc/crewAI | Read: skills format, tools catalogue (86 tools). Wired: guardrail idea. Not read: memory, knowledge, flows. |
+| 1 | langchain-ai/langgraph | Read: retry and timeout policy (wired as retry and stall guard), interrupt and checkpoint. Not wired: pause-and-resume approvals. |
+| 1 | microsoft/autogen | Read lightly. Not adopted. |
+| 1 | microsoft/semantic-kernel | Read lightly. OpenAPI-to-tools idea not built. |
+| 1 | Significant-Gravitas/AutoGPT | Polyform Shield: read only. |
+| 2 | dyad-sh/dyad | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
+| 2 | onlook-dev/onlook | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
+| 2 | stackblitz-labs/bolt.diy | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
+| 2 | abi/screenshot-to-code | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
+| 2 | ToolJet/ToolJet | Not read yet. |
+| 2 | appsmithorg/appsmith | Not read yet. |
+| 2 | nocobase/nocobase | Not read yet. |
+| 2 | Budibase/budibase | Not read yet. |
+| 2 | Protovibe-Studio/protovibe-studio | Not read yet. |
+| 2 | getumbrel/umbrel | Not read yet. |
+| 3 | nmarijane/saas-boilerplate | Not read yet. |
+| 3 | backblaze-labs/ai-saas-starter-kit | Not read yet. |
+| 3 | moutsea/agentflowing | Not read yet. |
+| 3 | velobase/velobase-harness | Not read yet. |
+| 3 | delmalih/saas-genai-starter | Not read yet. |
+| 3 | nikandr-surkov/ai-saas-starter | Not read yet. |
+| 3 | Giants-Ware/NexusAI-Production-Ready-AI-SaaS-Boilerplate | Not read yet. |
+| 3 | buildproven/saas-starter-kit | Not read yet. |
+| 3 | mimukit/saasaloy | Not read yet. |
+| 3 | supabase/supabase | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
+| 4 | neondatabase/neon | Not read yet. |
+| 4 | redis/redis | Not read yet. |
+| 4 | hasura/graphql-engine | Not read yet. |
+| 4 | duckdb/duckdb | Not read yet. |
+| 4 | ClickHouse/ClickHouse | Not read yet. |
+| 4 | airbytehq/airbyte | Not read yet. |
+| 4 | dbt-labs/dbt-core | Not read yet. |
+| 4 | Infisical/infisical | Not read yet. |
+| 4 | docker/compose | Not read yet. |
+| 4 | cloudflare/workers-sdk | Not read yet. |
+| 5 | oomol-lab/open-connector | Not read yet. |
+| 5 | Anil-matcha/open-agent-connector | Not read yet. |
+| 5 | NangoHQ/nango | Read README only; download incomplete. Elastic licence. |
+| 5 | prefecthq/fastmcp | Not read yet. |
+| 5 | mcp-use/mcp-use | Not read yet. |
+| 5 | modelcontextprotocol/inspector | Not read yet. |
+| 5 | github/github-mcp-server | Read (batch 2 study). |
+| 5 | supabase-community/supabase-mcp | Not read yet. |
+| 5 | UsefulSoftwareCo/executor | Not read yet. |
+| 5 | tarunjandra/agent-tools-mcp-hub | Not read yet. |
+| 6 | punkpeye/awesome-mcp-servers | Not read yet. |
+| 6 | Wellux/awesome-mcp-connectors | Not read yet. |
+| 6 | APIs-guru/openapi-directory | Not read yet. |
+| 6 | public-apis/public-apis | Not read yet. |
+| 6 | yamadashy/repomix | Read (batch 2 study). |
+| 6 | maxgfr/codeindex | Not read yet. |
+| 6 | AbinashBalaraman/repo-to-skill | Not read yet. |
+| 6 | javiermorron/repo-radar-mcp | Not read yet. |
+| 6 | joshrotenberg/skillet | Not read yet. |
+| 6 | Context7/context7 | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
+| 7 | ast-grep/ast-grep | Read (batch 2 study). |
+| 7 | serena-ai/serena | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
+| 7 | langchain-ai/open-deep-research | Not read yet. |
+| 7 | assafelovic/gpt-researcher | Not read yet. |
+| 7 | Future-House/paper-qa | Not read yet. |
+| 7 | opendatalab/MinerU | Not read yet. |
+| 7 | kermitt2/grobid | Not read yet. |
+| 7 | temporalio/temporal | Not read yet. |
+| 7 | openwop/openwop | Not read yet. |
+| 7 | windmill-labs/windmill | Not read yet. |
+| 8 | activepieces/activepieces | Not read yet. |
+| 8 | n8n-io/n8n | Not read yet. |
+| 8 | FlowiseAI/Flowise | Not read yet. |
+| 8 | mario-andreschak/FLUJO | Not read yet. |
+| 8 | PrefectHQ/prefect | Not read yet. |
+| 8 | dagster-io/dagster | Not read yet. |
+| 8 | apache/airflow | Not read yet. |
+| 8 | Comfy-Org/ComfyUI | Not read yet. |
+| 8 | replicate/cog | Not read yet. |
+| 8 | huggingface/diffusers | Not read yet. |
+| 9 | lllyasviel/ControlNet | Not read yet. |
+| 9 | ultralytics/ultralytics | Not read yet. |
+| 9 | danielgatis/rembg | Not read yet. |
+| 9 | opencv/opencv | Not read yet. |
+| 9 | FFmpeg/FFmpeg | Not read yet. |
+| 9 | openai/whisper | Not read yet. |
+| 9 | RVC-Project/Retrieval-based-Voice-Conversion-WebUI | Not read yet. |
+| 9 | fishaudio/fish-speech | Not read yet. |
+| 9 | voicepaw/so-vits-svc | Not read yet. |
+| 9 | any2any-mllm/Omni-IO-Skill | Not read yet. |
+| 10 | video-db/skills | Not read yet. |
+| 10 | dhiasaied/FERROVA- | Not read yet. |
+| 10 | NexusSk/NexusClothes | Not read yet. |
+| 10 | eryon-ai/ATELIER_Clothing_Store | Not read yet. |
+| 10 | Rohit7008/RoonityShop | Not read yet. |
+| 10 | JS-Aakash/SpinShop-360 | Not read yet. |
+| 10 | nasserrajah/loqta-store | Not read yet. |
+| 10 | avnimujawdiya/Vestro | Not read yet. |
+| 10 | Elfoslav/3d-virtual-store | Not read yet. |
+| 10 | AETumiApp (organization) | Not read yet. |
+| 11 | wistant/suburbia | Not read yet. |
+| 11 | malzinger/nimbus-configurator | Not read yet. |
+| 11 | gorhorvat/product-configurator-3d | Not read yet. |
+| 11 | afilahkle/3D-Clothing-Configurator | Not read yet. |
+| 11 | mechtech-star/product_studio_3D | Not read yet. |
+| 11 | mrdoob/three.js | Not read yet. |
+| 11 | pmndrs/react-three-fiber | Not read yet. |
+| 11 | pmndrs/drei | Not read yet. |
+| 11 | donmccurdy/glTF-Transform | Not read yet. |
+| 11 | greensock/GSAP | Not read yet. |
+| 12 | theatre-js/theatre | Not read yet. |
+| 12 | darkroomengineering/lenis | Not read yet. |
+| 12 | blender/blender | Not read yet. |
+| 12 | promptfoo/promptfoo | Not read yet. |
+| 12 | langfuse/langfuse | Not read yet. |
+| 12 | PostHog/posthog | Not read yet. |
+| 12 | Helicone/helicone | Not read yet. |
+| 12 | semgrep/semgrep | Read (batch 2 study). Call only, never copy. |
+| 12 | aquasecurity/trivy | Not read yet. |
+| 12 | trufflesecurity/trufflehog | Read (batch 2 study). AGPL: never copy. |
+| 13 | microsoft/presidio | Not read yet. |
+| 13 | dsh-verify/dsh-verify | Not read yet. |
+| 13 | GoogleChrome/lighthouse | Read (batch 2 study). |
+| 13 | great-expectations/great_expectations | Not read yet. |
+| 13 | twentyhq/twenty | Not read yet. |
+| 13 | frappe/crm | Not read yet. |
+| 13 | espocrm/espocrm | Not read yet. |
+| 13 | chatwoot/chatwoot | Not read yet. |
+| 13 | makeplane/plane | Not read yet. |
+| 13 | opf/openproject | Not read yet. |
+| 14 | taigaio/taiga | Not read yet. |
+| 14 | frappe/erpnext | Not read yet. |
+| 14 | odoo/odoo | Not read yet. |
+| 14 | akaunting/akaunting | Not read yet. |
+| 14 | bigcapitalhq/bigcapital | Not read yet. |
+| 14 | calcom/cal.com | Not read yet. |
+| 14 | medusajs/medusa | Not read yet. |
+| 14 | saleor/saleor | Not read yet. |
+| 14 | vendure-ecommerce/vendure | Not read yet. |
+| 14 | learningequality/kolibri | Not read yet. |
+| 15 | penpot/penpot | Not read yet. |
+| 15 | excalidraw/excalidraw | Not read yet. |
+| 15 | appflowy-io/appflowy | Not read yet. |
+| 15 | vercel/next.js | Not read yet. |
+| 15 | vercel/turbo | Not read yet. |
+| 15 | vercel/ai | Read (batch 2 study). |
+| 15 | aframevr/aframe | Not read yet. |
+| 15 | CapSoftware/Cap | Not read yet. |
+| 15 | steipete/openwhispr | Not read yet. |
+| 15 | NVIDIA/SkillSpector | Not read yet. |
+| 16 | stacklok/toolhive | Not read yet. |
+| 16 | awesome-selfhosted/awesome-selfhosted | Not read yet. |
+| 16 | ergonlabs-io/ai-tools-index | Not read yet. |
+| 16 | QAInsights/awesome-ai-tools | Not read yet. |
+| 17 | railwayapp/railpack | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
+| 17 | dagger/dagger | Read (batch 2 study). |
+| 17 | jdx/mise | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
+| 17 | devcontainers/cli | Read (batch 2 study). |
+| 17 | scip-code/scip | Not read yet. |
+| 17 | microsoft/playwright (the test framework, not Playwright MCP) | Not read yet. |
+| 17 | testcontainers (org) | Not read yet. |
+| 17 | OpenAPITools/openapi-generator | Not read yet. |
+| 17 | judge0/judge0 | Not read yet. |
+| 17 | paketo-buildpacks (org) | Not read yet. |
+| 18 | cachix/devenv | Not read yet. |
+| 18 | bazelbuild/bazel | Not read yet. |
+| 18 | pact-foundation (org) | Not read yet. |
+| 18 | Graphify-Labs/graphify | Not read yet. |
+| 18 | jetify-com/devbox | Not read yet. |
+| 18 | munhq/codeindex (not maxgfr/codeindex of batch 6) | Not read yet. |
+| 18 | dokku/dokku | Not read yet. |
+| 18 | coollabsio/coolify | Not read yet. |
+| 18 | bufbuild/buf | Not read yet. |
