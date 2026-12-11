@@ -1702,6 +1702,40 @@ export async function phase1ChatWithProgress(
   return result.body as unknown as Phase1ChatResult;
 }
 
+/**
+ * A POST whose reply may arrive as lines: progress first, then {"result"} or an error with its status. A server that
+ * answers with ordinary JSON, as it does for a refusal, is read the same way as apiFetch reads it.
+ */
+export async function apiFetchLines(path: string, body: unknown, signal: AbortSignal | undefined, onLine: (line: Record<string, unknown>) => void): Promise<unknown> {
+  const token = await getAccessToken();
+  const res = await fetchApiResponse(`${API_URL}${path}`, { method: 'POST', signal, body: JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson', ...(token ? { Authorization: `Bearer ${token}` } : {}) } })
+    .catch((error) => { signal?.throwIfAborted(); throw error instanceof ApiError ? error : new ApiError('Cannot reach the Xroga API. Check your connection and try again.', 0, { code: 'NETWORK_ERROR' }); });
+  const failed = (data: Record<string, unknown>, status: number) => new ApiError(typeof data.error === 'string' ? data.error : `Request failed (${status})`, status, data);
+  if (!res.body || !res.headers.get('content-type')?.includes('ndjson')) {
+    const data = (await res.json().catch(() => ({ error: res.statusText }))) as Record<string, unknown>;
+    if (!res.ok) throw failed(data, res.status);
+    return data;
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let text = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    text += decoder.decode(value, { stream: !done });
+    const lines = text.split('\n');
+    text = lines.pop()!;
+    for (const raw of lines) {
+      const line = JSON.parse(raw) as Record<string, unknown>;
+      if ('result' in line) return line.result;
+      if ('status' in line) throw failed(line, Number(line.status));
+      onLine(line);
+    }
+    // The connection ended before the reply did; it is asked again like any other passing failure.
+    if (done) throw new ApiError('The builder reply was cut off. Asking again.', 502);
+  }
+}
+
 export async function apiFetch<
   T =
     unknown

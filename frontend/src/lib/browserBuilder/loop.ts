@@ -33,6 +33,8 @@ export interface CheckResult {
 export type BuildStatus = 'planning' | 'writing' | 'checking' | 'repairing' | 'done' | 'needs_reader' | 'cancelled';
 
 export interface BuildSession {
+  /** Files the model has started writing in the step now running. */
+  writing?: string[];
   id: string;
   request: string;
   status: BuildStatus;
@@ -76,6 +78,8 @@ export interface BuilderDeps {
   check(files: BuildFiles, signal?: AbortSignal): Promise<CheckResult>;
   save(session: BuildSession): Promise<void>;
   onChange?(session: BuildSession): void;
+  /** The loop sets `file` to hear each file's name as the model starts writing it. */
+  watch?: { file?: (path: string) => void };
 }
 
 export const newBuildSession = (id: string, request: string, base?: BuildFiles): BuildSession =>
@@ -120,7 +124,7 @@ function mark(plan: PlanStep[], status: StepStatus, only?: (step: PlanStep) => b
  * Writes the shares at the same time. Each keeps only its own files. Whatever a share did not deliver is left to the
  * ordinary writing step, which continues from the files that are there.
  */
-async function writeShares(session: BuildSession, deps: BuilderDeps, signal?: AbortSignal): Promise<{ files: BuildFiles; report?: string; whole: boolean; need?: Need }> {
+async function writeShares(session: BuildSession, deps: BuilderDeps, signal: AbortSignal | undefined, arrived: (files: BuildFiles) => Promise<unknown>): Promise<{ files: BuildFiles; report?: string; whole: boolean; need?: Need }> {
   const parts = session.parts!;
   const titles = session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title);
   const files: BuildFiles = {};
@@ -136,6 +140,12 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal?: Ab
     const settled = await Promise.allSettled(asked.map((index) => deps.write(session.request, titles, 'none', signal, undefined, {
       ...more(session),
       part: { files: wanted[index]!, others: parts.flat().filter((path) => !wanted[index]!.includes(path)), agreement: session.agreement ?? '', first: index === 0 },
+    }).then(async (value) => {
+      // A share is shown as soon as it is written, without waiting for the others.
+      const own = read(value).files;
+      const here = Object.fromEntries(wanted[index]!.flatMap((path) => (own[path] === undefined ? [] : [[path, own[path]!]])));
+      if (Object.keys(here).length && !signal?.aborted) await arrived(here);
+      return value;
     })));
     settled.forEach((result, at) => {
       if (result.status === 'rejected') { fault = result.reason; return; }
@@ -165,10 +175,11 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
     session = { ...session, status: Object.keys(session.files).length ? 'checking' : session.plan.length ? 'writing' : 'planning', seen: [] };
   }
   const keep = async (change: Partial<BuildSession>) => {
-    session = { ...session, ...change };
+    session = { ...session, ...(change.status ? { writing: undefined } : {}), ...change };
     await deps.save(session);
     deps.onChange?.(session);
   };
+  if (deps.watch) deps.watch.file = (path) => { if (!signal?.aborted) void keep({ writing: [...new Set([...(session.writing ?? []), path])] }); };
   const stopped = () => Boolean(signal?.aborted);
   /** One lookup for a step; the answer to a second request for more is to stop and say so. */
   const lookUp = async (need: Need): Promise<boolean> => {
@@ -204,7 +215,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const plan: PlanStep[] = titles.map((title, index) => ({ id: 'step-' + index, title, status: index ? 'pending' : 'active' }));
         await keep({ status: 'writing', skills, ...shared, plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
       } else if (session.status === 'writing' && session.parts) {
-        const { files, report, whole, need } = await writeShares(session, deps, signal);
+        const { files, report, whole, need } = await writeShares(session, deps, signal, (share) => keep({ files: { ...session.files, ...share } }));
         if (stopped()) continue;
         if (need) { if (await lookUp(need)) continue; return session; }
         const done = { files, report, parts: undefined, agreement: undefined };

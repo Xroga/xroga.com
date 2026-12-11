@@ -20,7 +20,7 @@ export interface BuildView { session?: BuildSession; running: boolean; problem?:
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type Repo = NonNullable<BuildSession['repo']>;
-type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look'> & { syntax?: BuilderDeps['check'] };
+type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'watch'> & { syntax?: BuilderDeps['check'] };
 
 export function createRunner(storage: () => Store, deps: (repository: boolean, given?: Given) => Promise<Deps>, readRepository?: (repo: Repo) => Promise<{ files: Record<string, string>; outline?: string }>) {
   const views = new Map<string, BuildView>();
@@ -135,9 +135,12 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
 export const builds = createRunner(
   () => window.localStorage,
   async (repository, given) => {
-    const [{ apiFetch }, { modelSteps }] = await Promise.all([import('@/lib/api'), import('./modelSteps')]);
+    const [{ apiFetch, apiFetchLines }, { modelSteps }] = await Promise.all([import('@/lib/api'), import('./modelSteps')]);
+    const watch: NonNullable<Deps['watch']> = {};
     return {
-      ...modelSteps((body, signal) => apiFetch('/api/browser-builder/step', { method: 'POST', body: JSON.stringify(body), signal }), undefined, repository, undefined, given),
+      ...modelSteps((body, signal) => apiFetchLines('/api/browser-builder/step', body, signal,
+        (line) => { if (typeof line.writing === 'string') watch.file?.(line.writing); }), undefined, repository, undefined, given),
+      watch,
       look: (need, repo, signal) => apiFetch('/api/browser-builder/look', { method: 'POST', body: JSON.stringify({ ...need, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal }),
       check: checkInBrowser,
       syntax: checkSyntax,
