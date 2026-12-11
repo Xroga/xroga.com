@@ -106,3 +106,13 @@ test('the plan keeps parts only when no file is in two of them', () => {
   assert.equal(plan([{ files: ['a.js'] }, { files: ['a.js'] }]).parts, undefined);
   assert.equal(plan([]).parts, undefined);
 });
+
+test('a file named on the line above its block is kept', () => {
+  const read = readBuilderStep('write', 'path=src/pages/Dashboard.tsx\n```tsx\nexport default 1;\n```\n\npath=src/pages/Orders.tsx\n```tsx\nexport default 2;\n```') as { files: Record<string, string> };
+  assert.deepEqual(read.files, { 'src/pages/Dashboard.tsx': 'export default 1;', 'src/pages/Orders.tsx': 'export default 2;' });
+});
+
+test('a plan with its steps as one text and the agreement inside each share is read', () => {
+  const read = readBuilderStep('plan', JSON.stringify({ steps: 'Build the shell. Add the pages.', parts: [{ files: ['a.ts'], agreement: 'a exports x' }, { files: ['b.ts'], agreement: 'b uses x' }] }));
+  assert.deepEqual(read, { plan: ['Build the shell.', 'Add the pages.'], parts: [['a.ts'], ['b.ts']], agreement: 'a exports x\nb uses x' });
+});
