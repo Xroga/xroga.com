@@ -55,7 +55,7 @@ export default defineConfig({
       : 'Use Xroga to work in your own Chrome tabs, with live actions and approval controls.',
     default_locale: 'en',
     // The harness build keeps the pinned extension id when a key is given, so a device enrolled against the real backend is bound to it.
-    ...(autorun ? (manifestKey ? { key: manifestKey } : {}) : { version: '0.2.8', ...(manifestKey ? { key: manifestKey } : {}) }),
+    ...(autorun ? (manifestKey ? { key: manifestKey } : {}) : { version: '0.3.0', ...(manifestKey ? { key: manifestKey } : {}) }),
     minimum_chrome_version: '125',
     ...(autorun
       ? {
