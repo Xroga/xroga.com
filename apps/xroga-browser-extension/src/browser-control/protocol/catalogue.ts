@@ -108,7 +108,7 @@ export const TOOL_SPECS: ToolSpec[] = [
   },
   {
     name: 'type',
-    description: 'Type text key by key into the focused element or a target, for widgets that listen to keys. A tab character presses Tab and a newline presses Enter, so one call can fill a row of cells or a whole table in a grid.',
+    description: 'Type text key by key into the focused element or a target, for widgets that listen to keys. \t=Tab, \n=Enter.',
     args: TypeArgsSchema,
     readOnly: false,
     capability: 'core',
