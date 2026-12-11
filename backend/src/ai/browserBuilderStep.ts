@@ -134,6 +134,10 @@ function writtenFiles(text: string): Array<{ at: number; path: string; content: 
   for (const match of text.matchAll(/^(?:#{2,4}[ \t]+|path=)["'`]?([^\n"'`]+?\.[A-Za-z0-9]+)["'`]?[ \t]*\n+(`{3,})[^\n`=]*\n([\s\S]*?)^\2[ \t]*$/gm)) {
     if (!match[3]!.startsWith('path=')) found.push({ at: match.index, path: match[1]!.trim(), content: match[3]!.replace(/\n$/, '') });
   }
+  // A name alone on the line above a block, in bold or backticks (bolt.diy's file path detection).
+  for (const match of text.matchAll(/^[ \t]*(?:\*\*`?|`)([\w./-]+\.[A-Za-z0-9]+)(?:`?\*\*|`):?[ \t]*\n+(`{3,})[^\n`=]*\n([\s\S]*?)^\2[ \t]*$/gm)) {
+    if (!match[3]!.startsWith('path=') && !found.some((file) => file.path === match[1])) found.push({ at: match.index, path: match[1]!, content: match[3]!.replace(/\n$/, '') });
+  }
   // Some replies name each file but leave out the fences altogether; each then runs to the next name.
   if (!found.length && !text.includes('```')) {
     const heads = [...text.matchAll(/^(?:[\w+.-]{0,20}[ \t]+)?path=([^\s"'`]+\.[A-Za-z0-9]+)[ \t]*$/gm)];
