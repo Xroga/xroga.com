@@ -40,3 +40,15 @@ test('a name imported from a project file that does not export it is a problem',
   ]);
   assert.deepEqual(staticProblems(files, files), []);
 });
+
+test('SQL that gets round row level security is a problem', () => {
+  const sql = [
+    'create policy "all" on notes for update using (true)', 'create policy "send" on messages for insert with check (true)',
+    'create view totals as select 1', 'create view safe with (security_invoker = true) as select 1',
+    'create function f() returns void language plpgsql security definer as $$ begin; end $$',
+    "create function g() returns void language sql security definer set search_path = '' as $$ select 1; $$",
+  ].join(';\n');
+  const found = staticProblems({ 'supabase.sql': sql });
+  assert.equal(found.length, 3);
+  assert.match(found.join(' '), /notes.*totals.*“f”/);
+});

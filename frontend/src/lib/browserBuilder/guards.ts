@@ -21,6 +21,25 @@ function openTables(sql: string): string[] {
   return names(/create\s+table\s+(?:if\s+not\s+exists\s+)?([\w.]+)/g).filter((name) => !name.includes('.') && !guarded.has(name));
 }
 
+/** More of what Supabase's database linter reports: ways round row level security that a table check does not see. */
+function weakSql(sql: string): string[] {
+  const bare = sql.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').toLowerCase();
+  const found: string[] = [];
+  // A function body holds its own semicolons, so it is set aside before statements are split.
+  const statements = bare.replace(/(\$\w*\$)[\s\S]*?\1/g, "''").split(';');
+  for (const statement of statements) {
+    const policy = /create\s+policy\s+("[^"]*"|\S+)\s+on\s+([\w."]+)/.exec(statement);
+    // Anyone adding a row can be meant (a contact form); anyone changing or removing every row is not.
+    if (policy && !/\bfor\s+(?:select|insert)\b/.test(statement) && !/\bto\s+service_role\b/.test(statement)
+      && /(?:using|with\s+check)\s*\(\s*true\s*\)/.test(statement)) found.push(`lets anyone change or delete every row of “${policy[2]}” (policy ${policy[1]} allows true)`);
+    const view = /create\s+(?:or\s+replace\s+)?view\s+([\w."]+)/.exec(statement);
+    if (view && !/security_invoker\s*=\s*(?:true|on|1)/.test(statement)) found.push(`creates the view “${view[1]}” that skips row level security; add with (security_invoker = true)`);
+    const definer = /create\s+(?:or\s+replace\s+)?function\s+([\w."]+)/.exec(statement);
+    if (definer && /security\s+definer/.test(statement) && !/set\s+search_path/.test(statement)) found.push(`has the security definer function “${definer[1]}” without set search_path, so it can be made to run another table’s code`);
+  }
+  return found;
+}
+
 /** Links and routes with no router around them crash the page they are on, which may not be the one that is opened. */
 function missingRouter(files: BuildFiles): string[] {
   const scripts = Object.entries(files).filter(([name]) => /\.(?:tsx|ts|jsx|js)$/i.test(name) && !/\.test\./i.test(name));
@@ -89,6 +108,10 @@ export function staticProblems(files: BuildFiles, base: BuildFiles = {}): string
       for (const table of openTables(body).filter((item) => !before.has(item))) {
         problems.push(`${name} creates the table “${table}” without row level security, so anyone with the app could read and change every row. Enable it and add policies for who may do what.`);
       }
+    }
+    if (/\.sql$/i.test(name) && (name === 'supabase.sql' || /(^|\/)supabase\//.test(name))) {
+      const before = new Set(weakSql(base[name] ?? ''));
+      for (const item of weakSql(body).filter((one) => !before.has(one))) problems.push(`${name} ${item}.`);
     }
     // Lighthouse's first mobile audit: without this tag a phone shows the page zoomed out.
     if (/\.html?$/i.test(name) && /<head[\s>]/i.test(body) && /<body[\s>]/i.test(body) && !/<meta[^>]+name\s*=\s*["']?viewport/i.test(body)
