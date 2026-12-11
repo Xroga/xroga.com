@@ -74,7 +74,8 @@ export function BrowserBuild({ id }: { id: string }) {
   // A build that finishes while the reader is watching opens its preview beside the chat.
   useEffect(() => {
     if (running) seenWorking.add(id);
-    else if (session?.status === 'done' && seenWorking.delete(id)) openInPanel('preview');
+    // On a phone or tablet the panel covers the chat, so it waits to be asked.
+    else if (session?.status === 'done' && seenWorking.delete(id) && window.matchMedia('(min-width: 1024px)').matches) openInPanel('preview');
   }, [id, running, session?.status]);
   useEffect(() => {
     const heard = (event: MessageEvent) => {

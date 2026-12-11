@@ -15040,3 +15040,16 @@ body.xv-sidebar-resizing .xv-terminal-dock {
 .xv-project-head button[data-quiet] { background: color-mix(in srgb, var(--foreground) 8%, transparent); color: var(--foreground); }
 .xv-project-run { position: relative; height: 480px; background: #fff; border-top: 1px solid var(--card-border, rgba(255,255,255,.1)); resize: vertical; overflow: hidden; }
 .xv-project-run iframe { width: 100%; height: 100%; border: 0; }
+/* Phones and tablets: the panel is a whole screen of its own, with the same look. */
+@media (max-width: 1023px) {
+  body .xv-dev-workspace.xv-dev-workspace { position: fixed; inset: 0; z-index: 250; width: auto; max-width: none; height: 100dvh; min-height: 0; border: 0; border-radius: 0; background: var(--app-panel, var(--background)); }
+  .xv-workspace-resize { display: none; }
+  .xv-dev-workspace .xv-ws-tab { padding: 8px 10px; }
+}
+@media (max-width: 640px) {
+  .xv-dev-workspace .xv-ws-tab > svg { display: none; }
+  .xv-dev-workspace .xv-ws-tab { padding: 8px 7px; font-size: 12px; }
+  .xv-ws-publish { padding: 7px 9px; font-size: 0; gap: 0; }
+  .xv-ready button { width: 100%; min-height: 44px; }
+  .xv-project-head { flex-wrap: wrap; }
+}
