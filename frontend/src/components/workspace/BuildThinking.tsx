@@ -23,10 +23,25 @@ function found(check: string, session: BuildSession): string {
   return `${check}\n${clean}`;
 }
 
+/** When a build's work began and ended, kept on this device so the finished line can say how long it took. */
+function timing(id: string, running: boolean): { start: number; end?: number } | undefined {
+  try {
+    const key = 'xroga-build-time:' + id;
+    let time = JSON.parse(localStorage.getItem(key) ?? 'null') as { start: number; end?: number } | null;
+    if (running && (!time || time.end)) time = { start: time?.start ?? Date.now() };
+    else if (!running && time && !time.end) time = { ...time, end: Date.now() };
+    if (time) localStorage.setItem(key, JSON.stringify(time));
+    return time ?? undefined;
+  } catch { return undefined; }
+}
+
 /** A build's work in the Workspace's own thinking line: the same component and rows every reply uses. */
 export default function BuildThinking({ session, running }: { session: BuildSession; running: boolean }) {
-  const [startedAt] = useState(() => Date.now());
-  const [now, setNow] = useState(startedAt);
+  const [mounted] = useState(() => Date.now());
+  const [time, setTime] = useState<{ start: number; end?: number }>();
+  useEffect(() => { setTime(timing(session.id, running)); }, [session.id, running]);
+  const startedAt = time?.start ?? mounted;
+  const [now, setNow] = useState(mounted);
   useEffect(() => {
     if (!running) return;
     const clock = setInterval(() => setNow(Date.now()), 1_000);
@@ -34,6 +49,10 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   }, [running]);
 
   const stream: StreamEntry[] = [];
+  // Short updates between the rows, saying what the rows under each one are for.
+  const say = (id: string, text: string) => stream.push({ type: 'note', id: 'say:' + id, text });
+  const count = Object.entries(session.files).filter(([name, content]) => session.base?.[name] !== content).length;
+  if (count) say('write', session.base ? `Changing ${count} ${count === 1 ? 'file' : 'files'}.` : `Writing ${count} ${count === 1 ? 'file' : 'files'}.`);
   for (const name of Object.keys(session.files).sort()) {
     const before = session.base?.[name];
     const now_ = session.files[name]!;
@@ -44,6 +63,9 @@ export default function BuildThinking({ session, running }: { session: BuildSess
       // Opening the row shows what was written, as opening a command shows what it printed.
       evidence: { diff: change ? change.lines : asAdded(now_) } });
   }
+  if (session.check?.checked.length || session.check?.failures.length) say('check', session.repairs
+    ? `Checks found problems, so I repaired the code ${session.repairs === 1 ? 'once' : `${session.repairs} times`} and ran them again.`
+    : 'Now running it and checking what it does.');
   session.check?.checked.forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'check:' + index, family: 'verify', state: 'done', text, evidence: { notes: found(text, session) } }));
   session.check?.failures.forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'fail:' + index, family: 'issue', state: 'failed', text, evidence: { notes: text } }));
   const doing = NOW_DOING[session.status as keyof typeof NOW_DOING];
@@ -58,5 +80,5 @@ export default function BuildThinking({ session, running }: { session: BuildSess
     // Only the count of settled rows is read when a stream is given.
     settled: running ? [] : [{} as ActivityTimelineModel['settled'][number]],
   };
-  return <ActivityTimeline model={model} now={now} runStartedAt={startedAt} pendingLabel={doing ?? 'Working'} stream={stream} memoryKey={`build:${session.request}`} startOpen />;
+  return <ActivityTimeline model={model} now={now} runStartedAt={startedAt} pendingLabel={doing ?? 'Working'} stream={stream} memoryKey={`build:${session.id}`} startOpen={running} workedMs={time?.end ? time.end - time.start : undefined} />;
 }
