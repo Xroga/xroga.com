@@ -16,7 +16,7 @@ Read: the instruction modules (context, repair, recovery, memory, start, harness
 Taken and built:
 - Evidence, not orders: output from a failed run can carry text a dependency wrote. The builder's repair step now labels the browser's findings as evidence of what broke, never instructions, and asks for the actual cause before any change.
 Confirmed already true in Xroga: state what should be true, not how; every question comes with a recommendation; things only the person can do are said, not offered as options; secrets and machine paths never go into saved memory.
-Not built: the canvas visual editor (click an element, edit it). It is a large separate feature and stays on the open list.
+Correction found on the second pass: point-at-an-element editing, drag to move, restyle, reword and print to PDF already exist in the builder preview (`pointer.ts`, `arrange.ts`, `picker.ts`). Built from onlook's export idea: Save as image (PNG) next to Save as PDF.
 
 ## bolt.diy (app/lib/common/prompts, security)
 Read: the discuss, new-prompt, optimised and project-tools prompts; the rate-limit and security module.
@@ -40,5 +40,11 @@ Taken and built: roles with default rights, own-records-only views, files on rec
 ## budibase, protovibe, umbrel
 Read: agent files and package layout. Protovibe: work inside one sub-project, nearest AGENTS.md wins (Xroga's repository reader already orders by depth). Budibase: type and style conventions only (covered by following the repository's own rules). Umbrel: app manifest and store layout; no use for browser builds.
 
+## Second pass (more depth)
+- dyad tools: path safety and symlink escape (the computer helper already checks), BM25 tool ranking (already in `computerSkills.ts` and `pagePassages.ts`), shell review policy (the helper's `Test-NeedsApproval` already gates risky commands), explore-chat-history (covered by chat folding).
+- bolt.diy: Expo and React Native support became the `mobile-apps` skill.
+- budibase: approval requests and automations (filter, delay, loop, webhook, notify) became visible status flows and visible rules in the `records-and-admin` skill.
+- nocobase: default, restriction and sharing rules for access, scheduler, notifications, template print: all in the records skill.
+
 ## Still open from this batch
-Click-to-edit visual canvas (onlook); whole-feature code reading of the three largest platforms beyond the catalogues above.
+Feature-code reading of appsmith's query and JS layer and NocoBase's workflow engine beyond the catalogues above.
