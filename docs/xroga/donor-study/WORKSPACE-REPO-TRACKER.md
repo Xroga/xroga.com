@@ -34,16 +34,16 @@ Source: the owner's repository list as recorded in memory (18 batches, 173 entri
 | 3 | buildproven/saas-starter-kit | Read: CLAUDE.md, release checklist, deployment guide. Extracted: deploy list in the README, fail-closed limits. |
 | 3 | mimukit/saasaloy | Read: AGENTS.md, llms.txt, module list, create-module, multitenant, api-keys, ratelimit skills. Extracted: stand-in providers behind one interface, tenant helper, API keys, rate levels. |
 | 3 | supabase/supabase | Read: AGENTS.md, docs guides for row level security, storage access, rate limits, background tasks. Extracted: RLS gotchas, private files, jobs. |
-| 4 | neondatabase/neon | Not read yet. |
-| 4 | redis/redis | Not read yet. |
-| 4 | hasura/graphql-engine | Not read yet. |
-| 4 | duckdb/duckdb | Not read yet. |
-| 4 | ClickHouse/ClickHouse | Not read yet. |
-| 4 | airbytehq/airbyte | Not read yet. |
-| 4 | dbt-labs/dbt-core | Not read yet. |
-| 4 | Infisical/infisical | Not read yet. |
-| 4 | docker/compose | Not read yet. |
-| 4 | cloudflare/workers-sdk | Not read yet. |
+| 4 | neondatabase/neon | Read: README, architecture overview (sparse clone). Idea taken: give a preview or test its own copy or branch of the data. AGPL-free Apache-2.0. |
+| 4 | redis/redis | Read: top-level files and README (sparse clone). Nothing code-level taken; in-memory counters caveat added to the rate-limit rule. |
+| 4 | hasura/graphql-engine | Read: AGENTS.md (commit and dependency-licence tables). Nothing taken. |
+| 4 | duckdb/duckdb | Read: AGENTS.md, AI policy. Idea taken: query large CSV or Parquet in the page with DuckDB-WASM. |
+| 4 | ClickHouse/ClickHouse | Read through git objects (Windows checkout fails on long file names): .claude/CLAUDE.md, learnings.md, investigate hook. Idea taken: a short NOTES file of non-obvious facts. Xroga's own helper already approves only exact read-only commands by default. |
+| 4 | airbytehq/airbyte | Read: README (sparse clone). Idea taken: incremental sync with a saved position, keyed writes, per-run counts. ELv2 for parts, read only. |
+| 4 | dbt-labs/dbt-core | Read: AGENTS.md (core rules and hard-rule skills). Idea taken: keep raw and derived data apart, tests on keys; quiet passing output with complete failure output. |
+| 4 | Infisical/infisical | Read: AGENTS.md (dependency policy, auth, approvals module, AI features). Ideas taken: untrusted text out of fixed instructions, structured answers, missing answer is a refusal, package age and install scripts. MIT core, ee folder read only. |
+| 4 | docker/compose | Read: AGENTS.md (architecture notes, output conventions). Ideas taken: compose file with health checks; result to stdout, progress to stderr. |
+| 4 | cloudflare/workers-sdk | Read: AGENTS.md, REVIEW.md. Idea noted: point to authoritative configuration instead of copying details that go stale. Cloudflare publish targets already exist. |
 | 5 | oomol-lab/open-connector | Not read yet. |
 | 5 | Anil-matcha/open-agent-connector | Not read yet. |
 | 5 | NangoHQ/nango | Read README only; download incomplete. Elastic licence. |
