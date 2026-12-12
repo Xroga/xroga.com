@@ -2,6 +2,7 @@
 // is the part that needs no browser: the tool definition, checking the request (including turning markdown and CSV text into blocks and sheets, which is what a model writes most readily),
 // naming the file and describing it. The bytes come from office-write.ts. The idea of a document tool with sheets and blocks comes from qz-browser-agent (Apache-2.0); written fresh.
 import { chartPlan, XLSX_CHART_KINDS } from './xlsx-chart';
+import { checkFormulas, formulaReport } from './formula-check';
 import { docxBytes, pptxBytes, xlsxBytes, type Block, type Cell, type Picture, type SheetSpec, type SlideSpec } from './office-write';
 import type { AgentTool } from './tools';
 
@@ -218,6 +219,10 @@ export function normalizeDocument(args: Record<string, unknown>): Checked {
       notes.push(header ? 'the first line of the CSV became the header row' : 'the CSV has no header row');
     }
     if (!sheets.length && !errors.length) errors.push('xlsx needs sheets: [{ name, columns, rows }] or csv text.');
+    if (sheets.some(s => s.formulas)) {
+      const report = formulaReport(checkFormulas(sheets.filter(s => s.formulas).concat(sheets.filter(s => !s.formulas)).map(s => ({ name: s.name, ...(s.columns ? { columns: s.columns } : {}), rows: s.rows as unknown[][] }))));
+      if (report) notes.push(report);
+    }
   } else if (format === 'docx') {
     const rawBlocks: unknown[] = Array.isArray(args.blocks) ? args.blocks : [];
     rawBlocks.slice(0, 20000).forEach((b, i) => {
