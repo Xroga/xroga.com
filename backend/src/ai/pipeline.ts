@@ -244,6 +244,7 @@ import {
   saveSessionHistory,
 } from './sessionMemory.js';
 import { RunTrace } from './runTrace.js';
+import { condenseHistory } from './chatCompaction.js';
 import { verifyShippedProduct } from '../lib/shipVerify.js';
 import type { VercelEnvSyncResult } from '../lib/vercelEnv.js';
 import { computeShipOutcome } from './shipOutcome.js';
@@ -1082,8 +1083,7 @@ export async function runChatPipeline(opts: {
         }
       : { role: 'user', content: userText };
 
-    const historyMsgs: ChatMessage[] = (opts.history ?? [])
-      .slice(-200)
+    const historyMsgs: ChatMessage[] = condenseHistory((opts.history ?? []).slice(-200))
       .map((h) => ({ role: h.role, content: h.content }));
 
     // A provider that stays silent on pictures is asked once more, rather than the reader waiting a minute for an error.
@@ -1232,9 +1232,9 @@ export async function runChatPipeline(opts: {
   }
 
   timing.searched = Date.now() - startedAt;
-  const historyMsgs: ChatMessage[] = (opts.history ?? [])
+  const historyMsgs: ChatMessage[] = condenseHistory((opts.history ?? [])
     .slice(-200)
-    .filter(message => !publicWebRetrieved || !containsCredentialSecretText(message.content))
+    .filter(message => !publicWebRetrieved || !containsCredentialSecretText(message.content)))
     .map((h) => ({ role: h.role, content: withoutCredentialLines(h.content) }));
 
   const promptWithProjectEvidence = opts.projectEvidence
