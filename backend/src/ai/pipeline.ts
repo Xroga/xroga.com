@@ -1609,8 +1609,9 @@ if(opts.deliveryClaim){
   // Durable chat memory across sessions (DB + client history)
   emit({ ...startupProgress('history'), swarmTodos: todosForBuild('route', 'omit') });
   await requireModelProjectBinding(modelScope);
-  const dbHistory = await loadSessionHistory(opts.userId, memoryRepo, 12);
-  const history = mergeHistories(dbHistory, opts.history ?? []);
+  // A chat knows only what happened in itself. Messages stored for the account or repository come from other chats, so
+  // they are not read back in here: a new chat must never answer from an old one.
+  const history = mergeHistories([], opts.history ?? []);
 
   // Attachments without a build intent → vision/doc analyze (not a site rebuild)
   const preparedEarly = await prepareAttachments(opts.attachments);
@@ -5420,7 +5421,7 @@ publicationReason:
       findings: security.findings.slice(0, 20),
     },
     memoryHit: isUpdate ? prior.fromMemory : false,
-    sessionMemoryLoaded: dbHistory.length,
+    sessionMemoryLoaded: 0,
     contextFiles: isUpdate ? selection.selected.map((f) => f.path) : undefined,
     deletedFiles: deletedPaths.length ? deletedPaths : undefined,
     runTrace: trace.summary(),
