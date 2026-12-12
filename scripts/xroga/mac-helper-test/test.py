@@ -1,0 +1,24 @@
+import os, subprocess, sys, time
+ns = {}; exec(compile(open('unix.py', encoding='utf-8').read().rsplit('\nmain()', 1)[0], 'unix.py', 'exec'), ns)
+app = subprocess.Popen(['./XrogaAx']); time.sleep(8)
+w = 'Xroga ax test'; bad = []
+def seen(line):
+    time.sleep(1); return os.path.exists('/tmp/app.log') and line in open('/tmp/app.log', encoding='utf-8').read()
+def check(label, op, args, good):
+    started = time.time()
+    try:
+        got = ns['tool'](op, args); ok = good(got)
+    except BaseException as problem:
+        got, ok = repr(problem), False
+    print('PASS' if ok else 'FAIL', '%.1fs' % (time.time() - started), label, '' if ok else str(got)[:900], flush=True)
+    if not ok: bad.append(label)
+check('windows are listed', 'windows', {}, lambda r: any(w in x['title'] for x in r.get('windows', [])))
+check('screen lists controls', 'screen', {'window': w}, lambda r: any(c['name'] == 'Save report' for c in r['controls']))
+check('click by name', 'click', {'window': w, 'name': 'Save report'}, lambda r: seen('saved'))
+check('tick on', 'click', {'window': w, 'name': 'Dark mode', 'state': 'on'}, lambda r: r.get('verified') and seen('dark=true'))
+check('type by label', 'type', {'window': w, 'name': 'Your name', 'text': 'Ayesha'}, lambda r: r['verified'])
+check('menu', 'click', {'window': w, 'menu': 'File > Export as...'}, lambda r: seen('export'))
+check('table read', 'table', {'window': w}, lambda r: ['Mango', '9'] in r['rows'])
+check('table set cell', 'table', {'window': w, 'row': 2, 'column': 'Count', 'text': '12'}, lambda r: r['verified'])
+check('wait for a file', 'wait', {'path': os.path.abspath('unix.py'), 'seconds': 3}, lambda r: r['done'])
+app.kill(); print('FAILED:' if bad else 'ALL PASS', bad or ''); sys.exit(1 if bad else 0)

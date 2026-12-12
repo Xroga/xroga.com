@@ -436,6 +436,22 @@ function run(argv) {
     const heads = (get(() => e.groups[0].buttons()) || []).map(b => get(() => b.title()) || get(() => b.name()) || '');
     const from = cmd.from || 0;
     const cell = c => get(() => c.value()) || get(() => c.uiElements()[0].value()) || get(() => c.name()) || '';
+    if (cmd.row !== undefined) {
+      const line = rows[cmd.row - 1];
+      if (!line) throw new Error('The table has ' + rows.length + ' rows.');
+      let at = heads.findIndex(h => h.toLowerCase() === cmd.column.toLowerCase());
+      if (at < 0 && /^\d+$/.test(cmd.column)) at = Number(cmd.column) - 1;
+      const target = (get(() => line.uiElements()) || [])[at];
+      if (!target) throw new Error("No column '" + cmd.column + "'. Columns: " + heads.join(', '));
+      // The text box may be the cell itself or inside it.
+      const boxes = (get(() => target.uiElements()) || []).concat([target]);
+      const box = boxes.find(b => get(() => b.attributes.byName('AXValue').settable()));
+      if (!box) throw new Error('This cell cannot be set directly. Click it and type, then read the table again.');
+      const was = String(cell(target));
+      box.value = cmd.text;
+      delay(0.2);
+      return JSON.stringify({ was: was, now: String(cell(target)) });
+    }
     return JSON.stringify({ columns: heads, total: rows.length, rows: rows.slice(from, from + 100).map(r => (get(() => r.uiElements()) || []).map(c => String(cell(c)))) });
   }
   throw new Error('Unknown request.');
@@ -448,7 +464,9 @@ def mac_ask(command):
     if done.returncode:
         problem = done.stderr.strip().split('\n')[-1]
         if re.search(r'-1719|-25211|assistive|not allowed', problem, re.I):
-            raise ValueError('The Mac has not allowed Terminal to use other programs yet. Open System Settings, Privacy and Security, Accessibility, and switch Terminal on.')
+            # Apple lets only the person switch this on; the page with the switch is opened for them.
+            subprocess.run(['open', 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'], timeout=20)
+            raise ValueError('The Mac has not allowed Terminal to use other programs yet. The settings page with that switch is now open: switch Terminal on, then ask again.')
         raise ValueError(problem.replace('execution error: Error: ', ''))
     return json.loads(done.stdout or '{}')
 
@@ -716,9 +734,12 @@ def table(a):
         raise ValueError('Several tables: %s. Give name.' % ', '.join("'%s'" % t['name'] for t in tables))
     start = max(1, int(a.get('from') or 1))
     if MAC:
-        got = mac_ask({'do': 'table', 'window': a.get('window'), 'path': tables[0]['handle'], 'from': start - 1})
+        command = {'do': 'table', 'window': a.get('window'), 'path': tables[0]['handle'], 'from': start - 1}
         if a.get('row') is not None:
-            raise ValueError('To change a cell on a Mac, read the table, then click the cell and type.')
+            command.update(row=int(a['row']), column=str(a.get('column') or ''), text=str(a.get('text', '')))
+            got = mac_ask(command)
+            return {'row': command['row'], 'column': command['column'], 'was': hide(got['was']), 'now': hide(got['now']), 'verified': got['now'] == command['text']}
+        got = mac_ask(command)
         return {'window': title, 'table': tables[0]['name'], 'columns': [hide(str(h)) for h in got['columns']], 'rows': [[hide(str(c)) for c in r] for r in got['rows']], 'from': start, 'total': got['total']}
     Atspi = atspi()
     node = tables[0]['handle']
