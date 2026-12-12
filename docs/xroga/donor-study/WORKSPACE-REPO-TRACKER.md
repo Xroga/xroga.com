@@ -44,16 +44,16 @@ Source: the owner's repository list as recorded in memory (18 batches, 173 entri
 | 4 | Infisical/infisical | Read: AGENTS.md (dependency policy, auth, approvals module, AI features). Ideas taken: untrusted text out of fixed instructions, structured answers, missing answer is a refusal, package age and install scripts. MIT core, ee folder read only. |
 | 4 | docker/compose | Read: AGENTS.md (architecture notes, output conventions). Ideas taken: compose file with health checks; result to stdout, progress to stderr. |
 | 4 | cloudflare/workers-sdk | Read: AGENTS.md, REVIEW.md. Idea noted: point to authoritative configuration instead of copying details that go stale. Cloudflare publish targets already exist. |
-| 5 | oomol-lab/open-connector | Not read yet. |
-| 5 | Anil-matcha/open-agent-connector | Not read yet. |
-| 5 | NangoHQ/nango | Read README only; download incomplete. Elastic licence. |
-| 5 | prefecthq/fastmcp | Not read yet. |
-| 5 | mcp-use/mcp-use | Not read yet. |
-| 5 | modelcontextprotocol/inspector | Not read yet. |
+| 5 | oomol-lab/open-connector | Read: AGENTS.md (architecture, event verification checklist, provider layout). Taken: webhook receiver checks (signature on raw body, constant time, size cap, stale timestamp, guarded fetch). Apache-2.0. |
+| 5 | Anil-matcha/open-agent-connector | Read: README (gateway shape: discover, find action, read schema, execute; honest note that registered is not verified). Idea: say what was and was not verified live. |
+| 5 | NangoHQ/nango | Read: README, AGENTS.md (gated features stay visible with a reason, design-system rules, analytics catalogue). Taken: gated feature rule. Elastic licence, read only. |
+| 5 | prefecthq/fastmcp | Read: AGENTS.md (tools, resources, prompts as one surface; root-cause review rules; relevant tests first). Taken into mcp-servers skill. |
+| 5 | mcp-use/mcp-use | Read: AGENTS.md, AI policy (disclosure, concrete testing evidence). Nothing code-level taken. |
+| 5 | modelcontextprotocol/inspector | Read: AGENTS.md (120 KB: test rules, no warning tier, waiting rules). Taken: test with the official inspector; fix flaky tests by waiting on conditions; warnings are defects. |
 | 5 | github/github-mcp-server | Read (batch 2 study). |
-| 5 | supabase-community/supabase-mcp | Not read yet. |
-| 5 | UsefulSoftwareCo/executor | Not read yet. |
-| 5 | tarunjandra/agent-tools-mcp-hub | Not read yet. |
+| 5 | supabase-community/supabase-mcp | Read: AGENTS.md, README options. Taken: read-only mode, feature groups, project scoping for tools. |
+| 5 | UsefulSoftwareCo/executor | Read: AGENTS.md, CONTEXT.md vocabulary. Taken: account versus app link, management access differs from use of credentials, zero-downtime migration order, never bend a test to pass. |
+| 5 | tarunjandra/agent-tools-mcp-hub | Read: README, registry shape (one folder per tool). Nothing taken beyond catalogue idea. |
 | 6 | punkpeye/awesome-mcp-servers | Not read yet. |
 | 6 | Wellux/awesome-mcp-connectors | Not read yet. |
 | 6 | APIs-guru/openapi-directory | Not read yet. |
