@@ -141,3 +141,13 @@ test('a change to files already there goes straight to writing, with no plan cal
   assert.equal(done.status, 'done');
   assert.deepEqual(calls, ['write:none', 'check']);
 });
+
+test('a problem that stays is told to the next repair as a possible limit of the preview, and repairing goes on', async () => {
+  const asked: string[][] = [];
+  let written = 0;
+  const { deps } = world([fail('Illegal invocation'), fail('Illegal invocation'), pass], { repair: async (_r, _f, failures) => { asked.push([...failures]); return { 'script.js': 'try ' + ++written }; } });
+  const result = await runBuild(newBuildSession('s9', 'Build'), deps);
+  assert.equal(result.status, 'done');
+  assert.doesNotMatch(asked[0]!.join(' '), /preview/);
+  assert.match(asked[1]!.join(' '), /preview may be unable to run that call/);
+});

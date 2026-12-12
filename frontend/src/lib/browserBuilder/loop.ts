@@ -119,7 +119,7 @@ const more = (session: BuildSession): More => Object.fromEntries(Object.entries(
 const without = (outline: string | undefined, files: BuildFiles) =>
   outline?.split(/\n(?=- )/).filter((entry) => !(entry.slice(2).split('\n')[0]! in files)).join('\n');
 
-const AGAIN = 'This problem was still there after the last repair. Find its real cause and fix it a different way.';
+const AGAIN = 'This problem was still there after the last repair. Find its real cause and fix it a different way. If the code is right for the real platform, the preview may be unable to run that call: write it another way that behaves the same.';
 
 function mark(plan: PlanStep[], status: StepStatus, only?: (step: PlanStep) => boolean): PlanStep[] {
   return plan.map((step) => (!only || only(step) ? { ...step, status } : step));
