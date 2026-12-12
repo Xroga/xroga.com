@@ -73,8 +73,10 @@ export function BrowserBuild({ id }: { id: string }) {
   const chosen = useSyncExternalStore(watchPreview, () => (openPreview === id ? openFile : undefined), () => undefined);
   const closePreview = useCallback(() => showPreview(undefined), []);
   // Preview, files and changes open in the one side panel, never in a second panel over it.
+  const feedRef = useRef<(asked: boolean) => void>(() => undefined);
   const openInPanel = useCallback((tab: 'preview' | 'changes') => {
     showPreview(undefined);
+    feedRef.current(true);
     panelBuild.set(id);
     const store = useProjectWorkspaceStore.getState();
     store.setActiveTab(tab);
@@ -136,10 +138,11 @@ export function BrowserBuild({ id }: { id: string }) {
   // A new version of the page starts with nothing pointed at or raised.
   useEffect(() => { setPointing(false); setPart(undefined); setRaised(undefined); }, [preview]);
   // The side panel's Files, Code and Preview tabs show what was built. A connected project is left as it is.
-  useEffect(() => {
+  // `asked` is true when the reader pressed Open preview: they chose this build, so an open project does not hold it back.
+  const feedPanel = (asked: boolean) => {
     const store = useProjectWorkspaceStore.getState();
     const paths = Object.keys(files).sort();
-    if (running || !paths.length || store.repo || store.activeProjectContext) return;
+    if (running || !paths.length || store.repo || (store.activeProjectContext && !asked)) return;
     const shownFiles = paths.map((path) => ({ path, content: files[path]!, flag: 'generated' as const }));
     const trail = paths.filter((path) => session?.base?.[path] !== files[path]).map((path) => {
       const before = session?.base?.[path] ?? '';
@@ -155,7 +158,9 @@ export function BrowserBuild({ id }: { id: string }) {
       terminalLog: session?.check ? ['$ xroga verify ' + main, ...session.check.checked.map((text) => '✓ ' + text), ...session.check.failures.map((text) => '✗ ' + text), ...session.check.unchecked.map((text) => '– ' + text),
         '', `${session.check.checked.length} passed, ${session.check.failures.length} failed, ${session.check.unchecked.length} not checked`] : [] });
     panelBuild.set(id);
-  }, [files, running]);
+  };
+  feedRef.current = feedPanel;
+  useEffect(() => { feedRef.current(false); }, [files, running]);
   // Leaving this chat takes all of it away, so another chat never shows it.
   useEffect(() => () => {
     if (panelBuild.get() !== id) return;
