@@ -649,6 +649,32 @@ export class AgentLoop {
     return { text: fresh.text, name: found.name };
   }
 
+  #obscuredTried = new Set<string>();
+
+  /**
+   * A click or typing that did not reach its target because something covers it (a pop-up, a menu, a lightbox) has had no effect, so nothing was done twice: close
+   * what covers the page with Escape once, and show the page again. Idea from AgentBrowser's pipeline (retry a failed step after dismissing overlays), done with
+   * the one key every overlay answers to. Only in runs that act on their own, once per page and kind of block.
+   */
+  async #clearObscured(outcome: CallOutcome): Promise<{ text: string } | null> {
+    const code = outcome.result?.error?.code;
+    const page = outcome.result?.page;
+    if (!outcome.isError || (code !== 'OBSCURED' && code !== 'INTERCEPTED') || outcome.result?.error?.delivered !== false) return null;
+    if (!(this.options.chatFirst || this.options.mode?.() === 'auto') || this.options.signal.aborted) return null;
+    if (!['click', 'type', 'set', 'fill_form', 'batch', 'hover'].includes(outcome.call.toolName)) return null;
+    const tabId = page?.tabId ?? (outcome.call.input as { tabId?: unknown } | undefined)?.tabId ?? this.#activeTab;
+    if (typeof tabId !== 'number') return null;
+    const key = `${tabId}|${page?.url ?? ''}|${code}`;
+    if (this.#obscuredTried.has(key)) return null;
+    this.#obscuredTried.add(key);
+    const pressed = await this.options.layer.call('press', { key: 'Escape', tabId, intent: 'Close what covers the page' }, this.options.signal).catch(() => undefined);
+    if (!pressed?.ok) return null;
+    const fresh = await this.options.layer.call('snapshot', { tabId }, this.options.signal).catch(() => undefined);
+    if (!fresh?.ok || fresh.page?.tabId !== tabId) return null;
+    this.preActions.push('press');
+    return { text: fresh.text };
+  }
+
   async storeHeader(): Promise<void> {
     const branch = await activeBranch(this.options.conversationId);
     const last = [...branch].reverse().find(e => e.type === 'message');
@@ -1201,6 +1227,11 @@ ${ledger}` : ''),
     if (consent) {
       observation = consent.text;
       notes.push(note(`A cookie banner was dismissed by choosing "${consent.name}". The outline above is the page after it.`));
+    }
+    const uncovered = await this.#clearObscured(outcome);
+    if (uncovered) {
+      observation = uncovered.text;
+      notes.push(note('Something covered the page and your action did not reach its target (nothing was done). Escape was pressed to close it. The outline above is the page after it: use its controls and repeat the action.'));
     }
     // A tab that shows a PDF has an empty outline (the viewer is a plugin): say once per file that read_pdf reads it.
     const shown = observation ?? outcome.text;
