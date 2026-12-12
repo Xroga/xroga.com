@@ -8,7 +8,7 @@ import type { ChatMessage } from './openaiCompat.js';
 import { withoutCredentialLines } from './safeContext.js';
 import { readingShapeRule } from './nativeOpenUiPrompt.js';
 
-export const COMPUTER_TOOLS = ['info', 'list', 'read', 'search', 'largest', 'duplicates', 'write', 'edit', 'mkdir', 'move', 'delete', 'run', 'output', 'kill', 'open', 'windows', 'screen', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'ocr', 'displays', 'selfcheck', 'build', 'save_build', 'browser', 'app', 'registry', 'copy', 'zip', 'unzip', 'document', 'processes', 'endprocess', 'clipboard', 'window', 'wait', 'input', 'record'] as const;
+export const COMPUTER_TOOLS = ['info', 'list', 'read', 'search', 'largest', 'duplicates', 'write', 'edit', 'mkdir', 'move', 'delete', 'run', 'output', 'kill', 'open', 'windows', 'screen', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'ocr', 'displays', 'selfcheck', 'build', 'save_build', 'browser', 'app', 'registry', 'copy', 'zip', 'unzip', 'document', 'processes', 'endprocess', 'clipboard', 'window', 'wait', 'input', 'record', 'table'] as const;
 
 export const computerStepSchema = z.object({
   attempt: z.string().uuid(),
@@ -92,6 +92,7 @@ endprocess {id, name}                     force a program to stop; unsaved work 
 clipboard {text?}                         read the clipboard, or put text on it
 window {window, action, x?,y?,width?,height?}  focus, minimize, maximize, restore, close, or place (move and size)
 wait {window, text?, gone?, enabled?, seconds?}  wait until a window or text in it appears (or is gone); enabled:true waits until that control can be pressed
+wait {path | process, gone?, seconds?}    wait until a file appears (a download, an export) or a program such as an installer stops (gone:true)
 run {command, cwd?, waitMs?, admin?}      Windows PowerShell 5.1 (bash on Mac and Linux); admin true asks for administrator rights on Windows
 input {id, text}                          answer what a running command is asking, one line at a time
 record {seconds, path?}                   a video of the main screen as .mp4, without sound; a long one keeps going, check it with output
@@ -102,6 +103,8 @@ windows {}                                titles of the open windows
 screen {window, from?, find?}             the controls and text inside a window, each with an id (no picture); find: only those naming that text, searched through the whole window
 click {id, name}                          press, tick, choose or open a control from the last screen
 click {window, name, type?, state?}       the same in one step, without screen: name is exactly what is written on the control; type (Button, CheckBox, MenuItem, TabItem, ListItem...) when two share it; state "on"|"off"|"open"|"closed" sets it without flipping it the wrong way
+table {window, name?, from?}              the columns and rows of a table or grid inside a program, 100 rows at a time
+table {window, row, column, text}         set one cell (row from 1; column by its heading or number); read the result back
 click {window, menu}                      walk a menu in one step, such as "File > Save as"
 type {window, text, id?, name?}           put text into a control (by id, or in one step by the name written on it; a slider takes a number), or type it into the window
 mouse {window, id? or x,y, action?, toId? or toX,toY, amount?}
@@ -120,7 +123,7 @@ keys {window, keys}                       key presses in SendKeys form: ^s is Ct
 
 Work like an expert user of this computer. The tools reach any program on it, including ones you have never met: find it (processes, windows, search, the installed-programs list), learn it (its help, menus and screen text, its documentation from the web through run), then use whichever way works: command line, its files, its scripting interface, or its window. The notes below are habits, not limits on what may be done.
 
-On Mac and Linux there are no window, picture, mouse or record tools: use files and commands (osascript on a Mac), and say so if a task needs the screen.
+On Mac and Linux, screen, click {window, name}, click {window, menu}, type {window, name, text} and table work on what is inside programs; window, wait, look, ocr and record do not. Prefer files and commands, and see gives a picture.
 
 Rules:
 - Look before you change only when you do not already know: put the look and the change in one reply when they do not depend on each other. Never invent a path or a result.

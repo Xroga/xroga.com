@@ -53,7 +53,7 @@ export function stepLabel(tool: string, args: Record<string, unknown>, say?: str
     case 'zip': label = { doing: `Zipping ${target}`, did: `Zipped ${target}`, kind: 'change', icon: 'archive' }; break;
     case 'unzip': label = { doing: `Unzipping ${target}`, did: `Unzipped ${target}`, kind: 'change', icon: 'unarchive' }; break;
     case 'delete': label = { doing: `Deleting ${target}`, did: `Deleted ${target}`, kind: 'change', icon: 'trash' }; break;
-    case 'see': case 'screen': case 'windows': case 'ocr': case 'look': case 'record':
+    case 'see': case 'table': case 'screen': case 'windows': case 'ocr': case 'look': case 'record':
       label = { doing: 'Looking at the screen', did: 'Looked at the screen', kind: 'look', icon: tool === 'ocr' || tool === 'look' ? 'scan-text' : tool === 'record' ? 'video' : tool === 'see' ? 'camera' : tool === 'windows' ? 'app-window' : 'monitor' }; break;
     case 'click': case 'type': case 'keys': case 'mouse': case 'window': case 'clipboard': case 'input': case 'wait':
       label = { doing: 'Working in the window', did: 'Worked in the window', kind: 'drive', icon: tool === 'type' || tool === 'keys' || tool === 'input' ? 'keyboard' : tool === 'clipboard' ? 'clipboard' : tool === 'window' || tool === 'wait' ? 'app-window' : 'pointer' }; break;
