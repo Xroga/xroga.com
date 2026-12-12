@@ -54,3 +54,14 @@ Chrome tab on https://xroga.com/workspace (extension tools). Type by setting the
 
 ## 7. What not to break
 Hand-over notes per chat, the fence and tag steps above, guest/auth cache isolation, INV-03/05/06/08 (backend is authority, tenant identity, approvals, secrets). Never bypass local model reservation (INV-07). Never run user code on Cloud Run.
+
+## 8. Later the same day (12-12)
+- Release 25 (commit 85aba0d723f354ca57b3a2181e929cb5ba90e90f, builder skills only, API) is LIVE; web stays on release 24. Next unused folders: api26, web29.
+- Disk cleanup: C: went from about 10 GB free to 153 GB. Deleted old node_modules and .next folders (run `npm ci` in any old project before using it), videos, most old Codex folders, old xr-* copies and study clones (re-clone repos when a batch needs them). Unpushed and uncommitted work was saved first in C:\Users\hp\Documents\Xroga-handover\rescue. Theta material, ProjectBackups, WSL, xr-live, xr-final, extension folders kept.
+- Release 26 (made by the extension session): API sha 2194e570aa481dc4737ac47b842f1ab1e58071ed is live (85aba0d plus a browser-turn permission-check fix, branch claude/browser-backend-live-20261210). Web unchanged (release 24). The NEXT builder release must merge that branch first, so the fix is not dropped. Next unused web folder: web29.
+
+## 9. Release 27 (12-13), current live
+- API, job, fence and web: a37ba41b0f6e179151bc4145e352a250f80c52a7 (branch claude/workspace-batch2-20261213, worktree silly-keller-accc47; built on 2194e570, so it contains the extension fix). Web dpl_8hZ8BnNyDmW93wU1kzH6ApZ73F1Q. API revision xroga-api-build-a37ba41b. Voice tag moved (POST with audio answers 401).
+- Rollback: API xroga-api-build-2194e570 with job and fence 2194e570aa481dc4737ac47b842f1ab1e58071ed; web dpl_6rh6evfkw1oTYnwGi4TTLxts1Jjj.
+- Added: build check for values pasted into SQL; data-screen, permission-level and typed-input skills (batch 2 code read, parts only).
+- Not live-tested in a real signed-in build. Next release builds on a37ba41b.
