@@ -9,6 +9,7 @@ export const LICENCES: Array<{ name: string; licence: string; url: string }> = [
   { name: 'ai', licence: 'Apache-2.0', url: 'https://github.com/vercel/ai' },
   { name: 'aws4fetch', licence: 'MIT', url: 'https://github.com/mhart/aws4fetch' },
   { name: 'idb', licence: 'ISC', url: 'https://github.com/jakearchibald/idb' },
+  { name: 'xlcalc', licence: 'MIT', url: 'https://github.com/drakosha/xlcalc' },
   { name: 'lucide-react', licence: 'ISC', url: 'https://lucide.dev' },
   { name: 'puppeteer-core', licence: 'Apache-2.0', url: 'https://github.com/puppeteer/puppeteer' },
   { name: 'react', licence: 'MIT', url: 'https://github.com/facebook/react' },
