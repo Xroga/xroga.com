@@ -30,3 +30,13 @@ test('routes, routers, static files and errors answer as the server would', asyn
   assert.equal((await serve('GET', '/api/items')).body, '[]');
   assert.equal((await serve('GET', '/nothing')).status, 404);
 });
+
+test('a server written with plain node http answers too', async () => {
+  const code = "const http=require('http');http.createServer((req,res)=>{let b='';req.on('data',c=>b+=c);req.on('end',()=>{res.writeHead(201,{'content-type':'text/plain'});res.end(req.method+' '+req.url+' '+b)})}).listen(3000);";
+  assert.equal(serverEntry({ 'server.js': code }), 'server.js');
+  const serve = new Function('files', 'compiled', 'note', 'window', SERVER_RUNTIME + 'load("server.js");return serve;')({ 'server.js': code }, () => code, () => {}, { crypto: {} }) as
+    (method: string, url: string, body?: string) => Promise<{ status: number; body: string }>;
+  const got = await serve('POST', '/x?y=1', 'tea');
+  assert.equal(got.status, 201);
+  assert.equal(got.body, 'POST /x?y=1 tea');
+});
