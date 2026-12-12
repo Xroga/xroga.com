@@ -933,6 +933,12 @@ function Format-AdminClient([string]$cwd) {
 function Stop-Tree([int]$id) { & "$env:SystemRoot\System32\taskkill.exe" /PID $id /T /F 2>$null | Out-Null }
 
 function Invoke-Tool([string]$op, $a) {
+  # While the mouse and keys are being driven the person can hardly press Stop: pushing the mouse into the
+  # top-left corner of the screen stops it (PyAutoGUI's fail-safe).
+  if ($op -in 'mouse', 'keys', 'input') {
+    $at = [Windows.Forms.Cursor]::Position
+    if ($at.X -ge 0 -and $at.X -le 1 -and $at.Y -ge 0 -and $at.Y -le 1) { throw 'The mouse is in the top-left corner, which means stop. Do not use the mouse or keys again in this task; tell the person you stopped.' }
+  }
   switch ($op) {
     'info' {
       $drives = @([IO.DriveInfo]::GetDrives() | Where-Object IsReady | ForEach-Object { @{ name = $_.Name; freeBytes = $_.AvailableFreeSpace; totalBytes = $_.TotalSize } })

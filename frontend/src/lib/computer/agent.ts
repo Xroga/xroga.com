@@ -127,7 +127,8 @@ export function trimHistory(turns: Turn[], limit = HISTORY_CHARS): Turn[] {
   for (let i = 0; i < kept.length - 2 && total > limit; i += 1) {
     const turn = kept[i]!;
     const before = turn.result.length + JSON.stringify(turn.args).length;
-    turn.result = `${turn.result.slice(0, 400)}\n[shortened; run the tool again if you need it]`;
+    // Both ends are kept: a command says what it did at the start and why it failed at the end.
+    turn.result = turn.result.length <= 900 ? turn.result : `${turn.result.slice(0, 400)}\n[middle left out; run the tool again if you need it]\n${turn.result.slice(-400)}`;
     if (JSON.stringify(turn.args).length > 600) turn.args = { path: turn.args.path, note: 'arguments shortened' };
     total -= before - turn.result.length - JSON.stringify(turn.args).length;
   }
