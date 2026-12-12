@@ -95,6 +95,7 @@ import type { PictureChange } from './pixels';
 import { demosFor, renderDemo, saveDemo, type SavedDemo } from './demo-tool';
 import { describeHit, renderSkill, searchSkills, skillById } from './skill-catalog';
 import { runMenuPath, validateMenuPath } from './menu-path';
+import { runWriteGrid, validateGrid, type GridArgs } from './grid-write';
 import { identify, matchSite, renderWhy } from './site-context';
 import { SKILL_CATALOG } from './skill-catalog';
 import { TaskPlan, type PlanSnapshot } from './task-plan';
@@ -125,7 +126,7 @@ export const MESSAGE_SOFT_LIMIT = 1_800;
 const SETTLE_AFTER_ACT_MS = 1200;
 /** When the action's own receipt already saw the page change and settle (its structure moved, then went quiet), a short repaint wait is enough. A page that draws on a canvas reports no change of its own, so it keeps the full wait. */
 const SETTLE_AFTER_SEEN_CHANGE_MS = 250;
-const WORK_TOOLS = ['click', 'type', 'press', 'canvas', 'set', 'drag', 'fill_form', 'upload', 'batch', 'site_action', 'make_document', 'edit_xlsx', 'compose_video', 'convert_image', 'convert_media', 'save_file', 'run_script_console', 'menu_path', 'plugin_act'];
+const WORK_TOOLS = ['click', 'type', 'press', 'canvas', 'set', 'drag', 'fill_form', 'upload', 'batch', 'write_grid', 'site_action', 'make_document', 'edit_xlsx', 'compose_video', 'convert_image', 'convert_media', 'save_file', 'run_script_console', 'menu_path', 'plugin_act'];
 const WORK_CLAIM = /\b(?:drawn|drew|created|made|added|saved|uploaded|sent|updated|deleted|removed|filled|booked|posted|published|renamed|moved|edited|configured|set up|installed|ordered|bought|submitted)\b/i;
 
 /** An answer that says something was made or done, from a run that took no action: the result may have been there already, or the claim may be false. The second opinion reads it. */
@@ -2104,7 +2105,7 @@ ${ledger}` : ''),
     }
     if (!outcome.isError && !outcome.skipped) {
       const tool = outcome.call.toolName;
-      if (['click', 'set', 'type', 'press', 'fill_form', 'drag', 'canvas', 'upload', 'handle_dialog', 'batch', 'macro', 'site_action', 'menu_path', 'run_script_console'].includes(tool)) this.#changedPages = true;
+      if (['click', 'set', 'type', 'press', 'fill_form', 'drag', 'canvas', 'upload', 'handle_dialog', 'batch', 'write_grid', 'macro', 'site_action', 'menu_path', 'run_script_console'].includes(tool)) this.#changedPages = true;
       else if (typeof outcome.text === 'string') this.#readText = `${this.#readText}
 ${outcome.text.toLowerCase()}`.slice(-600_000);
     }
@@ -3078,6 +3079,31 @@ ${renderSkill(top)}`);
     return { call, kind, text: res.text, isError: !res.ok };
   }
 
+  /** A whole table typed into a grid by code, one gated keystroke call at a time (grid-write.ts). */
+  async #runWriteGrid(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
+    const { emit, signal, layer } = this.options;
+    const bad = validateGrid(args as Partial<GridArgs>);
+    if (bad) return { call, kind, text: `error: ${bad}`, isError: true };
+    if (!this.#toolNames.has('type') || !this.#toolNames.has('press')) return { call, kind, text: 'error: write_grid needs the type and press tools, which are not available in this run. Nothing was done.', isError: true };
+    let n = 0;
+    const step = async (tool: string, input: Record<string, unknown>) => {
+      if (signal.aborted) throw new Error('Stopped');
+      const stepCall: ToolCallRequest = { toolCallId: `${call.toolCallId}#${++n}`, toolName: tool, input };
+      const stepKind = kindOf(tool, input);
+      emit({ type: 'tool_execution_start', messageId: this.#replyId, row: this.#row(stepCall, 'running') });
+      let outcome: CallOutcome | null = await this.beforeToolCall(stepCall);
+      if (!outcome) {
+        const result = await this.#time('tool.layer', () => layer.call(tool, { ...input, observe: 'none' }, signal));
+        outcome = { call: stepCall, kind: stepKind, text: result.text, isError: !result.ok, result };
+      }
+      outcome = await this.afterToolCall(outcome);
+      emit({ type: 'tool_execution_end', messageId: this.#replyId, row: this.#row(stepCall, outcome.isError ? 'failed' : 'done', outcome) });
+      return { ok: !outcome.isError, text: outcome.text, errorCode: outcome.result?.error?.code };
+    };
+    const res = await runWriteGrid(args as unknown as GridArgs, step);
+    return { call, kind, text: res.text, isError: !res.ok };
+  }
+
   /** One fixed-phase program run in an app console. Every layer call still goes through the gate, the journal and the guards. */
   async #runScriptConsole(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
     const { emit, signal, layer } = this.options;
@@ -3522,6 +3548,8 @@ If the file was not found, tell the person you could not find it: they did not a
       } catch (error) {
         outcome = { call, kind, isError: true, text: 'error: the table could not be kept (' + (error instanceof Error ? error.message : String(error)).slice(0, 200) + ')' };
       }
+    } else if (call.toolName === 'write_grid') {
+      outcome = await this.#runWriteGrid(call, kind, args);
     } else if (call.toolName === 'sheet_guard') {
       const r = runSheetGuardTool(this.#sheetGuard, args);
       outcome = { call, kind, isError: r.isError, text: r.text };

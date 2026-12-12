@@ -241,7 +241,7 @@ export function kindOf(tool: string, args: Record<string, unknown>): ToolKind {
   // Starting workers opens windows and runs: it is fenced like other effects. Reading their status is a read.
   if (tool === 'parallel_task_status') return 'read';
   // A batch may contain writes: it is fenced like one, and its steps are checked and recorded one by one.
-  if (tool === 'batch' || tool === 'run_script_console' || tool === 'menu_path' || tool === 'site_action') return 'mutate';
+  if (tool === 'batch' || tool === 'run_script_console' || tool === 'menu_path' || tool === 'write_grid' || tool === 'site_action') return 'mutate';
   if (tool === 'start_parallel_tasks') return 'mutate';
   if (tool === 'plan') return 'read';
   if (tool === 'browser_data') return ['history_search', 'bookmarks_search', 'tabs_all', 'tabs_duplicates', 'downloads_list'].includes(String(args.action)) ? 'read' : 'mutate';
