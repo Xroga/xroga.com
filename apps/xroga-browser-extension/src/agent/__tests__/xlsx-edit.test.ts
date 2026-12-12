@@ -42,4 +42,12 @@ describe('edit_xlsx', () => {
     await expect(editXlsx(await make(), [{ sheet: 'Budget', cell: 'bad', value: 1 }])).rejects.toThrow(/not a cell address/);
     expect(() => setCell('<sheetData><row r="1"><c r="A1"><f t="shared" ref="A1:A5" si="0">B1</f></c></row></sheetData>', 'A1', { value: 1 })).toThrow(/shared formula/);
   });
+
+  it('calculates the formulas of the edited workbook and names a broken one', async () => {
+    const good = await editXlsx(await make(), [{ sheet: 'Budget', cell: 'B5', formula: '=SUM(B2:B3)' }]);
+    expect(good.formulas).toContain('= 1600');
+    const bad = await editXlsx(await make(), [{ sheet: 'Budget', cell: 'C2', formula: '=B2/0' }]);
+    expect(bad.formulas).toContain('WRONG');
+    expect(bad.formulas).toContain('C2');
+  });
 });

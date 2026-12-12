@@ -1420,7 +1420,7 @@ export class RunManager {
       if (saved.state !== 'complete') return { text: `error SAVE_FAILED (not saved)\nThe download did not complete: ${saved.error ?? 'interrupted'}.`, isError: true };
       const entry = await appendEntry(conversationId, { type: 'ui', kind: 'download', data: { name: saved.name, downloadId: saved.downloadId, bytes: result.bytes.length } });
       this.emit(conversationId, { type: 'message_end', entry: { kind: 'download', id: entry.id, name: saved.name, downloadId: saved.downloadId, bytes: result.bytes.length, at: entry.at } });
-      return { text: `edit_xlsx · saved "${saved.name}" in Downloads (the original is unchanged): ${result.edited} cell(s) changed, ${result.appended} row(s) added, ${result.kept} other parts kept as they were (charts, pictures, macros, styles). Formulas recalculate when it opens.${result.notes.length ? ` Note: ${result.notes.join('; ')}.` : ''}`, isError: false };
+      return { text: `edit_xlsx · saved "${saved.name}" in Downloads (the original is unchanged): ${result.edited} cell(s) changed, ${result.appended} row(s) added, ${result.kept} other parts kept as they were (charts, pictures, macros, styles). Formulas recalculate when it opens.${result.formulas ? ` Checked here: ${result.formulas}` : ''}${result.notes.length ? ` Note: ${result.notes.join('; ')}.` : ''}`, isError: false };
     }
     if (call.toolName === 'make_document') {
       // a sheet may name a table kept by the table tool: its rows go in without passing through the model

@@ -5,10 +5,11 @@
 import { ZipFile } from './zip-read';
 import { buildZip, type ZipEntry } from './zip-write';
 import type { AgentTool } from './tools';
+import { checkFormulas, formulaReport, type CheckSheet } from './formula-check';
 
 export interface CellEdit { sheet: string; cell: string; value?: string | number | boolean | null; formula?: string }
 export interface RowAppend { sheet: string; rows: Array<Array<string | number | boolean | null>> }
-export interface XlsxEditResult { bytes: Uint8Array; edited: number; appended: number; kept: number; notes: string[] }
+export interface XlsxEditResult { bytes: Uint8Array; edited: number; appended: number; kept: number; notes: string[]; formulas: string }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const unesc = (s: string) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -73,6 +74,29 @@ function lastRow(xml: string): number {
   let max = 0;
   for (const m of xml.matchAll(/<row\b[^>]*\br="(\d+)"/g)) max = Math.max(max, Number(m[1]));
   return max;
+}
+
+/** The cells of one sheet as a grid (row 1 first): a formula as "=…", otherwise the stored value. A shared formula's followers keep their stored value. */
+export function sheetGrid(xml: string, shared: readonly string[]): unknown[][] {
+  const rows: unknown[][] = [];
+  for (const m of xml.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+    const attrs = m[1]!, body = m[2] ?? '';
+    const ref = /\br="([A-Z]{1,3})(\d+)"/.exec(attrs);
+    if (!ref) continue;
+    const f = /<f\b[^>]*?>([\s\S]*?)<\/f>/.exec(body)?.[1];
+    const v = /<v>([\s\S]*?)<\/v>/.exec(body)?.[1];
+    const type = /\bt="(\w+)"/.exec(attrs)?.[1];
+    let value: unknown;
+    if (f) value = `=${unesc(f)}`;
+    else if (type === 's') value = shared[Number(v)];
+    else if (type === 'inlineStr') value = unesc([...body.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map(x => x[1]).join(''));
+    else if (type === 'str' || type === 'e') value = v === undefined ? undefined : unesc(v);
+    else if (type === 'b') value = v === '1';
+    else value = v === undefined ? undefined : Number(v);
+    const r = Number(ref[2]) - 1;
+    (rows[r] ??= [])[colNum(ref[1]!) - 1] = value;
+  }
+  return Array.from(rows, row => Array.from(row ?? []));
 }
 
 /** Edits the cells and appends the rows, then returns the new file. Throws a sentence when a sheet or cell cannot be edited. */
@@ -140,7 +164,14 @@ export async function editXlsx(input: Uint8Array, edits: readonly CellEdit[], ap
     if (typeof data !== 'string') kept++;
     out.push({ name, data: bytes });
   }
-  return { bytes: await buildZip(out), edited, appended, kept, notes };
+  // The formulas of the edited workbook are calculated here (all sheets, so references between sheets resolve), so a broken one is said now.
+  const sharedXml = (await zip.text('xl/sharedStrings.xml')) ?? '';
+  const shared = [...sharedXml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map(m => unesc([...m[1]!.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map(x => x[1]).join('')));
+  const names = new Map([...workbook.matchAll(/<sheet\b[^>]*\bname="([^"]*)"/g)].map(m => [unesc(m[1]!).toLowerCase(), unesc(m[1]!)]));
+  const check: CheckSheet[] = [];
+  for (const [key, part] of sheets) check.push({ name: names.get(key) ?? key, rows: sheetGrid(await load(part), shared) });
+  const formulas = formulaReport(checkFormulas(check));
+  return { bytes: await buildZip(out), edited, appended, kept, notes, formulas };
 }
 
 export const EDIT_XLSX_TOOL: AgentTool = {
