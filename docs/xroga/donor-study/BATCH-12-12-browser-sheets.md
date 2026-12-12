@@ -24,3 +24,16 @@ Licences that rule out copying code: sidequery/sqlctx (AGPL), nlqueries/nlquerie
 Looked at: ofershap/real-browser-mcp (click by text), hangwin/mcp-chrome (searched its waits), browsercash/drivecdp (README), public-browser (above). Found: a control could not be asked for by name when the app adds a shortcut hint ("Bold (Ctrl+B)"); fixed with a unique-match fallback in resolve.ts (our own code). Page-settle waits here are already capped at 1.5 s and were left alone. DriveCDP is a Python client for driving Chrome from outside, not usable inside an extension.
 
 Still not read: browsermcp/mcp, unclecode/crawl4ai, steel-dev/steel-browser, agentrhq/webcmd, microsoft/playwright-cli, SawyerHood/dev-browser, K021/agentbrowser, BrowserOS (clone failed).
+
+## Browser repos, third pass (key files only, not whole repositories)
+
+| Repo | Read | Already here | Taken |
+|---|---|---|---|
+| K021/agentbrowser (no licence) | actions.ts, click and type paths | click near a label (`within`), form submit, waits | nothing |
+| SawyerHood/dev-browser | snapshot.ts, parts of inpage.ts | pointer-cursor controls (perception/layout.ts) | nothing |
+| microsoft/playwright-cli | start of the skill file | find, refs, tabs, storage reads | nothing |
+| browsermcp/mcp | file listing only: the repository holds no browser-side source to compare | - | nothing |
+| agentrhq/webcmd | snapshot budget (start), site memory notes | snapshot limits, macro and knowledge memory | nothing |
+| unclecode/crawl4ai | PruningContentFilter | http_get already drops scripts, styles and drawings | nothing; dropping menus and footers by text density is a candidate once measured |
+| steel-dev/steel-browser | where it uses Defuddle | the same trim | nothing |
+| browseros-ai/BrowserOS (now cloned) | nudge-tools.ts, names of the compaction functions | history elision | nothing |
