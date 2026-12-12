@@ -668,7 +668,7 @@ export class AgentLoop {
     const key = `${tabId}|${page?.url ?? ''}|${code}`;
     if (this.#obscuredTried.has(key)) return null;
     this.#obscuredTried.add(key);
-    const pressed = await this.options.layer.call('press', { key: 'Escape', tabId, intent: 'Close what covers the page' }, this.options.signal).catch(() => undefined);
+    const pressed = await this.options.layer.call('press', { keys: 'Escape', tabId, intent: 'Close what covers the page' }, this.options.signal).catch(() => undefined);
     if (!pressed?.ok) return null;
     const fresh = await this.options.layer.call('snapshot', { tabId }, this.options.signal).catch(() => undefined);
     if (!fresh?.ok || fresh.page?.tabId !== tabId) return null;

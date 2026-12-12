@@ -69,6 +69,7 @@ const LIVE_TOOL_LABELS = new Map<string, MessageKey>([
   ['plugin_search', 'activity.pluginSearch'],
   ['plugin_read', 'activity.pluginRead'],
   ['read_attachment', 'activity.file'],
+  ['read_sheet', 'activity.file'],
   ['upload', 'activity.uploading'],
   ['save_file', 'activity.saving'],
   ['wait', 'activity.pageWait'],

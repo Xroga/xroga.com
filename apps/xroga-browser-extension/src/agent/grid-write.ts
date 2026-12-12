@@ -22,7 +22,12 @@ export async function runWriteGrid(args: GridArgs, call: GridCall): Promise<{ ok
   const intent = 'Fill the spreadsheet';
   const at = args.cell ? /^([A-Za-z]+)(\d+)$/.exec(args.cell)! : null;
   if (at) {
-    const moved = await call('type', { ...tab, target: { role: 'combobox', name: 'Name Box' }, text: `${args.cell!.toUpperCase()}\n`, intent });
+    // Excel exposes its Name Box as a combobox, Google Sheets as a text box.
+    let moved: GridStepResult = { ok: false, text: '' };
+    for (const role of ['combobox', 'textbox']) {
+      moved = await call('type', { ...tab, target: { role, name: 'Name Box' }, text: `${args.cell!.toUpperCase()}\n`, intent });
+      if (moved.ok) break;
+    }
     if (!moved.ok) return { ok: false, text: `write_grid · nothing written: could not go to ${args.cell} by the Name Box. Click the start cell yourself, then call write_grid without cell.\n${moved.text.slice(0, 300)}` };
   }
   const press = (keys: string) => call('press', { ...tab, keys, intent });
