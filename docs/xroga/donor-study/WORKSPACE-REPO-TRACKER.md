@@ -24,16 +24,16 @@ Source: the owner's repository list as recorded in memory (18 batches, 173 entri
 | 2 | Budibase/budibase | Read: AGENTS.md, packages. GPL, read only. Covered by records-and-admin. |
 | 2 | Protovibe-Studio/protovibe-studio | Read: AGENTS.md (one context at a time). |
 | 2 | getumbrel/umbrel | Read: AGENTS.md (.agents/skills convention). Noncommercial licence, read only. |
-| 3 | nmarijane/saas-boilerplate | Not read yet. |
-| 3 | backblaze-labs/ai-saas-starter-kit | Not read yet. |
-| 3 | moutsea/agentflowing | Not read yet. |
-| 3 | velobase/velobase-harness | Not read yet. |
-| 3 | delmalih/saas-genai-starter | Not read yet. |
-| 3 | nikandr-surkov/ai-saas-starter | Not read yet. |
-| 3 | Giants-Ware/NexusAI-Production-Ready-AI-SaaS-Boilerplate | Not read yet. |
-| 3 | buildproven/saas-starter-kit | Not read yet. |
-| 3 | mimukit/saasaloy | Not read yet. |
-| 3 | supabase/supabase | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
+| 3 | nmarijane/saas-boilerplate | Read: CLAUDE.md (conventions, feature layout, interface and quality rules), agents and commands. Extracted: 44px touch targets, one main button, paged lists, loading/empty/error states, dark values, language files (interface-design, saas-app-parts skills). |
+| 3 | backblaze-labs/ai-saas-starter-kit | Read: AGENTS.md (keep-as-is vs adapt contract, layering). Nothing new beyond the SaaS skills. |
+| 3 | moutsea/agentflowing | Read: README, architecture (ledger, reservation settlement, replay protection, tenant files). Extracted into payments-and-billing and ai-features skills. |
+| 3 | velobase/velobase-harness | Read: AGENTS.md routers, design phase, completion checklist, payment and security docs. Extracted: product brief, billing plan table, completion checks. |
+| 3 | delmalih/saas-genai-starter | Read: CLAUDE.md (tenant filter in a base repository, LLM layer, usage records, resilience, evals, BYO keys). Extracted: ai-features and teams-and-api-access skills. |
+| 3 | nikandr-surkov/ai-saas-starter | Read: AGENTS.md, rules (billing, database, design), skills (add-feature, db-migration), reviewer agent. Extracted: ledger rules, migration safety. |
+| 3 | Giants-Ware/NexusAI-Production-Ready-AI-SaaS-Boilerplate | Read: README, lib (context engine, RAG chunking, BM25-style scoring). Xroga already ranks with BM25 and asks for files by need; nothing added. |
+| 3 | buildproven/saas-starter-kit | Read: CLAUDE.md, release checklist, deployment guide. Extracted: deploy list in the README, fail-closed limits. |
+| 3 | mimukit/saasaloy | Read: AGENTS.md, llms.txt, module list, create-module, multitenant, api-keys, ratelimit skills. Extracted: stand-in providers behind one interface, tenant helper, API keys, rate levels. |
+| 3 | supabase/supabase | Read: AGENTS.md, docs guides for row level security, storage access, rate limits, background tasks. Extracted: RLS gotchas, private files, jobs. |
 | 4 | neondatabase/neon | Not read yet. |
 | 4 | redis/redis | Not read yet. |
 | 4 | hasura/graphql-engine | Not read yet. |
