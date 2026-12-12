@@ -18,3 +18,16 @@ describe('consentDismissal', () => {
     expect(consentDismissal('')).toBeNull();
   });
 });
+
+import { modalDismissal } from '../consent';
+describe('promotional pop-ups', () => {
+  const promo = ['page "Shop"', 'dialog "Get 10% off" [modal]', '  text "Subscribe to our newsletter for a discount"', '  [e7] textbox "Email"', '  [e8] button "Subscribe"', '  [e9] button "No thanks"', '[e1] link "Home"'].join('\n');
+  it('closes a modal promotion with its own close control', () => {
+    expect(modalDismissal(promo)).toEqual({ ref: 'e9', name: 'No thanks' });
+  });
+  it('leaves a sign-in or payment dialog, and a non-modal banner, alone', () => {
+    expect(modalDismissal(['dialog "Sign in" [modal]', '  text "Enter your password"', '  [e2] button "Close"'].join('\n'))).toBeNull();
+    expect(modalDismissal(['dialog "Pay" [modal]', '  text "Subscribe and pay: card number"', '  [e2] button "Close"'].join('\n'))).toBeNull();
+    expect(modalDismissal(promo.replace(' [modal]', ''))).toBeNull();
+  });
+});

@@ -1,6 +1,6 @@
 // The agent loop, shaped like pi's runLoop: turns of one model call and its tool batch, with all browser policy in six
 // hooks. The worker owns the run; Chrome is reached through the ports.
-import { consentDismissal } from './consent';
+import { consentDismissal, modalDismissal } from './consent';
 import { runCalculate } from './calculate';
 import { runDataOpsTool } from './data-ops';
 import { runSheetsRequestsTool } from './sheets-requests';
@@ -637,10 +637,11 @@ export class AgentLoop {
     try { host = new URL(page.url).host; } catch { return null; }
     const key = `${page.tabId}|${host}`;
     if (this.#consentTried.has(key)) return null;
-    const found = consentDismissal(typeof outcome.text === 'string' ? outcome.text : '');
+    const outlineText = typeof outcome.text === 'string' ? outcome.text : '';
+    const found = consentDismissal(outlineText) ?? modalDismissal(outlineText);
     if (!found) return null;
     this.#consentTried.add(key);
-    const clicked = await this.options.layer.call('click', { target: { ref: found.ref }, tabId: page.tabId, intent: 'Reject the cookie banner' }, this.options.signal).catch(() => undefined);
+    const clicked = await this.options.layer.call('click', { target: { ref: found.ref }, tabId: page.tabId, intent: 'Close the pop-up in the way (cookie banner or promotion)' }, this.options.signal).catch(() => undefined);
     if (!clicked?.ok) return null;
     const fresh = await this.options.layer.call('snapshot', { tabId: page.tabId }, this.options.signal).catch(() => undefined);
     if (!fresh?.ok || fresh.page?.tabId !== page.tabId) return null;
