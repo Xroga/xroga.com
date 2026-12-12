@@ -3100,7 +3100,16 @@ ${renderSkill(top)}`);
       emit({ type: 'tool_execution_end', messageId: this.#replyId, row: this.#row(stepCall, outcome.isError ? 'failed' : 'done', outcome) });
       return { ok: !outcome.isError, text: outcome.text, errorCode: outcome.result?.error?.code };
     };
-    const res = await runWriteGrid(args as unknown as GridArgs, step);
+    // A Google Sheet is checked by reading it back; any other grid answers with an error here and stays unverified.
+    const tabId = typeof args.tabId === 'number' ? args.tabId : this.#boundTab ?? this.#activeTab;
+    const agentTool = this.options.agentTool;
+    const readBack = agentTool && this.#toolNames.has('read_sheet') && typeof tabId === 'number'
+      ? async (range: string) => {
+          const r = await agentTool({ toolCallId: `${call.toolCallId}#verify`, toolName: 'read_sheet', input: { tabId, range } }, signal);
+          return r.isError ? null : r.text;
+        }
+      : undefined;
+    const res = await runWriteGrid(args as unknown as GridArgs, step, readBack);
     return { call, kind, text: res.text, isError: !res.ok };
   }
 

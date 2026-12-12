@@ -7,8 +7,19 @@ export interface SheetReadArgs { tabId?: number; range?: string; fromRow?: numbe
 const PART = 30_000;
 const ERROR_VALUE = /^#(REF!|DIV\/0!|NAME\?|VALUE!|N\/A|NUM!|NULL!|ERROR!|SPILL!|CALC!)/;
 
+/** What usually causes each error, so the next step repairs it instead of rewriting the formula at random. */
+const ERROR_CAUSE: Record<string, string> = {
+  '#REF!': 'a referenced cell, range or tab no longer exists, or an import has no access yet.',
+  '#DIV/0!': 'the divisor is empty or zero.',
+  '#NAME?': 'a function or named range is misspelled, or text lacks quotes.',
+  '#VALUE!': 'text is used where a number or date is needed.',
+  '#N/A': 'the lookup key is not found: check spaces and text versus number.',
+  '#ERROR!': 'the formula does not parse: check separators and brackets.',
+  '#SPILL!': 'cells in the way of the result are not empty.',
+};
+
 /** CSV rows, keeping quoted commas and line breaks inside their cell. */
-function parseCsv(text: string): string[][] {
+export function parseCsv(text: string): string[][] {
   const rows: string[][] = [[]];
   let cell = '', quoted = false;
   for (let i = 0; i < text.length; i++) {
@@ -39,7 +50,9 @@ function errorCells(rows: string[][], range?: string): string {
     total++;
     if (found.length < 20) found.push(`${letters(col0 + c)}${row0 + r} ${v.slice(0, 12)}`);
   }));
-  return total ? `\n${total} cell${total === 1 ? '' : 's'} show an error: ${found.join(', ')}. Fix these before reporting the sheet as done.` : '';
+  if (!total) return '';
+  const causes = Object.entries(ERROR_CAUSE).filter(([e]) => found.some(f => f.includes(e))).map(([e, why]) => `${e}: ${why}`);
+  return `\n${total} cell${total === 1 ? '' : 's'} show an error: ${found.join(', ')}. ${causes.join(' ')} Fix these before reporting the sheet as done.`;
 }
 
 export function sheetExportUrl(tabUrl: string, range?: string): string | null {

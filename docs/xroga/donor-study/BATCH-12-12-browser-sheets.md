@@ -37,3 +37,13 @@ Still not read: browsermcp/mcp, unclecode/crawl4ai, steel-dev/steel-browser, age
 | unclecode/crawl4ai | PruningContentFilter | http_get already drops scripts, styles and drawings | nothing; dropping menus and footers by text density is a candidate once measured |
 | steel-dev/steel-browser | where it uses Defuddle | the same trim | nothing |
 | browseros-ai/BrowserOS (now cloned) | nudge-tools.ts, names of the compaction functions | history elision | nothing |
+
+## Spreadsheet agent repos (13th donor set, key files only)
+
+| Repo (commit, licence) | Read | Built from it | Left out and why |
+|---|---|---|---|
+| BraveGroup/SheetCopilot 09d3870, GPL-3.0 | agent state machine outline | idea only, own code: write_grid reads the written range back and names wrong cells; read_sheet names a cause for each error | no code copied (GPL) |
+| Ai-Quill/aisheeter 03437fe, MIT | file layout, where the formula catalogue lives | nothing | the Apps Script catalogue would add prompt size for functions the model already knows |
+| mastra-ai/mastra 59e0e724, spreadsheet-agent skill | the whole skill | header and column-type check, ask when two sheets could be meant, a receipt with skips and read-back | builder-agent template parts |
+| Spreadsheet-RL 389be8c, CC-BY-SA-4.0 | cell comparison in reward/eval.py | idea only: compare numbers by value, not by their text | no code copied; no benchmark built yet |
+| Schlaflied/excel-ops d2c716f, MIT | ambiguity and delivery modules, shared rules | data_ops reconcile: a key that fits several records is ambiguous, never guessed | workbook delivery pipeline (Python, local files) |
