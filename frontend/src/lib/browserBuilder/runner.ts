@@ -2,6 +2,7 @@
  * Runs builds for the chat. A build belongs to this tab, not to one chat view, so reading another chat does not stop
  * it. The chat message only names the build; the work is read from here.
  */
+import { pullMerge } from './gitSync';
 import { checkInBrowser, checkSyntax, NOT_RUN } from './browserCheck';
 import { staticProblems } from './guards';
 import { projectKind } from './programs';
@@ -123,6 +124,25 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       const next = { ...session, base: session.files, files, undone: false, past: [...(session.past ?? []), session.files].slice(-30), future: [] };
       saveSession(storage(), owner, next);
       put(id, { session: next, running: false });
+    },
+    /** Takes in the repository's newer files, keeping the person's own edits. Returns what changed and what clashed. */
+    pull: async (id: string) => {
+      const { session, running } = view(id);
+      if (running || !session?.repo || !readRepository) return undefined;
+      const remote = await readRepository(session.repo);
+      const got = pullMerge(session.base ?? {}, session.files, remote.files);
+      const next = { ...session, base: got.base, files: got.files };
+      saveSession(storage(), owner, next);
+      put(id, { session: next, running: false });
+      return got;
+    },
+    /** An error the finished preview raised goes back to the model once, without the person asking.
+     *  The same error a second time is shown to them instead, so nothing is spent going round. */
+    heal: (id: string, error: string) => {
+      const { session, running } = view(id);
+      if (running || session?.status !== 'done' || session.healed?.includes(error)) return false;
+      void run({ ...session, status: 'repairing', healed: [...(session.healed ?? []), error], check: { failures: ['The preview raised this while it was being used: ' + error], checked: [], unchecked: [] } });
+      return true;
     },
     /** Locks a file against changes, or unlocks it. */
     lock: (id: string, name: string) => {

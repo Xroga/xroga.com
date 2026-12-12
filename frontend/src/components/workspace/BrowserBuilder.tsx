@@ -9,7 +9,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { AppWindow, PanelRight, Redo2, Undo2 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
-import { panelBuild } from '@/lib/browserBuilder/panelBuild';
+import { panelBuild, previewWaits } from '@/lib/browserBuilder/panelBuild';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
 import { localName, sitePage } from '@/lib/browserBuilder/browserCheck';
@@ -82,7 +82,7 @@ export function BrowserBuild({ id }: { id: string }) {
     const heard = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow) return;
       const got = readPointer(event.data, nonce);
-      if (got?.error) setRaised(got.error);
+      if (got?.error && !builds.heal(id, got.error)) setRaised(got.error);
       if (got?.go) setAsked({ to: got.go });
       if (got?.image) { const a = document.createElement('a'); a.href = got.image; a.download = 'page.png'; document.body.append(a); a.click(); a.remove(); }
       if (got?.imageFailed) setRaised('The page could not be drawn as a picture. Use Save as PDF instead.');
@@ -128,15 +128,17 @@ export function BrowserBuild({ id }: { id: string }) {
     useProjectWorkspaceStore.setState({ projectFiles: shownFiles, lastFileTrail: trail, lastChanges: trail.map((file) => `${file.before ? 'Edited' : 'Created'} ${file.path}`),
       terminalLog: session?.check ? ['$ xroga verify ' + main, ...session.check.checked.map((text) => '✓ ' + text), ...session.check.failures.map((text) => '✗ ' + text), ...session.check.unchecked.map((text) => '– ' + text),
         '', `${session.check.checked.length} passed, ${session.check.failures.length} failed, ${session.check.unchecked.length} not checked`] : [] });
+    previewWaits.set(session?.status !== 'done');
     panelBuild.set(id);
   };
   feedRef.current = feedPanel;
-  useEffect(() => { feedRef.current(false); }, [files, running]);
+  useEffect(() => { feedRef.current(false); }, [files, running, session?.status]);
   // Leaving this chat takes all of it away, so another chat never shows it.
   useEffect(() => () => {
     if (panelBuild.get() !== id) return;
     const store = useProjectWorkspaceStore.getState();
     if (!store.repo && !store.activeProjectContext) useProjectWorkspaceStore.setState({ projectFiles: [], lastFileTrail: [], lastChanges: [], terminalLog: [], openFilePath: null, openFilePaths: [] });
+    previewWaits.set(false);
     panelBuild.set(undefined);
   }, [id]);
   if (!session) return <p>This build was made in another browser, so its files are not here.</p>;
@@ -144,6 +146,8 @@ export function BrowserBuild({ id }: { id: string }) {
   const names = Object.keys(session.files).sort();
   const summary = buildSummary(session);
 
+  // Only a build that passed its check is offered to be opened; until then there is nothing finished to show.
+  const ready = session.status === 'done' && !running;
   const changed = session.repo ? names.filter((name) => session.base?.[name] !== session.files[name]) : [];
   return <section aria-live="polite" data-xroga-build="" className="xroga-native-openui" dir="auto" style={{ display: 'grid', gap: 14 }}>
     <BuildThinking session={session} running={running} />
@@ -152,7 +156,7 @@ export function BrowserBuild({ id }: { id: string }) {
     {session.question ? <div className="iui-markdown"><MarkdownBlocks text={withoutLongDashes(/internal runtime error/i.test(session.question) ? '{triangle-alert orange} Something went wrong on Xroga’s side while it was working. Your files are saved. Send **continue** to carry on from them.' : session.question)} /></div> : null}
     {problem ? <p role="alert">{problem}</p> : null}
     {summary && !running ? <div className="iui-markdown"><MarkdownBlocks text={withoutLongDashes(summary)} /></div> : null}
-    {previewOpen && (preview || program || chosen) ? <BuildPreviewPanel title={chosen ?? (program ? 'Preview' : page)} onClose={closePreview}>
+    {previewOpen && (chosen || (ready && (preview || program))) ? <BuildPreviewPanel title={chosen ?? (program ? 'Preview' : page)} onClose={closePreview}>
       {chosen && session.files[chosen] !== undefined ? <BuildFileChange name={chosen} before={session.base?.[chosen]} now={session.files[chosen]!} /> : program ? <iframe key={program} title="The build running" sandbox="allow-scripts" src={RUN_FRAME}
         onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} />
         : <iframe ref={frame} title="Preview of the build" sandbox="allow-scripts allow-forms allow-modals" srcDoc={preview} />}
@@ -169,7 +173,7 @@ export function BrowserBuild({ id }: { id: string }) {
       session.base && !session.repo && Object.keys(session.base).length ? { label: session.undone ? 'Put the change back' : 'Undo this change', icon: session.undone ? Redo2 : Undo2, run: () => builds.undo(id) } : undefined,
       session.future?.length ? { label: 'Redo the change', icon: Redo2, run: () => builds.redo(id) } : undefined,
     ].filter((action) => action !== undefined)} />}
-    {(preview || program) && !running ? <div className="xv-ready">
+    {(preview || program) && ready ? <div className="xv-ready">
       <AppWindow aria-hidden="true" />
       <div><strong>{program ? 'Your program is ready' : 'Your preview is ready'}</strong><small>Runs beside the chat, right here in your browser.</small></div>
       <button type="button" onClick={() => (session.repo ? showPreview(id) : openInPanel('preview'))}>Open preview</button>

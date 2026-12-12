@@ -70,6 +70,8 @@ export interface BuildSession {
   /** The files before each change the person made, and those stepped back from. Kept on their device. */
   past?: BuildFiles[];
   future?: BuildFiles[];
+  /** Errors the finished preview raised that were already sent back for repair. */
+  healed?: string[];
   /** Files the person locked (as bolt.diy locks them): no reply may change them. */
   locked?: string[];
 }

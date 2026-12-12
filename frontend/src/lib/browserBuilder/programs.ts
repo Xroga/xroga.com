@@ -249,6 +249,7 @@ for(var one of found){var spec=one.slice(9,-2).replace(/^node:/,"");if(spec in p
 try{var db=await databaseFor(spec);if(db){outside[spec]=db;continue}
 if(spec==="bcrypt")spec="bcryptjs";var got=await import(${data(MODULES)}+spec);outside[one.slice(9,-2).replace(/^node:/,"")]=got.default&&Object.keys(got).length===1?got.default:Object.assign({__esModule:true},got)}catch(e){note("The package "+spec+" cannot run in the preview.")}}}
 if(problems.length)return done(true);
+if(Object.keys(files).some(function(n){return/\\.[cm]?[jt]s$/.test(n)&&/\\bBuffer\\./.test(files[n])}))window.Buffer=(await import(${data(MODULES)}+"buffer")).Buffer;
 load(entry);await openApp()}catch(e){note(e&&e.message||e);done(true)}})()}`;
   return servedDocument(files, nonce, `<script src="${TYPESCRIPT}"></scr` + 'ipt>', run);
 }
