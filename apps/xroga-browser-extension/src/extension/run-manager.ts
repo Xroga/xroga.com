@@ -194,6 +194,7 @@ export class RunManager {
   #connectionLost = new Set<string>();
   #stayOnTab = new Set<string>();
   #pauseRequested = new Set<string>();
+  #autoResumes = new Map<string, number>();
   #settling = new Set<string>();
   /** Worker conversations this session opened; read before their ids reach the job table. */
   #workerConversations = new Set<string>();
@@ -2320,7 +2321,23 @@ The name ${asked} was not offered in this task. Do not search again: call one of
             canonical.requestInterrupted
           ) {
             postWorkspace({ type: 'paused', runId: finishedRunId });
+            // A model request that only timed out (the provider was slow, nothing was lost) is picked up again by itself,
+            // twice at most, so the person does not have to press Resume for a hiccup that carries no decision.
+            if (
+              canonical.requestInterrupted &&
+              !pausedByUser &&
+              !connectionLost &&
+              !controller.signal.aborted &&
+              /timeout|timed out/i.test(canonical.lastErrorCode ?? '') &&
+              (this.#autoResumes.get(conversationId) ?? 0) < 2
+            ) {
+              this.#autoResumes.set(conversationId, (this.#autoResumes.get(conversationId) ?? 0) + 1);
+              setTimeout(() => {
+                void this.#continue(conversationId, 'interrupted', 'the model request timed out and the run resumed by itself; observe before acting.').catch(() => undefined);
+              }, 2000);
+            }
           } else {
+            this.#autoResumes.delete(conversationId);
             record.canonicalBrowserFinish = {
               status,
               actions,
