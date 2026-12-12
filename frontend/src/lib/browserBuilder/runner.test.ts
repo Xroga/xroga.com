@@ -65,3 +65,17 @@ test('a change can be taken back and put back, and the next request starts from 
   runner.undo(id);
   assert.deepEqual([runner.view(id).session!.files, runner.view(id).session!.undone], [{ 'index.html': 'new' }, false]);
 });
+
+test('an error the finished preview raises is repaired once without being asked, and never goes round', async () => {
+  const given: string[][] = [];
+  const store = memory();
+  const runner = createRunner(() => store, async () => ({ ...(await deps()), repair: async (_r: string, _f: Record<string, string>, failures: readonly string[]) => { given.push([...failures]); return { 'index.html': '<h1>Fixed</h1>' }; } }));
+  runner.setOwner('one');
+  await runner.start('a', 'a page');
+  assert.equal(runner.heal('a', 'x is not defined'), true);
+  while (runner.view('a').running) await new Promise((next) => setTimeout(next, 5));
+  assert.match(given[0]![0]!, /x is not defined/);
+  assert.equal(runner.view('a').session?.status, 'done');
+  assert.equal(runner.view('a').session?.files['index.html'], '<h1>Fixed</h1>');
+  assert.equal(runner.heal('a', 'x is not defined'), false);
+});

@@ -56,3 +56,18 @@ test('response headers can be read back, added to and removed', async () => {
   assert.equal(got.status, 400);
   assert.equal(got.body, '{"had":"7","now":null,"vary":"a, b"}');
 });
+
+test('the everyday Express and Node calls a server makes are all there', async () => {
+  const code = [
+    "const express=require('express');const helmet=require('helmet');const session=require('express-session');const os=require('os');const qs=require('querystring');",
+    "const app=express();app.set('name','x');app.locals.n=1;app.use(helmet());app.use(express.json());app.use(session({secret:'a'}));",
+    "app.get('/',(req,res)=>{req.session.seen=(req.session.seen||0)+1;res.cookie('t','1');res.vary('accept');res.json({name:app.get('name'),seen:req.session.seen,ip:req.ip,is:req.is('json')!==false,accepts:req.accepts('json'),os:os.platform(),q:qs.parse('a=1').a,env:process.env.NODE_ENV,type:req.header('accept')})});",
+    "app.get('/later',(req,res)=>{process.nextTick(()=>setImmediate(()=>res.format({json:()=>res.json({c:req.cookies.t})})))});app.listen(3000);",
+  ].join('');
+  const serve = new Function('files', 'compiled', 'note', 'window', SERVER_RUNTIME + 'load("server.js");return serve;')({ 'server.js': code }, () => code, () => {}, { crypto: {} }) as
+    (method: string, url: string, body?: string, headers?: Record<string, string>) => Promise<{ status: number; body: string }>;
+  const headers = { accept: 'application/json', 'content-type': 'application/json' };
+  await serve('GET', '/', undefined, headers);
+  assert.deepEqual(JSON.parse((await serve('GET', '/', undefined, headers)).body), { name: 'x', seen: 2, ip: '127.0.0.1', is: true, accepts: 'json', os: 'linux', q: '1', env: 'development', type: 'application/json' });
+  assert.equal((await serve('GET', '/later', undefined, headers)).body, '{"c":"1"}');
+});

@@ -42,6 +42,16 @@ export default function BuildDelivery({ id }: { id: string }) {
     } catch (error) { failed(error, 'The build could not be saved.'); }
   };
 
+  const latest = async () => {
+    setSaved({ note: 'Getting the latest…', busy: true });
+    try {
+      const got = await builds.pull(id);
+      if (!got) return setSaved({ note: 'Wait for the build to finish, then try again.' });
+      setSaved({ note: (got.changed.length ? `Updated ${got.changed.length} ${got.changed.length === 1 ? 'file' : 'files'}.` : 'Already up to date.')
+        + (got.conflicts.length ? ` Changed both here and on GitHub, so yours was kept: ${got.conflicts.join(', ')}` : '') });
+    } catch (error) { failed(error, 'The repository could not be read.'); }
+  };
+
   const plan = publishTargets(all);
   return <div className={styles.deliver}>
     <h4 className={styles.section}>Keep the code</h4>
@@ -51,6 +61,11 @@ export default function BuildDelivery({ id }: { id: string }) {
         <div><strong>GitHub</strong><span>{session.repo ? `Send your changes to ${session.repo.name}.` : 'Save to a new private repository.'} You approve it first. <Link href="/dashboard/integrations/">Connect</Link></span></div>
         <button type="button" className={styles.primary} disabled={saved?.busy} onClick={() => void save()}>{saved?.busy ? 'Saving…' : 'Save'}</button>
       </li>
+      {session.repo ? <li className={styles.rowItem}>
+        <SourceLogo domain="github.com" size={20} className={styles.logo} />
+        <div><strong>{session.repo.name}</strong><span>Branch {session.repo.branch}. <a href={`https://github.com/${session.repo.name}/commits/${session.repo.branch}`} target="_blank" rel="noreferrer">History</a></span></div>
+        <button type="button" className={styles.secondary} disabled={saved?.busy} onClick={() => void latest()}>Get latest</button>
+      </li> : null}
       {saved && !saved.busy ? <li className={styles.note}>{saved.link ? <a href={saved.link} target="_blank" rel="noreferrer">{saved.note}</a> : saved.note}</li> : null}
       <li className={styles.rowItem}>
         <Download className={styles.glyph} aria-hidden="true" />

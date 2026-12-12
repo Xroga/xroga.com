@@ -31,7 +31,8 @@ function router(){var own=[];var r=function(req,res,next){run(own,req,res,next)}
 r.use=function(){var a=[].slice.call(arguments),at=typeof a[0]==="string"?a.shift():"/";a.flat().forEach(function(f){own.push({method:"USE",path:at,handle:f})});return r};
 ["get","post","put","patch","delete","all"].forEach(function(m){r[m]=function(path){var fs=[].slice.call(arguments,1).flat();fs.forEach(function(f){own.push({method:m.toUpperCase(),path:path,handle:f})});return r}});
 r.route=function(path){var o={};["get","post","put","patch","delete"].forEach(function(m){o[m]=function(f){r[m](path,f);return o}});return o};
-r.set=r.engine=r.disable=r.enable=function(){return r};r.listen=function(port,a,b){var cb=typeof a==="function"?a:b;if(cb)setTimeout(cb,0);return{close:function(){},on:function(){}}};return r}
+var settings={};r.locals={};r.set=function(k,v){settings[k]=v;return r};r.enable=function(k){settings[k]=true;return r};r.disable=function(k){settings[k]=false;return r};r.engine=function(){return r};r.on=function(){return r};r.param=function(n,f){own.push({method:"USE",path:"/",handle:function(q,s,next){next()}});return r};
+var addGet=r.get;r.get=function(path){return arguments.length===1&&typeof path==="string"&&path.charAt(0)!=="/"?settings[path]:addGet.apply(r,arguments)};r.listen=function(port,a,b){var cb=typeof a==="function"?a:b;if(cb)setTimeout(cb,0);return{close:function(){},on:function(){}}};return r}
 function run(stack,req,res,done){var i=0;function next(error){if(res.finished)return;var layer=stack[i++];if(!layer)return done&&done(error);var path=req.path,params;
 if(layer.method==="USE"){var base=layer.path.replace(/\\/+$/,"");if(base&&path!==base&&path.indexOf(base+"/")!==0)return next(error);params={}}else{if(layer.method!=="ALL"&&layer.method!==req.method)return next(error);params=match(layer.path,path);if(!params)return next(error)}
 var isError=layer.handle.length===4;if(Boolean(error)!==isError)return next(error);
@@ -46,18 +47,26 @@ var path={join:function(){return"/"+clean([].slice.call(arguments).join("/"))},r
 function missing(p){var e=new Error("ENOENT: no such file "+p);e.code="ENOENT";return e}
 var fs={existsSync:function(p){return clean(p)in disk},readFileSync:function(p){var k=clean(p);if(!(k in disk))throw missing(p);return disk[k]},writeFileSync:function(p,d){disk[clean(p)]=String(d)},mkdirSync:function(){}};
 fs.promises={readFile:async function(p){return fs.readFileSync(p)},writeFile:async function(p,d){fs.writeFileSync(p,d)},mkdir:async function(){}};
+function pass(){return function(q,s,n){n()}}
+function cookiesOf(header){var out={};String(header||"").split(";").forEach(function(p){var i=p.indexOf("=");if(i>0)out[p.slice(0,i).trim()]=decodeURIComponent(p.slice(i+1).trim())});return out}
+var jar={},sessions={};
+function session(){return function(req,res,next){var id=jar["connect.sid"]||(jar["connect.sid"]="s"+Date.now());req.sessionID=id;var held=sessions[id]||(sessions[id]={});held.destroy=function(cb){delete sessions[id];req.session=null;if(cb)cb()};held.save=function(cb){if(cb)cb()};held.regenerate=function(cb){sessions[id]=req.session={destroy:held.destroy,save:held.save,regenerate:held.regenerate};if(cb)cb()};req.session=held;next()}}
 var outside={},web=window.crypto;
 function randomBytes(n){var b=web.getRandomValues(new Uint8Array(n));b.toString=function(kind){if(kind==="base64"||kind==="base64url"){var s=btoa(String.fromCharCode.apply(null,this));return kind==="base64"?s:s.replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"")}return Array.prototype.map.call(this,function(x){return(x+256).toString(16).slice(1)}).join("")};return b}
 var nodeCrypto={randomUUID:function(){return web.randomUUID()},getRandomValues:function(a){return web.getRandomValues(a)},randomBytes:randomBytes,randomInt:function(a,b){if(b===undefined){b=a;a=0}return a+web.getRandomValues(new Uint32Array(1))[0]%(b-a)},subtle:web&&web.subtle,webcrypto:web};
 var url={fileURLToPath:function(u){return String(u).replace("file://","")},pathToFileURL:function(p){return new URL("file:///"+clean(p))},URL:URL,URLSearchParams:URLSearchParams};
 var nodeApp,http={createServer:function(a,b){var h=typeof a==="function"?a:b;var s={on:function(n,f){if(n==="request")nodeApp=f;return s},listen:app.listen,close:function(){}};if(h&&h!==app)nodeApp=h;return s}};
-var provided={http:http,express:express,cors:function(){return function(q,s,n){n()}},morgan:function(){return function(q,s,n){n()}},"body-parser":{json:express.json,urlencoded:express.urlencoded},dotenv:{config:function(){return{}}},path:path,fs:fs,"fs/promises":fs.promises,crypto:nodeCrypto,url:url};
-var proc={env:{},cwd:function(){return"/"},on:function(){}};
+var provided={http:http,express:express,cors:function(){return function(q,s,n){n()}},morgan:function(){return function(q,s,n){n()}},"body-parser":{json:express.json,urlencoded:express.urlencoded},dotenv:{config:function(){return{}}},path:path,fs:fs,"fs/promises":fs.promises,crypto:nodeCrypto,url:url,helmet:pass,compression:pass,"express-rate-limit":pass,"cookie-parser":pass,"express-session":session,
+os:{platform:function(){return"linux"},tmpdir:function(){return"/tmp"},homedir:function(){return"/"},cpus:function(){return[{}]},EOL:"\\n"},
+querystring:{parse:function(t){return Object.fromEntries(new URLSearchParams(t))},stringify:function(o){return new URLSearchParams(o).toString()}},
+timers:{setTimeout:setTimeout,setInterval:setInterval,setImmediate:function(f){return setTimeout(f,0)}},"timers/promises":{setTimeout:function(ms,v){return new Promise(function(r){setTimeout(function(){r(v)},ms)})}}};
+var proc={env:{NODE_ENV:"development"},argv:["node"],platform:"linux",version:"v22.0.0",versions:{node:"22.0.0"},cwd:function(){return"/"},on:function(){return proc},once:function(){return proc},exit:function(){},uptime:function(){return 1},memoryUsage:function(){return{rss:0,heapUsed:0,heapTotal:0}},nextTick:function(f){var a=[].slice.call(arguments,1);Promise.resolve().then(function(){f.apply(null,a)})},hrtime:{bigint:function(){return BigInt(Math.round(performance.now()*1e6))}},stdout:{write:function(){return true}},stderr:{write:function(){return true}}};
+var setNow=function(f){return setTimeout(f,0)};
 function load(name){if(cache[name])return cache[name].exports;var module=cache[name]={exports:{}};if(/\\.json$/.test(name)){module.exports=JSON.parse(disk[name]);return module.exports}
 var dir="/"+name.split("/").slice(0,-1).join("/");
-new Function("require","module","exports","__dirname","__filename","process",compiled(name))(function(spec){var bare=spec.replace(/^node:/,"");if(bare in provided)return provided[bare];if(bare in outside)return outside[bare];
+new Function("require","module","exports","__dirname","__filename","process","setImmediate",compiled(name))(function(spec){var bare=spec.replace(/^node:/,"");if(bare in provided)return provided[bare];if(bare in outside)return outside[bare];
 var base=clean(dir+"/"+spec),next=["",".js",".ts",".json","/index.js","/index.ts"].map(function(e){return base+e}).filter(function(n){return n in disk})[0];
-if(!next&&/\\.js$/.test(base))next=base.replace(/js$/,"ts");if(!(next in disk))throw new Error(name+" imports "+spec+", which was never written.");return load(next)},module,module.exports,dir,"/"+name,proc);return module.exports}
+if(!next&&/\\.js$/.test(base))next=base.replace(/js$/,"ts");if(!(next in disk))throw new Error(name+" imports "+spec+", which was never written.");return load(next)},module,module.exports,dir,"/"+name,proc,setNow);return module.exports}
 function nodeStyle(req,res,text,sent,resolve){var on={};req.on=function(n,f){on[n]=f;if(n==="end")setTimeout(function(){if(on.data&&text)on.data(text);on.end()},0);return req};req.setEncoding=function(){};
 req[Symbol.asyncIterator]=async function*(){if(text)yield text};
 var out="";res.statusCode=200;res.writeHead=function(c,a,b){sent.status=res.statusCode=c;var h=typeof a==="object"?a:b;for(var k in h||{})res.set(k,h[k]);return res};
@@ -74,6 +83,14 @@ json:function(b){this.set("content-type","application/json");sent.body=JSON.stri
 sendStatus:function(c){return this.status(c).send(String(c))},end:function(b){return this.send(b)},redirect:function(a,b){sent.status=b?a:302;return this.set("location",b||a).send("")},
 sendFile:function(p){var k=clean(p);return k in disk?this.type(k).send(disk[k]):this.status(404).send("Not found")}};
 res.setHeader=res.header=res.set;
+req.header=req.get;req.ip="127.0.0.1";req.ips=[];req.hostname="app.local";req.protocol="http";req.secure=false;req.baseUrl="";req.xhr=String((headers||{})["x-requested-with"]||"").toLowerCase()==="xmlhttprequest";
+req.is=function(t){var c=String(req.headers["content-type"]||"");return c.indexOf(t.indexOf("/")<0?t:t.replace("*",""))>=0?t:false};
+req.accepts=function(){var want=[].slice.call(arguments).flat(),a=String(req.headers.accept||"*/*");return want.filter(function(t){return a.indexOf("*/*")>=0||a.indexOf(t)>=0})[0]||false};
+req.cookies=Object.assign({},jar,cookiesOf(req.headers.cookie));req.signedCookies={};
+res.cookie=function(k,v){jar[k]=typeof v==="object"?JSON.stringify(v):String(v);return this};res.clearCookie=function(k){delete jar[k];return this};
+res.location=function(u){return this.set("location",u)};res.vary=function(k){return this.append("vary",k)};res.attachment=function(n){return this.set("content-disposition","attachment"+(n?"; filename="+JSON.stringify(n):""))};
+res.download=function(p,n){return this.attachment(n||path.basename(p)).sendFile(p)};res.links=function(o){return this.set("link",Object.keys(o).map(function(k){return"<"+o[k]+">; rel="+k}).join(", "))};
+res.format=function(o){var k=Object.keys(o).filter(function(k){return k!=="default"&&req.accepts(k)})[0]||(o.default?"default":Object.keys(o)[0]);o[k](req,res,function(){});return this};
 res.get=res.getHeader=function(k){return sent.headers[String(k).toLowerCase()]};res.removeHeader=function(k){delete sent.headers[String(k).toLowerCase()]};
 res.append=function(k,v){var old=this.get(k);return this.set(k,old===undefined?v:old+", "+v)};
 if(nodeApp){nodeStyle(req,res,text,sent,resolve);return}
