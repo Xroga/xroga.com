@@ -78,3 +78,8 @@ Hand-over notes per chat, the fence and tag steps above, guest/auth cache isolat
 - Adding, ticking and deleting NOT verified: browser automation cannot click or type inside the sealed preview frame.
 - Open: the repair loop spent about 10 minutes on an error that came from the runtime, not the app. First preview load took about 30 s.
 - 12-13: the owner confirmed add, tick off and delete all work in the preview.
+
+## 12. Release 32 (12-13), current live
+- API, job, fence, web: fffa3d11e3e200a620ca7f015ebb359905b2274f (includes computer agent 84c1f0a25 / b8e84a78f). API revision xroga-api-build-fffa3d11.
+- Rollback: API/job/fence b8e84a78f0520a202062eafb62c33af17351bdd3; web dpl_FxWxPNPN5SBxFY2JKpyVi7oVxjQh.
+- Adds: a problem that survives a repair is described to the model as a possible preview limit (no cap on tries); res.get/append/removeHeader; [hidden] rule.
