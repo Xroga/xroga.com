@@ -258,7 +258,7 @@ export function kindOf(tool: string, args: Record<string, unknown>): ToolKind {
   if (tool === 'known_sites') return args.action === 'add' || args.action === 'remove' ? 'mutate' : 'read';
   if (tool === 'mcp') return args.action === 'servers' || args.action === 'tools' ? 'read' : 'mutate';
   // making a document writes a file in Downloads, after the person agrees
-  if (tool === 'make_document' || tool === 'convert_image') return 'state';
+  if (tool === 'make_document' || tool === 'edit_xlsx' || tool === 'convert_image') return 'state';
   if (tool === 'record_screen') return args.action === 'stop' ? 'state' : 'read';
   // a preview of a video makes no file; making it saves one
   if (tool === 'compose_video') return Array.isArray(args.preview) ? 'read' : 'state';

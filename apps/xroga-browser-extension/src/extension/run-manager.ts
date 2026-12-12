@@ -38,6 +38,7 @@ import { KNOWLEDGE_KEY, KNOWLEDGE_TOOL } from '@src/agent/knowledge-store';
 import { embedOnDevice } from './embed';
 import { officeMedia } from './office-media';
 import { removeAllTables, removeTables, tablePersistence } from './table-persist';
+import { EDIT_XLSX_TOOL, editXlsx } from '@src/agent/xlsx-edit';
 import { DOCUMENT_MIME, MAKE_DOCUMENT_TOOL, bytesToBase64, describeDocument, makeDocumentBytes, normalizeDocument } from '@src/agent/document-tool';
 import { FREE_TIMES_TOOL } from '@src/agent/free-times';
 import { AgentLoop, REASONING_DROPPED, STOPPED_BY_USER, STOPPED_NOTE } from '@src/agent/loop';
@@ -1390,6 +1391,37 @@ export class RunManager {
       if (saved.state !== 'complete') return { text: `error SAVE_FAILED (not saved)\nThe download did not complete: ${saved.error ?? 'interrupted'}.`, isError: true };
       return { text: `convert_image · saved "${saved.name}" in Downloads: ${describeImageRequest(wanted)}; ${made.files > 1 ? `${made.files} files in a ZIP, ` : `${made.width}×${made.height}, `}${(made.bytes / 1024).toFixed(0)} KB, made in ${(made.ms / 1000).toFixed(1)} s.${made.notes.length ? ` Note: ${made.notes.join('; ')}.` : ''}`, isError: false };
     }
+    if (call.toolName === 'edit_xlsx') {
+      const blob = typeof args.attachmentId === 'string' ? await getBlob(args.attachmentId) : undefined;
+      if (!blob || blob.conversationId !== conversationId) return { text: 'error INVALID_ARGUMENT (nothing changed)\nGive the id of an attached Excel file in attachmentId.', isError: true };
+      const rawEdits = Array.isArray(args.edits) ? (args.edits as Array<Record<string, unknown>>) : [];
+      const edits = rawEdits.map(e => ({ sheet: String(e.sheet ?? ''), cell: String(e.cell ?? ''), value: e.value as string | number | boolean | null | undefined, formula: typeof e.formula === 'string' ? e.formula : undefined }));
+      const appendRows = (Array.isArray(args.appendRows) ? (args.appendRows as Array<Record<string, unknown>>) : []).map(a => ({ sheet: String(a.sheet ?? ''), rows: (Array.isArray(a.rows) ? a.rows : []) as Array<Array<string | number | boolean | null>> }));
+      if (!edits.length && !appendRows.length) return { text: 'error INVALID_ARGUMENT (nothing changed)\nGive edits or appendRows.', isError: true };
+      let result;
+      try {
+        result = await editXlsx(new Uint8Array(await blob.data.arrayBuffer()), edits, appendRows);
+      } catch (error) {
+        return { text: `error EDIT_FAILED (nothing saved, the file is unchanged)\n${(error instanceof Error ? error.message : String(error)).slice(0, 400)}`, isError: true };
+      }
+      const base = blob.name.replace(/\.(xlsx|xlsm)$/i, '');
+      const ext = /\.xlsm$/i.test(blob.name) ? 'xlsm' : 'xlsx';
+      const filename = (typeof args.filename === 'string' && args.filename.trim() ? args.filename.trim().replace(/\.(xlsx|xlsm)$/i, '') : `${base} (edited)`).slice(0, 100) + `.${ext}`;
+      const mime = ext === 'xlsm' ? 'application/vnd.ms-excel.sheet.macroEnabled.12' : DOCUMENT_MIME.xlsx;
+      const canSave = () => chrome.permissions.contains({ permissions: ['downloads'] }).catch(() => false);
+      let saveAs = false;
+      if ((this.#modes.get(conversationId) ?? 'ask') === 'ask' || !(await canSave())) {
+        const answer = await this.broker.open<'save' | 'save-as' | 'discard'>(conversationId, 'save-file', { filename, mimeType: mime, bytes: result.bytes.length, preview: `${result.edited} cell(s) changed, ${result.appended} row(s) added in "${blob.name}"; everything else is kept`  }, signal);
+        if (answer !== 'save' && answer !== 'save-as') return { text: 'edit_xlsx · the user discarded the file; nothing was saved.', isError: true };
+        saveAs = answer === 'save-as';
+      }
+      if (!(await canSave())) return { text: "error SAVE_FAILED (not saved)\nSaving files needs Chrome's downloads permission, which the user has not allowed.", isError: true };
+      const saved = await saveText({ filename, content: bytesToBase64(result.bytes), mimeType: mime, base64: true }, saveAs).catch((error: Error) => ({ state: 'interrupted' as const, error: error.message, name: filename, downloadId: -1 }));
+      if (saved.state !== 'complete') return { text: `error SAVE_FAILED (not saved)\nThe download did not complete: ${saved.error ?? 'interrupted'}.`, isError: true };
+      const entry = await appendEntry(conversationId, { type: 'ui', kind: 'download', data: { name: saved.name, downloadId: saved.downloadId, bytes: result.bytes.length } });
+      this.emit(conversationId, { type: 'message_end', entry: { kind: 'download', id: entry.id, name: saved.name, downloadId: saved.downloadId, bytes: result.bytes.length, at: entry.at } });
+      return { text: `edit_xlsx · saved "${saved.name}" in Downloads (the original is unchanged): ${result.edited} cell(s) changed, ${result.appended} row(s) added, ${result.kept} other parts kept as they were (charts, pictures, macros, styles). Formulas recalculate when it opens.${result.notes.length ? ` Note: ${result.notes.join('; ')}.` : ''}`, isError: false };
+    }
     if (call.toolName === 'make_document') {
       // a sheet may name a table kept by the table tool: its rows go in without passing through the model
       let docArgs: Record<string, unknown> = args;
@@ -2032,8 +2064,8 @@ export class RunManager {
           pointAt,
           vision: model.profile.vision, localScreenshots: !!canonical,
           agentTools: isWorker
-            ? [DELEGATE_TOOL, BATCH_TOOL, MENU_PATH_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL] : [])]
-            : [DELEGATE_TOOL, BATCH_TOOL, MENU_PATH_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, SITE_SCAN_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PYTHON_REPL_TOOL] : []), ...(canonical?.plugins ? [...PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, PLUGIN_CONNECT_TOOL] : []), ...PARALLEL_TOOLS],
+            ? [DELEGATE_TOOL, BATCH_TOOL, MENU_PATH_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL] : [])]
+            : [DELEGATE_TOOL, BATCH_TOOL, MENU_PATH_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, SITE_SCAN_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PYTHON_REPL_TOOL] : []), ...(canonical?.plugins ? [...PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, PLUGIN_CONNECT_TOOL] : []), ...PARALLEL_TOOLS],
         });
         const baseToolList = noSkills ? allTools.filter(t => !skillTool.has(t.name)) : allTools;
         // The picture tools (ocr, find_image, find_color, parse_screen) are in every run: any request may turn out to need them, and nothing should have to guess that first.

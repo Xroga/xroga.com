@@ -194,7 +194,7 @@ export function familyOfTool(tool: string | undefined): 'research' | 'browser' |
       return 'command';
     case 'confirm_download': case 'lighthouse': case 'audit_page':
       return 'verify';
-    case 'save_file': case 'save_page_pdf': case 'make_document': case 'compose_video': case 'convert_image': case 'convert_media': case 'record_screen':
+    case 'save_file': case 'save_page_pdf': case 'make_document': case 'edit_xlsx': case 'compose_video': case 'convert_image': case 'convert_media': case 'record_screen':
       return 'write';
     case 'calculate': case 'data_ops': case 'sheets_requests': case 'sheet_guard': case 'table': case 'extract_rows':
       return 'data';
