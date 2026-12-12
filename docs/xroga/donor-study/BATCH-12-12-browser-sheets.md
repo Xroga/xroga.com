@@ -47,3 +47,10 @@ Still not read: browsermcp/mcp, unclecode/crawl4ai, steel-dev/steel-browser, age
 | mastra-ai/mastra 59e0e724, spreadsheet-agent skill | the whole skill | header and column-type check, ask when two sheets could be meant, a receipt with skips and read-back | builder-agent template parts |
 | Spreadsheet-RL 389be8c, CC-BY-SA-4.0 | cell comparison in reward/eval.py | idea only: compare numbers by value, not by their text | no code copied; no benchmark built yet |
 | Schlaflied/excel-ops d2c716f, MIT | ambiguity and delivery modules, shared rules | data_ops reconcile: a key that fits several records is ambiguous, never guessed | workbook delivery pipeline (Python, local files) |
+
+## Benchmark and pivot tables (written fresh; no GPL or CC-BY-SA code)
+
+- `apps/xroga-browser-extension/live/sheet-bench.ts`: 8 spreadsheet tasks run through the real agent loop, prompt, playbooks and tools on an in-memory sheet; passed only if the final cells match; step log kept per task. Run: `npx vitest run -c vitest.live.config.mts live/sheet-bench` with `ZURELAY_API_KEY` set for a real-model score.
+- Not yet run with the real model, so there is no success rate.
+- `sheets_requests` op `pivot` builds a Google Sheets pivot table.
+- Excel Online still has no read-back check.
