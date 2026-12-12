@@ -35,10 +35,15 @@ test('the permission menu holds only the three modes, and the computer has its o
   assert.doesNotMatch(panel, /Connect my computer|computer\.connect/);
 });
 
-test('Windows can connect with one pasted line instead of the downloaded file', async () => {
-  const { windowsCommand } = await import('./store');
-  const line = windowsCommand('a'.repeat(64), 'https://xroga.com');
-  assert.match(line, /XROGA_KEY='a{64}'/);
-  assert.match(line, /XROGA_REMEMBER='1'/);
-  assert.match(line, /irm https:\/\/xroga\.com\/connect\/windows\.ps1 \| iex$/);
+test('a browser that refused this device is noticed, and nobody is asked to paste a line on Windows', async () => {
+  const store = await import('./store');
+  const set = (state: string) => Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { permissions: { query: async () => ({ state }) } } });
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'navigator')!;
+  try {
+    set('denied'); assert.equal(await store.browserBlocks(), true);
+    set('prompt'); assert.equal(await store.browserBlocks(), false);
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {} });
+    assert.equal(await store.browserBlocks(), false);
+  } finally { Object.defineProperty(globalThis, 'navigator', before); }
+  assert.equal('windowsCommand' in store, false);
 });

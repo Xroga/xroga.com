@@ -40,7 +40,7 @@ test('the Mac and Linux helper keeps the same safety rules as the Windows one', 
   assert.match(unix, /hmac\.compare_digest/);
   assert.match(unix, /origin not in ORIGINS/);
   assert.match(unix, /os\.environ\.pop\('XROGA_KEY'/);
-  assert.match(unix, /if op in \('see', 'click', 'type', 'keys', 'mouse'\):\n\s+return mode == 'ask'/);
+  assert.match(unix, /'input', 'see', 'click', 'type', 'keys', 'mouse'\):\s+return True/);
 });
 
 test('both helpers refuse archive entries that would land outside the target folder', () => {

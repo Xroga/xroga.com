@@ -62,8 +62,10 @@ export default function ComputerCard() {
       <p className={styles.title}><span className={styles.pulse} aria-hidden="true" />Waiting for your computer
         <button type="button" className={styles.close} aria-label="Cancel" onClick={computer.cancelConnect}><X aria-hidden="true" /></button></p>
       <p className={styles.help}>{HOW[waiting.how]}</p>
+      <p className={styles.help} role={waiting.blocked ? 'alert' : undefined}>{waiting.blocked
+        ? 'Your browser is blocking the connection. Click the icon left of the web address, allow access to this device, then try again.'
+        : 'If your browser asks to reach this device, press Allow.'}</p>
       {waiting.command ? <code className={styles.action}>{waiting.command}</code> : null}
-      {waiting.how === 'file' ? <button type="button" className={styles.link} onClick={computer.copyCommand}>File will not open? Copy a command instead</button> : null}
       {waiting.how === 'open' ? <button type="button" className={styles.link} onClick={() => computer.connect(true)}>Download the file instead</button> : null}
     </section>
   );

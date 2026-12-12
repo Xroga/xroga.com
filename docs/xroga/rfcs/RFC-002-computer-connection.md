@@ -94,3 +94,13 @@ Later the same day: added `mouse` (click, double, right, move, scroll, drag), us
 - The model's first reply may be `{"workspace":true}`, which hands the message to the ordinary answer path.
 - "Connect my computer" in the permission menu starts the download at once. A card appears only while connecting or
   when an action needs Allow.
+
+## Update 2026-12-13: startup places, no pasted line on Windows
+
+- Outside Full access, both helpers ask before write, edit, move, copy or unzip into a place whose files later run by
+  themselves (Startup folder, PowerShell and shell profiles, launch agents, git hooks and git config). `run` was
+  already asked. Full access is unchanged.
+- The "copy a command" fallback for Windows is removed (owner: no pasted PowerShell). Mac and Linux still need one
+  Terminal line; a web page cannot start a helper there.
+- The connect card says to press Allow when the browser asks, and says so plainly when the browser has blocked it.
+- Not verified: a real Chrome permission prompt from https://xroga.com, a signed-in run, a real Mac or Linux PC.
