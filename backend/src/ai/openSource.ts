@@ -32,7 +32,26 @@ async function read(get: typeof fetch, repo: string, file: string | undefined, s
   return '';
 }
 
+/** Community directories that are searched as they stand today: public APIs (free to use, with their sign-in rules) and MCP servers. */
+const DIRECTORIES = { api: ['public-apis/public-apis', 'README.md'], mcp: ['punkpeye/awesome-mcp-servers', 'README.md'] } as const;
+
+async function listed(get: typeof fetch, kind: keyof typeof DIRECTORIES, about: string): Promise<string> {
+  const [repo, file] = DIRECTORIES[kind];
+  const response = await ask(get, `https://raw.githubusercontent.com/${repo}/HEAD/${file}`);
+  const words = about.toLowerCase().split(/\s+/).filter(Boolean);
+  // An entry counts when it, or the heading it sits under, carries every word.
+  let heading = '';
+  const rows = response ? (await response.text()).split('\n').filter((row) => {
+    if (row.startsWith('#')) heading = row.toLowerCase();
+    const text = heading + ' ' + row.toLowerCase();
+    return /^(\||[-*] )/.test(row) && row.includes('](http') && words.every((word) => text.includes(word));
+  }).slice(0, 25) : [];
+  return rows.length ? `From ${repo} for “${about}”:\n${rows.map((row) => row.slice(0, 260)).join('\n')}` : `Nothing in ${repo} matched “${about}”. Try one broader word, or "web:".`;
+}
+
 async function one(get: typeof fetch, line: string): Promise<string> {
+  const directory = /^(api|mcp)\s*:?\s+(.+)$/i.exec(line.trim());
+  if (directory) return listed(get, directory[1]!.toLowerCase() as keyof typeof DIRECTORIES, directory[2]!);
   const exact = named(line);
   if (exact) {
     const [text, about] = await Promise.all([read(get, exact.repo, exact.file, 14_000), ask(get, `https://api.github.com/repos/${exact.repo}`)]);

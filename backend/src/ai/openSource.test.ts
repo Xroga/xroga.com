@@ -25,3 +25,10 @@ test('a named repository is read with its files, and only GitHub is ever asked',
   await readOpenSource(['https://evil.example/x/y', 'a/tool/../../x'], get);
   assert.ok(asked.every((address) => /^https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//.test(address) && !new URL(address).pathname.includes('..')));
 });
+
+test('a directory is searched by entry and by its heading', async () => {
+  const list = (async () => new Response('### Weather\n| [Sky](https://sky.example) | Forecasts | No | Yes |\n### Cats\n| [Meow](https://cat.example) | Facts | No | Yes |')) as unknown as typeof fetch;
+  const notes = await readOpenSource(['api weather'], list);
+  assert.match(notes, /Sky/);
+  assert.doesNotMatch(notes, /Meow/);
+});

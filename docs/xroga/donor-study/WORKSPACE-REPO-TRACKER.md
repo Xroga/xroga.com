@@ -54,15 +54,15 @@ Source: the owner's repository list as recorded in memory (18 batches, 173 entri
 | 5 | supabase-community/supabase-mcp | Read: AGENTS.md, README options. Taken: read-only mode, feature groups, project scoping for tools. |
 | 5 | UsefulSoftwareCo/executor | Read: AGENTS.md, CONTEXT.md vocabulary. Taken: account versus app link, management access differs from use of credentials, zero-downtime migration order, never bend a test to pass. |
 | 5 | tarunjandra/agent-tools-mcp-hub | Read: README, registry shape (one folder per tool). Nothing taken beyond catalogue idea. |
-| 6 | punkpeye/awesome-mcp-servers | Not read yet. |
-| 6 | Wellux/awesome-mcp-connectors | Not read yet. |
-| 6 | APIs-guru/openapi-directory | Not read yet. |
-| 6 | public-apis/public-apis | Not read yet. |
+| 6 | punkpeye/awesome-mcp-servers | Wired 12-13: searched live ("open: mcp <topic>"). Its format and licence (MIT) checked; entries not read one by one. |
+| 6 | Wellux/awesome-mcp-connectors | Cloned 12-13; CC0 list. Not wired (awesome-mcp-servers covers it). |
+| 6 | APIs-guru/openapi-directory | Not read: the clone brought no files. Retry. |
+| 6 | public-apis/public-apis | Wired 12-13: searched live ("open: api <topic>"). |
 | 6 | yamadashy/repomix | Read (batch 2 study). |
-| 6 | maxgfr/codeindex | Not read yet. |
-| 6 | AbinashBalaraman/repo-to-skill | Not read yet. |
-| 6 | javiermorron/repo-radar-mcp | Not read yet. |
-| 6 | joshrotenberg/skillet | Not read yet. |
+| 6 | maxgfr/codeindex | Cloned 12-13; code not read yet. |
+| 6 | AbinashBalaraman/repo-to-skill | Read SKILL.md (12-13): extract, review, convert. Idea built: open-source lookup plus writing-skills-and-agents skill. Its Python CLI not adopted. |
+| 6 | javiermorron/repo-radar-mcp | Cloned 12-13; idea (find repositories by capability) built as "open:". Code not read in depth. |
+| 6 | joshrotenberg/skillet | Cloned 12-13; not read yet. |
 | 6 | Context7/context7 | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
 | 7 | ast-grep/ast-grep | Read (batch 2 study). |
 | 7 | serena-ai/serena | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
@@ -177,3 +177,14 @@ Source: the owner's repository list as recorded in memory (18 batches, 173 entri
 | 18 | dokku/dokku | Not read yet. |
 | 18 | coollabsio/coolify | Not read yet. |
 | 18 | bufbuild/buf | Not read yet. |
+
+## Claude Code ecosystem list (owner, 2026-12-13)
+
+| Repository | Status |
+| --- | --- |
+| github/spec-kit | Read the clarify command; spec-and-plan skill built from the idea. Templates and the rest not read. |
+| DeadInternetStudios/100x-engineer-skill | Read two of its 13 skills; "ask one question with a best guess" taken. |
+| obra/superpowers | Skill list seen; debugging and verification already covered by Xroga skills. Not read in full. |
+| anthropics/skills | Cloned; no licence file at the root, so read only. Not read in full. |
+| affaan-m/everything-claude-code, wshobson/agents, oraios/serena, upstash/context7, nizos/tdd-guard, thedotmack/claude-mem | Cloned; not read yet. |
+| The other repositories of that list | Not cloned yet. |
