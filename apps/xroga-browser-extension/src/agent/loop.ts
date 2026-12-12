@@ -3,6 +3,7 @@
 import { consentDismissal } from './consent';
 import { runCalculate } from './calculate';
 import { runDataOpsTool } from './data-ops';
+import { runSheetsRequestsTool } from './sheets-requests';
 import { TableStore, runTableTool, type TableMap } from './table-store';
 import { searchUrlToQuery } from './search-redirect';
 import { judgeTask } from './task-judge';
@@ -3487,6 +3488,9 @@ If the file was not found, tell the person you could not find it: they did not a
       } catch (error) {
         outcome = { call, kind, isError: true, text: 'error: the table could not be kept (' + (error instanceof Error ? error.message : String(error)).slice(0, 200) + ')' };
       }
+    } else if (call.toolName === 'sheets_requests') {
+      const r = runSheetsRequestsTool(args as never);
+      outcome = { call, kind, isError: r.isError, text: r.text };
     } else if (call.toolName === 'data_ops') {
       const r = runDataOpsTool(args as never, { tables: this.#extracted, current: this.#workingRows });
       if (r.rows) this.#workingRows = r.rows;

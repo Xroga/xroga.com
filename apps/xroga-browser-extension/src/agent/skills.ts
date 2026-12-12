@@ -39,6 +39,7 @@ export const SKILLS: Skill[] = [
       '- Write once, then read the same range back once: look for #REF!, #DIV/0!, #N/A, #VALUE!, #NAME? and for values that landed one column off. A formula written is not a formula that works; say which result you saw.',
       '- #N/A from a lookup or filter with no match can be right. Check the keys first (hidden spaces, text versus number) before rewriting the formula. #REF! from an import means access was not granted yet.',
       '- When a write returns an error: sign-in or permission (401, 403) goes to the person, never retried; 400 means fix the request; 429 means send fewer, bigger writes and wait; 500-504 may be retried. After an unclear result (a timeout) read the destination before writing again, so rows are never added twice.',
+      '- Formatting, colours, freeze, widths, number formats, dropdowns, conditional colour, filters, protection and charts on Google Sheets: call sheets_requests once with the tab\'s sheetId and short operations; it checks every range and colour and returns the exact batchUpdate requests to send in one call.',
       '- Keep unrelated cells untouched: write only the range you were asked for, never a whole-sheet rewrite, and say which tab and range changed.',
     ].join('\n'),
   },

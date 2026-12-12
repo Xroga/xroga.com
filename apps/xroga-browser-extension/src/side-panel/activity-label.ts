@@ -196,7 +196,7 @@ export function familyOfTool(tool: string | undefined): 'research' | 'browser' |
       return 'verify';
     case 'save_file': case 'save_page_pdf': case 'make_document': case 'compose_video': case 'convert_image': case 'convert_media': case 'record_screen':
       return 'write';
-    case 'calculate': case 'data_ops': case 'table': case 'extract_rows':
+    case 'calculate': case 'data_ops': case 'sheets_requests': case 'table': case 'extract_rows':
       return 'data';
     case 'plugin_read': case 'plugin_act': case 'plugin_search': case 'plugin_connect': case 'mcp':
       return 'connected';
