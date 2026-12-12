@@ -1148,7 +1148,8 @@ ${ledger}` : ''),
     if (this.#scriptNote && given.call.toolName === 'canvas') { outcome = { ...outcome, text: `${outcome.text}\n${this.#scriptNote}` }; this.#scriptNote = null; }
     {
       this.#progress.setAvailable(this.#toolNames);
-      const verdict = this.#progress.record({
+      // A cell-by-cell write presses Tab and arrows many times over a grid whose outline never changes: its own steps are not a loop (failed steps still count).
+      const verdict = this.#writingGrid && given.isError !== true ? { stalled: false as const, reason: '', directive: '', exhausted: false } : this.#progress.record({
         tool: given.call.toolName,
         action: typeof input.action === 'string' ? input.action : undefined,
         args: input,
@@ -3080,6 +3081,8 @@ ${renderSkill(top)}`);
   }
 
   /** A whole table typed into a grid by code, one gated keystroke call at a time (grid-write.ts). */
+  #writingGrid = false;
+
   async #runWriteGrid(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
     const { emit, signal, layer } = this.options;
     const bad = validateGrid(args as Partial<GridArgs>);
@@ -3109,7 +3112,15 @@ ${renderSkill(top)}`);
           return r.isError ? null : r.text;
         }
       : undefined;
-    const res = await runWriteGrid(args as unknown as GridArgs, step, readBack);
+    this.#writingGrid = true;
+    let res: Awaited<ReturnType<typeof runWriteGrid>>;
+    try {
+      res = await runWriteGrid(args as unknown as GridArgs, step, readBack);
+    } finally {
+      this.#writingGrid = false;
+    }
+    // Cells read back from the document are proof that something changed, which the page outline of a canvas grid cannot give.
+    if (res.ok && /Verified by reading|Read back /.test(res.text)) this.#progress.record({ tool: 'write_grid', args, isError: false, effect: 'changed', tabId: typeof tabId === 'number' ? tabId : this.#activeTab });
     return { call, kind, text: res.text, isError: !res.ok };
   }
 

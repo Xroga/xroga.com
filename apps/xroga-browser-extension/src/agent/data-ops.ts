@@ -15,7 +15,7 @@ export interface DataStep {
   loose?: boolean;
   /** filter: the field, test and value. */
   field?: string;
-  test?: 'eq' | 'ne' | 'contains' | 'notcontains' | 'gt' | 'gte' | 'lt' | 'lte' | 'empty' | 'notempty' | 'matches';
+  test?: 'eq' | 'ne' | 'contains' | 'notcontains' | 'gt' | 'gte' | 'lt' | 'lte' | 'empty' | 'notempty' | 'matches' | 'in' | 'between';
   value?: string | number;
   /** sort */
   order?: 'asc' | 'desc';
@@ -78,21 +78,29 @@ function passes(row: Row, s: DataStep): boolean {
   const have = row[s.field!];
   const a = text(have);
   const b = text(s.value);
+  // Dates written year first compare as dates, everything else as numbers (NocoDB's filter operators: in, between, date comparisons).
+  const many = Array.isArray(s.value) ? s.value.map(v => text(v)) : b.split(',');
+  const dated = (v: string) => (/^\s*\d{4}-\d{2}-\d{2}/.test(v) ? Date.parse(v.trim()) : num(v));
   switch (s.test) {
+    case 'in': return many.some(v => v.trim().toLowerCase() === a.trim().toLowerCase());
+    case 'between': {
+      if (many.length !== 2) throw new Error(`filter on "${s.field}": between needs value [low, high]`);
+      return dated(a) >= dated(many[0]!) && dated(a) <= dated(many[1]!);
+    }
     case 'eq': return a.trim().toLowerCase() === b.trim().toLowerCase();
     case 'ne': return a.trim().toLowerCase() !== b.trim().toLowerCase();
     case 'contains': return a.toLowerCase().includes(b.toLowerCase());
     case 'notcontains': return !a.toLowerCase().includes(b.toLowerCase());
-    case 'gt': return num(have) > num(s.value);
-    case 'gte': return num(have) >= num(s.value);
-    case 'lt': return num(have) < num(s.value);
-    case 'lte': return num(have) <= num(s.value);
+    case 'gt': return dated(a) > dated(b);
+    case 'gte': return dated(a) >= dated(b);
+    case 'lt': return dated(a) < dated(b);
+    case 'lte': return dated(a) <= dated(b);
     case 'empty': return a.trim() === '';
     case 'notempty': return a.trim() !== '';
     case 'matches': {
       try { return new RegExp(b, 'i').test(a); } catch { throw new Error(`filter on "${s.field}": "${b}" is not a valid pattern`); }
     }
-    default: throw new Error(`filter needs test: one of eq, ne, contains, notcontains, gt, gte, lt, lte, empty, notempty, matches`);
+    default: throw new Error(`filter needs test: one of eq, ne, contains, notcontains, gt, gte, lt, lte, empty, notempty, matches, in, between`);
   }
 }
 
@@ -258,7 +266,7 @@ export const DATA_OPS_TOOL = {
   source: 'agent' as const,
   group: 'working' as const,
   description:
-    'Exact list work on rows you collected: dedupe, filter, sort, pick, template, group, limit, validate (field, kind email|url|phone|number|notempty, optional drop), pay (field: the pay text of a job or price list becomes pay_min, pay_max, pay_interval, pay_currency and the yearly equivalents; as: column prefix); group (by, optional fields to total) counts and gives sum, avg, min and max; join (by: key, with: the other rows) adds their columns; reconcile (by: key, with: the other rows, optional fields) marks each row match, differs, only_here, only_other or ambiguous; it reports every row it drops. steps run in order, e.g. [{"op":"dedupe","by":"email","loose":true},{"op":"filter","field":"country","test":"eq","value":"UK"},{"op":"sort","by":"score","order":"desc"}]; template needs as and text with {field}; csv (optional fields) ends the steps with the rows as CSV text to paste in your answer or save_file.',
+    'Exact list work on rows you collected: dedupe, filter, sort, pick, template, group, limit, validate (field, kind email|url|phone|number|notempty, optional drop), pay (field: the pay text of a job or price list becomes pay_min, pay_max, pay_interval, pay_currency and the yearly equivalents; as: column prefix); filter tests include in (value list) and between ([low, high]), and dates written year first compare as dates; group (by, optional fields to total) counts and gives sum, avg, min and max; join (by: key, with: the other rows) adds their columns; reconcile (by: key, with: the other rows, optional fields) marks each row match, differs, only_here, only_other or ambiguous; it reports every row it drops. steps run in order, e.g. [{"op":"dedupe","by":"email","loose":true},{"op":"filter","field":"country","test":"eq","value":"UK"},{"op":"sort","by":"score","order":"desc"}]; template needs as and text with {field}; csv (optional fields) ends the steps with the rows as CSV text to paste in your answer or save_file.',
   parameters: {
     type: 'object',
     properties: {

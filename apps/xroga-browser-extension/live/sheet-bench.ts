@@ -5,6 +5,7 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { DATA_OPS_TOOL } from '@src/agent/data-ops';
 import { checkFormulas, type CellValue } from '@src/agent/formula-check';
+import { xlsxBytes } from '@src/agent/office-write';
 import { sameShown, WRITE_GRID_TOOL, type GridCall } from '@src/agent/grid-write';
 import { AgentLoop } from '@src/agent/loop';
 import { agentSystemPrompt } from '@src/agent/prompt';
@@ -33,16 +34,33 @@ export function virtualSheet(start: string[][]) {
     while (cells[r]!.length <= c) cells[r]!.push('');
     cells[r]![c] = v;
   };
+  // Takes what a model may really send, as Google Sheets would: a tab moves right, a newline moves down, arrows move, Delete clears.
   const call: GridCall = async (tool, input) => {
     if (tool === 'type') {
-      const text = String(input.text);
-      if (input.target) ({ r, c } = address(text.trim()));
-      else put(text);
+      const text = String(input.text ?? '');
+      if (input.target) {
+        const jump = /^\s*\$?([A-Za-z]{1,3})\$?(\d+)/.exec(text);
+        const target = JSON.stringify(input.target);
+        if (/name box|"e1"/i.test(target) && jump) ({ r, c } = address(jump[1]! + jump[2]!));
+        else if (/formula bar|"e2"/i.test(target)) put(text.replace(/\n$/, ''));
+        else return { ok: false, text: 'error: type a cell address into the Name Box, then type the value without a target' };
+      } else {
+        const lines = text.split('\n');
+        const start = c;
+        lines.forEach((line, i) => {
+          if (i) { r++; c = start; }
+          line.split('\t').forEach((v, j) => { if (j) c++; if (v) put(v); });
+        });
+      }
     } else {
-      const k = input.keys;
-      if (k === 'Tab' || k === 'ArrowRight') c++;
-      else if (k === 'Enter') r++;
-      else if (k === 'Home') c = 0;
+      for (const k of String(input.keys ?? input.key ?? '').split(' ')) {
+        if (k === 'Tab' || k === 'ArrowRight') c++;
+        else if (k === 'ArrowLeft') c = Math.max(0, c - 1);
+        else if (k === 'Enter' || k === 'ArrowDown') r++;
+        else if (k === 'ArrowUp') r = Math.max(0, r - 1);
+        else if (k === 'Home') c = 0;
+        else if (k === 'Delete' || k === 'Backspace') put('');
+      }
     }
     return { ok: true, text: '' };
   };
@@ -60,6 +78,10 @@ export function virtualSheet(start: string[][]) {
     return out;
   };
   const exportCsv: typeof fetch = async input => {
+    if (new URL(String(input)).searchParams.get('format') === 'xlsx') {
+      const rows = cells.map(row => row.map(v => (v !== '' && !v.startsWith('=') && Number.isFinite(Number(v)) ? Number(v) : v)));
+      return new Response((await xlsxBytes([{ name: 'Sheet1', rows, formulas: true }])) as BodyInit);
+    }
     const range = new URL(String(input)).searchParams.get('range');
     let rows = shown();
     if (range) {
@@ -93,8 +115,10 @@ export async function runTask(task: SheetTask, model: RunModel, turnCap = 12): P
   const url = 'https://docs.google.com/spreadsheets/d/bench/edit#gid=0';
   const request = `In the Google Sheet that is open: ${task.task}`;
   const page = () => `Google Sheets "Benchmark". A canvas grid: cell values are not in this outline.\ncombobox "Name Box" [ref=e1]\ntextbox "Formula bar" [ref=e2]`;
-  const press = async (tool: 'type' | 'press', args: Record<string, unknown>) => ({ ...(await sheet.call(tool, args)), page: { tabId: 1, url, title: 'Benchmark', rev: 3 } as never });
+  const trace = (line: string) => { if (process.env.XROGA_BENCH_TRACE) process.stdout.write(`  [${task.id}] ${line.slice(0, 300)}\n`); };
+  const press = async (tool: 'type' | 'press', args: Record<string, unknown>) => ({ ...(await sheet.call(tool, args).then(r => { trace(`${tool} ${JSON.stringify(args)} -> ${r.ok ? 'ok' : r.text}`); return r; })), page: { tabId: 1, url, title: 'Benchmark', rev: 3 } as never });
   const layer = new FakeLayer({
+    set: args => press('type', { target: args.target, text: String(args.value ?? '') }),
     snapshot: () => ({ ok: true, text: page(), page: { tabId: 1, url, title: 'Benchmark', rev: 3 } as never }),
     read: () => ({ ok: true, text: page() }),
     type: args => press('type', args),
@@ -116,7 +140,7 @@ export async function runTask(task: SheetTask, model: RunModel, turnCap = 12): P
       if (event.type === 'tool_execution_end' && event.row) trajectory.push({ name: event.row.tool, status: event.row.status, summary: String(event.row.summary ?? '').slice(0, 160) });
     },
     agentTool: async call => call.toolName === 'read_sheet'
-      ? (r => ({ text: r.text, isError: !r.ok }))(await readSheet(url, call.input as { range?: string }, sheet.exportCsv))
+      ? (r => { trace(`read_sheet ${JSON.stringify(call.input)} -> ${r.text.replace(/\n/g, ' / ')}`); return { text: r.text, isError: !r.ok }; })(await readSheet(url, call.input as { range?: string }, sheet.exportCsv))
       : { text: `error: ${call.toolName} is not part of this benchmark`, isError: true },
   });
   const end = await loop.run();

@@ -31,9 +31,15 @@ describe('sheet benchmark', () => {
     const chat = createModel({ kind: 'openai-compatible', baseUrl: 'https://api.zurelay.com/v1', modelName: MODEL, apiKey: apiKey()!, maxOutputTokens: 2048 });
     const profile = resolveProfile({ kind: 'openai-compatible', modelName: MODEL, overrides: { contextWindow: 32_000, maxOutput: 2_048 } });
     const results: RunResult[] = [];
-    for (const t of SHEET_TASKS) results.push(await runTask(t, { ref: { providerId: 'live', model: MODEL }, chat, profile, reasoning: effort } as never));
+    const only = process.env.XROGA_BENCH_TASKS?.split(',');
     mkdirSync('live/results', { recursive: true });
-    writeFileSync('live/results/sheet-bench.json', JSON.stringify({ model: MODEL, effort, at: new Date().toISOString(), results }, null, 1));
-    console.log(summarise(results));
+    for (const t of SHEET_TASKS.filter(x => !only || only.includes(x.id))) {
+      const r = await runTask(t, { ref: { providerId: 'live', model: MODEL }, chat, profile, reasoning: effort } as never)
+        .catch((e: unknown): RunResult => ({ id: t.id, passed: false, wrong: [`the run crashed: ${String(e).slice(0, 200)}`], turns: 0, toolErrors: 0, ms: 0, end: 'crashed', trajectory: [] }));
+      results.push(r);
+      writeFileSync('live/results/sheet-bench.json', JSON.stringify({ model: MODEL, effort, at: new Date().toISOString(), results }, null, 1));
+      process.stdout.write(`\n${summarise([r]).split('\n')[1]} [${r.end.slice(0, 120)}]\n`);
+    }
+    process.stdout.write(`\n${summarise(results)}\n`);
   });
 });

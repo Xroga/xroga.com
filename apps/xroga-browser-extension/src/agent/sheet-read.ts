@@ -87,7 +87,7 @@ function traced(sheets: SheetData[], args: SheetReadArgs): { ok: boolean; text: 
 
 /**
  * An Excel workbook open on SharePoint or work OneDrive: its own download address, built from the tab's address (host, site and file id) and fetched with the
- * person's session, as Excel's "Download a copy" does. Personal OneDrive addresses carry no file id in this form and are not covered.
+ * person's session, as Excel's "Download a copy" does. Personal OneDrive is covered when its address has the same form (onedrive.live.com/personal/…/_layouts/15/Doc.aspx?sourcedoc=…); older resid addresses are not.
  */
 export function excelDownloadUrl(tabUrl: string): string | null {
   let u: URL;
@@ -98,7 +98,7 @@ export function excelDownloadUrl(tabUrl: string): string | null {
   }
   const id = /^\{?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\}?$/i.exec(u.searchParams.get('sourcedoc') ?? '')?.[1];
   const at = u.pathname.indexOf('/_layouts/15/');
-  if (u.protocol !== 'https:' || !u.hostname.endsWith('.sharepoint.com') || !id || at < 0) return null;
+  if (u.protocol !== 'https:' || !(u.hostname.endsWith('.sharepoint.com') || u.hostname === 'onedrive.live.com') || !id || at < 0) return null;
   return `${u.origin}${u.pathname.slice(0, at).replace(/^\/:[a-z]:\/[a-z](?=\/|$)/i, '')}/_layouts/15/download.aspx?UniqueId=${id}`;
 }
 
@@ -168,6 +168,6 @@ export const READ_SHEET_TOOL: AgentTool = {
   name: 'read_sheet',
   source: 'agent',
   group: 'reading',
-  description: 'Read the Google Sheet, or the Excel file on SharePoint/work OneDrive, open in a tab as CSV in ONE call (the sheet tab shown in its address), instead of scrolling or screenshots. range "A1:D50" and fromRow are optional. audit true instead: every tab with size and headers, plus typed-over formulas, odd formulas, totals that miss rows and error cells. trace "C10": what a cell is computed from and what uses it. sheet names an Excel tab.',
+  description: 'Read the Google Sheet, or the Excel file on SharePoint/work OneDrive, open in a tab as CSV in ONE call (the sheet tab shown in its address), instead of scrolling or screenshots. range "A1:D50" and fromRow are optional. audit true instead: every tab with size and headers, plus typed-over formulas, odd formulas, totals that miss rows and error cells. trace "C10": the formula of a cell, what it is computed from and what uses it (no clicking into cells to see formulas). sheet names an Excel tab.',
   parameters: { type: 'object', properties: { tabId: { type: 'number' }, range: { type: 'string' }, fromRow: { type: 'number' }, audit: { type: 'boolean' }, trace: { type: 'string' }, sheet: { type: 'string' } }, additionalProperties: false },
 };
