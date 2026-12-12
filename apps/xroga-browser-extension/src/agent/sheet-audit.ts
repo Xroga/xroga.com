@@ -54,7 +54,7 @@ export function auditSheets(sheets: SheetData[], limit = 25): Finding[] {
       if (ERROR.test(v)) { add(row, col, 'error', v); continue; }
       const above = shapes.get(`${row - 1}:${col}`), below = shapes.get(`${row + 1}:${col}`), here = shapes.get(key);
       if (above && above === below && here !== above) {
-        add(row, col, here === undefined ? 'typed-over-formula' : 'odd-formula', here === undefined ? `holds ${JSON.stringify(v.slice(0, 30))} where the cells above and below hold the same formula` : 'its formula differs from the identical ones above and below');
+        add(row, col, here === undefined ? 'typed-over-formula' : 'odd-formula', here === undefined ? `holds ${JSON.stringify(v.slice(0, 30))} where the cells above and below hold the same formula: put that formula there, not a number` : 'its formula differs from the identical ones above and below');
       }
     }
     for (const f of sheet.formulas) {

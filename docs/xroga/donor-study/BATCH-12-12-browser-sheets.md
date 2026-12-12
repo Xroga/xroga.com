@@ -79,3 +79,10 @@ Not cloned or read in this set: univer, nocodb, sheetjs, firecrawl. Crawlee, Sta
 | Financial-model guidance | own wording, after SheetXL's guide headings | `financial-model` playbook |
 
 Looked at by file listing only, nothing built from them: dream-num/univer (a spreadsheet engine to embed), nocodb (database UI and MCP), firecrawl (AGPL; crawl and map are already covered by our own `site_map` and `site_scan`). SheetJS: repository listing only. Personal OneDrive Excel is not covered. None of this has run on a real SharePoint file.
+
+### Real-model results (DeepSeek V4.1 Flash, effort none, simulated sheet)
+
+- First run 8/10 (short-total and typed-over failed, partly gaps in the simulator).
+- After fixes 10/10, 477 s in total for the ten tasks. typed-over passed but ran to the turn limit re-checking.
+- With the audit naming the fix, typed-over alone took 7 turns, 65 s (before 13 turns, 133 s).
+- One run each, so not a stable rate, and not a real Google or Excel page.
