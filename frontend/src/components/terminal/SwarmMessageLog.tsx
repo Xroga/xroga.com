@@ -105,7 +105,7 @@ function scrollToMessage(root: HTMLElement, message: HTMLElement, behavior: Scro
 
 export function SwarmMessageLog({ compact, incognito = false, chromeless = false }: SwarmMessageLogProps) {
   const conversationV2 = useResponseExperienceEnabled();
-  const { messages, sessionId, sessionRestoring, loading, animatingId, pendingReply, swarmNegotiationPhase, swarmTodos, terminalRun, setPrompt, deleteTurn, updateFeatureOutput, retryStoppedBuild, retryWithFullPower, heavyBuildActive, heavyAssistantId } =
+  const { messages, sessionId, sessionRestoring, loading, animatingId, pendingReply, swarmNegotiationPhase, swarmTodos, terminalRun, setPrompt, branchChat, deleteTurn, updateFeatureOutput, retryStoppedBuild, retryWithFullPower, heavyBuildActive, heavyAssistantId } =
     useTerminalChat();
   const [rollbackId, setRollbackId] = useState<string | null>(null);
   const workspaceRepo = useProjectWorkspaceStore((s) => s.repo);
@@ -648,6 +648,7 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
                       setPrompt(msg.content);
                       requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message Xroga"]')?.focus());
                     } : undefined}
+                    onBranch={!incognito && !loading ? () => void branchChat(msg.id) : undefined}
                     richResponse={nativeShare}
                     copyContent={nativeCopy ?? responseTextV2(msg) ?? [publicAnswerText(msg.content), shareableDocumentText(msg.featureOutput)].filter(Boolean).join('\n\n')}
                     prompt={promptByAssistantId.get(msg.id)}

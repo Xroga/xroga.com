@@ -45,7 +45,8 @@ const words = (text: string) => new Set(text.toLowerCase().match(/[\p{L}\p{N}]{3
 export function selectNotes(items: readonly MemoryItem[], mode: Exclude<MemoryScope, 'all'>, request: string): MemoryItem[] {
   const asked = words(request);
   const rank = (item: MemoryItem) => item.importance * 100 + [...words(item.text)].filter((word) => asked.has(word)).length * 10;
-  const fits = items.filter((item) => item.scope === 'all' || item.scope === mode);
+  // Notes apply everywhere: chat, builder, computer and extension. The person is not asked where a note applies.
+  const fits = items;
   const ordered = [...fits].sort((a, b) => rank(b) - rank(a) || Date.parse(b.updated_at) - Date.parse(a.updated_at));
   const chosen: MemoryItem[] = [];
   let size = 0;

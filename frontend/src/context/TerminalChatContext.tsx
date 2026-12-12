@@ -617,6 +617,8 @@ interface TerminalChatContextValue {
   retryStoppedBuild: (assistantMessageId: string) => Promise<void>;
   retryWithFullPower: (assistantMessageId: string) => Promise<void>;
   startNewChat: () => void;
+  /** Open a new chat that holds this chat's conversation up to the chosen message, and nothing else. The original stays as it was. */
+  branchChat: (messageId: string) => Promise<void>;
   /** Reset the active conversation without re-saving it after an authorized permanent delete. */
   discardCurrentChat: () => void;
   /** Restore session from workspace (e.g. jump from AI Media) */
@@ -2188,6 +2190,30 @@ const stopRequestedRunIdRef =
     // Refresh Repositories sidebar so the prior terminal stays listed (not "lost").
     window.dispatchEvent(new CustomEvent('xroga-resume-workspace'));
   }, [setSwarmRunning, messages, prompt, setSessionId, workspaceIdentity.userId]);
+
+  const branchChat = useCallback(async (messageId: string) => {
+    if (usePrivacyStore.getState().incognito) return;
+    const at = messages.findIndex((message) => message.id === messageId);
+    if (at < 0) return;
+    // Only this chat's own turns up to the chosen one are copied. The branch knows nothing of other chats or of what
+    // came after this point, and the original keeps everything.
+    const kept = messages.slice(0, at + 1).map((message) => ({ ...message }));
+    const priorId = sessionIdRef.current;
+    saveTerminalHistorySession({ ownerId: workspaceIdentity.userId, sessionId: priorId, prompt, messages,
+      status: messages.some((m) => m.buildStopped) ? 'stopped' : undefined });
+    const branchId = typeof crypto !== 'undefined' ? crypto.randomUUID() : `session-${Date.now()}`;
+    const saved = saveTerminalHistorySession({ ownerId: workspaceIdentity.userId, sessionId: branchId, prompt: '', messages: kept });
+    const { flushTerminalSessionToCloud } = await import('@/lib/cloudTerminalSessions');
+    const { loadTerminalHistory } = await import('@/lib/terminalHistory');
+    const history = loadTerminalHistory();
+    for (const id of [priorId, branchId]) {
+      const entry = history.find((e) => e.id === id) ?? (id === branchId ? saved : null);
+      if (entry?.messages?.length) await flushTerminalSessionToCloud(entry).catch(() => undefined);
+    }
+    await restoreTerminalSession({ sessionId: branchId, prompt: '', messages: kept });
+    window.dispatchEvent(new CustomEvent('xroga-resume-workspace'));
+  }, [messages, prompt, restoreTerminalSession, workspaceIdentity.userId]);
+
 
   const discardCurrentChat = useCallback(() => {
     discardNextNewChatRef.current = true;
@@ -5067,6 +5093,7 @@ setTimeout(processNextInQueue, 50);
         retryStoppedBuild,
         retryWithFullPower,
         startNewChat,
+        branchChat,
         discardCurrentChat,
         hydrateFromSession,
         restoreTerminalSession,

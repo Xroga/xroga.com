@@ -8,20 +8,11 @@ import { SettingsPanelHeader, SettingsRow, SettingsStack } from '@/components/se
 
 interface Note { id: string; text: string; kind: string; importance: number; scope: string }
 
-const SCOPES = [
-  ['all', 'Everywhere'],
-  ['chat', 'Chat'],
-  ['builder', 'Builder'],
-  ['computer', 'Computer'],
-  ['extension', 'Extension'],
-] as const;
-
 /** The person's saved notes: what Xroga carries into every mode. Everything saved is listed here and can be changed. */
 export function MemorySettingsPanel() {
   const [enabled, setEnabled] = useState(true);
   const [notes, setNotes] = useState<Note[]>([]);
   const [draft, setDraft] = useState('');
-  const [scope, setScope] = useState<string>('all');
   const [message, setMessage] = useState('');
   const [loaded, setLoaded] = useState(false);
 
@@ -45,7 +36,7 @@ export function MemorySettingsPanel() {
     const text = draft.trim();
     if (!text) return;
     try {
-      const note = await apiFetch<Note>('/api/memory', { method: 'POST', body: JSON.stringify({ text, scope }) });
+      const note = await apiFetch<Note>('/api/memory', { method: 'POST', body: JSON.stringify({ text }) });
       setNotes((all) => [note, ...all]);
       setDraft('');
       setMessage('');
@@ -53,12 +44,6 @@ export function MemorySettingsPanel() {
   };
   const remove = async (id: string) => {
     try { await apiFetch(`/api/memory/${id}`, { method: 'DELETE' }); setNotes((all) => all.filter((note) => note.id !== id)); } catch (error) { fail(error); }
-  };
-  const rescope = async (id: string, next: string) => {
-    try {
-      const note = await apiFetch<Note>(`/api/memory/${id}`, { method: 'PATCH', body: JSON.stringify({ scope: next }) });
-      setNotes((all) => all.map((one) => (one.id === id ? note : one)));
-    } catch (error) { fail(error); }
   };
   const toggle = async (next: boolean) => {
     setEnabled(next);
@@ -88,9 +73,6 @@ export function MemorySettingsPanel() {
           aria-label="New note"
           className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)]"
         />
-        <select value={scope} onChange={(event) => setScope(event.target.value)} aria-label="Where this note applies" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-2 text-sm text-[var(--text-primary)]">
-          {SCOPES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-        </select>
         <button type="button" onClick={() => void add()} disabled={!draft.trim()} className="rounded-lg bg-[var(--foreground)] px-4 py-2 text-sm font-medium text-[var(--background)] disabled:opacity-50">Save note</button>
       </div>
       {message && <p role="alert" className="text-sm text-red-500">{message}</p>}
@@ -99,9 +81,6 @@ export function MemorySettingsPanel() {
         {notes.map((note) => (
           <li key={note.id} className="flex items-center justify-between gap-3 py-3">
             <span className="min-w-0 flex-1 break-words text-sm text-[var(--text-primary)]">{note.text}</span>
-            <select value={note.scope} onChange={(event) => void rescope(note.id, event.target.value)} aria-label="Where this note applies" className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-1.5 py-1 text-xs text-[var(--text-secondary)]">
-              {SCOPES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-            </select>
             <button type="button" onClick={() => void remove(note.id)} aria-label="Delete this note" className="rounded-md p-1.5 text-[var(--text-secondary)] hover:text-red-500"><Trash2 size={16} /></button>
           </li>
         ))}

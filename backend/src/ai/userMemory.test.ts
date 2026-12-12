@@ -9,11 +9,11 @@ test('secrets are refused, plain preferences are not', () => {
   for (const ok of ['Use plain CSS and no frameworks', 'My shop is called Azure & Gold', 'Reply in Hindi when I write in Hindi']) assert.equal(refuseSecret(ok), undefined, ok);
 });
 
-test('notes are limited to the mode, most important and most relevant first', () => {
+test('every note applies in every mode, most important and most relevant first', () => {
   const items = [note('Likes dark themes', { importance: 1 }), note('Builder only rule', { scope: 'builder', importance: 3 }), note('Computer only', { scope: 'computer' }), note('Shop is called Azure and Gold', { importance: 2 })];
   const forBuilder = selectNotes(items, 'builder', 'change the Azure menu').map((n) => n.text);
-  assert.deepEqual(forBuilder, ['Builder only rule', 'Shop is called Azure and Gold', 'Likes dark themes']);
-  assert.ok(!selectNotes(items, 'chat', '').some((n) => n.text === 'Builder only rule'));
+  assert.deepEqual(forBuilder, ['Builder only rule', 'Shop is called Azure and Gold', 'Computer only', 'Likes dark themes']);
+  assert.ok(selectNotes(items, 'chat', '').some((n) => n.text === 'Builder only rule'));
 });
 
 test('the block is cut at its size limit and is framed as data', () => {
