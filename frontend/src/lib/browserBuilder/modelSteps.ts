@@ -37,7 +37,7 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
       } catch (error) {
         if (late && !signal?.aborted) error = Object.assign(new Error('The builder took too long to answer.'), { status: 504 });
         if (tried >= 3 || signal?.aborted || !PASSING.has((error as { status?: number }).status ?? 0)) throw error;
-        await wait(1_000 * 2 ** (tried - 1));
+        await wait(1_000 * 2 ** (tried - 1) * (0.75 + Math.random() * 0.5));
       } finally {
         clearTimeout(timer);
         signal?.removeEventListener('abort', stop);

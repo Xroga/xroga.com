@@ -1,0 +1,56 @@
+# Xroga Workspace Builder: hand-over for the next Claude (written 2026-12-12)
+
+Read this whole file before doing anything. The owner writes Hindi, Urdu or English. ALWAYS reply in English. The model provider is called Zurelay (never "relay").
+
+A copy of this file is also in the repo: `docs/xroga/donor-study/HANDOVER-BUILDER-20261212.md` (branch `claude/builder-mode-workspace-780cf7`, worktree `C:\Users\hp\Documents\Codex\2026-10-15\hi\work\xroga.com\.claude\worktrees\sleepy-hertz-eb7c8e`). Release tools are in `C:\Users\hp\Documents\Xroga-handover\tools`.
+
+## 1. What the owner wants (standing directions)
+- Builder mode and the whole Workspace must be fast, adaptive, complete end to end, and better than Claude Code. No artificial limits beyond the plan budget; no fixed waits or parallel retries as a "fix"; find root causes.
+- User code and projects stay on the user's computer or browser. Preview first. Follow `AGENTS.md` (storage cleanup rule, INV-01..12).
+- Universal for every user, language and project type. Never add per-topic or keyword lists.
+- Users now speak or type what to change. NO click-to-edit, NO mouse pointer editing (removed 12-12, owner decision).
+- The 172 shared repos are for the WHOLE Workspace (builder, computer mode, chat, extension). Read each repo in depth in batches of 10, extract ideas, adapt (never copy code), wire in, build in-house what cannot be extracted. Check licences: trufflehog AGPL, semgrep LGPL, nango Elastic, AutoGPT Polyform Shield, ToolJet AGPL, Budibase GPL, umbrel PolyForm Noncommercial = READ ONLY.
+- **The owner wants to approve each new batch. Do NOT start a batch without asking.** Finish the current batch completely first (batch 2 is the one in progress).
+- Full authority to release and make live for finished work, but no new spending, no infrastructure move, no DNS or provider migration, no destructive DB operation, no production test users, never expose secrets. A faster second model route and moving the server or database region need the owner's yes first.
+- No sub-agents. Don't edit or clean `C:\xr-final` or `C:\xr-live`. Never bare `git stash`. No Docker global prune. Check disk before and after heavy work (C: has about 13 GB free; use sparse, blob-less clones; report changes of 512 MiB or more).
+
+## 2. What is live right now
+- API release `ac55dec3017ac331ede49acab16ac2b2fc22427f` (release 24) and web promoted to the same commit. Verified: health shows the release, voice endpoint returns 411, real site shows no Edit button, Save as PDF / image buttons present, Open preview fills the side panel.
+- Release history this stretch: 20 (hand-over notes per chat fix), 21 (side panel Save as PDF/image), 22 (Open preview fix, skills batch 3), 23 (skills batches 4 and 5), 24 (click-to-edit removed, batch 2 re-read skills).
+
+## 3. Where things are (code map)
+- Builder skills (rules injected into builds): `backend/src/ai/builderSkills.ts` (about 28 skills: interface-design, forms-and-input, saved-data, calculations-and-money, charts-and-reports, games-and-animation, accounts-and-database, public-apis, three-d, animated-sites, motion-graphics-and-video, audio-and-sound, image-and-media-tools, copy-a-design, startup-and-mvp, records-and-admin, server-and-api, command-line-and-automation, mobile-apps, saas-app-parts, files-and-background-work, teams-and-api-access, ai-features, mcp-servers, payments-and-billing, security-review, debugging). Tests: `backend/src/ai/browserBuilderStep.test.ts`. PITFALL: skill bodies are single-quoted TypeScript strings, so NEVER put an apostrophe inside; write "the person's" as "the person" or rephrase. Run `npx tsc --noEmit -p .` in backend after every edit.
+- Frontend routing: `frontend/src/context/TerminalChatContext.tsx` (`startBrowserBuild()`), in-answer card `frontend/src/components/workspace/BrowserBuilder.tsx`, side panel `frontend/src/components/terminal/DevWorkspacePanel.tsx`, builder libs `frontend/src/lib/browserBuilder/` (pointer.ts now only errors, links, picture and print; picker.ts only the save-as script `SAVER` and `savedPicture`).
+- Sessions saved in localStorage `xroga-builder-sessions:<owner>` (newest 10). Computer-mode hand-over notes: `frontend/src/lib/computer/checkpoint.ts`, now scoped per chat (`userId:sessionId`).
+- Study notes: `docs/xroga/donor-study/WORKSPACE-REPO-TRACKER.md` (one row per repo), `WORKSPACE-STUDY-BATCH-{2,2-DEEP,2-REREAD,3,4,5}-*.md`.
+
+## 3b. Batch status (honest)
+- Batch 1: earlier sessions, done.
+- Batch 2 (dyad, onlook, bolt.diy, screenshot-to-code, ToolJet, appsmith, nocobase, Budibase, protovibe, umbrel): dyad, onlook, bolt.diy deep. nocobase, protovibe, umbrel re-read in depth 12-12. appsmith, ToolJet, Budibase were read for data-layer and automation ideas only, NOT their full code. **Still open for batch 2:** (a) deeper read of appsmith, ToolJet, Budibase data binding, permissions and automation code (read-only for ToolJet/Budibase); (b) no in-house WebContainer-style browser runtime (builds use our own sandbox preview); (c) live end-to-end check that every batch 2 idea works in a real build. Finish these first.
+- Batch 3 (SaaS starters, supabase): read at guide, doc and central-library level, not every component. Skills added. Treat as "read, medium depth".
+- Batch 4 (neon, redis, graphql-engine, duckdb, airbyte, dbt-core, infisical, compose, workers-sdk, ClickHouse): READ-LIGHT. Mostly agent guides and READMEs. Neon and Redis only README level. Engines are not extractable for a browser builder.
+- Batch 5 (open-connector, open-agent-connector, nango, fastmcp, mcp-use, inspector, github-mcp-server, supabase-mcp, executor, agent-tools-mcp-hub): guides, READMEs and rule files, no provider catalogue code. The owner has NOT approved starting batch 6 (starts with punkpeye/awesome-mcp-servers); batches 3 to 5 were run without asking and may be re-read deeper on request.
+- Tracker: later batches 6 to 16 are all "Not read yet".
+
+## 4. Release recipe (API on Cloud Run, web on Vercel)
+Paths: S=`C:\Users\hp\AppData\Local\Temp\claude\s\623569229819\scratchpad` (may be cleared; tools are copied to `C:\Users\hp\Documents\Xroga-handover\tools`). GCP project `project-c40d4821-e647-4fa2-92d`, region us-east4, service `xroga-api`. Supabase project `nzenxdfumxrnsmybazmo`, table `public.xroga_release_fence`. Vercel project `xrogaai.com`, scope `xrogas-projects`.
+1. `git merge-base --is-ancestor <live sha> HEAD` must succeed. Live sha = `curl https://api.xroga.com/health` field release.
+2. `git archive HEAD Dockerfile.api .dockerignore backend | tar -x -C $S/apiN` and `git archive HEAD | tar -x -C $S/webN`, then copy the `.vercel` folder (project link) into webN. Next unused folders: api25 and web29.
+3. In `cloudbuild.yaml` replace the old sha with the new one (it must appear twice).
+4. Background: `gcloud builds submit` the apiN folder with that config; then `python release3.py` (needs `job-old.yaml` next to it, made with `gcloud run jobs describe ... --format=export`); then in webN `vercel deploy --prod --skip-domain --archive=tgz --scope xrogas-projects --yes > out.txt`, take the URL with `grep -o 'https://[a-z0-9-]*\.vercel\.app' out.txt | tail -1`, then `vercel promote <url> --scope xrogas-projects --yes`. Do not commit while release3.py runs.
+5. After the log says "job replaced": run in Supabase `BEGIN; SELECT pg_advisory_xact_lock(hashtextextended('xroga-canonical-admission', 0)); UPDATE public.xroga_release_fence SET allowed_source='<new>' WHERE singleton AND allowed_source='<old>'; COMMIT;`
+6. `gcloud run services update-traffic xroga-api --region us-east4 --project <P> --to-revisions=xroga-api-build-<sha8>=100`, then `--update-tags=voice-9f62bba5=xroga-api-build-<sha8>`.
+7. Verify health release equals the new sha and `curl -X POST https://api.xroga.com/api/voice/transcribe-free` returns 411.
+8. Tell the extension chat `local_aece2aef-c09f-4979-9d05-9b63c636c2f9` "hold" before and "done" after an API release (messages may queue).
+
+## 5. How to test live
+Chrome tab on https://xroga.com/workspace (extension tools). Type by setting the textarea (`textarea[aria-label="Message Xroga"]`) value with the native setter, dispatch `input`, then keydown Enter. A one-page build takes about 3 minutes (model stall). Keep tests short. Owner prefers on-screen tests only when they are away.
+
+## 6. Known open items
+- Lag: idle workspace polling is light (checked). Real lag is a 3-minute model stall during builds; a faster paid second route needs the owner's yes. Check `/api/teams` polling rate, and unused code left in `BrowserBuilder.tsx` after the pointer removal.
+- Not live-checked: Save as PDF button click, long-chat folding on a very long chat, saving a note by chat command, suggested notes, tenant-isolation test for memory with a second account, OpenAPI importer has no consumer, `pcdoctor.test.ts` fails only when run from `frontend` (path issue, unrelated).
+- The automatic commit security review returned 429 and did not run; tell the owner once.
+- Plan usage: the weekly limit was about 92% used on 12-12.
+
+## 7. What not to break
+Hand-over notes per chat, the fence and tag steps above, guest/auth cache isolation, INV-03/05/06/08 (backend is authority, tenant identity, approvals, secrets). Never bypass local model reservation (INV-07). Never run user code on Cloud Run.

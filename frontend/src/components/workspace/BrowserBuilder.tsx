@@ -9,7 +9,6 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { AppWindow, PanelRight, Redo2, Undo2 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
-import { useTerminalChat } from '@/context/TerminalChatContext';
 import { panelBuild } from '@/lib/browserBuilder/panelBuild';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
@@ -19,9 +18,8 @@ import { RUN_FRAME } from '@/lib/runPreview';
 import { usesSupabase, withSupabase, type SupabasePublic } from '@/lib/browserBuilder/services';
 import { builds, type BuildView } from '@/lib/browserBuilder/runner';
 import { downloadPage } from '@/lib/projectZip';
-import { ADDABLE, arrange, type Arrange } from '@/lib/browserBuilder/arrange';
 import { FONTS, recolor, refont, themeColors } from '@/lib/browserBuilder/theme';
-import { errorNote, pickedNote, readPointer, restyle, reword, withPointer, type Look, type Moved, type Picked } from '@/lib/browserBuilder/pointer';
+import { errorNote, readPointer, withPointer } from '@/lib/browserBuilder/pointer';
 // A build answers in the same presentation as every other Xroga answer: its text, icons, code blocks and badges.
 import { MarkdownBlocks } from '@/components/native-openui/upstream/components/markdown';
 
@@ -57,15 +55,7 @@ export function BrowserBuild({ id }: { id: string }) {
   const [project, setProject] = useState<SupabasePublic>({});
   const frame = useRef<HTMLIFrameElement>(null);
   const [nonce] = useState(() => Math.random().toString(36).slice(2));
-  const [pointing, setPointing] = useState(false);
-  const [part, setPart] = useState<Picked>();
-  const { submit } = useTerminalChat();
-  const [ask, setAsk] = useState('');
   const [raised, setRaised] = useState<string>();
-  const [words, setWords] = useState('');
-  const chosenLook = useRef(new Map<string, Look>());
-  const rearrangeRef = useRef<(selector: string, change: Arrange) => void>(undefined);
-  const [moved, setMoved] = useState<Moved>();
   /** The page of the site being looked at, and the link just pressed in it. */
   const [shown, setShown] = useState<string>();
   const [asked, setAsked] = useState<{ to: string }>();
@@ -73,8 +63,10 @@ export function BrowserBuild({ id }: { id: string }) {
   const chosen = useSyncExternalStore(watchPreview, () => (openPreview === id ? openFile : undefined), () => undefined);
   const closePreview = useCallback(() => showPreview(undefined), []);
   // Preview, files and changes open in the one side panel, never in a second panel over it.
+  const feedRef = useRef<(asked: boolean) => void>(() => undefined);
   const openInPanel = useCallback((tab: 'preview' | 'changes') => {
     showPreview(undefined);
+    feedRef.current(true);
     panelBuild.set(id);
     const store = useProjectWorkspaceStore.getState();
     store.setActiveTab(tab);
@@ -90,15 +82,14 @@ export function BrowserBuild({ id }: { id: string }) {
     const heard = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow) return;
       const got = readPointer(event.data, nonce);
-      if (got?.picked) { setPart(got.picked); setWords(got.picked.text); setPointing(false); builds.pick(id, pickedNote(got.picked)); }
-      if (got?.moved) { setMoved(got.moved); setPointing(false); }
       if (got?.error) setRaised(got.error);
       if (got?.go) setAsked({ to: got.go });
+      if (got?.image) { const a = document.createElement('a'); a.href = got.image; a.download = 'page.png'; document.body.append(a); a.click(); a.remove(); }
+      if (got?.imageFailed) setRaised('The page could not be drawn as a picture. Use Save as PDF instead.');
     };
     window.addEventListener('message', heard);
     return () => window.removeEventListener('message', heard);
   }, [id, nonce]);
-  const point = (on: boolean) => { setPointing(on); frame.current?.contentWindow?.postMessage({ xrogaPoint: nonce, on }, '*'); };
   const needsSupabase = Boolean(session && usesSupabase(session.files));
   useEffect(() => {
     if (needsSupabase) void apiFetch<SupabasePublic>('/api/browser-builder/supabase').then(setProject).catch(() => undefined);
@@ -115,29 +106,14 @@ export function BrowserBuild({ id }: { id: string }) {
     if (asked) setAsked(undefined);
   }, [asked, shown, files]);
   const program = useMemo(() => (session ? programDocument(files, 'preview') : undefined), [session, files]);
-  // The side panel's Edit button opens this editor, already pointing, when the build is a page it can edit.
-  const wantPoint = useRef(false);
-  const editable = Boolean(preview && !program && !running && !session?.repo);
-  useEffect(() => {
-    const asked = (event: Event) => {
-      if ((event as CustomEvent).detail !== id || !editable) return;
-      event.preventDefault();
-      wantPoint.current = true;
-      useProjectWorkspaceStore.getState().setWorkspaceOpen(false);
-      showPreview(id);
-    };
-    window.addEventListener('xroga:edit-build', asked);
-    return () => window.removeEventListener('xroga:edit-build', asked);
-  }, [id, editable]);
-  // A part dragged onto another is moved there.
-  useEffect(() => { if (moved) { rearrangeRef.current?.(moved.from, { do: 'drop', onto: moved.to, after: moved.after }); setMoved(undefined); } }, [moved]);
-  // A new version of the page starts with nothing pointed at or raised.
-  useEffect(() => { setPointing(false); setPart(undefined); setRaised(undefined); }, [preview]);
+  // A new version of the page starts with nothing raised.
+  useEffect(() => { setRaised(undefined); }, [preview]);
   // The side panel's Files, Code and Preview tabs show what was built. A connected project is left as it is.
-  useEffect(() => {
+  // `asked` is true when the reader pressed Open preview: they chose this build, so an open project does not hold it back.
+  const feedPanel = (asked: boolean) => {
     const store = useProjectWorkspaceStore.getState();
     const paths = Object.keys(files).sort();
-    if (running || !paths.length || store.repo || store.activeProjectContext) return;
+    if (running || !paths.length || store.repo || (store.activeProjectContext && !asked)) return;
     const shownFiles = paths.map((path) => ({ path, content: files[path]!, flag: 'generated' as const }));
     const trail = paths.filter((path) => session?.base?.[path] !== files[path]).map((path) => {
       const before = session?.base?.[path] ?? '';
@@ -153,7 +129,9 @@ export function BrowserBuild({ id }: { id: string }) {
       terminalLog: session?.check ? ['$ xroga verify ' + main, ...session.check.checked.map((text) => '✓ ' + text), ...session.check.failures.map((text) => '✗ ' + text), ...session.check.unchecked.map((text) => '– ' + text),
         '', `${session.check.checked.length} passed, ${session.check.failures.length} failed, ${session.check.unchecked.length} not checked`] : [] });
     panelBuild.set(id);
-  }, [files, running]);
+  };
+  feedRef.current = feedPanel;
+  useEffect(() => { feedRef.current(false); }, [files, running]);
   // Leaving this chat takes all of it away, so another chat never shows it.
   useEffect(() => () => {
     if (panelBuild.get() !== id) return;
@@ -163,23 +141,6 @@ export function BrowserBuild({ id }: { id: string }) {
   }, [id]);
   if (!session) return <p>This build was made in another browser, so its files are not here.</p>;
   const page = shown && session.files[shown] !== undefined ? shown : 'index.html';
-  const reworded = part && !session.repo && words.trim() !== part.text ? reword(session.files, page, part.text, words) : undefined;
-  // Choices for the same part add up, so a new colour does not undo the size chosen before it.
-  const paint = (more: Look) => {
-    if (!part) return;
-    const look = { ...chosenLook.current.get(part.selector), ...more };
-    chosenLook.current.set(part.selector, look);
-    const painted = restyle(session.files, shown && session.files[shown] !== undefined ? shown : page, part.selector, look);
-    if (painted) { builds.edit(id, painted); builds.pick(id); }
-  };
-  const shownPage = shown && session.files[shown] !== undefined ? shown : page;
-  const rearrange = (selector: string, change: Arrange) => {
-    const next = arrange(session.files, shownPage, selector, change);
-    if (next) { builds.edit(id, next); builds.pick(id); }
-  };
-  rearrangeRef.current = rearrange;
-  // Only a part written in the page's own source can be moved; one drawn by a script is changed by asking.
-  const movable = Boolean(part && !session.repo && arrange(session.files, shownPage, part.selector, { do: 'delete' }));
   const names = Object.keys(session.files).sort();
   const summary = buildSummary(session);
 
@@ -194,10 +155,11 @@ export function BrowserBuild({ id }: { id: string }) {
     {previewOpen && (preview || program || chosen) ? <BuildPreviewPanel title={chosen ?? (program ? 'Preview' : page)} onClose={closePreview}>
       {chosen && session.files[chosen] !== undefined ? <BuildFileChange name={chosen} before={session.base?.[chosen]} now={session.files[chosen]!} /> : program ? <iframe key={program} title="The build running" sandbox="allow-scripts" src={RUN_FRAME}
         onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} />
-        : <iframe ref={frame} title="Preview of the build" sandbox="allow-scripts allow-forms allow-modals" srcDoc={preview} onLoad={() => { if (wantPoint.current) { wantPoint.current = false; point(true); } }} />}
+        : <iframe ref={frame} title="Preview of the build" sandbox="allow-scripts allow-forms allow-modals" srcDoc={preview} />}
       {!chosen && !program && !running ? <div className="flex flex-wrap items-center gap-2 text-sm">
-        <button type="button" className={button} onClick={() => downloadPage(session.request, sitePage(files, shownPage) ?? '')}>Download as one page</button>
+        <button type="button" className={button} onClick={() => downloadPage(session.request, sitePage(files, page) ?? '')}>Download as one page</button>
         <button type="button" className={button} onClick={() => frame.current?.contentWindow?.postMessage({ xrogaPrint: nonce }, '*')}>Save as PDF</button>
+        <button type="button" className={button} onClick={() => frame.current?.contentWindow?.postMessage({ xrogaImage: nonce }, '*')}>Save as image</button>
       </div> : null}
     </BuildPreviewPanel> : null}
     {raised && !running ? <p role="alert">The preview raised: {raised}{' '}

@@ -13,11 +13,12 @@ import { Download,
   GitBranch,
   GitPullRequest,
   Loader2,
+  FileImage,
+  Printer,
   Rocket,
   Smartphone,
   Tablet,
   Monitor,
-  MousePointerClick,
   Search,
   Terminal as TerminalIcon,
   Trash2,
@@ -35,8 +36,7 @@ import { buildInlinePreviewDocument } from '@/lib/landingPreview';
 import { PREVIEW_FRAME_SANDBOX, withMemoryStorage } from '@/lib/isolatedPreview';
 import { downloadProject } from '@/lib/projectZip';
 import { staticPreview } from '@/lib/localBuild';
-import { pickedElement, withPicker } from '@/lib/browserBuilder/picker';
-import { useAppStore } from '@/store/useAppStore';
+import { savedPicture, withSaver } from '@/lib/browserBuilder/picker';
 import { CopyIcon } from '@/components/icons/animated/CopyIcon';
 import { cn } from '@/lib/utils';
 import { useHydrated } from '@/hooks/useHydrated';
@@ -91,9 +91,7 @@ function buildTree(files: ProjectFileEntry[]): Record<string, ProjectFileEntry[]
 function PreviewPane({
   viewport,
   nonce = 0,
-  editing = false,
 }: {
-  editing?: boolean;
   viewport:
     | 'mobile'
     | 'tablet'
@@ -203,22 +201,7 @@ function PreviewPane({
           .url
       : null;
 
-  // Edit: press anything in the preview and say what should change about it.
   const stage = useRef<HTMLDivElement>(null);
-  const tellFrame = () => stage.current?.querySelector('iframe')?.contentWindow?.postMessage({ xrogaPick: editing }, '*');
-  useEffect(() => {
-    tellFrame();
-    if (!editing) return;
-    const heard = (event: MessageEvent) => {
-      if (event.source !== stage.current?.querySelector('iframe')?.contentWindow) return;
-      const picked = pickedElement(event.data);
-      if (!picked) return;
-      useAppStore.getState().setChatPrefill(`${picked}: `);
-      if (window.matchMedia('(max-width: 1023px)').matches) useProjectWorkspaceStore.getState().setWorkspaceOpen(false);
-    };
-    window.addEventListener('message', heard);
-    return () => window.removeEventListener('message', heard);
-  });
 
   // A React or Python build runs in the same sealed frame as it does in the chat.
   const program = useMemo(
@@ -230,7 +213,7 @@ function PreviewPane({
       <div ref={stage} className={cn('relative mx-auto h-full w-full bg-white', width)}>
         <PreviewProblem key={`problem:${nonce}:${program}`} />
         <iframe key={`${nonce}:${program}`} title="The build running" sandbox="allow-scripts" src={RUN_FRAME} className="h-full w-full border-0"
-          onLoad={(event) => { event.currentTarget.contentWindow?.postMessage({ xrogaRun: withPicker(program) }, '*'); window.setTimeout(tellFrame, 800); }} />
+          onLoad={(event) => { event.currentTarget.contentWindow?.postMessage({ xrogaRun: withSaver(program) }, '*') }} />
       </div>
     );
   }
@@ -297,8 +280,7 @@ function PreviewPane({
         <iframe
           key={`${lastUpdateAt ?? 'preview'}-${nonce}`}
           title="Sandbox preview"
-          srcDoc={withPicker(withMemoryStorage(sandboxDoc))}
-          onLoad={tellFrame}
+          srcDoc={withSaver(withMemoryStorage(sandboxDoc))}
           className="h-full w-full min-h-[320px] border-0"
           sandbox={PREVIEW_FRAME_SANDBOX}
         />
@@ -367,12 +349,34 @@ export function DevWorkspacePanel({
   const [query, setQuery] = useState('');
   const [viewport, setViewport] = useState<'mobile' | 'tablet' | 'desktop'>('desktop');
   const [expanded, setExpanded] = useState(false);
+  // Save the preview as a PDF or as one picture; the page itself draws the picture and sends it back.
+  const [saveNote, setSaveNote] = useState('');
+  const previewFrame = () => document.querySelector<HTMLIFrameElement>('iframe[title="Sandbox preview"]')?.contentWindow ?? null;
+  const askPreview = (message: object) => {
+    const frame = previewFrame();
+    if (frame) { setSaveNote(''); frame.postMessage(message, '*'); } else setSaveNote('Only a page preview can be saved this way. Download the project as a ZIP instead.');
+  };
+  useEffect(() => {
+    const heard = (event: MessageEvent) => {
+      if (!event.source || event.source !== previewFrame()) return;
+      const got = savedPicture(event.data);
+      if (!got) return;
+      if (got.image) {
+        const link = document.createElement('a');
+        link.href = got.image;
+        link.download = `${(projectName || 'page').replace(/[^\w.-]+/g, '-').slice(0, 60)}.png`;
+        link.click();
+        setSaveNote('');
+      } else setSaveNote('The page could not be drawn as a picture. Use Save as PDF instead.');
+    };
+    window.addEventListener('message', heard);
+    return () => window.removeEventListener('message', heard);
+  });
   const [previewFullscreen, setPreviewFullscreen] = useState(false);
   const [logFullscreen, setLogFullscreen] = useState(false);
   /* Bumping this remounts the iframe. A preview of a static srcDoc has no reload of
      its own, so without it the only way to re-run a broken script was a page refresh. */
   const [previewNonce, setPreviewNonce] = useState(0);
-  const [editing, setEditing] = useState(false);
 
   const activeFile = projectFiles.find((f) => f.path === openFilePath) || null;
   const tree = useMemo(() => buildTree(projectFiles), [projectFiles]);
@@ -457,6 +461,16 @@ export function DevWorkspacePanel({
               Publish
             </button>
           ) : null}
+          {projectFiles.length && activeTab === 'preview' ? (
+            <>
+              <button type="button" onClick={() => askPreview({ xrogaPrint: 1 })} className="p-1.5 rounded-md text-[var(--muted)] hover:text-[var(--foreground)]" aria-label="Save preview as PDF" title="Save as PDF">
+                <Printer className="h-3.5 w-3.5" />
+              </button>
+              <button type="button" onClick={() => askPreview({ xrogaImage: 1 })} className="p-1.5 rounded-md text-[var(--muted)] hover:text-[var(--foreground)]" aria-label="Save preview as image" title="Save as image">
+                <FileImage className="h-3.5 w-3.5" />
+              </button>
+            </>
+          ) : null}
           {projectFiles.length ? (
             <button
               type="button"
@@ -486,6 +500,7 @@ export function DevWorkspacePanel({
           </button>
         </div>
       </header>
+      {saveNote ? <p role="alert" className="px-3 py-1 text-xs text-[var(--muted)]">{saveNote}</p> : null}
 
       <div className="flex-1 min-h-0 overflow-hidden">
         {activeTab === 'project' && builderProjectId ? (
@@ -682,14 +697,6 @@ export function DevWorkspacePanel({
                   {v === 'mobile' ? <Smartphone className="h-3.5 w-3.5" /> : v === 'tablet' ? <Tablet className="h-3.5 w-3.5" /> : <Monitor className="h-3.5 w-3.5" />}
                 </button>
               ))}
-              <button type="button" className={cn('xv-ws-device xv-ws-edit', editing && 'is-active')} aria-pressed={editing}
-                onClick={() => {
-                  // A page built in the chat has the full editor (move, colour, words); other previews take the change in words.
-                  if (!editing && buildId && !window.dispatchEvent(new CustomEvent('xroga:edit-build', { detail: buildId, cancelable: true }))) return;
-                  setEditing((on) => !on);
-                }} title="Press a part of the preview, then say what to change">
-                <MousePointerClick className="h-3.5 w-3.5" /><span>{editing ? 'Press a part' : 'Edit'}</span>
-              </button>
               <div className="ml-auto flex items-center gap-1">
                                 <RuntimePreviewControls
                   onReload={() =>
@@ -723,7 +730,7 @@ export function DevWorkspacePanel({
               </div>
             </div>
             <div className="flex-1 min-h-[280px] overflow-auto bg-[var(--foreground)]/5 p-2">
-              <PreviewPane viewport={viewport} nonce={previewNonce} editing={editing} />
+              <PreviewPane viewport={viewport} nonce={previewNonce} />
             </div>
           </div>
         ) : null}
@@ -772,7 +779,7 @@ export function DevWorkspacePanel({
             </button>
           </div>
           <div className="flex-1 min-h-0 overflow-auto bg-[var(--foreground)]/5 p-2">
-            <PreviewPane viewport={viewport} nonce={previewNonce} editing={editing} />
+            <PreviewPane viewport={viewport} nonce={previewNonce} />
           </div>
         </div>,
         document.body,

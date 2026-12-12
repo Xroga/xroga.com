@@ -617,6 +617,8 @@ interface TerminalChatContextValue {
   retryStoppedBuild: (assistantMessageId: string) => Promise<void>;
   retryWithFullPower: (assistantMessageId: string) => Promise<void>;
   startNewChat: () => void;
+  /** Open a new chat that holds this chat's conversation up to the chosen message, and nothing else. The original stays as it was. */
+  branchChat: (messageId: string) => Promise<void>;
   /** Reset the active conversation without re-saving it after an authorized permanent delete. */
   discardCurrentChat: () => void;
   /** Restore session from workspace (e.g. jump from AI Media) */
@@ -664,7 +666,7 @@ export function TerminalChatProvider({
 }) {
   const pathname = usePathname();
   const workspaceIdentity = useWorkspaceIdentity();
-  useEffect(() => { builds.setOwner(workspaceIdentity.userId ?? ''); setCheckpointOwner(workspaceIdentity.userId ?? ''); }, [workspaceIdentity.userId]);
+  useEffect(() => { builds.setOwner(workspaceIdentity.userId ?? ''); }, [workspaceIdentity.userId]);
   const isGuest = workspaceIdentity.status === 'guest';
   const { requestAuthGate } = useWorkspaceAuthGate();
   const routeProjectId = pathname.match(/\/dashboard\/projects\/([^/]+)/)?.[1];
@@ -904,6 +906,9 @@ const stopRequestedRunIdRef =
     typeof crypto !== 'undefined' ? crypto.randomUUID() : `session-${Date.now()}`
   );
   const [liveSessionId, setLiveSessionId] = useState(sessionIdRef.current);
+
+  // The hand-over notes belong to one chat. A new chat starts with none, so it never answers "already done" for work from another chat.
+  useEffect(() => { setCheckpointOwner(workspaceIdentity.userId ? `${workspaceIdentity.userId}:${liveSessionId}` : ''); }, [workspaceIdentity.userId, liveSessionId]);
   const setSessionId = useCallback((id: string) => {
     sessionIdRef.current = id;
     setLiveSessionId(id);
@@ -2189,6 +2194,30 @@ const stopRequestedRunIdRef =
     window.dispatchEvent(new CustomEvent('xroga-resume-workspace'));
   }, [setSwarmRunning, messages, prompt, setSessionId, workspaceIdentity.userId]);
 
+  const branchChat = useCallback(async (messageId: string) => {
+    if (usePrivacyStore.getState().incognito) return;
+    const at = messages.findIndex((message) => message.id === messageId);
+    if (at < 0) return;
+    // Only this chat's own turns up to the chosen one are copied. The branch knows nothing of other chats or of what
+    // came after this point, and the original keeps everything.
+    const kept = messages.slice(0, at + 1).map((message) => ({ ...message }));
+    const priorId = sessionIdRef.current;
+    saveTerminalHistorySession({ ownerId: workspaceIdentity.userId, sessionId: priorId, prompt, messages,
+      status: messages.some((m) => m.buildStopped) ? 'stopped' : undefined });
+    const branchId = typeof crypto !== 'undefined' ? crypto.randomUUID() : `session-${Date.now()}`;
+    const saved = saveTerminalHistorySession({ ownerId: workspaceIdentity.userId, sessionId: branchId, prompt: '', messages: kept });
+    const { flushTerminalSessionToCloud } = await import('@/lib/cloudTerminalSessions');
+    const { loadTerminalHistory } = await import('@/lib/terminalHistory');
+    const history = loadTerminalHistory();
+    for (const id of [priorId, branchId]) {
+      const entry = history.find((e) => e.id === id) ?? (id === branchId ? saved : null);
+      if (entry?.messages?.length) await flushTerminalSessionToCloud(entry).catch(() => undefined);
+    }
+    await restoreTerminalSession({ sessionId: branchId, prompt: '', messages: kept });
+    window.dispatchEvent(new CustomEvent('xroga-resume-workspace'));
+  }, [messages, prompt, restoreTerminalSession, workspaceIdentity.userId]);
+
+
   const discardCurrentChat = useCallback(() => {
     discardNextNewChatRef.current = true;
     startNewChat();
@@ -3021,7 +3050,7 @@ const stopRequestedRunIdRef =
         })
           ? startEarlyAnswer({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt) }, controller.signal, phase1ChatWithProgress)
           : null;
-        const requestPlan = () => api.phase1.plan(
+        const planWith = (signal: AbortSignal) => api.phase1.plan(
           displayPrompt,
           history,
           attachments,
@@ -3033,8 +3062,26 @@ const stopRequestedRunIdRef =
               }
             : null,
           { hasExistingPreview: Boolean(priorSite), isUpdate: isBuildUpdate },
-          controller.signal,
+          signal,
         );
+        // The planner returns a small answer. When the first request is still unanswered after 12 seconds the model call
+        // has stalled (the same message is answered in a few seconds when asked again), so it is asked once more, one
+        // request after the other, each with its own admission. The second one is left to run to its own end.
+        const requestPlan = async (): ReturnType<typeof planWith> => {
+          const first = new AbortController();
+          const stop = () => first.abort();
+          controller.signal.addEventListener('abort', stop, { once: true });
+          const timer = setTimeout(() => first.abort(), 12_000);
+          try {
+            return await planWith(first.signal);
+          } catch (error) {
+            if (controller.signal.aborted || !first.signal.aborted) throw error;
+          } finally {
+            clearTimeout(timer);
+            controller.signal.removeEventListener('abort', stop);
+          }
+          return planWith(controller.signal);
+        };
         // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
         // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
         // it back costs the reader no wait. A task that is carried out leaves that answer unread.
@@ -5049,6 +5096,7 @@ setTimeout(processNextInQueue, 50);
         retryStoppedBuild,
         retryWithFullPower,
         startNewChat,
+        branchChat,
         discardCurrentChat,
         hydrateFromSession,
         restoreTerminalSession,

@@ -183,10 +183,13 @@ ${result}`
     : result;
 }
 
-export function computerStepMessages(step: ComputerStep): ChatMessage[] {
+/** Which saved notes apply: the browser extension's, or the computer's. */
+export const computerNotesScope = (step: ComputerStep): 'extension' | 'computer' => (step.computer.startsWith(NO_COMPUTER) && step.computer.includes(EXTENSION) ? 'extension' : 'computer');
+
+export function computerStepMessages(step: ComputerStep, notes = ''): ChatMessage[] {
   const messages: ChatMessage[] = [
     { role: 'system', content: step.computer.startsWith(NO_COMPUTER) ? teamSystem(step.computer.includes(EXTENSION)) : withSkills(SYSTEM, [step.request, step.about].filter(Boolean).join(' '), step.computer) },
-    { role: 'user', content: [`The computer: ${step.computer}`, step.earlier.length ? `Earlier in this session:\n${step.earlier.join('\n')}` : '', `Task: ${step.request}`].filter(Boolean).join('\n\n') },
+    { role: 'user', content: [`The computer: ${step.computer}`, notes, step.earlier.length ? `Earlier in this session:\n${step.earlier.join('\n')}` : '', `Task: ${step.request}`].filter(Boolean).join('\n\n') },
   ];
   for (const turn of step.turns) {
     messages.push({ role: 'assistant', content: JSON.stringify({ tool: turn.tool, args: turn.args }) });

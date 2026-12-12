@@ -657,3 +657,14 @@ it('keeps further searches only when they pass the same rules as the first', () 
   assert.equal(parse({ publicWebQuery: null, publicWebQueries: many }).publicWebQueries, undefined);
   assert.equal(parse({ publicWebQuery: 'Norway rail fares' }).publicWebQueries, undefined);
 });
+
+describe('plan input copy', () => {
+  it('keeps the abort signal a real AbortSignal (structuredClone would turn it into a dead object and fail every plan)', async () => {
+    const source = (await import('node:fs')).readFileSync(new URL('./semanticRequestPlanner.ts', import.meta.url), 'utf8');
+    assert.match(source, /signal: stopWaiting, \.\.\.requestData/);
+    assert.match(source, /structuredClone\(requestData\), tenantContext: actor, \.\.\.\(stopWaiting/);
+    const clone = structuredClone({ a: 1 });
+    assert.equal(typeof new AbortController().signal.addEventListener, 'function');
+    assert.ok(clone);
+  });
+});

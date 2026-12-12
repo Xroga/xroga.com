@@ -34,6 +34,7 @@ import {
   getProviderEntitlementStatus,
 } from '../ai/providerBudget.js';
 
+import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import {
   enforceExplicitBusinessWorkflowControls,
   enforceExplicitExecutionControls,
@@ -517,11 +518,20 @@ router.post(
       }
 
       const planStarted = Date.now();
+      // A client that has stopped waiting (it asks again after a stall) must not leave this call running and paid for.
+      const gone = new AbortController();
+      const onGone = () => { if (!res.writableEnded) gone.abort(); };
+      res.once('close', onGone);
+      const tenant = requireTenantContext(req.tenantContext);
+      // The person's saved notes are read while the plan is prepared; a failure simply leaves them out.
+      const savedNotes = await loadMemoryBlock(tenant, 'chat', message);
       const plan =
         await planSemanticRequest(
           {
             userId,
-            tenantContext: requireTenantContext(req.tenantContext),
+            signal: gone.signal,
+            tenantContext: tenant,
+            savedNotes,
 
             message,
 
@@ -1598,6 +1608,8 @@ router.post(
             attachments,
 
             reader: req.body?.reader,
+
+            savedNotes: await loadMemoryBlock(requireTenantContext(req.tenantContext), 'chat', promptForChat),
 
             goalContract:
               semanticGoal

@@ -244,6 +244,7 @@ import {
   saveSessionHistory,
 } from './sessionMemory.js';
 import { RunTrace } from './runTrace.js';
+import { condenseHistory } from './chatCompaction.js';
 import { verifyShippedProduct } from '../lib/shipVerify.js';
 import type { VercelEnvSyncResult } from '../lib/vercelEnv.js';
 import { computeShipOutcome } from './shipOutcome.js';
@@ -1014,6 +1015,8 @@ export async function runChatPipeline(opts: {
   workspaceSearch?: WorkspacePublicSearch;
   /** Unverified browser language and time zone, used only as a hint for local currency and examples. */
   reader?: unknown;
+  /** The person's own saved notes, framed as data; read by the route beside the request. */
+  savedNotes?: string;
   /** Receives the words read from the attached files, for the same reader's follow-up questions. */
   onFilesRead?: (files: Array<{ name: string; text: string }>) => void;
   /** Private server continuation, populated only by the exact native research adapter. */
@@ -1033,7 +1036,7 @@ export async function runChatPipeline(opts: {
   const hasAttachments = prepared.hasImages || prepared.hasDocuments;
   if (prepared.hasDocuments) opts.onFilesRead?.(readFileTexts(prepared));
   const readerText = readerInstruction(opts.reader);
-  const readerHint = [readerText, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history)]
+  const readerHint = [readerText, opts.savedNotes, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history)]
     .filter(Boolean).map(rule => '\n\n' + rule).join('');
   const answerGoal = opts.goalContract?.semanticIntent;
   const plannedDownload = answerGoal === 'ANSWER' || answerGoal === 'INVESTIGATE'
@@ -1080,8 +1083,7 @@ export async function runChatPipeline(opts: {
         }
       : { role: 'user', content: userText };
 
-    const historyMsgs: ChatMessage[] = (opts.history ?? [])
-      .slice(-200)
+    const historyMsgs: ChatMessage[] = condenseHistory((opts.history ?? []).slice(-200))
       .map((h) => ({ role: h.role, content: h.content }));
 
     // A provider that stays silent on pictures is asked once more, rather than the reader waiting a minute for an error.
@@ -1230,9 +1232,9 @@ export async function runChatPipeline(opts: {
   }
 
   timing.searched = Date.now() - startedAt;
-  const historyMsgs: ChatMessage[] = (opts.history ?? [])
+  const historyMsgs: ChatMessage[] = condenseHistory((opts.history ?? [])
     .slice(-200)
-    .filter(message => !publicWebRetrieved || !containsCredentialSecretText(message.content))
+    .filter(message => !publicWebRetrieved || !containsCredentialSecretText(message.content)))
     .map((h) => ({ role: h.role, content: withoutCredentialLines(h.content) }));
 
   const promptWithProjectEvidence = opts.projectEvidence
@@ -1607,8 +1609,9 @@ if(opts.deliveryClaim){
   // Durable chat memory across sessions (DB + client history)
   emit({ ...startupProgress('history'), swarmTodos: todosForBuild('route', 'omit') });
   await requireModelProjectBinding(modelScope);
-  const dbHistory = await loadSessionHistory(opts.userId, memoryRepo, 12);
-  const history = mergeHistories(dbHistory, opts.history ?? []);
+  // A chat knows only what happened in itself. Messages stored for the account or repository come from other chats, so
+  // they are not read back in here: a new chat must never answer from an old one.
+  const history = mergeHistories([], opts.history ?? []);
 
   // Attachments without a build intent → vision/doc analyze (not a site rebuild)
   const preparedEarly = await prepareAttachments(opts.attachments);
@@ -5418,7 +5421,7 @@ publicationReason:
       findings: security.findings.slice(0, 20),
     },
     memoryHit: isUpdate ? prior.fromMemory : false,
-    sessionMemoryLoaded: dbHistory.length,
+    sessionMemoryLoaded: 0,
     contextFiles: isUpdate ? selection.selected.map((f) => f.path) : undefined,
     deletedFiles: deletedPaths.length ? deletedPaths : undefined,
     runTrace: trace.summary(),

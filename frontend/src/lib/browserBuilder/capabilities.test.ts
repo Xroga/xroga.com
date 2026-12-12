@@ -78,3 +78,11 @@ test('the chat before a build and its attached files go with it; addresses are n
   assert.equal(given.attachments!.length, 1);
   assert.equal(givenWithBuild([], []), undefined);
 });
+
+test('a long chat keeps its first message with the latest turns', () => {
+  const history = Array.from({ length: 12 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: i === 0 ? 'Use only plain CSS, no frameworks' : `turn ${i}` }));
+  const given = givenWithBuild(history);
+  assert.match(given?.material ?? '', /plain CSS/);
+  assert.match(given?.material ?? '', /turn 11/);
+  assert.doesNotMatch(given?.material ?? '', /turn 3\b/);
+});

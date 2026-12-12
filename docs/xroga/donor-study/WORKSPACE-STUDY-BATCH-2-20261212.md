@@ -87,3 +87,50 @@ licence check per repository, where the code runs (the user's computer), and wha
 - No code from these repositories was added to Xroga in this batch.
 - Batch 1 was read for builder mode only; it still needs a pass for the wider Workspace.
 - Nango's repository is incomplete locally.
+
+## Batch 1 again, for the whole Workspace (second pass, partly read)
+
+Read for what each repository gives beyond builder mode. Checked directly: skill folders in OpenHands and dyad (both use
+`<name>/SKILL.md`, the shared Agent Skills format), the interrupt primitive in langgraph, the checkpoint packages. Not
+read in depth: crewAI flows, semantic-kernel plugins, AutoGPT platform blocks, autogen's Magentic-One agents.
+
+- **Agent Skills format** (`SKILL.md` in a folder; OpenHands `.agents/skills`, dyad `.claude/skills`, context7 `skills/`):
+  one format used across tools. Xroga should read these from a repository the person gives, as extra instructions for that
+  repository, and use the same shape for its own skills (see `XROGA-SKILLS-DESIGN-20261212.md`).
+- **langgraph** (MIT): checkpointers (memory, SQLite, Postgres) and `interrupt()` that pauses a run for a person's answer
+  and resumes it. This is the pattern for the approval boundary and for work that must survive a closed browser (INV-06,
+  INV-09). Xroga already stores runs durably; the interrupt-and-resume contract is the part worth matching for
+  approvals in long Workspace tasks.
+- **OpenHands** (MIT outside its enterprise folder): a sandboxed runtime per task and skill triggers. Fits "run on the
+  person's computer", not our servers.
+- **Aider**: repository map and search/replace edits, already wired in builder mode; the same map helps any task that reads
+  a large repository.
+- **crewAI, autogen, semantic-kernel, AutoGPT**: role and team patterns and plugin import from an OpenAPI description
+  (semantic-kernel). The OpenAPI import idea matters for the Workspace: an API's spec (see APIs-guru/openapi-directory in
+  batch 6) can become a set of callable tools without writing each by hand. Extra agents debating were not adopted in
+  builder mode (cost, no evidence of benefit) and stay out of scope until measured. AutoGPT's platform is Polyform
+  Shield: read only.
+
+## Batch 1 closing (2026-12-12): what was read and what each part gives
+
+- **langgraph.** Read: retry policy (initial interval, backoff factor, cap, jitter, attempts), `TimeoutPolicy` with a hard
+  run limit and an idle limit that any progress refreshes, `interrupt()` with checkpointers. Wired in the builder: retry
+  with backoff and now jitter, and the idle limit as the 25 s stall guard. Pause-and-resume exists in Xroga already
+  (`resumeRunId` in the chat and the durable run records); nothing to add.
+- **crewAI.** Read: the Agent Skills implementation (frontmatter name 1-64 lowercase and hyphens, description up to 1024,
+  license, compatibility, metadata, `allowed-tools`, three disclosure levels, body capped at 50,000 characters, resource
+  folders `scripts`, `references`, `assets`), the memory package (recall scored by meaning, recency and importance, with
+  reasons and de-duplication) and a catalogue of 86 tools (search, scraping, OCR, vision, image, code sandboxes). Decision:
+  an `allowed-tools` line in a skill is a claim, never a grant (INV-03). Not built: a user memory with importance and
+  recency. Xroga's stored project memory is a per-repository summary, so this is a schema and design change that needs the
+  owner's yes before any migration (INV-12).
+- **AutoGPT platform (Polyform Shield, read only).** About 150 blocks, a map of what a workspace is expected to do:
+  images (ideogram, flux, fal, replicate), talking-head and short video (heygen), music and speech (elevenlabs), web data
+  (exa, tavily, perplexity, firecrawl, jina, google maps, rss), social posting, email, CRM, payments, spreadsheets,
+  memory stores, `human_in_the_loop`, orchestration. Used as a checklist for gaps, never as code.
+- **semantic-kernel.** Read lightly: plugins can be made from an OpenAPI description. Xroga has only a request validator
+  (`safeApi.ts`), no importer. Needs a consumer before it is worth building: the place to connect an API by its spec.
+- **autogen.** Teams with termination conditions and Magentic-One style orchestration; Xroga's lead plus builder already
+  split work this way, and extra agents add cost without evidence of benefit. Not adopted.
+- **OpenHands, aider, mini-swe-agent, pi-mono.** Wired earlier for the builder (edits, outline, rule files, error
+  trimming). The Workspace gain is the same repository map and rule-file reading for any task on a repository.

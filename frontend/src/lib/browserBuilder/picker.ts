@@ -1,25 +1,21 @@
 /**
- * Point at something in the preview and ask for a change to it (the idea of Onlook's visual editing, written for
- * Xroga). The script runs inside the sealed preview; it only reports what was clicked to the page that opened it.
+ * Saves the preview as a PDF or a picture. The script runs inside the sealed preview and only reports to the page that opened it.
  */
-const MARK = 'xrogaPicked';
+import { PICTURE_JS } from './pointer';
 
-export const PICKER = '<script>(function(){var on=false,last;'
-  + 'addEventListener("message",function(e){if(e.data&&"xrogaPick"in e.data){on=!!e.data.xrogaPick;if(!on&&last){last.style.outline="";last=null}document.documentElement.style.cursor=on?"crosshair":""}});'
-  + 'addEventListener("mouseover",function(e){if(!on)return;if(last)last.style.outline="";last=e.target;last.style.outline="2px solid #3b82f6"},true);'
-  + 'addEventListener("click",function(e){if(!on)return;e.preventDefault();e.stopImmediatePropagation();var t=e.target,at=[];for(var n=t;n&&n!==document.body&&at.length<4;n=n.parentElement)at.unshift(n.tagName.toLowerCase()+(n.id?"#"+n.id:typeof n.className==="string"&&n.className.trim()?"."+n.className.trim().split(/\\s+/).slice(0,2).join("."):""));'
-  + `parent.postMessage({${MARK}:{path:at.join(" > "),text:(t.innerText||t.alt||t.getAttribute("aria-label")||"").trim().slice(0,200)}},"*")},true)})()</scr` + 'ipt>';
+/** Lets the panel ask the preview for a PDF (the browser's print) or a picture of the whole page. */
+export const SAVER = '<script>(function(){function send(m){m.xrogaSaved=1;parent.postMessage(m,"*")}' + PICTURE_JS.replace(/\n/g, ' ') + 'addEventListener("message",function(e){if(e.source!==parent||!e.data)return;if(e.data.xrogaImage===1)picture();if(e.data.xrogaPrint===1)print()})})()</scr' + 'ipt>';
 
-/** A page with the picker added; it does nothing until the opener turns it on. */
-export function withPicker(document: string): string {
+/** A page with the save script added; it does nothing until the panel asks for a PDF or a picture. */
+export function withSaver(document: string): string {
   const end = document.lastIndexOf('</body>');
-  return end < 0 ? document + PICKER : document.slice(0, end) + PICKER + document.slice(end);
+  return end < 0 ? document + SAVER : document.slice(0, end) + SAVER + document.slice(end);
 }
 
-/** What the next request is told about the clicked element, from a message the preview sent. */
-export function pickedElement(data: unknown): string | undefined {
-  const picked = (data as { [MARK]?: { path?: unknown; text?: unknown } } | null)?.[MARK];
-  if (!picked || typeof picked.path !== 'string') return;
-  const text = typeof picked.text === 'string' && picked.text ? ` showing “${picked.text.slice(0, 200)}”` : '';
-  return `Change the element ${picked.path.slice(0, 300)}${text}`;
+/** A picture of the page, from a message the preview sent after the panel asked for one. */
+export function savedPicture(data: unknown): { image?: string; failed?: true } | undefined {
+  const message = data as { xrogaSaved?: unknown; image?: unknown; imageFailed?: unknown } | null;
+  if (!message || message.xrogaSaved !== 1) return;
+  if (typeof message.image === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(message.image)) return { image: message.image };
+  return message.imageFailed ? { failed: true } : undefined;
 }
