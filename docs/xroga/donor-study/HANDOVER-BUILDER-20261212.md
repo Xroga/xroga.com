@@ -77,3 +77,4 @@ Hand-over notes per chat, the fence and tag steps above, guest/auth cache isolat
 - Also fixed: res.get / getHeader / append / removeHeader (7c0aad523, merged by the computer agent into its web build 84c1f0a25, to be switched by that session). The [hidden] skill line needs an API release.
 - Adding, ticking and deleting NOT verified: browser automation cannot click or type inside the sealed preview frame.
 - Open: the repair loop spent about 10 minutes on an error that came from the runtime, not the app. First preview load took about 30 s.
+- 12-13: the owner confirmed add, tick off and delete all work in the preview.
