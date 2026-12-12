@@ -5,6 +5,7 @@
  */
 import { PYTHON_RUNTIME, previewDocument, type RunnableKind } from '@/lib/runPreview';
 import type { BuildFiles } from './loop';
+import { SERVER_DATA } from './serverData';
 import { PYTHON_SERVE, SERVER_RUNTIME, pythonServerEntry, serverEntry } from './serverRuntime';
 
 export type ProjectKind = 'site' | 'react' | 'server' | 'python' | 'program' | 'other';
@@ -238,12 +239,15 @@ var files=${data(files)},entry=${data(serverEntry(files))};
 function compiled(name){var out=ts.transpileModule(disk[name],{fileName:name,reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true,allowJs:true}});
 (out.diagnostics||[]).forEach(function(d){note(name+": "+ts.flattenDiagnosticMessageText(d.messageText," "))});return out.outputText}
 ${SERVER_RUNTIME}
+${SERVER_DATA}
+Object.assign(provided,builtin);
 ${SERVED_PAGE}
 (async function(){try{
 // Every other package the server names is fetched before its code runs, since require cannot wait.
 for(var name of Object.keys(files).filter(function(n){return/\\.[cm]?[jt]s$/.test(n)&&!/^(public|static)\\//.test(n)&&!/\\.test\\./.test(n)})){var found=compiled(name).match(/require\\(["'][^"'.\\/][^"']*["']\\)/g)||[];
 for(var one of found){var spec=one.slice(9,-2).replace(/^node:/,"");if(spec in provided||spec in outside)continue;
-try{var got=await import(${data(MODULES)}+spec);outside[spec]=got.default&&Object.keys(got).length===1?got.default:Object.assign({__esModule:true},got)}catch(e){note("The package "+spec+" cannot run in the preview.")}}}
+try{var db=await databaseFor(spec);if(db){outside[spec]=db;continue}
+if(spec==="bcrypt")spec="bcryptjs";var got=await import(${data(MODULES)}+spec);outside[one.slice(9,-2).replace(/^node:/,"")]=got.default&&Object.keys(got).length===1?got.default:Object.assign({__esModule:true},got)}catch(e){note("The package "+spec+" cannot run in the preview.")}}}
 if(problems.length)return done(true);
 load(entry);await openApp()}catch(e){note(e&&e.message||e);done(true)}})()}`;
   return servedDocument(files, nonce, `<script src="${TYPESCRIPT}"></scr` + 'ipt>', run);
@@ -264,6 +268,7 @@ ${SERVED_PAGE}
 try{engine=await loadPyodide({indexURL:${data(PYTHON_RUNTIME)}});await engine.loadPackage("micropip");var pip=engine.pyimport("micropip");
 await pip.install(${data(framework)});for(var name of ${data(wanted)}){try{await pip.install(name)}catch(e){note("The Python package "+name+" cannot run in the preview.")}}
 for(var path in files){var folders=path.split("/").slice(0,-1),at="";for(var folder of folders){at+=(at?"/":"")+folder;try{engine.FS.mkdir(at)}catch(e){}}engine.FS.writeFile(path,files[path])}
+for(var py in files){if(/\\.py$/.test(py))await engine.loadPackagesFromImports(files[py])}
 engine.runPython("import sys,os\\nsys.path.insert(0,os.getcwd())\\n"+${data(PYTHON_SERVE)});
 engine.globals.get("_find")(${data(entry.replace(/\.py$/, '').replace(/\//g, '.'))});answer=engine.globals.get("_serve");
 if(problems.length)return done(true);await openApp()}catch(e){note(String(e.message||e).trim().split("\\n").slice(-3).join(" "));done(true)}})()}`;

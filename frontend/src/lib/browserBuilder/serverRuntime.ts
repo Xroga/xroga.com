@@ -7,7 +7,8 @@ import type { BuildFiles } from './loop';
 
 const SERVER_FILES = ['server.js', 'server.ts', 'index.js', 'index.ts', 'app.js', 'app.ts', 'src/server.js', 'src/server.ts', 'src/index.js', 'src/index.ts', 'src/app.js', 'src/app.ts', 'server/index.js', 'server/index.ts'];
 export function serverEntry(files: BuildFiles): string | undefined {
-  return SERVER_FILES.find((name) => /\brequire\(\s*["']express["']|\bfrom\s+["']express["']/.test(files[name] ?? ''));
+  return SERVER_FILES.find((name) => /\brequire\(\s*["'](?:express|(?:node:)?http)["']|\bfrom\s+["'](?:express|(?:node:)?http)["']/.test(files[name] ?? '')
+    && (/["']express["']/.test(files[name]!) || /\bcreateServer\s*\(/.test(files[name]!)));
 }
 
 const PYTHON_FILES = ['main.py', 'app.py', 'server.py', 'run.py', 'wsgi.py', 'src/main.py', 'src/app.py', 'app/main.py'];
@@ -46,13 +47,19 @@ function missing(p){var e=new Error("ENOENT: no such file "+p);e.code="ENOENT";r
 var fs={existsSync:function(p){return clean(p)in disk},readFileSync:function(p){var k=clean(p);if(!(k in disk))throw missing(p);return disk[k]},writeFileSync:function(p,d){disk[clean(p)]=String(d)},mkdirSync:function(){}};
 fs.promises={readFile:async function(p){return fs.readFileSync(p)},writeFile:async function(p,d){fs.writeFileSync(p,d)},mkdir:async function(){}};
 var outside={};
-var provided={express:express,cors:function(){return function(q,s,n){n()}},morgan:function(){return function(q,s,n){n()}},"body-parser":{json:express.json,urlencoded:express.urlencoded},dotenv:{config:function(){return{}}},path:path,fs:fs,"fs/promises":fs.promises,crypto:window.crypto};
+var nodeApp,http={createServer:function(a,b){var h=typeof a==="function"?a:b;var s={on:function(n,f){if(n==="request")nodeApp=f;return s},listen:app.listen,close:function(){}};if(h&&h!==app)nodeApp=h;return s}};
+var provided={http:http,express:express,cors:function(){return function(q,s,n){n()}},morgan:function(){return function(q,s,n){n()}},"body-parser":{json:express.json,urlencoded:express.urlencoded},dotenv:{config:function(){return{}}},path:path,fs:fs,"fs/promises":fs.promises,crypto:window.crypto};
 var proc={env:{},cwd:function(){return"/"},on:function(){}};
 function load(name){if(cache[name])return cache[name].exports;var module=cache[name]={exports:{}};if(/\\.json$/.test(name)){module.exports=JSON.parse(disk[name]);return module.exports}
 var dir="/"+name.split("/").slice(0,-1).join("/");
 new Function("require","module","exports","__dirname","__filename","process",compiled(name))(function(spec){var bare=spec.replace(/^node:/,"");if(bare in provided)return provided[bare];if(bare in outside)return outside[bare];
 var base=clean(dir+"/"+spec),next=["",".js",".ts",".json","/index.js","/index.ts"].map(function(e){return base+e}).filter(function(n){return n in disk})[0];
 if(!next&&/\\.js$/.test(base))next=base.replace(/js$/,"ts");if(!(next in disk))throw new Error(name+" imports "+spec+", which was never written.");return load(next)},module,module.exports,dir,"/"+name,proc);return module.exports}
+function nodeStyle(req,res,text,sent,resolve){var on={};req.on=function(n,f){on[n]=f;if(n==="end")setTimeout(function(){if(on.data&&text)on.data(text);on.end()},0);return req};req.setEncoding=function(){};
+req[Symbol.asyncIterator]=async function*(){if(text)yield text};
+var out="";res.statusCode=200;res.writeHead=function(c,a,b){sent.status=res.statusCode=c;var h=typeof a==="object"?a:b;for(var k in h||{})res.set(k,h[k]);return res};
+res.write=function(c){out+=String(c);return true};res.end=function(c){if(res.finished)return res;if(c!==undefined)out+=String(c);res.finished=true;if(sent.status===200)sent.status=res.statusCode;sent.body=out;resolve(sent);return res};
+try{var r=nodeApp(req,res);if(r&&r.then)r.then(null,fail)}catch(e){fail(e)}function fail(e){note("The server failed on "+req.method+" "+req.path+": "+(e.message||e));sent.status=500;res.statusCode=500;res.end(String(e.message||e))}}
 function serve(method,url,body,headers){return new Promise(function(resolve){var at=new URL(url,"http://app.local"),sent={status:200,headers:{},body:""};
 var req={method:method,url:at.pathname+at.search,originalUrl:at.pathname+at.search,path:at.pathname,params:{},query:Object.fromEntries(at.searchParams),headers:headers||{},cookies:{},get:function(n){return this.headers[String(n).toLowerCase()]}};
 var text=typeof body==="string"?body:body instanceof URLSearchParams?body.toString():"";
@@ -64,6 +71,7 @@ json:function(b){this.set("content-type","application/json");sent.body=JSON.stri
 sendStatus:function(c){return this.status(c).send(String(c))},end:function(b){return this.send(b)},redirect:function(a,b){sent.status=b?a:302;return this.set("location",b||a).send("")},
 sendFile:function(p){var k=clean(p);return k in disk?this.type(k).send(disk[k]):this.status(404).send("Not found")}};
 res.setHeader=res.header=res.set;
+if(nodeApp){nodeStyle(req,res,text,sent,resolve);return}
 run(app.stack,req,res,function(error){if(error){note("The server failed on "+method+" "+req.path+": "+(error.message||error));res.status(500).json({error:String(error.message||error)})}else res.status(404).send("Cannot "+method+" "+req.path)})})}
 `;
 
