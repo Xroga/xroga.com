@@ -3,6 +3,7 @@ import { apiFetch } from '@/lib/api';
 import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect';
 import { runTask, describeCall, type Reply, type ToolAnswer } from './agent';
 import { rememberRun } from './learned';
+import { forgetRoutine, routineFor, saveRoutine } from './routines';
 import { beginGoal, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
 import { inParts, saveBuild } from './saveBuild';
 import { buildArchive, builtNote, runBuildTool, type BuildLink } from './buildWorker';
@@ -212,12 +213,14 @@ export const computer = {
         }),
         onStep: text => { steps.push(text); onStep(text); },
         onProgress,
+        routine: state.connected ? routineFor(request) : undefined,
+        routineFailed: () => forgetRoutine(request),
         finish: reply => {
           const line = (reply.done ?? '').replace(/^\{=[^}]*\}\s*/, '').split(/\n\s*\n/)[0]!.trim();
           if (reply.status === 'complete') { markDone(line); setRemaining([]); }
-          else if (reply.status === 'partial' || reply.status === 'blocked') { setRemaining(reply.remaining ?? []); markBlocked(line); }
+          else if (reply.status === 'partial' || reply.status === 'blocked') { forgetRoutine(request); setRemaining(reply.remaining ?? []); markBlocked(line); }
         },
-        learn: turns => { try { rememberRun(request, turns); } catch { /* storage may be unavailable */ } },
+        learn: turns => { try { rememberRun(request, turns); if (state.connected) saveRoutine(request, turns); } catch { /* storage may be unavailable */ } },
       }, signal);
     } catch (error) {
       if (signal.aborted) throw error;

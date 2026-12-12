@@ -108,3 +108,7 @@ Later the same day: added `mouse` (click, double, right, move, scroll, drag), us
 ### 2026-12-13: one-step controls (from the computer-agent repository study)
 
 The Windows helper can now act on a control by the name written on it (`click {window, name}`), walk a menu (`click {window, menu}`), set a tick box or section to a wanted state, and fill the box beside a label. Approval is unchanged: these are `click` and `type`, which still ask outside full access. Ideas were taken from xa11y and Touchpoint (MIT) and pywinauto (BSD); no code was copied.
+
+### 2026-12-13: replay of a task that worked
+
+`routines.ts` keeps the actions of a task that finished complete, on this browser only, wiped with the user cache. The same request (same words) runs them through the same permission checks before the model is asked; the model then checks the result once. A failed or no-effect step ends the replay and forgets it. Not kept: deletions, stopping programs, picture clicks, other workers, and runs whose names or text came from what was found that day. Idea: OpenAdapt (MIT); no code copied.

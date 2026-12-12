@@ -37,6 +37,7 @@ export const USER_SCOPED_STORAGE_KEYS = [
   'xroga_user_feedback',
   'xroga-computer-key',
   'xroga-computer-learned',
+  'xroga-computer-routines',
   'xroga-oauth-result',
   'xroga-github-connected-session',
   'xroga-vercel-setup-error',
