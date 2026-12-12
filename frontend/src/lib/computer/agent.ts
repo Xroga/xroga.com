@@ -92,6 +92,7 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
     const state = args.state ? ` to ${String(args.state)}` : '';
     return args.id !== undefined ? `Click "${String(args.name ?? '')}" (control ${String(args.id)})${state}` : `${state ? 'Set' : 'Click'} "${String(args.name ?? '')}"${state}${where}`;
   }
+  if (name === 'table') return args.row === undefined ? `Read the table in ${String(args.window ?? '')}` : `Set row ${String(args.row)}, column ${String(args.column ?? '')} to "${String(args.text ?? '')}" in ${String(args.window ?? '')}`;
   if (name === 'screen') return `Look at the window ${String(args.window ?? '')}`;
   if (name === 'windows') return 'Look at the open windows';
   if (name === 'mouse') return `Mouse ${String(args.action ?? 'click')} in ${String(args.window ?? '')} at ${args.id !== undefined ? `control ${String(args.id)}` : `${String(args.x ?? args.px)}, ${String(args.y ?? args.py)}`}${args.action === 'drag' ? ` to ${args.toId !== undefined ? `control ${String(args.toId)}` : `${String(args.toX ?? args.toPx)}, ${String(args.toY ?? args.toPy)}`}` : ''}`;
@@ -114,7 +115,7 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'endprocess') return `Force "${String(args.name ?? '')}" to stop (unsaved work in it is lost)`;
   if (name === 'clipboard') return args.text === undefined ? 'Read the clipboard' : `Put on the clipboard: ${String(args.text)}`;
   if (name === 'window') return `${String(args.action ?? '')} the window ${String(args.window ?? '')}`;
-  if (name === 'wait') return `Wait for ${String(args.window ?? '')}`;
+  if (name === 'wait') return `Wait for ${String(args.window ?? args.process ?? args.path ?? '')}`;
   if (name === 'move') return `Move ${path} to ${String(args.to ?? '')}`;
   const verbs: Record<string, string> = { info: 'Look at this computer', list: 'Open', read: 'Read', search: 'Search', largest: 'Measure', duplicates: 'Find duplicates in', write: 'Write', edit: 'Edit', mkdir: 'Create folder', document: 'Read', delete: 'Delete (to Recycle Bin)', output: 'Check the running command', kill: 'Stop the running command' };
   return `${verbs[name] ?? name} ${path}`.trim();

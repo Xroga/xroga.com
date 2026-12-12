@@ -147,6 +147,7 @@ function Test-NeedsApproval([string]$op, $a) {
     $target = if ($op -in 'write', 'edit') { $a.path } else { $a.to }
     if (Test-Autostart $target) { return $true }
   }
+  if ($op -eq 'table') { return ($null -ne $a.row) }
   switch ($op) {
     { $_ -in 'write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip' } { return $state.mode -eq 'ask' }
     { $_ -in 'delete', 'kill', 'open', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'ocr', 'registry', 'endprocess', 'clipboard', 'window', 'input', 'record' } { return $true }
@@ -366,10 +367,81 @@ function Get-Control($a) {
   return $control
 }
 
+# Chrome, Edge and apps built on them (Slack, VS Code, Teams, Discord) only describe their inside once something
+# asks the drawing surface itself. Asking it switches that description on, with no restart and no debugging port.
+function Open-Chromium($window) {
+  try {
+    if ($window.element.Current.ClassName -notlike 'Chrome_WidgetWin*') { return }
+    $surface = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ClassNameProperty, 'Chrome_RenderWidgetHostHWND')
+    $all = [Windows.Automation.Condition]::TrueCondition
+    foreach ($host_ in $window.element.FindAll('Descendants', $surface)) {
+      $handle = [IntPtr]$host_.Current.NativeWindowHandle
+      for ($turn = 0; $turn -lt 10; $turn++) {
+        $inside = [Windows.Automation.AutomationElement]::FromHandle($handle).FindAll('Descendants', $all).Count
+        if ($inside -gt 3) { break }
+        Start-Sleep -Milliseconds 300
+      }
+    }
+  } catch {}
+}
+
+# A table is read and changed cell by cell through the grid the program itself reports (as pywinauto does; written here).
+function Find-Grid($window, [string]$name) {
+  Open-Chromium $window
+  $grids = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::IsGridPatternAvailableProperty, $true)
+  $found = @($window.element.FindAll('Descendants', $grids) | Where-Object { -not $name -or ([string]$_.Current.Name).IndexOf($name, [StringComparison]::OrdinalIgnoreCase) -ge 0 })
+  if (-not $found.Count) { throw 'No table that can be read cell by cell was found there. Use screen or see instead.' }
+  if ($found.Count -gt 1) { throw ('Several tables: ' + (($found | ForEach-Object { "'$($_.Current.Name)'" }) -join ', ') + '. Give name.') }
+  return $found[0]
+}
+
+function Get-CellText($cell) {
+  if (-not $cell) { return '' }
+  $pattern = $null
+  if ($cell.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern, [ref]$pattern) -and $pattern.Current.Value) { return [string]$pattern.Current.Value }
+  if ($cell.Current.Name) { return [string]$cell.Current.Name }
+  return Get-InnerWords $cell
+}
+
+function Invoke-Table($a) {
+  $window = Find-Window $a.window
+  $table = Find-Grid $window ([string]$a.name)
+  $grid = $table.GetCurrentPattern([Windows.Automation.GridPattern]::Pattern)
+  $rows = $grid.Current.RowCount
+  $count = $grid.Current.ColumnCount
+  $heads = @()
+  $pattern = $null
+  if ($table.TryGetCurrentPattern([Windows.Automation.TablePattern]::Pattern, [ref]$pattern)) { $heads = @($pattern.Current.GetColumnHeaders() | ForEach-Object { [string]$_.Current.Name }) }
+  if ($null -eq $a.row) {
+    $from = [Math]::Max(1, [int]$a.from)
+    $read = @(for ($r = $from; $r -le $rows -and $r -lt $from + 100; $r++) { , @(for ($c = 0; $c -lt [Math]::Min(40, $count); $c++) { Hide-Secrets (Get-CellText $grid.GetItem($r - 1, $c)) }) })
+    return @{ window = $window.title; table = [string]$table.Current.Name; columns = $heads; rows = $read; from = $from; total = $rows }
+  }
+  $row = [int]$a.row
+  $column = [string]$a.column
+  $at = -1
+  for ($c = 0; $c -lt $heads.Count; $c++) { if ($heads[$c] -eq $column) { $at = $c } }
+  if ($at -lt 0 -and $column -match '^\d+$') { $at = [int]$column - 1 }
+  if ($at -lt 0 -or $at -ge $count) { throw ("No column '$column'. Columns: " + ($heads -join ', ')) }
+  if ($row -lt 1 -or $row -gt $rows) { throw "The table has $rows rows." }
+  $cell = $grid.GetItem($row - 1, $at)
+  $target = $null
+  foreach ($element in @($cell) + @($cell.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition))) {
+    if ($element.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern, [ref]$pattern) -and -not $pattern.Current.IsReadOnly) { $target = $pattern; break }
+  }
+  if (-not $target) { throw 'This cell cannot be set directly. Click it and type, then read the table again.' }
+  $was = Get-CellText $cell
+  $target.SetValue([string]$a.text)
+  Start-Sleep -Milliseconds 150
+  $now = Get-CellText $grid.GetItem($row - 1, $at)
+  return @{ row = $row; column = $column; was = (Hide-Secrets $was); now = (Hide-Secrets $now); verified = ($now -ceq [string]$a.text) }
+}
+
 # A control found by the name on it, so it can be used in one step without reading the whole window first.
 # (Idea from the selector libraries xa11y and Touchpoint, both MIT; written here for the helper.)
 function Find-Control($window, [string]$name, [string]$type) {
   if (-not $name) { throw 'Give the control''s id from screen, or the exact name written on it.' }
+  Open-Chromium $window
   $exact = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::NameProperty, $name, [Windows.Automation.PropertyConditionFlags]::IgnoreCase)
   $found = @(foreach ($element in $window.element.FindAll('Descendants', $exact)) {
       try { $x = $element.Current; $kind = $x.ControlType.ProgrammaticName -replace '^ControlType\.', ''; if (-not $type -or $kind -eq $type) { @{ element = $element; type = $kind; enabled = $x.IsEnabled; shown = -not $x.IsOffscreen } } } catch {}
@@ -1091,10 +1163,20 @@ function Invoke-Tool([string]$op, $a) {
     }
     'wait' {
       $title = [string]$a.window
-      if (-not $title) { throw 'Name the window to wait for.' }
       $seconds = 20
       if ($a.seconds) { $seconds = [Math]::Max(1, [Math]::Min(25, [int]$a.seconds)) }
       $until = (Get-Date).AddSeconds($seconds)
+      # A file (a download, an export) or a program (an installer) can be waited for too (idea: aos watch).
+      if ($a.path -or $a.process) {
+        $file = if ($a.path) { Resolve-Safe $a.path }
+        do {
+          $found = if ($file) { Test-Path -LiteralPath $file } else { [bool](Get-Process -Name ([string]$a.process) -ErrorAction SilentlyContinue) }
+          if ($found -ne [bool]$a.gone) { return @{ done = $true } }
+          Start-Sleep -Milliseconds 400
+        } while ((Get-Date) -lt $until)
+        return @{ done = $false; note = 'Not yet. Wait again.' }
+      }
+      if (-not $title) { throw 'Name the window, file path or process to wait for.' }
       do {
         $there = @(Get-Windows | Where-Object { $_.title.IndexOf($title, [StringComparison]::OrdinalIgnoreCase) -ge 0 })
         $found = $there.Count -gt 0
@@ -1182,6 +1264,7 @@ function Invoke-Tool([string]$op, $a) {
     'windows' { return @{ windows = @(Get-Windows | ForEach-Object { @{ title = $_.title; processId = $_.processId } }) } }
     'screen' {
       $window = Find-Window $a.window
+      Open-Chromium $window
       $all = $window.element.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)
       $state.controls = @{}
       $state.window = $window
@@ -1330,6 +1413,7 @@ function Invoke-Tool([string]$op, $a) {
       }
       return $done
     }
+    'table' { return Invoke-Table $a }
     'look' { return Read-Window $a.window }
     'see' { return Get-Picture ([string]$a.window) $a.region }
     'ocr' { return Read-ScreenText ([string]$a.window) }

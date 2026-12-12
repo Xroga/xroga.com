@@ -20,4 +20,4 @@ Depth: READMEs, licences and the tool or prompt files that define what each one 
 | selfonomy/duckagent | Apache-2.0 | runtime patterns | downloaded, not read |
 | AOS, NOVA, Pan-Agent, WinGet, Playwright | - | - | first three not identified; WinGet already used; Playwright covered by the extension |
 
-Not built: Mac and Linux accessibility control, Electron CDP control, table tools.
+Built 12-13: table read and set, Chromium and Electron insides without restart, Mac and Linux screen, click, type and table, waiting for a file or program. Linux checked on a real GTK app (8 of 8); Chrome on Windows (7 of 7); Mac not run on a real Mac. Electron DevTools protocol not used.

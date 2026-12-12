@@ -9,7 +9,9 @@ const MAY_CHANGE = ['run', 'input', 'kill', 'open', 'click', 'type', 'keys', 'mo
 const ONLY_READ = ['info', 'list', 'read', 'search', 'largest', 'duplicates', 'output', 'windows', 'screen', 'look', 'see', 'ocr', 'displays', 'selfcheck', 'registry', 'document', 'processes', 'wait'];
 const PATH = /(?:\b[A-Za-z]:\\|~[\\/])[^\s`'"<>|*?,;()]+/g;
 
-const done = (turns: Turn[]) => turns.filter(turn => !turn.result.startsWith('Failed:'));
+// Reading a table is a look; setting a cell is typing.
+const done = (turns: Turn[]) => turns.filter(turn => !turn.result.startsWith('Failed:'))
+  .map(turn => turn.tool === 'table' ? { ...turn, tool: turn.args.row === undefined ? 'screen' : 'type' } : turn);
 const plain = (text: string) => text.toLowerCase().replace(/\\+/g, '/');
 
 /** Paths the answer names that appear in no successful step. */
