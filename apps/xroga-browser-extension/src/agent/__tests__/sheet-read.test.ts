@@ -15,6 +15,12 @@ describe('read_sheet', () => {
     expect(r.text).toContain('2| 1,2');
     expect(r.text).not.toContain('1| a,b');
   });
+  it('keeps quoted cells whole and names error cells', async () => {
+    const r = await readSheet(url, { range: 'B3:C9' }, reply('"a,b",x\r\n1,#REF!\r\n'));
+    expect(r.text).toContain('1| "a,b",x');
+    expect(r.text).toContain('C4 #REF!');
+    expect(r.text).toContain('2 lines');
+  });
   it('says so when Google answers with a sign-in page', async () => {
     expect((await readSheet(url, {}, reply('<html>', 'text/html'))).ok).toBe(false);
   });
