@@ -74,6 +74,8 @@ json:function(b){this.set("content-type","application/json");sent.body=JSON.stri
 sendStatus:function(c){return this.status(c).send(String(c))},end:function(b){return this.send(b)},redirect:function(a,b){sent.status=b?a:302;return this.set("location",b||a).send("")},
 sendFile:function(p){var k=clean(p);return k in disk?this.type(k).send(disk[k]):this.status(404).send("Not found")}};
 res.setHeader=res.header=res.set;
+res.get=res.getHeader=function(k){return sent.headers[String(k).toLowerCase()]};res.removeHeader=function(k){delete sent.headers[String(k).toLowerCase()]};
+res.append=function(k,v){var old=this.get(k);return this.set(k,old===undefined?v:old+", "+v)};
 if(nodeApp){nodeStyle(req,res,text,sent,resolve);return}
 run(app.stack,req,res,function(error){if(error){note("The server failed on "+method+" "+req.path+": "+(error.message||error));res.status(500).json({error:String(error.message||error)})}else res.status(404).send("Cannot "+method+" "+req.path)})})}
 `;
