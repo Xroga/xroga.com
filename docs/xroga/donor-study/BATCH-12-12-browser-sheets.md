@@ -18,3 +18,9 @@ Not tried: connecting any of these servers to the extension's MCP client.
 Not read yet: every other cloned repo.
 
 Licences that rule out copying code: sidequery/sqlctx (AGPL), nlqueries/nlqueries (Business Source), run-autosheet/autosheet-mcp (Talarian), K021/agentbrowser, alanhoff/sheets-mcp, brunogcar/agent (no licence file found). kappa90/dinobase: licence not determined.
+
+## Browser repos, second pass
+
+Looked at: ofershap/real-browser-mcp (click by text), hangwin/mcp-chrome (searched its waits), browsercash/drivecdp (README), public-browser (above). Found: a control could not be asked for by name when the app adds a shortcut hint ("Bold (Ctrl+B)"); fixed with a unique-match fallback in resolve.ts (our own code). Page-settle waits here are already capped at 1.5 s and were left alone. DriveCDP is a Python client for driving Chrome from outside, not usable inside an extension.
+
+Still not read: browsermcp/mcp, unclecode/crawl4ai, steel-dev/steel-browser, agentrhq/webcmd, microsoft/playwright-cli, SawyerHood/dev-browser, K021/agentbrowser, BrowserOS (clone failed).
