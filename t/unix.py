@@ -1,0 +1,1129 @@
+# Xroga computer connection for Mac and Linux (RFC-002).
+# Runs only while this Terminal window is open. It listens on this computer only (127.0.0.1), answers only the
+# Xroga website that holds the pairing key, and enforces the permission mode itself. Nothing is installed.
+# Same protocol and rules as connect/windows.ps1. Uses only Python's standard library.
+import hashlib, hmac, json, os, platform, re, shutil, signal, subprocess, sys, tempfile, time, zipfile
+import fnmatch, shlex, threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from xml.etree import ElementTree
+
+KEY = os.environ.pop('XROGA_KEY', '')   # Commands started later must not be able to read the pairing key.
+PORT = int(os.environ.get('XROGA_PORT') or 47820)
+ORIGINS = [os.environ['XROGA_ORIGIN']] if os.environ.get('XROGA_ORIGIN') else ['https://xroga.com', 'https://www.xroga.com']
+HOME = os.path.realpath(os.path.expanduser('~'))
+MAC = sys.platform == 'darwin'
+STATE = {'mode': 'ask', 'jobs': {}, 'next': 0, 'stop': False}
+WORK = ''
+ONE_AT_A_TIME = threading.Lock()   # silent spare connections must not block, but tools run one by one
+
+# Credential stores are never read or changed by the file tools, in any mode.
+SECRET_PATHS = re.compile(
+    r'(?i)/(\.ssh|\.gnupg|\.aws|\.azure|\.kube|\.password-store|keychains|keyrings|gcloud)(/|$)'
+    r'|/\.mozilla/firefox(/|$)|/Firefox/Profiles(/|$)|/(Google/Chrome|google-chrome|chromium|BraveSoftware|Microsoft Edge|microsoft-edge)(/|$)'
+    r'|/\.config/xroga(/|$)|/(id_rsa|id_ed25519|\.git-credentials|\.npmrc|\.netrc)$|\.(pem|pfx|p12|kdbx)$|^/etc/(shadow|gshadow|sudoers)')
+SECRET_LINE = re.compile(r'(?im)^(\s*(?:export\s+)?[\w.-]*(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_KEY|CONNECTION_STRING)[\w.-]*\s*[=:]\s*)\S.*$')
+
+
+def hide(text):
+    return SECRET_LINE.sub(r'\1[hidden]', text)
+
+
+def keep_previous(path):
+    """The version of a file before a change, kept so it can be put back. The newest 200 are held."""
+    try:
+        if not os.path.isfile(path) or os.path.getsize(path) > 25 * 1024 * 1024:
+            return None
+        folder = os.path.join(HOME, '.xroga', 'before')
+        os.makedirs(folder, mode=0o700, exist_ok=True)
+        copy = os.path.join(folder, '%d-%s' % (time.time_ns(), os.path.basename(path)))
+        shutil.copy2(path, copy)
+        for name in sorted(os.listdir(folder), reverse=True)[200:]:
+            os.remove(os.path.join(folder, name))
+        return copy
+    except OSError:
+        return None
+
+
+def safe(path):
+    if not path:
+        raise ValueError('A path is needed.')
+    path = os.path.expandvars(os.path.expanduser(str(path)))
+    if not os.path.isabs(path):
+        path = os.path.join(HOME, path)
+    full = os.path.normpath(path)
+    # Where it really leads is checked too, so a link cannot hide where it ends.
+    if SECRET_PATHS.search(full) or SECRET_PATHS.search(os.path.realpath(full)):
+        raise ValueError('This location holds passwords or keys, so Xroga does not open it.')
+    return full
+
+
+def assert_removable(path):
+    target = os.path.normpath(path)
+    keep = [HOME] + [os.path.join(HOME, n) for n in ('Desktop', 'Documents', 'Downloads', 'Pictures', 'Videos', 'Movies', 'Music', 'Library', '.config')]
+    system = ('/bin', '/sbin', '/usr', '/etc', '/var', '/boot', '/lib', '/lib64', '/System', '/Library', '/Applications', '/private')
+    holds_one = any(k == target or k.startswith(target.rstrip('/') + '/') for k in keep)
+    in_system = any(target == s or target.startswith(s + '/') for s in system)
+    # Temporary folders live under /var on a Mac.
+    if in_system and not target.startswith(os.path.realpath(tempfile.gettempdir()) + '/'):
+        raise ValueError('Removing or moving system folders is refused.')
+    if target == '/' or holds_one:
+        raise ValueError('Removing or moving this whole folder is refused. Name the files or folders inside it.')
+
+
+READ_ONLY = re.compile(r'\A[ \t]*(whoami|hostname|pwd|date|ps|df|uptime|node --version|npm --version|python3 --version)[ \t]*\Z')
+
+
+# Places whose files later run by themselves. Outside "full" a change there is always asked about.
+AUTOSTART = re.compile(r'/(\.bashrc|\.bash_profile|\.bash_login|\.profile|\.zshrc|\.zprofile|\.zshenv|\.zlogin|\.gitconfig)$|/(LaunchAgents|LaunchDaemons|\.config/autostart|\.config/systemd|\.config/fish|\.git/hooks)(/|$)')
+
+
+def autostart(path):
+    if not path:
+        return False
+    full = os.path.normpath(os.path.expandvars(os.path.expanduser(str(path))))
+    if not os.path.isabs(full):
+        full = os.path.join(HOME, full)
+    return bool(AUTOSTART.search(full.replace(os.sep, '/')) or AUTOSTART.search(os.path.realpath(full).replace(os.sep, '/')))
+
+
+def needs_approval(op, a):
+    mode = STATE['mode']
+    if mode == 'full':
+        return False
+    if op in ('write', 'edit', 'move', 'copy', 'unzip') and autostart(a.get('path') if op in ('write', 'edit') else a.get('to')):
+        return True
+    if op == 'table':
+        return a.get('row') is not None
+    if op in ('write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip'):
+        return mode == 'ask'
+    if op in ('delete', 'kill', 'open', 'endprocess', 'clipboard', 'input', 'see', 'click', 'type', 'keys', 'mouse'):
+        return True
+    if op == 'run':
+        return mode == 'ask' or a.get('admin') is True or not READ_ONLY.match(str(a.get('command', '')))
+    return False
+
+
+def elevated(command, cwd):
+    """The system's own password window asks the person; the password never reaches Xroga."""
+    script = 'cd %s && %s' % (shlex.quote(cwd), command)
+    if MAC:
+        return ['osascript', '-e', 'do shell script %s with administrator privileges' % json.dumps(script, ensure_ascii=False)]
+    if shutil.which('pkexec'):
+        return ['pkexec', 'bash', '-c', script]
+    raise ValueError('This computer has no window for giving administrator permission (pkexec is missing), so this step was not run.')
+
+
+def entry(path):
+    info = os.lstat(path)
+    folder = os.path.isdir(path)
+    return {'path': path, 'folder': folder, 'bytes': None if folder else info.st_size,
+            'changed': time.strftime('%Y-%m-%d %H:%M', time.localtime(info.st_mtime))}
+
+
+def walk(root, limit, state=None):
+    """The person's own folders first; hidden and program-data folders after them. state['cut'] says whether the walk
+    ended before everything was seen."""
+    seen, until = 0, time.time() + 120
+    for folder, folders, files in os.walk(root, onerror=lambda e: None):
+        names = folders + files
+        folders[:] = [n for n in folders if n not in ('node_modules', '.git', '.Trash', 'proc', 'sys', 'dev')
+                      and not SECRET_PATHS.search(os.path.join(folder, n))]
+        folders.sort(key=lambda n: n.startswith('.') or (MAC and n == 'Library'))
+        for name in names:
+            path = os.path.join(folder, name)
+            if SECRET_PATHS.search(path) or SECRET_PATHS.search(os.path.realpath(path)):
+                continue
+            seen += 1
+            yield path
+        if seen >= limit or time.time() > until:
+            if state is not None:
+                state['cut'] = True
+            return
+
+
+def plain_files(root, limit):
+    for path in walk(root, limit):
+        if os.path.isfile(path) and not os.path.islink(path):
+            yield path
+
+
+def read_job(job):
+    text = b''
+    for name in (job['out'], job['err']):
+        with open(name, 'rb') as stream:
+            stream.seek(max(0, os.path.getsize(name) - 40000))
+            text += stream.read()
+    code = job['process'].poll()
+    return {'id': job['id'], 'running': code is None, 'exitCode': code, 'output': hide(text.decode('utf-8', 'replace'))}
+
+
+def wait_job(job, milliseconds):
+    try:
+        job['process'].wait(max(0, min(25000, int(milliseconds))) / 1000)
+    except subprocess.TimeoutExpired:
+        pass
+
+
+def stop_tree(job):
+    if job['process'].poll() is None:
+        try:
+            os.killpg(job['process'].pid, signal.SIGKILL)
+        except OSError:
+            pass
+        job['process'].wait()
+
+
+def job_of(a):
+    job = STATE['jobs'].get(int(a.get('id', 0)))
+    if not job:
+        raise ValueError('No such command.')
+    return job
+
+
+def to_trash(path):
+    trash = os.path.join(HOME, '.Trash') if MAC else os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.join(HOME, '.local/share'), 'Trash')
+    files = trash if MAC else os.path.join(trash, 'files')
+    os.makedirs(files, exist_ok=True)
+    name, number = os.path.basename(path), 1
+    while os.path.lexists(os.path.join(files, name)):
+        number += 1
+        name = '%s %d' % (os.path.basename(path), number)
+    if not MAC:
+        os.makedirs(os.path.join(trash, 'info'), exist_ok=True)
+        from urllib.parse import quote
+        with open(os.path.join(trash, 'info', name + '.trashinfo'), 'w') as note:
+            note.write('[Trash Info]\nPath=%s\nDeletionDate=%s\n' % (quote(path), time.strftime('%Y-%m-%dT%H:%M:%S')))
+    shutil.move(path, os.path.join(files, name))
+
+
+def document_text(path):
+    wanted = {'.docx': r'^word/(document|footnotes)\.xml$', '.pptx': r'^ppt/slides/slide\d+\.xml$',
+              '.xlsx': r'^xl/(sharedStrings|worksheets/sheet\d+)\.xml$'}.get(os.path.splitext(path)[1].lower())
+    if not wanted:
+        raise ValueError('This reads .docx, .xlsx and .pptx files. Use read for text files.')
+    xml = {}
+    with zipfile.ZipFile(path) as archive:
+        for item in archive.infolist():
+            if re.match(wanted, item.filename) and item.file_size < 50 * 1024 * 1024:
+                data = archive.read(item)
+                if b'<!DOCTYPE' in data or b'<!ENTITY' in data:   # Office files have neither; both can be abused
+                    raise ValueError('This document is not a normal Office file.')
+                xml[item.filename] = ElementTree.fromstring(data)
+    local = lambda node: node.tag.rsplit('}', 1)[-1]
+    find = lambda node, name: [n for n in node.iter() if local(n) == name]
+    text_of = lambda node: ''.join(node.itertext())
+    shared = [text_of(n) for n in find(xml['xl/sharedStrings.xml'], 'si')] if 'xl/sharedStrings.xml' in xml else []
+    out = []
+    for name in sorted((n for n in xml if n != 'xl/sharedStrings.xml'), key=lambda n: int('0' + re.sub(r'\D', '', n))):
+        out.append('[%s]' % name)
+        if name.startswith('xl/'):
+            for row in find(xml[name], 'row'):
+                cells = []
+                for cell in find(row, 'c'):
+                    values = find(cell, 'v')
+                    value = values[0].text if values else text_of(cell)
+                    if values and cell.get('t') == 's':
+                        value = shared[int(value)]
+                    cells.append('%s=%s' % (cell.get('r'), value))
+                out.append(' | '.join(cells))
+        else:
+            out += [''.join(t.text or '' for t in find(p, 't')) for p in find(xml[name], 'p')]
+    return '\n'.join(out)
+
+
+def clipboard(text):
+    ways = [(['pbcopy'], ['pbpaste'])] if MAC else [(['wl-copy'], ['wl-paste', '-n']), (['xclip', '-selection', 'clipboard'], ['xclip', '-selection', 'clipboard', '-o'])]
+    for put, get in ways:
+        if shutil.which(put[0]):
+            if text is not None:
+                subprocess.run(put, input=text.encode(), check=True, timeout=10)
+                return {'copied': len(text)}
+            got = subprocess.run(get, capture_output=True, timeout=10).stdout.decode('utf-8', 'replace')
+            return {'text': hide(got[:60000])}
+    raise ValueError('This computer has no clipboard tool installed.')
+
+
+def processes():
+    out = subprocess.run(['ps', '-axo', 'pid=,rss=,comm='], capture_output=True, text=True, timeout=20).stdout
+    for line in out.splitlines():
+        parts = line.split(None, 2)
+        if len(parts) == 3:
+            yield {'id': int(parts[0]), 'memoryMB': int(parts[1]) // 1024, 'name': os.path.basename(parts[2]), 'window': ''}
+
+
+def sh(command, seconds=20):
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, timeout=seconds, stdin=subprocess.DEVNULL)
+        return (done.stdout or '').strip()
+    except Exception:
+        return ''
+
+
+def hardware():
+    cpu, cores, ram, gpus = '', os.cpu_count() or 0, 0, []
+    if MAC:
+        cpu = sh(['sysctl', '-n', 'machdep.cpu.brand_string']) or platform.processor()
+        try: ram = round(int(sh(['sysctl', '-n', 'hw.memsize']) or 0) / 2**30)
+        except ValueError: ram = 0
+        gpus = [line.split(':', 1)[1].strip() for line in sh(['system_profiler', 'SPDisplaysDataType'], 30).splitlines() if 'Chipset Model' in line]
+    else:
+        for line in open('/proc/cpuinfo', errors='replace') if os.path.exists('/proc/cpuinfo') else []:
+            if line.startswith('model name'):
+                cpu = line.split(':', 1)[1].strip(); break
+        try:
+            for line in open('/proc/meminfo'):
+                if line.startswith('MemTotal'): ram = round(int(line.split()[1]) / 2**20); break
+        except OSError: ram = 0
+        gpus = [line.split(': ', 1)[-1] for line in sh(['lspci'], 10).splitlines() if re.search('VGA|3D|Display', line)] if shutil.which('lspci') else []
+    return {'cpu': cpu or platform.processor() or platform.machine(), 'cores': cores, 'ramGB': ram, 'gpus': gpus}
+
+
+def displays():
+    if MAC:
+        return {'text': sh(['system_profiler', 'SPDisplaysDataType'], 30)[:4000]}
+    if shutil.which('xrandr'):
+        return {'text': sh(['xrandr', '--query'])[:4000]}
+    return {'text': 'No display tool found (xrandr is missing); the screens cannot be listed here.'}
+
+
+def selfcheck():
+    out = []
+    def add(name, ok, detail='', fix=''):
+        out.append({'name': name, 'ok': bool(ok), 'detail': detail, 'fix': fix})
+    add('Python', sys.version_info >= (3, 6), platform.python_version(), 'Install Python 3.6 or newer')
+    add('System', True, '%s %s, %s, language %s' % ('macOS' if MAC else 'Linux', platform.release(), platform.machine(), os.environ.get('LANG', 'unknown')))
+    add('Administrator', os.geteuid() == 0 if hasattr(os, 'geteuid') else False, 'root' if hasattr(os, 'geteuid') and os.geteuid() == 0 else 'normal user; sudo asks the person for a password and Xroga never types it')
+    try:
+        import socket
+        socket.create_connection(('1.1.1.1', 53), 3).close(); net = True
+    except OSError:
+        net = False
+    add('Internet', net, 'connection to 1.1.1.1', 'Check the network connection')
+    if MAC:
+        add('Screenshots', bool(shutil.which('screencapture')), 'screencapture', 'Allow Terminal under System Settings > Privacy & Security > Screen Recording')
+        add('Packages (brew)', bool(shutil.which('brew')), 'Homebrew', 'Optional: install Homebrew from brew.sh')
+        add('Built-in protection', os.path.exists('/Library/Apple/System/Library/CoreServices/XProtect.bundle') or os.path.exists('/System/Library/CoreServices/XProtect.bundle'), 'XProtect', '')
+    else:
+        shot = [t for t in ('gnome-screenshot', 'scrot', 'import', 'grim', 'spectacle') if shutil.which(t)]
+        add('Screenshots', bool(shot), ', '.join(shot) or 'none found', 'Install scrot or gnome-screenshot (and xdotool to click and type)')
+        add('Click and type (xdotool)', bool(shutil.which('xdotool')), 'xdotool', 'Install xdotool (works on X11)')
+        pm = [t for t in ('apt', 'dnf', 'pacman', 'zypper', 'apk') if shutil.which(t)]
+        add('Package manager', bool(pm), ', '.join(pm) or 'none found')
+        av = [t for t in ('clamscan', 'rkhunter', 'chkrootkit') if shutil.which(t)]
+        add('Malware scanners', bool(av), ', '.join(av) or 'none installed', 'Optional: install ClamAV')
+    free = shutil.disk_usage(HOME).free / 2**30
+    add('Free space', free > 2, '%.1f GB free' % free, 'Free up space')
+    problems = [c for c in out if not c['ok'] and c['fix']]
+    return {'checks': out, 'problems': len(problems), 'summary': '%d thing(s) to fix before everything works' % len(problems) if problems else 'everything the helper needs is present'}
+
+
+def picture():
+    import base64
+    path = os.path.join(tempfile.mkdtemp(prefix='xroga-see-'), 'screen.jpg')
+    try:
+        if MAC:
+            sh(['screencapture', '-x', '-t', 'jpg', path], 15)
+            if os.path.exists(path): sh(['sips', '-Z', '1600', path], 15)
+        else:
+            for line in (['gnome-screenshot', '-f', path], ['scrot', '-q', '80', path], ['import', '-window', 'root', path], ['grim', '-t', 'jpeg', path], ['spectacle', '-b', '-n', '-o', path]):
+                if shutil.which(line[0]):
+                    sh(line, 15)
+                    if os.path.exists(path): break
+        if not os.path.exists(path) or os.path.getsize(path) < 500:
+            raise ValueError('No picture could be taken. ' + ('Allow Terminal under Screen Recording in System Settings.' if MAC else 'Install scrot or gnome-screenshot.'))
+        data = open(path, 'rb').read()
+        if len(data) > 2_000_000:
+            raise ValueError('The picture is too large to send.')
+        return {'image': 'data:image/jpeg;base64,' + base64.b64encode(data).decode(), 'note': 'Screen picture. Give mouse x,y as pixels of this picture.'}
+    finally:
+        shutil.rmtree(os.path.dirname(path), ignore_errors=True)
+
+
+def app_windows():
+    if MAC:
+        text = sh(['osascript', '-e', 'tell application "System Events" to get name of every process whose background only is false'])
+        try:
+            return {'apps': [n.strip() for n in text.split(',') if n.strip()], 'windows': [{'title': t} for t in mac_ask({'do': 'windows'})['titles']]}
+        except ValueError:
+            return {'apps': [n.strip() for n in text.split(',') if n.strip()]}
+    try:
+        return {'windows': [{'title': title} for title, _ in linux_windows('')]}
+    except Exception:
+        pass
+    if shutil.which('wmctrl'):
+        return {'windows': sh(['wmctrl', '-l']).splitlines()[:100]}
+    return {'windows': [], 'note': 'wmctrl is not installed, so open windows cannot be listed. Install wmctrl.'}
+
+
+def drive_input(op, a):
+    if MAC:
+        if op == 'type' and a.get('text'):
+            sh(['osascript', '-e', 'tell application "System Events" to keystroke ' + json.dumps(str(a['text']))]); return {'typed': len(str(a['text']))}
+        if op in ('click', 'mouse') and shutil.which('cliclick'):
+            x, y = int(a.get('x', a.get('mouse', [0, 0])[0])), int(a.get('y', a.get('mouse', [0, 0])[-1]))
+            sh(['cliclick', 'c:%d,%d' % (x, y)]); return {'clicked': [x, y]}
+        raise ValueError('Clicking needs cliclick (brew install cliclick) and the Accessibility permission for Terminal.')
+    if not shutil.which('xdotool'):
+        raise ValueError('Clicking and typing need xdotool (works on X11). Install it, or use files and commands.')
+    if op == 'type' and a.get('text'):
+        sh(['xdotool', 'type', '--delay', '5', str(a['text'])]); return {'typed': len(str(a['text']))}
+    if op == 'keys' and a.get('keys'):
+        sh(['xdotool', 'key', str(a['keys'])]); return {'pressed': str(a['keys'])}
+    if op in ('click', 'mouse'):
+        point = a.get('mouse') or [a.get('x', 0), a.get('y', 0)]
+        sh(['xdotool', 'mousemove', str(int(point[0])), str(int(point[1])), 'click', '1']); return {'clicked': point}
+    raise ValueError('Say what to do: text to type, keys to press, or x,y to click.')
+
+
+# --- Controls inside programs -------------------------------------------------------------------------------
+# The same tools as on Windows (screen, click, type, table), through what each system ships for screen readers:
+# AT-SPI on Linux and Accessibility (System Events) on a Mac. Ideas from xa11y and Touchpoint (MIT); written here.
+CONTROLS = {}
+LINUX_TYPES = {'push button': 'Button', 'button': 'Button', 'toggle button': 'Button', 'check box': 'CheckBox', 'radio button': 'RadioButton', 'menu item': 'MenuItem', 'check menu item': 'MenuItem', 'radio menu item': 'MenuItem', 'menu': 'MenuItem',
+               'text': 'Edit', 'entry': 'Edit', 'password text': 'Edit', 'combo box': 'ComboBox', 'label': 'Text', 'link': 'Hyperlink', 'page tab': 'TabItem', 'list item': 'ListItem', 'table cell': 'DataItem', 'table': 'Table', 'tree table': 'Table', 'slider': 'Slider', 'spin button': 'Spinner'}
+MAC_TYPES = {'AXButton': 'Button', 'AXCheckBox': 'CheckBox', 'AXRadioButton': 'RadioButton', 'AXMenuItem': 'MenuItem', 'AXMenuBarItem': 'MenuItem', 'AXTextField': 'Edit', 'AXTextArea': 'Edit', 'AXComboBox': 'ComboBox', 'AXPopUpButton': 'ComboBox',
+             'AXStaticText': 'Text', 'AXLink': 'Hyperlink', 'AXRow': 'DataItem', 'AXCell': 'DataItem', 'AXTable': 'Table', 'AXOutline': 'Table', 'AXSlider': 'Slider'}
+
+# Run by osascript. It takes one JSON command and answers with JSON. A control is named by its path of child numbers.
+MAC_SCRIPT = r'''
+function run(argv) {
+  const cmd = JSON.parse(argv[0]);
+  const se = Application('System Events');
+  const get = f => { try { const v = f(); return v === undefined ? null : v; } catch (e) { return null; } };
+  const procs = se.applicationProcesses.whose({ backgroundOnly: false })();
+  const want = String(cmd.window || '').toLowerCase();
+  const found = [];
+  for (const p of procs) for (const w of get(() => p.windows()) || []) {
+    const title = (get(() => w.name()) || '') + ' - ' + p.name();
+    if (title.toLowerCase().indexOf(want) >= 0) found.push({ p: p, w: w, title: title });
+  }
+  if (cmd.do === 'windows') return JSON.stringify({ titles: found.map(f => f.title) });
+  if (!found.length) throw new Error("No open window is called '" + cmd.window + "'.");
+  if (found.length > 1) throw new Error('Several windows match: ' + found.map(f => f.title).join(' | '));
+  const win = found[0];
+  // Electron apps (Slack, VS Code, Discord) show nothing inside until this is set; other apps ignore it.
+  try {
+    ObjC.import('ApplicationServices');
+    $.AXUIElementSetAttributeValue($.AXUIElementCreateApplication(win.p.unixId()), $('AXManualAccessibility'), $.kCFBooleanTrue);
+    if (win.w.uiElements().length < 2 || cmd.do === 'tree') delay(0.3);
+  } catch (x) {}
+  const at = path => path.reduce((e, i) => e.uiElements()[i], win.w);
+  const describe = (e, path) => ({ path: path, role: get(() => e.role()), name: get(() => e.title()) || get(() => e.description()) || (get(() => e.role()) === 'AXStaticText' ? get(() => e.value()) : null) || get(() => e.name()) || '',
+    value: get(() => e.value()), enabled: get(() => e.enabled()) !== false });
+  if (cmd.do === 'tree') {
+    const out = [];
+    const walk = (e, path) => {
+      const kids = get(() => e.uiElements()) || [];
+      for (let i = 0; i < kids.length && out.length < 600; i++) { const p = path.concat(i); out.push(describe(kids[i], p)); walk(kids[i], p); }
+    };
+    walk(win.w, []);
+    return JSON.stringify({ title: win.title, items: out });
+  }
+  win.p.frontmost = true;
+  if (cmd.do === 'menu') {
+    const bar = win.p.menuBars[0];
+    let item = bar.menuBarItems.byName(cmd.parts[0]);
+    for (let i = 1; i < cmd.parts.length; i++) item = item.menus[0].menuItems.byName(cmd.parts[i]);
+    item.click();
+    return '{}';
+  }
+  const e = at(cmd.path);
+  if (cmd.do === 'press') { try { e.actions.byName('AXPress').perform(); } catch (x) { e.click(); } return '{}'; }
+  if (cmd.do === 'set') { e.value = cmd.text; return JSON.stringify({ value: get(() => e.value()) }); }
+  if (cmd.do === 'state') return JSON.stringify(describe(e, cmd.path));
+  if (cmd.do === 'table') {
+    const rows = get(() => e.rows()) || [];
+    const heads = (get(() => e.groups[0].buttons()) || []).map(b => get(() => b.title()) || get(() => b.name()) || '');
+    const from = cmd.from || 0;
+    const cell = c => get(() => c.value()) || get(() => c.uiElements()[0].value()) || get(() => c.name()) || '';
+    if (cmd.row !== undefined) {
+      const line = rows[cmd.row - 1];
+      if (!line) throw new Error('The table has ' + rows.length + ' rows.');
+      let at = heads.findIndex(h => h.toLowerCase() === cmd.column.toLowerCase());
+      if (at < 0 && /^\d+$/.test(cmd.column)) at = Number(cmd.column) - 1;
+      const target = (get(() => line.uiElements()) || [])[at];
+      if (!target) throw new Error("No column '" + cmd.column + "'. Columns: " + heads.join(', '));
+      // The text box may be the cell itself or inside it.
+      const boxes = (get(() => target.uiElements()) || []).concat([target]);
+      const box = boxes.find(b => get(() => b.attributes.byName('AXValue').settable()));
+      if (!box) throw new Error('This cell cannot be set directly. Click it and type, then read the table again.');
+      const was = String(cell(target));
+      box.value = cmd.text;
+      delay(0.2);
+      return JSON.stringify({ was: was, now: String(cell(target)) });
+    }
+    return JSON.stringify({ columns: heads, total: rows.length, rows: rows.slice(from, from + 100).map(r => (get(() => r.uiElements()) || []).map(c => String(cell(c)))) });
+  }
+  throw new Error('Unknown request.');
+}
+'''
+
+
+def mac_ask(command):
+    done = subprocess.run(['osascript', '-l', 'JavaScript', '-e', MAC_SCRIPT, json.dumps(command)], capture_output=True, text=True, timeout=120)
+    if done.returncode:
+        problem = done.stderr.strip().split('\n')[-1]
+        if re.search(r'-1719|-25211|assistive|not allowed', problem, re.I):
+            # Apple lets only the person switch this on; the page with the switch is opened for them.
+            subprocess.run(['open', 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'], timeout=20)
+            raise ValueError('The Mac has not allowed Terminal to use other programs yet. The settings page with that switch is now open: switch Terminal on, then ask again.')
+        raise ValueError(problem.replace('execution error: Error: ', ''))
+    return json.loads(done.stdout or '{}')
+
+
+def atspi():
+    try:
+        import gi
+        gi.require_version('Atspi', '2.0')
+        from gi.repository import Atspi
+    except (ImportError, ValueError):
+        raise ValueError('This Linux computer cannot describe what is inside its windows (the package gir1.2-atspi-2.0 with python3-gi is missing). Install it, or use files and commands.')
+    return Atspi
+
+
+def linux_windows(title):
+    Atspi = atspi()
+    desktop = Atspi.get_desktop(0)
+    found = []
+    for i in range(desktop.get_child_count()):
+        app = desktop.get_child_at_index(i)
+        for j in range(app.get_child_count() if app else 0):
+            window = app.get_child_at_index(j)
+            if window and window.get_role_name() in ('frame', 'dialog', 'window', 'alert', 'file chooser'):
+                found.append(('%s - %s' % (window.get_name() or '', app.get_name() or ''), window))
+    return [f for f in found if (title or '').lower() in f[0].lower()]
+
+
+def linux_window(title):
+    found = linux_windows(title)
+    if not title or not found:
+        raise ValueError("No open window is called '%s'." % (title or ''))
+    if len(found) > 1:
+        raise ValueError('Several windows match: ' + ' | '.join(f[0] for f in found))
+    return found[0]
+
+
+def linux_text(node):
+    try:
+        if node.get_role_name() == 'password text':
+            return None
+        iface = node.get_text_iface()
+        if iface:
+            return atspi().Text.get_text(node, 0, -1)
+        value = node.get_value_iface()
+        if value:
+            return str(atspi().Value.get_current_value(node))
+    except Exception:
+        return None
+    return None
+
+
+def linux_item(node):
+    state = node.get_state_set()
+    Atspi = atspi()
+    return {'handle': node, 'type': LINUX_TYPES.get(node.get_role_name(), node.get_role_name()), 'name': node.get_name() or node.get_description() or '',
+            'value': linux_text(node), 'enabled': state.contains(Atspi.StateType.SENSITIVE) or state.contains(Atspi.StateType.ENABLED),
+            'checked': state.contains(Atspi.StateType.CHECKED) or state.contains(Atspi.StateType.PRESSED), 'expanded': state.contains(Atspi.StateType.EXPANDED)}
+
+
+def tree(title):
+    """The window's full title and its controls in reading order."""
+    if MAC:
+        got = mac_ask({'do': 'tree', 'window': title})
+        items = []
+        for raw in got['items']:
+            value = raw.get('value')
+            items.append({'handle': raw['path'], 'type': MAC_TYPES.get(raw.get('role'), str(raw.get('role') or '')[2:]), 'name': str(raw.get('name') or ''),
+                          'value': None if value is None else str(value), 'enabled': raw.get('enabled', True), 'checked': value in (1, True), 'expanded': False})
+        return got['title'], items
+    full, window = linux_window(title)
+    items = []
+
+    def walk(node, depth):
+        for i in range(min(node.get_child_count(), 400)):
+            if len(items) >= 1500 or depth > 30:
+                return
+            child = node.get_child_at_index(i)
+            if child:
+                items.append(linux_item(child))
+                walk(child, depth + 1)
+    walk(window, 0)
+    app = window.get_application()
+    if not items and app and str(app.get_toolkit_name()).lower() == 'chromium':
+        raise ValueError('This app (built on Chromium) hides its insides on Linux. Close it and open it again with --force-renderer-accessibility added, then look again.')
+    return full, items
+
+
+def plain_name(name):
+    return re.sub(r'(\.\.\.|\u2026)$', '', str(name).split('\t')[0].replace('_', '')).strip().lower()
+
+
+def find_control(window, name, kind=None):
+    title, items = tree(window)
+    found = [i for i in items if plain_name(i['name']) == plain_name(name) and (not kind or i['type'] == kind)]
+    for keep in (lambda i: i['enabled'], lambda i: i['type'] != 'Text', lambda i: i['type'] not in ('panel', 'filler', 'Group')):
+        found = [i for i in found if keep(i)] or found
+    if not found:
+        raise ValueError("Nothing in that window is named '%s'. Read it with screen to see the names." % name)
+    if len(found) > 1:
+        raise ValueError("Several controls are named '%s' (%s). Add type, or take the id from screen." % (name, ', '.join(i['type'] for i in found)))
+    return found[0], items
+
+
+def chosen(a):
+    if a.get('id') is not None:
+        control = CONTROLS.get((str(a.get('window') or ''), int(a['id']))) or CONTROLS.get(('', int(a['id'])))
+        if not control:
+            raise ValueError('No such control. Look at the window again with screen.')
+        return control
+    return find_control(a.get('window'), a.get('name'), a.get('type'))[0]
+
+
+def press(a, control):
+    if MAC:
+        mac_ask({'do': 'press', 'window': a.get('window') or control['window'], 'path': control['handle']})
+        return
+    node = control['handle']
+    # A real click first: a press sent through the screen-reader channel holds that channel while the app shows
+    # a dialog, so nothing could answer the dialog. Only when the control really is what the pointer is over.
+    if point_click(node, sure=False):
+        return
+    target = actionable(node)
+    if target:
+        try:
+            atspi().Action.do_action(target, 0)
+        except Exception as problem:   # a dialog that opens can hold the reply although the press happened
+            if not re.search(r'(?i)timeout|timed out|did not receive a reply', str(problem)):
+                raise
+        return
+    point_click(node)
+
+
+def actionable(node, depth=0):
+    """The control itself, or (as in some GTK menu buttons) the child inside it that takes the press."""
+    if node.get_action_iface() and atspi().Action.get_n_actions(node):
+        return node
+    if depth < 2:
+        for i in range(min(node.get_child_count(), 4)):
+            child = node.get_child_at_index(i)
+            found = child and actionable(child, depth + 1)
+            if found:
+                return found
+    return None
+
+
+def active(node):
+    """Whether the window holding this control is the one in front, so a click there reaches it."""
+    for _ in range(60):
+        if node is None:
+            break
+        if node.get_role_name() in ('frame', 'dialog', 'window', 'alert', 'file chooser'):
+            return node.get_state_set().contains(atspi().StateType.ACTIVE)
+        node = node.get_parent()
+    return False
+
+
+def point_click(node, sure=True):
+    """A real click in the middle of the control. False when it cannot be seen or another program covers it."""
+    box = atspi().Component.get_extents(node, atspi().CoordType.SCREEN) if node.get_component_iface() else None
+    if box and box.width > 0 and box.height > 0 and box.x >= 0 and box.y >= 0 and shutil.which('xdotool'):
+        if active(node):
+            sh(['xdotool', 'mousemove', str(box.x + box.width // 2), str(box.y + box.height // 2), 'click', '1'])
+            return True
+    if sure:
+        raise ValueError('This control has no direct action. Use keys.')
+    return False
+
+
+def now_checked(a, control):
+    if MAC:
+        return mac_ask({'do': 'state', 'window': a.get('window') or control['window'], 'path': control['handle']}).get('value') in (1, True)
+    control['handle'].clear_cache_single() if hasattr(control['handle'], 'clear_cache_single') else None
+    state = control['handle'].get_state_set()
+    return state.contains(atspi().StateType.CHECKED) or state.contains(atspi().StateType.PRESSED)
+
+
+def screen(a):
+    title, items = tree(a.get('window'))
+    start = int(a.get('from') or 0)
+    want = str(a.get('find') or '').lower()
+    out, at = [], start
+    while at < len(items) and len(out) < 250:
+        item = items[at]
+        item['window'] = str(a.get('window'))
+        if (item['name'] or item['value']) and (not want or want in ('%s %s %s' % (item['name'], item['value'], item['type'])).lower()):
+            entry = {'id': at, 'type': item['type'], 'name': item['name']}
+            if item['value']:
+                entry['value'] = hide(item['value'][:2000])
+            if not item['enabled']:
+                entry['disabled'] = True
+            CONTROLS[(str(a.get('window')), at)] = CONTROLS[('', at)] = item
+            out.append(entry)
+        at += 1
+    return {'window': title, 'total': len(items), 'from': start, 'next': at, 'controls': out}
+
+
+def click(a):
+    if a.get('menu'):
+        parts = [p.strip() for p in str(a['menu']).split('>') if p.strip()]
+        if MAC:
+            mac_ask({'do': 'menu', 'window': a.get('window'), 'parts': parts})
+        else:
+            for part in parts:
+                press(a, find_control(a.get('window'), part, 'MenuItem')[0])
+                time.sleep(0.2)
+        return {'menu': str(a['menu'])}
+    control = chosen(a)
+    control['window'] = str(a.get('window') or control.get('window') or '')
+    if not control['enabled']:
+        raise ValueError("'%s' is disabled, so pressing it would do nothing." % control['name'])
+    want = str(a.get('state') or '').lower()
+    if want:
+        if want not in ('on', 'off', 'open', 'closed'):
+            raise ValueError('state is "on", "off", "open" or "closed".')
+        is_on = control['expanded'] if want in ('open', 'closed') else control['checked']
+        if is_on == (want in ('on', 'open')):
+            return {'clicked': control['name'], 'state': want, 'already': True}
+        press(a, control)
+        time.sleep(0.2)
+        done = {'clicked': control['name'], 'state': want}
+        if want in ('on', 'off'):
+            done['verified'] = now_checked(a, control) == (want == 'on')
+        return done
+    press(a, control)
+    return {'clicked': control['name']}
+
+
+def type_into(a):
+    if a.get('id') is None and not a.get('name'):
+        return drive_input('type', a)
+    control = chosen(a)
+    if control['type'] == 'Text':
+        # A label stands for the box that follows it.
+        _, items = tree(a.get('window'))
+        at = next((n for n, i in enumerate(items) if i['type'] == 'Text' and plain_name(i['name']) == plain_name(control['name'])), None)
+        control = next((i for i in items[(at or 0) + 1:(at or 0) + 5] if i['type'] in ('Edit', 'ComboBox')), control)
+    text = str(a.get('text', ''))
+    if MAC:
+        now = mac_ask({'do': 'set', 'window': a.get('window') or control.get('window'), 'path': control['handle'], 'text': text}).get('value')
+    else:
+        node = control['handle']
+        if node.get_editable_text_iface():
+            atspi().EditableText.set_text_contents(node, text)
+        elif node.get_value_iface():
+            atspi().Value.set_current_value(node, float(text))
+        elif shutil.which('xdotool'):
+            # No direct way in: click it, select what is there and type, as a person would.
+            point_click(node)
+            sh(['xdotool', 'key', 'ctrl+a'])
+            sh(['xdotool', 'type', '--delay', '5', text])
+            time.sleep(0.2)
+        else:
+            raise ValueError('This control does not take text directly. Click it and type.')
+        now = linux_text(node)
+    return {'set': control['name'], 'verified': str(now) == text or (control['type'] in ('Slider', 'Spinner') and now is not None and float(now) == float(text))}
+
+
+def table(a):
+    title, items = tree(a.get('window'))
+    want = str(a.get('name') or '').lower()
+    tables = [i for i in items if i['type'] == 'Table' and (not want or want in i['name'].lower())]
+    if not tables:
+        raise ValueError('No table that can be read cell by cell was found there. Use screen or see instead.')
+    if len(tables) > 1:
+        raise ValueError('Several tables: %s. Give name.' % ', '.join("'%s'" % t['name'] for t in tables))
+    start = max(1, int(a.get('from') or 1))
+    if MAC:
+        command = {'do': 'table', 'window': a.get('window'), 'path': tables[0]['handle'], 'from': start - 1}
+        if a.get('row') is not None:
+            command.update(row=int(a['row']), column=str(a.get('column') or ''), text=str(a.get('text', '')))
+            got = mac_ask(command)
+            return {'row': command['row'], 'column': command['column'], 'was': hide(got['was']), 'now': hide(got['now']), 'verified': got['now'] == command['text']}
+        got = mac_ask(command)
+        return {'window': title, 'table': tables[0]['name'], 'columns': [hide(str(h)) for h in got['columns']], 'rows': [[hide(str(c)) for c in r] for r in got['rows']], 'from': start, 'total': got['total']}
+    Atspi = atspi()
+    node = tables[0]['handle']
+    if not node.get_table_iface():
+        raise ValueError('This table cannot be read cell by cell. Use screen instead.')
+    rows, count = Atspi.Table.get_n_rows(node), min(40, Atspi.Table.get_n_columns(node))
+    heads = [Atspi.Table.get_column_description(node, c) or '' for c in range(count)]
+
+    def cell(r, c):
+        return Atspi.Table.get_accessible_at(node, r, c)
+
+    def words(found):
+        return '' if not found else (linux_text(found) or found.get_name() or '')
+
+    if a.get('row') is None:
+        read = [[hide(words(cell(r, c))) for c in range(count)] for r in range(start - 1, min(rows, start + 99))]
+        return {'window': title, 'table': tables[0]['name'], 'columns': heads, 'rows': read, 'from': start, 'total': rows}
+    row, column = int(a['row']), str(a.get('column') or '')
+    at = next((n for n, h in enumerate(heads) if h.lower() == column.lower() and h), int(column) - 1 if column.isdigit() else -1)
+    if not 0 <= at < count:
+        raise ValueError("No column '%s'. Columns: %s" % (column, ', '.join(heads)))
+    if not 1 <= row <= rows:
+        raise ValueError('The table has %d rows.' % rows)
+    found = cell(row - 1, at)
+    if not found or not found.get_editable_text_iface():
+        raise ValueError('This cell cannot be set directly. Click it and type, then read the table again.')
+    was = words(found)
+    Atspi.EditableText.set_text_contents(found, str(a.get('text', '')))
+    now = words(cell(row - 1, at))
+    return {'row': row, 'column': column, 'was': hide(was), 'now': hide(now), 'verified': now == str(a.get('text', ''))}
+
+
+def tool(op, a):
+    if op == 'info':
+        disk = shutil.disk_usage(HOME)
+        names = {'desktop': 'Desktop', 'documents': 'Documents', 'pictures': 'Pictures', 'videos': 'Movies' if MAC else 'Videos', 'downloads': 'Downloads'}
+        return {'system': 'macOS' if MAC else 'Linux', 'version': platform.release(), 'user': os.environ.get('USER', ''), 'home': HOME,
+                'mode': STATE['mode'], 'shell': 'bash', 'drives': [{'name': '/', 'freeBytes': disk.free, 'totalBytes': disk.total}],
+                'folders': {k: os.path.join(HOME, v) for k, v in names.items()},
+                'hardware': hardware(), 'note': 'Screen picture, window list, click and type work when the system tools named by selfcheck are present; recording is not available here.'}
+    if op == 'selfcheck':
+        return selfcheck()
+    if op == 'displays':
+        return displays()
+    if op == 'see':
+        return picture()
+    if op == 'windows':
+        return app_windows()
+    if op == 'screen':
+        return screen(a)
+    if op == 'table':
+        return table(a)
+    if op == 'click' and (a.get('menu') or a.get('name') or a.get('id') is not None):
+        return click(a)
+    if op == 'type':
+        return type_into(a)
+    if op in ('click', 'keys', 'mouse'):
+        return drive_input(op, a)
+    if op == 'list':
+        path = safe(a.get('path'))
+        names = sorted(os.listdir(path))
+        start = int(a.get('from') or 0)
+        return {'path': path, 'total': len(names), 'from': start, 'entries': [entry(os.path.join(path, n)) for n in names[start:start + 500]]}
+    if op == 'read':
+        path = safe(a.get('path'))
+        start = int(a.get('from') or 0)
+        with open(path, encoding='utf-8-sig', errors='replace', newline='') as stream:
+            skipped = 0
+            while skipped < start:
+                piece = stream.read(min(60000, start - skipped))
+                if not piece:
+                    break
+                skipped += len(piece)
+            text = stream.read(60000)
+            return {'path': path, 'bytes': os.path.getsize(path), 'from': skipped, 'more': bool(stream.read(1)), 'text': hide(text)}
+    if op == 'search':
+        root = safe(a.get('path'))
+        name, needle, found = str(a.get('name') or '*'), str(a.get('text') or ''), []
+        state = {}
+        for path in walk(root, 2000000, state):
+            if not fnmatch.fnmatch(os.path.basename(path).lower(), name.lower()):
+                continue
+            if needle:
+                if not os.path.isfile(path) or os.path.getsize(path) > 200 * 1024 * 1024:
+                    continue
+                try:
+                    with open(path, encoding='utf-8', errors='ignore') as stream:
+                        line = next((i for i, text in enumerate(stream, 1) if needle.lower() in text.lower()), 0)
+                except OSError:
+                    continue
+                if not line:
+                    continue
+                found.append(dict(entry(path), line=line))
+            else:
+                found.append(entry(path))
+            if len(found) >= 200:
+                break
+        answer = {'path': root, 'matches': found, 'complete': not (state.get('cut') or len(found) >= 200)}
+        if state.get('cut'):
+            answer['note'] = 'The search ran out of time before looking everywhere. Not finding something is not proof it is not there: search a narrower folder.'
+        return answer
+    if op == 'largest':
+        root = safe(a.get('path'))
+        files = [(os.path.getsize(p), p) for p in plain_files(root, 300000)]
+        return {'path': root, 'files': len(files), 'bytes': sum(s for s, _ in files), 'largest': [entry(p) for _, p in sorted(files, reverse=True)[:40]]}
+    if op == 'duplicates':
+        root = safe(a.get('path'))
+        sizes = {}
+        for path in plain_files(root, 100000):
+            size = os.path.getsize(path)
+            if size:
+                sizes.setdefault(size, []).append(path)
+        same, until = [], time.time() + 120
+        for size in sorted((s for s in sizes if len(sizes[s]) > 1), reverse=True):
+            if time.time() > until or len(same) >= 50:
+                break
+            hashes = {}
+            for path in sizes[size]:
+                try:
+                    digest = hashlib.sha256()
+                    with open(path, 'rb') as stream:
+                        for block in iter(lambda: stream.read(1 << 20), b''):
+                            digest.update(block)
+                    hashes.setdefault(digest.hexdigest(), []).append(path)
+                except OSError:
+                    pass
+            same += [{'bytes': size, 'paths': p} for p in hashes.values() if len(p) > 1]
+        return {'path': root, 'groups': same}
+    if op == 'write':
+        path = safe(a.get('path'))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        previous = None if a.get('append') is True else keep_previous(path)
+        if a.get('base64'):
+            import base64
+            with open(path, 'ab' if a.get('append') is True else 'wb') as stream:
+                stream.write(base64.b64decode(str(a['base64'])))
+        else:
+            with open(path, 'w', encoding='utf-8', newline='') as stream:
+                stream.write(str(a.get('text') or ''))
+        return {'path': path, 'bytes': os.path.getsize(path), **({'previous': previous} if previous else {})}
+    if op == 'edit':
+        path = safe(a.get('path'))
+        with open(path, encoding='utf-8', newline='') as stream:
+            text = stream.read()
+        old, new = str(a.get('old') or ''), str(a.get('new') or '')
+        if '\r\n' in text:
+            old, new = (s.replace('\r\n', '\n').replace('\n', '\r\n') for s in (old, new))
+        if not old:
+            raise ValueError('The text to replace is empty.')
+        if text.count(old) != 1:
+            raise ValueError('The text to replace was found %d times; it must be found exactly once.' % text.count(old))
+        previous = keep_previous(path)
+        with open(path, 'w', encoding='utf-8', newline='') as stream:
+            stream.write(text.replace(old, new))
+        return {'path': path, 'previous': previous}
+    if op == 'mkdir':
+        path = safe(a.get('path'))
+        os.makedirs(path, exist_ok=True)
+        return {'path': path}
+    if op in ('move', 'copy', 'zip', 'unzip'):
+        source, to = safe(a.get('path')), safe(a.get('to'))
+        if os.path.lexists(to):
+            raise ValueError('Something already exists at the new place; nothing was overwritten.')
+        if os.path.isdir(source) and (to + '/').startswith(source.rstrip('/') + '/'):
+            raise ValueError('Choose a place outside the folder itself.')
+        if op == 'move':
+            assert_removable(source)
+        os.makedirs(os.path.dirname(to), exist_ok=True)
+        if op == 'move':
+            shutil.move(source, to)
+            return {'path': source, 'to': to}
+        if op == 'copy':
+            (shutil.copytree(source, to, symlinks=True) if os.path.isdir(source) else shutil.copy2(source, to))
+            return {'path': source, 'to': to}
+        if op == 'zip':
+            with zipfile.ZipFile(to, 'x', zipfile.ZIP_DEFLATED) as archive:
+                if os.path.isdir(source):
+                    for path in plain_files(source, 300000):
+                        archive.write(path, os.path.relpath(path, source))
+                else:
+                    archive.write(source, os.path.basename(source))
+            return {'zip': to, 'bytes': os.path.getsize(to)}
+        if os.path.exists(to) and os.listdir(to):
+            raise ValueError('Unzip into a folder that does not exist yet or is empty.')
+        with zipfile.ZipFile(source) as archive:
+            root = os.path.realpath(to) + os.sep
+            for member in archive.namelist():
+                if not os.path.realpath(os.path.join(to, member)).startswith(root):
+                    raise ValueError('Unsafe path in the archive: ' + member)
+            archive.extractall(to)
+        return {'folder': to}
+    if op == 'delete':
+        path = safe(a.get('path'))
+        assert_removable(path)
+        to_trash(path)   # the Trash, so that a mistake can be undone
+        return {'path': path, 'recycled': True}
+    if op == 'document':
+        path = safe(a.get('path'))
+        text = document_text(path)
+        start = max(0, min(int(a.get('from') or 0), len(text)))
+        return {'path': path, 'characters': len(text), 'from': start, 'text': hide(text[start:start + 60000])}
+    if op == 'processes':
+        wanted = str(a.get('name') or '').lower()
+        found = sorted((p for p in processes() if wanted in p['name'].lower()), key=lambda p: -p['memoryMB'])
+        return {'total': len(found), 'processes': found[:60]}
+    if op == 'endprocess':
+        number = int(a.get('id', 0))
+        found = next((p for p in processes() if p['id'] == number), None)
+        if not found:
+            raise ValueError('No such process.')
+        if str(a.get('name')) != found['name']:
+            raise ValueError("Process %d is called '%s'. Send that exact name." % (number, found['name']))
+        if number in (1, os.getpid(), os.getppid()):
+            raise ValueError('Ending this one would stop the computer or this connection.')
+        os.kill(number, signal.SIGTERM)
+        return {'ended': found['name']}
+    if op == 'clipboard':
+        return clipboard(None if a.get('text') is None else str(a['text']))
+    if op == 'run':
+        command = str(a.get('command') or '')
+        if not command.strip():
+            raise ValueError('A command is needed.')
+        cwd = safe(a['cwd']) if a.get('cwd') else HOME
+        line = elevated(command, cwd) if a.get('admin') is True else ['bash', '-c', command]
+        STATE['next'] += 1
+        number = STATE['next']
+        job = {'id': number, 'out': os.path.join(WORK, '%d.out' % number), 'err': os.path.join(WORK, '%d.err' % number)}
+        with open(job['out'], 'wb') as out, open(job['err'], 'wb') as err:
+            job['process'] = subprocess.Popen(line, cwd=cwd, stdin=subprocess.PIPE, stdout=out, stderr=err, start_new_session=True)
+        STATE['jobs'][number] = job
+        wait_job(job, 15000 if a.get('waitMs') is None else a['waitMs'])
+        return read_job(job)
+    if op == 'input':
+        job = job_of(a)
+        if job['process'].poll() is not None:
+            raise ValueError('That command has already ended.')
+        job['process'].stdin.write((str(a.get('text') or '') + '\n').encode())
+        job['process'].stdin.flush()
+        wait_job(job, 3000)
+        return read_job(job)
+    if op == 'output':
+        job = job_of(a)
+        if a.get('waitMs'):
+            wait_job(job, a['waitMs'])
+        return read_job(job)
+    if op == 'kill':
+        job = job_of(a)
+        stop_tree(job)
+        return read_job(job)
+    if op == 'open':
+        target = str(a.get('target') or '').strip()
+        if not target:
+            raise ValueError('Name what to open: a program, file, folder or web address.')
+        target = os.path.expanduser(target)
+        extra = str(a.get('args') or '').split()
+        if MAC:
+            is_thing = os.path.exists(target) or '://' in target
+            line = ['open', target] if is_thing else ['open', '-a', target]
+            if extra:
+                line += ['--args'] + extra
+        elif shutil.which(target):
+            line = [target] + extra
+        else:
+            line = ['xdg-open', target]
+        if not shutil.which(line[0]):
+            raise ValueError('This computer cannot open things from here (%s is missing).' % line[0])
+        subprocess.Popen(line, cwd=HOME, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        return {'opened': target}
+    if op == 'wait' and (a.get('path') or a.get('process')):
+        file = safe(a['path']) if a.get('path') else None
+        until = time.time() + max(1, min(25, int(a.get('seconds') or 20)))
+        while True:
+            found = os.path.exists(file) if file else any(str(a['process']).lower() in p['name'].lower() for p in processes())
+            if found != bool(a.get('gone')):
+                return {'done': True}
+            if time.time() >= until:
+                return {'done': False, 'note': 'Not yet. Wait again.'}
+            time.sleep(0.5)
+    if op in ('window', 'wait', 'look', 'record'):
+        raise ValueError('This works on Windows only. Use screen for the controls, see for a picture, files and commands here.')
+    raise ValueError('Unknown tool: %s' % op)
+
+
+class Handler(BaseHTTPRequestHandler):
+    timeout = 5
+
+    def log_message(self, *args):
+        pass
+
+    def reply(self, status, origin, body=None):
+        data = b'' if body is None else json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(data)))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Connection', 'close')
+        if origin:
+            self.send_header('Access-Control-Allow-Origin', origin)
+            self.send_header('Vary', 'Origin')
+            self.send_header('Access-Control-Allow-Methods', 'POST, OPTIONS')
+            self.send_header('Access-Control-Allow-Headers', 'authorization, content-type')
+            self.send_header('Access-Control-Allow-Private-Network', 'true')
+        self.end_headers()
+        self.wfile.write(data)
+
+    def allowed(self):
+        # A website that points its own name at this computer sends its own Host and Origin, and is refused.
+        origin = self.headers.get('origin', '')
+        if self.headers.get('host') != '127.0.0.1:%d' % PORT or origin not in ORIGINS:
+            self.reply(403, '', {'error': 'refused'})
+            return ''
+        return origin
+
+    def do_OPTIONS(self):
+        origin = self.allowed()
+        if origin:
+            self.reply(204, origin)
+
+    def do_POST(self):
+        origin = self.allowed()
+        if not origin:
+            return
+        given = re.sub('^Bearer ', '', self.headers.get('authorization', ''))
+        if not hmac.compare_digest(given.encode(), KEY.encode()):
+            return self.reply(401, origin, {'error': 'This is not the paired Xroga session.'})
+        length = int(self.headers.get('content-length') or 0)
+        if length < 0 or length > 12 * 1024 * 1024:
+            return self.reply(413, origin, {'error': 'Too large.'})
+        try:
+            request = json.loads(self.rfile.read(length) or b'{}')
+            if self.path == '/mode':
+                if request.get('mode') not in ('ask', 'auto', 'full'):
+                    raise ValueError('Unknown mode.')
+                STATE['mode'] = request['mode']
+                print(time.strftime('%H:%M:%S'), ' mode:', STATE['mode'], flush=True)
+                return self.reply(200, origin, {'ok': True, 'result': {'mode': STATE['mode']}})
+            if self.path == '/disconnect':
+                STATE['stop'] = True
+                return self.reply(200, origin, {'ok': True, 'result': {}})
+            if self.path != '/tool':
+                return self.reply(404, origin, {'error': 'Not found.'})
+            op, a = str(request.get('tool')), request.get('args') or {}
+            # "approved" is set by the website only after the person presses Allow; the model cannot send it.
+            if needs_approval(op, a) and request.get('approved') is not True:
+                return self.reply(200, origin, {'ok': False, 'needsApproval': True})
+            shown = str(a.get('command') or a.get('target') or a.get('path') or '')
+            print(time.strftime('%H:%M:%S'), '', op, '', hide(shown), flush=True)
+            with ONE_AT_A_TIME:
+                result = tool(op, a)
+            self.reply(200, origin, {'ok': True, 'result': result})
+        except Exception as problem:   # the website is told what went wrong
+            self.reply(200, origin, {'ok': False, 'error': str(problem)})
+
+
+def main():
+    global WORK
+    if len(KEY) < 32:
+        print('Open Xroga, choose "Connect my computer" and copy the line it shows.')
+        return
+    try:
+        server = ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
+    except OSError:
+        print('Xroga is already connected in another window. Close that window first.')
+        return
+    WORK = tempfile.mkdtemp(prefix='xroga-connect-')
+    server.timeout = 0.5
+    import base64
+    for shade, row in zip((27, 33, 33, 69, 75, 111), base64.b64decode('4paI4paI4pWXICDilojilojilZfilojilojilojilojilojilojilZcgIOKWiOKWiOKWiOKWiOKWiOKWiOKVlyAg4paI4paI4paI4paI4paI4paI4pWXICDilojilojilojilojilojilZcgCuKVmuKWiOKWiOKVl+KWiOKWiOKVlOKVneKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVlOKVkOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVlOKVkOKVkOKVkOKVkOKVnSDilojilojilZTilZDilZDilojilojilZcKIOKVmuKWiOKWiOKWiOKVlOKVnSDilojilojilojilojilojilojilZTilZ3ilojilojilZEgICDilojilojilZHilojilojilZEgIOKWiOKWiOKWiOKVl+KWiOKWiOKWiOKWiOKWiOKWiOKWiOKVkQog4paI4paI4pWU4paI4paI4pWXIOKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVkSAgIOKWiOKWiOKVkeKWiOKWiOKVkSAgIOKWiOKWiOKVkeKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVkQrilojilojilZTilZ0g4paI4paI4pWX4paI4paI4pWRICDilojilojilZHilZrilojilojilojilojilojilojilZTilZ3ilZrilojilojilojilojilojilojilZTilZ3ilojilojilZEgIOKWiOKWiOKVkQrilZrilZDilZ0gIOKVmuKVkOKVneKVmuKVkOKVnSAg4pWa4pWQ4pWdIOKVmuKVkOKVkOKVkOKVkOKVkOKVnSAg4pWa4pWQ4pWQ4pWQ4pWQ4pWQ4pWdIOKVmuKVkOKVnSAg4pWa4pWQ4pWd').decode('utf-8').split(chr(10))):
+        print('[1;38;5;%dm  %s[0m' % (shade, row))
+    print('[38;5;75m  Super Intelligence, running on your computer[0m', flush=True)
+    print('\nXroga is connected to this computer.\nEverything it does is listed below. Close this window to disconnect.\n', flush=True)
+    for name in (signal.SIGHUP, signal.SIGTERM):
+        signal.signal(name, lambda *_: STATE.update(stop=True))
+    try:
+        while not STATE['stop']:
+            server.handle_request()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+        for job in STATE['jobs'].values():
+            stop_tree(job)
+        shutil.rmtree(WORK, ignore_errors=True)
+        print('Disconnected.')
+
+
+main()
