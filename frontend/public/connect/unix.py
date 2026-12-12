@@ -401,6 +401,12 @@ function run(argv) {
   if (!found.length) throw new Error("No open window is called '" + cmd.window + "'.");
   if (found.length > 1) throw new Error('Several windows match: ' + found.map(f => f.title).join(' | '));
   const win = found[0];
+  // Electron apps (Slack, VS Code, Discord) show nothing inside until this is set; other apps ignore it.
+  try {
+    ObjC.import('ApplicationServices');
+    $.AXUIElementSetAttributeValue($.AXUIElementCreateApplication(win.p.unixId()), $('AXManualAccessibility'), $.kCFBooleanTrue);
+    if (win.w.uiElements().length < 2 || cmd.do === 'tree') delay(0.3);
+  } catch (x) {}
   const at = path => path.reduce((e, i) => e.uiElements()[i], win.w);
   const describe = (e, path) => ({ path: path, role: get(() => e.role()), name: get(() => e.title()) || get(() => e.description()) || (get(() => e.role()) === 'AXStaticText' ? get(() => e.value()) : null) || get(() => e.name()) || '',
     value: get(() => e.value()), enabled: get(() => e.enabled()) !== false });
@@ -524,6 +530,9 @@ def tree(title):
                 items.append(linux_item(child))
                 walk(child, depth + 1)
     walk(window, 0)
+    app = window.get_application()
+    if not items and app and str(app.get_toolkit_name()).lower() == 'chromium':
+        raise ValueError('This app (built on Chromium) hides its insides on Linux. Close it and open it again with --force-renderer-accessibility added, then look again.')
     return full, items
 
 
@@ -557,10 +566,55 @@ def press(a, control):
         mac_ask({'do': 'press', 'window': a.get('window') or control['window'], 'path': control['handle']})
         return
     node = control['handle']
-    action = node.get_action_iface()
-    if not action or not atspi().Action.get_n_actions(node):
+    # A real click first: a press sent through the screen-reader channel holds that channel while the app shows
+    # a dialog, so nothing could answer the dialog. Only when the control really is what the pointer is over.
+    if point_click(node, sure=False):
+        return
+    target = actionable(node)
+    if target:
+        try:
+            atspi().Action.do_action(target, 0)
+        except Exception as problem:   # a dialog that opens can hold the reply although the press happened
+            if not re.search(r'(?i)timeout|timed out|did not receive a reply', str(problem)):
+                raise
+        return
+    point_click(node)
+
+
+def actionable(node, depth=0):
+    """The control itself, or (as in some GTK menu buttons) the child inside it that takes the press."""
+    if node.get_action_iface() and atspi().Action.get_n_actions(node):
+        return node
+    if depth < 2:
+        for i in range(min(node.get_child_count(), 4)):
+            child = node.get_child_at_index(i)
+            found = child and actionable(child, depth + 1)
+            if found:
+                return found
+    return None
+
+
+def active(node):
+    """Whether the window holding this control is the one in front, so a click there reaches it."""
+    for _ in range(60):
+        if node is None:
+            break
+        if node.get_role_name() in ('frame', 'dialog', 'window', 'alert', 'file chooser'):
+            return node.get_state_set().contains(atspi().StateType.ACTIVE)
+        node = node.get_parent()
+    return False
+
+
+def point_click(node, sure=True):
+    """A real click in the middle of the control. False when it cannot be seen or another program covers it."""
+    box = atspi().Component.get_extents(node, atspi().CoordType.SCREEN) if node.get_component_iface() else None
+    if box and box.width > 0 and box.height > 0 and box.x >= 0 and box.y >= 0 and shutil.which('xdotool'):
+        if active(node):
+            sh(['xdotool', 'mousemove', str(box.x + box.width // 2), str(box.y + box.height // 2), 'click', '1'])
+            return True
+    if sure:
         raise ValueError('This control has no direct action. Use keys.')
-    atspi().Action.do_action(node, 0)
+    return False
 
 
 def now_checked(a, control):
@@ -640,6 +694,12 @@ def type_into(a):
             atspi().EditableText.set_text_contents(node, text)
         elif node.get_value_iface():
             atspi().Value.set_current_value(node, float(text))
+        elif shutil.which('xdotool'):
+            # No direct way in: click it, select what is there and type, as a person would.
+            point_click(node)
+            sh(['xdotool', 'key', 'ctrl+a'])
+            sh(['xdotool', 'type', '--delay', '5', text])
+            time.sleep(0.2)
         else:
             raise ValueError('This control does not take text directly. Click it and type.')
         now = linux_text(node)

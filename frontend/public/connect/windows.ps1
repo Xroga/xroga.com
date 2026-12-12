@@ -347,6 +347,11 @@ function Get-Windows {
   $auto = [Windows.Automation.AutomationElement]
   foreach ($window in $auto::RootElement.FindAll('Children', [Windows.Automation.Condition]::TrueCondition)) {
     try { $info = $window.Current; if ($info.Name) { @{ element = $window; title = $info.Name; processId = $info.ProcessId } } } catch {}
+    # A program's own pop-up (Save as, a message box) sits under its window, not beside it.
+    try {
+      $pops = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Window)
+      foreach ($pop in $window.FindAll('Children', $pops)) { $info = $pop.Current; if ($info.Name) { @{ element = $pop; title = $info.Name; processId = $info.ProcessId } } }
+    } catch {}
   }
 }
 
@@ -1330,8 +1335,14 @@ function Invoke-Tool([string]$op, $a) {
       elseif ($control.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) { $pattern.Toggle() }
       elseif ($control.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern, [ref]$pattern)) { $pattern.Select() }
       elseif ($control.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) { $pattern.Expand() }
+      elseif ($control.Current.ClassName -match '(?i)(^|\.)Button(\.|$)' -and $control.Current.NativeWindowHandle) {
+        # A classic button is sent its own click message (BM_CLICK). It needs no focus, and posting it
+        # returns at once even when the button opens a dialog.
+        $null = [Xroga.Mouse]::PostMessage([IntPtr]$control.Current.NativeWindowHandle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
+        Start-Sleep -Milliseconds 150
+      }
       elseif ($control.Current.ClassName -match '(?i)(^|\.)Button(\.|$)') {
-        # A classic button is pressed with the space bar, only once it really has the focus.
+        # A button with no window of its own is pressed with the space bar, only once it really has the focus.
         Set-WindowFocus $state.window
         Set-ControlFocus $control $state.window
         [Windows.Forms.SendKeys]::SendWait(' ')

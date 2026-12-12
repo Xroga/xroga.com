@@ -21,3 +21,22 @@ Depth: READMEs, licences and the tool or prompt files that define what each one 
 | AOS, NOVA, Pan-Agent, WinGet, Playwright | - | - | first three not identified; WinGet already used; Playwright covered by the extension |
 
 Built 12-13: table read and set, Chromium and Electron insides without restart, Mac and Linux screen, click, type and table, waiting for a file or program. Linux checked on a real GTK app (8 of 8); Chrome on Windows (7 of 7); Mac not run on a real Mac. Electron DevTools protocol not used.
+
+## Batch 1 reading, 12-13
+
+Read in targeted depth (the activation, typing, accessibility-switch and loop-guard code paths, not every file).
+
+| Repository | Licence | What was taken (written here) | Left out, and why |
+|---|---|---|---|
+| xa11y | MIT | `AXManualAccessibility` for Electron on a Mac; say so when Chromium on Linux shows an empty window; press the child of a menu button | Event subscriptions and CSS-like selectors: exact name plus type has been enough |
+| Touchpoint | MIT | Fall back to a real click, or select-all and type, when a control has no direct action; a held reply does not mean the press failed | Its CDP backend needs apps restarted with a debugging port |
+| pywinauto | BSD-3 | Press classic buttons by message instead of keystroke; owned dialogs are windows too; grid cells | Its per-control-class wrappers |
+| Agent-S | Apache-2.0 | Nothing new: repeat detection already exists | A second model that reflects on each step (cost and speed) |
+| UI-TARS-desktop | Apache-2.0 | Nothing new | Pixel-only grounding needs its own vision model |
+| NOVA | MIT | Nothing new: repeated calls are already flagged | Phrase lists that detect early stopping (per-language rules) |
+| Pan-Agent | MIT | Open: an undo for the last task, built on the kept copies and Recycle Bin | |
+| AOS | no licence file found | Ideas only: waiting for a file or a program | Code |
+| openadapt-flow | MIT | Open: confirm the right record is in front before a replayed step changes it | Its compiler and vision ladder |
+| OSWorld-Human | no licence file found | Lesson only: model calls dominate the time, so group actions (already done) | Data |
+
+Checks: Linux real GTK app 14 of 14 (with a window manager); Windows helper 30, classic controls 8, Chrome 7, dialog 3. Mac paths have not run on a Mac.
