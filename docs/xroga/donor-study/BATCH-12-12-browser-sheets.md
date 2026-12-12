@@ -68,3 +68,14 @@ Still not read: browsermcp/mcp, unclecode/crawl4ai, steel-dev/steel-browser, age
 | EnvCommons/SpreadsheetBench, sheetxl/benchmarks-spreadsheetbench | file list | two audit tasks added to our benchmark (written fresh) | official dataset not run |
 
 Not cloned or read in this set: univer, nocodb, sheetjs, firecrawl. Crawlee, Stagehand, browser-use, Playwright, Crawl4AI and database repos were handled in earlier batches (see their notes).
+
+## 15th donor set: built fresh where a repo cannot be copied or plugged in
+
+| Capability | Why not from the repo | Where |
+|---|---|---|
+| Excel on SharePoint/work OneDrive: read, audit, trace, read-back of writes | pi-for-excel uses Office.js, which only an add-in has | `sheet-read.ts` downloads the open file with the user's session |
+| Trace a cell's sources and users | same | `traceCell`, `read_sheet trace` |
+| Old `.xls` files (values) | SheetJS would change the dependency lock | `xls-read.ts` |
+| Financial-model guidance | own wording, after SheetXL's guide headings | `financial-model` playbook |
+
+Looked at by file listing only, nothing built from them: dream-num/univer (a spreadsheet engine to embed), nocodb (database UI and MCP), firecrawl (AGPL; crawl and map are already covered by our own `site_map` and `site_scan`). SheetJS: repository listing only. Personal OneDrive Excel is not covered. None of this has run on a real SharePoint file.

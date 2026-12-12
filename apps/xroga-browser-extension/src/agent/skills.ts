@@ -24,7 +24,7 @@ export const SKILLS: Skill[] = [
       '- Changing an ATTACHED Excel file: read it (read_attachment), then edit_xlsx once with all edits/appendRows.',
       '- A NEW workbook or a table of collected data: do not type it into a grid. Call make_document once (format xlsx, sheets [{name, columns, rows, formulas, formats, freeze, filter, chart}] or fromTable for rows kept with the table tool; clean the rows first with data_ops: dedupe, sort, validate). It writes a real .xlsx with formulas and a live chart in Downloads in one step, in seconds, for any number of rows. Several sheets (data, summary, dashboard) are several entries in sheets. Set formulas: true; the reply lists what each formula calculates to and which are WRONG (divide by zero, missing sheet, circular): fix those before saying done, and never call a formula correct that was only written. Only when the person wants the data INSIDE an Excel Online or Google Sheets window that is already open (an existing workbook, or the sheet itself) use the connected app or the grid steps below.',
       '- Google Sheets with a connected Google Sheets app (plugin_search finds it): use its tools, not the grid. Write ALL rows in one values update in A1 notation (A1:E11, header row first), formulas as text starting with = in user-entered mode; append rows with one append call; format, validation and charts are one batch update each (a chart needs its data range with headers, a type and an anchor cell). Read the range back once to check.',
-      '- Read a Google Sheet with read_sheet; fill any grid with one write_grid (cell: start). Never paste.',
+      '- Read a Google Sheet or SharePoint Excel with read_sheet; fill any grid with one write_grid (cell: start). Never paste.',
       '- Otherwise work in the grid with keys, never with paste: paste asks Chrome for clipboard access in a bubble that is not on the page and not in a screenshot, so the page waits with no error and minutes are lost. No Control+V, no menu item that pastes.',
       '- Jump to a cell by its address: type it into the Name Box (the small box left of the formula bar) followed by Enter. In typed text a tab character moves one cell right. Never put a newline inside typed text in a grid: where Enter lands differs by app (down, back to the first column, or one column right) and shifts whole rows.',
       '- ONE batch call writes the whole table with no model turn between steps; foreach runs the same two steps once per row (${item.cell} and ${item.row} are filled from each item): {"steps":[{"foreach":[{"cell":"A1","row":"Item\\tAmount"},{"cell":"A2","row":"Rent\\t1200"},{"cell":"A3","row":"Total\\t=SUM(B2:B2)"}],"steps":[{"tool":"type","args":{"target":{"role":"combobox","name":"Name Box"},"text":"${item.cell}\\n"}},{"tool":"type","args":{"text":"${item.row}"}}]}]}. The Name Box step ends with Enter (the one place a newline is right). Put every row, label, formula, summary and total row in that first batch, then take one screenshot.',
@@ -44,6 +44,18 @@ export const SKILLS: Skill[] = [
       '- Find the header row and each column\'s type before writing; if two tabs or files could be meant, ask. Comparing two lists: data_ops reconcile.',
       '- Checking, auditing or fixing a sheet: read_sheet audit true first; fix the source cell, then audit again.',
       '- Keep unrelated cells untouched: write only the range you were asked for. Report the tab, range, row count, what was skipped and whether it was read back.',
+    ].join('\n'),
+  },
+  {
+    id: 'financial-model',
+    when: has(/\b(?:financial model|forecast|projection|valuation|dcf|budget model|three[- ]statement|cash ?flow model|unit economics|break[- ]?even)\b/i),
+    body: [
+      'Building or checking a financial model in a sheet:',
+      '- Inputs (assumptions) in their own block or tab, typed once; every other figure is a formula pointing at them. No number typed inside a formula.',
+      '- One formula per row, the same across all periods, so it fills across; periods in columns with a header row; units in the label (USD, %, months).',
+      '- Show the checks as rows: balance sheet balances, cash ties to the cash flow, totals equal the sum of their parts. Each should read zero.',
+      '- Inputs in blue text, formulas in black. Percentages and currency formatted as such.',
+      '- Before reporting: read_sheet audit true, then state the key assumptions and what moves the result most.',
     ].join('\n'),
   },
   {

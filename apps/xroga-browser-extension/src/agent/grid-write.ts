@@ -48,9 +48,10 @@ export async function verifyGrid(rows: unknown[][], col: number, row: number, re
     return wrong;
   };
   let wrong = await check();
-  // The document can lag its own screen by a moment: a difference is read a second time before it is reported.
-  if (wrong?.length) {
-    await new Promise(r => setTimeout(r, pause));
+  // The document can lag its own screen (Excel saves a few seconds after typing): a difference is read again, waiting longer, before it is reported.
+  for (const wait of [pause, pause * 3]) {
+    if (!wrong?.length) break;
+    await new Promise(r => setTimeout(r, wait));
     wrong = await check();
   }
   if (wrong === null) return null;
