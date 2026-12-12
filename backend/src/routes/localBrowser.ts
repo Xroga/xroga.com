@@ -1062,12 +1062,20 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         rt.runs.load(ctx.userId, row.runId).then(record => active(localRecord(record, ctx.userId))),
       ]);
     };
-    let sharedCheck: { startedAt: number; done: Promise<void> } | undefined;
+    // "Finished less than 400 ms ago" is counted from when the check FINISHED: with a far database one check can take longer than the window, and counting
+    // from its start made every one of a turn's back-to-back checks run in full again.
+    const checks = { count: 0, ms: 0 };
+    let sharedCheck: { finishedAt?: number; done: Promise<void> } | undefined;
     const revalidate = (): Promise<void> => {
-      if (sharedCheck && performance.now() - sharedCheck.startedAt < 400) return sharedCheck.done;
-      const entry = { startedAt: performance.now(), done: checkOnce() };
+      if (sharedCheck && (sharedCheck.finishedAt === undefined || performance.now() - sharedCheck.finishedAt < 400)) return sharedCheck.done;
+      const startedAt = performance.now();
+      const entry: { finishedAt?: number; done: Promise<void> } = { done: checkOnce() };
       sharedCheck = entry;
-      entry.done.catch(() => { if (sharedCheck === entry) sharedCheck = undefined; });
+      checks.count++;
+      entry.done.then(
+        () => { entry.finishedAt = performance.now(); checks.ms += Math.round(entry.finishedAt - startedAt); },
+        () => { if (sharedCheck === entry) sharedCheck = undefined; },
+      );
       return entry.done;
     };
     const abort = new AbortController();
@@ -1101,8 +1109,10 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       });
       await revalidate();
       row.state.productManifest.localBrowserSpendMicros = priorSpend + settled;
+      const saveStarted = performance.now();
       await rt.runs.stateStore(ctx.userId, () => lease).save(row.state);
-      console.info('[browser-turn]', { runId: row.runId, turn, timings, requestBytes,
+      timings.save = Math.round(performance.now() - saveStarted);
+      console.info('[browser-turn]', { runId: row.runId, turn, timings, checks, requestBytes,
         elapsedMs: Math.round(performance.now() - started), inputTokens: result.usage.prompt_tokens,
         cachedTokens: result.usage.prompt_tokens_details?.cached_tokens ?? 0, outputTokens: result.usage.completion_tokens,
         settledMicroUsd: settled, effort: policy.effort, reasoningTokens: result.usage.completion_tokens_details?.reasoning_tokens ?? 0 });
