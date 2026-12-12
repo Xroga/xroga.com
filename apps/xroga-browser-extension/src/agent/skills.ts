@@ -56,16 +56,6 @@ export const SKILLS: Skill[] = [
     ].join('\n'),
   },
   {
-    id: 'database-console',
-    when: has(/\b(?:database|supabase|ionos|phpmyadmin|postgres(?:ql)?|mysql|mongodb|firebase|sql editor)\b/i),
-    body: [
-      'Managing a database through its website or connected app:',
-      '- Use the connected app or the console\'s SQL editor for tables and rows; click through screens only for settings that have no other way.',
-      '- Read the existing tables and the project you are in before changing anything. Prefer one script that does the whole change, then query to confirm it.',
-      '- Deleting or overwriting data, and changing access rules, need their yes first, naming exactly what will change. Never copy keys or passwords into chat.',
-    ].join('\n'),
-  },
-  {
     id: 'choose-method',
     when: has(/\b(?:tvl|price|prices|market cap|volume|rates?|exchange rate|stats?|statistics|data|dataset|api|endpoint|defi|crypto|token|stocks?|weather|latest|current|lookup|look up|find out|how much|how many|fetch|pull|get me)\b/i),
     body: [
@@ -289,13 +279,15 @@ export const SKILLS: Skill[] = [
   },
   {
     id: 'database',
-    when: has(/\b(?:database|supabase|postgres|sql editor|table editor|migration|schema|query|firebase|firestore|mongodb|atlas|bigquery|mysql)\b/i),
+    when: has(/\b(?:database|supabase|ionos|phpmyadmin|postgres(?:ql)?|mysql|mariadb|mssql|sql server|sqlite|sql editor|table editor|migration|schema|query|firebase|firestore|mongodb|atlas|bigquery)\b/i),
     body: [
       'Databases:',
-      '- First identify the environment (production or staging) from the project name and address, then look: the table list, the schema, and a few real rows with a read-only select that has a limit.',
-      '- Supabase: Table Editor to browse and edit rows; SQL Editor for queries. For a change, write the smallest statement, check its where clause with a select first, run multi-statement changes inside begin and commit, and read the result before committing. Never disable row-level security or widen a policy without approval. Take or confirm a backup before a schema change.',
-      '- MongoDB Atlas: Browse Collections, filter with JSON ({"field": "value"}), edit in the document editor, and always limit what you read. Firebase and Firestore: the Data tab, query by field. BigQuery: preview the table and read the bytes-processed estimate before running a large query, because it costs money.',
-      '- Drop, truncate, mass delete and changes to production data need the user’s approval. After any change, run a select that proves it and report the row counts.',
+      '- Use an added MCP database server (mcp, action servers), else the connected app or the console SQL editor; click screens only for what has no other way. Check the project and whether it is production, then look with a read-only select that has a limit.',
+      '- Learn the whole schema in ONE query, never table by table. Postgres: select table_schema, table_name, string_agg(column_name || \' \' || data_type, \', \' order by ordinal_position) from information_schema.columns where table_schema not in (\'pg_catalog\', \'information_schema\') group by 1, 2; keys: select conrelid::regclass, pg_get_constraintdef(oid) from pg_constraint where contype in (\'p\', \'f\'). MySQL: select table_name, column_name, column_type, column_key from information_schema.columns where table_schema = database(). SQL Server: the same columns view. SQLite: select sql from sqlite_master.',
+      '- Answer several questions in one statement (CTEs, union all, json_build_object) with a limit. On a wrong name, read the column list, do not guess. If the result grid is virtualised, take the response from diagnostics (kind endpoints) instead of scrolling.',
+      '- Read-only is more than starting with SELECT: a data-changing CTE, SELECT INTO, EXPLAIN ANALYZE of a write, and a second T-SQL statement with no semicolon all change data.',
+      '- For a change: smallest statement, check its where clause with a select first, inside begin and commit, then a select that proves it and the row counts. Drop, truncate, delete, overwrite, access rules and production changes need their yes first. Never disable row-level security or copy keys into chat; back up before a schema change.',
+      '- MongoDB and Firestore: filter and limit. BigQuery: read the bytes estimate first, it costs money.',
     ].join('\n'),
   },
   {
