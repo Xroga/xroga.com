@@ -13,6 +13,8 @@ import { Download,
   GitBranch,
   GitPullRequest,
   Loader2,
+  FileImage,
+  Printer,
   Rocket,
   Smartphone,
   Tablet,
@@ -35,7 +37,7 @@ import { buildInlinePreviewDocument } from '@/lib/landingPreview';
 import { PREVIEW_FRAME_SANDBOX, withMemoryStorage } from '@/lib/isolatedPreview';
 import { downloadProject } from '@/lib/projectZip';
 import { staticPreview } from '@/lib/localBuild';
-import { pickedElement, withPicker } from '@/lib/browserBuilder/picker';
+import { pickedElement, savedPicture, withPicker } from '@/lib/browserBuilder/picker';
 import { useAppStore } from '@/store/useAppStore';
 import { CopyIcon } from '@/components/icons/animated/CopyIcon';
 import { cn } from '@/lib/utils';
@@ -367,6 +369,29 @@ export function DevWorkspacePanel({
   const [query, setQuery] = useState('');
   const [viewport, setViewport] = useState<'mobile' | 'tablet' | 'desktop'>('desktop');
   const [expanded, setExpanded] = useState(false);
+  // Save the preview as a PDF or as one picture; the page itself draws the picture and sends it back.
+  const [saveNote, setSaveNote] = useState('');
+  const previewFrame = () => document.querySelector<HTMLIFrameElement>('iframe[title="Sandbox preview"]')?.contentWindow ?? null;
+  const askPreview = (message: object) => {
+    const frame = previewFrame();
+    if (frame) { setSaveNote(''); frame.postMessage(message, '*'); } else setSaveNote('Only a page preview can be saved this way. Download the project as a ZIP instead.');
+  };
+  useEffect(() => {
+    const heard = (event: MessageEvent) => {
+      if (!event.source || event.source !== previewFrame()) return;
+      const got = savedPicture(event.data);
+      if (!got) return;
+      if (got.image) {
+        const link = document.createElement('a');
+        link.href = got.image;
+        link.download = `${(projectName || 'page').replace(/[^\w.-]+/g, '-').slice(0, 60)}.png`;
+        link.click();
+        setSaveNote('');
+      } else setSaveNote('The page could not be drawn as a picture. Use Save as PDF instead.');
+    };
+    window.addEventListener('message', heard);
+    return () => window.removeEventListener('message', heard);
+  });
   const [previewFullscreen, setPreviewFullscreen] = useState(false);
   const [logFullscreen, setLogFullscreen] = useState(false);
   /* Bumping this remounts the iframe. A preview of a static srcDoc has no reload of
@@ -457,6 +482,16 @@ export function DevWorkspacePanel({
               Publish
             </button>
           ) : null}
+          {projectFiles.length && activeTab === 'preview' ? (
+            <>
+              <button type="button" onClick={() => askPreview({ xrogaPrint: 1 })} className="p-1.5 rounded-md text-[var(--muted)] hover:text-[var(--foreground)]" aria-label="Save preview as PDF" title="Save as PDF">
+                <Printer className="h-3.5 w-3.5" />
+              </button>
+              <button type="button" onClick={() => askPreview({ xrogaImage: 1 })} className="p-1.5 rounded-md text-[var(--muted)] hover:text-[var(--foreground)]" aria-label="Save preview as image" title="Save as image">
+                <FileImage className="h-3.5 w-3.5" />
+              </button>
+            </>
+          ) : null}
           {projectFiles.length ? (
             <button
               type="button"
@@ -486,6 +521,7 @@ export function DevWorkspacePanel({
           </button>
         </div>
       </header>
+      {saveNote ? <p role="alert" className="px-3 py-1 text-xs text-[var(--muted)]">{saveNote}</p> : null}
 
       <div className="flex-1 min-h-0 overflow-hidden">
         {activeTab === 'project' && builderProjectId ? (
