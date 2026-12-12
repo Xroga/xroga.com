@@ -19,6 +19,10 @@ export interface AgentDeps {
   onProgress?(event: Progress): void;
   /** Told about a finished task that went straight, so it can be remembered as a playbook. */
   learn?(turns: Turn[]): void;
+  /** The actions that carried out this same request before: run first, without asking the model for each one. */
+  routine?: Array<{ tool: string; args: Record<string, unknown> }>;
+  /** Told that a saved action no longer works, so it is not replayed again. */
+  routineFailed?(): void;
   /** Told how the task ended, so the hand-over checkpoint says what is done and what remains. */
   finish?(reply: Reply): void;
   pause?(ms: number, signal: AbortSignal): Promise<void>;
@@ -82,7 +86,12 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'run') return `${args.admin === true ? 'Run as administrator' : 'Run'}: ${String(args.command ?? '')}`;
   if (name === 'type') return `Type into ${String(args.window ?? '')}: ${String(args.text ?? '')}`;
   if (name === 'keys') return `Press ${String(args.keys ?? '')} in ${String(args.window ?? '')}`;
-  if (name === 'click') return `Click "${String(args.name ?? '')}" (control ${String(args.id ?? '')})`;
+  if (name === 'click') {
+    const where = args.window ? ` in ${String(args.window)}` : '';
+    if (args.menu) return `Choose the menu ${String(args.menu)}${where}`;
+    const state = args.state ? ` to ${String(args.state)}` : '';
+    return args.id !== undefined ? `Click "${String(args.name ?? '')}" (control ${String(args.id)})${state}` : `${state ? 'Set' : 'Click'} "${String(args.name ?? '')}"${state}${where}`;
+  }
   if (name === 'screen') return `Look at the window ${String(args.window ?? '')}`;
   if (name === 'windows') return 'Look at the open windows';
   if (name === 'mouse') return `Mouse ${String(args.action ?? 'click')} in ${String(args.window ?? '')} at ${args.id !== undefined ? `control ${String(args.id)}` : `${String(args.x ?? args.px)}, ${String(args.y ?? args.py)}`}${args.action === 'drag' ? ` to ${args.toId !== undefined ? `control ${String(args.toId)}` : `${String(args.toX ?? args.toPx)}, ${String(args.toY ?? args.toPy)}`}` : ''}`;
@@ -130,7 +139,9 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   const seen = new Map<string, number>();
   /** What each specialist handed back, so an identical job is answered from it. */
   const receipts = new Map<string, unknown>();
-  let queue: Array<{ tool: string; args?: Record<string, unknown> }> = [];
+  let queue: Array<{ tool: string; args?: Record<string, unknown> }> = [...deps.routine ?? []];
+  let replaying = queue.length > 0;
+  if (replaying) deps.onStep('Repeating the steps that worked last time');
   let picture: string | undefined;
   let planAt = 0;
   let stepId = 0;
@@ -201,6 +212,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     }
     if (!reply.tool) throw new Error('Xroga did not say what to do next.');
     if (!queued) queue = [...reply.next ?? []];
+    const replayed = replaying && Boolean(queued);
     if (reply.plan?.length) deps.onProgress?.({ phase: 'plan', items: reply.plan });
     if (reply.step && reply.step !== planAt) { planAt = reply.step; deps.onProgress?.({ phase: 'planStep', index: reply.step }); }
     const outcomes = await Promise.all([
@@ -228,6 +240,18 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       else if (times >= 3) result += '\n[The same call has given the same result several times. Do something different.]';
       else if (!answer.ok && failed.get(call)! >= 3) result += `\n[This same action has failed ${failed.get(call)} times. Do not send it again; use a different method, or finish with status "blocked" saying why.]`;
       else if (failures >= 3) result += `\n[${failures} steps in a row have failed. Stop trying variations of the same way: use a different method or another worker, or finish with status "blocked" saying why.]`;
+      if (replayed) {
+        // A saved action that fails, or presses something and changes nothing, ends the replay: the model takes over.
+        if (!answer.ok || /"exit(?:Code)?":\s*-?[1-9]|"verified":false|"changed":\[\]|"running":true/.test(result)) {
+          queue = [];
+          replaying = false;
+          deps.routineFailed?.();
+          result += '\n[This step was repeated from an earlier successful run and did not work this time. Look at how things are now and finish the task another way.]';
+        } else if (!queue.length) {
+          replaying = false;
+          result += '\n[These steps were repeated from an earlier successful run of the same request. Check the result shows it worked before saying so.]';
+        }
+      }
       turns.push({ tool: name, args, result });
     }
   }

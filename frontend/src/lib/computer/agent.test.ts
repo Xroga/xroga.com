@@ -250,3 +250,9 @@ test('an answer that cannot change by asking again ends the task with its reason
     assert.equal(asked, 1);
   }
 });
+
+test('a one-step press is described by what is written on the control, never by a number it does not have', () => {
+  assert.equal(shown('click', { window: 'Notepad', menu: 'File > Save as' }), 'Choose the menu File > Save as in Notepad');
+  assert.equal(shown('click', { window: 'Settings', name: 'Dark mode', state: 'on' }), 'Set "Dark mode" to on in Settings');
+  assert.equal(shown('click', { id: 4, name: 'OK' }), 'Click "OK" (control 4)');
+});

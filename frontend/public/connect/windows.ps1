@@ -287,6 +287,13 @@ Add-Type -Namespace Xroga -Name Mouse -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr window, int how);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool IsIconic(System.IntPtr window);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, int data, int extra);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern System.IntPtr GetMenu(System.IntPtr window);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern System.IntPtr GetSubMenu(System.IntPtr menu, int position);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern int GetMenuItemCount(System.IntPtr menu);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern uint GetMenuItemID(System.IntPtr menu, int position);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern uint GetMenuState(System.IntPtr menu, uint position, uint flags);
+[System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern int GetMenuString(System.IntPtr menu, uint position, System.Text.StringBuilder text, int size, uint flags);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool PostMessage(System.IntPtr window, uint message, System.IntPtr first, System.IntPtr second);
 '@
 $null = [Xroga.Mouse]::SetProcessDPIAware()   # so that positions are the real ones on scaled screens
 
@@ -357,6 +364,127 @@ function Get-Control($a) {
   $control = $state.controls[[int]$a.id]
   if (-not $control) { throw 'No such control. Look at the window again with screen.' }
   return $control
+}
+
+# A control found by the name on it, so it can be used in one step without reading the whole window first.
+# (Idea from the selector libraries xa11y and Touchpoint, both MIT; written here for the helper.)
+function Find-Control($window, [string]$name, [string]$type) {
+  if (-not $name) { throw 'Give the control''s id from screen, or the exact name written on it.' }
+  $exact = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::NameProperty, $name, [Windows.Automation.PropertyConditionFlags]::IgnoreCase)
+  $found = @(foreach ($element in $window.element.FindAll('Descendants', $exact)) {
+      try { $x = $element.Current; $kind = $x.ControlType.ProgrammaticName -replace '^ControlType\.', ''; if (-not $type -or $kind -eq $type) { @{ element = $element; type = $kind; enabled = $x.IsEnabled; shown = -not $x.IsOffscreen } } } catch {}
+    })
+  if (-not $found.Count) { throw "Nothing in that window is named '$name'. Read it with screen to see the names." }
+  # A label often carries the same name as the box beside it: the one that can be used wins.
+  foreach ($narrow in { $_.enabled }, { $_.shown }, { $_.type -ne 'Text' -and $_.element.Current.ClassName -notmatch '(?i)(^|\.)Static(\.|$)' }, { $_.type -notin 'Pane', 'Group', 'Image' }) {
+    $better = @($found | Where-Object $narrow)
+    if ($better.Count) { $found = $better }
+  }
+  if ($found.Count -gt 1) { throw ("Several controls are named '$name' (" + (($found | ForEach-Object { $_.type }) -join ', ') + '). Add type, or take the id from screen.') }
+  return $found[0].element
+}
+
+function Get-MenuName([string]$name) { return (($name -split "`t")[0] -replace '&', '' -replace ('(\.\.\.|' + [char]0x2026 + ')$'), '').Trim() }
+
+# A classic window's own menu bar is read straight from Windows and the chosen entry is sent as its command,
+# with no clicking and no focus. False when the window has no such menu (a modern one), so the screen way is used.
+function Invoke-ClassicMenu($window, $parts) {
+  $handle = [IntPtr]$window.element.Current.NativeWindowHandle
+  if (-not $handle) { return $false }
+  $menu = [Xroga.Mouse]::GetMenu($handle)
+  if ($menu -eq [IntPtr]::Zero) { return $false }
+  for ($level = 0; $level -lt $parts.Count; $level++) {
+    $at = -1
+    for ($i = 0; $i -lt [Xroga.Mouse]::GetMenuItemCount($menu); $i++) {
+      $text = New-Object System.Text.StringBuilder 512
+      $null = [Xroga.Mouse]::GetMenuString($menu, $i, $text, 512, 0x400)
+      if ((Get-MenuName $text.ToString()) -eq $parts[$level]) { $at = $i; break }
+    }
+    if ($at -lt 0) { if ($level -eq 0) { return $false }; throw "No menu entry is called '$($parts[$level])'." }
+    if ([Xroga.Mouse]::GetMenuState($menu, $at, 0x400) -band 3) { throw "The menu entry '$($parts[$level])' is disabled." }
+    if ($level -lt $parts.Count - 1) {
+      $menu = [Xroga.Mouse]::GetSubMenu($menu, $at)
+      if ($menu -eq [IntPtr]::Zero) { throw "'$($parts[$level])' has no entries under it." }
+      continue
+    }
+    $command = [Xroga.Mouse]::GetMenuItemID($menu, $at)
+    if ($command -eq [uint32]::MaxValue) { throw "'$($parts[$level])' opens more entries; name one of them too." }
+    $null = [Xroga.Mouse]::PostMessage($handle, 0x0111, [IntPtr][long]$command, [IntPtr]::Zero)
+  }
+  return $true
+}
+
+# Walks a menu such as "File > Save as", opening each level, as pywinauto's menu_select does (BSD; written here).
+function Invoke-Menu($window, [string]$path) {
+  $parts = @($path -split '>' | ForEach-Object { Get-MenuName $_ } | Where-Object { $_ })
+  if (-not $parts.Count) { throw 'Write the menu as "File > Save as".' }
+  if (Invoke-ClassicMenu $window $parts) { return }
+  $items = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::MenuItem)
+  $owner = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ProcessIdProperty, $window.element.Current.ProcessId)
+  for ($level = 0; $level -lt $parts.Count; $level++) {
+    $item = $null
+    $until = (Get-Date).AddSeconds(3)
+    do {
+      # An open menu can live in the window or in its own pop-up of the same program.
+      $places = @($window.element) + @([Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $owner))
+      foreach ($place in $places) {
+        foreach ($candidate in $place.FindAll('Descendants', $items)) { if ((Get-MenuName $candidate.Current.Name) -eq $parts[$level]) { $item = $candidate; break } }
+        if ($item) { break }
+      }
+      if (-not $item) { Start-Sleep -Milliseconds 150 }
+    } while (-not $item -and (Get-Date) -lt $until)
+    if (-not $item) { throw "No menu entry is called '$($parts[$level])'." }
+    if (-not $item.Current.IsEnabled) { throw "The menu entry '$($parts[$level])' is disabled." }
+    $pattern = $null
+    if ($level -lt $parts.Count - 1 -and $item.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) { $pattern.Expand() }
+    elseif ($item.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) { $pattern.Invoke() }
+    elseif ($item.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) { $pattern.Toggle() }
+    else { throw "The menu entry '$($parts[$level])' cannot be pressed directly; use keys." }
+    Start-Sleep -Milliseconds 120
+  }
+}
+
+# Puts a tick box, switch, option or folding section into the wanted state, and leaves it alone if it is already there.
+function Set-ControlState($control, [string]$want) {
+  $pattern = $null
+  $want = $want.ToLowerInvariant()
+  if ($want -in 'on', 'off') {
+    if ($control.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) {
+      for ($turn = 0; $turn -lt 3; $turn++) {
+        if (([string]$pattern.Current.ToggleState) -eq $want) { return $turn -gt 0 }
+        $pattern.Toggle(); Start-Sleep -Milliseconds 120
+      }
+      throw "It could not be switched $want."
+    }
+    if ($want -eq 'on' -and $control.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern, [ref]$pattern)) { if ($pattern.Current.IsSelected) { return $false }; $pattern.Select(); return $true }
+  }
+  if ($want -in 'open', 'closed' -and $control.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) {
+    $open = ([string]$pattern.Current.ExpandCollapseState) -ne 'Collapsed'
+    if ($open -eq ($want -eq 'open')) { return $false }
+    if ($want -eq 'open') { $pattern.Expand() } else { $pattern.Collapse() }
+    return $true
+  }
+  # A classic tick box answers only to Windows messages: read its tick (BM_GETCHECK), press it (BM_CLICK), read again.
+  $info = $control.Current
+  if ($want -in 'on', 'off' -and $info.NativeWindowHandle -and $info.ClassName -match '(?i)(^|\.)Button(\.|$)') {
+    $handle = [IntPtr]$info.NativeWindowHandle
+    $ticked = [IntPtr]::Zero
+    $target = [int]($want -eq 'on')
+    $read = { if ([Xroga.Mouse]::ReadText($handle, 0x00F0, [IntPtr]::Zero, $null, 2, 2000, [ref]$ticked) -eq [IntPtr]::Zero) { return -1 }; return [int]$ticked }
+    $before = . $read
+    if ($before -eq $target) { return $false }
+    for ($turn = 0; $turn -lt 2; $turn++) {
+      $reply = [IntPtr]::Zero
+      $null = [Xroga.Mouse]::ReadText($handle, 0x00F5, [IntPtr]::Zero, $null, 2, 2000, [ref]$reply)
+      Start-Sleep -Milliseconds 120
+      $now = . $read
+      if ($now -eq $target) { return $true }
+      # A tick that did not move cannot be read from outside: pressing again would only flip it back.
+      if ($now -eq $before) { throw "Its tick cannot be read, so it was pressed once and left. Look at the window to see whether it is $want." }
+      $before = $now
+    }
+  }
+  throw "This control cannot be set to '$want'."
 }
 
 # What a text field holds, however it was built. Nothing for a password field or one that cannot be read.
@@ -1088,11 +1216,21 @@ function Invoke-Tool([string]$op, $a) {
       return $done
     }
     'click' {
-      $control = Get-Control $a
+      if ($a.menu) {
+        $state.window = Find-Window $a.window
+        $before = Get-Witness $null
+        Invoke-Menu $state.window ([string]$a.menu)
+        return Add-Outcome @{ menu = [string]$a.menu } $before $null
+      }
+      if ($null -eq $a.id) {
+        $state.window = Find-Window $a.window
+        $control = Find-Control $state.window ([string]$a.name) ([string]$a.type)
+      }
+      else { $control = Get-Control $a }
       # The name is what the person is shown when asked, so it must be this control's name.
       $called = [string]$control.Current.Name
       if (-not $called) { $called = Get-InnerWords $control }
-      if ([string]$a.name -cne $called) { throw "Control $($a.id) is called '$called'. Send that exact name." }
+      if ($null -ne $a.id -and [string]$a.name -cne $called) { throw "Control $($a.id) is called '$called'. Send that exact name." }
       if (-not $control.Current.IsEnabled) { throw "'$called' is disabled, so pressing it would do nothing. Something has to be filled in or chosen first." }
       if ($control.Current.IsOffscreen) {
         $item = $null
@@ -1101,6 +1239,10 @@ function Invoke-Tool([string]$op, $a) {
       $pattern = $null
       $name = $called
       $before = Get-Witness $control
+      if ($a.state) {
+        if (Set-ControlState $control ([string]$a.state)) { return Add-Outcome @{ clicked = $name; state = [string]$a.state } $before $control }
+        return @{ clicked = $name; state = [string]$a.state; already = $true }
+      }
       if ($control.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) { $pattern.Invoke() }
       elseif ($control.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) { $pattern.Toggle() }
       elseif ($control.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern, [ref]$pattern)) { $pattern.Select() }
@@ -1116,6 +1258,21 @@ function Invoke-Tool([string]$op, $a) {
     }
     'type' {
       $window = Find-Window $a.window
+      if ($null -eq $a.id -and $a.name) {
+        $control = Find-Control $window ([string]$a.name) ([string]$a.type)
+        # A label stands for the box that follows it, as it does for a person reading the form.
+        if ($control.Current.ClassName -match '(?i)(^|\.)Static(\.|$)' -or $control.Current.ControlType -eq [Windows.Automation.ControlType]::Text) {
+          $next = $control
+          for ($step = 0; $step -lt 3; $step++) {
+            $next = [Windows.Automation.TreeWalker]::RawViewWalker.GetNextSibling($next)
+            if (-not $next) { break }
+            if ($next.Current.ControlType -in [Windows.Automation.ControlType]::Edit, [Windows.Automation.ControlType]::ComboBox -or $next.Current.ClassName -match '(?i)(^|\.)(RichEdit\w*|Edit|ComboBox)(\.|$)') { $control = $next; break }
+          }
+        }
+        $key = -1
+        $state.controls[$key] = $control
+        $a | Add-Member -NotePropertyName id -NotePropertyValue $key -Force
+      }
       if ($null -ne $a.id) {
         $control = Get-Control $a
         if (-not (Test-Inside $control $window)) { throw 'That control is not in the named window.' }
@@ -1130,6 +1287,22 @@ function Invoke-Tool([string]$op, $a) {
             if (-not $done.verified) { $done.now = Hide-Secrets $now.Substring(0, [Math]::Min(500, $now.Length)); $done.note = 'The field does not hold what was sent.' }
           }
           return $done
+        }
+        if ($control.TryGetCurrentPattern([Windows.Automation.RangeValuePattern]::Pattern, [ref]$pattern)) {
+          $pattern.SetValue([double]::Parse([string]$a.text, [Globalization.CultureInfo]::InvariantCulture))
+          return @{ set = $control.Current.Name; value = $pattern.Current.Value; verified = ([double]$pattern.Current.Value -eq [double]::Parse([string]$a.text, [Globalization.CultureInfo]::InvariantCulture)) }
+        }
+      }
+      # A classic box takes its whole text in one Windows message (WM_SETTEXT), with no typing and no focus.
+      if ($null -ne $a.id) {
+        $info = (Get-Control $a).Current
+        if ($info.NativeWindowHandle -and -not $info.IsPassword -and $info.ClassName -match '(?i)(^|\.)(RichEdit\w*|Edit)(\.|$)') {
+          $text = New-Object System.Text.StringBuilder ([string]$a.text)
+          $reply = [IntPtr]::Zero
+          if ([Xroga.Mouse]::ReadText([IntPtr]$info.NativeWindowHandle, 0x000C, [IntPtr]::Zero, $text, 2, 2000, [ref]$reply) -ne [IntPtr]::Zero) {
+            $now = [string](Get-FieldText (Get-Control $a))
+            if ($now.Replace("`r`n", "`n") -ceq ([string]$a.text).Replace("`r`n", "`n")) { return @{ set = $info.Name; verified = $true } }
+          }
         }
       }
       Set-WindowFocus $window
