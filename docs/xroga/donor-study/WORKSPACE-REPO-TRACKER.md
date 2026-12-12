@@ -14,11 +14,11 @@ Source: the owner's repository list as recorded in memory (18 batches, 173 entri
 | 1 | microsoft/autogen | Read lightly. Not adopted (extra agents add cost without evidence). |
 | 1 | microsoft/semantic-kernel | Read lightly. OpenAPI-to-tools idea not built: needs a consumer first. |
 | 1 | Significant-Gravitas/AutoGPT | Polyform Shield: read only. About 150 blocks read as a capability map. |
-| 2 | dyad-sh/dyad | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
-| 2 | onlook-dev/onlook | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
-| 2 | stackblitz-labs/bolt.diy | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
-| 2 | abi/screenshot-to-code | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
-| 2 | ToolJet/ToolJet | Clone failed twice (network); AGPL, read only. Pending. |
+| 2 | dyad-sh/dyad | Deep read (prompts, guides): chat compaction and sign-in rules built. See WORKSPACE-STUDY-BATCH-2-DEEP-20261212.md. |
+| 2 | onlook-dev/onlook | Deep read (instruction modules): evidence-not-orders repair framing built. Visual canvas editor open. |
+| 2 | stackblitz-labs/bolt.diy | Deep read (prompts, security): confirmed split of question vs change; WebContainer not adopted (licence). |
+| 2 | abi/screenshot-to-code | Read: copy-a-design skill built. |
+| 2 | ToolJet/ToolJet | Read (sparse checkout): module map; records skill enriched. AGPL, read only. |
 | 2 | appsmithorg/appsmith | Read: layout. Admin-panel patterns already covered by records-and-admin. Apache-2.0. |
 | 2 | nocobase/nocobase | Read: AGENTS.md, repo-local skills and rules. Covered by rule and skill discovery. |
 | 2 | Budibase/budibase | Read: AGENTS.md, packages. GPL, read only. Covered by records-and-admin. |
