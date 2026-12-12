@@ -101,7 +101,9 @@ open {target, args?}                      start a program, or open a file, folde
 windows {}                                titles of the open windows
 screen {window, from?, find?}             the controls and text inside a window, each with an id (no picture); find: only those naming that text, searched through the whole window
 click {id, name}                          press, tick, choose or open a control from the last screen
-type {window, text, id?}                  put text into a control, or type it into the window
+click {window, name, type?, state?}       the same in one step, without screen: name is exactly what is written on the control; type (Button, CheckBox, MenuItem, TabItem, ListItem...) when two share it; state "on"|"off"|"open"|"closed" sets it without flipping it the wrong way
+click {window, menu}                      walk a menu in one step, such as "File > Save as"
+type {window, text, id?, name?}           put text into a control (by id, or in one step by the name written on it; a slider takes a number), or type it into the window
 mouse {window, id? or x,y, action?, toId? or toX,toY, amount?}
                                           click (default), double, right, move, drag or scroll (amount: + up, - down); screen gives each control's place as at [x,y,width,height]
 look {window}                             the words the window shows on screen, read from a picture of it; use when screen shows little

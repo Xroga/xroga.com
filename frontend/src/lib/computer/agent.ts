@@ -82,7 +82,12 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'run') return `${args.admin === true ? 'Run as administrator' : 'Run'}: ${String(args.command ?? '')}`;
   if (name === 'type') return `Type into ${String(args.window ?? '')}: ${String(args.text ?? '')}`;
   if (name === 'keys') return `Press ${String(args.keys ?? '')} in ${String(args.window ?? '')}`;
-  if (name === 'click') return `Click "${String(args.name ?? '')}" (control ${String(args.id ?? '')})`;
+  if (name === 'click') {
+    const where = args.window ? ` in ${String(args.window)}` : '';
+    if (args.menu) return `Choose the menu ${String(args.menu)}${where}`;
+    const state = args.state ? ` to ${String(args.state)}` : '';
+    return args.id !== undefined ? `Click "${String(args.name ?? '')}" (control ${String(args.id)})${state}` : `${state ? 'Set' : 'Click'} "${String(args.name ?? '')}"${state}${where}`;
+  }
   if (name === 'screen') return `Look at the window ${String(args.window ?? '')}`;
   if (name === 'windows') return 'Look at the open windows';
   if (name === 'mouse') return `Mouse ${String(args.action ?? 'click')} in ${String(args.window ?? '')} at ${args.id !== undefined ? `control ${String(args.id)}` : `${String(args.x ?? args.px)}, ${String(args.y ?? args.py)}`}${args.action === 'drag' ? ` to ${args.toId !== undefined ? `control ${String(args.toId)}` : `${String(args.toX ?? args.toPx)}, ${String(args.toY ?? args.toPy)}`}` : ''}`;

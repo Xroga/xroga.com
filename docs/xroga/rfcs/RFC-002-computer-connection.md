@@ -104,3 +104,7 @@ Later the same day: added `mouse` (click, double, right, move, scroll, drag), us
   Terminal line; a web page cannot start a helper there.
 - The connect card says to press Allow when the browser asks, and says so plainly when the browser has blocked it.
 - Not verified: a real Chrome permission prompt from https://xroga.com, a signed-in run, a real Mac or Linux PC.
+
+### 2026-12-13: one-step controls (from the computer-agent repository study)
+
+The Windows helper can now act on a control by the name written on it (`click {window, name}`), walk a menu (`click {window, menu}`), set a tick box or section to a wanted state, and fill the box beside a label. Approval is unchanged: these are `click` and `type`, which still ask outside full access. Ideas were taken from xa11y and Touchpoint (MIT) and pywinauto (BSD); no code was copied.
