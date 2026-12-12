@@ -39,6 +39,7 @@ import { embedOnDevice } from './embed';
 import { officeMedia } from './office-media';
 import { removeAllTables, removeTables, tablePersistence } from './table-persist';
 import { WRITE_GRID_TOOL } from '@src/agent/grid-write';
+import { namedTabs } from './named-tabs';
 import { EDIT_XLSX_TOOL, editXlsx } from '@src/agent/xlsx-edit';
 import { DOCUMENT_MIME, MAKE_DOCUMENT_TOOL, bytesToBase64, describeDocument, makeDocumentBytes, normalizeDocument } from '@src/agent/document-tool';
 import { FREE_TIMES_TOOL } from '@src/agent/free-times';
@@ -1132,6 +1133,14 @@ export class RunManager {
       if (c.kind === 'tab' && c.tabId !== command.tabId)
         await this.#shareTab(connection, conversationId, c.tabId, 'user');
     }
+    // A tab the message points at by name ("the Excel tab is open") joins too (named-tabs.ts), unless another conversation has it.
+    if (XROGA_PRODUCT && !this.#runs.has(conversationId)) {
+      for (const tabId of namedTabs(text, await chrome.tabs.query({}).catch(() => []))) {
+        if (tabId === command.tabId) continue;
+        const owner = await this.scope.conversationOf(tabId);
+        if (!owner || owner === conversationId) await this.#shareTab(connection, conversationId, tabId, 'user');
+      }
+    }
     if (this.#runs.has(conversationId)) {
       // A message sent while the agent works joins the queue.
       return this.handle(connection, {
@@ -1421,7 +1430,7 @@ export class RunManager {
       if (saved.state !== 'complete') return { text: `error SAVE_FAILED (not saved)\nThe download did not complete: ${saved.error ?? 'interrupted'}.`, isError: true };
       const entry = await appendEntry(conversationId, { type: 'ui', kind: 'download', data: { name: saved.name, downloadId: saved.downloadId, bytes: result.bytes.length } });
       this.emit(conversationId, { type: 'message_end', entry: { kind: 'download', id: entry.id, name: saved.name, downloadId: saved.downloadId, bytes: result.bytes.length, at: entry.at } });
-      return { text: `edit_xlsx · saved "${saved.name}" in Downloads (the original is unchanged): ${result.edited} cell(s) changed, ${result.appended} row(s) added, ${result.kept} other parts kept as they were (charts, pictures, macros, styles). Formulas recalculate when it opens.${result.formulas ? ` Checked here: ${result.formulas}` : ''}${result.notes.length ? ` Note: ${result.notes.join('; ')}.` : ''}`, isError: false };
+      return { text: `edit_xlsx · saved "${saved.name}" in Downloads (the original is unchanged): ${result.edited} cell(s) changed, ${result.appended} row(s) added, ${result.kept} other parts kept as they were (charts, pictures, macros, styles). Formulas recalculate when it opens.${result.changes.length ? ` Changes: ${result.changes.join('; ')}.` : ''}${result.formulas ? ` Checked here: ${result.formulas}` : ''}${result.notes.length ? ` Note: ${result.notes.join('; ')}.` : ''}`, isError: false };
     }
     if (call.toolName === 'make_document') {
       // a sheet may name a table kept by the table tool: its rows go in without passing through the model
