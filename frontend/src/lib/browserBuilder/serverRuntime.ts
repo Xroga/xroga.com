@@ -46,9 +46,12 @@ var path={join:function(){return"/"+clean([].slice.call(arguments).join("/"))},r
 function missing(p){var e=new Error("ENOENT: no such file "+p);e.code="ENOENT";return e}
 var fs={existsSync:function(p){return clean(p)in disk},readFileSync:function(p){var k=clean(p);if(!(k in disk))throw missing(p);return disk[k]},writeFileSync:function(p,d){disk[clean(p)]=String(d)},mkdirSync:function(){}};
 fs.promises={readFile:async function(p){return fs.readFileSync(p)},writeFile:async function(p,d){fs.writeFileSync(p,d)},mkdir:async function(){}};
-var outside={};
+var outside={},web=window.crypto;
+function randomBytes(n){var b=web.getRandomValues(new Uint8Array(n));b.toString=function(kind){if(kind==="base64"||kind==="base64url"){var s=btoa(String.fromCharCode.apply(null,this));return kind==="base64"?s:s.replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"")}return Array.prototype.map.call(this,function(x){return(x+256).toString(16).slice(1)}).join("")};return b}
+var nodeCrypto={randomUUID:function(){return web.randomUUID()},getRandomValues:function(a){return web.getRandomValues(a)},randomBytes:randomBytes,randomInt:function(a,b){if(b===undefined){b=a;a=0}return a+web.getRandomValues(new Uint32Array(1))[0]%(b-a)},subtle:web&&web.subtle,webcrypto:web};
+var url={fileURLToPath:function(u){return String(u).replace("file://","")},pathToFileURL:function(p){return new URL("file:///"+clean(p))},URL:URL,URLSearchParams:URLSearchParams};
 var nodeApp,http={createServer:function(a,b){var h=typeof a==="function"?a:b;var s={on:function(n,f){if(n==="request")nodeApp=f;return s},listen:app.listen,close:function(){}};if(h&&h!==app)nodeApp=h;return s}};
-var provided={http:http,express:express,cors:function(){return function(q,s,n){n()}},morgan:function(){return function(q,s,n){n()}},"body-parser":{json:express.json,urlencoded:express.urlencoded},dotenv:{config:function(){return{}}},path:path,fs:fs,"fs/promises":fs.promises,crypto:window.crypto};
+var provided={http:http,express:express,cors:function(){return function(q,s,n){n()}},morgan:function(){return function(q,s,n){n()}},"body-parser":{json:express.json,urlencoded:express.urlencoded},dotenv:{config:function(){return{}}},path:path,fs:fs,"fs/promises":fs.promises,crypto:nodeCrypto,url:url};
 var proc={env:{},cwd:function(){return"/"},on:function(){}};
 function load(name){if(cache[name])return cache[name].exports;var module=cache[name]={exports:{}};if(/\\.json$/.test(name)){module.exports=JSON.parse(disk[name]);return module.exports}
 var dir="/"+name.split("/").slice(0,-1).join("/");

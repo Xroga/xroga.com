@@ -237,7 +237,7 @@ function serverDocument(files: BuildFiles, nonce: string): string {
 window.onerror=function(m){note(window.__pressing?"Using “"+window.__pressing+"” raised: "+m:m)};window.onunhandledrejection=function(e){note(e.reason&&e.reason.message||e.reason)};
 var files=${data(files)},entry=${data(serverEntry(files))};
 function compiled(name){var out=ts.transpileModule(disk[name],{fileName:name,reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true,allowJs:true}});
-(out.diagnostics||[]).forEach(function(d){note(name+": "+ts.flattenDiagnosticMessageText(d.messageText," "))});return out.outputText}
+(out.diagnostics||[]).forEach(function(d){note(name+": "+ts.flattenDiagnosticMessageText(d.messageText," "))});return out.outputText.replace(/\\bimport\\.meta\\.url\\b/g,JSON.stringify("file:///"+name)).replace(/\\bimport\\.meta\\.dirname\\b/g,"__dirname")}
 ${SERVER_RUNTIME}
 ${SERVER_DATA}
 Object.assign(provided,builtin);
