@@ -31,6 +31,18 @@ export const SKILLS: Skill[] = [
     ].join('\n'),
   },
   {
+    id: 'spreadsheet-integrity',
+    when: has(/\b(?:google sheets?|sheets|spreadsheet|workbook|excel|xlsx|worksheet)\b/i),
+    body: [
+      'Changing a spreadsheet that already holds data (patterns from the Sheets MCP projects):',
+      '- Before an overwrite, read the range you will replace and keep it in your notes, so a wrong write can be put back with one write of the same range. Appends are undone by clearing exactly the rows added. Delete, find-and-replace and a rows delete cannot be undone: ask the person first.',
+      '- Write once, then read the same range back once: look for #REF!, #DIV/0!, #N/A, #VALUE!, #NAME? and for values that landed one column off. A formula written is not a formula that works; say which result you saw.',
+      '- #N/A from a lookup or filter with no match can be right. Check the keys first (hidden spaces, text versus number) before rewriting the formula. #REF! from an import means access was not granted yet.',
+      '- When a write returns an error: sign-in or permission (401, 403) goes to the person, never retried; 400 means fix the request; 429 means send fewer, bigger writes and wait; 500-504 may be retried. After an unclear result (a timeout) read the destination before writing again, so rows are never added twice.',
+      '- Keep unrelated cells untouched: write only the range you were asked for, never a whole-sheet rewrite, and say which tab and range changed.',
+    ].join('\n'),
+  },
+  {
     id: 'account-setup',
     when: has(/\b(?:sign(?:ing)?[ -]?up|register(?:ing)?|(?:create|open|make|set[ -]?up)\b.{0,30}\baccount|new account|account setup|onboard(?:ing)?)\b/i),
     body: [
