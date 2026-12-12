@@ -40,3 +40,19 @@ test('a server written with plain node http answers too', async () => {
   assert.equal(got.status, 201);
   assert.equal(got.body, 'POST /x?y=1 tea');
 });
+
+test('named imports from node:crypto and node:url work on their own, as in Node', async () => {
+  const code = "const {randomUUID,randomBytes,randomInt}=require('node:crypto');const {fileURLToPath}=require('url');const app=require('express')();app.get('/',(q,s)=>s.json({id:randomUUID().length,hex:randomBytes(8).toString('hex').length,n:randomInt(5,6),at:fileURLToPath('file:///a/b.js')}));app.listen(3000);";
+  const serve = new Function('files', 'compiled', 'note', 'window', SERVER_RUNTIME + 'load("server.js");return serve;')({ 'server.js': code }, () => code, () => {}, { crypto: globalThis.crypto }) as
+    (method: string, url: string) => Promise<{ status: number; body: string }>;
+  assert.equal((await serve('GET', '/')).body, '{"id":36,"hex":16,"n":5,"at":"/a/b.js"}');
+});
+
+test('response headers can be read back, added to and removed', async () => {
+  const code = "const app=require('express')();app.disable('x-powered-by');app.get('/',(q,s)=>{s.set('X-Id','7');s.append('vary','a');s.append('vary','b');const had=s.get('x-id');s.removeHeader('X-Id');s.status(400).json({had,now:s.getHeader('x-id')??null,vary:s.get('Vary')})});app.listen(3000);";
+  const serve = new Function('files', 'compiled', 'note', 'window', SERVER_RUNTIME + 'load("server.js");return serve;')({ 'server.js': code }, () => code, () => {}, { crypto: {} }) as
+    (method: string, url: string) => Promise<{ status: number; body: string }>;
+  const got = await serve('GET', '/');
+  assert.equal(got.status, 400);
+  assert.equal(got.body, '{"had":"7","now":null,"vary":"a, b"}');
+});
