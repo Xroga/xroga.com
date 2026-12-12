@@ -37,7 +37,7 @@ function TurnActions({ role, content, prompt, message, richResponse, onEdit, onB
       <button type="button" onClick={() => void copy()} aria-label={copyState === 'copied' ? 'Copied' : 'Copy message'} title="Copy message">{copyState === 'copied' ? <Check /> : <Copy />}</button>
       <button type="button" onClick={() => setSharing(true)} aria-label="Share message" title="Share message"><Share2 /></button>
       {onEdit ? <button type="button" onClick={onEdit} aria-label="Edit message" title="Edit and send again"><Pencil /></button> : null}
-      {onBranch ? <button type="button" onClick={onBranch} aria-label="Branch from here" title="Branch from here: continue in a new chat from this point"><GitBranch /></button> : null}
+      {onBranch ? <button type="button" onClick={onBranch} aria-label="Fork from here" title="Fork from here: starts a new chat from this point. This one stays as it is."><GitBranch /></button> : null}
       <span role="status">{copyState === 'failed' ? 'Could not copy. Select the text to copy it.' : copyState === 'copied' ? 'Copied' : ''}</span>
     </div>
     <MessageShareModal open={sharing} onClose={() => setSharing(false)} prompt={role === 'assistant' ? prompt : undefined} response={copiedText} richResponse={snapshot} richResponseUnavailable={role === 'assistant' && !!message && !snapshot} literalContent contentLabel={role === 'user' ? 'prompt' : 'answer'} />
