@@ -666,7 +666,7 @@ export function TerminalChatProvider({
 }) {
   const pathname = usePathname();
   const workspaceIdentity = useWorkspaceIdentity();
-  useEffect(() => { builds.setOwner(workspaceIdentity.userId ?? ''); setCheckpointOwner(workspaceIdentity.userId ?? ''); }, [workspaceIdentity.userId]);
+  useEffect(() => { builds.setOwner(workspaceIdentity.userId ?? ''); }, [workspaceIdentity.userId]);
   const isGuest = workspaceIdentity.status === 'guest';
   const { requestAuthGate } = useWorkspaceAuthGate();
   const routeProjectId = pathname.match(/\/dashboard\/projects\/([^/]+)/)?.[1];
@@ -906,6 +906,9 @@ const stopRequestedRunIdRef =
     typeof crypto !== 'undefined' ? crypto.randomUUID() : `session-${Date.now()}`
   );
   const [liveSessionId, setLiveSessionId] = useState(sessionIdRef.current);
+
+  // The hand-over notes belong to one chat. A new chat starts with none, so it never answers "already done" for work from another chat.
+  useEffect(() => { setCheckpointOwner(workspaceIdentity.userId ? `${workspaceIdentity.userId}:${liveSessionId}` : ''); }, [workspaceIdentity.userId, liveSessionId]);
   const setSessionId = useCallback((id: string) => {
     sessionIdRef.current = id;
     setLiveSessionId(id);
