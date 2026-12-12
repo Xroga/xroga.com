@@ -94,6 +94,8 @@ export function BrowserBuild({ id }: { id: string }) {
       if (got?.moved) { setMoved(got.moved); setPointing(false); }
       if (got?.error) setRaised(got.error);
       if (got?.go) setAsked({ to: got.go });
+      if (got?.image) { const a = document.createElement('a'); a.href = got.image; a.download = 'page.png'; document.body.append(a); a.click(); a.remove(); }
+      if (got?.imageFailed) setRaised('The page could not be drawn as a picture. Use Save as PDF instead.');
     };
     window.addEventListener('message', heard);
     return () => window.removeEventListener('message', heard);
@@ -198,6 +200,7 @@ export function BrowserBuild({ id }: { id: string }) {
       {!chosen && !program && !running ? <div className="flex flex-wrap items-center gap-2 text-sm">
         <button type="button" className={button} onClick={() => downloadPage(session.request, sitePage(files, shownPage) ?? '')}>Download as one page</button>
         <button type="button" className={button} onClick={() => frame.current?.contentWindow?.postMessage({ xrogaPrint: nonce }, '*')}>Save as PDF</button>
+        <button type="button" className={button} onClick={() => frame.current?.contentWindow?.postMessage({ xrogaImage: nonce }, '*')}>Save as image</button>
       </div> : null}
     </BuildPreviewPanel> : null}
     {raised && !running ? <p role="alert">The preview raised: {raised}{' '}

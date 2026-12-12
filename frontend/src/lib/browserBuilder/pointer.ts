@@ -13,7 +13,14 @@ addEventListener('unhandledrejection',function(e){send({error:String((e.reason&&
 function mark(el){if(last){last.style.outline=last.__x||'';if(!last.getAttribute('style'))last.removeAttribute('style')}last=el;if(el){el.__x=el.style.outline;el.style.outline='2px solid #3b82f6'}}
 function path(el){var out=[];while(el&&el.nodeType===1&&el!==document.body){if(el.id){out.unshift('#'+el.id);break}
 var s=el.tagName.toLowerCase(),i=1,p=el;while((p=p.previousElementSibling))if(p.tagName===el.tagName)i++;out.unshift(s+':nth-of-type('+i+')');el=el.parentElement}if(el===document.body)out.unshift('body');return out.join(' > ')}
-addEventListener('message',function(e){if(e.source===parent&&e.data&&e.data.xrogaPrint===N){print();return}
+function picture(){var w=Math.max(document.documentElement.scrollWidth,document.documentElement.clientWidth),h=Math.max(document.documentElement.scrollHeight,document.body.scrollHeight);if(w*h>16000000){var k=Math.sqrt(16000000/(w*h));w=Math.floor(w*k);h=Math.floor(h*k)}
+var css='';[].forEach.call(document.styleSheets,function(sh){try{[].forEach.call(sh.cssRules,function(r){css+=r.cssText+' '})}catch(x){}});
+var clone=document.documentElement.cloneNode(true);[].forEach.call(clone.querySelectorAll('script,iframe,link'),function(x){x.remove()});
+var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><foreignObject width="100%" height="100%"><style>'+css.replace(/</g,'&lt;')+'</style>'+new XMLSerializer().serializeToString(clone)+'</foreignObject></svg>';
+var img=new Image();img.onload=function(){var c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.fillStyle=getComputedStyle(document.body).backgroundColor||'#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0);try{send({image:c.toDataURL('image/png')})}catch(y){send({imageFailed:true})}};
+img.onerror=function(){send({imageFailed:true})};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
+addEventListener('message',function(e){if(e.source===parent&&e.data&&e.data.xrogaImage===N){picture();return}
+if(e.source===parent&&e.data&&e.data.xrogaPrint===N){print();return}
 if(e.source!==parent||!e.data||e.data.xrogaPoint!==N)return;on=!!e.data.on;if(!on)mark(null)});
 addEventListener('mouseover',function(e){if(on)mark(e.target)},true);
 var from=null;
@@ -40,9 +47,11 @@ const short = (value: unknown, length: number) => (typeof value === 'string' ? v
 /** What the frame sent, if it is from this preview. The page is the model's own code, so everything is cut to size. */
 export interface Moved { from: string; to: string; after: boolean }
 
-export function readPointer(data: unknown, nonce: string): { picked?: Picked; moved?: Moved; error?: string; go?: string } | undefined {
-  const message = data as { xrogaPointer?: unknown; picked?: Partial<Picked>; error?: unknown; go?: unknown } | null;
+export function readPointer(data: unknown, nonce: string): { picked?: Picked; moved?: Moved; error?: string; go?: string; image?: string; imageFailed?: true } | undefined {
+  const message = data as { xrogaPointer?: unknown; picked?: Partial<Picked>; error?: unknown; go?: unknown; image?: unknown; imageFailed?: unknown } | null;
   if (!message || message.xrogaPointer !== nonce) return;
+  if (typeof message.image === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(message.image)) return { image: message.image };
+  if (message.imageFailed) return { imageFailed: true };
   if (message.picked) {
     const { tag, text, selector, html } = message.picked;
     return { picked: { tag: short(tag, 20), text: short(text, 200).replace(/\s+/g, ' ').trim(), selector: short(selector, 900), html: short(html, 800) } };

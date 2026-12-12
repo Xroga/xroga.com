@@ -53,3 +53,10 @@ test('a picked part is restyled in the page’s own stylesheet, and choosing aga
   assert.equal(restyle(files, 'index.html', 'h1} body{display:none', { color: '#112233' }), undefined);
   assert.equal(restyle(files, 'index.html', '#go', { color: 'red;}' }), undefined);
 });
+
+test('a picture from the page is accepted only as a png data address with the right key', () => {
+  assert.deepEqual(readPointer({ xrogaPointer: 'n', image: 'data:image/png;base64,AAAA' }, 'n'), { image: 'data:image/png;base64,AAAA' });
+  assert.equal(readPointer({ xrogaPointer: 'x', image: 'data:image/png;base64,AAAA' }, 'n'), undefined);
+  assert.equal(readPointer({ xrogaPointer: 'n', image: 'javascript:alert(1)' }, 'n'), undefined);
+  assert.deepEqual(readPointer({ xrogaPointer: 'n', imageFailed: true }, 'n'), { imageFailed: true });
+});
