@@ -9,7 +9,7 @@ export const SERVER_TOOL_LIMIT = 64;
 const DROP_FIRST = [
   'record_demo', 'export_workflow', 'known_sites', 'site_map', 'site_scan', 'lighthouse', 'run_repository', 'change_repository', 'python_repl',
   'plugin_chain', 'plugin_connect', 'plugin_action_search', 'transcribe', 'chapters', 'media', 'convert_media', 'record_screen', 'webmcp', 'knowledge',
-  'macro', 'find_free_times', 'parse_screen', 'find_image', 'find_color', 'ocr', 'save_skill', 'table', 'data_ops', 'sheets_requests', 'browser_data', 'delegate', 'mcp',
+  'macro', 'find_free_times', 'parse_screen', 'find_image', 'find_color', 'ocr', 'save_skill', 'table', 'data_ops', 'sheets_requests', 'sheet_guard', 'browser_data', 'delegate', 'mcp',
 ] as const;
 
 /** The tools this request fits (the capability router's reading of it), so a trim never removes what the request is about. */

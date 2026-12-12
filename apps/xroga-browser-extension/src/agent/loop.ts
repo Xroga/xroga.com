@@ -4,6 +4,7 @@ import { consentDismissal } from './consent';
 import { runCalculate } from './calculate';
 import { runDataOpsTool } from './data-ops';
 import { runSheetsRequestsTool } from './sheets-requests';
+import { SheetGuard, runSheetGuardTool } from './sheet-guard';
 import { TableStore, runTableTool, type TableMap } from './table-store';
 import { searchUrlToQuery } from './search-redirect';
 import { judgeTask } from './task-judge';
@@ -2511,6 +2512,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
   /** The tables of the last extract_rows, as rows of text keyed by column, and the rows data_ops last produced: the working set of list work. */
   #extracted: Array<Array<Record<string, string | number | boolean | null>>> = [];
   #workingRows: Array<Record<string, string | number | boolean | null>> | undefined;
+  #sheetGuard = new SheetGuard();
   #pendingStall: StallVerdict | null = null;
   #docsRead = false;
   #scriptNote: string | null = null;
@@ -3488,6 +3490,9 @@ If the file was not found, tell the person you could not find it: they did not a
       } catch (error) {
         outcome = { call, kind, isError: true, text: 'error: the table could not be kept (' + (error instanceof Error ? error.message : String(error)).slice(0, 200) + ')' };
       }
+    } else if (call.toolName === 'sheet_guard') {
+      const r = runSheetGuardTool(this.#sheetGuard, args);
+      outcome = { call, kind, isError: r.isError, text: r.text };
     } else if (call.toolName === 'sheets_requests') {
       const r = runSheetsRequestsTool(args as never);
       outcome = { call, kind, isError: r.isError, text: r.text };
