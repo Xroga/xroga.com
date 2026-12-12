@@ -659,7 +659,7 @@ def table(a):
         got = mac_ask({'do': 'table', 'window': a.get('window'), 'path': tables[0]['handle'], 'from': start - 1})
         if a.get('row') is not None:
             raise ValueError('To change a cell on a Mac, read the table, then click the cell and type.')
-        return {'window': title, 'table': tables[0]['name'], 'columns': got['columns'], 'rows': got['rows'], 'from': start, 'total': got['total']}
+        return {'window': title, 'table': tables[0]['name'], 'columns': [hide(str(h)) for h in got['columns']], 'rows': [[hide(str(c)) for c in r] for r in got['rows']], 'from': start, 'total': got['total']}
     Atspi = atspi()
     node = tables[0]['handle']
     if not node.get_table_iface():
