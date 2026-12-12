@@ -25,7 +25,7 @@ export interface ComputerState {
   /** An action that waits for the reader's Allow. */
   pending?: { text: string; answer: (allowed: boolean) => void };
   /** Set from the click on "Connect my computer" until the computer answers. */
-  waiting?: { how: 'file' | 'open' | 'terminal'; command?: string };
+  waiting?: { how: 'file' | 'open' | 'terminal'; command?: string; blocked?: boolean };
   computer: string;
   /** The name of the folder picked in the browser, which needs nothing installed. */
   folder: string;
@@ -57,13 +57,18 @@ export const connectFile = (key: string, site: string) => [
   `powershell.exe -NoProfile -Command "irm ${site}/connect/windows.ps1 | iex"`, '',
 ].join('\r\n');
 /** Mac and Linux do not run a downloaded script on a double click, so there it is one line for Terminal. */
-/** The same connection for Windows as one line to paste into PowerShell, for when the downloaded file will not open. */
-export const windowsCommand = (key: string, site: string) =>
-  `$env:XROGA_KEY='${key}'; $env:XROGA_REMEMBER='1'; irm ${site}/connect/windows.ps1 | iex`;
 export const connectCommand = (key: string, site: string) => `curl -fsSL ${site}/connect/unix.py | XROGA_KEY=${key} python3`;
 export const systemOf = (agent: string): 'windows' | 'unix' | 'phone' =>
   /Android|iPhone|iPad|iPod/i.test(agent) ? 'phone' : /Mac OS X|Macintosh|Linux|X11/.test(agent) ? 'unix' : 'windows';
 const READY_NAME = 'xroga-computer-ready';
+
+/** Chrome and Edge ask before a website may reach this device. A refusal looks like a silent helper, so it is read here. */
+export async function browserBlocks(): Promise<boolean> {
+  for (const name of ['loopback-network', 'local-network-access']) {
+    try { return (await navigator.permissions.query({ name: name as PermissionName })).state === 'denied'; } catch { /* this browser has no such permission */ }
+  }
+  return false;
+}
 
 async function helper(path: '/tool' | '/mode' | '/disconnect', body: unknown, signal?: AbortSignal): Promise<ToolAnswer> {
   const response = await fetch(`${HELPER}${path}`, {
@@ -101,6 +106,10 @@ export const computer = {
       return true;
     } catch {
       if (state.connected) change({ connected: false });
+      if (state.waiting) {
+        const blocked = await browserBlocks();
+        if (state.waiting && state.waiting.blocked !== blocked) change({ waiting: { ...state.waiting, blocked } });
+      }
       return false;
     }
   },
@@ -128,12 +137,6 @@ export const computer = {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
     change({ waiting: { how: 'file' } });
-  },
-  /** Gives the one-line version, copied, for a computer where the downloaded file cannot be opened. */
-  copyCommand() {
-    const command = windowsCommand(pairingKey(), window.location.origin);
-    void navigator.clipboard?.writeText(command).catch(() => undefined);
-    change({ waiting: { how: 'terminal', command } });
   },
   /** A command the reader typed into the Terminal: their pressing Enter is the Allow. */
   command: (tool: 'run' | 'output' | 'input' | 'kill', args: Record<string, unknown>) => helper('/tool', { tool, args, approved: true }),

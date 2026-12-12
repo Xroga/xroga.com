@@ -73,16 +73,29 @@ def assert_removable(path):
 READ_ONLY = re.compile(r'\A[ \t]*(whoami|hostname|pwd|date|ps|df|uptime|node --version|npm --version|python3 --version)[ \t]*\Z')
 
 
+# Places whose files later run by themselves. Outside "full" a change there is always asked about.
+AUTOSTART = re.compile(r'/(\.bashrc|\.bash_profile|\.bash_login|\.profile|\.zshrc|\.zprofile|\.zshenv|\.zlogin|\.gitconfig)$|/(LaunchAgents|LaunchDaemons|\.config/autostart|\.config/systemd|\.config/fish|\.git/hooks)(/|$)')
+
+
+def autostart(path):
+    if not path:
+        return False
+    full = os.path.normpath(os.path.expandvars(os.path.expanduser(str(path))))
+    if not os.path.isabs(full):
+        full = os.path.join(HOME, full)
+    return bool(AUTOSTART.search(full.replace(os.sep, '/')) or AUTOSTART.search(os.path.realpath(full).replace(os.sep, '/')))
+
+
 def needs_approval(op, a):
     mode = STATE['mode']
     if mode == 'full':
         return False
+    if op in ('write', 'edit', 'move', 'copy', 'unzip') and autostart(a.get('path') if op in ('write', 'edit') else a.get('to')):
+        return True
     if op in ('write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip'):
         return mode == 'ask'
-    if op in ('delete', 'kill', 'open', 'endprocess', 'clipboard', 'input'):
+    if op in ('delete', 'kill', 'open', 'endprocess', 'clipboard', 'input', 'see', 'click', 'type', 'keys', 'mouse'):
         return True
-    if op in ('see', 'click', 'type', 'keys', 'mouse'):
-        return mode == 'ask'
     if op == 'run':
         return mode == 'ask' or a.get('admin') is True or not READ_ONLY.match(str(a.get('command', '')))
     return False

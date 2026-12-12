@@ -134,8 +134,19 @@ function Assert-Removable([string]$path) {
 # Only these exact lines, with nothing added: any argument, second line or separator needs approval.
 $readOnlyCommand = '\A[ 	]*(whoami|hostname|pwd|Get-Date|Get-Location|Get-Process|Get-PSDrive|Get-Volume|node --version|npm --version|python --version)[ 	]*\z'
 
+# Places whose files later run by themselves. Outside "full" a change there is always asked about.
+$autostartPaths = '\\Start Menu\\Programs\\Startup(\\|$)|\\(Documents)\\(Windows)?PowerShell(\\|$)|\\System32\\(Tasks|WindowsPowerShell)(\\|$)|\\\.git\\hooks(\\|$)|\\\.gitconfig$|\\Local\\Xroga(\\|$)'
+function Test-Autostart($path) {
+  if (-not $path) { return $false }
+  try { $full = Resolve-Safe ([string]$path); return ($full -match $autostartPaths) -or ((Get-RealPath $full) -match $autostartPaths) } catch { return $false }   # the tool itself refuses a bad path
+}
+
 function Test-NeedsApproval([string]$op, $a) {
   if ($state.mode -eq 'full') { return $false }
+  if ($op -in 'write', 'edit', 'move', 'copy', 'unzip') {
+    $target = if ($op -in 'write', 'edit') { $a.path } else { $a.to }
+    if (Test-Autostart $target) { return $true }
+  }
   switch ($op) {
     { $_ -in 'write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip' } { return $state.mode -eq 'ask' }
     { $_ -in 'delete', 'kill', 'open', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'ocr', 'registry', 'endprocess', 'clipboard', 'window', 'input', 'record' } { return $true }
@@ -866,7 +877,7 @@ function Invoke-Tool([string]$op, $a) {
       if (Test-Path -LiteralPath $to) { throw 'Unzip into a folder that does not exist yet.' }
       Add-Type -AssemblyName System.IO.Compression.FileSystem
       # No entry may land outside the target folder (zip-slip), whatever the archive says.
-      $root = [IO.Path]::GetFullPath($to).TrimEnd('') + ''
+      $root = [IO.Path]::GetFullPath($to).TrimEnd('\') + '\'
       $zip = [IO.Compression.ZipFile]::OpenRead($from)
       try { foreach ($entry in $zip.Entries) { if (-not ([IO.Path]::GetFullPath((Join-Path $to $entry.FullName))).StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { throw ('Unsafe path in the archive: ' + $entry.FullName) } } } finally { $zip.Dispose() }
       # The folder did not exist before, so what a failed unpacking leaves behind is removed again.
