@@ -17,9 +17,9 @@ type Store = Pick<Storage, 'getItem' | 'setItem'>;
 /** Only looking: left out of a replay, because the model checks the end result itself. */
 const LOOKING = ['info', 'list', 'read', 'search', 'largest', 'duplicates', 'document', 'processes', 'windows', 'screen', 'see', 'look', 'ocr', 'displays', 'selfcheck', 'registry', 'output'];
 /** Safe to do the same way twice. Anything else (deleting, stopping programs, picture clicks, other workers) is decided afresh. */
-const ACTIONS = ['mkdir', 'write', 'edit', 'move', 'copy', 'zip', 'unzip', 'open', 'window', 'wait', 'keys', 'type', 'click', 'run', 'clipboard'];
+const ACTIONS = ['table', 'mkdir', 'write', 'edit', 'move', 'copy', 'zip', 'unzip', 'open', 'window', 'wait', 'keys', 'type', 'click', 'run', 'clipboard'];
 /** What these showed was that day's data; writing or typing something made from it cannot be repeated. */
-const CONTENT = ['read', 'document', 'clipboard', 'output'];
+const CONTENT = ['read', 'document', 'clipboard', 'output', 'table'];
 /** What these showed are names of things found that day. */
 const FINDING = ['list', 'search', 'largest', 'duplicates', 'processes', 'run', 'read', 'document'];
 
@@ -49,7 +49,7 @@ function repeatable(request: string, turns: Turn[]): Step[] | undefined {
   let printed = false;
   for (const turn of turns) {
     if (/^Failed:|"exit(?:Code)?":\s*-?[1-9]|"running":true|"verified":false/.test(turn.result)) return undefined;
-    const looking = LOOKING.includes(turn.tool) || (turn.tool === 'clipboard' && turn.args.text === undefined);
+    const looking = LOOKING.includes(turn.tool) || (turn.tool === 'clipboard' && turn.args.text === undefined) || (turn.tool === 'table' && turn.args.row === undefined);
     if (turn.tool === 'screen') {
       window = String(turn.args.window ?? '');
       controls.clear();
