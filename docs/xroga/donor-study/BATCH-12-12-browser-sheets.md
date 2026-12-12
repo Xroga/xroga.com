@@ -54,3 +54,17 @@ Still not read: browsermcp/mcp, unclecode/crawl4ai, steel-dev/steel-browser, age
 - Not yet run with the real model, so there is no success rate.
 - `sheets_requests` op `pivot` builds a Google Sheets pivot table.
 - Excel Online still has no read-back check.
+
+## 14th donor set (spreadsheet skills, key files only, not whole repositories)
+
+| Repo (licence) | Read | Built into the extension | Not taken |
+|---|---|---|---|
+| sheetxl/skills (MIT) | main skill, start of analysis.md, section list of financial-models.md | `sheet-audit.ts`: typed-over formula, odd formula, short total, error cells; in read_attachment for xlsx and `read_sheet audit:true` | the SheetXL engine (separate product); financial-model guide not yet adapted |
+| tmustier/pi-for-excel (MIT) | workbook overview, write guard, blueprint cache | write_grid refuses to replace data without `overwrite` (Google Sheets); audit lists tabs, sizes, headers | Office.js tools: only an Excel add-in can call them |
+| duckdb (MIT), dinobase (idea) | earlier reading | data_ops: sum/avg/min/max per group, join | DuckDB-WASM for very large files: not built |
+| googleworkspace/cli (Apache-2.0) | sheets skill list, append skill | nothing: connected Sheets app already does these | CLI needs a terminal |
+| run-autosheet/AutosheetBench (Apache-2.0) | file layout | nothing yet | its tasks need Excel files and a scorer |
+| dream-num/skills (Apache-2.0) | file list | nothing | guides for embedding the Univer engine, not for operating a sheet |
+| EnvCommons/SpreadsheetBench, sheetxl/benchmarks-spreadsheetbench | file list | two audit tasks added to our benchmark (written fresh) | official dataset not run |
+
+Not cloned or read in this set: univer, nocodb, sheetjs, firecrawl. Crawlee, Stagehand, browser-use, Playwright, Crawl4AI and database repos were handled in earlier batches (see their notes).

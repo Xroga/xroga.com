@@ -135,6 +135,8 @@ export const SHEET_TASKS: SheetTask[] = [
   { id: 'fix-error', start: [['Name', 'Sales', 'Visits', 'Per visit'], ['Ali', '100', '4', '=B2/C2'], ['Sara', '90', '0', '=B3/C3']], task: 'Column D shows an error where there were no visits. Fix it so that cell shows 0, keeping the other results.', expect: { D2: '25', D3: '0', B3: '90' } },
   { id: 'lookup', start: [['Code', 'Price', '', 'Order', 'Price'], ['A1', '5', '', 'B2', ''], ['B2', '9', '', 'A1', '']], task: 'Fill E2:E3 with a lookup formula that gets the price of the code in column D.', expect: { E2: '9', E3: '5' } },
   { id: 'clean-duplicates', start: [['Email'], ['a@x.com'], ['A@x.com '], ['b@x.com']], task: 'Starting at C1 write the header Unique and below it the list of emails without duplicates (ignore case and spaces), lower case.', expect: { C1: 'Unique', C2: 'a@x.com', C3: 'b@x.com', C4: '' } },
+  { id: 'short-total', start: [['Item', 'Cost'], ['Rent', '1200'], ['Food', '450'], ['Travel', '80'], ['Total', '=SUM(B2:B3)']], task: 'The total looks wrong. Fix it.', expect: { B5: '1730', B4: '80' } },
+  { id: 'typed-over', start: [['Qty', 'Price', 'Line'], ['2', '5', '=A2*B2'], ['3', '4', '99'], ['4', '2', '=A4*B4']], task: 'One line total is wrong. Find it and fix it.', expect: { C3: '12', C2: '10', C4: '8' } },
   { id: 'keep-untouched', start: SALES, task: "Change the South Pen amount to 95. Change nothing else.", expect: { C3: '95', C2: '120', C4: '200', A3: 'South' } },
 ];
 

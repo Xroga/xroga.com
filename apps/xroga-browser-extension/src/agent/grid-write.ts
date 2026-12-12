@@ -6,7 +6,7 @@ import type { AgentTool } from './tools';
 
 export interface GridStepResult { ok: boolean; text: string; errorCode?: string }
 export type GridCall = (tool: 'type' | 'press', input: Record<string, unknown>) => Promise<GridStepResult>;
-export interface GridArgs { rows: unknown[][]; cell?: string; tabId?: number }
+export interface GridArgs { rows: unknown[][]; cell?: string; tabId?: number; overwrite?: boolean }
 
 /** The shown values of a written range (read_sheet's answer), or null when the tab cannot be read this way. */
 export type ReadBack = (range: string) => Promise<string | null>;
@@ -59,6 +59,23 @@ export async function verifyGrid(rows: unknown[][], col: number, row: number, re
     : `Verified by reading ${range} back: every written cell matches.`;
 }
 
+/**
+ * The cells a write would replace (only those whose shown value differs). Typing over someone's data cannot be taken back by looking, so it is refused until
+ * the call says overwrite; pi-for-excel (MIT) guards its writes the same way. Null when the tab cannot be read.
+ */
+export async function occupiedCells(rows: unknown[][], col: number, row: number, readBack: ReadBack): Promise<string[] | null> {
+  const width = Math.max(...rows.map(r => r.length));
+  const text = await readBack(`${columnName(col)}${row}:${columnName(col + width - 1)}${row + rows.length - 1}`);
+  if (text === null) return null;
+  const shown = parseCsv(text.split('\n').filter(l => /^\d+\| /.test(l)).map(l => l.replace(/^\d+\| /, '')).join('\n'));
+  const taken: string[] = [];
+  rows.forEach((r, i) => r.forEach((v, j) => {
+    const wrote = cellText(v), had = shown[i]?.[j] ?? '';
+    if (wrote && had.trim() && (wrote.startsWith('=') || !sameShown(wrote, had))) taken.push(`${columnName(col + j)}${row + i} ${JSON.stringify(had.slice(0, 30))}`);
+  }));
+  return taken;
+}
+
 export function validateGrid(a: Partial<GridArgs>): string | null {
   if (!Array.isArray(a.rows) || !a.rows.length || a.rows.some(r => !Array.isArray(r))) return 'rows must be a list of rows, each a list of cell values';
   if (a.rows.every(r => !(r as unknown[]).length)) return 'rows have no cells';
@@ -73,6 +90,10 @@ export async function runWriteGrid(args: GridArgs, call: GridCall, readBack?: Re
   const tab = typeof args.tabId === 'number' ? { tabId: args.tabId } : {};
   const intent = 'Fill the spreadsheet';
   const at = args.cell ? /^([A-Za-z]+)(\d+)$/.exec(args.cell)! : null;
+  if (at && readBack && !args.overwrite) {
+    const taken = await occupiedCells(args.rows, column(at[1]!), Number(at[2]), readBack).catch(() => null);
+    if (taken?.length) return { ok: false, text: `write_grid · nothing written: ${taken.length} cell${taken.length === 1 ? '' : 's'} already hold data: ${taken.slice(0, 8).join('; ')}. If replacing them is what was asked, call again with overwrite true; otherwise write to empty cells.` };
+  }
   if (at) {
     // Excel exposes its Name Box as a combobox, Google Sheets as a text box.
     let moved: GridStepResult = { ok: false, text: '' };
@@ -112,10 +133,10 @@ export const WRITE_GRID_TOOL: AgentTool = {
   source: 'agent',
   group: 'acting',
   description:
-    'Fill a spreadsheet-like grid on the page (Excel Online, Google Sheets, any table editor) with a whole table in ONE call: rows: [[cell, …], …]; strings starting = are formulas; cell: "A1" is where to start (via the Name Box). Use this instead of typing cells one by one, and never paste. Look once afterwards to verify.',
+    'Fill a spreadsheet-like grid on the page (Excel Online, Google Sheets, any table editor) with a whole table in ONE call: rows: [[cell, …], …]; strings starting = are formulas; cell: "A1" is where to start (via the Name Box). Use this instead of typing cells one by one, and never paste. Existing data is kept: replacing it needs overwrite true. Look once afterwards to verify.',
   parameters: {
     type: 'object',
-    properties: { rows: { type: 'array', items: { type: 'array' } }, cell: { type: 'string' }, tabId: { type: 'number' } },
+    properties: { rows: { type: 'array', items: { type: 'array' } }, cell: { type: 'string' }, tabId: { type: 'number' }, overwrite: { type: 'boolean' } },
     required: ['rows'],
     additionalProperties: false,
   },

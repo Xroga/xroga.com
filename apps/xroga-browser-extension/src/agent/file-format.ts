@@ -3,6 +3,7 @@
 // slides, sheets with their real row numbers, column profiles for tables). Idea: the converter set of MarkItDown and the
 // backends of Docling (MIT; Python libraries Xroga does not run) and the profile of a table; written fresh.
 import type { AgentTool } from './tools';
+import { auditReport } from './sheet-audit';
 import { decodeText, ZipFile, ZipError, DEFAULT_ZIP_LIMITS } from './zip-read';
 import { readCalendar, readEmail, readNotebook, readSubtitles } from './media-text';
 import { htmlToText, markdownTable, parseXml, kids, kid, textOf, readDocx, readXlsx, readPptx, readOdf, readEpub, colName, type XNode } from './office-read';
@@ -311,6 +312,8 @@ export async function readFileContents(bytes: Uint8Array, options: FileReadOptio
           parts.push(tableText(`## Sheet ${s.name}`, rows, [from, to], s.rows.map(r => r.n)));
         }
         if (!options.sheet && sheets.length > 1) parts.push('Other sheets: ask for them with sheet "name".');
+        const audit = auditReport(show.length ? sheets : []);
+        if (audit) parts.push(audit);
         body = parts.join(NL + NL);
       } else if (kind === 'pptx') {
         const slides = await readPptx(zip);

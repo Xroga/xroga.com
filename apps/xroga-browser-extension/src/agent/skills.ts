@@ -42,6 +42,7 @@ export const SKILLS: Skill[] = [
       '- When a write returns an error: sign-in or permission (401, 403) goes to the person, never retried; 400 means fix the request; 429 means send fewer, bigger writes and wait; 500-504 may be retried. After an unclear result (a timeout) read the destination before writing again, so rows are never added twice.',
       '- Formatting, colours, freeze, widths, number formats, dropdowns, conditional colour, filters, protection, charts and pivot tables on Google Sheets: call sheets_requests once with the tab\'s sheetId and short operations; it checks every range and colour and returns the exact batchUpdate requests to send in one call.',
       '- Find the header row and each column\'s type before writing; if two tabs or files could be meant, ask. Comparing two lists: data_ops reconcile.',
+      '- Checking, auditing or fixing a sheet: read_sheet audit true first; fix the source cell, then audit again.',
       '- Keep unrelated cells untouched: write only the range you were asked for. Report the tab, range, row count, what was skipped and whether it was read back.',
     ].join('\n'),
   },

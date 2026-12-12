@@ -6,9 +6,9 @@ import { parsePay } from './pay';
 export type Row = Record<string, string | number | boolean | null>;
 
 export interface DataStep {
-  op: 'dedupe' | 'filter' | 'sort' | 'pick' | 'template' | 'group' | 'limit' | 'validate' | 'csv' | 'pay' | 'reconcile';
+  op: 'dedupe' | 'filter' | 'sort' | 'pick' | 'template' | 'group' | 'limit' | 'validate' | 'csv' | 'pay' | 'reconcile' | 'join';
   /** dedupe / sort / group: the field or fields to look at. */
-  /** reconcile: the other list. */
+  /** reconcile / join: the other list. */
   with?: Row[];
   by?: string | string[];
   /** dedupe: also ignore case, punctuation, a leading www. or protocol, a trailing slash and +tags in an email. */
@@ -33,7 +33,7 @@ export interface DataStep {
 
 export const MAX_ROWS = 1_000_000;
 const MAX_STEPS = 200;
-const OPS = new Set(['dedupe', 'filter', 'sort', 'pick', 'template', 'group', 'limit', 'validate', 'csv', 'pay', 'reconcile']);
+const OPS = new Set(['dedupe', 'filter', 'sort', 'pick', 'template', 'group', 'limit', 'validate', 'csv', 'pay', 'reconcile', 'join']);
 
 const SHAPES: Record<NonNullable<DataStep['kind']>, (v: string) => boolean> = {
   email: v => /^[^\s@<>()]+@[^\s@<>()]+\.[A-Za-z]{2,}$/.test(v),
@@ -162,6 +162,16 @@ export function runDataOps(input: Row[], steps: DataStep[]): DataResult {
         const hit = counts.get(k);
         if (hit) hit.n++; else counts.set(k, { key: Object.fromEntries(by.map(f => [f, r[f] ?? ''])) as Row, n: 1 });
       }
+      // Numbers in the named fields are totalled per group, so no sum is ever added up by the model.
+      const totals = keysOf(s.fields);
+      const round = (n: number) => Math.round(n * 1e6) / 1e6;
+      for (const g of counts.values()) {
+        const members = totals.length ? rows.filter(r => by.every(f => text(r[f]) === text((g.key as Row)[f]))) : [];
+        for (const f of totals) {
+          const ns = members.map(r => num(r[f])).filter(Number.isFinite);
+          Object.assign(g.key, ns.length ? { [`${f}_sum`]: round(ns.reduce((a, b) => a + b, 0)), [`${f}_avg`]: round(ns.reduce((a, b) => a + b, 0) / ns.length), [`${f}_min`]: Math.min(...ns), [`${f}_max`]: Math.max(...ns) } : {});
+        }
+      }
       groups = [...counts.values()].sort((a, b) => b.n - a.n).map(g => ({ ...(g.key as Record<string, string | number>), count: g.n }));
       notes.push(`${at}: ${groups.length} group(s) by ${by.join('+')}`);
     } else if (s.op === 'validate') {
@@ -175,6 +185,19 @@ export function runDataOps(input: Row[], steps: DataStep[]): DataResult {
       });
       if (s.drop) rows = ok;
       notes.push(`${at}: ${before - ok.length} of ${before} rows have a ${fields.join('/')} that is not a valid ${s.kind}${s.drop ? ' and were dropped' : ' (kept; add drop true to remove them)'}${bad.length ? `: ${bad.slice(0, 15).join('; ')}${bad.length > 15 ? `; and ${bad.length - 15} more` : ''}` : ''}`);
+    } else if (s.op === 'join') {
+      const by = keysOf(s.by);
+      if (!by.length || !Array.isArray(s.with)) throw new Error(`${at}: by names the key field or fields and with is the other list of rows`);
+      const keyOf = (r: Row) => by.map(f => normalise(r[f], !!s.loose)).join('\u0001');
+      const other = new Map<string, Row[]>();
+      for (const r of s.with) other.set(keyOf(r), [...(other.get(keyOf(r)) ?? []), r]);
+      let unmatched = 0;
+      rows = rows.flatMap(r => {
+        const found = other.get(keyOf(r));
+        if (!found) { unmatched++; return [r]; }
+        return found.map(o => ({ ...o, ...r }));
+      });
+      notes.push(`${at}: joined on ${by.join('+')}: ${rows.length} rows${unmatched ? `, ${unmatched} with no match kept as they were` : ''}`);
     } else if (s.op === 'reconcile') {
       // Two lists matched by key (excel-ops' strict matching rule: a key that fits several records is a question for the person, never a guess).
       const by = keysOf(s.by);
@@ -235,7 +258,7 @@ export const DATA_OPS_TOOL = {
   source: 'agent' as const,
   group: 'working' as const,
   description:
-    'Exact list work on rows you collected: dedupe, filter, sort, pick, template, group, limit, validate (field, kind email|url|phone|number|notempty, optional drop), pay (field: the pay text of a job or price list becomes pay_min, pay_max, pay_interval, pay_currency and the yearly equivalents; as: column prefix); reconcile (by: key, with: the other rows, optional fields) marks each row match, differs, only_here, only_other or ambiguous; it reports every row it drops. steps run in order, e.g. [{"op":"dedupe","by":"email","loose":true},{"op":"filter","field":"country","test":"eq","value":"UK"},{"op":"sort","by":"score","order":"desc"}]; template needs as and text with {field}; csv (optional fields) ends the steps with the rows as CSV text to paste in your answer or save_file.',
+    'Exact list work on rows you collected: dedupe, filter, sort, pick, template, group, limit, validate (field, kind email|url|phone|number|notempty, optional drop), pay (field: the pay text of a job or price list becomes pay_min, pay_max, pay_interval, pay_currency and the yearly equivalents; as: column prefix); group (by, optional fields to total) counts and gives sum, avg, min and max; join (by: key, with: the other rows) adds their columns; reconcile (by: key, with: the other rows, optional fields) marks each row match, differs, only_here, only_other or ambiguous; it reports every row it drops. steps run in order, e.g. [{"op":"dedupe","by":"email","loose":true},{"op":"filter","field":"country","test":"eq","value":"UK"},{"op":"sort","by":"score","order":"desc"}]; template needs as and text with {field}; csv (optional fields) ends the steps with the rows as CSV text to paste in your answer or save_file.',
   parameters: {
     type: 'object',
     properties: {

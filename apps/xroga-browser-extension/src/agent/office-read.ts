@@ -211,6 +211,8 @@ export interface SheetData {
   name: string;
   hidden: boolean;
   rows: Array<{ n: number; cells: string[] }>;
+  /** Every formula cell; a filled-down follower has no text of its own and carries its master's `shared` id. */
+  formulas: Array<{ ref: string; row: number; col: number; text: string; shared?: string }>;
   columns: number;
   rowCount: number;
 }
@@ -279,6 +281,7 @@ export async function readXlsx(zip: ZipFile, limits = { rows: 200_000 }): Promis
     if (!xml) continue;
     const data = descendants(parseXml(xml), 'sheetData')[0];
     const rows: SheetData['rows'] = [];
+    const formulas: SheetData['formulas'] = [];
     let width = 0;
     let rowNo = 0;
     for (const r of kids(data, 'row')) {
@@ -301,6 +304,7 @@ export async function readXlsx(zip: ZipFile, limits = { rows: 200_000 }): Promis
           value = dateStyles.has(Number(c.attrs.s ?? -1)) && Number.isFinite(num) ? serialToText(num, date1904) : v;
         }
         const f = kid(c, 'f');
+        if (f) formulas.push({ ref: `${colName(col)}${rowNo}`, row: rowNo, col, text: textOf(f), ...(f.attrs.t === 'shared' && f.attrs.si !== undefined ? { shared: f.attrs.si } : {}) });
         if (!value && f) value = `(formula not calculated: =${textOf(f).slice(0, 80)})`;
         cells[col] = value;
         col++;
@@ -308,7 +312,7 @@ export async function readXlsx(zip: ZipFile, limits = { rows: 200_000 }): Promis
       width = Math.max(width, cells.length);
       if (cells.some(x => x)) rows.push({ n: rowNo, cells: Array.from(cells, x => x ?? '') });
     }
-    sheets.push({ name, hidden: s.attrs.state === 'hidden' || s.attrs.state === 'veryHidden', rows, columns: width, rowCount: rows.length });
+    sheets.push({ name, hidden: s.attrs.state === 'hidden' || s.attrs.state === 'veryHidden', rows, formulas, columns: width, rowCount: rows.length });
   }
   return sheets;
 }
