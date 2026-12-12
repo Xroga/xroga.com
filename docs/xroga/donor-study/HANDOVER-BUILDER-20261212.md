@@ -71,3 +71,9 @@ Hand-over notes per chat, the fence and tag steps above, guest/auth cache isolat
 - Rollback: API xroga-api-build for ccff6ec3 with job and fence ccff6ec3ec9311887cb77cf14f3cb3572be894b5; web dpl_6ERGhySpzFsdt8vLvij2Mvfx3ixW.
 - Added: preview runs Express / plain node http / Flask / FastAPI servers with real SQLite or Postgres; approval, refresh, paging and device rules. Coverage: docs/xroga/donor-study/WORKSPACE-STUDY-BATCH-2-DEEP-20261213.md.
 - Not checked in a real signed-in build.
+
+## 11. Signed-in build test (12-13, Browser pane)
+- Express + better-sqlite3 to-do build. First run failed on "Illegal invocation" (preview handed out unbound node:crypto); fixed in 31e0ab757 (web live dpl_7e1RjFE5BmwKUhLHn4N79dFYNw5i), then the built app loaded and listed its database rows.
+- Also fixed: res.get / getHeader / append / removeHeader (7c0aad523, merged by the computer agent into its web build 84c1f0a25, to be switched by that session). The [hidden] skill line needs an API release.
+- Adding, ticking and deleting NOT verified: browser automation cannot click or type inside the sealed preview frame.
+- Open: the repair loop spent about 10 minutes on an error that came from the runtime, not the app. First preview load took about 30 s.
