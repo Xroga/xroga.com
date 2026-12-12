@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PICKER, SAVER, pickedElement, savedPicture, withPicker } from './picker';
+import { SAVER, savedPicture, withSaver } from './picker';
 
-test('the picker is added inside the page and its message names the element', () => {
-  assert.equal(withPicker('<body><p>x</p></body>'), `<body><p>x</p>${PICKER}${SAVER}</body>`);
-  new Function(PICKER.replace(/^<script>|<\/script>$/g, ''));
-  assert.equal(pickedElement({ xrogaPicked: { path: 'header > h1', text: 'Welcome' } }), 'Change the element header > h1 showing “Welcome”');
-  assert.equal(pickedElement({ other: 1 }), undefined);
+test('the save script is added inside the page and does nothing until asked', () => {
+  assert.equal(withSaver('<body><p>x</p></body>'), `<body><p>x</p>${SAVER}</body>`);
+  assert.equal(withSaver('<p>x</p>'), `<p>x</p>${SAVER}`);
 });
 
 test('the page can be saved as a picture or a PDF from the side panel', () => {
