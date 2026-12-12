@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { describeCall as shown, runTask, trimHistory, type Reply } from './agent';
+import { askStep, describeCall as shown, runTask, trimHistory, type Reply } from './agent';
 
 const run = async (allowed: boolean) => {
   const replies: Reply[] = [{ tool: 'delete', args: { path: 'a' } }, { done: 'ok' }];
@@ -238,4 +238,15 @@ test('a failed specialist job can be tried again, and steps failing one after an
   assert.equal(runs, 3);
   assert.doesNotMatch(results[1]!, /in a row/);
   assert.match(results[2]!, /3 steps in a row have failed/);
+});
+
+test('an answer that cannot change by asking again ends the task with its reason, without retrying', async () => {
+  for (const status of [400, 413, 422]) {
+    let asked = 0;
+    await assert.rejects(
+      askStep({ step: async () => { asked += 1; if (asked > 1) return { done: 'retried', status: 'complete' }; throw Object.assign(new Error(`refused ${status}`), { status }); }, tool: async () => ({ ok: true }), approve: async () => false, onStep: () => {}, pause: async () => {} }, [], new AbortController().signal),
+      new RegExp(`refused ${status}`),
+    );
+    assert.equal(asked, 1);
+  }
 });

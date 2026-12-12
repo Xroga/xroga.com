@@ -24,3 +24,16 @@ test('the person pressing Stop still ends the call', () => {
   assert.equal(guard.signal.aborted, true);
   assert.equal(guard.stalled, false);
 });
+
+test('the record of a call says whether anything ever came back and when it went quiet', async () => {
+  const guard = stallGuard(new AbortController().signal, 1_000);
+  assert.deepEqual(guard.receipt(), { replies: 0, firstReplyMs: null, quietMs: null, totalMs: null });
+  guard.alive(); // the request is sent
+  await pause(30);
+  assert.equal(guard.receipt().replies, 0);
+  guard.alive(); await pause(30); guard.alive(); await pause(30);
+  const seen = guard.receipt();
+  guard.done();
+  assert.equal(seen.replies, 2);
+  assert.ok(seen.firstReplyMs! >= 20 && seen.quietMs! >= 20 && seen.totalMs! >= 80);
+});

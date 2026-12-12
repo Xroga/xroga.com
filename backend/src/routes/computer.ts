@@ -70,6 +70,7 @@ router.post('/step', (_req, res, next) => {
     return res.json(handBack(body.data, read));
   } catch (error) {
     if (controller.signal.aborted || res.destroyed) return;
+    if (quiet.stalled) console.warn('[computer-step-stall]', JSON.stringify({ ...quiet.receipt(), effort: computerStepEffort(body.data), turns: body.data.turns.length, picture: Boolean(body.data.picture) }));
     if (quiet.stalled) return res.status(504).json({ error: 'The model stopped answering. Asking again.' });
     const failure = publicRuntimeFailure(error);
     return res.status(failure.status).json(failure.body);

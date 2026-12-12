@@ -26,8 +26,8 @@ export interface AgentDeps {
 
 /** A passing network or server problem must not end a half-done task: a step is asked for again, waiting up to the last pause each time, until it answers or the person presses Stop. */
 const STEP_WAITS = [1_000, 3_000, 8_000, 15_000, 30_000];
-/** Answers that will not change by asking again: signed out, no balance, not allowed. */
-const FINAL_STATUS = [401, 402, 403, 404];
+/** Answers that will not change by asking again: a request refused as it is, signed out, no balance, not allowed, too large. */
+const FINAL_STATUS = [400, 401, 402, 403, 404, 413, 422];
 /** Written in the workspace's own badge form, so a result looks like the rest of Xroga's answers. */
 const BADGES: Partial<Record<Outcome, string>> = { complete: '{=✓ Completed green}', partial: '{=Partly done orange}', blocked: '{=Blocked red}' };
 /** Waiting for a long command or a window gives the same answer many times without being stuck. */
