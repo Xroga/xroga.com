@@ -15,15 +15,15 @@ Source: the owner's repository list as recorded in memory (18 batches, 173 entri
 | 1 | microsoft/semantic-kernel | Read lightly. OpenAPI-to-tools idea not built: needs a consumer first. |
 | 1 | Significant-Gravitas/AutoGPT | Polyform Shield: read only. About 150 blocks read as a capability map. |
 | 2 | dyad-sh/dyad | Deep read (prompts, guides): chat compaction and sign-in rules built. See WORKSPACE-STUDY-BATCH-2-DEEP-20261212.md. |
-| 2 | onlook-dev/onlook | Deep read (instruction modules): evidence-not-orders repair framing built. Visual canvas editor open. |
+| 2 | onlook-dev/onlook | Deep read (instruction modules): evidence-not-orders repair framing built. Visual click-to-edit REMOVED on 12-12 by owner decision: changes are asked for by voice or typing. |
 | 2 | stackblitz-labs/bolt.diy | Deep read (prompts, security): confirmed split of question vs change; WebContainer not adopted (licence). |
 | 2 | abi/screenshot-to-code | Read: copy-a-design skill built. |
-| 2 | ToolJet/ToolJet | Read (sparse checkout): module map; records skill enriched. AGPL, read only. |
-| 2 | appsmithorg/appsmith | Read: layout. Admin-panel patterns already covered by records-and-admin. Apache-2.0. |
-| 2 | nocobase/nocobase | Read: AGENTS.md, repo-local skills and rules. Covered by rule and skill discovery. |
-| 2 | Budibase/budibase | Read: AGENTS.md, packages. GPL, read only. Covered by records-and-admin. |
-| 2 | Protovibe-Studio/protovibe-studio | Read: AGENTS.md (one context at a time). |
-| 2 | getumbrel/umbrel | Read: AGENTS.md (.agents/skills convention). Noncommercial licence, read only. |
+| 2 | ToolJet/ToolJet | Module map read earlier; ideas shared with appsmith and budibase (queries separate from screens, workflow run history). AGPL, read only. |
+| 2 | appsmithorg/appsmith | Re-read 12-12 for the data layer and automation ideas only (full client code not read). Taken: one named function per data read or change, run logs, test run, import-from-sheet. Apache-2.0. |
+| 2 | nocobase/nocobase | Re-read 12-12: AGENTS.md, rules (database-migrations, http-api, package-dependencies, templates), create-app skill. Taken: immutable migrations, one route shape with error reasons, order sign-in/permission/validation/write, person-only actions, setup skill stops with the exact fix. |
+| 2 | Budibase/budibase | Read: AGENTS.md, packages (automations, row permissions at overview level only). GPL, read only. |
+| 2 | Protovibe-Studio/protovibe-studio | Re-read 12-12: template PROTOVIBE_AGENTS.md (37 KB of rules), spec and comment skills, verify skill. Taken: named design values, reuse components, state in the address. Its click-to-edit canvas is not wanted. |
+| 2 | getumbrel/umbrel | Re-read 12-12: AGENTS.md, VM test skill, photos contract. Taken: durable data apart from rebuildable index, claim only what was shown, private endpoints refuse unsigned callers. Noncommercial licence, read only. |
 | 3 | nmarijane/saas-boilerplate | Read: CLAUDE.md (conventions, feature layout, interface and quality rules), agents and commands. Extracted: 44px touch targets, one main button, paged lists, loading/empty/error states, dark values, language files (interface-design, saas-app-parts skills). |
 | 3 | backblaze-labs/ai-saas-starter-kit | Read: AGENTS.md (keep-as-is vs adapt contract, layering). Nothing new beyond the SaaS skills. |
 | 3 | moutsea/agentflowing | Read: README, architecture (ledger, reservation settlement, replay protection, tenant files). Extracted into payments-and-billing and ai-features skills. |
