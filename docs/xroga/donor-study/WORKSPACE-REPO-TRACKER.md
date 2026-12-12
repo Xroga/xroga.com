@@ -18,12 +18,12 @@ Source: the owner's repository list as recorded in memory (18 batches, 173 entri
 | 2 | onlook-dev/onlook | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
 | 2 | stackblitz-labs/bolt.diy | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
 | 2 | abi/screenshot-to-code | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
-| 2 | ToolJet/ToolJet | Not read yet. |
-| 2 | appsmithorg/appsmith | Not read yet. |
-| 2 | nocobase/nocobase | Not read yet. |
-| 2 | Budibase/budibase | Not read yet. |
-| 2 | Protovibe-Studio/protovibe-studio | Not read yet. |
-| 2 | getumbrel/umbrel | Not read yet. |
+| 2 | ToolJet/ToolJet | Clone failed twice (network); AGPL, read only. Pending. |
+| 2 | appsmithorg/appsmith | Read: layout. Admin-panel patterns already covered by records-and-admin. Apache-2.0. |
+| 2 | nocobase/nocobase | Read: AGENTS.md, repo-local skills and rules. Covered by rule and skill discovery. |
+| 2 | Budibase/budibase | Read: AGENTS.md, packages. GPL, read only. Covered by records-and-admin. |
+| 2 | Protovibe-Studio/protovibe-studio | Read: AGENTS.md (one context at a time). |
+| 2 | getumbrel/umbrel | Read: AGENTS.md (.agents/skills convention). Noncommercial licence, read only. |
 | 3 | nmarijane/saas-boilerplate | Not read yet. |
 | 3 | backblaze-labs/ai-saas-starter-kit | Not read yet. |
 | 3 | moutsea/agentflowing | Not read yet. |

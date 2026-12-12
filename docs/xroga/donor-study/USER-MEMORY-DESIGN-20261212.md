@@ -1,6 +1,8 @@
-# User memory: design (2026-12-12), for the owner's approval
+# User memory: design (2026-12-12)
 
-Nothing in this document is built. It follows the study of crewAI's memory (recall scored by meaning, recency and
+**Status 2026-12-12: step 1 is built and live** (API bdf19119, tables applied, Settings → Memory). On by default, panel in settings, as the owner approved. Read by chat (planner and answer), builder (plan and write), computer and extension. Checked live: chat answer used a saved name; computer mode offered a saved colour. No server flag was added; each person's switch is the off control, rollback is reverting the release. Not built: saving by saying so in chat, suggested notes (step 3), an automated two-account isolation test (row-level security and the owner filter are in place).
+
+Original design below. It follows the study of crewAI's memory (recall scored by meaning, recency and
 importance, with reasons) and dyad's chat summary (keeps "standing preferences and constraints").
 
 ## Why
