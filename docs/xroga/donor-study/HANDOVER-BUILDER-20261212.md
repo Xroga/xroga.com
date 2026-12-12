@@ -65,3 +65,9 @@ Hand-over notes per chat, the fence and tag steps above, guest/auth cache isolat
 - Rollback: API xroga-api-build-2194e570 with job and fence 2194e570aa481dc4737ac47b842f1ab1e58071ed; web dpl_6rh6evfkw1oTYnwGi4TTLxts1Jjj.
 - Added: build check for values pasted into SQL; data-screen, permission-level and typed-input skills (batch 2 code read, parts only).
 - Not live-tested in a real signed-in build. Next release builds on a37ba41b.
+
+## 10. Release 29 (12-13), current live
+- API, job, fence and web: e7af107efd43f5451da318ab3f04b14a33738dea (branch claude/workspace-batch2-20261213; includes the computer agent ccff6ec3e). Web dpl_4Ska1gma2uV62oQ6PdMPg5NoAy5G. API revision xroga-api-build-e7af107e.
+- Rollback: API xroga-api-build for ccff6ec3 with job and fence ccff6ec3ec9311887cb77cf14f3cb3572be894b5; web dpl_6ERGhySpzFsdt8vLvij2Mvfx3ixW.
+- Added: preview runs Express / plain node http / Flask / FastAPI servers with real SQLite or Postgres; approval, refresh, paging and device rules. Coverage: docs/xroga/donor-study/WORKSPACE-STUDY-BATCH-2-DEEP-20261213.md.
+- Not checked in a real signed-in build.
