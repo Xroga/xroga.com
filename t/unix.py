@@ -362,6 +362,8 @@ def app_windows():
 # Keys arrive the way the Windows helper takes them (^s, %{F4}, {ENTER}), so the model writes them one way everywhere.
 KEY_NAMES = {'enter': 'Return', 'return': 'Return', 'tab': 'Tab', 'esc': 'Escape', 'escape': 'Escape', 'backspace': 'BackSpace', 'bs': 'BackSpace', 'bksp': 'BackSpace', 'delete': 'Delete', 'del': 'Delete',
              'up': 'Up', 'down': 'Down', 'left': 'Left', 'right': 'Right', 'home': 'Home', 'end': 'End', 'pgup': 'Prior', 'pageup': 'Prior', 'pgdn': 'Next', 'pagedown': 'Next', 'insert': 'Insert', 'space': 'space'}
+MEDIA_KEYS = {'volumeup': 'XF86AudioRaiseVolume', 'volumedown': 'XF86AudioLowerVolume', 'mute': 'XF86AudioMute', 'play': 'XF86AudioPlay', 'next': 'XF86AudioNext', 'prev': 'XF86AudioPrev'}
+KEY_NAMES.update(MEDIA_KEYS)
 KEY_NAMES.update({'f%d' % n: 'F%d' % n for n in range(1, 17)})
 MAC_CODES = {'Return': 36, 'Tab': 48, 'Escape': 53, 'BackSpace': 51, 'Delete': 117, 'Up': 126, 'Down': 125, 'Left': 123, 'Right': 124, 'Home': 115, 'End': 119, 'Prior': 116, 'Next': 121, 'Insert': 114, 'space': 49,
              'F1': 122, 'F2': 120, 'F3': 99, 'F4': 118, 'F5': 96, 'F6': 97, 'F7': 98, 'F8': 100, 'F9': 101, 'F10': 109, 'F11': 103, 'F12': 111, 'F13': 105, 'F14': 107, 'F15': 113, 'F16': 106}
@@ -466,6 +468,8 @@ def drive_input(op, a):
         return {'typed': len(str(a['text']))}
     if op == 'keys' and a.get('keys'):
         presses = key_list(a['keys'])
+        if MAC and any(key in MEDIA_KEYS.values() for _, key in presses):
+            raise ValueError('On a Mac change sound with run: osascript -e "set volume output volume 50" (or "set volume with output muted").')
         if MAC:
             # A Mac saves, copies and closes with Command where Windows and Linux use Control.
             mac_ask({'do': 'keys', 'keys': [[['super' if h == 'ctrl' else h for h in held], MAC_CODES.get(key, key)] for held, key in presses]})
@@ -481,8 +485,8 @@ def drive_input(op, a):
         return {'pressed': str(a['keys'])}
     if op in ('click', 'mouse'):
         do = str(a.get('action') or 'click')
-        if do not in ('click', 'double', 'right', 'middle', 'move', 'scroll', 'drag'):
-            raise ValueError('The mouse can click, double, right, middle, move, scroll or drag.')
+        if do not in ('click', 'double', 'right', 'middle', 'long', 'move', 'scroll', 'drag'):
+            raise ValueError('The mouse can click, double, right, middle, long, move, scroll or drag.')
         held = [HELD.get(h.lower()) for h in re.split(r'[+ ,]+', str(a.get('hold') or '')) if h]
         if None in held:
             raise ValueError('hold is ctrl, shift, alt or cmd.')
@@ -500,6 +504,10 @@ def drive_input(op, a):
             for h in held: sh(['xdotool', 'keydown', h])
             try:
                 if do in ('click', 'double'): sh(['xdotool', 'click', '--repeat', '2' if do == 'double' else '1', '1'])
+                elif do == 'long':
+                    sh(['xdotool', 'mousedown', '1'])
+                    try: time.sleep(1)
+                    finally: sh(['xdotool', 'mouseup', '1'])
                 elif do in ('middle', 'right'): sh(['xdotool', 'click', '2' if do == 'middle' else '3'])
                 elif do == 'scroll' and amount:
                     button = ('7' if amount > 0 else '6') if across else ('4' if amount > 0 else '5')
@@ -557,6 +565,7 @@ function run(argv) {
     if (cmd.action === 'click') { post(1, cmd.at); post(2, cmd.at); }
     if (cmd.action === 'double') { post(1, cmd.at, 0, 1); post(2, cmd.at, 0, 1); post(1, cmd.at, 0, 2); post(2, cmd.at, 0, 2); }
     if (cmd.action === 'right') { post(3, cmd.at, 1); post(4, cmd.at, 1); }
+    if (cmd.action === 'long') { post(1, cmd.at); delay(1); post(2, cmd.at); }
     if (cmd.action === 'middle') { post(25, cmd.at, 2); post(26, cmd.at, 2); }
     if (cmd.action === 'scroll') {
       const lines = Math.max(-100, Math.min(100, cmd.amount));
@@ -746,8 +755,14 @@ def plain_name(name):
 
 
 def find_control(window, name, kind=None):
-    title, items = tree(window)
-    found = [i for i in items if plain_name(i['name']) == plain_name(name) and (not kind or i['type'] == kind)]
+    # A page or dialog still loading, or a button still greyed out, is given a few seconds, as a person would wait.
+    until = time.time() + 5
+    while True:
+        title, items = tree(window)
+        found = [i for i in items if plain_name(i['name']) == plain_name(name) and (not kind or i['type'] == kind)]
+        if any(i['enabled'] for i in found) or time.time() >= until:
+            break
+        time.sleep(0.3)
     for keep in (lambda i: i['enabled'], lambda i: i['type'] != 'Text', lambda i: i['type'] not in ('panel', 'filler', 'Group')):
         found = [i for i in found if keep(i)] or found
     if not found:
@@ -959,7 +974,23 @@ def table(a):
     return {'row': row, 'column': column, 'was': hide(was), 'now': hide(now), 'verified': now == str(a.get('text', ''))}
 
 
+AWAKE = {'process': None, 'since': 0}
+
+
+def keep_awake():
+    """The computer does not sleep in the middle of a task. The system's own command ends by itself ten minutes on."""
+    if AWAKE['process'] and AWAKE['process'].poll() is None and time.time() - AWAKE['since'] < 300:
+        return
+    line = ['caffeinate', '-di', '-t', '600'] if MAC else ['systemd-inhibit', '--what=idle:sleep', '--who=Xroga', '--why=A task is running', 'sleep', '600']
+    if shutil.which(line[0]):
+        try:
+            AWAKE.update(process=subprocess.Popen(line, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL), since=time.time())
+        except OSError:
+            pass
+
+
 def tool(op, a):
+    keep_awake()
     if op == 'info':
         disk = shutil.disk_usage(HOME)
         names = {'desktop': 'Desktop', 'documents': 'Documents', 'pictures': 'Pictures', 'videos': 'Movies' if MAC else 'Videos', 'downloads': 'Downloads'}
@@ -1076,8 +1107,16 @@ def tool(op, a):
             old, new = (s.replace('\r\n', '\n').replace('\n', '\r\n') for s in (old, new))
         if not old:
             raise ValueError('The text to replace is empty.')
-        if text.count(old) != 1:
-            raise ValueError('The text to replace was found %d times; it must be found exactly once.' % text.count(old))
+        if old not in text:
+            # Curly and straight quote marks are one character each, so the place found in the plain copy is the same place.
+            quotes = {0x2018: "'", 0x2019: "'", 0x201c: '"', 0x201d: '"'}
+            at = text.translate(quotes).find(old.translate(quotes))
+            if at >= 0:
+                old = text[at:at + len(old)]
+        if old not in text:
+            raise ValueError('The text to replace was not found. Read the file again and copy it exactly.')
+        if text.count(old) != 1 and not a.get('all'):
+            raise ValueError('The text to replace was found %d times; give more of the surrounding text, or add all true to change every one.' % text.count(old))
         previous = keep_previous(path)
         with open(path, 'w', encoding='utf-8', newline='') as stream:
             stream.write(text.replace(old, new))
@@ -1205,7 +1244,31 @@ def tool(op, a):
             if time.time() >= until:
                 return {'done': False, 'note': 'Not yet. Wait again.'}
             time.sleep(0.5)
-    if op in ('window', 'wait', 'look', 'record'):
+    if op == 'wait':
+        until = time.time() + max(1, min(25, int(a.get('seconds') or 20)))
+        words = str(a.get('text') or '').lower()
+        if a.get('id') is not None and words and not a.get('window'):
+            job = job_of(a)
+            while True:
+                read = read_job(job)
+                read['done'] = words in read['output'].lower()
+                if read['done'] or not read['running'] or time.time() >= until:
+                    return read
+                time.sleep(0.5)
+        if not a.get('window'):
+            raise ValueError('Name the window, file path or process to wait for.')
+        while True:
+            try:
+                items = tree(a.get('window'))[1]
+                found = not words or any(words in (i['name'] + ' ' + i['value']).lower() and (i['enabled'] or not a.get('enabled')) for i in items)
+            except ValueError:
+                found = False
+            if found != bool(a.get('gone')):
+                return {'done': True}
+            if time.time() >= until:
+                return {'done': False, 'note': 'Not yet. Wait again.'}
+            time.sleep(0.5)
+    if op in ('window', 'look', 'record'):
         raise ValueError('This works on Windows only. Use screen for the controls, see for a picture, files and commands here.')
     raise ValueError('Unknown tool: %s' % op)
 
