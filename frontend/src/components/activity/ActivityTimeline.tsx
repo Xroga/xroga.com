@@ -190,6 +190,7 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
   return (
     <section className={styles.timeline} aria-label="Activity" data-state={state} data-testid="activity-timeline">
       <span className={styles.sr} role="status" aria-live="polite">{lineText}</span>
+      {liveOpen && work.entries.length ? <ProcessingStream entries={work.entries} rows={openRows} /> : null}
       {plan.length ? <ProcessingStream entries={plan} rows={openRows} /> : null}
       <div className={styles.working} data-waiting={waiting ? 'true' : undefined}>
         {/* One thinking line. Pressing it shows the steps beneath it. */}
@@ -203,7 +204,6 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
           {hasDetails ? <ChevronDown className={styles.chevron} aria-hidden="true" /> : null}
         </button>
         {processing?.checklist && (!hasStream || processing.checklistSource === 'plan') ? <ProcessingSurface view={processing} listOnly /> : null}
-        {liveOpen && work.entries.length ? <ProcessingStream entries={work.entries} rows={openRows} /> : null}
         {!hasStream && liveOpen && hasDetails ? <div className={styles.workingDetails}>
           {hidden > 0 ? <button type="button" className={styles.earlier} onClick={() => {
             if (showAll) setHistoryCount(count => count + HISTORY_PAGE_SIZE);

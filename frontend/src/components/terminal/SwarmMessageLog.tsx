@@ -585,7 +585,9 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
                                 : !loading && !msg.featureOutput && !msg.buildStopped && !msg.updateTrail
                                   ? (() => {
                                       if (!(codeBuildActive || heavyBuildActive)) {
-                                        return 'This turn ended without an AI response.';
+                                        return msg.executionActivity?.some((row) => row.id.includes('computer-step'))
+                                          ? 'This task stopped before it finished, because the page was closed or reloaded. The steps above are what ran. Say "continue" and I will pick up from there.'
+                                          : 'This turn ended without an AI response.';
                                       }
                                       // Keep update recovery copy separate from greenfield build recovery.
                                       const updateAsk =

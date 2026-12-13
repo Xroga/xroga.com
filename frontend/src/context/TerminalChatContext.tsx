@@ -2981,8 +2981,12 @@ const stopRequestedRunIdRef =
           // The header says what is happening now; each step keeps one short line of its own, like a colleague narrating.
           let steps = 0;
           const kinds: StepKind[] = [];
-          const row = (status: 'running' | 'completed' | 'failed', text: string, id = `computer-step-${steps}`, icon?: string, evidence?: StepEvidence) =>
+          const row = (status: 'running' | 'completed' | 'failed', text: string, id = `computer-step-${steps}`, icon?: string, evidence?: StepEvidence) => {
             pushTerminalEvent('progress', { ...thoughtFrame(status, text, {}, id), ...(icon ? { icon } : {}), ...(evidence ? { evidence } : {}) });
+            // Kept on the message as the work goes, so a reload still shows what was done.
+            const activity = coalesceActivity(terminalEventsRef.current);
+            setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, executionActivity: activity } : message)));
+          };
           const earlier = history.slice(-6).map(turn => `${turn.role === 'user' ? 'Person' : 'You'}: ${turn.content.slice(0, 1_500)}`);
           // A plan appears only for a complex task. Each line is ticked off as the work moves to the next step.
           let plan: string[] = [];

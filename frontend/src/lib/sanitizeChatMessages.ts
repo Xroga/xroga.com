@@ -56,7 +56,7 @@ function sanitizeExecutionActivity(raw: unknown): ChatMessage['executionActivity
     }).slice(0, 8);
     return pages.length ? pages : undefined;
   };
-  const items = raw.filter(isPersistedExecutionActivity).slice(-80).map(item => ({
+  const items = raw.filter(isPersistedExecutionActivity).slice(-400).map(item => ({
     id: item.id.slice(0, 320),
     kind: item.kind,
     // A written note stays with the answer, so it keeps its flags and its full on-screen length.
@@ -71,6 +71,7 @@ function sanitizeExecutionActivity(raw: unknown): ChatMessage['executionActivity
     startedAt: item.startedAt,
     updatedAt: item.updatedAt,
     detail: safeText(item.detail, 1000),
+    diff: safeText(item.diff, 4000),
     body: safeText(item.body, 8000),
     durationMs: typeof item.durationMs === 'number' && Number.isFinite(item.durationMs) && item.durationMs >= 0
       ? item.durationMs : undefined,

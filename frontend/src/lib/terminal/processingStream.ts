@@ -140,7 +140,8 @@ const clean = (value: string | undefined, max: number): string => {
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 };
 
-const MAX_ENTRIES = 40;
+// The whole story of a long task stays readable; this only guards a runaway stream.
+const MAX_ENTRIES = 400;
 
 /**
  * The backend's step that spans the whole chat answer only matters when there is nothing better to show.
