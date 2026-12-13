@@ -19,7 +19,8 @@ export default function BuildDelivery({ id }: { id: string }) {
   const session = builds.view(id).session;
   const files = useProjectWorkspaceStore((state) => state.projectFiles);
   const [saved, setSaved] = useState<{ note: string; link?: string; busy?: boolean; repo?: string }>();
-  useEffect(() => setSaved(undefined), [id]);
+  const [history, setHistory] = useState<Array<{ sha: string; url: string; title: string; by: string; at: string }>>();
+  useEffect(() => { setSaved(undefined); setHistory(undefined); }, [id]);
   if (!session || !files.length) return <p className="text-xs opacity-70">This build has no files yet.</p>;
   const all = withSupabase(Object.fromEntries(files.map((file) => [file.path, file.content])), {});
   const failed = (error: unknown, fallback: string) => setSaved({ note: error instanceof Error ? error.message : fallback });
@@ -52,6 +53,13 @@ export default function BuildDelivery({ id }: { id: string }) {
     } catch (error) { failed(error, 'The repository could not be read.'); }
   };
 
+  const showHistory = async () => {
+    if (!session.repo) return;
+    try {
+      setHistory((await apiFetch<{ commits: NonNullable<typeof history> }>('/api/browser-builder/history?' + new URLSearchParams({ repo: session.repo.name, branch: session.repo.branch }))).commits);
+    } catch (error) { failed(error, 'The history could not be read.'); }
+  };
+
   const plan = publishTargets(all);
   return <div className={styles.deliver}>
     <h4 className={styles.section}>Keep the code</h4>
@@ -63,9 +71,10 @@ export default function BuildDelivery({ id }: { id: string }) {
       </li>
       {session.repo ? <li className={styles.rowItem}>
         <SourceLogo domain="github.com" size={20} className={styles.logo} />
-        <div><strong>{session.repo.name}</strong><span>Branch {session.repo.branch}. <a href={`https://github.com/${session.repo.name}/commits/${session.repo.branch}`} target="_blank" rel="noreferrer">History</a></span></div>
+        <div><strong>{session.repo.name}</strong><span>Branch {session.repo.branch}. <button type="button" onClick={() => void showHistory()} style={{ textDecoration: 'underline' }}>History</button></span></div>
         <button type="button" className={styles.secondary} disabled={saved?.busy} onClick={() => void latest()}>Get latest</button>
       </li> : null}
+      {history?.map((commit) => <li key={commit.sha} className={styles.note}><a href={commit.url} target="_blank" rel="noreferrer">{commit.sha}</a> {commit.title} · {commit.by} · {commit.at.slice(0, 10)}</li>)}
       {saved && !saved.busy ? <li className={styles.note}>{saved.link ? <a href={saved.link} target="_blank" rel="noreferrer">{saved.note}</a> : saved.note}</li> : null}
       <li className={styles.rowItem}>
         <Download className={styles.glyph} aria-hidden="true" />

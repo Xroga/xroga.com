@@ -49,3 +49,31 @@ export function moveBlock(html: string, from: number, to: number): string {
   order.splice(to, 0, ...order.splice(from, 1));
   return order.reduceRight((page, text, i) => page.slice(0, blocks[i]!.start) + text + page.slice(blocks[i]!.end), html);
 }
+
+/** Ready-made blocks a person can drag into a page. Plain markup that takes the page's own styles. */
+export const BLOCKS: ReadonlyArray<{ name: string; html: string }> = [
+  { name: 'Heading and text', html: '<section>\n  <h2>New heading</h2>\n  <p>Say what this part is about.</p>\n</section>' },
+  { name: 'Button', html: '<section>\n  <p><a href="#" role="button">Get started</a></p>\n</section>' },
+  { name: 'Three cards', html: '<section style="display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))">\n  <article><h3>First</h3><p>A short line.</p></article>\n  <article><h3>Second</h3><p>A short line.</p></article>\n  <article><h3>Third</h3><p>A short line.</p></article>\n</section>' },
+  { name: 'Two columns', html: '<section style="display:grid;gap:2rem;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr))">\n  <div><h2>Left</h2><p>Text.</p></div>\n  <div><h2>Right</h2><p>Text.</p></div>\n</section>' },
+  { name: 'Questions and answers', html: '<section>\n  <h2>Questions</h2>\n  <details><summary>A common question</summary><p>The answer.</p></details>\n  <details><summary>Another question</summary><p>The answer.</p></details>\n</section>' },
+  { name: 'Contact form', html: '<section>\n  <h2>Contact</h2>\n  <form action="mailto:you@example.com" method="post" enctype="text/plain">\n    <p><label>Name <input name="name" required></label></p>\n    <p><label>Email <input type="email" name="email" required></label></p>\n    <p><label>Message <textarea name="message" rows="4"></textarea></label></p>\n    <button>Send</button>\n  </form>\n</section>' },
+];
+
+/** Puts a block before the one at `at`, or after the last when `at` is past the end. */
+export function insertBlock(html: string, at: number, block: string): string {
+  const blocks = pageBlocks(html);
+  if (!blocks.length) return html;
+  const next = blocks[at], place = next ? next.start : blocks.at(-1)!.end;
+  return html.slice(0, place) + (next ? block + '\n' : '\n' + block) + html.slice(place);
+}
+
+export const duplicateBlock = (html: string, at: number): string => {
+  const block = pageBlocks(html)[at];
+  return block ? insertBlock(html, at + 1, html.slice(block.start, block.end)) : html;
+};
+
+export function removeBlock(html: string, at: number): string {
+  const block = pageBlocks(html)[at];
+  return block ? html.slice(0, block.start) + html.slice(block.end).replace(/^\r?\n/, '') : html;
+}

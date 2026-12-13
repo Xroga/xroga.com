@@ -92,3 +92,7 @@ Hand-over notes per chat, the fence and tag steps above, guest/auth cache isolat
 - Includes computer session a17bf532. Rollback: API/job/fence a17bf5322bacfcd596a508af4b7fdd5785a47c99; web dpl_8QhbpXGjBkZYGxJuwchYCVgNHVhz.
 - Builder can find open-source repositories ("open:"), public APIs and MCP servers; skills spec-and-plan and writing-skills-and-agents.
 - Release trap: always re-read health just before release3.py; another session can release during a 20 minute build (it happened; the job had to be restored from job-old.yaml).
+
+## 15. Release 35 (12-13), current live: 00772d0667ff3495386c64d5c02d80b3630fa20c
+- Includes computer session f51d26a7. Rollback: API/job/fence f51d26a7cd403f0eb64541f8bc30b70aa08a845a; web dpl_GaLqjoTyYCcgw2w7xqxgQ5Z6AGkx.
+- Page editor (drag blocks, move, copy, delete), repository history, batch 3 source safeguards. Next: batch 4 source reading, then 5.
