@@ -89,8 +89,64 @@ async function openPairing(manual: boolean) {
   return opening;
 }
 
+/**
+ * Hands the pairing to a Workspace page that is already open, so the person stays on the page and chat they are on.
+ * True only when that page answers: an older page, or one still loading, does not.
+ */
+async function offerToOpenPage(tabId: number, nonce: string): Promise<boolean> {
+  try {
+    const [answer] = await chrome.scripting.executeScript({
+      target: { tabId },
+      args: [{ type: 'xroga.browser.pair.v1', nonce, id: chrome.runtime.id }],
+      func: (offer: { type: string; nonce: string; id: string }) => new Promise<boolean>(resolve => {
+        const done = (taken: boolean) => { window.removeEventListener('message', heard); resolve(taken); };
+        const heard = (event: MessageEvent) => {
+          if (event.source === window && event.data?.type === 'xroga.browser.pair-taken.v1' && event.data.nonce === offer.nonce) done(true);
+        };
+        window.addEventListener('message', heard);
+        setTimeout(() => done(false), 1_500);
+        window.postMessage(offer, location.origin);
+      }),
+    });
+    return answer?.result === true;
+  } catch {
+    return false;
+  }
+}
+
+/** The Workspace tab the person used last, if one is open. */
+async function openWorkspaceTab(): Promise<chrome.tabs.Tab | undefined> {
+  const found = await chrome.tabs.query?.({ url: `${new URL(WORKSPACE_URL).origin}/workspace*` }).catch(() => []);
+  return [...found ?? []].sort((a, b) => Number(b.active) - Number(a.active) || (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0))[0];
+}
+
+function pairingUrl(base: string, nonce: string) {
+  const url = new URL(base);
+  url.searchParams.set('browserExtension', chrome.runtime.id);
+  url.searchParams.set('browserPair', nonce);
+  return url;
+}
+
 async function startPairing(manual: boolean) {
   const nonce = crypto.randomUUID();
+  const open = await openWorkspaceTab();
+  if (open?.id !== undefined) {
+    pairTabId = open.id;
+    await chrome.storage.session.set({ [PAIR_TAB_KEY]: open.id });
+    const at = Date.now();
+    pairing = { nonce, tabId: open.id, started: at, expires: at + 5 * 60_000 };
+    pairFailure = undefined;
+    if (manual) {
+      await chrome.tabs.update(open.id, { active: true });
+      if (open.windowId !== undefined) await chrome.windows?.update(open.windowId, { focused: true }).catch(() => undefined);
+    }
+    if (await offerToOpenPage(open.id, nonce)) return;
+    // It did not answer. Reload the same address, and only because the person asked to connect.
+    if (manual) {
+      await chrome.tabs.update(open.id, { url: pairingUrl(open.url ?? WORKSPACE_URL, nonce).href });
+      return;
+    }
+  }
   const storedTab = pairTabId ?? (await chrome.storage.session.get(PAIR_TAB_KEY))[PAIR_TAB_KEY];
   const previous = typeof storedTab === 'number' ? await chrome.tabs.get(storedTab).catch(() => undefined) : undefined;
   const origin = new URL(WORKSPACE_URL).origin;
@@ -108,9 +164,7 @@ async function startPairing(manual: boolean) {
   const started = Date.now();
   pairing = { nonce, tabId: tab.id, started, expires: started + 5 * 60_000 };
   pairFailure = undefined;
-  const url = new URL(WORKSPACE_URL);
-  url.searchParams.set('browserExtension', chrome.runtime.id);
-  url.searchParams.set('browserPair', nonce);
+  const url = pairingUrl(WORKSPACE_URL, nonce);
   // Connecting opens an empty Workspace, not whichever conversation was open last.
   url.searchParams.set('new', '1');
   try {
