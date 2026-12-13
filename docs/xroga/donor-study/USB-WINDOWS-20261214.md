@@ -41,6 +41,12 @@ Cracks, activators and key bypasses are not included: they are software piracy.
 4. After install: first sign-in script installs waiting updates and drivers, the asked-for apps, joins the carried
    Wi-Fi (only when asked), restarts as needed and lists what is still missing in `Xroga setup.txt` on the desktop.
 
+## Proved on 2026-12-14
+
+`winusb.ps1 -Mode Download` fetched the real Windows 11 en-us x64 file (4.4 GB, build 26100.4349) from Microsoft,
+resumed twice after being stopped, and passed Microsoft's checksum. Its image list matches what `Write` expects:
+setup media, two start-up images, `Windows 11 Home` and `Windows 11 Pro`.
+
 ## Not proved
 
 - Write and the whole install on a real second computer: no USB stick was connected and this session had no
