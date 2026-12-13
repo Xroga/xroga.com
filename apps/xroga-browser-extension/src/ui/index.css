@@ -297,3 +297,14 @@ h3 {
  * heading or beside a value, a pill for each source, a card for a picture that has not been opened yet.
  */
 /* A source: a small pill with a mark made on the device, the name, and the real host when the name does not say it. */
+
+/* Side panel width: wide tables become cards, so no column is hidden off to the side. */
+.xroga-native-openui { container-type: inline-size; }
+@container (max-width: 620px) {
+  .xroga-native-openui table[data-stack], .xroga-native-openui table[data-stack] tbody, .xroga-native-openui table[data-stack] tr, .xroga-native-openui table[data-stack] td { display: block; width: auto !important; min-width: 0 !important; max-width: none !important; }
+  .xroga-native-openui table[data-stack] thead { display: none; }
+  .xroga-native-openui table[data-stack] tbody tr { margin: 0 0 10px; padding: 10px 12px; border: 1px solid color-mix(in srgb, rgb(var(--nb-fg)) 14%, transparent); border-radius: 12px; }
+  .xroga-native-openui table[data-stack] td { padding: 3px 0 !important; border: 0 !important; text-align: left !important; white-space: normal !important; overflow-wrap: anywhere; }
+  .xroga-native-openui table[data-stack] td::before { content: attr(data-label); display: block; font-size: 11px; line-height: 1.4; color: rgb(var(--nb-muted)); }
+  .xroga-native-openui table[data-stack] td:empty { display: none; }
+}

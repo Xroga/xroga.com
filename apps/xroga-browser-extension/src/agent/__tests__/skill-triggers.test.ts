@@ -5,8 +5,6 @@ import { SKILL_CATALOG, searchSkills } from '../skill-catalog';
 // to the top, and near-misses that share words with a skill but need something else. It runs on the ranker alone, no model, so a change to a skill's words that breaks how it is
 // found fails here.
 const SHOULD: Array<[string, string]> = [
-  ['i want 10 usa clients of web design/redesign or ui/ux', 'find-clients-who-are-asking'],
-  ['find me people who are looking to hire a video editor right now', 'find-clients-who-are-asking'],
   ['test my website and find the broken buttons and form bugs before launch', 'website-testing'],
   ['qa my web app on a phone width and try to break the signup flow', 'website-testing'],
   ['set up a google ads search campaign with keywords and negative keywords for my plumbing business', 'google-ads-search-campaigns'],

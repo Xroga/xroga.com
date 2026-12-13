@@ -909,30 +909,6 @@ Approvals: reading is free; adding to a cart, booking, messaging or posting need
   {
     verified: 'curated',
     md: `---
-name: find-clients-who-are-asking
-description: Find clients for any service or product (web design, UI/UX, writing, video, marketing, development and so on): first people and companies saying right now that they need it, then companies hiring for it, then businesses with a visible need.
-license: Xroga-internal
-metadata:
-  domain: general
-  hosts: ""
-  keywords: clients client find customers buyers leads prospects client hunting freelance gigs projects looking for hire need someone rfp web design redesign ui ux development marketing writing video agency services
-  requires: browser
-  risk: read
-  docs: ""
----
-- A client is someone who wants to buy, not a company that sells the same thing: never list agencies or freelancers offering the service.
-- Search in this order and stop when the asked number is reached: (1) people asking now, (2) companies hiring or contracting for it, (3) businesses whose own site shows the need. Google Maps is only for local businesses in a named place.
-- Send the searches together in one turn, several web_search calls at once, each worded the way a buyer writes, not the way a seller does: "looking for a web designer", "need someone to redesign our website", "[hiring] UI/UX designer contract", "request for proposal website redesign". Restrict some to places where buyers post: site:reddit.com, site:linkedin.com/posts, site:x.com, site:craigslist.org, site:news.ycombinator.com, site:indiehackers.com, site:upwork.com, plus the person's country.
-- Read the open sources directly with http_get, which is much faster than opening pages: https://www.reddit.com/search.json?q=<words>&sort=new&t=month, https://www.reddit.com/r/forhire/search.json?q=hiring+<words>&restrict_sr=1&sort=new (also r/DesignJobs, r/slavelabour, r/smallbusiness, r/startups), https://hn.algolia.com/api/v1/search_by_date?query=<words>&tags=comment . If one is refused, open the same search in the browser once.
-- Hidden places worth a look: startup "looking for" boards, founder communities, procurement and RFP portals, contract job boards (a company hiring a contractor is a buyer), and product launches whose site is visibly weak.
-- Keep a row only with proof: who, what they asked for in their words, date, link, how to contact them as they published it. Newest first; skip anything older than about three months unless asked. Never guess an e-mail address.
-- Say how many are asking directly and how many are inferred. Nothing is sent or posted; contacting anyone needs the person's approval.
-Verify: each row's link was opened or returned by a search and shows the request.
-Approvals: reading is free; messaging, posting and applying need the person's approval.`,
-  },
-  {
-    verified: 'curated',
-    md: `---
 name: find-and-qualify-local-leads
 description: Only for LOCAL businesses of a type in a place (dentists in Austin): build a qualified lead list, search Google Maps, read each business page and website for contact details, judge each against the person's ideal customer with a written reason, remove duplicates, and deliver a sheet. Nothing is sent to anyone.
 license: Xroga-internal
