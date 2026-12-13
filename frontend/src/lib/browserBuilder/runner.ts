@@ -2,7 +2,7 @@
  * Runs builds for the chat. A build belongs to this tab, not to one chat view, so reading another chat does not stop
  * it. The chat message only names the build; the work is read from here.
  */
-import { pullMerge } from './gitSync';
+import { pullMerge, switchMerge } from './gitSync';
 import { checkInBrowser, checkSyntax, NOT_RUN } from './browserCheck';
 import { staticProblems } from './guards';
 import { projectKind } from './programs';
@@ -126,12 +126,13 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       put(id, { session: next, running: false });
     },
     /** Takes in the repository's newer files, keeping the person's own edits. Returns what changed and what clashed. */
-    pull: async (id: string) => {
+    pull: async (id: string, branch?: string) => {
       const { session, running } = view(id);
       if (running || !session?.repo || !readRepository) return undefined;
-      const remote = await readRepository(session.repo);
-      const got = pullMerge(session.base ?? {}, session.files, remote.files);
-      const next = { ...session, base: got.base, files: got.files };
+      const repo = branch ? { ...session.repo, branch } : session.repo;
+      const remote = await readRepository(repo);
+      const got = (repo.branch === session.repo.branch ? pullMerge : switchMerge)(session.base ?? {}, session.files, remote.files);
+      const next = { ...session, repo, base: got.base, files: got.files };
       saveSession(storage(), owner, next);
       put(id, { session: next, running: false });
       return got;

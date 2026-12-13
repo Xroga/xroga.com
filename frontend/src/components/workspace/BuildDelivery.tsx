@@ -20,7 +20,8 @@ export default function BuildDelivery({ id }: { id: string }) {
   const files = useProjectWorkspaceStore((state) => state.projectFiles);
   const [saved, setSaved] = useState<{ note: string; link?: string; busy?: boolean; repo?: string }>();
   const [history, setHistory] = useState<Array<{ sha: string; url: string; title: string; by: string; at: string }>>();
-  useEffect(() => { setSaved(undefined); setHistory(undefined); }, [id]);
+  const [branches, setBranches] = useState<string[]>();
+  useEffect(() => { setSaved(undefined); setHistory(undefined); setBranches(undefined); }, [id]);
   if (!session || !files.length) return <p className="text-xs opacity-70">This build has no files yet.</p>;
   const all = withSupabase(Object.fromEntries(files.map((file) => [file.path, file.content])), {});
   const failed = (error: unknown, fallback: string) => setSaved({ note: error instanceof Error ? error.message : fallback });
@@ -53,6 +54,24 @@ export default function BuildDelivery({ id }: { id: string }) {
     } catch (error) { failed(error, 'The repository could not be read.'); }
   };
 
+  const showBranches = async () => {
+    if (!session.repo) return;
+    try {
+      setBranches((await apiFetch<{ branches: string[] }>('/api/browser-builder/branches?' + new URLSearchParams({ repo: session.repo.name }))).branches);
+    } catch (error) { failed(error, 'The branches could not be read.'); }
+  };
+
+  /** Moves to another branch, carrying the person's unsent edits across. */
+  const switchTo = async (branch: string) => {
+    setSaved({ note: `Switching to ${branch}…`, busy: true });
+    try {
+      const got = await builds.pull(id, branch);
+      if (!got) return setSaved({ note: 'Wait for the build to finish, then try again.' });
+      setHistory(undefined);
+      setSaved({ note: `Now on ${branch}.` + (got.conflicts.length ? ` Your edits were kept in: ${got.conflicts.join(', ')}` : '') });
+    } catch (error) { failed(error, 'That branch could not be read.'); }
+  };
+
   const showHistory = async () => {
     if (!session.repo) return;
     try {
@@ -71,7 +90,7 @@ export default function BuildDelivery({ id }: { id: string }) {
       </li>
       {session.repo ? <li className={styles.rowItem}>
         <SourceLogo domain="github.com" size={20} className={styles.logo} />
-        <div><strong>{session.repo.name}</strong><span>Branch {session.repo.branch}. <button type="button" onClick={() => void showHistory()} style={{ textDecoration: 'underline' }}>History</button></span></div>
+        <div><strong>{session.repo.name}</strong><span>Branch {branches ? <select aria-label="Branch" value={session.repo.branch} disabled={saved?.busy} onChange={(event) => void switchTo(event.target.value)}>{[...new Set([session.repo.branch, ...branches])].map((name) => <option key={name}>{name}</option>)}</select> : <button type="button" onClick={() => void showBranches()} style={{ textDecoration: 'underline' }}>{session.repo.branch}</button>}. <button type="button" onClick={() => void showHistory()} style={{ textDecoration: 'underline' }}>History</button></span></div>
         <button type="button" className={styles.secondary} disabled={saved?.busy} onClick={() => void latest()}>Get latest</button>
       </li> : null}
       {history?.map((commit) => <li key={commit.sha} className={styles.note}><a href={commit.url} target="_blank" rel="noreferrer">{commit.sha}</a> {commit.title} · {commit.by} · {commit.at.slice(0, 10)}</li>)}

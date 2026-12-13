@@ -15,3 +15,15 @@ export function pullMerge(base: Files, mine: Files, remote: Files) {
   }
   return { files, base: { ...base, ...remote }, conflicts, changed };
 }
+
+/** Another branch: its files, with only the person's own edits carried across. Nothing else follows from the old branch. */
+export function switchMerge(base: Files, mine: Files, remote: Files) {
+  const files: Record<string, string> = { ...remote };
+  const conflicts: string[] = [];
+  for (const name of Object.keys(mine)) {
+    if (mine[name] === base[name] || mine[name] === remote[name]) continue;
+    if (remote[name] !== undefined && remote[name] !== base[name]) conflicts.push(name);
+    files[name] = mine[name]!;
+  }
+  return { files, base: { ...remote }, conflicts, changed: Object.keys(remote).filter((name) => files[name] !== mine[name]) };
+}
