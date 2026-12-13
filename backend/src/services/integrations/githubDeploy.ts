@@ -984,6 +984,21 @@ export async function fetchRepositoryHistory(userId: string, repoName: string, b
   return commits.map((item) => ({ sha: item.sha.slice(0, 7), url: item.html_url, title: (item.commit?.message ?? '').split('\n')[0]!.slice(0, 120), by: item.commit?.author?.name ?? '', at: item.commit?.author?.date ?? '' }));
 }
 
+/** The repository's branch names, read with the person's own connection. */
+export async function fetchRepositoryBranches(userId: string, repoName: string, tenantContext?: TenantContext) {
+  requireResourceOwner(requireTenantContext(tenantContext),userId);
+  const integration = await getIntegration(userId);
+  if (!integration?.access_token) throw new Error('GitHub not connected');
+  const { owner, repo } = parseRepoName(repoName);
+  const token = integration.access_token;
+  const source = await createGitHubSourceReader(userId, token, `${owner}/${repo}`, tenantContext);
+  const response = await source.request(token, `/repos/${owner}/${repo}/branches?per_page=100`);
+  if (!response.ok) throw new Error(`GitHub branches failed: ${response.status}`);
+  const branches = (await response.json()) as Array<{ name: string }>;
+  await source.assertCurrent();
+  return branches.map((item) => item.name);
+}
+
 const UNIVERSAL_REPOSITORY_FILE_LIMIT = 80;
 const UNIVERSAL_REPOSITORY_TOTAL_BYTES = 1_500_000;
 const UNIVERSAL_REPOSITORY_FILE_BYTES = 250_000;

@@ -13,6 +13,9 @@ const adminKey = (token: string) => {
 };
 const secretsIn = (body: string) => [...(body.match(SECRETS) ?? []), ...(body.match(JWT) ?? []).filter(adminKey)];
 
+/** Files that hold a real secret key, so they are not sent to a repository. */
+export const filesWithSecrets = (files: BuildFiles): string[] => Object.keys(files).filter((name) => secretsIn(files[name]!).length > 0);
+
 /** Tables the public key could read and change by anyone, because row level security was never turned on. */
 function openTables(sql: string): string[] {
   const bare = sql.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/"/g, '').toLowerCase();

@@ -86,8 +86,8 @@ import { COMPUTER_SKILLS, pickComputerSkills } from './computerSkills.js';
 const ask = (request: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request, computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
 
 test('the skills exist, with unique ids', () => {
-  assert.equal(COMPUTER_SKILLS.length, 49);
-  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 49);
+  assert.equal(COMPUTER_SKILLS.length, 56);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 56);
 });
 
 test('the right playbooks are chosen from plain requests, and plain tasks get none', () => {
@@ -294,4 +294,17 @@ test('looks that change nothing run side by side, changes keep their order', () 
   const both = readComputerStep('{"tool":"list","args":{"path":"~"},"next":[{"tool":"read","args":{"path":"a"}},{"tool":"write","args":{"path":"b","text":"x"}},{"tool":"read","args":{"path":"b"}}]}') as { also?: { tool: string }[]; next?: { tool: string }[] };
   assert.deepEqual(both.also?.map(call => call.tool), ['read']);
   assert.deepEqual(both.next?.map(call => call.tool), ['write', 'read']);
+});
+
+test('plain requests reach the new playbooks', () => {
+  const picked = (request: string) => pickComputerSkills(request).map(skill => skill.id);
+  for (const [request, id] of [
+    ['click the export button in this program window, nothing happens', 'gui-loop'],
+    ['read my unread slack messages', 'chat-apps'],
+    ['move and rename these files into folders', 'file-moves'],
+    ['is this downloaded script safe to run', 'untrusted-files'],
+    ['the calculator store app ignores clicks', 'windows-apps'],
+    ['on my mac the app controls are empty, permission?', 'mac-apps'],
+    ['my ubuntu wayland window cannot be clicked', 'linux-apps'],
+  ] as const) assert.ok(picked(request).includes(id), request + ' -> ' + picked(request).join(','));
 });

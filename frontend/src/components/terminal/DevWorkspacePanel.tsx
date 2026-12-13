@@ -58,7 +58,7 @@ import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { panelBuild, previewWaits } from '@/lib/browserBuilder/panelBuild';
 import ComputerTerminal from './ComputerTerminal';
 import { BuildCodeSave, editBuild } from './BuildCodeSave';
-import { ArrangeSections } from './ArrangeSections';
+import { ArrangeSections, editableSections } from './ArrangeSections';
 import { PreviewProblem } from './PreviewProblem';
 import { programDocument } from '@/lib/browserBuilder/programs';
 import { RUN_FRAME } from '@/lib/runPreview';
@@ -344,9 +344,9 @@ export function DevWorkspacePanel({
   const upsertFile = useProjectWorkspaceStore((s) => s.upsertFile);
   const deleteFile = useProjectWorkspaceStore((s) => s.deleteFile);
   const buildId = useSyncExternalStore(panelBuild.subscribe, panelBuild.get, () => undefined);
-  // Only a plain page that passed its check can have its sections rearranged.
+  // Only a build that passed its check can have its sections rearranged.
   const unfinished = useSyncExternalStore(previewWaits.subscribe, previewWaits.get, () => false);
-  const arrangeable = buildId && !unfinished ? projectFiles.find((file) => file.path === 'index.html')?.content : undefined;
+  const arrangeable = buildId && !unfinished ? editableSections(projectFiles) : undefined;
   const lastFileTrail = useProjectWorkspaceStore((s) => s.lastFileTrail);
   const terminalLog = useProjectWorkspaceStore((s) => s.terminalLog);
   const deployUrl = useProjectWorkspaceStore((s) => s.deployUrl);
@@ -737,7 +737,7 @@ export function DevWorkspacePanel({
                 ) : null}
               </div>
             </div>
-            {arrangeable ? <ArrangeSections name="index.html" html={arrangeable} /> : null}
+            {arrangeable ? <ArrangeSections name={arrangeable.path} html={arrangeable.content} /> : null}
             <div className="flex-1 min-h-[280px] overflow-auto bg-[var(--foreground)]/5 p-2">
               <PreviewPane viewport={viewport} nonce={previewNonce} />
             </div>

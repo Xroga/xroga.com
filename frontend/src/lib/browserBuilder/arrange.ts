@@ -42,8 +42,10 @@ export function pageBlocks(html: string): PageBlock[] {
   return found.length > 1 ? found.map(({ start, end, label }) => ({ start, end, label })) : [];
 }
 
-export function moveBlock(html: string, from: number, to: number): string {
-  const blocks = pageBlocks(html);
+type Read = (source: string) => PageBlock[];
+
+export function moveBlock(html: string, from: number, to: number, read: Read = pageBlocks): string {
+  const blocks = read(html);
   if (from === to || !blocks[from] || !blocks[to]) return html;
   const order = blocks.map((block) => html.slice(block.start, block.end));
   order.splice(to, 0, ...order.splice(from, 1));
@@ -61,19 +63,19 @@ export const BLOCKS: ReadonlyArray<{ name: string; html: string }> = [
 ];
 
 /** Puts a block before the one at `at`, or after the last when `at` is past the end. */
-export function insertBlock(html: string, at: number, block: string): string {
-  const blocks = pageBlocks(html);
+export function insertBlock(html: string, at: number, block: string, read: Read = pageBlocks): string {
+  const blocks = read(html);
   if (!blocks.length) return html;
   const next = blocks[at], place = next ? next.start : blocks.at(-1)!.end;
   return html.slice(0, place) + (next ? block + '\n' : '\n' + block) + html.slice(place);
 }
 
-export const duplicateBlock = (html: string, at: number): string => {
-  const block = pageBlocks(html)[at];
-  return block ? insertBlock(html, at + 1, html.slice(block.start, block.end)) : html;
+export const duplicateBlock = (html: string, at: number, read: Read = pageBlocks): string => {
+  const block = read(html)[at];
+  return block ? insertBlock(html, at + 1, html.slice(block.start, block.end), read) : html;
 };
 
-export function removeBlock(html: string, at: number): string {
-  const block = pageBlocks(html)[at];
+export function removeBlock(html: string, at: number, read: Read = pageBlocks): string {
+  const block = read(html)[at];
   return block ? html.slice(0, block.start) + html.slice(block.end).replace(/^\r?\n/, '') : html;
 }

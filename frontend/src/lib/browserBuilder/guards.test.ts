@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { staticProblems } from './guards';
+import { staticProblems , filesWithSecrets } from './guards';
 
 const token = (role: string) => ['eyJhbGciOiJIUzI1NiJ9', Buffer.from(JSON.stringify({ iss: 'supabase', role })).toString('base64url'), 'signature-signature'].join('.');
 
@@ -51,4 +51,8 @@ test('SQL that gets round row level security is a problem', () => {
   const found = staticProblems({ 'supabase.sql': sql });
   assert.equal(found.length, 3);
   assert.match(found.join(' '), /notes.*totals.*“f”/);
+});
+
+test('a file with a live key is named so it is not saved', () => {
+  assert.deepEqual(filesWithSecrets({ 'a.js': `const k = 'sk_live_${'a'.repeat(20)}';`, 'b.js': 'const k = process.env.KEY;' }), ['a.js']);
 });
