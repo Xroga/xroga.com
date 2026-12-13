@@ -410,7 +410,13 @@ function run(argv) {
     if (win.w.uiElements().length < 2 || cmd.do === 'tree') delay(0.3);
   } catch (x) {}
   const at = path => path.reduce((e, i) => e.uiElements()[i], win.w);
-  const describe = (e, path) => ({ path: path, role: get(() => e.role()), name: get(() => e.title()) || get(() => e.description()) || (get(() => e.role()) === 'AXStaticText' ? get(() => e.value()) : null) || get(() => e.name()) || '',
+  // A Mac gives "button" or "text" as the description of an unnamed control, and keeps a label's words in its value.
+  const named = e => {
+    const said = get(() => e.description());
+    const words = get(() => e.role()) === 'AXStaticText' ? get(() => e.value()) : null;
+    return words || get(() => e.title()) || (said !== get(() => e.roleDescription()) ? said : null) || get(() => e.name()) || '';
+  };
+  const describe = (e, path) => ({ path: path, role: get(() => e.role()), name: named(e),
     value: get(() => e.value()), enabled: get(() => e.enabled()) !== false });
   if (cmd.do === 'tree') {
     const out = [];
