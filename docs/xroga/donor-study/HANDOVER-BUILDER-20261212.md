@@ -101,3 +101,7 @@ Hand-over notes per chat, the fence and tag steps above, guest/auth cache isolat
 - Includes computer release 107913fca. Rollback: API/job/fence 107913fca70cdaf695b46f192249484cb64a42c9; web dpl before this release.
 - New: shop, live updates, referrals, support desk skills; database playbook; branches; secret check before save; section editor for React; chat answers use matching skills (answerSkillGuidance).
 - Open: batch 4 finish, then 5, 6 onward deeper reading; signed-in checks.
+
+## 17. Release 41 (12-13), current live: 28bbabe259a5387aee4e75d34ec63ef3737626c4
+- Batch 4 working rules. Rollback: API/job/fence 10d618b2c0c7ab2ac4443234c7374e1d5ebfb431.
+- Next: batch 5 deeper reading (connectors and MCP), then 6 onward. Signed-in checks pending.
