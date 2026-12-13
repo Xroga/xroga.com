@@ -257,9 +257,18 @@ Evidence (helper logs on the founder's PC): a read-only question ran the audit, 
 "safe fixes" script (virus scan, permanent temp deletion, restore point, driver export) still running two hours later;
 the model was asked to poll `output` about every 30 s, which the loop guard exempted.
 
-Fixed: `output` waits locally (1 to 10 min) without asking the model; a question changes nothing; a step with the same
-result 10 times ends the task; Stop kills the task's running commands; clock times and ids are ignored when comparing.
+Fixed: `output` waits locally (1 to 10 min) without asking the model; a question changes nothing; repeats are pointed out
+to the model with no counter ending the task (founder: no hard caps); Stop kills the task's running commands; clock times and ids are ignored when comparing.
 Tests: `frontend/src/lib/computer/loop.test.ts`. Not proved: the live model on the same prompt.
 
 Read: loopstop (MIT, detectors), Pathlayer (Apache-2.0, canonicalisation), aura-guard and agent-loop-guard (file list,
 README lines). Ideas only, no code copied. Not read: DuneTrace, TracePilot, LangGraph, agentloop.
+
+Second pass: the connection is never held open while waiting; PC Doctor Audit now lists waiting driver updates and
+leaves app-added (ROOT/SWD) drivers out of the age finding. Proved on the real Windows helper: a 45 s command took
+3 model calls, another request answered meanwhile, Stop left no process.
+
+DuneTrace (Apache-2.0, detector list read): loop, thrashing, retry storm, unread tool error. Xroga's result-repeat
+notes, failure counts and proof check cover these; nothing taken. LangGraph (MIT, retry and timeout policy read):
+idle versus total time, already mirrored by nothingNewForMinutes. TracePilot found is GPL-3.0: not used. No repo
+identifiable as "agentloop".
