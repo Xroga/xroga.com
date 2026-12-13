@@ -11,6 +11,7 @@ import { groupStream, type PlanStatus, type StreamEntry, type StreamEvidence, ty
 import { StepGlyph } from './StepGlyph';
 import DiffView from '@/components/code/DiffView';
 import { SourceLogo } from '@/components/terminal/SourceLogo';
+import { stepLogos } from '@/lib/terminal/stepLogos';
 import styles from './processing.module.css';
 
 const ICON: Record<TimelineFamily, LucideIcon> = {
@@ -84,7 +85,9 @@ export function useOpenRows(key?: string): OpenRows {
 
 function StepLine({ step, rows }: { step: StreamStep; rows: OpenRows }) {
   const open = rows.ids.has(step.id);
-  const logos = (step.evidence?.sources ?? []).map(source => host(source.url)).filter((value, at, all) => value && all.indexOf(value) === at).slice(0, 4);
+  const logos = [...(step.evidence?.sources ?? []).map(source => host(source.url)),
+    ...stepLogos({ text: step.text, command: step.evidence?.command, inApp: ['automation', 'connected', 'browser', 'deploy'].includes(step.family) })]
+    .filter((value, at, all) => value && all.indexOf(value) === at).slice(0, 4);
   const body = (
     <>
       <StepGlyph step={step} fallback={ICON[step.family]} className={styles.lineIcon} aria-hidden="true" />
