@@ -7,4 +7,4 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: cd t && swiftc app.swift -o XrogaAx && python3 test.py
+      - run: cd t && python3 remember_test.py && swiftc app.swift -o XrogaAx && python3 test.py

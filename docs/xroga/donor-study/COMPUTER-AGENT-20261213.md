@@ -59,3 +59,20 @@ Targeted reading of the parts that bear on the computer agent, not every file.
 | Dagu | GPL-3.0 | Nothing copied; scheduled work already has a playbook | Licence forbids copying into Xroga |
 | computer_use_ootb | Apache-2.0 | Nothing | An earlier screenshot-and-click demo |
 | Playwright | Apache-2.0 | Nothing: browser work belongs to the Xroga extension | |
+
+## Batch 2, second reading (13 December 2026)
+
+What was opened, so nobody takes this as "every line was read".
+
+| Repo | Opened this round | What it added to Xroga |
+|---|---|---|
+| andykr1k/OpenComputer | `src/main/automation.ts`, `llm.ts`, `shared/coordinates.ts` (whole) | middle click and sideways scroll were missing |
+| asweigart/pyautogui | `_pyautogui_win.py` (functions listed), mouse-button swap check | left-handed click fix, holding Ctrl/Shift while clicking |
+| showlab/computer_use_ootb, ConardLi/easy-agent | file lists, key parts and searches only | nothing new built; cut-off replies were already handled |
+| selfonomy/duckagent, tov-a/AI-AGENT-aiden, dagucloud/dagu, microsoft/playwright | README sections and searches only | nothing built yet; still to be read in depth |
+| open-interpreter, OpenAdapt main and desktop package, winget-cli | not opened this round | still to be read in depth |
+
+Built from that reading and tested with real clicks and keys on Windows, Mac and Linux
+(`scripts/xroga/input-test`, 11 checks each): all mouse actions on Mac and Linux (only a left click
+worked before), `keys` on Mac and Linux (the Windows form is now understood everywhere), no extra
+install for clicking on a Mac, and one-click reconnect on Mac and Linux.

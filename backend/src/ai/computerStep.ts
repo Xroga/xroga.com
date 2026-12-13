@@ -107,8 +107,8 @@ table {window, name?, from?}              the columns and rows of a table or gri
 table {window, row, column, text}         set one cell (row from 1; column by its heading or number); read the result back
 click {window, menu}                      walk a menu in one step, such as "File > Save as"
 type {window, text, id?, name?}           put text into a control (by id, or in one step by the name written on it; a slider takes a number), or type it into the window
-mouse {window, id? or x,y, action?, toId? or toX,toY, amount?}
-                                          click (default), double, right, move, drag or scroll (amount: + up, - down); screen gives each control's place as at [x,y,width,height]
+mouse {window, id? or x,y, action?, toId? or toX,toY, amount?, across?, hold?}
+                                          click (default), double, right, middle, move, drag or scroll (amount: + up, - down; with across true: + right, - left); hold "ctrl" or "shift" picks several things; screen gives each control's place as at [x,y,width,height]
 look {window}                             the words the window shows on screen, read from a picture of it; use when screen shows little
 ocr {window?}                             the text on the screen or in a window, line by line with positions (Windows' own OCR, nothing leaves the PC); use it for text inside pictures, games, remote sessions and custom screens, then click with mouse x,y
 browser {task, url?, context?}              hands a job on websites in the person's own signed-in browser (logins, forms, shopping, multi-step web tasks) to the Xroga browser extension and gives you its result. Put in context what is already done and found (a few lines), so the browser continues instead of starting over. Use it instead of trying to drive a website from here
@@ -119,7 +119,7 @@ selfcheck {}                              what this computer can do right now (a
 displays {}                               the attached screens, their sizes and which is the main one
 registry {path}                           read one registry key (HKCU:\, HKLM:\), never writes; to change one use run
 see {window?, region?:[x,y,w,h]}                             a picture you can look at: of one window, or of the main screen without window
-keys {window, keys}                       key presses in SendKeys form: ^s is Ctrl+S, %{F4} Alt+F4, {ENTER}, {TAB}
+keys {window, keys}                       key presses in SendKeys form: ^s is Ctrl+S, %{F4} Alt+F4, {ENTER}, {TAB} (the same on every system; on a Mac ^ is Command)
 
 Work like an expert user of this computer. The tools reach any program on it, including ones you have never met: find it (processes, windows, search, the installed-programs list), learn it (its help, menus and screen text, its documentation from the web through run), then use whichever way works: command line, its files, its scripting interface, or its window. The notes below are habits, not limits on what may be done.
 

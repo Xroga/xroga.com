@@ -3,7 +3,7 @@ import test from 'node:test';
 import { connectCommand, systemOf } from './store';
 
 test('the Mac and Linux line fetches the helper from this site and hands it the key', () => {
-  assert.equal(connectCommand('ab12', 'https://example.test'), 'curl -fsSL https://example.test/connect/unix.py | XROGA_KEY=ab12 python3');
+  assert.equal(connectCommand('ab12', 'https://example.test'), 'curl -fsSL https://example.test/connect/unix.py | XROGA_KEY=ab12 XROGA_REMEMBER=1 python3');
 });
 
 test('the system is told apart, and a phone is not mistaken for a computer', () => {

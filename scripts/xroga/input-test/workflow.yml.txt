@@ -1,0 +1,13 @@
+name: input test
+on: { push: { branches: ['test/mac-helper'] } }
+permissions: { contents: read }
+jobs:
+  input:
+    strategy: { fail-fast: false, matrix: { os: [macos-15, windows-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: cd t && python input_test.py

@@ -14,13 +14,14 @@ HOME = os.path.realpath(os.path.expanduser('~'))
 MAC = sys.platform == 'darwin'
 STATE = {'mode': 'ask', 'jobs': {}, 'next': 0, 'stop': False}
 WORK = ''
+REMEMBER = os.environ.pop('XROGA_REMEMBER', '') == '1'
 ONE_AT_A_TIME = threading.Lock()   # silent spare connections must not block, but tools run one by one
 
 # Credential stores are never read or changed by the file tools, in any mode.
 SECRET_PATHS = re.compile(
     r'(?i)/(\.ssh|\.gnupg|\.aws|\.azure|\.kube|\.password-store|keychains|keyrings|gcloud)(/|$)'
     r'|/\.mozilla/firefox(/|$)|/Firefox/Profiles(/|$)|/(Google/Chrome|google-chrome|chromium|BraveSoftware|Microsoft Edge|microsoft-edge)(/|$)'
-    r'|/\.config/xroga(/|$)|/(id_rsa|id_ed25519|\.git-credentials|\.npmrc|\.netrc)$|\.(pem|pfx|p12|kdbx)$|^/etc/(shadow|gshadow|sudoers)')
+    r'|/\.config/xroga(/|$)|/\.xroga/connect\.|/(id_rsa|id_ed25519|\.git-credentials|\.npmrc|\.netrc)$|\.(pem|pfx|p12|kdbx)$|^/etc/(shadow|gshadow|sudoers)')
 SECRET_LINE = re.compile(r'(?im)^(\s*(?:export\s+)?[\w.-]*(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_KEY|CONNECTION_STRING)[\w.-]*\s*[=:]\s*)\S.*$')
 
 
@@ -323,7 +324,10 @@ def picture():
     try:
         if MAC:
             sh(['screencapture', '-x', '-t', 'jpg', path], 15)
-            if os.path.exists(path): sh(['sips', '-Z', '1600', path], 15)
+            if os.path.exists(path):
+                sh(['sips', '-Z', '1600', path], 15)
+                wide = re.search(r'pixelWidth: (\d+)', sh(['sips', '-g', 'pixelWidth', path], 15))
+                if wide: SCALE['x'] = mac_ask({'do': 'screensize'})['width'] / int(wide[1])
         else:
             for line in (['gnome-screenshot', '-f', path], ['scrot', '-q', '80', path], ['import', '-window', 'root', path], ['grim', '-t', 'jpeg', path], ['spectacle', '-b', '-n', '-o', path]):
                 if shutil.which(line[0]):
@@ -355,25 +359,162 @@ def app_windows():
     return {'windows': [], 'note': 'wmctrl is not installed, so open windows cannot be listed. Install wmctrl.'}
 
 
-def drive_input(op, a):
+# Keys arrive the way the Windows helper takes them (^s, %{F4}, {ENTER}), so the model writes them one way everywhere.
+KEY_NAMES = {'enter': 'Return', 'return': 'Return', 'tab': 'Tab', 'esc': 'Escape', 'escape': 'Escape', 'backspace': 'BackSpace', 'bs': 'BackSpace', 'bksp': 'BackSpace', 'delete': 'Delete', 'del': 'Delete',
+             'up': 'Up', 'down': 'Down', 'left': 'Left', 'right': 'Right', 'home': 'Home', 'end': 'End', 'pgup': 'Prior', 'pageup': 'Prior', 'pgdn': 'Next', 'pagedown': 'Next', 'insert': 'Insert', 'space': 'space'}
+KEY_NAMES.update({'f%d' % n: 'F%d' % n for n in range(1, 17)})
+MAC_CODES = {'Return': 36, 'Tab': 48, 'Escape': 53, 'BackSpace': 51, 'Delete': 117, 'Up': 126, 'Down': 125, 'Left': 123, 'Right': 124, 'Home': 115, 'End': 119, 'Prior': 116, 'Next': 121, 'Insert': 114, 'space': 49,
+             'F1': 122, 'F2': 120, 'F3': 99, 'F4': 118, 'F5': 96, 'F6': 97, 'F7': 98, 'F8': 100, 'F9': 101, 'F10': 109, 'F11': 103, 'F12': 111, 'F13': 105, 'F14': 107, 'F15': 113, 'F16': 106}
+HELD = {'ctrl': 'ctrl', 'control': 'ctrl', 'alt': 'alt', 'option': 'alt', 'shift': 'shift', 'cmd': 'super', 'command': 'super', 'super': 'super', 'win': 'super', 'meta': 'super'}
+SCALE = {'x': 1.0}   # screen points for one pixel of the last picture
+
+
+def key_list(text):
+    """[(held keys, key name or character)] from "^s", "%{F4}", "{TAB 3}", "+(ab)" or "ctrl+s"."""
+    text = str(text)
+    plain = text.split('+')
+    if len(plain) > 1 and all(part.lower() in HELD for part in plain[:-1]) and plain[-1]:
+        last = plain[-1]
+        return [([HELD[part.lower()] for part in plain[:-1]], KEY_NAMES.get(last.lower(), last.lower()))]
+    out, held, group, at = [], [], [], 0
+    while at < len(text):
+        char = text[at]
+        at += 1
+        if char in '^%+':
+            held.append({'^': 'ctrl', '%': 'alt', '+': 'shift'}[char])
+            continue
+        if char == '(':
+            group, held = held, []
+            continue
+        if char == ')':
+            group = []
+            continue
+        times = 1
+        if char == '{':
+            end = text.find('}', at + 1)
+            if end < 0:
+                raise ValueError('A { has no }.')
+            word, at = text[at:end], end + 1
+            name, _, count = word.partition(' ')
+            times = int(count) if count.isdigit() else 1
+            if len(name) == 1:
+                key = name
+            elif name.lower() in KEY_NAMES:
+                key = KEY_NAMES[name.lower()]
+            else:
+                raise ValueError("The key '{%s}' is not known." % name)
+        else:
+            key = 'Return' if char == '~' else char
+        out += [(group + held, key)] * min(times, 200)
+        held = []
+    return out
+
+
+def stop_corner():
     if MAC:
-        if op == 'type' and a.get('text'):
-            sh(['osascript', '-e', 'tell application "System Events" to keystroke ' + json.dumps(str(a['text']))]); return {'typed': len(str(a['text']))}
-        if op in ('click', 'mouse') and shutil.which('cliclick'):
-            x, y = int(a.get('x', a.get('mouse', [0, 0])[0])), int(a.get('y', a.get('mouse', [0, 0])[-1]))
-            sh(['cliclick', 'c:%d,%d' % (x, y)]); return {'clicked': [x, y]}
-        raise ValueError('Clicking needs cliclick (brew install cliclick) and the Accessibility permission for Terminal.')
-    if shutil.which('xdotool') and re.search(r'x:[01] y:[01] ', sh(['xdotool', 'getmouselocation']) + ' '):
+        x, y = mac_ask({'do': 'pointer'})['at']
+    else:
+        found = re.search(r'x:(\d+) y:(\d+) ', sh(['xdotool', 'getmouselocation']) + ' ')
+        x, y = (int(found[1]), int(found[2])) if found else (9, 9)
+    if 0 <= x <= 1 and 0 <= y <= 1:
         raise ValueError('The mouse is in the top-left corner, which means stop. Do not use the mouse or keys again in this task; tell the person you stopped.')
-    if not shutil.which('xdotool'):
+
+
+def spot(a, to=''):
+    """Where on the screen: a control from screen, or x,y as pixels of the last picture."""
+    key = lambda name: a.get(to + name[0].upper() + name[1:]) if to else a.get(name)
+    if key('id') is not None:
+        control = chosen({'window': a.get('window'), 'id': key('id')})
+        if MAC:
+            return mac_ask({'do': 'place', 'window': a.get('window') or control['window'], 'path': control['handle']})['at']
+        node = control['handle']
+        box = atspi().Component.get_extents(node, atspi().CoordType.SCREEN) if node.get_component_iface() else None
+        if not box or box.width <= 0 or box.x < 0 or box.y < 0:
+            raise ValueError('That control is not on the screen.')
+        return [box.x + box.width // 2, box.y + box.height // 2]
+    x, y = key('px') if key('px') is not None else key('x'), key('py') if key('py') is not None else key('y')
+    if x is None or y is None:
+        point = a.get('mouse') if not to else None
+        if not point:
+            return None
+        x, y = point
+    return [int(float(x) * SCALE['x']), int(float(y) * SCALE['x'])]
+
+
+def bring_forward(window):
+    if not window:
+        return
+    try:
+        if MAC:
+            mac_ask({'do': 'front', 'window': window})
+        else:
+            sh(['xdotool', 'search', '--onlyvisible', '--name', re.escape(str(window)), 'windowactivate', '--sync'], 10)
+    except (ValueError, subprocess.SubprocessError):
+        pass
+
+
+def drive_input(op, a):
+    if not MAC and not shutil.which('xdotool'):
         raise ValueError('Clicking and typing need xdotool (works on X11). Install it, or use files and commands.')
+    stop_corner()
+    bring_forward(a.get('window'))
     if op == 'type' and a.get('text'):
-        sh(['xdotool', 'type', '--delay', '5', str(a['text'])]); return {'typed': len(str(a['text']))}
+        if MAC:
+            mac_ask({'do': 'text', 'text': str(a['text'])})
+        else:
+            sh(['xdotool', 'type', '--delay', '5', str(a['text'])])
+        return {'typed': len(str(a['text']))}
     if op == 'keys' and a.get('keys'):
-        sh(['xdotool', 'key', str(a['keys'])]); return {'pressed': str(a['keys'])}
+        presses = key_list(a['keys'])
+        if MAC:
+            # A Mac saves, copies and closes with Command where Windows and Linux use Control.
+            mac_ask({'do': 'keys', 'keys': [[['super' if h == 'ctrl' else h for h in held], MAC_CODES.get(key, key)] for held, key in presses]})
+        else:
+            for held, key in presses:
+                if len(key) == 1:
+                    for h in held: sh(['xdotool', 'keydown', h])
+                    try: sh(['xdotool', 'type', '--delay', '5', key])
+                    finally:
+                        for h in held: sh(['xdotool', 'keyup', h])
+                else:
+                    sh(['xdotool', 'key', '+'.join(held + [key])])
+        return {'pressed': str(a['keys'])}
     if op in ('click', 'mouse'):
-        point = a.get('mouse') or [a.get('x', 0), a.get('y', 0)]
-        sh(['xdotool', 'mousemove', str(int(point[0])), str(int(point[1])), 'click', '1']); return {'clicked': point}
+        do = str(a.get('action') or 'click')
+        if do not in ('click', 'double', 'right', 'middle', 'move', 'scroll', 'drag'):
+            raise ValueError('The mouse can click, double, right, middle, move, scroll or drag.')
+        held = [HELD.get(h.lower()) for h in re.split(r'[+ ,]+', str(a.get('hold') or '')) if h]
+        if None in held:
+            raise ValueError('hold is ctrl, shift, alt or cmd.')
+        at = spot(a)
+        if at is None:
+            raise ValueError('Name a control id, or x and y.')
+        to = spot(a, 'to') if do == 'drag' else None
+        if do == 'drag' and to is None:
+            raise ValueError('Say where to drag to: toId, or toX and toY.')
+        amount, across = int(a.get('amount') or 0), bool(a.get('across'))
+        if MAC:
+            mac_ask({'do': 'mouse', 'action': do, 'at': at, 'to': to, 'held': held, 'amount': amount, 'across': across})
+        else:
+            sh(['xdotool', 'mousemove', str(at[0]), str(at[1])])
+            for h in held: sh(['xdotool', 'keydown', h])
+            try:
+                if do in ('click', 'double'): sh(['xdotool', 'click', '--repeat', '2' if do == 'double' else '1', '1'])
+                elif do in ('middle', 'right'): sh(['xdotool', 'click', '2' if do == 'middle' else '3'])
+                elif do == 'scroll' and amount:
+                    button = ('7' if amount > 0 else '6') if across else ('4' if amount > 0 else '5')
+                    sh(['xdotool', 'click', '--repeat', str(min(abs(amount), 100)), button])
+                elif do == 'drag':
+                    sh(['xdotool', 'mousedown', '1'])
+                    try:
+                        for step in range(1, 11):
+                            sh(['xdotool', 'mousemove', str(at[0] + (to[0] - at[0]) * step // 10), str(at[1] + (to[1] - at[1]) * step // 10)])
+                            time.sleep(0.02)
+                    finally:
+                        sh(['xdotool', 'mouseup', '1'])
+            finally:
+                for h in held: sh(['xdotool', 'keyup', h])
+        return {'action': do, 'x': at[0], 'y': at[1]}
     raise ValueError('Say what to do: text to type, keys to press, or x,y to click.')
 
 
@@ -392,6 +533,43 @@ function run(argv) {
   const cmd = JSON.parse(argv[0]);
   const se = Application('System Events');
   const get = f => { try { const v = f(); return v === undefined ? null : v; } catch (e) { return null; } };
+  // Pointer and keys go through CoreGraphics and System Events, so nothing has to be installed first.
+  const MODS = { super: ['command down', 0x100000], ctrl: ['control down', 0x40000], alt: ['option down', 0x80000], shift: ['shift down', 0x20000] };
+  ObjC.import('CoreGraphics');
+  if (cmd.do === 'screensize') return JSON.stringify({ width: $.CGDisplayBounds($.CGMainDisplayID()).size.width });
+  if (cmd.do === 'pointer') { const p = $.CGEventGetLocation($.CGEventCreate($())); return JSON.stringify({ at: [p.x, p.y] }); }
+  if (cmd.do === 'text') { se.keystroke(cmd.text); return '{}'; }
+  if (cmd.do === 'keys') {
+    for (const [held, key] of cmd.keys) {
+      const using = { using: held.map(h => MODS[h][0]) };
+      if (typeof key === 'number') se.keyCode(key, using); else se.keystroke(key, using);
+    }
+    return '{}';
+  }
+  if (cmd.do === 'mouse') {
+    const flags = cmd.held.reduce((all, h) => all | MODS[h][1], 0);
+    const post = (type, p, button, clicks) => {
+      const event = $.CGEventCreateMouseEvent($(), type, $.CGPointMake(p[0], p[1]), button || 0);
+      if (clicks) $.CGEventSetIntegerValueField(event, 1, clicks);
+      $.CGEventSetFlags(event, flags); $.CGEventPost(0, event); delay(0.02);
+    };
+    post(5, cmd.at);
+    if (cmd.action === 'click') { post(1, cmd.at); post(2, cmd.at); }
+    if (cmd.action === 'double') { post(1, cmd.at, 0, 1); post(2, cmd.at, 0, 1); post(1, cmd.at, 0, 2); post(2, cmd.at, 0, 2); }
+    if (cmd.action === 'right') { post(3, cmd.at, 1); post(4, cmd.at, 1); }
+    if (cmd.action === 'middle') { post(25, cmd.at, 2); post(26, cmd.at, 2); }
+    if (cmd.action === 'scroll') {
+      const lines = Math.max(-100, Math.min(100, cmd.amount));
+      const event = $.CGEventCreateScrollWheelEvent2($(), 1, 2, cmd.across ? 0 : lines, cmd.across ? -lines : 0, 0);
+      $.CGEventSetFlags(event, flags); $.CGEventPost(0, event);
+    }
+    if (cmd.action === 'drag') {
+      post(1, cmd.at);
+      for (let i = 1; i <= 10; i++) post(6, [cmd.at[0] + (cmd.to[0] - cmd.at[0]) * i / 10, cmd.at[1] + (cmd.to[1] - cmd.at[1]) * i / 10]);
+      post(2, cmd.to);
+    }
+    return '{}';
+  }
   const procs = se.applicationProcesses.whose({ backgroundOnly: false })();
   const want = String(cmd.window || '').toLowerCase();
   const found = [];
@@ -439,6 +617,7 @@ function run(argv) {
   if (cmd.do === 'press') { try { e.actions.byName('AXPress').perform(); } catch (x) { e.click(); } return '{}'; }
   if (cmd.do === 'set') { e.value = cmd.text; return JSON.stringify({ value: get(() => e.value()) }); }
   if (cmd.do === 'state') return JSON.stringify(describe(e, cmd.path));
+  if (cmd.do === 'place') { const p = e.position(), z = e.size(); return JSON.stringify({ at: [Math.round(p[0] + z[0] / 2), Math.round(p[1] + z[1] / 2)] }); }
   if (cmd.do === 'table') {
     const rows = get(() => e.rows()) || [];
     const heads = (get(() => e.groups[0].buttons()) || []).map(b => get(() => b.title()) || get(() => b.name()) || '');
@@ -1085,6 +1264,7 @@ class Handler(BaseHTTPRequestHandler):
                 print(time.strftime('%H:%M:%S'), ' mode:', STATE['mode'], flush=True)
                 return self.reply(200, origin, {'ok': True, 'result': {'mode': STATE['mode']}})
             if self.path == '/disconnect':
+                forget()   # first: once stop is set the program may end at any moment
                 STATE['stop'] = True
                 return self.reply(200, origin, {'ok': True, 'result': {}})
             if self.path != '/tool':
@@ -1102,6 +1282,50 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200, origin, {'ok': False, 'error': str(problem)})
 
 
+def remembered():
+    """The files that let the website start this connection again: the starter script and what answers the link."""
+    starter = os.path.join(HOME, '.xroga', 'connect.command' if MAC else 'connect.sh')
+    handler = os.path.join(HOME, 'Applications', 'Xroga Connect.app') if MAC else os.path.join(HOME, '.local', 'share', 'applications', 'xroga-computer.desktop')
+    return starter, handler
+
+
+def remember(key):
+    """After the first connection, "Connect my computer" is enough, as on Windows. The link that is clicked passes
+    nothing on: any page that opens it can only start this same connection."""
+    starter, handler = remembered()
+    os.makedirs(os.path.dirname(starter), mode=0o700, exist_ok=True)
+    with open(os.open(starter, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o700), 'w') as out:
+        out.write('#!/bin/sh\ncurl -fsSL %s/connect/unix.py | XROGA_KEY=%s XROGA_REMEMBER=1 python3\n' % (ORIGINS[0], key))
+    os.chmod(starter, 0o700)
+    if MAC:
+        import plistlib
+        os.makedirs(os.path.dirname(handler), exist_ok=True)
+        open_it = 'do shell script "open " & quoted form of %s' % json.dumps(starter)
+        subprocess.run(['osacompile', '-o', handler, '-e', 'on open location address', '-e', open_it, '-e', 'end open location', '-e', 'on run', '-e', open_it, '-e', 'end run'], check=True, capture_output=True, timeout=60)
+        info = os.path.join(handler, 'Contents', 'Info.plist')
+        with open(info, 'rb') as stream:
+            settings = plistlib.load(stream)
+        settings.update(CFBundleIdentifier='com.xroga.connect', CFBundleURLTypes=[{'CFBundleURLName': 'Xroga computer connection', 'CFBundleURLSchemes': ['xroga-computer']}])
+        with open(info, 'wb') as stream:
+            plistlib.dump(settings, stream)
+        subprocess.run(['codesign', '--force', '--sign', '-', handler], capture_output=True, timeout=60)
+        subprocess.run(['/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister', '-f', handler], check=True, capture_output=True, timeout=60)
+    else:
+        os.makedirs(os.path.dirname(handler), exist_ok=True)
+        with open(handler, 'w') as out:
+            out.write('[Desktop Entry]\nType=Application\nName=Xroga Connect\nExec=/bin/sh "%s"\nTerminal=true\nNoDisplay=true\nMimeType=x-scheme-handler/xroga-computer;\n' % starter)
+        subprocess.run(['xdg-mime', 'default', 'xroga-computer.desktop', 'x-scheme-handler/xroga-computer'], check=True, capture_output=True, timeout=60)
+
+
+def forget():
+    starter, handler = remembered()
+    for path in (starter, handler):
+        try:
+            shutil.rmtree(path) if os.path.isdir(path) else os.remove(path)
+        except OSError:
+            pass
+
+
 def main():
     global WORK
     if len(KEY) < 32:
@@ -1114,11 +1338,18 @@ def main():
         return
     WORK = tempfile.mkdtemp(prefix='xroga-connect-')
     server.timeout = 0.5
+    remembering = ''
+    if REMEMBER and re.fullmatch(r'[0-9a-f]{32,}', KEY):
+        try:
+            remember(KEY)
+            remembering = 'Next time, "Connect my computer" in Xroga is enough.'
+        except Exception:   # the connection works either way
+            remembering = 'Next time, paste the same line again.'
     import base64
     for shade, row in zip((27, 33, 33, 69, 75, 111), base64.b64decode('4paI4paI4pWXICDilojilojilZfilojilojilojilojilojilojilZcgIOKWiOKWiOKWiOKWiOKWiOKWiOKVlyAg4paI4paI4paI4paI4paI4paI4pWXICDilojilojilojilojilojilZcgCuKVmuKWiOKWiOKVl+KWiOKWiOKVlOKVneKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVlOKVkOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVlOKVkOKVkOKVkOKVkOKVnSDilojilojilZTilZDilZDilojilojilZcKIOKVmuKWiOKWiOKWiOKVlOKVnSDilojilojilojilojilojilojilZTilZ3ilojilojilZEgICDilojilojilZHilojilojilZEgIOKWiOKWiOKWiOKVl+KWiOKWiOKWiOKWiOKWiOKWiOKWiOKVkQog4paI4paI4pWU4paI4paI4pWXIOKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVkSAgIOKWiOKWiOKVkeKWiOKWiOKVkSAgIOKWiOKWiOKVkeKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVkQrilojilojilZTilZ0g4paI4paI4pWX4paI4paI4pWRICDilojilojilZHilZrilojilojilojilojilojilojilZTilZ3ilZrilojilojilojilojilojilojilZTilZ3ilojilojilZEgIOKWiOKWiOKVkQrilZrilZDilZ0gIOKVmuKVkOKVneKVmuKVkOKVnSAg4pWa4pWQ4pWdIOKVmuKVkOKVkOKVkOKVkOKVkOKVnSAg4pWa4pWQ4pWQ4pWQ4pWQ4pWQ4pWdIOKVmuKVkOKVnSAg4pWa4pWQ4pWd').decode('utf-8').split(chr(10))):
         print('[1;38;5;%dm  %s[0m' % (shade, row))
     print('[38;5;75m  Super Intelligence, running on your computer[0m', flush=True)
-    print('\nXroga is connected to this computer.\nEverything it does is listed below. Close this window to disconnect.\n', flush=True)
+    print('\nXroga is connected to this computer.\nEverything it does is listed below. Close this window to disconnect.\n%s' % remembering, flush=True)
     for name in (signal.SIGHUP, signal.SIGTERM):
         signal.signal(name, lambda *_: STATE.update(stop=True))
     try:

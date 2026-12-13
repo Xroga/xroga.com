@@ -288,6 +288,7 @@ Add-Type -Namespace Xroga -Name Mouse -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr window, int how);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool IsIconic(System.IntPtr window);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, int data, int extra);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, int extra);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern System.IntPtr GetMenu(System.IntPtr window);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern System.IntPtr GetSubMenu(System.IntPtr menu, int position);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern int GetMenuItemCount(System.IntPtr menu);
@@ -319,18 +320,23 @@ function Invoke-Mouse($a) {
   $at = Get-Point $window $a.id $x $y
   $do = [string]$a.action
   if (-not $do) { $do = 'click' }
+  # Ctrl- and Shift-click pick several things, as for a person.
+  $held = @(foreach ($name in ([string]$a.hold -split '[+ ,]+')) { if ($name) { switch ($name) { 'ctrl' { 0x11 } 'shift' { 0x10 } 'alt' { 0x12 } default { throw 'hold is ctrl, shift or alt.' } } } })
   $null = [Xroga.Mouse]::SetCursorPos($at.x, $at.y)
   Start-Sleep -Milliseconds 80
   # A left-handed person has the buttons swapped: the "main" button is then the right one (as PyAutoGUI checks).
   $main = if ([Windows.Forms.SystemInformation]::MouseButtonsSwapped) { 8, 16 } else { 2, 4 }
   $other = if ($main[0] -eq 8) { 2, 4 } else { 8, 16 }
   $left = { [Xroga.Mouse]::mouse_event($main[0], 0, 0, 0, 0); [Xroga.Mouse]::mouse_event($main[1], 0, 0, 0, 0) }
+  try {
+  foreach ($key in $held) { [Xroga.Mouse]::keybd_event($key, 0, 0, 0) }
   switch ($do) {
     'click' { & $left }
     'double' { & $left; Start-Sleep -Milliseconds 60; & $left }
     'right' { [Xroga.Mouse]::mouse_event($other[0], 0, 0, 0, 0); [Xroga.Mouse]::mouse_event($other[1], 0, 0, 0, 0) }
+    'middle' { [Xroga.Mouse]::mouse_event(0x20, 0, 0, 0, 0); [Xroga.Mouse]::mouse_event(0x40, 0, 0, 0, 0) }
     'move' {}
-    'scroll' { [Xroga.Mouse]::mouse_event(0x800, 0, 0, [int]$a.amount * 120, 0) }
+    'scroll' { [Xroga.Mouse]::mouse_event($(if ($a.across) { 0x1000 } else { 0x800 }), 0, 0, [int]$a.amount * 120, 0) }
     'drag' {
       $toX, $toY = Get-Place $a.toX $a.toY $a.toPx $a.toPy
       $to = Get-Point $window $a.toId $toX $toY
@@ -339,8 +345,9 @@ function Invoke-Mouse($a) {
         foreach ($step in 1..20) { $null = [Xroga.Mouse]::SetCursorPos($at.x + ($to.x - $at.x) * $step / 20, $at.y + ($to.y - $at.y) * $step / 20); Start-Sleep -Milliseconds 15 }
       } finally { [Xroga.Mouse]::mouse_event($main[1], 0, 0, 0, 0) }
     }
-    default { throw 'The mouse can click, double, right, move, scroll or drag.' }
+    default { throw 'The mouse can click, double, right, middle, move, scroll or drag.' }
   }
+  } finally { foreach ($key in $held) { [Xroga.Mouse]::keybd_event($key, 0, 2, 0) } }
   return @{ action = $do; x = $at.x; y = $at.y }
 }
 
