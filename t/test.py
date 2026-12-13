@@ -36,5 +36,7 @@ def refused(_):
     finally: ns['tool']('blocked', {'remove': 'Xroga ax'})
     return False
 check('a blocked app is not touched', 'blocked', {'add': 'Xroga ax'}, refused)
+check('wait for the internet', 'wait', {'network': True, 'seconds': 10}, lambda r: r['done'])
+check('show a control', 'click', {'window': w, 'name': 'Save report', 'show': True}, lambda r: r['shown'] == 'Save report')
 check('picture after an action', 'see', {}, lambda r: len(r['image']) > 1000)
 app.kill(); print('FAILED:' if bad else 'ALL PASS', bad or ''); sys.exit(1 if bad else 0)
