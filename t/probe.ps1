@@ -47,7 +47,7 @@ function Try-It($label, $line) {
   Remove-Item "$w\o.txt" -ErrorAction SilentlyContinue
   try { $t = [IntPtr]::Zero
     $p = Get-Process -Id ([Xroga.Box]::Start('Xroga.Sandbox', $line, $w, [ref]$t)); $null = $p.Handle; [Xroga.Box]::Resume($t)
-    if (-not $p.WaitForExit(20000)) { $p.Kill() }
+    if (-not $p.WaitForExit(45000)) { $p.Kill() }
     Write-Output ("PROBE {0}: exit {1} out [{2}]" -f $label, $p.ExitCode, ((Get-Content "$w\o.txt" -ErrorAction SilentlyContinue) -join ' | '))
   } catch { Write-Output "PROBE ${label}: $_" }
 }
@@ -57,16 +57,12 @@ function Try-At($label, $folder) {
   Set-Content "$folder\note.txt" 'input-file'
   $code = @'
 $ProgressPreference='SilentlyContinue'
-try { Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Utility" -ErrorAction Stop; 'imported' } catch { "import failed: $_" }
-Get-Content note.txt; Set-Content made.txt ok; Get-Content made.txt; (Get-Location).Path
-try { 'x' | ConvertTo-Json -ErrorAction Stop } catch { "json: $_" }
-Get-Process -Id $PID | % { $_.ProcessName }
-"modules: $env:PSModulePath"
+function mark($t) { [Console]::Out.WriteLine("mark $t") }
+mark start; $a = Get-Content note.txt; mark "read $a"; Set-Content made.txt ok; mark wrote; Get-Content made.txt; mark got
+(Get-Location).Path; mark located; 'plain output'; mark piped; Write-Output 'w'; mark wo
 '@
   $e = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($code))
   Try-It $label ('cmd.exe /d /s /c ""' + $ps + '" -NoProfile -NonInteractive -OutputFormat Text -EncodedCommand ' + $e + ' > o.txt 2>&1"')
 }
-Try-At 'public' "$env:PUBLIC\xbox"
-Try-At 'programdata' "$env:ProgramData\xbox"
 Try-At 'root' "C:\xbox"
-Try-At 'package' "$env:LOCALAPPDATA\Packages\xroga.sandbox\AC\xbox"
+Try-At 'programdata' "$env:ProgramData\xbox"
