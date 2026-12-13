@@ -208,3 +208,9 @@ Ten repositories cloned. Supabase (18,595 files) was cloned sparsely: examples, 
 
 Already present in Xroga, so nothing built: guarded public fetch (boundedPublicGet) and upload signature checks (storage/policy.ts).
 Not applicable: the browser extension (these are web app boilerplates). Normal chat answers do not load builder skills.
+
+## Batch 4 second pass (2026-12-13)
+
+All ten cloned (no checkout; files read from git). Read: compose wait, up and dependencies; dbt freshness; DuckDB type and header detection; Hasura actions, column presets, permissions and event triggers; Infisical secret scanning, references, rotation and approvals; Airbyte cursor, retry, resumability and heartbeats; Neon core notes; Wrangler error handling and validators. Redis and ClickHouse code was not re-read. Engine source mostly has nothing a browser builder can run.
+
+Taken: at-least-once and out-of-order delivery, resumable stable paging, heartbeats, batched log cleanup, server-set columns, CSV type confirmation, secret rotation overlap; a save-time secret check (Infisical).
