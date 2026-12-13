@@ -55,7 +55,7 @@ $ps = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
 function Try-At($label, $folder) {
   $script:w = $folder; New-Item -ItemType Directory -Force $folder | Out-Null; icacls $folder /grant "*${sid}:(OI)(CI)F" | Out-Null
   Set-Content "$folder\note.txt" 'input-file'
-  $code = "`$ProgressPreference='SilentlyContinue'; & { Get-Content note.txt; Set-Content made.txt ok; Get-Content made.txt; (Get-Location).Path } 2>&1 | Out-String -Width 300"
+  $code = "`$ProgressPreference='SilentlyContinue'; Import-Module \"`$PSHOME\\Modules\\Microsoft.PowerShell.Utility\"; `$PSModuleAutoLoadingPreference; & { Get-Content note.txt; Set-Content made.txt ok; Get-Content made.txt; (Get-Location).Path; 'x' | ConvertTo-Json; Get-Process -Id `$PID | Select-Object -ExpandProperty ProcessName } 2>&1 | Out-String -Width 300"
   $e = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($code))
   Try-It $label ('cmd.exe /d /s /c ""' + $ps + '" -NoProfile -NonInteractive -OutputFormat Text -EncodedCommand ' + $e + ' > o.txt 2>&1"')
 }
