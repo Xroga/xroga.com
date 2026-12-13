@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupLabel } from './activity-label';
+import { groupLabel } from '../activity-label';
 import type { ToolRow } from '@src/ui/protocol';
 
 const row = (toolCallId: string, tool: string, status: ToolRow['status'] = 'done') => ({ toolCallId, tool, status }) as ToolRow;
