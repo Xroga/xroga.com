@@ -193,7 +193,7 @@ function Get-HiddenPicture($window, [IntPtr]$handle) {
   } finally { $memory.Dispose(); $small.Dispose() }
 }
 
-function Get-Picture([string]$title, $region = $null, $marks = $false) {
+function Get-Picture([string]$title, $region = $null, $marks = $false, $number = 0) {
   $window = $null; $box = $null
   # A zoom: only the part of the last picture named by region (x, y, width, height in that picture's pixels), at full detail.
   $zoom = $null
@@ -207,7 +207,13 @@ function Get-Picture([string]$title, $region = $null, $marks = $false) {
     $box = $window.element.Current.BoundingRectangle
     $screen = [Windows.Forms.SystemInformation]::VirtualScreen
     $area = [Drawing.Rectangle]::Intersect((New-Object Drawing.Rectangle([int]$box.X, [int]$box.Y, [int]$box.Width, [int]$box.Height)), $screen)
-  } else { $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds }
+  } elseif ($number) {
+    # One screen of several, counted as displays lists them (idea: usecomputer's --display).
+    $all = @([Windows.Forms.Screen]::AllScreens)
+    if ($number -lt 1 -or $number -gt $all.Count) { throw "There are $($all.Count) screen(s). Give screen 1 to $($all.Count)." }
+    $area = $all[$number - 1].Bounds
+  } elseif ($zoom) { $area = [Windows.Forms.SystemInformation]::VirtualScreen }
+  else { $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds }
   # Numbers drawn on the controls, the same ids screen gives, so a picture can be acted on by id (idea: set-of-marks in NOVA).
   $controls = @()
   if ($marks -and $window -and -not $zoom) { $controls = @((Invoke-Work 'screen' ([pscustomobject]@{ window = $window.title })).controls | Where-Object { $_.at -and $_.type -in 'Button', 'Edit', 'CheckBox', 'RadioButton', 'ComboBox', 'Hyperlink', 'ListItem', 'MenuItem', 'TabItem', 'TreeItem', 'SplitButton', 'Slider' } | Select-Object -First 80) }
@@ -433,7 +439,7 @@ function Invoke-Mouse($a) {
   $do = [string]$a.action
   if (-not $do) { $do = 'click' }
   # Ctrl- and Shift-click pick several things, as for a person.
-  $held = @(foreach ($name in ([string]$a.hold -split '[+ ,]+')) { if ($name) { switch ($name) { 'ctrl' { 0x11 } 'shift' { 0x10 } 'alt' { 0x12 } default { throw 'hold is ctrl, shift or alt.' } } } })
+  $held = @(foreach ($name in ([string]$a.hold -split '[+ ,]+')) { if ($name) { switch ($name) { 'ctrl' { 0x11 } 'shift' { 0x10 } 'alt' { 0x12 } 'win' { 0x5B } default { throw 'hold is ctrl, shift, alt or win.' } } } })
   Show-Frame ($at.x - 10) ($at.y - 10) 20 20
   $null = [Xroga.Mouse]::SetCursorPos($at.x, $at.y)
   Start-Sleep -Milliseconds 80
@@ -452,11 +458,27 @@ function Invoke-Mouse($a) {
     'move' {}
     'scroll' { [Xroga.Mouse]::mouse_event($(if ($a.across) { 0x1000 } else { 0x800 }), 0, 0, [int]$a.amount * 120, 0) }
     'drag' {
-      $toX, $toY = Get-Place $a.toX $a.toY $a.toPx $a.toPy
-      $to = Get-Point $window $a.toId $toX $toY
+      # Through every place in path, or straight to one place: drawing, signing and curved sliders (idea: usecomputer's curved drag).
+      $route = @()
+      if ($a.path) {
+        $box = $window.element.Current.BoundingRectangle
+        foreach ($place in $a.path) {
+          $px, $py = Get-Place $place[0] $place[1] $null $null
+          if ($null -eq $px -or $null -eq $py -or -not $box.Contains([double]$px, [double]$py)) { throw 'Every place in path is [x, y] inside the window.' }
+          $route += @{ x = [int]$px; y = [int]$py }
+        }
+      } else {
+        $toX, $toY = Get-Place $a.toX $a.toY $a.toPx $a.toPy
+        $route = @(Get-Point $window $a.toId $toX $toY)
+      }
+      $steps = if ($route.Count -eq 1) { 20 } else { 8 }
+      $from = $at
       [Xroga.Mouse]::mouse_event($main[0], 0, 0, 0, 0)
       try {
-        foreach ($step in 1..20) { $null = [Xroga.Mouse]::SetCursorPos($at.x + ($to.x - $at.x) * $step / 20, $at.y + ($to.y - $at.y) * $step / 20); Start-Sleep -Milliseconds 15 }
+        foreach ($to in $route) {
+          foreach ($step in 1..$steps) { $null = [Xroga.Mouse]::SetCursorPos($from.x + ($to.x - $from.x) * $step / $steps, $from.y + ($to.y - $from.y) * $step / $steps); Start-Sleep -Milliseconds 15 }
+          $from = $to
+        }
       } finally { [Xroga.Mouse]::mouse_event($main[1], 0, 0, 0, 0) }
     }
     default { throw 'The mouse can click, double, right, middle, long, move, scroll or drag.' }
@@ -1997,7 +2019,7 @@ function Invoke-Work([string]$op, $a) {
     }
     'table' { return Invoke-Table $a }
     'look' { return Read-Window $a.window }
-    'see' { return Get-Picture ([string]$a.window) $a.region ([bool]$a.marks) }
+    'see' { return Get-Picture ([string]$a.window) $a.region ([bool]$a.marks) ([int]$a.screen) }
     'ocr' { return Read-ScreenText ([string]$a.window) }
     'displays' { return Get-Displays }
     'selfcheck' { return Get-SelfCheck }

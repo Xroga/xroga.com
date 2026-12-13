@@ -114,8 +114,8 @@ click {window, menu}                      walk a menu in one step, such as "File
 click {window, name, show:true}           only show the person where that control is (a frame around it, nothing pressed): for "show me" and "where do I click"
 click {window, select, to?}               select words in a document or text box by what they say (from select to the end of to), then copy, format or replace them with keys or type
 type {window, text, id?, name?}           put text into a control (by id, or in one step by the name written on it; a slider takes a number), or type it into the window
-mouse {window, id? or x,y, action?, toId? or toX,toY, amount?, across?, hold?}
-                                          click (default), double, right, middle, long (press and hold), move, drag or scroll (amount: + up, - down; with across true: + right, - left); hold "ctrl" or "shift" picks several things; screen gives each control's place as at [x,y,width,height]
+mouse {window, id? or x,y, action?, toId? or toX,toY, path?, amount?, across?, hold?}
+                                          click (default), double, right, middle, long (press and hold), move, drag or scroll (amount: + up, - down; with across true: + right, - left); hold "ctrl" or "shift" picks several things; drag with path [[x,y],...] goes through every place in turn, for drawing, signing and curved sliders; screen gives each control's place as at [x,y,width,height]
 look {window}                             the words the window shows on screen, read from a picture of it; use when screen shows little
 ocr {window?}                             the text on the screen or in a window, line by line with positions (Windows' own OCR, nothing leaves the PC); use it for text inside pictures, games, remote sessions and custom screens, then click with mouse x,y
 browser {task, url?, context?}              hands a job on websites in the person's own signed-in browser (logins, forms, shopping, multi-step web tasks) to the Xroga browser extension and gives you its result. Put in context what is already done and found (a few lines), so the browser continues instead of starting over. Use it instead of trying to drive a website from here
@@ -125,7 +125,7 @@ save_build {to}                           saves what was built in this chat into
 selfcheck {}                              what this computer can do right now (admin, OCR, screen controls, internet, winget, Defender, space) and how to fix what is missing
 displays {}                               the attached screens, their sizes and which is the main one
 registry {path}                           read one registry key (HKCU:\, HKLM:\), never writes; to change one use run
-see {window?, region?:[x,y,w,h]}                             a picture you can look at: of one window, or of the main screen without window
+see {window?, screen?, region?:[x,y,w,h]}                    a picture you can look at: of one window, or of the main screen without window; screen 2, 3... pictures another monitor (displays lists them; on Linux one picture already holds them all)
 see {window, marks:true}                   the same picture with red numbers on the controls (Windows); the numbers are the ids click and mouse take
 keys {window, keys}                       key presses in SendKeys form: ^s is Ctrl+S, %{F4} Alt+F4, {ENTER}, {TAB} (the same on every system; on a Mac ^ is Command). Sound and playback, with no window needed: {VOLUMEUP 5}, {VOLUMEDOWN}, {MUTE}, {PLAY}, {NEXT}, {PREV}
 
