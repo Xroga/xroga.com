@@ -1032,7 +1032,11 @@ function Run-Repair {
     'flush-dns' { & ipconfig.exe /flushdns }
     'power-balanced' { & powercfg.exe /setactive 381b4222-f694-41f0-9685-ff5bb260df2e; Line 'Balanced power plan is active.' }
     'restart-device' { if (-not $DeviceId) { Line 'restart-device needs -DeviceId.'; exit 2 }; & pnputil.exe /restart-device "$DeviceId" }
-    default { Line 'Unknown -Step. Steps: dism-check dism-scan dism-restore sfc chkdsk-scan wu-reset net-reset spooler-clear time-resync rescan-devices restart-device restore-point component-cleanup temp-cleanup defender-update defender-quick defender-full battery-report enable-service flush-dns power-balanced'; exit 2 }
+    'enable-device' { if (-not $DeviceId) { Line 'enable-device needs -DeviceId.'; exit 2 }; & pnputil.exe /enable-device "$DeviceId" }
+    'disable-device' { if (-not $DeviceId) { Line 'disable-device needs -DeviceId.'; exit 2 }; & pnputil.exe /disable-device "$DeviceId"; Line 'Switched off. enable-device with the same id turns it on again.' }
+    'app-updates' { if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { Line 'winget is not on this computer. Install App Installer from the Microsoft Store.'; exit 2 }; & winget upgrade --accept-source-agreements --disable-interactivity }
+    'update-apps' { if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { Line 'winget is not on this computer.'; exit 2 }; if ($DeviceId) { & winget upgrade --id $DeviceId -e --silent --accept-source-agreements --accept-package-agreements --disable-interactivity } else { & winget upgrade --all --silent --accept-source-agreements --accept-package-agreements --disable-interactivity } }
+    default { Line 'Unknown -Step. Steps: dism-check dism-scan dism-restore sfc chkdsk-scan wu-reset net-reset spooler-clear time-resync rescan-devices restart-device enable-device disable-device app-updates update-apps restore-point component-cleanup temp-cleanup defender-update defender-quick defender-full battery-report enable-service flush-dns power-balanced'; exit 2 }
   }
   Line ("Step {0} finished with exit code {1}." -f $Step, $LASTEXITCODE)
 }

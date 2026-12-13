@@ -159,3 +159,28 @@ Measured code lines of every computer-agent repository cloned. About 9.6 million
 | sandboxec/sandboxec | 15 | 2141 |
 
 Batch 5 and 6: Windows sandbox internet and long commands; a refused sandbox explains itself; search in long command logs; share a file with another device on the same network. The never-touch list was built, then removed on the founder's decision.
+
+## Later on 2026-12-13
+
+**Read in full:** remorses/usecomputer (MIT). Built from it: picture any screen, drag through a path, hold the
+Windows key. Not built: its keystroke listener (a keylogger in effect).
+
+**Read in part:** munimtechnologies/munim-computer-use (Apache-2.0). Windows/Linux core read and two ideas built
+(say what covers a spot or blocks a window; warn that Wayland drops clicks and keys). Unread: browser.rs, install and
+protocol files, the Chrome extension, most of the Mac source, scripts and tests.
+
+**Built without a donor:** `transfer`, moving files between a person's computers over the internet.
+
+**Second list: downloaded and licence checked only, code not read yet.**
+
+| Licence | Repos | May we copy? |
+|---|---|---|
+| MIT | opendesk, open-computer-use, computer-use-mcp, OpenComputer, QuickDesk, SysScope, roster, magic-wormhole | yes, with notice |
+| Apache-2.0 | MeshCentral, Tervano, dropwire, openwop | yes, with notice |
+| MPL-2.0 | syncthing | file by file, under MPL |
+| GPL / AGPL | rdc, openrmm, rmmzit, beacon, RoamRMM | ideas only |
+| Own terms | tacticalrmm | ideas only until its terms are reviewed |
+| Not identified | roomler-ai | ideas only until found |
+
+Not downloaded yet: conductor, hatchet, restate (a second orchestrator would need an RFC first), the benchmark suites
+and the sandbox repos.
