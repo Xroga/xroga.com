@@ -131,6 +131,9 @@ if WINDOWS:
     reach = "try { $c = New-Object Net.Sockets.TcpClient; $c.Connect('%s', %d); Write-Output connected } catch { Write-Output blocked }"
     step('sandbox has no internet', lambda: (lambda out: 'blocked' in out or out)(inside(reach % ('1.1.1.1', 443))[0]))
     step('sandbox cannot reach the helper', lambda: (lambda out: 'blocked' in out or out)(inside(reach % ('127.0.0.1', 47820))[0]))
+    step('sandbox has internet when asked', lambda: (lambda out: 'connected' in out or out)(inside(reach % ('1.1.1.1', 443), network=True)[0]))
+    step('sandbox with internet still cannot reach the helper', lambda: (lambda out: 'blocked' in out or out)(inside(reach % ('127.0.0.1', 47820), network=True)[0]))
+    step('sandbox runs a very long command', lambda: (lambda out: 'long-done' in out or out[:300])(inside('$x = "%s"\nWrite-Output long-done' % ('a' * 12000))[0]))
     os.remove(secret)
 else:
     open(note, 'w').write('input-file')

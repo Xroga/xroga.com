@@ -1097,6 +1097,8 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 namespace Xroga {
   public static class Box {
+    [StructLayout(LayoutKind.Sequential)] struct Capability { public IntPtr Sid; public int Attributes; }
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool ConvertStringSidToSid(string text, out IntPtr sid);
     [StructLayout(LayoutKind.Sequential)] struct Capabilities { public IntPtr Sid; public IntPtr List; public int Count; public int Reserved; }
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct Startup {
       public int cb; public string reserved; public string desktop; public string title;
@@ -1117,8 +1119,15 @@ namespace Xroga {
     [DllImport("kernel32.dll")] static extern uint ResumeThread(IntPtr thread);
     public static void Resume(IntPtr thread) { ResumeThread(thread); }
     // Started paused, so it can be watched before it has any chance to end.
-    public static int Start(string name, string commandLine, string directory, out IntPtr thread) {
+    public static int Start(string name, string commandLine, string directory, bool network, out IntPtr thread) {
       Capabilities capabilities = new Capabilities(); capabilities.Sid = Sid(name);
+      if (network) {
+        // The internet only: this computer itself and the local network stay closed to the box.
+        IntPtr internet; if (!ConvertStringSidToSid("S-1-15-3-1", out internet)) throw new Win32Exception();
+        capabilities.List = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(Capability)));
+        Capability one = new Capability(); one.Sid = internet; one.Attributes = 4;
+        Marshal.StructureToPtr(one, capabilities.List, false); capabilities.Count = 1;
+      }
       IntPtr size = IntPtr.Zero; InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref size);
       IntPtr list = Marshal.AllocHGlobal(size);
       if (!InitializeProcThreadAttributeList(list, 1, 0, ref size)) throw new Win32Exception();
@@ -1135,7 +1144,7 @@ namespace Xroga {
 '@
 }
 
-function Start-Sandboxed([string]$command, $files, $job) {
+function Start-Sandboxed([string]$command, $files, $job, [bool]$network) {
   Initialize-Sandbox
   # Outside the person's profile, which the box may not look into; closed to everyone but this person and the box.
   $box = Join-Path $env:ProgramData ('xroga-box-' + [Guid]::NewGuid().ToString('N'))
@@ -1149,11 +1158,11 @@ function Start-Sandboxed([string]$command, $files, $job) {
   # Its words go to a file in the box, written by cmd: nothing is shared with the program that starts it. PowerShell
   # does not find its own basic modules in there, so they are named.
   $inner = "`$env:TEMP='$($box -replace "'", "''")'; `$env:TMP=`$env:TEMP; `$ProgressPreference='SilentlyContinue'; foreach (`$m in 'Management','Utility') { Import-Module `"`$PSHOME\Modules\Microsoft.PowerShell.`$m`" }; `$null = New-PSDrive -Name box -PSProvider FileSystem -Root `$env:TEMP; Set-Location box:\; & { $command`n }"
-  $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($inner))
-  if ($encoded.Length -gt 7800) { throw 'That command is too long for the sandbox. Put it in a script file, pass it in files and run that.' }
-  $line = "cmd.exe /d /s /c `"`"$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -NonInteractive -ExecutionPolicy Bypass -OutputFormat Text -EncodedCommand $encoded > out.txt 2>&1`""
+  # Kept in a file, so that a command of any length runs.
+  [IO.File]::WriteAllText((Join-Path $box 'xroga-run.ps1'), $inner, (New-Object Text.UTF8Encoding($true)))
+  $line = "cmd.exe /d /s /c `"`"$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -NonInteractive -ExecutionPolicy Bypass -OutputFormat Text -File xroga-run.ps1 > out.txt 2>&1`""
   $thread = [IntPtr]::Zero
-  $job.process = Get-Process -Id ([Xroga.Box]::Start('Xroga.Sandbox', $line, $box, [ref]$thread))
+  $job.process = Get-Process -Id ([Xroga.Box]::Start('Xroga.Sandbox', $line, $box, $network, [ref]$thread))
   $null = $job.process.Handle   # held now, so the exit code can still be read after it ends
   [Xroga.Box]::Resume($thread)
   $job.out = Join-Path $box 'out.txt'; $job.err = Join-Path $box 'err.txt'; $job.sandbox = $box
@@ -1660,10 +1669,9 @@ function Invoke-Work([string]$op, $a) {
       if (-not $command.Trim()) { throw 'A command is needed.' }
       if ($a.sandbox -eq $true) {
         if ($a.admin -eq $true) { throw 'A sandboxed command never has administrator rights.' }
-        if ($a.network -eq $true) { throw 'A sandbox on Windows has no network. Download the file first, then pass it in files.' }
         $state.next++
         $job = @{ id = $state.next; command = $command }
-        Start-Sandboxed $command $a.files $job
+        Start-Sandboxed $command $a.files $job ($a.network -eq $true)
         $state.jobs[$job.id] = $job
         $wait = 15000
         if ($a.waitMs -ne $null) { $wait = [Math]::Max(0, [Math]::Min(25000, [int]$a.waitMs)) }
