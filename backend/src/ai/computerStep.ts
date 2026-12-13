@@ -102,7 +102,7 @@ wait {path | process, gone?, seconds?}    wait until a file appears (a download,
 run {command, cwd?, waitMs?, admin?}      Windows PowerShell 5.1 (bash on Mac and Linux); admin true asks for administrator rights on Windows sandbox true runs something you do not trust: give the files it needs in files:[paths] and they are copied into an empty folder that is returned as sandbox. It cannot see personal files, other apps or the network (network true allows the internet)
 input {id, text}                          answer what a running command is asking, one line at a time
 record {seconds, path?}                   a video of the main screen as .mp4, without sound; a long one keeps going, check it with output
-output {id, waitMs?, find?}               more output of a command; find gives every line with those words from the whole log, for the errors in a long build; commands have no time limit
+output {id, waitMs?, find?}               more output of a command; without an id it lists the commands this connection started (the same command still running is never started twice: you get it back with alreadyRunning, and again:true starts a second one); find gives every line with those words from the whole log, for the errors in a long build; commands have no time limit
 kill {id}                                 stop a command you started
 open {target, args?}                      start a program, or open a file, folder or web address
 windows {}                                titles of the open windows

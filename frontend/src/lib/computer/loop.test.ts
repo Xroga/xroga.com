@@ -78,3 +78,13 @@ test('a task cut off by a closed page carries on from its saved steps', async ()
   await runTask(h.deps, new AbortController().signal);
   assert.deepEqual(seen, ['list', 'info']);
 });
+
+test('a step is written down before it runs, so a page closed in the middle knows it may have happened', async () => {
+  const kept: string[] = [];
+  let during = '';
+  const h = harness(n => n === 0 ? { tool: 'write', args: { path: 'a.txt' } } : { done: 'ok', status: 'complete' }, () => running);
+  h.deps.keep = turns => { kept.push(turns.at(-1)!.result); };
+  h.deps.tool = async () => { during = kept.at(-1) ?? ''; return { ok: true, result: {} }; };
+  await runTask(h.deps, new AbortController().signal);
+  assert.match(during, /never confirmed.*a\.txt/);
+});

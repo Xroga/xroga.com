@@ -1801,10 +1801,19 @@ function Invoke-Work([string]$op, $a) {
       }
       $cwd = $env:USERPROFILE
       if ($a.cwd) { $cwd = Resolve-Safe $a.cwd }
+      # One installer, download or build at a time: the same command still running is reported, not started twice
+      # (idea: pg-boss singletonKey, Graphile Worker job_key). again:true starts another on purpose.
+      $same = @($state.jobs.Values | Where-Object { $_.command -ceq $command -and $_.cwd -eq $cwd -and $_.admin -eq ($a.admin -eq $true) -and -not $_.process.HasExited })
+      if ($same.Count -and $a.again -ne $true) {
+        $read = Read-Job $same[0]
+        $read.alreadyRunning = $true
+        $read.note = 'This exact command is already running, so it was not started again. Follow it with output, stop it with kill, or send again:true to run a second copy.'
+        return $read
+      }
       $state.next++
       $id = $state.next
       $script = "`$ProgressPreference='SilentlyContinue'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; [Console]::InputEncoding=New-Object Text.UTF8Encoding(`$false); `$OutputEncoding=[Text.Encoding]::UTF8`n$command`nif (`$null -ne `$LASTEXITCODE) { exit `$LASTEXITCODE } elseif (-not `$?) { exit 1 }"
-      $job = @{ id = $id; command = $command; out = (Join-Path $work "$id.out"); err = (Join-Path $work "$id.err") }
+      $job = @{ id = $id; command = $command; cwd = $cwd; admin = ($a.admin -eq $true); since = (Get-Date); out = (Join-Path $work "$id.out"); err = (Join-Path $work "$id.err") }
       $shell = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
       if ($a.admin -eq $true) {
         Start-AdminSession
@@ -1855,6 +1864,10 @@ function Invoke-Work([string]$op, $a) {
       return @{ id = $id; video = $path; seconds = $seconds; running = $running }
     }
     'output' {
+      # Without a number: what this connection has started, so a new conversation can pick one up (idea: tmux list-sessions).
+      if ($null -eq $a.id) {
+        return @{ commands = @($state.jobs.Keys | Sort-Object | ForEach-Object { $j = $state.jobs[$_]; $line = Hide-Secrets ([string]$j.command); @{ id = $j.id; command = $line.Substring(0, [Math]::Min(200, $line.Length)); running = -not $j.process.HasExited } }) }
+      }
       $job = $state.jobs[[int]$a.id]
       if (-not $job) { throw 'No such command.' }
       if ($a.waitMs) { $null = $job.process.WaitForExit([Math]::Max(0, [Math]::Min(25000, [int]$a.waitMs))) }
