@@ -19,6 +19,8 @@ param(
   [string]$Drive = '',
   [switch]$SkipHardwareChecks,
   [switch]$LocalAccount,
+  [string]$Apps = '',
+  [switch]$NoAfterInstall,
   [switch]$CheckOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -219,8 +221,20 @@ function New-AnswerFile {
     $checks = foreach ($c in 'BypassTPMCheck', 'BypassSecureBootCheck', 'BypassRAMCheck') { $n++; "<RunSynchronousCommand wcm:action=`"add`"><Order>$n</Order><Path>reg add HKLM\SYSTEM\Setup\LabConfig /v $c /t REG_DWORD /d 1 /f</Path></RunSynchronousCommand>" }
     $pe = "<RunSynchronous>$($checks -join '')</RunSynchronous>"
   }
+  $commands = @()
+  if ($LocalAccount) { $commands += 'reg add HKLM\Software\Microsoft\Windows\CurrentVersion\OOBE /v BypassNRO /t REG_DWORD /d 1 /f' }
+  # While the USB is still plugged in, keep the first sign-in script on the new Windows itself.
+  if (-not $NoAfterInstall) { $commands += 'cmd /c for %d in (C D E F G H I J K L M N) do @if exist %d:\xroga\after-install.ps1 xcopy /i /y /q %d:\xroga %WINDIR%\Setup\Scripts\Xroga' }
   $special = ''
-  if ($LocalAccount) { $special = "<settings pass=`"specialize`"><component name=`"Microsoft-Windows-Deployment`" $head><RunSynchronous><RunSynchronousCommand wcm:action=`"add`"><Order>1</Order><Path>reg add HKLM\Software\Microsoft\Windows\CurrentVersion\OOBE /v BypassNRO /t REG_DWORD /d 1 /f</Path></RunSynchronousCommand></RunSynchronous></component></settings>" }
+  if ($commands) {
+    $n = 0
+    $run = foreach ($c in $commands) { $n++; "<RunSynchronousCommand wcm:action=`"add`"><Order>$n</Order><Path>$([Security.SecurityElement]::Escape($c))</Path></RunSynchronousCommand>" }
+    $special = "<settings pass=`"specialize`"><component name=`"Microsoft-Windows-Deployment`" $head><RunSynchronous>$($run -join '')</RunSynchronous></component></settings>"
+  }
+  if (-not $NoAfterInstall) {
+    $first = [Security.SecurityElement]::Escape('cmd /c if exist %WINDIR%\Setup\Scripts\Xroga\after-install.ps1 powershell -NoProfile -ExecutionPolicy Bypass -File %WINDIR%\Setup\Scripts\Xroga\after-install.ps1')
+    $special += "<settings pass=`"oobeSystem`"><component name=`"Microsoft-Windows-Shell-Setup`" $head><FirstLogonCommands><SynchronousCommand wcm:action=`"add`"><Order>1</Order><CommandLine>$first</CommandLine></SynchronousCommand></FirstLogonCommands></component></settings>"
+  }
   "<?xml version=`"1.0`" encoding=`"utf-8`"?><unattend xmlns=`"urn:schemas-microsoft-com:unattend`"><settings pass=`"windowsPE`"><component name=`"Microsoft-Windows-Setup`" $head><UserData><ProductKey><Key></Key></ProductKey></UserData>$pe</component></settings>$special</unattend>"
 }
 
@@ -233,6 +247,14 @@ function Test-Drive([string]$letter) {
   if ($missing) { Stop-With "the drive is not complete: $($missing -join ', ')." }
   $drivers = @(Get-ChildItem -LiteralPath (Join-Path $at '$WinPEDriver$') -Recurse -Filter *.inf -ErrorAction SilentlyContinue).Count
   Write-Output "BOOTABLE: $at has the UEFI start file, the setup image and $($parts.Count) Windows file(s); $drivers driver(s) added."
+}
+
+# The first sign-in script, from beside this file or from xroga.com. Fetched before the drive is touched.
+function Get-AfterInstall([string]$to) {
+  $local = if ($PSScriptRoot) { Join-Path $PSScriptRoot 'after-install.ps1' }
+  if ($local -and (Test-Path -LiteralPath $local)) { Copy-Item -LiteralPath $local -Destination $to; return }
+  curl.exe -sS --fail -L --proto '=https' -o $to https://xroga.com/connect/after-install.ps1
+  if ($LASTEXITCODE) { Stop-With 'the first sign-in script could not be fetched. Add -NoAfterInstall to make the drive without it.' }
 }
 
 function Write-Installer {
@@ -262,6 +284,12 @@ function Write-Installer {
       Say 'Splitting the Windows file to fit the drive.'
       Split-WindowsImage -ImagePath $wim -SplitImagePath (Join-Path $media 'sources\install.swm') -FileSize 3800 | Out-Null
       Remove-Item -LiteralPath $wim
+    }
+    if (-not $NoAfterInstall) {
+      $extra = Join-Path $media 'xroga'
+      New-Item -ItemType Directory -Force -Path $extra | Out-Null
+      Get-AfterInstall (Join-Path $extra 'after-install.ps1')
+      if ($Apps) { Set-Content -LiteralPath (Join-Path $extra 'apps.txt') -Value @($Apps -split '[,; ]+' | Where-Object { $_ }) }
     }
     Set-Content -LiteralPath (Join-Path $media 'autounattend.xml') -Value (New-AnswerFile) -Encoding UTF8
     if ($DriverFolder) { Copy-Item -LiteralPath $DriverFolder -Destination (Join-Path $media '$WinPEDriver$') -Recurse }
