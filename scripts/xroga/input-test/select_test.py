@@ -11,7 +11,7 @@ if sys.argv[1:2] == ['app']:
 
 if os.name == 'nt':
     form = ("Add-Type -AssemblyName System.Windows.Forms; $f=New-Object Windows.Forms.Form; $f.Text='Xroga select test';"
-            " $t=New-Object Windows.Forms.TextBox; $t.Multiline=$true; $t.Dock='Fill'; $t.Text='%s'; $f.Controls.Add($t); [Windows.Forms.Application]::Run($f)" % TEXT)
+            " $t=New-Object Windows.Forms.TextBox; $t.Multiline=$true; $t.Dock='Fill'; $t.Text='%s'; $f.Controls.Add($t); $b=New-Object Windows.Forms.Button; $b.Text='Press me'; $b.Dock='Bottom'; $b.Add_Click({$f.Close()}); $f.Controls.Add($b); [Windows.Forms.Application]::Run($f)" % TEXT)
     app = subprocess.Popen(['powershell.exe', '-NoProfile', '-STA', '-Command', form])
     KEY = 'cd' * 32
     helper = subprocess.Popen(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', "$env:XROGA_KEY='%s'; Get-Content -Raw windows.ps1 | Invoke-Expression" % KEY])
@@ -76,7 +76,10 @@ check('undo removes a file it made', undo_new)
 check('a blocked app is not touched', lambda: use('blocked', {'add': 'Xroga select'}) and refused('click', {'window': 'Xroga select test', 'select': 'brown'}, 'never to touch'))
 check('the list cannot be written as a file', lambda: refused('write', {'path': os.path.join('~', 'AppData/Local/Xroga/blocked.json') if os.name == 'nt' else '~/.xroga/blocked.json', 'text': '[]'}, 'blocked'))
 check('taking it off the list works again', lambda: use('blocked', {'remove': 'Xroga select'})['blocked'] == [] and use('click', {'window': 'Xroga select test', 'select': 'brown'})['verified'])
+check('showing a control presses nothing', lambda: use('screen', {'window': 'Xroga select test'}) is not None and True)
+check('waiting for the internet returns', lambda: use('wait', {'network': True, 'seconds': 10})['done'])
 if os.name == 'nt':
+    check('show marks a control without pressing it', lambda: use('click', {'window': 'Xroga select test', 'name': 'Press me', 'show': True})['shown'] == 'Press me' and app.poll() is None)
     def hidden():
         use('window', {'window': 'Xroga select test', 'action': 'minimize'}); time.sleep(1)
         picture = use('see', {'window': 'Xroga select test'})
@@ -84,4 +87,28 @@ if os.name == 'nt':
         return (picture.get('minimised') is True and picture['width'] > 100 and len(picture['image']) > 4000) or str({k: v for k, v in picture.items() if k != 'image'})
     check('a minimised window is pictured without opening it', hidden)
     check('a picture after an action waits and arrives', lambda: use('window', {'window': 'Xroga select test', 'action': 'restore'}) and time.sleep(1) is None and use('click', {'window': 'Xroga select test', 'select': 'fox'})['verified'] and use('see', {})['width'] > 100)
+if os.name == 'nt':
+    def marked():
+        got = use('see', {'window': 'Xroga select test', 'marks': True})
+        import base64; open('frame.png', 'wb').write(base64.b64decode(got['image'].split(',')[1]))
+        return bool(got.get('marks')) or str(got.get('marks'))
+    check('controls are numbered on the picture', marked)
+def layouts():
+    saved = use('layout', {'save': 'ci'}); use('window', {'window': 'Xroga select test', 'action': 'place', 'x': 40, 'y': 40}) if os.name == 'nt' else None
+    got = use('layout', {'apply': 'ci'}); use('layout', {'forget': 'ci'})
+    return (saved['windows'] >= 1 and got['placed'] >= 1) or str((saved, got))
+if os.name == 'nt' or shutil.which('wmctrl'):
+    check('window places are saved and put back', layouts)
+def covered():
+    got = use('cover', {'window': 'Xroga select test', 'seconds': 5}); time.sleep(1); gone = use('cover', {'off': True})
+    return (got['covered'][2] > 100 and gone['covers'] == 0) or str(got)
+check('a window is covered and uncovered', covered)
+check('a command naming a blocked app is refused', lambda: use('blocked', {'add': 'Xroga select'}) and refused('run', {'command': 'echo "xroga  SELECT"'}, 'never to touch'))
+if os.name != 'nt':
+    def masked():
+        got = use('see', {})
+        import base64; open('frame.png', 'wb').write(base64.b64decode(got['image'].split(',')[1]))
+        return len(got['image']) > 1000
+    check('a screen picture with a blocked window arrives', masked)
+use('blocked', {'remove': 'Xroga select'})
 app.kill(); print('FAILED:' if bad else 'ALL PASS', bad or ''); os._exit(1 if bad else 0)

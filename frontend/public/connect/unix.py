@@ -130,6 +130,128 @@ def refuse_blocked(a):
         raise ValueError("The person asked Xroga never to touch '%s', so nothing was done with it." % hit)
 
 
+def blocked_command(*texts):
+    """A command can reach a program without its window, so one that names a blocked program is refused too."""
+    flat = re.sub(r'\s', '', ' '.join(str(t or '') for t in texts)).lower()
+    return next((b for b in stored(blocked_file()) if re.sub(r'\s', '', b).lower() in flat), None)
+
+
+def blocked_boxes():
+    """Where the windows of blocked programs are on screen, so that a picture does not show them."""
+    if not stored(blocked_file()):
+        return []
+    if MAC:
+        return [w['box'] for w in mac_ask({'do': 'boxes'})['boxes'] if blocked_name(w['title'])]
+    boxes = []
+    for title, node in linux_windows(''):
+        if blocked_name(title) and node.get_component_iface():
+            e = atspi().Component.get_extents(node, atspi().CoordType.SCREEN)
+            if e.width > 0 and e.height > 0:
+                boxes.append([e.x, e.y, e.width, e.height])
+    return boxes
+
+
+def mask(path, boxes):
+    """Paints those places black in the picture file, or raises so that no unmasked picture is sent."""
+    if MAC:
+        mac_ask({'do': 'mask', 'path': path, 'boxes': boxes})
+        return
+    import gi
+    gi.require_version('GdkPixbuf', '2.0')
+    from gi.repository import GdkPixbuf
+    image = GdkPixbuf.Pixbuf.new_from_file(path)
+    for x, y, w, h in boxes:
+        left, top = max(0, x), max(0, y)
+        w, h = min(image.get_width(), x + w) - left, min(image.get_height(), y + h) - top
+        if w > 0 and h > 0:
+            image.new_subpixbuf(left, top, w, h).fill(0x000000ff)
+    image.savev(path, 'jpeg', ['quality'], ['80'])
+
+
+def cover(a):
+    running = STATE.setdefault('covers', [])
+    if a.get('off'):
+        for process in running:
+            process.kill()
+        running.clear()
+        return {'covers': 0}
+    if a.get('window'):
+        if MAC:
+            found = [w['box'] for w in mac_ask({'do': 'boxes'})['boxes'] if str(a['window']).lower() in w['title'].lower()]
+        else:
+            found = []
+            for _, node in linux_windows(str(a['window'])):
+                e = atspi().Component.get_extents(node, atspi().CoordType.SCREEN)
+                found.append([e.x, e.y, e.width, e.height])
+        if not found:
+            raise ValueError("No open window is called '%s'." % a['window'])
+        box = found[0]
+    elif a.get('width') and a.get('height'):
+        box = [int(a.get('x') or 0), int(a.get('y') or 0), int(a['width']), int(a['height'])]
+    else:
+        box = [0, 0, 10000, 10000]
+    seconds = max(1, min(86400, int(a.get('seconds') or 600)))
+    line = ['osascript', '-l', 'JavaScript', '-e', MAC_COVER] if MAC else [sys.executable, '-c', LINUX_COVER]
+    running.append(subprocess.Popen(line + [str(int(v)) for v in box + [seconds]], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+    time.sleep(0.8)
+    if running[-1].poll() not in (None, 0):
+        raise ValueError('The cover could not be shown on this computer.')
+    return {'covered': box, 'seconds': seconds, 'note': 'A click on it removes it.'}
+
+
+def layout_file():
+    return os.path.join(HOME, '.xroga', 'layouts.json')
+
+
+def all_boxes():
+    if MAC:
+        return [w for w in mac_ask({'do': 'boxes'})['boxes']]
+    if not shutil.which('wmctrl'):
+        raise ValueError('wmctrl is not installed, so window places cannot be read or set. Install wmctrl.')
+    found = []
+    for line in sh(['wmctrl', '-lG']).splitlines():
+        parts = line.split(None, 7)
+        if len(parts) == 8 and parts[1] != '-1':
+            found.append({'id': parts[0], 'box': [int(v) for v in parts[2:6]], 'title': parts[7]})
+    return found
+
+
+def layout(a):
+    try:
+        with open(layout_file(), encoding='utf-8') as stream:
+            saved = json.load(stream)
+    except (OSError, ValueError):
+        saved = {}
+    name = str(a.get('save') or a.get('apply') or a.get('forget') or '')
+    if not name:
+        return {'layouts': sorted(saved)}
+    if a.get('save'):
+        saved[name] = [{'title': w['title'], 'box': w['box']} for w in all_boxes() if not blocked_name(w['title'])]
+        store(layout_file(), saved)
+        return {'saved': name, 'windows': len(saved[name])}
+    if name not in saved:
+        raise ValueError("No layout is called '%s'." % name)
+    if a.get('forget'):
+        del saved[name]
+        store(layout_file(), saved)
+        return {'forgot': name}
+    missing, placed = [], 0
+    open_now = [w for w in all_boxes() if not blocked_name(w['title'])]
+    for want in saved[name]:
+        # The same title first, then another window of the same program.
+        match = next((w for w in open_now if w['title'] == want['title']), None) or next((w for w in open_now if w['title'].split(' - ')[-1] == want['title'].split(' - ')[-1]), None)
+        if not match:
+            missing.append(want['title'])
+            continue
+        open_now.remove(match)
+        if MAC:
+            mac_ask({'do': 'move', 'title': match['title'], 'box': want['box']})
+        else:
+            sh(['wmctrl', '-i', '-r', match['id'], '-e', '0,%d,%d,%d,%d' % tuple(want['box'])])
+        placed += 1
+    return {'applied': name, 'placed': placed, 'notPlaced': missing}
+
+
 def blocked_tool(a):
     names = stored(blocked_file())
     add, remove = str(a.get('add') or '').strip(), str(a.get('remove') or '')
@@ -530,6 +652,12 @@ def one_picture():
                     if os.path.exists(path): break
         if not os.path.exists(path) or os.path.getsize(path) < 500:
             raise ValueError('No picture could be taken. ' + ('Allow Terminal under Screen Recording in System Settings.' if MAC else 'Install scrot or gnome-screenshot.'))
+        hidden = blocked_boxes()
+        if hidden:
+            # The boxes are in screen units; a Mac picture was shrunk, so they are shrunk the same way.
+            if MAC and SCALE.get('x'):
+                hidden = [[int(v / SCALE['x']) for v in box] for box in hidden]
+            mask(path, hidden)
         data = open(path, 'rb').read()
         if len(data) > 2_000_000:
             raise ValueError('The picture is too large to send.')
@@ -741,6 +869,20 @@ function run(argv) {
   const MODS = { super: ['command down', 0x100000], ctrl: ['control down', 0x40000], alt: ['option down', 0x80000], shift: ['shift down', 0x20000] };
   ObjC.import('CoreGraphics');
   if (cmd.do === 'screensize') return JSON.stringify({ width: $.CGDisplayBounds($.CGMainDisplayID()).size.width });
+  if (cmd.do === 'mask') {
+    ObjC.import('AppKit');
+    const rep = $.NSBitmapImageRep.imageRepWithData($.NSData.dataWithContentsOfFile(cmd.path));
+    const wide = rep.pixelsWide, high = rep.pixelsHigh;
+    const image = $.NSImage.alloc.initWithSize($.NSMakeSize(wide, high));
+    image.lockFocus;
+    rep.drawInRect($.NSMakeRect(0, 0, wide, high));
+    $.NSColor.blackColor.set;
+    for (const [x, y, w, h] of cmd.boxes) $.NSRectFill($.NSMakeRect(x, high - y - h, w, h));
+    image.unlockFocus;
+    const out = $.NSBitmapImageRep.imageRepWithData(image.TIFFRepresentation).representationUsingTypeProperties($.NSBitmapImageFileTypeJPEG, $({}));
+    if (!out.writeToFileAtomically(cmd.path, true)) throw new Error('The picture could not be covered.');
+    return '{}';
+  }
   if (cmd.do === 'idle') return JSON.stringify({ seconds: $.CGEventSourceSecondsSinceLastEventType(0, 4294967295) });
   if (cmd.do === 'pointer') { const p = $.CGEventGetLocation($.CGEventCreate($())); return JSON.stringify({ at: [p.x, p.y] }); }
   if (cmd.do === 'text') { se.keystroke(cmd.text); return '{}'; }
@@ -784,6 +926,12 @@ function run(argv) {
     if (title.toLowerCase().indexOf(want) >= 0) found.push({ p: p, w: w, title: title });
   }
   if (cmd.do === 'windows') return JSON.stringify({ titles: found.map(f => f.title) });
+  if (cmd.do === 'boxes') return JSON.stringify({ boxes: found.map(f => { const p = get(() => f.w.position()), z = get(() => f.w.size()); return p && z ? { title: f.title, box: [Math.round(p[0]), Math.round(p[1]), Math.round(z[0]), Math.round(z[1])] } : null; }).filter(x => x) });
+  if (cmd.do === 'move') {
+    const f = found.find(f => f.title === cmd.title);
+    if (f) { f.w.position = [cmd.box[0], cmd.box[1]]; f.w.size = [cmd.box[2], cmd.box[3]]; }
+    return '{}';
+  }
   if (!found.length) throw new Error("No open window is called '" + cmd.window + "'.");
   if (found.length > 1) throw new Error('Several windows match: ' + found.map(f => f.title).join(' | '));
   const win = found[0];
@@ -1144,6 +1292,20 @@ def click(a):
         return {'menu': str(a['menu'])}
     control = chosen(a)
     control['window'] = str(a.get('window') or control.get('window') or '')
+    if a.get('show'):
+        # Only showing the person where it is: nothing is pressed.
+        if MAC:
+            at = mac_ask({'do': 'place', 'window': control['window'], 'path': control['handle']})['at']
+            box = (at[0] - 30, at[1] - 18, 60, 36)
+        else:
+            e = control['handle'].get_component_iface() and atspi().Component.get_extents(control['handle'], atspi().CoordType.SCREEN)
+            if not e or e.width < 1:
+                raise ValueError('Where that control is on screen is not known.')
+            box = (e.x, e.y, e.width, e.height)
+        for _ in range(3):
+            frame(*box)
+            time.sleep(1.2)
+        return {'shown': control['name'], 'note': 'A frame marked it for a few seconds. Nothing was pressed.'}
     if not control['enabled']:
         raise ValueError("'%s' is disabled, so pressing it would do nothing." % control['name'])
     want = str(a.get('state') or '').lower()
@@ -1254,6 +1416,29 @@ MAC_FRAME = r'''function run(a) {
   win.contentView.wantsLayer = true; win.contentView.layer.borderWidth = 4; win.contentView.layer.borderColor = $.NSColor.systemBlueColor.CGColor;
   win.orderFrontRegardless; $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(1.2));
 }'''
+MAC_COVER = r'''function run(a) {
+  ObjC.import('Cocoa');
+  const app = $.NSApplication.sharedApplication; app.setActivationPolicy(1);
+  const x = +a[0], y = +a[1], high = $.NSScreen.screens.objectAtIndex(0).frame.size.height;
+  const w = Math.min(+a[2], $.NSScreen.screens.objectAtIndex(0).frame.size.width), h = Math.min(+a[3], high);
+  const win = $.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer($.NSMakeRect(x, high - y - h, w, h), 0, 2, false);
+  win.backgroundColor = $.NSColor.blackColor; win.level = 25; win.orderFrontRegardless;
+  const until = $.NSDate.dateWithTimeIntervalSinceNow(+a[4]);
+  // A click on the sheet removes it.
+  while (until.timeIntervalSinceNow > 0) {
+    const e = app.nextEventMatchingMaskUntilDateInModeDequeue(0xffffffff, $.NSDate.dateWithTimeIntervalSinceNow(0.2), $.NSDefaultRunLoopMode, true);
+    if (!e.isNil()) { if (e.type === 1) break; app.sendEvent(e); }
+  }
+}'''
+LINUX_COVER = r'''import sys, gi
+gi.require_version('Gtk', '3.0'); gi.require_version('Gdk', '3.0')
+from gi.repository import Gtk, Gdk, GLib
+x, y, w, h, seconds = map(int, sys.argv[1:6])
+black = Gdk.RGBA(); black.parse('black')
+sheet = Gtk.Window(type=Gtk.WindowType.POPUP); sheet.override_background_color(Gtk.StateFlags.NORMAL, black)
+sheet.add_events(Gdk.EventMask.BUTTON_PRESS_MASK); sheet.connect('button-press-event', lambda *_: Gtk.main_quit())
+sheet.move(max(0, x), max(0, y)); sheet.resize(w, h); sheet.show_all()
+GLib.timeout_add_seconds(seconds, Gtk.main_quit); Gtk.main()'''
 LINUX_FRAME = r'''import sys, gi
 gi.require_version('Gtk', '3.0'); gi.require_version('Gdk', '3.0')
 from gi.repository import Gtk, Gdk, GLib
@@ -1338,6 +1523,14 @@ def tool(op, a):
         return blocked_tool(a)
     if op == 'undo':
         return undo(a)
+    if op in ('run', 'input', 'endprocess'):
+        hit = blocked_command(a.get('command'), a.get('text'), a.get('name'))
+        if hit:
+            raise ValueError("The person asked Xroga never to touch '%s', and this names it, so it was not done." % hit)
+    if op == 'cover':
+        return cover(a)
+    if op == 'layout':
+        return layout(a)
     refuse_blocked(a)
     if op not in CHANGES:
         return work(op, a)
@@ -1610,6 +1803,17 @@ def work(op, a):
             raise ValueError('This computer cannot open things from here (%s is missing).' % line[0])
         subprocess.Popen(line, cwd=HOME, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         return {'opened': target}
+    if op == 'wait' and a.get('network'):
+        import socket
+        until = time.time() + max(1, min(25, int(a.get('seconds') or 20)))
+        while True:
+            try:
+                socket.getaddrinfo('www.msftconnecttest.com', 80)
+                return {'done': True}
+            except OSError:
+                if time.time() >= until:
+                    return {'done': False, 'note': 'Still no connection. Wait again.'}
+                time.sleep(1)
     if op == 'wait' and (a.get('path') or a.get('process')):
         file = safe(a['path']) if a.get('path') else None
         until = time.time() + max(1, min(25, int(a.get('seconds') or 20)))

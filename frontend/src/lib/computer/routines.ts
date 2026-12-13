@@ -8,12 +8,13 @@
 import type { Turn } from './agent';
 
 export const ROUTINES_KEY = 'xroga-computer-routines';
+const LAST_KEY = `${ROUTINES_KEY}-last`;
 const MAX = 30;
 const MAX_CHARS = 20_000;
 export interface Step { tool: string; args: Record<string, unknown> }
 /** said: the words as written; slots: the values in them that the steps use, so the same job runs with new ones. */
 interface Slot { value: string; kind: 'quoted' | 'file' | 'number' }
-interface Entry { request: string; steps: Step[]; said?: string; slots?: Slot[] }
+interface Entry { request: string; steps: Step[]; said?: string; slots?: Slot[]; name?: string }
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** Only looking: left out of a replay, because the model checks the end result itself. */
@@ -138,12 +139,39 @@ function filled(entry: Entry, request: string): Step[] | undefined {
 export function saveRoutine(request: string, turns: Turn[], store: Store = localStorage): boolean {
   // Two or three words ("do it", "again please") mean different things at different times.
   const steps = key(request).split(' ').length >= 3 ? repeatable(request, turns) : undefined;
-  if (!steps) { forgetRoutine(request, store); return false; }
-  return write([{ request: key(request), steps, said: said(request), slots: slotsOf(said(request), steps) }, ...read(store).filter(entry => entry.request !== key(request))], store);
+  if (!steps) { forgetRoutine(request, store); try { store.setItem(LAST_KEY, ''); } catch { /* storage may be unavailable */ } return false; }
+  const entries = read(store);
+  const before = entries.find(entry => entry.request === key(request));
+  try { store.setItem(LAST_KEY, key(request)); } catch { /* storage may be unavailable */ }
+  return write(kept([{ request: key(request), steps, said: said(request), slots: slotsOf(said(request), steps), name: before?.name }, ...entries.filter(entry => entry.request !== key(request))]), store);
+}
+
+/** Jobs the person named are never pushed out by newer ones. */
+const kept = (entries: Entry[]) => [...entries.filter(entry => entry.name), ...entries.filter(entry => !entry.name)];
+
+const SAVE_AS = /^(?:please )?(?:save|remember|keep) (?:this|that|it|the last (?:one|task|job)) as ["“']?(.{2,60}?)["”']?(?: routine)?[.!]?$/i;
+const RUN_NAMED = /^(?:please )?(?:run|do|start|repeat|play) (?:my |the )?["“']?(.{2,60}?)["”']?(?: routine)?(?: again)?[.!]?$/i;
+
+/**
+ * "Save this as morning setup" names the job that last went through. The answer to say, or nothing when the
+ * message is not that.
+ */
+export function nameRoutine(request: string, store: Store = localStorage): string | undefined {
+  const name = SAVE_AS.exec(said(request))?.[1]?.trim();
+  if (!name) return undefined;
+  const entries = read(store);
+  const [last] = entries.filter(entry => entry.request === store.getItem(LAST_KEY));
+  if (!last) return 'There is no finished job to save yet. Jobs that only looked, deleted something or could not be repeated safely are not saved.';
+  last.name = key(name);
+  write(kept([last, ...entries.filter(entry => entry !== last && entry.name !== last.name)]), store);
+  return `Saved. Say "run ${name}" to do it again.`;
 }
 
 export function routineFor(request: string, store: Pick<Storage, 'getItem'> = localStorage): Step[] | undefined {
   const entries = read(store);
+  const asked = RUN_NAMED.exec(said(request))?.[1];
+  const named = asked && entries.find(entry => entry.name === key(asked));
+  if (named) return named.steps;
   const exact = entries.find(entry => entry.request === key(request));
   if (exact) return exact.steps;
   for (const entry of entries) { const steps = filled(entry, request); if (steps) return steps; }

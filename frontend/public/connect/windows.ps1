@@ -193,7 +193,7 @@ function Get-HiddenPicture($window, [IntPtr]$handle) {
   } finally { $memory.Dispose(); $small.Dispose() }
 }
 
-function Get-Picture([string]$title, $region = $null) {
+function Get-Picture([string]$title, $region = $null, $marks = $false) {
   $window = $null; $box = $null
   # A zoom: only the part of the last picture named by region (x, y, width, height in that picture's pixels), at full detail.
   $zoom = $null
@@ -208,6 +208,9 @@ function Get-Picture([string]$title, $region = $null) {
     $screen = [Windows.Forms.SystemInformation]::VirtualScreen
     $area = [Drawing.Rectangle]::Intersect((New-Object Drawing.Rectangle([int]$box.X, [int]$box.Y, [int]$box.Width, [int]$box.Height)), $screen)
   } else { $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds }
+  # Numbers drawn on the controls, the same ids screen gives, so a picture can be acted on by id (idea: set-of-marks in NOVA).
+  $controls = @()
+  if ($marks -and $window -and -not $zoom) { $controls = @((Invoke-Work 'screen' ([pscustomobject]@{ window = $window.title })).controls | Where-Object { $_.at -and $_.type -in 'Button', 'Edit', 'CheckBox', 'RadioButton', 'ComboBox', 'Hyperlink', 'ListItem', 'MenuItem', 'TabItem', 'TreeItem', 'SplitButton', 'Slider' } | Select-Object -First 80) }
   if ($zoom) { $sc = [double]$state.shot.scale; $area = [Drawing.Rectangle]::Intersect((New-Object Drawing.Rectangle([int]($state.shot.left + $zoom[0] * $sc), [int]($state.shot.top + $zoom[1] * $sc), [int]($zoom[2] * $sc), [int]($zoom[3] * $sc))), [Windows.Forms.SystemInformation]::VirtualScreen) }
   if ($area.Width -lt 1 -or $area.Height -lt 1) { throw 'That window is not on the screen.' }
   $full = New-Object Drawing.Bitmap($area.Width, $area.Height)
@@ -221,6 +224,19 @@ function Get-Picture([string]$title, $region = $null) {
         try { $r = $other.element.Current.BoundingRectangle; if (-not $r.IsEmpty) { $draw.FillRectangle([Drawing.Brushes]::Black, [int]($r.X - $area.X), [int]($r.Y - $area.Y), [int]$r.Width, [int]$r.Height) } } catch {}
       }
     }
+    if ($controls.Count) {
+      $pen = New-Object Drawing.Pen([Drawing.Color]::Red, 2); $font = New-Object Drawing.Font('Segoe UI', 10, [Drawing.FontStyle]::Bold)
+      foreach ($c in $controls) {
+        $x = $c.at[0] - $area.X; $y = $c.at[1] - $area.Y
+        $draw.DrawRectangle($pen, [int]$x, [int]$y, [int]$c.at[2], [int]$c.at[3])
+        $size = $draw.MeasureString([string]$c.id, $font)
+        # Above the control where there is room, so that the number hides none of it.
+        if ($y -ge $size.Height) { $y -= $size.Height }
+        $draw.FillRectangle([Drawing.Brushes]::Red, [single]$x, [single]$y, $size.Width, $size.Height)
+        $draw.DrawString([string]$c.id, $font, [Drawing.Brushes]::White, [single]$x, [single]$y)
+      }
+      $pen.Dispose(); $font.Dispose()
+    }
   } finally { $draw.Dispose() }
   $scale = [Math]::Max(1.0, [Math]::Max($area.Width / 1400.0, $area.Height / 1000.0))
   $small = New-Object Drawing.Bitmap($full, [int]($area.Width / $scale), [int]($area.Height / $scale))
@@ -229,7 +245,9 @@ function Get-Picture([string]$title, $region = $null) {
   try {
     $small.Save($memory, [Drawing.Imaging.ImageFormat]::Jpeg)
     $state.shot = @{ window = $window; box = $box; left = $area.X; top = $area.Y; scale = $scale; width = $small.Width; height = $small.Height }
-    return @{ width = $small.Width; height = $small.Height; image = ('data:image/jpeg;base64,' + [Convert]::ToBase64String($memory.ToArray())) }
+    $answer = @{ width = $small.Width; height = $small.Height; image = ('data:image/jpeg;base64,' + [Convert]::ToBase64String($memory.ToArray())) }
+    if ($controls.Count) { $answer.marks = @($controls | ForEach-Object { "$($_.id) $($_.type) $($_.name)" }) }
+    return $answer
   } finally { $memory.Dispose(); $small.Dispose() }
 }
 
@@ -478,6 +496,68 @@ function Test-Blocked([string]$title, [int]$processId) {
   if ($processId) { try { $names += (Get-Process -Id $processId -ErrorAction Stop).ProcessName } catch {} }
   foreach ($blocked in Get-Blocked) { foreach ($name in $names) { if ($name.IndexOf($blocked, [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $blocked } } }
   return $null
+}
+
+# A command can reach a program without its window, so one that names a blocked program is refused too.
+function Test-BlockedCommand([string]$text) {
+  $flat = ($text -replace '\s', '')
+  foreach ($blocked in Get-Blocked) { if ($flat.IndexOf(($blocked -replace '\s', ''), [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $blocked } }
+  return $null
+}
+
+# A black sheet over private things on screen. It runs on its own thread so that it stays painted while other work goes on.
+function Start-Cover([int]$x, [int]$y, [int]$width, [int]$height, [int]$seconds) {
+  $shared = [hashtable]::Synchronized(@{ stop = $false })
+  $shell = [PowerShell]::Create()
+  $runspace = [RunspaceFactory]::CreateRunspace(); $runspace.ApartmentState = 'STA'; $runspace.Open(); $shell.Runspace = $runspace
+  $null = $shell.AddScript({
+      param($shared, $x, $y, $width, $height, $seconds)
+      Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+      $form = New-Object Windows.Forms.Form
+      $form.FormBorderStyle = 'None'; $form.ShowInTaskbar = $false; $form.StartPosition = 'Manual'; $form.TopMost = $true; $form.BackColor = [Drawing.Color]::Black
+      $form.Bounds = New-Object Drawing.Rectangle($x, $y, $width, $height)
+      $label = New-Object Windows.Forms.Label; $label.Text = 'Covered by Xroga. Click to remove.'; $label.ForeColor = [Drawing.Color]::Gray; $label.Dock = 'Fill'; $label.TextAlign = 'MiddleCenter'
+      $label.add_Click({ $form.Close() }.GetNewClosure()); $form.Controls.Add($label)
+      $until = (Get-Date).AddSeconds($seconds)
+      $form.Show(); $form.Bounds = New-Object Drawing.Rectangle($x, $y, $width, $height)
+      while ($form.Visible -and -not $shared.stop -and (Get-Date) -lt $until) { [Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 100 }
+      $form.Close()
+    }).AddArgument($shared).AddArgument($x).AddArgument($y).AddArgument($width).AddArgument($height).AddArgument($seconds)
+  $null = $shell.BeginInvoke()
+  return $shared
+}
+
+# Where the windows are, saved under a name and put back later.
+function Invoke-Layout($a) {
+  $file = Join-Path $home_ 'layouts.json'
+  $all = @{}
+  try { (Get-Content -Raw -LiteralPath $file -ErrorAction Stop | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $all[$_.Name] = @($_.Value) } } catch {}
+  $name = [string]$(if ($a.save) { $a.save } elseif ($a.apply) { $a.apply } else { $a.forget })
+  if (-not $name) { return @{ layouts = @($all.Keys | Sort-Object) } }
+  $open = @(Get-Windows | Where-Object { -not (Test-Blocked $_.title $_.processId) })
+  if ($a.save) {
+    $all[$name] = @(foreach ($w in $open) {
+        $box = $w.element.Current.BoundingRectangle
+        if (-not $box.IsEmpty -and $box.X -gt -30000) { @{ title = $w.title; program = (Get-Process -Id $w.processId -ErrorAction SilentlyContinue).ProcessName; at = @([int]$box.X, [int]$box.Y, [int]$box.Width, [int]$box.Height) } }
+      })
+    New-Item -ItemType Directory -Force -Path $home_ | Out-Null; [IO.File]::WriteAllText($file, (ConvertTo-Json -InputObject $all -Depth 5 -Compress))
+    return @{ saved = $name; windows = $all[$name].Count }
+  }
+  if (-not $all.ContainsKey($name)) { throw "No layout is called '$name'." }
+  if ($a.forget) { $all.Remove($name); [IO.File]::WriteAllText($file, (ConvertTo-Json -InputObject $all -Depth 5 -Compress)); return @{ forgot = $name } }
+  $used = @{}; $placed = 0; $missing = @()
+  foreach ($saved in $all[$name]) {
+    $w = @($open | Where-Object { $_.title -eq $saved.title -and -not $used[$_.title] })[0]
+    if (-not $w) { $w = @($open | Where-Object { -not $used[$_.title] -and (Get-Process -Id $_.processId -ErrorAction SilentlyContinue).ProcessName -eq $saved.program })[0] }
+    if (-not $w) { $missing += $saved.title; continue }
+    $used[$w.title] = $true
+    $null = [Xroga.Mouse]::ShowWindow([IntPtr]$w.element.Current.NativeWindowHandle, 9)
+    $pattern = $null
+    if ($w.element.TryGetCurrentPattern([Windows.Automation.TransformPattern]::Pattern, [ref]$pattern)) {
+      try { $pattern.Move([double]$saved.at[0], [double]$saved.at[1]); if ($pattern.Current.CanResize) { $pattern.Resize([double]$saved.at[2], [double]$saved.at[3]) }; $placed++ } catch { $missing += $saved.title }
+    } else { $missing += $saved.title }
+  }
+  return @{ applied = $name; placed = $placed; notPlaced = @($missing) }
 }
 
 # What changed in files, so a step can be put back. Clicks, typing and commands are not in it: they cannot be taken back.
@@ -1272,6 +1352,22 @@ function Invoke-Tool([string]$op, $a) {
     if ($failed) { $answer.note = $failed }
     return $answer
   }
+  if ($op -in 'run', 'input', 'endprocess') {
+    $blocked = Test-BlockedCommand "$($a.command) $($a.text) $($a.name)"
+    if ($blocked) { throw "The person asked Xroga never to touch '$blocked', and this names it, so it was not done." }
+  }
+  if ($op -eq 'layout') { return Invoke-Layout $a }
+  if ($op -eq 'cover') {
+    if ($a.off) { foreach ($c in @($state.covers)) { if ($c) { $c.stop = $true } }; $state.covers = @(); return @{ covers = 0 } }
+    if ($a.window) {
+      $window = Find-Window $a.window; $box = $window.element.Current.BoundingRectangle
+      $x = [int]$box.X; $y = [int]$box.Y; $width = [int]$box.Width; $height = [int]$box.Height
+    } elseif ($a.width -and $a.height) { $x = [int]$a.x; $y = [int]$a.y; $width = [int]$a.width; $height = [int]$a.height }
+    else { $b = [Windows.Forms.SystemInformation]::VirtualScreen; $x = $b.X; $y = $b.Y; $width = $b.Width; $height = $b.Height }
+    $seconds = if ($a.seconds) { [Math]::Max(1, [Math]::Min(86400, [int]$a.seconds)) } else { 600 }
+    $state.covers = @($state.covers) + (Start-Cover $x $y $width $height $seconds)
+    return @{ covered = @($x, $y, $width, $height); seconds = $seconds; note = 'A click on it removes it.' }
+  }
   if ($op -eq 'open') { $blocked = Test-Blocked ([string]$a.target) 0; if ($blocked) { throw "The person asked Xroga never to touch '$blocked'." } }
   if ($op -in 'see', 'ocr', 'screen', 'look' -and $state.acted -and ((Get-Date) - $state.acted).TotalSeconds -lt 4) { Wait-Quiet; $state.acted = $null }
   if ($op -notin 'write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip', 'delete') {
@@ -1553,6 +1649,13 @@ function Invoke-Work([string]$op, $a) {
       $seconds = 20
       if ($a.seconds) { $seconds = [Math]::Max(1, [Math]::Min(25, [int]$a.seconds)) }
       $until = (Get-Date).AddSeconds($seconds)
+      # The internet coming back, after a restart of a router or a cable plugged in.
+      if ($a.network) {
+        do {
+          try { $null = [Net.Dns]::GetHostEntry('www.msftconnecttest.com'); return @{ done = $true } } catch { Start-Sleep -Seconds 1 }
+        } while ((Get-Date) -lt $until)
+        return @{ done = $false; note = 'Still no connection. Wait again.' }
+      }
       # A file (a download, an export) or a program (an installer) can be waited for too (idea: aos watch).
       if ($a.path -or $a.process) {
         $file = if ($a.path) { Resolve-Safe $a.path }
@@ -1741,6 +1844,8 @@ function Invoke-Work([string]$op, $a) {
       $pattern = $null
       $name = $called
       try { $box = $control.Current.BoundingRectangle; if (-not $box.IsEmpty) { Show-Frame $box.X $box.Y $box.Width $box.Height } } catch {}
+      # Only showing the person where it is: the frame stays a while and nothing is pressed.
+      if ($a.show) { Set-WindowFocus $state.window; $box = $control.Current.BoundingRectangle; Show-Frame $box.X $box.Y $box.Width $box.Height; $state.frameUntil = (Get-Date).AddSeconds(8); return @{ shown = $name; note = 'A blue frame marks it for a few seconds. Nothing was pressed.' } }
       $before = Get-Witness $control
       if ($a.state) {
         if (Set-ControlState $control ([string]$a.state)) { return Add-Outcome @{ clicked = $name; state = [string]$a.state } $before $control }
@@ -1841,7 +1946,7 @@ function Invoke-Work([string]$op, $a) {
     }
     'table' { return Invoke-Table $a }
     'look' { return Read-Window $a.window }
-    'see' { return Get-Picture ([string]$a.window) $a.region }
+    'see' { return Get-Picture ([string]$a.window) $a.region ([bool]$a.marks) }
     'ocr' { return Read-ScreenText ([string]$a.window) }
     'displays' { return Get-Displays }
     'selfcheck' { return Get-SelfCheck }

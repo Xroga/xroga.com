@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { routineFor, saveRoutine } from './routines';
+import { nameRoutine, routineFor, saveRoutine } from './routines';
 import { unread } from './proof';
 
 const memory = () => { const data = new Map<string, string>(); return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) } as unknown as Storage; };
@@ -28,4 +28,15 @@ test('typing that was never read back is noticed', () => {
   assert.equal(unread([ran('type', { text: 'a' }), ran('screen', {})]), false);
   assert.equal(unread([ran('type', { text: 'a' }, '{"verified":true}')]), false);
   assert.equal(unread([ran('write', { path: 'a' })]), false);
+});
+
+test('a finished job can be saved under a name and run by it', () => {
+  const store = memory();
+  assert.match(nameRoutine('save this as morning setup', store)!, /no finished job/);
+  assert.ok(saveRoutine('open the calculator and the notes app', [ran('open', { target: 'calc' })], store));
+  assert.match(nameRoutine('Save this as Morning setup.', store)!, /run Morning setup/);
+  assert.equal(routineFor('run morning setup', store)![0]!.args.target, 'calc');
+  assert.equal(routineFor('run my morning setup routine', store)!.length, 1);
+  assert.equal(routineFor('delete morning setup', store), undefined);
+  assert.equal(nameRoutine('save this file as report.txt on the desktop', store), undefined);
 });
