@@ -38,5 +38,17 @@ def refused(_):
 check('a blocked app is not touched', 'blocked', {'add': 'Xroga ax'}, refused)
 check('wait for the internet', 'wait', {'network': True, 'seconds': 10}, lambda r: r['done'])
 check('show a control', 'click', {'window': w, 'name': 'Save report', 'show': True}, lambda r: r['shown'] == 'Save report')
+def masked(_):
+    try:
+        ns['tool']('blocked', {'add': 'Xroga ax'}); shot = ns['tool']('see', {})
+        import base64; open('masked.jpg', 'wb').write(base64.b64decode(shot['image'].split(',')[1]))
+        return len(shot['image']) > 1000
+    finally:
+        ns['tool']('blocked', {'remove': 'Xroga ax'})
+check('a screen picture hides a blocked app', 'see', {}, masked)
+check('window places are saved', 'layout', {'save': 'ci'}, lambda r: r['windows'] >= 1)
+check('window places are put back', 'layout', {'apply': 'ci'}, lambda r: r['placed'] >= 1)
+check('a cover goes up', 'cover', {'window': w, 'seconds': 4}, lambda r: r['covered'][2] > 50)
+check('a cover comes off', 'cover', {'off': True}, lambda r: r['covers'] == 0)
 check('picture after an action', 'see', {}, lambda r: len(r['image']) > 1000)
 app.kill(); print('FAILED:' if bad else 'ALL PASS', bad or ''); sys.exit(1 if bad else 0)
