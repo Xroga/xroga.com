@@ -14,13 +14,14 @@ HOME = os.path.realpath(os.path.expanduser('~'))
 MAC = sys.platform == 'darwin'
 STATE = {'mode': 'ask', 'jobs': {}, 'next': 0, 'stop': False}
 WORK = ''
+REMEMBER = os.environ.pop('XROGA_REMEMBER', '') == '1'
 ONE_AT_A_TIME = threading.Lock()   # silent spare connections must not block, but tools run one by one
 
 # Credential stores are never read or changed by the file tools, in any mode.
 SECRET_PATHS = re.compile(
     r'(?i)/(\.ssh|\.gnupg|\.aws|\.azure|\.kube|\.password-store|keychains|keyrings|gcloud)(/|$)'
     r'|/\.mozilla/firefox(/|$)|/Firefox/Profiles(/|$)|/(Google/Chrome|google-chrome|chromium|BraveSoftware|Microsoft Edge|microsoft-edge)(/|$)'
-    r'|/\.config/xroga(/|$)|/(id_rsa|id_ed25519|\.git-credentials|\.npmrc|\.netrc)$|\.(pem|pfx|p12|kdbx)$|^/etc/(shadow|gshadow|sudoers)')
+    r'|/\.config/xroga(/|$)|/\.xroga/connect\.|/(id_rsa|id_ed25519|\.git-credentials|\.npmrc|\.netrc)$|\.(pem|pfx|p12|kdbx)$|^/etc/(shadow|gshadow|sudoers)')
 SECRET_LINE = re.compile(r'(?im)^(\s*(?:export\s+)?[\w.-]*(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_KEY|CONNECTION_STRING)[\w.-]*\s*[=:]\s*)\S.*$')
 
 
@@ -1086,6 +1087,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, origin, {'ok': True, 'result': {'mode': STATE['mode']}})
             if self.path == '/disconnect':
                 STATE['stop'] = True
+                forget()
                 return self.reply(200, origin, {'ok': True, 'result': {}})
             if self.path != '/tool':
                 return self.reply(404, origin, {'error': 'Not found.'})
@@ -1102,6 +1104,50 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200, origin, {'ok': False, 'error': str(problem)})
 
 
+def remembered():
+    """The files that let the website start this connection again: the starter script and what answers the link."""
+    starter = os.path.join(HOME, '.xroga', 'connect.command' if MAC else 'connect.sh')
+    handler = os.path.join(HOME, 'Applications', 'Xroga Connect.app') if MAC else os.path.join(HOME, '.local', 'share', 'applications', 'xroga-computer.desktop')
+    return starter, handler
+
+
+def remember(key):
+    """After the first connection, "Connect my computer" is enough, as on Windows. The link that is clicked passes
+    nothing on: any page that opens it can only start this same connection."""
+    starter, handler = remembered()
+    os.makedirs(os.path.dirname(starter), mode=0o700, exist_ok=True)
+    with open(os.open(starter, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o700), 'w') as out:
+        out.write('#!/bin/sh\ncurl -fsSL %s/connect/unix.py | XROGA_KEY=%s XROGA_REMEMBER=1 python3\n' % (ORIGINS[0], key))
+    os.chmod(starter, 0o700)
+    if MAC:
+        import plistlib
+        os.makedirs(os.path.dirname(handler), exist_ok=True)
+        open_it = 'do shell script "open " & quoted form of %s' % json.dumps(starter)
+        subprocess.run(['osacompile', '-o', handler, '-e', 'on open location address', '-e', open_it, '-e', 'end open location', '-e', 'on run', '-e', open_it, '-e', 'end run'], check=True, capture_output=True, timeout=60)
+        info = os.path.join(handler, 'Contents', 'Info.plist')
+        with open(info, 'rb') as stream:
+            settings = plistlib.load(stream)
+        settings.update(CFBundleIdentifier='com.xroga.connect', CFBundleURLTypes=[{'CFBundleURLName': 'Xroga computer connection', 'CFBundleURLSchemes': ['xroga-computer']}])
+        with open(info, 'wb') as stream:
+            plistlib.dump(settings, stream)
+        subprocess.run(['codesign', '--force', '--sign', '-', handler], capture_output=True, timeout=60)
+        subprocess.run(['/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister', '-f', handler], check=True, capture_output=True, timeout=60)
+    else:
+        os.makedirs(os.path.dirname(handler), exist_ok=True)
+        with open(handler, 'w') as out:
+            out.write('[Desktop Entry]\nType=Application\nName=Xroga Connect\nExec=/bin/sh "%s"\nTerminal=true\nNoDisplay=true\nMimeType=x-scheme-handler/xroga-computer;\n' % starter)
+        subprocess.run(['xdg-mime', 'default', 'xroga-computer.desktop', 'x-scheme-handler/xroga-computer'], check=True, capture_output=True, timeout=60)
+
+
+def forget():
+    starter, handler = remembered()
+    for path in (starter, handler):
+        try:
+            shutil.rmtree(path) if os.path.isdir(path) else os.remove(path)
+        except OSError:
+            pass
+
+
 def main():
     global WORK
     if len(KEY) < 32:
@@ -1114,11 +1160,18 @@ def main():
         return
     WORK = tempfile.mkdtemp(prefix='xroga-connect-')
     server.timeout = 0.5
+    remembering = ''
+    if REMEMBER and re.fullmatch(r'[0-9a-f]{32,}', KEY):
+        try:
+            remember(KEY)
+            remembering = 'Next time, "Connect my computer" in Xroga is enough.'
+        except Exception:   # the connection works either way
+            remembering = 'Next time, paste the same line again.'
     import base64
     for shade, row in zip((27, 33, 33, 69, 75, 111), base64.b64decode('4paI4paI4pWXICDilojilojilZfilojilojilojilojilojilojilZcgIOKWiOKWiOKWiOKWiOKWiOKWiOKVlyAg4paI4paI4paI4paI4paI4paI4pWXICDilojilojilojilojilojilZcgCuKVmuKWiOKWiOKVl+KWiOKWiOKVlOKVneKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVlOKVkOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVlOKVkOKVkOKVkOKVkOKVnSDilojilojilZTilZDilZDilojilojilZcKIOKVmuKWiOKWiOKWiOKVlOKVnSDilojilojilojilojilojilojilZTilZ3ilojilojilZEgICDilojilojilZHilojilojilZEgIOKWiOKWiOKWiOKVl+KWiOKWiOKWiOKWiOKWiOKWiOKWiOKVkQog4paI4paI4pWU4paI4paI4pWXIOKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVkSAgIOKWiOKWiOKVkeKWiOKWiOKVkSAgIOKWiOKWiOKVkeKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVkQrilojilojilZTilZ0g4paI4paI4pWX4paI4paI4pWRICDilojilojilZHilZrilojilojilojilojilojilojilZTilZ3ilZrilojilojilojilojilojilojilZTilZ3ilojilojilZEgIOKWiOKWiOKVkQrilZrilZDilZ0gIOKVmuKVkOKVneKVmuKVkOKVnSAg4pWa4pWQ4pWdIOKVmuKVkOKVkOKVkOKVkOKVkOKVnSAg4pWa4pWQ4pWQ4pWQ4pWQ4pWQ4pWdIOKVmuKVkOKVnSAg4pWa4pWQ4pWd').decode('utf-8').split(chr(10))):
         print('[1;38;5;%dm  %s[0m' % (shade, row))
     print('[38;5;75m  Super Intelligence, running on your computer[0m', flush=True)
-    print('\nXroga is connected to this computer.\nEverything it does is listed below. Close this window to disconnect.\n', flush=True)
+    print('\nXroga is connected to this computer.\nEverything it does is listed below. Close this window to disconnect.\n%s' % remembering, flush=True)
     for name in (signal.SIGHUP, signal.SIGTERM):
         signal.signal(name, lambda *_: STATE.update(stop=True))
     try:
