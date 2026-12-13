@@ -1,13 +1,10 @@
-name: input test
+name: mac helper
 on: { push: { branches: ['test/mac-helper'] } }
 permissions: { contents: read }
 jobs:
-  input:
-    strategy: { fail-fast: false, matrix: { os: [macos-15, windows-latest] } }
-    runs-on: ${{ matrix.os }}
+  mac:
+    runs-on: macos-15
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: cd t && python input_test.py
+      - run: cd t && python3 remember_test.py && swiftc app.swift -o XrogaAx && python3 test.py
