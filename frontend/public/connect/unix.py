@@ -53,6 +53,8 @@ def safe(path):
     if not os.path.isabs(path):
         path = os.path.join(HOME, path)
     full = os.path.normpath(path)
+    if full in (blocked_file(), journal_file()):
+        raise ValueError('Use the blocked and undo tools for this; the file is not edited directly.')
     # Where it really leads is checked too, so a link cannot hide where it ends.
     if SECRET_PATHS.search(full) or SECRET_PATHS.search(os.path.realpath(full)):
         raise ValueError('This location holds passwords or keys, so Xroga does not open it.')
@@ -88,10 +90,113 @@ def autostart(path):
     return bool(AUTOSTART.search(full.replace(os.sep, '/')) or AUTOSTART.search(os.path.realpath(full).replace(os.sep, '/')))
 
 
+def blocked_file():
+    return os.path.join(HOME, '.xroga', 'blocked.json')
+
+
+def journal_file():
+    return os.path.join(HOME, '.xroga', 'journal.json')
+
+
+def stored(path):
+    try:
+        with open(path, encoding='utf-8') as stream:
+            return list(json.load(stream))
+    except (OSError, ValueError, TypeError):
+        return []
+
+
+def store(path, value):
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as stream:
+        json.dump(value, stream)
+
+
+def blocked_name(*names):
+    """The entry of the person's "do not touch" list that any of these names carries, if one does."""
+    return next((b for b in stored(blocked_file()) for name in names if b and b.lower() in str(name or '').lower()), None)
+
+
+def refuse_blocked(a):
+    wanted = str(a.get('window') or a.get('target') or '')
+    if not wanted or not stored(blocked_file()):
+        return
+    hit = blocked_name(wanted)
+    if not hit:
+        # The named window may be part of a longer title that carries the program's name.
+        titles = [w['title'] for w in app_windows().get('windows', []) if isinstance(w, dict)]
+        hit = next((blocked_name(t) for t in titles if wanted.lower() in t.lower() and blocked_name(t)), None)
+    if hit:
+        raise ValueError("The person asked Xroga never to touch '%s', so nothing was done with it." % hit)
+
+
+def blocked_tool(a):
+    names = stored(blocked_file())
+    add, remove = str(a.get('add') or '').strip(), str(a.get('remove') or '')
+    if add and add not in names:
+        names.append(add)
+    if remove:
+        names = [n for n in names if n != remove]
+    if add or remove:
+        store(blocked_file(), names)
+    return {'blocked': names}
+
+
+def undo_step(step):
+    op, path, to, before = step['op'], step.get('path'), step.get('to'), step.get('previous')
+    if op in ('write', 'edit'):
+        if before and os.path.isfile(before):
+            keep_previous(path)
+            shutil.copy2(before, path)
+            return 'put back the earlier %s' % path
+        if not step.get('existed') and os.path.lexists(path):
+            to_trash(path)
+            return 'moved the new file %s to the Trash' % path
+        raise ValueError('No earlier copy of %s was kept.' % path)
+    if op in ('move', 'delete'):
+        if os.path.lexists(path):
+            raise ValueError('Something is at %s again, so nothing was put back.' % path)
+        source = to if op == 'move' else before
+        if not source or not os.path.lexists(source):
+            raise ValueError('%s is in the Trash; restore it there.' % path)
+        (shutil.move if op == 'move' else shutil.copy2)(source, path)
+        return 'put %s back' % path
+    if op == 'mkdir':
+        if os.listdir(path):
+            raise ValueError('%s is not empty, so it was left.' % path)
+        os.rmdir(path)
+        return 'removed the empty folder %s' % path
+    to_trash(to)
+    return 'moved %s to the Trash' % to
+
+
+def undo(a):
+    steps = stored(journal_file())
+    if a.get('list'):
+        return {'steps': [{k: s.get(k) for k in ('op', 'path', 'to')} for s in steps[-30:]]}
+    done, failed = [], None
+    for _ in range(max(1, min(int(a.get('count') or 1), 50))):
+        if not steps:
+            break
+        try:
+            done.append(undo_step(steps.pop()))
+        except (OSError, ValueError, KeyError) as problem:
+            failed = str(problem)
+            break
+    store(journal_file(), steps)
+    if not done and not failed:
+        return {'undone': [], 'note': 'There is no file change to put back. Clicks, typing and commands cannot be undone here.'}
+    return {'undone': done, 'left': len(steps), **({'note': failed} if failed else {})}
+
+
 def needs_approval(op, a):
     mode = STATE['mode']
+    if op == 'blocked':
+        return bool(a.get('remove'))   # taking an app off the list is always the person's to say
     if mode == 'full':
         return False
+    if op == 'undo':
+        return not a.get('list') and mode == 'ask'
     if op in ('write', 'edit', 'move', 'copy', 'unzip') and autostart(a.get('path') if op in ('write', 'edit') else a.get('to')):
         return True
     if op == 'table':
@@ -394,6 +499,21 @@ def selfcheck():
 
 
 def picture():
+    """A picture of the screen, taken once it has stopped changing when an action was just made."""
+    shot = one_picture()
+    if STATE.get('sent') and time.time() - STATE['sent'] < 4:
+        until = time.time() + 3
+        while time.time() < until:
+            time.sleep(0.25)
+            again = one_picture()
+            settled = again['image'] == shot['image']
+            shot = again
+            if settled:
+                break
+    return shot
+
+
+def one_picture():
     import base64
     path = os.path.join(tempfile.mkdtemp(prefix='xroga-see-'), 'screen.jpg')
     try:
@@ -1210,7 +1330,32 @@ def keep_awake():
             pass
 
 
+CHANGES = ('write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip', 'delete')
+
+
 def tool(op, a):
+    if op == 'blocked':
+        return blocked_tool(a)
+    if op == 'undo':
+        return undo(a)
+    refuse_blocked(a)
+    if op not in CHANGES:
+        return work(op, a)
+    path = safe(a.get('path'))
+    to = safe(a.get('to')) if a.get('to') else None
+    existed = os.path.lexists(path)
+    copy = keep_previous(path) if op == 'delete' else None
+    result = work(op, a)
+    try:
+        # An appended piece, or a folder that was already there, leaves nothing new to take back.
+        if not ((op == 'write' and a.get('append') is True) or (op == 'mkdir' and existed)):
+            store(journal_file(), (stored(journal_file()) + [{'op': op, 'path': path, 'to': to, 'existed': existed, 'previous': copy or result.get('previous')}])[-200:])
+    except OSError:
+        pass
+    return result
+
+
+def work(op, a):
     keep_awake()
     if op == 'info':
         disk = shutil.disk_usage(HOME)
