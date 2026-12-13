@@ -19,6 +19,14 @@ if (-not $CheckOnly -and -not $isAdmin) {
   return
 }
 
+# A Wi-Fi network put on the USB: join it, then remove the copy that holds the password.
+if (-not $CheckOnly) {
+  foreach ($profile in Get-ChildItem -LiteralPath $here -Filter '*.xml' -ErrorAction SilentlyContinue) {
+    netsh.exe wlan add profile filename="$($profile.FullName)" user=all | Out-Null
+    if (-not $LASTEXITCODE) { Say "Added the Wi-Fi network from the USB."; Remove-Item -LiteralPath $profile.FullName -Force; Start-Sleep -Seconds 15 }
+  }
+}
+
 if (-not (Test-Online)) {
   if ($CheckOnly) { Say 'No internet.' }
   else {

@@ -21,6 +21,7 @@ param(
   [switch]$LocalAccount,
   [string]$Apps = '',
   [switch]$NoAfterInstall,
+  [switch]$Wifi,
   [switch]$CheckOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -249,6 +250,16 @@ function Test-Drive([string]$letter) {
   Write-Output "BOOTABLE: $at has the UEFI start file, the setup image and $($parts.Count) Windows file(s); $drivers driver(s) added."
 }
 
+# The Wi-Fi network this computer is on now, so the new Windows gets online by itself. The file holds the password.
+function Export-Wifi([string]$to) {
+  $line = netsh wlan show interfaces | Where-Object { $_ -match '^\s*Profile\s*:\s*(.+?)\s*$' } | Select-Object -First 1
+  if (-not $line) { Say 'This computer is not on Wi-Fi, so no network was added.'; return }
+  $name = ($line -split ':', 2)[1].Trim()
+  netsh wlan export profile name="$name" key=clear folder="$to" | Out-Null
+  if (Get-ChildItem -LiteralPath $to -Filter '*.xml') { Say "Added the Wi-Fi network $name (its password is on the drive)." }
+  else { Say "The Wi-Fi network $name could not be added." }
+}
+
 # The first sign-in script, from beside this file or from xroga.com. Fetched before the drive is touched.
 function Get-AfterInstall([string]$to) {
   $local = if ($PSScriptRoot) { Join-Path $PSScriptRoot 'after-install.ps1' }
@@ -289,6 +300,7 @@ function Write-Installer {
       $extra = Join-Path $media 'xroga'
       New-Item -ItemType Directory -Force -Path $extra | Out-Null
       Get-AfterInstall (Join-Path $extra 'after-install.ps1')
+      if ($Wifi) { Export-Wifi $extra }
       if ($Apps) { Set-Content -LiteralPath (Join-Path $extra 'apps.txt') -Value @($Apps -split '[,; ]+' | Where-Object { $_ }) }
     }
     Set-Content -LiteralPath (Join-Path $media 'autounattend.xml') -Value (New-AnswerFile) -Encoding UTF8
