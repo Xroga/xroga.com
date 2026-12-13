@@ -74,6 +74,10 @@ export function shapeBody(body: string, opts: { outline?: boolean; filter?: stri
 const FETCH_CACHE_MS = 10 * 60_000;
 const FETCH_CACHE_MAX = 80;
 const fetchCache = new Map<string, { at: number; value: { status?: number; contentType?: string; finalUrl?: string; body?: string; truncated?: boolean; totalChars?: number; note?: string } }>();
+const BUSY = new Set([429, 502, 503, 504]);
+let busyWaitMs = 1_500;
+/** For tests. */
+export function setBusyWait(ms: number): void { busyWaitMs = ms; }
 /** For tests. */
 export function clearFetchCache(): void { fetchCache.clear(); }
 
@@ -90,6 +94,11 @@ async function runPublicGetNow(runId: string, input: unknown, signal: AbortSigna
     if (hit && Date.now() - hit.at < FETCH_CACHE_MS) { value = hit.value; reused = true; }
     else {
       value = await workspaceRequest('public-get', { runId, body: serverInput }, signal) as Got;
+      // A busy service is asked once more after a moment, as wrangler and Airbyte's loaders do: never at once on a 429.
+      if (BUSY.has(value.status ?? 0) && !signal.aborted) {
+        await new Promise(done => setTimeout(done, busyWaitMs));
+        if (!signal.aborted) value = await workspaceRequest('public-get', { runId, body: serverInput }, signal) as Got;
+      }
       if (typeof value.status === 'number' && value.status < 400) {
         if (fetchCache.size >= FETCH_CACHE_MAX) fetchCache.delete(fetchCache.keys().next().value as string);
         fetchCache.set(key, { at: Date.now(), value });

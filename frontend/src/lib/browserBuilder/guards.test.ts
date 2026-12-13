@@ -56,3 +56,9 @@ test('SQL that gets round row level security is a problem', () => {
 test('a file with a live key is named so it is not saved', () => {
   assert.deepEqual(filesWithSecrets({ 'a.js': `const k = 'sk_live_${'a'.repeat(20)}';`, 'b.js': 'const k = process.env.KEY;' }), ['a.js']);
 });
+
+test('other providers\u2019 secret keys are caught, and browser keys meant to be public are not', () => {
+  const leaked = ['rk_live_' + 'a'.repeat(20), 'glpat-' + 'b'.repeat(20), 'npm_' + 'c'.repeat(36), 'GOCSPX-' + 'd'.repeat(28), 'https://hooks.slack.com/services/T0000000/B0000000/' + 'e'.repeat(24), '123456789:AA' + 'f'.repeat(33)];
+  for (const value of leaked) assert.deepEqual(filesWithSecrets({ 'a.js': `const k = '${value}';` }), ['a.js'], value);
+  assert.deepEqual(filesWithSecrets({ 'a.js': `const k = 'AIza${'g'.repeat(35)}'; const p = 'pk_live_${'h'.repeat(24)}';` }), []);
+});
