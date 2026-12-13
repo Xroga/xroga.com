@@ -1,0 +1,86 @@
+# Real clicks and keys against a small window that writes down what reaches it. Run beside unix.py and windows.ps1.
+import importlib.util, json, os, subprocess, sys, time, urllib.request
+if sys.argv[1:2] == ['app']:
+    import tkinter as tk
+    root = tk.Tk(); root.title('Xroga input test'); root.geometry('500x400+100+100'); root.attributes('-topmost', True)
+    log = open('events.log', 'w', buffering=1)
+    box = tk.Entry(root); box.pack(fill='x')
+    area = tk.Canvas(root, bg='white'); area.pack(fill='both', expand=True)
+    def note(kind):
+        return lambda e: log.write('%s %s state=%d %s\n' % (kind, getattr(e, 'num', ''), e.state if isinstance(e.state, int) else 0, getattr(e, 'keysym', '') if kind == 'key' else getattr(e, 'delta', '')))
+    for seq, kind in (('<ButtonPress>', 'press'), ('<ButtonRelease>', 'release'), ('<Double-Button-1>', 'double'), ('<MouseWheel>', 'wheel'), ('<Shift-MouseWheel>', 'sidewheel')):
+        area.bind(seq, note(kind))
+    box.bind('<KeyPress>', note('key'))
+    def ready():
+        root.lift(); root.focus_force()
+        json.dump({'area': [area.winfo_rootx() + 200, area.winfo_rooty() + 150], 'box': [box.winfo_rootx() + 100, box.winfo_rooty() + 8]}, open('places.json', 'w'))
+    def text():
+        open('text.txt', 'w').write(box.get()); root.after(100, text)
+    root.after(1500, ready); root.after(1600, text); root.mainloop(); sys.exit()
+
+WINDOWS, MAC = os.name == 'nt', sys.platform == 'darwin'
+for name in ('events.log', 'places.json', 'text.txt'):
+    if os.path.exists(name): os.remove(name)
+app = subprocess.Popen([sys.executable, __file__, 'app'])
+for _ in range(120):
+    if os.path.exists('places.json') and os.path.getsize('places.json'): break
+    time.sleep(0.5)
+time.sleep(1)
+places = json.load(open('places.json'))
+
+if WINDOWS:
+    KEY = 'ab' * 32
+    helper = subprocess.Popen(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', "$env:XROGA_KEY='%s'; Get-Content -Raw windows.ps1 | Invoke-Expression" % KEY])
+    def post(path, body):
+        request = urllib.request.Request('http://127.0.0.1:47820' + path, json.dumps(body).encode(), {'Authorization': 'Bearer ' + KEY, 'Origin': 'https://xroga.com', 'Content-Type': 'application/json'})
+        return json.load(urllib.request.urlopen(request, timeout=60))
+    for _ in range(60):
+        try: post('/mode', {'mode': 'full'}); break
+        except OSError: time.sleep(1)
+    def use(op, args):
+        answer = post('/tool', {'tool': op, 'args': args, 'approved': True})
+        if not answer['ok']: raise RuntimeError(answer['error'])
+else:
+    spec = importlib.util.spec_from_file_location('unix', 'unix.py'); unix = importlib.util.module_from_spec(spec); spec.loader.exec_module(unix)
+    def use(op, args):
+        unix.drive_input(op, args)
+
+bad = []
+def check(label, op, args, want):
+    open('events.log').close()
+    start = os.path.getsize('events.log')
+    try:
+        use(op, dict(args, window='Xroga input test')); time.sleep(0.8)
+        seen = open('events.log').read()[start:]
+        ok = want(seen)
+    except Exception as problem:
+        ok, seen = False, str(problem)
+    print('PASS' if ok else 'FAIL', label, '' if ok else repr(seen[-300:]), flush=True)
+    if not ok: bad.append(label)
+
+X, Y = places['area']; BX, BY = places['box']
+SIDE = 3 if MAC else 2   # Tk calls the right button 2 on a Mac
+RIGHT, MIDDLE = (2, 3) if MAC else (3, 2)
+here = {'x': X, 'y': Y}
+check('click', 'mouse', here, lambda s: 'press 1 ' in s and 'release 1 ' in s)
+time.sleep(1)
+check('double click', 'mouse', dict(here, action='double'), lambda s: 'double 1' in s)
+check('right click', 'mouse', dict(here, action='right'), lambda s: 'press %d ' % RIGHT in s)
+check('middle click', 'mouse', dict(here, action='middle'), lambda s: 'press %d ' % MIDDLE in s)
+time.sleep(1)
+check('shift click', 'mouse', dict(here, hold='shift'), lambda s: any(l.startswith('press 1 ') and int(l.split('state=')[1].split()[0]) & 1 for l in s.splitlines()))
+check('scroll', 'mouse', dict(here, action='scroll', amount=-3), lambda s: any(k in s for k in ('wheel', 'press 5 ')))
+check('sideways scroll', 'mouse', dict(here, action='scroll', amount=3, across=True), lambda s: any(k in s for k in ('wheel', 'press 7 ', 'press 5 ')))
+check('drag', 'mouse', dict(here, action='drag', toX=X + 80, toY=Y + 40), lambda s: 'press 1 ' in s and 'release 1 ' in s)
+use('mouse', {'x': BX, 'y': BY, 'window': 'Xroga input test'}); time.sleep(0.5)
+def typed(expected):
+    return lambda s: open('text.txt').read() == expected
+check('keys: letters and a named key', 'keys', {'keys': 'abc{BACKSPACE}d'}, typed('abd'))
+check('keys: held shift', 'keys', {'keys': '+(ef)'}, lambda s: open('text.txt').read().lower() == 'abdef' and 'E' in open('text.txt').read())
+check('keys: select all then delete', 'keys', {'keys': '^a{DELETE}'} if WINDOWS else {'keys': '{HOME}+{END}{DELETE}'}, typed(''))
+app.kill()
+if WINDOWS:
+    try: post('/disconnect', {})
+    except OSError: pass
+    helper.kill()
+print('FAILED:' if bad else 'ALL PASS', bad or ''); sys.exit(1 if bad else 0)
