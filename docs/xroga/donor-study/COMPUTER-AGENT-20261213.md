@@ -115,3 +115,47 @@ Still not every file of every repository. What was read is named; unread parts s
 | AOS, NOVA, pi, usecomputer, OpenAdapt, openadapt-flow, winget-cli, OSWorld-Human, Open Interpreter, Cua forks | file maps or READMEs only | unread in depth |
 
 Selection tested with a real text box on Windows and Linux (`select_test.py`) and a Mac text field (controls job).
+
+## Coverage ledger (13 December 2026)
+
+Measured code lines of every computer-agent repository cloned. About 9.6 million lines in all: no repository has been read line by line except sandboxec (nearly all). Treat every other row as partly read or unread; the tables above say what was taken.
+
+| Repo | Code files (incl. docs) | Code lines |
+|---|---|---|
+| Euraika-Labs/pan-agent | 381 | 61317 |
+| GoatSecurity/nova-ai | 97 | 30821 |
+| OpenAdaptAI/openadapt-flow | 1070 | 446167 |
+| Touchpoint-Labs/touchpoint | 60 | 29860 |
+| WukLab/osworld-human | 2 | 228 |
+| bytedance/UI-TARS-desktop | 1677 | 193351 |
+| muthuishere/aos | 550 | 75986 |
+| pywinauto/pywinauto | 170 | 23233 |
+| simular-ai/Agent-S | 718 | 137899 |
+| xa11y/xa11y | 422 | 198230 |
+| ConardLi/easy-agent | 678 | 151118 |
+| OpenAdaptAI/OpenAdapt | 0 | 0 |
+| andykr1k/OpenComputer | 26 | 1642 |
+| asweigart/pyautogui | 10 | 4616 |
+| dagucloud/dagu | 6150 | 1869747 |
+| microsoft/playwright | 1954 | 668835 |
+| microsoft/winget-cli | 1762 | 297773 |
+| openinterpreter/open-interpreter | 0 | 0 |
+| selfonomy/duckagent | 278 | 117720 |
+| showlab/computer_use_ootb | 31 | 5153 |
+| tov-a/AI-AGENT-aiden | 1737 | 341896 |
+| alexanderhinrichsen/Agents-computer-use | 2108 | 606451 |
+| alexshpunt/pi-agent-computer-use | 388 | 44365 |
+| anthropic-experimental/sandbox-runtime | 241 | 153106 |
+| containers/bubblewrap | 33 | 10165 |
+| cua-framework/agents | 60 | 6639 |
+| munimtechnologies/munim-computer-use | 61 | 41440 |
+| netblue30/firejail | 253 | 61753 |
+| remorses/usecomputer | 32 | 8304 |
+| trycua/cua | 8307 | 3154923 |
+| vercel-labs/agent-browser | 524 | 325257 |
+| fencesandbox/fence | 164 | 46658 |
+| microsoft/mxc | 1151 | 408063 |
+| runseal-labs/runseal | 194 | 96458 |
+| sandboxec/sandboxec | 15 | 2141 |
+
+Batch 5 and 6: Windows sandbox internet and long commands; a refused sandbox explains itself; search in long command logs; share a file with another device on the same network. The never-touch list was built, then removed on the founder's decision.

@@ -144,8 +144,9 @@ function Test-Autostart($path) {
 }
 
 function Test-NeedsApproval([string]$op, $a) {
-  # Taking an app off the person's own "do not touch" list is always theirs to say, in every mode.
   if ($state.mode -eq 'full') { return $false }
+  # Offering a file to the network is sending it out.
+  if ($op -eq 'share') { return (-not $a.off) -and $state.mode -ne 'full' }
   if ($op -eq 'undo') { return (-not $a.list) -and $state.mode -eq 'ask' }
   if ($op -in 'write', 'edit', 'move', 'copy', 'unzip') {
     $target = if ($op -in 'write', 'edit') { $a.path } else { $a.to }
@@ -499,6 +500,58 @@ function Start-Cover([int]$x, [int]$y, [int]$width, [int]$height, [int]$seconds)
     }).AddArgument($shared).AddArgument($x).AddArgument($y).AddArgument($width).AddArgument($height).AddArgument($seconds)
   $null = $shell.BeginInvoke()
   return $shared
+}
+
+# One file offered to another computer or a phone on the same network, at an address nobody can guess.
+# (idea: aos "serve this folder over HTTP"; written for Xroga, one file only, and it closes by itself.)
+function Start-Share([string]$file, [string]$name, [int]$minutes) {
+  $token = [Guid]::NewGuid().ToString('N')
+  $listener = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Any, 0); $listener.Start()
+  $shared = [hashtable]::Synchronized(@{ stop = $false; sent = 0 })
+  $shell = [PowerShell]::Create()
+  $null = $shell.AddScript({
+      param($listener, $shared, $file, $path, $name, $minutes)
+      $until = (Get-Date).AddMinutes($minutes)
+      while (-not $shared.stop -and (Get-Date) -lt $until) {
+        if (-not $listener.Pending()) { Start-Sleep -Milliseconds 100; continue }
+        $client = $listener.AcceptTcpClient()
+        try {
+          $client.ReceiveTimeout = 5000; $stream = $client.GetStream()
+          $reader = New-Object IO.StreamReader($stream); $first = [string]$reader.ReadLine()
+          while ($reader.ReadLine()) {}
+          if (($first -split ' ')[1] -ceq $path) {
+            $source = [IO.File]::Open($file, 'Open', 'Read', 'ReadWrite')
+            try {
+              $head = [Text.Encoding]::UTF8.GetBytes("HTTP/1.1 200 OK`r`nContent-Type: application/octet-stream`r`nContent-Length: $($source.Length)`r`nContent-Disposition: attachment; filename*=UTF-8''$([Uri]::EscapeDataString($name))`r`nConnection: close`r`n`r`n")
+              $stream.Write($head, 0, $head.Length); $source.CopyTo($stream, 1MB); $shared.sent++
+            } finally { $source.Dispose() }
+          } else {
+            $head = [Text.Encoding]::UTF8.GetBytes("HTTP/1.1 404 Not Found`r`nContent-Length: 0`r`nConnection: close`r`n`r`n"); $stream.Write($head, 0, $head.Length)
+          }
+        } catch {} finally { $client.Close() }
+      }
+      $listener.Stop()
+    }).AddArgument($listener).AddArgument($shared).AddArgument($file).AddArgument("/$token/$([Uri]::EscapeDataString($name))").AddArgument($name).AddArgument($minutes)
+  $null = $shell.BeginInvoke()
+  $state.shares = @($state.shares) + $shared
+  $port = $listener.LocalEndpoint.Port
+  $addresses = @([Net.Dns]::GetHostAddresses([Net.Dns]::GetHostName()) | Where-Object { $_.AddressFamily -eq 'InterNetwork' -and -not [Net.IPAddress]::IsLoopback($_) -and -not $_.ToString().StartsWith('169.254.') })
+  return @($addresses | ForEach-Object { "http://$($_):$port/$token/$([Uri]::EscapeDataString($name))" })
+}
+
+function Invoke-Share($a) {
+  if ($a.off) { foreach ($s in @($state.shares)) { if ($s) { $s.stop = $true } }; $state.shares = @(); return @{ shares = 0 } }
+  $path = Resolve-Safe $a.path
+  if (Test-Path -LiteralPath $path -PathType Container) {
+    $zip = Join-Path $work ((Split-Path $path -Leaf) + '-' + [Guid]::NewGuid().ToString('N').Substring(0, 6) + '.zip')
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::CreateFromDirectory($path, $zip)
+    $path = $zip
+  } elseif (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw 'No such file or folder.' }
+  $minutes = if ($a.minutes) { [Math]::Max(1, [Math]::Min(1440, [int]$a.minutes)) } else { 30 }
+  $urls = @(Start-Share $path (Split-Path $path -Leaf) $minutes)
+  if (-not $urls.Count) { throw 'This computer is not on a network.' }
+  return @{ urls = $urls; bytes = (Get-Item -LiteralPath $path).Length; minutes = $minutes; note = 'The other computer or phone must be on the same network and opens the address in its browser. If Windows asks about the firewall, the person presses Allow.' }
 }
 
 # Where the windows are, saved under a name and put back later.
@@ -1353,6 +1406,7 @@ function Invoke-Tool([string]$op, $a) {
     if ($failed) { $answer.note = $failed }
     return $answer
   }
+  if ($op -eq 'share') { return Invoke-Share $a }
   if ($op -eq 'layout') { return Invoke-Layout $a }
   if ($op -eq 'cover') {
     if ($a.off) { foreach ($c in @($state.covers)) { if ($c) { $c.stop = $true } }; $state.covers = @(); return @{ covers = 0 } }
