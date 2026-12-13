@@ -55,8 +55,8 @@ describe('Workspace tab recovery', () => {
 
 describe('connecting with a Workspace tab already open', () => {
   it.each([
-    { name: 'leaves the page alone when it takes the pairing', taken: true },
-    { name: 'reloads the same address, never a new chat, when the page cannot take it', taken: false },
+    { name: 'does not reload a page that takes the pairing', taken: true },
+    { name: 'loads the empty Workspace in that tab when the page cannot take it', taken: false },
   ])('$name', async ({ taken }) => {
     const listener = vi.fn();
     const id = 'a'.repeat(32);
@@ -85,6 +85,6 @@ describe('connecting with a Workspace tab already open', () => {
     expect(executeScript).toHaveBeenCalledOnce();
     const moves = tabs.update.mock.calls.filter(call => call[1].url);
     expect(moves).toHaveLength(taken ? 0 : 1);
-    if (!taken) expect(moves[0][1].url).toMatch(/^https:\/\/xroga\.com\/workspace\?browserExtension=a+&browserPair=[0-9a-f-]+$/);
+    if (!taken) expect(moves[0][1].url).toMatch(/^https:\/\/xroga\.com\/workspace\?browserExtension=a+&browserPair=[0-9a-f-]+&new=1$/);
   });
 });

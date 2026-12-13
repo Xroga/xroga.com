@@ -90,15 +90,16 @@ async function openPairing(manual: boolean) {
 }
 
 /**
- * Hands the pairing to a Workspace page that is already open, so the person stays on the page and chat they are on.
+ * Hands the pairing to a Workspace page that is already open, without reloading it. `home` (the person pressed
+ * Connect) also takes that page to the empty Workspace; an automatic connect leaves it as it is.
  * True only when that page answers: an older page, or one still loading, does not.
  */
-async function offerToOpenPage(tabId: number, nonce: string): Promise<boolean> {
+async function offerToOpenPage(tabId: number, nonce: string, home: boolean): Promise<boolean> {
   try {
     const [answer] = await chrome.scripting.executeScript({
       target: { tabId },
-      args: [{ type: 'xroga.browser.pair.v1', nonce, id: chrome.runtime.id }],
-      func: (offer: { type: string; nonce: string; id: string }) => new Promise<boolean>(resolve => {
+      args: [{ type: 'xroga.browser.pair.v1', nonce, id: chrome.runtime.id, home }],
+      func: (offer: { type: string; nonce: string; id: string; home: boolean }) => new Promise<boolean>(resolve => {
         const done = (taken: boolean) => { window.removeEventListener('message', heard); resolve(taken); };
         const heard = (event: MessageEvent) => {
           if (event.source === window && event.data?.type === 'xroga.browser.pair-taken.v1' && event.data.nonce === offer.nonce) done(true);
@@ -140,10 +141,12 @@ async function startPairing(manual: boolean) {
       await chrome.tabs.update(open.id, { active: true });
       if (open.windowId !== undefined) await chrome.windows?.update(open.windowId, { focused: true }).catch(() => undefined);
     }
-    if (await offerToOpenPage(open.id, nonce)) return;
-    // It did not answer. Reload the same address, and only because the person asked to connect.
+    if (await offerToOpenPage(open.id, nonce, manual)) return;
+    // It did not answer. Load the empty Workspace in that tab, and only because the person asked to connect.
     if (manual) {
-      await chrome.tabs.update(open.id, { url: pairingUrl(open.url ?? WORKSPACE_URL, nonce).href });
+      const home = pairingUrl(WORKSPACE_URL, nonce);
+      home.searchParams.set('new', '1');
+      await chrome.tabs.update(open.id, { url: home.href });
       return;
     }
   }

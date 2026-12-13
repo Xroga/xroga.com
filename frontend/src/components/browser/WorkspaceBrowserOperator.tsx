@@ -1,5 +1,6 @@
 'use client';
 
+import toast from 'react-hot-toast';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { Monitor } from 'lucide-react';
@@ -117,12 +118,14 @@ export function WorkspaceBrowserOperator({ extensionId, children }: { extensionI
     if (!isWorkspace || !extensionId) return;
     const heard = (event: MessageEvent) => {
       if (event.source !== window || event.origin !== location.origin) return;
-      const offer = event.data as { type?: unknown; nonce?: unknown; id?: unknown } | null;
+      const offer = event.data as { type?: unknown; nonce?: unknown; id?: unknown; home?: unknown } | null;
       if (offer?.type !== 'xroga.browser.pair.v1' || offer.id !== extensionId
           || typeof offer.nonce !== 'string' || !UUID.test(offer.nonce)) return;
       window.postMessage({ type: 'xroga.browser.pair-taken.v1', nonce: offer.nonce }, location.origin);
       setDetached(false);
       setOffered(offer.nonce);
+      // Pressing Connect lands on the empty Workspace; the chat that was open stays in Recents.
+      if (offer.home === true) window.dispatchEvent(new Event('xroga:workspace-home'));
     };
     window.addEventListener('message', heard);
     return () => window.removeEventListener('message', heard);
@@ -245,6 +248,7 @@ export function WorkspaceBrowserOperator({ extensionId, children }: { extensionI
         if (message.type === 'paired') {
           portRef.current = connected;
           setPaired(true);
+          if (initiatedByExtension) toast.success('Extension connected', { id: 'xroga-extension', position: 'bottom-right' });
           setConnecting(false);
           setConnectionError(false);
           setStatus('Chrome connected. Browser actions run on this device. Relevant page observations are sent to Xroga for model inference.');

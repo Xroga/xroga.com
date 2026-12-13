@@ -75,6 +75,17 @@ export function DashboardView({ browserOperator }: { browserOperator?: ReactNode
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
   }, [hydrated, setWorkspaceOpen, startNewChat]);
 
+  // The extension's Connect button brings an open Workspace to its empty page without a reload.
+  useEffect(() => {
+    const home = () => {
+      markFreshTerminalIntent();
+      setWorkspaceOpen(false);
+      startNewChat();
+    };
+    window.addEventListener('xroga:workspace-home', home);
+    return () => window.removeEventListener('xroga:workspace-home', home);
+  }, [setWorkspaceOpen, startNewChat]);
+
   /**
    * Drag the split to any width.
    *
