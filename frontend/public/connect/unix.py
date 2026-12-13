@@ -149,6 +149,53 @@ def plain_files(root, limit):
             yield path
 
 
+# Run by a separate Python before the command: the kernel then holds it to these rules for good (no root, no install).
+# Landlock: read and run the system folders, write only in box. seccomp: without network no sockets at all; with it,
+# only internet ones (so no desktop or D-Bus sockets), and no io_uring, which could open them another way.
+LOCKDOWN = r'''
+import ctypes, os, platform, struct, sys
+box, network, command = sys.argv[1], sys.argv[2] == '1', sys.argv[3]
+libc = ctypes.CDLL(None, use_errno=True)
+def fail(what):
+    sys.exit('This computer cannot make a sandbox (%s), so nothing was run. Installing the package "bubblewrap" also works.' % what)
+abi = libc.syscall(444, None, 0, 1)
+if abi < 3: fail('its Linux is older than 6.2')
+arch = {'x86_64': (0xC000003E, 41, 425), 'aarch64': (0xC00000B7, 198, 425)}.get(platform.machine())
+if not arch: fail('unknown processor')
+READ, WRITE_ALL = 1 | 4 | 8, (1 << 15) - 1
+attr = ctypes.c_uint64(WRITE_ALL)
+rules = libc.syscall(444, ctypes.byref(attr), 8, 0)
+if rules < 0: fail('Landlock is off')
+def allow(path, access):
+    try: fd = os.open(path, os.O_PATH)
+    except OSError: return
+    if not os.path.isdir(path): access &= 1 | 2 | 4 | (1 << 14)
+    if libc.syscall(445, rules, 1, ctypes.create_string_buffer(struct.pack('=Qi', access, fd)), 0): fail('a rule was refused')
+    os.close(fd)
+for path in ('/usr', '/bin', '/sbin', '/lib', '/lib32', '/lib64', '/etc', '/opt') + (('/run/systemd/resolve',) if network else ()):
+    allow(path, READ)
+allow('/dev/null', 2 | 4 | (1 << 14)); allow('/dev/urandom', 4)
+allow(box, WRITE_ALL)
+if libc.prctl(38, 1, 0, 0, 0): fail('no_new_privs')
+if libc.syscall(446, rules, 0): fail('the rules could not be applied')
+audit, socket, uring = arch
+def op(code, jt, jf, k): return struct.pack('=HBBI', code, jt, jf, k)
+LOAD, EQ, GE, RET, ALLOW, DENY = 0x20, 0x15, 0x35, 0x06, 0x7FFF0000, 0x00050001
+program = [op(LOAD, 0, 0, 4), op(EQ, 1, 0, audit), op(RET, 0, 0, DENY),
+           op(LOAD, 0, 0, 0), op(GE, 0, 1, 0x40000000), op(RET, 0, 0, DENY), op(EQ, 0, 1, uring), op(RET, 0, 0, DENY)]
+if network:
+    program += [op(EQ, 0, 4, socket), op(LOAD, 0, 0, 16), op(EQ, 1, 0, 1), op(RET, 0, 0, ALLOW), op(RET, 0, 0, DENY)]
+else:
+    program += [op(EQ, 0, 1, socket), op(RET, 0, 0, DENY)]
+program += [op(RET, 0, 0, ALLOW)]
+code = ctypes.create_string_buffer(b''.join(program))
+class Filter(ctypes.Structure): _fields_ = [('length', ctypes.c_ushort), ('code', ctypes.c_void_p)]
+if libc.prctl(22, 2, ctypes.byref(Filter(len(program), ctypes.cast(code, ctypes.c_void_p))), 0, 0): fail('seccomp is off')
+os.chdir(box)
+os.execv('/bin/bash', ['bash', '-c', command])
+'''
+
+
 def sandboxed(command, box, network):
     """Nothing is allowed except reading the system's own programs and writing inside box: no personal files, no
     desktop services, no other apps, and no network unless asked for. Never run without the sandbox instead."""
@@ -167,7 +214,7 @@ def sandboxed(command, box, network):
                          ' (global-name "com.apple.trustd.agent") (global-name "com.apple.TrustEvaluationAgent"))')
         return ['/usr/bin/sandbox-exec', '-p', ''.join(rules), '/bin/bash', '-c', command]
     if not shutil.which('bwrap'):
-        raise ValueError('The sandbox needs bubblewrap on this computer (install the package "bubblewrap"). Nothing was run.')
+        return [sys.executable, '-I', '-c', LOCKDOWN, box, '1' if network else '0', command]
     # Only the system folders are there at all: no home folder, no /run (desktop and D-Bus sockets), no shared /tmp.
     line = ['bwrap', '--unshare-all', '--new-session', '--die-with-parent', '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp']
     for path in ('/usr', '/bin', '/sbin', '/lib', '/lib32', '/lib64', '/etc', '/opt') + (('/run/systemd/resolve',) if network else ()):
@@ -1014,7 +1061,7 @@ MAC_FRAME = r'''function run(a) {
   const app = $.NSApplication.sharedApplication; app.setActivationPolicy(1);
   const x = +a[0], y = +a[1], w = +a[2], h = +a[3], high = $.NSScreen.screens.objectAtIndex(0).frame.size.height;
   const win = $.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer($.NSMakeRect(x, high - y - h, w, h), 0, 2, false);
-  win.opaque = false; win.backgroundColor = $.NSColor.clearColor; win.ignoresMouseEvents = true; win.level = 25; win.sharingType = 0;
+  win.opaque = false; win.backgroundColor = $.NSColor.clearColor; win.ignoresMouseEvents = true; win.level = 25; if (a[4] !== 'shown') { win.sharingType = 0; }
   win.contentView.wantsLayer = true; win.contentView.layer.borderWidth = 4; win.contentView.layer.borderColor = $.NSColor.systemBlueColor.CGColor;
   win.orderFrontRegardless; $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(1.2));
 }'''
@@ -1032,7 +1079,7 @@ GLib.timeout_add(1200, Gtk.main_quit); Gtk.main()'''
 def frame(x, y, width, height):
     line = ['osascript', '-l', 'JavaScript', '-e', MAC_FRAME] if MAC else [sys.executable, '-c', LINUX_FRAME]
     try:
-        subprocess.Popen(line + [str(int(v)) for v in (x, y, width, height)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen(line + [str(int(v)) for v in (x, y, width, height)] + (['shown'] if os.environ.get('XROGA_FRAME_IN_PICTURES') else []), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError:
         pass
 
