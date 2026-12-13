@@ -1139,13 +1139,23 @@ function Run-TuneUndo {
   if (-not $last) { Line 'No tuning record was found, so there is nothing to undo.'; return }
   $record = Get-Content -LiteralPath $last.FullName -Raw | ConvertFrom-Json
   $failed = 0
+  # The record is a file anyone using this account can edit, and this may run as administrator: it only says which of
+  # our own settings to put back and what they held. Where to write, and as what type, comes from the list above.
+  $known = @{}
+  Get-Tweaks @('calm', 'light', 'quiet', 'game', 'dev') | ForEach-Object { $known[$_.id] = $_ }
   foreach ($c in @($record.changes)) {
-    if ($c.path -like 'HKLM:*' -and -not $isAdmin) { $failed++; continue }
-    if ($c.existed) { New-ItemProperty -LiteralPath $c.path -Name $c.name -Value $c.value -PropertyType $c.kind -Force | Out-Null }
-    else { Remove-ItemProperty -LiteralPath $c.path -Name $c.name }
-    Line ("PUT BACK {0}" -f $c.id)
+    $t = $known["$($c.id)"]
+    if (-not $t) { Line "Skipped an entry that is not one of PC Doctor's settings."; continue }
+    if ($t.path -like 'HKLM:*' -and -not $isAdmin) { $failed++; continue }
+    if ($c.existed) {
+      $old = if ($t.kind -eq 'DWord') { $c.value -as [int] } else { "$($c.value)" }
+      if ($null -eq $old) { Line "Skipped $($t.id): the recorded value is not a number."; continue }
+      New-ItemProperty -LiteralPath $t.path -Name $t.name -Value $old -PropertyType $t.kind -Force | Out-Null
+    }
+    else { Remove-ItemProperty -LiteralPath $t.path -Name $t.name }
+    Line ("PUT BACK {0}" -f $t.id)
   }
-  if ($record.plan) { & powercfg.exe /setactive $record.plan; Line 'PUT BACK power plan.' }
+  if ("$($record.plan)" -match '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$') { & powercfg.exe /setactive "$($record.plan)"; Line 'PUT BACK power plan.' }
   if ($failed) { Line "$failed setting(s) need administrator rights to put back (admin true). The record is kept." }
   else { Rename-Item -LiteralPath $last.FullName -NewName ($last.Name + '.undone') }
 }

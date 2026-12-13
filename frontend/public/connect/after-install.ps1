@@ -93,9 +93,18 @@ if ($apps) {
   } else { Say "The app installer is not ready, so these were not installed: $($apps -join ', ')." }
 }
 
+$doctor = Join-Path $here 'pcdoctor.ps1'
+$tuneFile = Join-Path $here 'tune.txt'
+function Ask-Doctor([string[]]$with) { powershell.exe -NoProfile -ExecutionPolicy Bypass -File $doctor @with | ForEach-Object { Say "$_" } }
+if ((Test-Path -LiteralPath $tuneFile) -and (Test-Path -LiteralPath $doctor)) {
+  $setup = "$(Get-Content -LiteralPath $tuneFile -TotalCount 1)".Trim()
+  Say "Applying the $setup settings."
+  if ($CheckOnly) { Ask-Doctor @('-Mode', 'Tune', '-Profile', $setup) } else { Ask-Doctor @('-Mode', 'Tune', '-Profile', $setup, '-Apply') }
+}
+# The last word on whether this computer is finished: activation, drivers, updates, protection, disk and network.
+if (Test-Path -LiteralPath $doctor) { Say 'Final check:'; Ask-Doctor @('-Mode', 'Verify') }
 $broken = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.Status -ne 'OK' })
 if ($broken) { $broken | ForEach-Object { Say "Needs a driver or attention: $($_.FriendlyName) [$($_.InstanceId)]" } }
-else { Say 'Every device has a working driver.' }
 if (-not $CheckOnly) {
   Unregister-ScheduledTask -TaskName $task -Confirm:$false -ErrorAction SilentlyContinue
   Say 'Finished.'

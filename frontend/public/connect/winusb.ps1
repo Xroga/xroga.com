@@ -22,6 +22,7 @@ param(
   [string]$Apps = '',
   [switch]$NoAfterInstall,
   [switch]$Wifi,
+  [ValidateSet('', 'balanced', 'performance', 'gaming', 'developer', 'lowspec', 'battery')][string]$Tune = '',
   [switch]$CheckOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -262,12 +263,13 @@ function Export-Wifi([string]$to) {
   else { Say "The Wi-Fi network $name could not be added." }
 }
 
-# The first sign-in script, from beside this file or from xroga.com. Fetched before the drive is touched.
-function Get-AfterInstall([string]$to) {
-  $local = if ($PSScriptRoot) { Join-Path $PSScriptRoot 'after-install.ps1' }
+# The first sign-in scripts, from beside this file or from xroga.com. Fetched before the drive is touched.
+function Get-Script([string]$name, [string]$folder) {
+  $to = Join-Path $folder $name
+  $local = if ($PSScriptRoot) { Join-Path $PSScriptRoot $name }
   if ($local -and (Test-Path -LiteralPath $local)) { Copy-Item -LiteralPath $local -Destination $to; return }
-  curl.exe -sS --fail -L --proto '=https' -o $to https://xroga.com/connect/after-install.ps1
-  if ($LASTEXITCODE) { Stop-With 'the first sign-in script could not be fetched. Add -NoAfterInstall to make the drive without it.' }
+  curl.exe -sS --fail -L --proto '=https' -o $to "https://xroga.com/connect/$name"
+  if ($LASTEXITCODE) { Stop-With "$name could not be fetched. Add -NoAfterInstall to make the drive without it." }
 }
 
 function Write-Installer {
@@ -301,7 +303,9 @@ function Write-Installer {
     if (-not $NoAfterInstall) {
       $extra = Join-Path $media 'xroga'
       New-Item -ItemType Directory -Force -Path $extra | Out-Null
-      Get-AfterInstall (Join-Path $extra 'after-install.ps1')
+      Get-Script 'after-install.ps1' $extra
+      Get-Script 'pcdoctor.ps1' $extra
+      if ($Tune) { Set-Content -LiteralPath (Join-Path $extra 'tune.txt') -Value $Tune }
       if ($Wifi) { Export-Wifi $extra }
       if ($Apps) { Set-Content -LiteralPath (Join-Path $extra 'apps.txt') -Value @($Apps -split '[,; ]+' | Where-Object { $_ }) }
     }
