@@ -1264,8 +1264,8 @@ class Handler(BaseHTTPRequestHandler):
                 print(time.strftime('%H:%M:%S'), ' mode:', STATE['mode'], flush=True)
                 return self.reply(200, origin, {'ok': True, 'result': {'mode': STATE['mode']}})
             if self.path == '/disconnect':
+                forget()   # first: once stop is set the program may end at any moment
                 STATE['stop'] = True
-                forget()
                 return self.reply(200, origin, {'ok': True, 'result': {}})
             if self.path != '/tool':
                 return self.reply(404, origin, {'error': 'Not found.'})
