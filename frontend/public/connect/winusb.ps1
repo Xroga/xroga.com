@@ -263,13 +263,15 @@ function Export-Wifi([string]$to) {
   else { Say "The Wi-Fi network $name could not be added." }
 }
 
-# The first sign-in scripts, from beside this file or from xroga.com. Fetched before the drive is touched.
+# The first sign-in scripts, fetched before the drive is touched. xroga.com first: this file is usually run from the
+# temporary folder, where a copy lying beside it may be old. The copy beside it is used when the site cannot be reached.
 function Get-Script([string]$name, [string]$folder) {
   $to = Join-Path $folder $name
-  $local = if ($PSScriptRoot) { Join-Path $PSScriptRoot $name }
-  if ($local -and (Test-Path -LiteralPath $local)) { Copy-Item -LiteralPath $local -Destination $to; return }
   curl.exe -sS --fail -L --proto '=https' -o $to "https://xroga.com/connect/$name"
-  if ($LASTEXITCODE) { Stop-With "$name could not be fetched. Add -NoAfterInstall to make the drive without it." }
+  if (-not $LASTEXITCODE) { return }
+  $local = if ($PSScriptRoot) { Join-Path $PSScriptRoot $name }
+  if ($local -and (Test-Path -LiteralPath $local)) { Copy-Item -LiteralPath $local -Destination $to -Force; return }
+  Stop-With "$name could not be fetched. Add -NoAfterInstall to make the drive without it."
 }
 
 function Write-Installer {

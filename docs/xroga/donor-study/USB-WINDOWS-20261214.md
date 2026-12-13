@@ -20,6 +20,17 @@ No repo was read line by line in full. GPL code was used for ideas only.
 | rustdesk, MeshAgent | AGPL, Apache-2.0 | not read | nothing | controlling a second computer needs RFC-TWO-COMPUTERS |
 | LibreHardwareMonitor, smartmontools, libusb, usbipd-win, psutil | mixed | not read | nothing; USB device classes and phone copying added from Windows' own APIs | sensor drivers need a kernel driver |
 
+## Windows setup and tuning repos
+
+| Repo | Licence | Read | Taken | Not taken |
+|---|---|---|---|---|
+| ChrisTitusTech/winutil | MIT | code (tweak definitions, presets) | reversible settings for PC Doctor `Tune` | removing Edge/OneDrive/AI, disabling services, telemetry blocking |
+| farag2/Sophia-Script-for-Windows | MIT | listed (119 functions) | cross-check of setting names | the rest of its functions |
+| memstechtips/Winhance | PolyForm Shield | licence only, ideas from the owner's description | named profiles, a record of changes | no code |
+
+PC Doctor now has `Tune -Profile` (balanced, performance, gaming, developer, lowspec, battery; preview unless
+`-Apply`), `TuneUndo`, and `Verify`, a short finished-or-not checklist. The USB can carry both to the new computer.
+
 Cracks, activators and key bypasses are not included: they are software piracy.
 
 ## What the USB flow does now
@@ -36,4 +47,5 @@ Cracks, activators and key bypasses are not included: they are software piracy.
   administrator rights.
 - The first sign-in script was run here in check-only mode: it found two waiting updates, checked app ids and
   listed one broken device. It has not installed anything.
+- `Tune -Apply` was tested against a throwaway registry key, not real settings. No speed gain was measured.
 - Copying from a phone: no phone was connected.
