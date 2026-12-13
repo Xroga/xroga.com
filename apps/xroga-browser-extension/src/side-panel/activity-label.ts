@@ -179,6 +179,23 @@ export function activityLine(row: ToolRow): ActivityLine {
   return { label, tags, details };
 }
 
+const GROUPS: Record<string, string> = {
+  navigate: 'opened', tabs: 'opened', snapshot: 'looked', read: 'looked', find: 'looked', screenshot: 'looked', opened: 'looked',
+  click: 'clicked', type: 'typed', set: 'typed', press: 'typed', fill_form: 'typed', save_file: 'saved',
+};
+
+/** The steps under one update, counted by what they did, the way the Workspace names a group. */
+export function groupLabel(rows: ToolRow[]): string {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const key = row.tool.startsWith('plugin_') ? 'apps' : GROUPS[row.tool] ?? 'other';
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const failed = rows.filter(row => row.status === 'failed').length;
+  if (failed) counts.set('failed', failed);
+  return [...counts].map(([key, count]) => t(`act.group.${key}.${count === 1 ? 'one' : 'many'}` as MessageKey, { count })).join(', ');
+}
+
 /**
  * The kind of work a tool is, for the thinking animation's pace (the Workspace's families): looking things up and driving a page circle fast,
  * scripts and checks tick, writing and files ease. Decided from the tool, never from the wording of the request.

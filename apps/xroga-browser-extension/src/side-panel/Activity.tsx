@@ -10,7 +10,7 @@ import {
 import type { ToolRow } from '@src/ui/protocol';
 import { t } from '@src/ui/i18n';
 import type { MessageKey } from '@src/ui/i18n';
-import { activityLine, liveToolLabel, maskArgs, familyOfTool } from './activity-label';
+import { activityLine, groupLabel, liveToolLabel, maskArgs, familyOfTool } from './activity-label';
 import { ChevronIcon, HistoryIcon } from '@src/ui/icons';
 import { BlackHoleIndicator } from '@src/ui/BlackHoleIndicator';
 
@@ -105,7 +105,8 @@ export function Activity({ rows, phase, start, end, group, bare }: {
   const latest = rows.findLast(row => row.status !== 'running' && row.status !== 'waiting');
   const pages = distinctPages(rows);
   const first = group ? rows[0] : undefined;
-  const label = first ? (first.status === 'running' || first.status === 'waiting' ? liveToolLabel(first) : activityLine(first).label) + (rows.length > 1 ? ` +${rows.length - 1}` : '') : running ? liveToolLabel(running) : phase ? t(PHASES[phase]) : pages > 1 ? t('activity.workedPages', { time, n: pages }) : t('activity.worked', { time });
+  const still = first ? rows.find(row => row.status === 'running' || row.status === 'waiting') : undefined;
+  const label = first ? (still ? liveToolLabel(still) : rows.length > 1 ? groupLabel(rows) : activityLine(first).label) : running ? liveToolLabel(running) : phase ? t(PHASES[phase]) : pages > 1 ? t('activity.workedPages', { time, n: pages }) : t('activity.worked', { time });
   const working = Boolean(phase && phase !== 'waiting');
   const status = (
     <>
