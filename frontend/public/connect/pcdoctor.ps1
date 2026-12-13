@@ -734,10 +734,14 @@ function Run-Quarantine {
 function Run-RestoreQuarantine {
   if (-not $Path -or -not (Test-Path -LiteralPath ($Path + '.json'))) { Line 'RestoreQuarantine needs -Path of the stored .xrq file.'; exit 2 }
   $m = Get-Content -Raw -LiteralPath ($Path + '.json') | ConvertFrom-Json
-  New-Item -ItemType Directory -Force -Path (Split-Path $m.originalPath) | Out-Null
-  Move-Item -LiteralPath $Path -Destination $m.originalPath -Force
+  # The record is an editable file and this may run as administrator, so it is held to what Quarantine itself may touch.
+  $back = [IO.Path]::GetFullPath([string]$m.originalPath)
+  if ($back -match '(?i)^[a-z]:\\windows\\') { Line 'REFUSED: the record points into the Windows folder, which quarantine never takes from.'; exit 5 }
+  $runKeys = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run'
+  New-Item -ItemType Directory -Force -Path (Split-Path $back) | Out-Null
+  Move-Item -LiteralPath $Path -Destination $back -Force
   foreach ($a in @($m.actions)) {
-    if ($a.type -eq 'run') { Set-ItemProperty -Path $a.key -Name $a.name -Value $a.value }
+    if ($a.type -eq 'run' -and $runKeys -contains $a.key) { Set-ItemProperty -Path $a.key -Name $a.name -Value $a.value }
     elseif ($a.type -eq 'task') { Enable-ScheduledTask -TaskName $a.name -TaskPath $a.path | Out-Null }
     elseif ($a.type -eq 'service') { Set-Service -Name $a.name -StartupType $a.mode }
   }
