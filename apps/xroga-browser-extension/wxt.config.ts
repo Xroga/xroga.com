@@ -12,7 +12,12 @@ import { permissionLists } from './src/ui/manifest-permissions';
 // product's lists (WXT_PRODUCT_PERMISSIONS), to check the features without them.
 const autorun = !!process.env.WXT_AUTORUN_URL;
 const productPermissions = !autorun || !!process.env.WXT_PRODUCT_PERMISSIONS;
-const manifestKey = process.env.WXT_XROGA_EXTENSION_PUBLIC_KEY?.trim();
+// The public half of the key that fixes the extension ID xroga.com accepts (XROGA_CHROME_EXTENSION_ID on the website,
+// XROGA_LOCAL_BROWSER_DEVICE_EXTENSION_ID on the API). Without it Chrome makes an ID from the folder and Connect is
+// refused. The Chrome Web Store gives an item its own, so a store upload is built with WXT_XROGA_STORE=1.
+const XROGA_PUBLIC_KEY = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1XvCcB6ClX4GqiFavhrElGB4ewksHiC28tBYuCna071NRUQQnxNNqb1PE+NuSnl7ZY7Kbf1WRIXmm82HQrBi1TDuS+4HxbHCn00+nwaCPkr+VyRmUq6Wh6UgxXXnl2DKDKawz+5LMx0PkTQqd2HKumF7iJnq3ovj+MjVM9amTwWHnj8euDgomonqV9icYxfzwuRpTmaS1dsUM358NzjmBgPiVv3BUCrwyHTeiwe/LSaHpunH07XcqgYug78fFeBsUlDguAgj4gpV4RNgbG3uOAYM9nkmrYELGdWQPP6qDQwMSsr9yETzeub3L9PFs1KsFJwNeZsJxeCFO/wXiAXj4wIDAQAB';
+const manifestKey = process.env.WXT_XROGA_EXTENSION_PUBLIC_KEY?.trim()
+  || (autorun || process.env.WXT_XROGA_STORE ? undefined : XROGA_PUBLIC_KEY);
 if (manifestKey) {
   const key = Buffer.from(manifestKey, 'base64');
   if (key.toString('base64') !== manifestKey || createPublicKey({ key, format: 'der', type: 'spki' }).asymmetricKeyType !== 'rsa') {
@@ -20,7 +25,9 @@ if (manifestKey) {
   }
   const id = createHash('sha256').update(key).digest('hex').slice(0, 32)
     .replace(/[0-9a-f]/g, digit => String.fromCharCode(97 + parseInt(digit, 16)));
-  if (process.env.WXT_XROGA_EXPECTED_EXTENSION_ID !== id) {
+  const expected = process.env.WXT_XROGA_EXPECTED_EXTENSION_ID
+    || (manifestKey === XROGA_PUBLIC_KEY ? 'ogebkgkppocnjeojdbkiokcpeaenonop' : undefined);
+  if (expected !== id) {
     throw new Error('The public key does not match the expected Xroga extension ID.');
   }
 } else if (process.env.WXT_XROGA_EXPECTED_EXTENSION_ID) {

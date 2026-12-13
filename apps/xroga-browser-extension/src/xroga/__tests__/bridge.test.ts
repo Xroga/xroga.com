@@ -47,7 +47,7 @@ describe('Workspace tab recovery', () => {
     expect(response).toBe(true);
     expect(tabs.create).toHaveBeenCalledTimes(target === 7 ? 0 : 1);
     expect(tabs.update).toHaveBeenCalledExactlyOnceWith(target, {
-      url: expect.stringMatching(/^https:\/\/xroga\.com\/workspace\?browserExtension=.*&browserPair=/),
+      url: expect.stringMatching(/^https:\/\/xroga\.com\/workspace\?browserExtension=.*&browserPair=.*&new=1$/),
       active: true,
     });
   });

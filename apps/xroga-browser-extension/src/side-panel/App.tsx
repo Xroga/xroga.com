@@ -45,7 +45,7 @@ const NO_KEYS: Record<string, string> = {};
 const PAIR_ERRORS: Record<string, string> = {
   'sign-in': 'Sign in to Xroga in this Chrome profile to connect.',
   unavailable: 'Browser Automation is unavailable in this Workspace release.',
-  'extension-id': 'xroga.com could not connect to this extension yet. Reload the Xroga page, then press Connect again.',
+  'extension-id': 'xroga.com does not accept this copy of the extension. Install the current Xroga build, then press Connect.',
   account: 'This Chrome profile is linked to another Xroga account. Switch accounts or use a separate profile.',
   failed: 'Workspace couldn’t connect. Try connecting again.',
   timeout: 'Workspace didn’t respond. Check the Workspace tab for a message.',

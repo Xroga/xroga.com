@@ -226,9 +226,11 @@ export function WorkspaceBrowserOperator({ extensionId, children }: { extensionI
           setConnecting(false);
           setConnectionError(false);
           setStatus('Chrome connected. Browser actions run on this device. Relevant page observations are sent to Xroga for model inference.');
-          url.searchParams.delete('browserPair');
-          url.searchParams.delete('browserExtension');
-          history.replaceState(history.state, '', url);
+          // Read the address as it is now: the Workspace may have used up other parameters since.
+          const current = new URL(location.href);
+          current.searchParams.delete('browserPair');
+          current.searchParams.delete('browserExtension');
+          history.replaceState(history.state, '', current);
           return;
         }
         if (message.type === 'run' && message.runId && UUID.test(message.runId) &&
