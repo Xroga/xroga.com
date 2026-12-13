@@ -47,11 +47,10 @@ else:
 
 bad = []
 def check(label, op, args, want):
-    open('events.log').close()
     start = os.path.getsize('events.log')
     try:
         use(op, dict(args, window='Xroga input test')); time.sleep(0.8)
-        seen = open('events.log').read()[start:]
+        seen = open('events.log', 'rb').read()[start:].decode()
         ok = want(seen)
     except Exception as problem:
         ok, seen = False, str(problem)
