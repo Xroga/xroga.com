@@ -926,7 +926,7 @@ function Start-Sandboxed([string]$command, $files, $job) {
   foreach ($path in @($files)) { if ($path) { Copy-Item -LiteralPath (Resolve-Safe ([string]$path)) -Destination $box -Recurse } }
   # Its words go to a file in the box, written by cmd: nothing is shared with the program that starts it. PowerShell
   # does not find its own basic modules in there, so they are named.
-  $inner = "`$env:TEMP='$($box -replace "'", "''")'; `$env:TMP=`$env:TEMP; `$ProgressPreference='SilentlyContinue'; foreach (`$m in 'Management','Utility') { Import-Module `"`$PSHOME\Modules\Microsoft.PowerShell.`$m`" }; & { $command`n }"
+  $inner = "`$env:TEMP='$($box -replace "'", "''")'; `$env:TMP=`$env:TEMP; `$ProgressPreference='SilentlyContinue'; foreach (`$m in 'Management','Utility') { Import-Module `"`$PSHOME\Modules\Microsoft.PowerShell.`$m`" }; `$null = New-PSDrive -Name box -PSProvider FileSystem -Root `$env:TEMP; Set-Location box:\; & { $command`n }"
   $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($inner))
   if ($encoded.Length -gt 7800) { throw 'That command is too long for the sandbox. Put it in a script file, pass it in files and run that.' }
   $line = "cmd.exe /d /s /c `"`"$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -NonInteractive -ExecutionPolicy Bypass -OutputFormat Text -EncodedCommand $encoded > out.txt 2>&1`""
