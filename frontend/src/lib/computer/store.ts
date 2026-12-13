@@ -12,6 +12,7 @@ import { builds } from '@/lib/browserBuilder/runner';
 import { runAppTool, type AppLink, type Apps } from './appWorker';
 import { api, phase1ChatWithProgress } from '../api';
 import { noComputer, runBrowserTask } from './handoff';
+import { runTransfer } from './transfer';
 import type { Progress } from './narration';
 import { describeFolder, folderTool, pickFolder, type FolderHandle, type Mode } from './folder';
 
@@ -214,6 +215,14 @@ export const computer = {
           ? (inFolder
             ? { ok: false, error: 'Saving a build needs the full computer connection, not a shared folder. Use Download ZIP in the build.' }
             : saveBuiltFiles(link.buildId, args, approved, toolSignal))
+          : name === 'transfer'
+          ? (inFolder
+            ? { ok: false, error: 'Sending files between computers needs the full computer connection, not a shared folder.' }
+            : runTransfer(args, approved, {
+              api: body => apiFetch<Record<string, unknown>>('/api/computer/transfer', { method: 'POST', signal: toolSignal, body: JSON.stringify(body) }),
+              run: (command, ok) => helper('/tool', { tool: 'run', args: { command }, approved: ok }, toolSignal),
+              windows: /"system":"Windows"/.test(state.computer),
+            }))
           : inFolder
           ? folderTool(inFolder, state.mode, name, args, approved, toolSignal)
           : inParts(name, args, sent => helper('/tool', { tool: name, args: sent, approved }, toolSignal)),

@@ -9,6 +9,9 @@ import { stallGuard } from '../ai/stall.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, computerStepSchema, computerStepCorrection, readComputerStep } from '../ai/computerStep.js';
 
+import { transfer, transferSchema, TransferRefused } from '../ai/computerTransfer.js';
+import { R2ObjectStore, r2ConfigFromEnv } from '../storage/r2ObjectStore.js';
+
 const modelId = 'deepseek_v4_1_flash_1017';
 const MAX_TOKENS = 12_000;
 const router = Router();
@@ -77,6 +80,22 @@ router.post('/step', (_req, res, next) => {
   } finally {
     quiet.done();
     res.removeListener('close', cancel);
+  }
+});
+
+router.post('/transfer', authMiddleware, async (req: AuthRequest, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const body = transferSchema.safeParse(req.body);
+  if (!body.success) return res.status(400).json({ error: 'This request is not valid.' });
+  try {
+    // The owner comes from the verified server identity, never from the request.
+    const context = requireTenantContext(req.tenantContext);
+    const config = closed() ? null : r2ConfigFromEnv();
+    if (!config) return res.status(503).json({ error: 'Sending files over the internet is unavailable right now.' });
+    return res.json(await transfer(context.userId, body.data, new R2ObjectStore(config), config.bucket));
+  } catch (error) {
+    if (error instanceof TransferRefused) return res.status(400).json({ error: error.message });
+    return res.status(502).json({ error: 'The file store did not answer. Try it again.' });
   }
 });
 

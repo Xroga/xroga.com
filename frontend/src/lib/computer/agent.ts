@@ -118,6 +118,7 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'undo') return args.list ? 'List the changes that can be undone' : `Undo the last ${Number(args.count) > 1 ? `${Number(args.count)} file changes` : 'file change'}`;
   if (name === 'cover') return args.off ? 'Remove the screen covers' : args.window ? `Cover the window ${String(args.window)}` : args.width ? 'Cover part of the screen' : 'Cover the whole screen';
   if (name === 'share') return args.off ? 'Stop sharing files on the network' : `Share ${String(args.path ?? '')} with other devices on your network`;
+  if (name === 'transfer') return args.send !== undefined ? `Send ${String(args.send)} over the internet to your other computers` : args.get !== undefined ? `Get ${String(args.get)} sent from your other computer` : args.remove !== undefined ? `Remove the sent file ${String(args.remove)}` : 'List the files waiting to be fetched';
   if (name === 'layout') return args.save ? `Remember where the windows are as ${String(args.save)}` : args.apply ? `Put the windows back as in ${String(args.apply)}` : args.forget ? `Forget the window layout ${String(args.forget)}` : 'List the saved window layouts';
   if (name === 'window') return `${String(args.action ?? '')} the window ${String(args.window ?? '')}`;
   if (name === 'wait') return `Wait for ${String(args.window ?? args.process ?? args.path ?? '')}`;

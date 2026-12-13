@@ -84,6 +84,7 @@ export function stepLabel(tool: string, args: Record<string, unknown>, say?: str
     case 'undo': label = { doing: 'Putting a change back', did: 'Put a change back', kind: 'change', icon: 'file-pen' }; break;
     case 'cover': label = { doing: 'Covering part of the screen', did: 'Covered part of the screen', kind: 'change', icon: 'cog' }; break;
     case 'share': label = { doing: 'Sharing to your other device', did: 'Shared to your other device', kind: 'change', icon: 'cog' }; break;
+    case 'transfer': { const receiving = args.send === undefined; label = { doing: receiving ? 'Getting a file sent from your other computer' : 'Sending a file to your other computer', did: receiving ? 'Checked files sent from your other computer' : 'Sent a file to your other computer', kind: 'change', icon: 'cog' }; break; }
     case 'layout': label = { doing: 'Arranging windows', did: 'Arranged windows', kind: 'drive', icon: 'cog' }; break;
     case 'see': case 'table': case 'screen': case 'windows': case 'ocr': case 'look': case 'record':
       label = { doing: 'Looking at the screen', did: 'Looked at the screen', kind: 'look', icon: tool === 'ocr' || tool === 'look' ? 'scan-text' : tool === 'record' ? 'video' : tool === 'see' ? 'camera' : tool === 'windows' ? 'app-window' : 'monitor' }; break;
