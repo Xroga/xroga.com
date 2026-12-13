@@ -2,7 +2,7 @@
 # Runs only while this Terminal window is open. It listens on this computer only (127.0.0.1), answers only the
 # Xroga website that holds the pairing key, and enforces the permission mode itself. Nothing is installed.
 # Same protocol and rules as connect/windows.ps1. Uses only Python's standard library.
-import hashlib, hmac, json, os, platform, re, shutil, signal, subprocess, sys, tempfile, time, zipfile
+import contextlib, hashlib, hmac, json, os, platform, re, shutil, signal, subprocess, sys, tempfile, time, zipfile
 import fnmatch, shlex, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from xml.etree import ElementTree
@@ -16,6 +16,7 @@ STATE = {'mode': 'ask', 'jobs': {}, 'next': 0, 'stop': False}
 WORK = ''
 REMEMBER = os.environ.pop('XROGA_REMEMBER', '') == '1'
 ONE_AT_A_TIME = threading.Lock()   # silent spare connections must not block, but tools run one by one
+READS = ('info', 'list', 'read', 'search', 'largest', 'duplicates', 'processes', 'displays')
 
 # Credential stores are never read or changed by the file tools, in any mode.
 SECRET_PATHS = re.compile(
@@ -146,6 +147,20 @@ def plain_files(root, limit):
     for path in walk(root, limit):
         if os.path.isfile(path) and not os.path.islink(path):
             yield path
+
+
+def sandboxed(command, box, network):
+    """The command may read the computer but write only inside box, and has no network unless asked for
+    (the same rules as easy-agent's and Codex's sandboxes, written here). Never run without the sandbox instead."""
+    if MAC:
+        rules = ('(version 1)(allow default)(deny file-write*)(allow file-write* (subpath %s) (literal "/dev/null") (literal "/dev/tty"))' % json.dumps(box))
+        if not network:
+            rules += '(deny network*)'
+        return ['/usr/bin/sandbox-exec', '-p', rules, '/bin/bash', '-c', 'export TMPDIR=' + shlex.quote(box) + '; ' + command]
+    if not shutil.which('bwrap'):
+        raise ValueError('The sandbox needs bubblewrap on this computer (install the package "bubblewrap"). Nothing was run.')
+    line = ['bwrap', '--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp', '--bind', box, box, '--die-with-parent', '--chdir', box]
+    return line + ([] if network else ['--unshare-net']) + ['bash', '-c', command]
 
 
 def read_job(job):
@@ -493,6 +508,7 @@ def drive_input(op, a):
         at = spot(a)
         if at is None:
             raise ValueError('Name a control id, or x and y.')
+        frame(at[0] - 24, at[1] - 24, 48, 48)
         to = spot(a, 'to') if do == 'drag' else None
         if do == 'drag' and to is None:
             raise ValueError('Say where to drag to: toId, or toX and toY.')
@@ -545,6 +561,7 @@ function run(argv) {
   const MODS = { super: ['command down', 0x100000], ctrl: ['control down', 0x40000], alt: ['option down', 0x80000], shift: ['shift down', 0x20000] };
   ObjC.import('CoreGraphics');
   if (cmd.do === 'screensize') return JSON.stringify({ width: $.CGDisplayBounds($.CGMainDisplayID()).size.width });
+  if (cmd.do === 'idle') return JSON.stringify({ seconds: $.CGEventSourceSecondsSinceLastEventType(0, 4294967295) });
   if (cmd.do === 'pointer') { const p = $.CGEventGetLocation($.CGEventCreate($())); return JSON.stringify({ at: [p.x, p.y] }); }
   if (cmd.do === 'text') { se.keystroke(cmd.text); return '{}'; }
   if (cmd.do === 'keys') {
@@ -830,6 +847,7 @@ def point_click(node, sure=True):
     box = atspi().Component.get_extents(node, atspi().CoordType.SCREEN) if node.get_component_iface() else None
     if box and box.width > 0 and box.height > 0 and box.x >= 0 and box.y >= 0 and shutil.which('xdotool'):
         if active(node):
+            frame(box.x - 4, box.y - 4, box.width + 8, box.height + 8)
             sh(['xdotool', 'mousemove', str(box.x + box.width // 2), str(box.y + box.height // 2), 'click', '1'])
             return True
     if sure:
@@ -975,6 +993,80 @@ def table(a):
 
 
 AWAKE = {'process': None, 'since': 0}
+
+
+# A blue frame around where the pointer is about to act (idea: Dagu's marks), and the person's own input first.
+MAC_FRAME = r'''function run(a) {
+  ObjC.import('Cocoa');
+  const app = $.NSApplication.sharedApplication; app.setActivationPolicy(1);
+  const x = +a[0], y = +a[1], w = +a[2], h = +a[3], high = $.NSScreen.screens.objectAtIndex(0).frame.size.height;
+  const win = $.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer($.NSMakeRect(x, high - y - h, w, h), 0, 2, false);
+  win.opaque = false; win.backgroundColor = $.NSColor.clearColor; win.ignoresMouseEvents = true; win.level = 25; win.sharingType = 0;
+  win.contentView.wantsLayer = true; win.contentView.layer.borderWidth = 4; win.contentView.layer.borderColor = $.NSColor.systemBlueColor.CGColor;
+  win.orderFrontRegardless; $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(1.2));
+}'''
+LINUX_FRAME = r'''import sys, gi
+gi.require_version('Gtk', '3.0'); gi.require_version('Gdk', '3.0')
+from gi.repository import Gtk, Gdk, GLib
+x, y, w, h = map(int, sys.argv[1:5])
+blue = Gdk.RGBA(); blue.parse('#1e90ff')
+for px, py, pw, ph in ((x, y, w, 4), (x, y + h - 4, w, 4), (x, y, 4, h), (x + w - 4, y, 4, h)):
+    side = Gtk.Window(type=Gtk.WindowType.POPUP); side.override_background_color(Gtk.StateFlags.NORMAL, blue)
+    side.set_accept_focus(False); side.move(max(0, px), max(0, py)); side.resize(pw, ph); side.show_all()
+GLib.timeout_add(1200, Gtk.main_quit); Gtk.main()'''
+
+
+def frame(x, y, width, height):
+    line = ['osascript', '-l', 'JavaScript', '-e', MAC_FRAME] if MAC else [sys.executable, '-c', LINUX_FRAME]
+    try:
+        subprocess.Popen(line + [str(int(v)) for v in (x, y, width, height)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
+
+
+ACTING = ('mouse', 'keys', 'click', 'type', 'table')
+
+
+def pointer():
+    if MAC:
+        return mac_ask({'do': 'pointer'})['at']
+    found = re.search(r'x:(\d+) y:(\d+) ', sh(['xdotool', 'getmouselocation']) + ' ') if shutil.which('xdotool') else None
+    return [int(found[1]), int(found[2])] if found else None
+
+
+def wait_for_person():
+    """While the person uses the mouse (or, on a Mac, the keys), the next action waits for them (Dagu's WaitForIdle)."""
+    if STATE.get('sent') is None:
+        return
+    until, still_since, last = time.time() + 30, None, STATE.get('pointer')
+    while True:
+        if MAC:
+            idle = mac_ask({'do': 'idle'})['seconds']
+            if time.time() - idle <= STATE['sent'] + 0.7 or idle >= 2.5:
+                return
+        else:
+            now = pointer()
+            if now != last:
+                last, still_since = now, time.time()
+            elif still_since is None or time.time() - still_since >= 2.5:
+                return
+        if time.time() >= until:
+            raise ValueError('The person is using the mouse or keyboard, so nothing was done. Ask them to pause, or go on with files and commands.')
+        time.sleep(0.3)
+
+
+def act(op, a):
+    """A tool call, with the person's own input respected around anything that drives the pointer or keys."""
+    if op not in ACTING or (op == 'table' and a.get('row') is None):
+        return tool(op, a)
+    wait_for_person()
+    try:
+        return tool(op, a)
+    finally:
+        try:
+            STATE['sent'], STATE['pointer'] = time.time(), pointer()
+        except Exception:
+            STATE['sent'] = None
 
 
 def keep_awake():
@@ -1190,6 +1282,13 @@ def tool(op, a):
             raise ValueError('A command is needed.')
         cwd = safe(a['cwd']) if a.get('cwd') else HOME
         line = elevated(command, cwd) if a.get('admin') is True else ['bash', '-c', command]
+        box = None
+        if a.get('sandbox') is True:
+            if a.get('admin') is True:
+                raise ValueError('A sandboxed command never has administrator rights.')
+            box = os.path.realpath(safe(a['folder']) if a.get('folder') else tempfile.mkdtemp(prefix='box-', dir=WORK))
+            os.makedirs(box, exist_ok=True)
+            line, cwd = sandboxed(command, box, a.get('network') is True), box
         STATE['next'] += 1
         number = STATE['next']
         job = {'id': number, 'out': os.path.join(WORK, '%d.out' % number), 'err': os.path.join(WORK, '%d.err' % number)}
@@ -1197,7 +1296,7 @@ def tool(op, a):
             job['process'] = subprocess.Popen(line, cwd=cwd, stdin=subprocess.PIPE, stdout=out, stderr=err, start_new_session=True)
         STATE['jobs'][number] = job
         wait_job(job, 15000 if a.get('waitMs') is None else a['waitMs'])
-        return read_job(job)
+        return dict(read_job(job), **({'sandbox': box} if box else {}))
     if op == 'input':
         job = job_of(a)
         if job['process'].poll() is not None:
@@ -1338,8 +1437,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, origin, {'ok': False, 'needsApproval': True})
             shown = str(a.get('command') or a.get('target') or a.get('path') or '')
             print(time.strftime('%H:%M:%S'), '', op, '', hide(shown), flush=True)
-            with ONE_AT_A_TIME:
-                result = tool(op, a)
+            # Looking at files changes nothing, so several of those run at the same time.
+            with contextlib.nullcontext() if op in READS else ONE_AT_A_TIME:
+                result = act(op, a)
             self.reply(200, origin, {'ok': True, 'result': result})
         except Exception as problem:   # the website is told what went wrong
             self.reply(200, origin, {'ok': False, 'error': str(problem)})
