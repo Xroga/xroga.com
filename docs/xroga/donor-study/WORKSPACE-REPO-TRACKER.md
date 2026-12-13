@@ -189,18 +189,22 @@ Source: the owner's repository list as recorded in memory (18 batches, 173 entri
 | affaan-m/everything-claude-code, wshobson/agents, oraios/serena, upstash/context7, nizos/tdd-guard, thedotmack/claude-mem | Cloned; not read yet. |
 | The other repositories of that list | Not cloned yet. |
 
-## Batch 3 source reading (2026-12-13)
+## Batch 3 source reading (2026-12-13, second pass)
 
-Nine repositories cloned (about 31 million characters). Working modules were read, not every line. Supabase was not re-read.
+Ten repositories cloned. Supabase (18,595 files) was cloned sparsely: examples, guides, its assistant code and agent skills. Feature code was read by module; not every file or line.
 
-| Repository | Source files read | Taken into Xroga |
+| Repository | Read | Taken into Xroga |
 | --- | --- | --- |
-| nmarijane/saas-boilerplate | plan-limits.ts, webhooks/outbound.ts | Limit check and write in one locked transaction; guarded calls to supplied addresses. |
-| nikandr-surkov/ai-saas-starter | lib/credits/index.ts | Reused key must be the same operation; refund by the spend it reverses. |
-| moutsea/agentflowing | billing/credit-grant.ts | Same ledger rules (already covered). |
-| delmalih/saas-genai-starter | llm/resilience.py | Pause a failing provider; no retry after a stream has shown text. |
-| backblaze-labs/ai-saas-starter-kit | service/upload.py, runtime/bodylimit.py | First-bytes check, confirm after direct upload, sweep unconfirmed, body cap. |
-| velobase/velobase-harness | order-compensation processor, credits package (part) | Check payments still pending, in case the webhook was lost. |
-| buildproven/saas-starter-kit | lib/retry.ts | Nothing new. |
-| mimukit/saasaloy | storage define.ts, authorize.ts, queue-cloudflare | Nothing new. |
-| Giants-Ware/NexusAI | lib/rag.ts (part) | Nothing new. No licence file: read only. |
+| nmarijane/saas-boilerplate | plan limits, outbound webhooks | Limit check and write in one locked transaction; guarded calls to supplied addresses. |
+| nikandr-surkov/ai-saas-starter | credit ledger | Same key must mean the same operation; refund by the spend it reverses. |
+| moutsea/agentflowing | credit grant, manual QR payments | Manual bank or QR payment with a reference a person confirms. |
+| delmalih/saas-genai-starter | model retries and circuit breaker | Pause a failing provider; no retry after streamed text. |
+| backblaze-labs/ai-saas-starter-kit | upload checks, body limit | First-bytes check, confirm after direct upload, sweep unconfirmed. |
+| velobase/velobase-harness | payment recovery, promo codes, referrals, fraud warning, support desk, scheduled mail | New skills: referrals-and-discounts, support-desk. |
+| mimukit/saasaloy | shop, phone codes, feature flags, notifications, storage, queues, roles | New skill: online-store. Phone code limits, gradual switches. |
+| Giants-Ware/NexusAI (no licence: read only) | retrieval | Keyword plus meaning search with a filter inside the query. |
+| buildproven/saas-starter-kit | retry and billing helpers | Nothing new. |
+| supabase/supabase | assistant tool limits, database, storage, realtime, row rules prompts, SQL safety skill | New skill: live-updates-and-chat. Model-written SQL is not auto run; row rule and storage points; computer playbook database-work. |
+
+Already present in Xroga, so nothing built: guarded public fetch (boundedPublicGet) and upload signature checks (storage/policy.ts).
+Not applicable: the browser extension (these are web app boilerplates). Normal chat answers do not load builder skills.
