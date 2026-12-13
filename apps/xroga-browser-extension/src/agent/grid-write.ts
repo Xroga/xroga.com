@@ -57,7 +57,7 @@ export async function verifyGrid(rows: unknown[][], col: number, row: number, re
   if (wrong === null) return null;
   return wrong.length
     ? `Read back ${range}: ${wrong.length} cell${wrong.length === 1 ? '' : 's'} differ: ${wrong.slice(0, 12).join('; ')}. A different number or date format can be fine; otherwise rewrite only these cells.`
-    : `Verified by reading ${range} back: every written cell matches.`;
+    : `Verified by reading ${range} back: every written cell matches, so no further read is needed.`;
 }
 
 /**

@@ -19,14 +19,19 @@ export function shiftFormula(text: string, rows: number, cols: number): string {
     (_m, fc: string, letters: string, fr: string, n: string) => `${fc}${fc ? letters : colName(colIndex(letters) + cols)}${fr}${fr ? n : Number(n) + rows}`)).join('');
 }
 
-/** What a cell is computed from and what depends on it (same tab), so a wrong number is followed to its root in one call (the idea of pi-for-excel's trace tool, MIT). */
-export function traceCell(sheet: SheetData, ref: string): string {
-  const target = ref.replace(/\$/g, '').toUpperCase();
+/** Every formula with its own text: a filled-down follower gets its master's, moved. */
+export function expandFormulas(sheet: SheetData): SheetData['formulas'] {
   const masters = new Map(sheet.formulas.filter(f => f.shared !== undefined && f.text).map(f => [f.shared!, f]));
-  const all = sheet.formulas.map(f => {
+  return sheet.formulas.map(f => {
     const m = !f.text && f.shared !== undefined ? masters.get(f.shared) : undefined;
     return { ...f, text: m ? shiftFormula(m.text, f.row - m.row, f.col - m.col) : f.text };
   });
+}
+
+/** What a cell is computed from and what depends on it (same tab), so a wrong number is followed to its root in one call (the idea of pi-for-excel's trace tool, MIT). */
+export function traceCell(sheet: SheetData, ref: string): string {
+  const target = ref.replace(/\$/g, '').toUpperCase();
+  const all = expandFormulas(sheet);
   const refs = (text: string) => [...text.replace(/"[^"]*"/g, '').matchAll(/(?<![A-Za-z_\d.!])\$?([A-Z]{1,3})\$?(\d+)(?::\$?([A-Z]{1,3})\$?(\d+))?(?![\d(A-Za-z_])/g)]
     .map(m => ({ text: m[0].replace(/\$/g, ''), c1: colIndex(m[1]!), r1: Number(m[2]), c2: colIndex(m[3] ?? m[1]!), r2: Number(m[4] ?? m[2]) }));
   const at = /^([A-Z]+)(\d+)$/.exec(target);

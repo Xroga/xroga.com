@@ -844,6 +844,7 @@ ${ledger}` : ''),
       );
     }
     await this.#inlineAttachments();
+    if (!branch.some(e => e.type === 'message' && e.message.role === 'assistant')) await this.#inlineSheet();
     // A request that names its site starts there: the address is in the words, so no model turn is spent on deciding it.
     const asked = [...branch].reverse().find((e): e is EntryOf<'message'> => e.type === 'message' && e.message.role === 'user' && !e.appOwned);
     this.#requestText = asked ? userText(asked) : '';
@@ -1008,6 +1009,18 @@ ${ledger}` : ''),
         ],
       },
     });
+  }
+
+  /** A run that starts on a spreadsheet gets its values, formulas and broken patterns at once, so no model turn is spent asking for them. A refusal or failure adds nothing. */
+  async #inlineSheet(): Promise<void> {
+    const agentTool = this.options.agentTool;
+    if (!agentTool || !this.#toolNames.has('read_sheet')) return;
+    const tabs = await this.options.layer.tabs().catch(() => undefined);
+    const tab = tabs?.tabs.find(t => t.tabId === (this.#boundTab ?? tabs.activeTabId));
+    if (!tab || !/^https:\/\/(docs\.google\.com\/spreadsheets\/|([\w-]+\.sharepoint\.com|onedrive\.live\.com)\/.*sourcedoc=)/i.test(tab.url)) return;
+    const read = await agentTool({ toolCallId: 'sheet-at-start', toolName: 'read_sheet', input: { tabId: tab.tabId, overview: true } }, this.options.signal).catch(() => undefined);
+    if (!read || read.isError) return;
+    await this.writer.appNote(`The spreadsheet open now, read for you (no need to read it again before changing it):\n${this.options.layer.wrap(read.text.slice(0, 6000), { site: new URL(tab.url).host })}`);
   }
 
   /**
