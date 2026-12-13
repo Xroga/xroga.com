@@ -3,7 +3,7 @@ import importlib.util, json, os, subprocess, sys, time, urllib.request
 if sys.argv[1:2] == ['app']:
     import tkinter as tk
     root = tk.Tk(); root.title('Xroga input test'); root.geometry('500x400+100+100'); root.attributes('-topmost', True)
-    log = open('events.log', 'w', buffering=1)
+    log = open('events.log', 'a', buffering=1)
     box = tk.Entry(root); box.pack(fill='x')
     area = tk.Canvas(root, bg='white'); area.pack(fill='both', expand=True)
     def note(kind):
