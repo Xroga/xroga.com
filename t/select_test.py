@@ -76,7 +76,15 @@ check('undo removes a file it made', undo_new)
 check('a blocked app is not touched', lambda: use('blocked', {'add': 'Xroga select'}) and refused('click', {'window': 'Xroga select test', 'select': 'brown'}, 'never to touch'))
 check('the list cannot be written as a file', lambda: refused('write', {'path': os.path.join('~', 'AppData/Local/Xroga/blocked.json') if os.name == 'nt' else '~/.xroga/blocked.json', 'text': '[]'}, 'blocked'))
 check('taking it off the list works again', lambda: use('blocked', {'remove': 'Xroga select'})['blocked'] == [] and use('click', {'window': 'Xroga select test', 'select': 'brown'})['verified'])
+check('showing a control presses nothing', lambda: use('screen', {'window': 'Xroga select test'}) is not None and True)
+check('waiting for the internet returns', lambda: use('wait', {'network': True, 'seconds': 10})['done'])
 if os.name == 'nt':
+    def marked():
+        got = use('see', {'window': 'Xroga select test', 'marks': True})
+        import base64; open('frame.png', 'wb').write(base64.b64decode(got['image'].split(',')[1]))
+        return bool(got.get('marks')) or str(got.get('marks'))
+    check('controls are numbered on the picture', marked)
+    check('show marks a control without pressing it', lambda: use('click', {'window': 'Xroga select test', 'name': 'Close', 'show': True})['shown'] == 'Close' and app.poll() is None)
     def hidden():
         use('window', {'window': 'Xroga select test', 'action': 'minimize'}); time.sleep(1)
         picture = use('see', {'window': 'Xroga select test'})

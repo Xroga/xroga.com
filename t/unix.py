@@ -1144,6 +1144,20 @@ def click(a):
         return {'menu': str(a['menu'])}
     control = chosen(a)
     control['window'] = str(a.get('window') or control.get('window') or '')
+    if a.get('show'):
+        # Only showing the person where it is: nothing is pressed.
+        if MAC:
+            at = mac_ask({'do': 'place', 'window': control['window'], 'path': control['handle']})['at']
+            box = (at[0] - 30, at[1] - 18, 60, 36)
+        else:
+            e = control['handle'].get_component_iface() and atspi().Component.get_extents(control['handle'], atspi().CoordType.SCREEN)
+            if not e or e.width < 1:
+                raise ValueError('Where that control is on screen is not known.')
+            box = (e.x, e.y, e.width, e.height)
+        for _ in range(3):
+            frame(*box)
+            time.sleep(1.2)
+        return {'shown': control['name'], 'note': 'A frame marked it for a few seconds. Nothing was pressed.'}
     if not control['enabled']:
         raise ValueError("'%s' is disabled, so pressing it would do nothing." % control['name'])
     want = str(a.get('state') or '').lower()
@@ -1610,6 +1624,17 @@ def work(op, a):
             raise ValueError('This computer cannot open things from here (%s is missing).' % line[0])
         subprocess.Popen(line, cwd=HOME, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         return {'opened': target}
+    if op == 'wait' and a.get('network'):
+        import socket
+        until = time.time() + max(1, min(25, int(a.get('seconds') or 20)))
+        while True:
+            try:
+                socket.getaddrinfo('www.msftconnecttest.com', 80)
+                return {'done': True}
+            except OSError:
+                if time.time() >= until:
+                    return {'done': False, 'note': 'Still no connection. Wait again.'}
+                time.sleep(1)
     if op == 'wait' and (a.get('path') or a.get('process')):
         file = safe(a['path']) if a.get('path') else None
         until = time.time() + max(1, min(25, int(a.get('seconds') or 20)))
