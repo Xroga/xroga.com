@@ -622,6 +622,8 @@ def selfcheck():
         shot = [t for t in ('gnome-screenshot', 'scrot', 'import', 'grim', 'spectacle') if shutil.which(t)]
         add('Screenshots', bool(shot), ', '.join(shot) or 'none found', 'Install scrot or gnome-screenshot (and xdotool to click and type)')
         add('Click and type (xdotool)', bool(shutil.which('xdotool')), 'xdotool', 'Install xdotool (works on X11)')
+        if on_wayland():
+            add('Click and type in every program', False, 'Wayland desktop', 'Sign out and choose the X11 (Xorg) session; on Wayland only older programs take clicks and keys')
         pm = [t for t in ('apt', 'dnf', 'pacman', 'zypper', 'apk') if shutil.which(t)]
         add('Package manager', bool(pm), ', '.join(pm) or 'none found')
         av = [t for t in ('clamscan', 'rkhunter', 'chkrootkit') if shutil.which(t)]
@@ -790,7 +792,23 @@ def bring_forward(window):
         pass
 
 
+WAYLAND_NOTE = ('This is a Wayland desktop. Typing and clicking by position reach only older (X11) programs; others ignore them without an error. '
+                'Check the screen afterwards. Prefer a control by id or name, files or commands. To click by position in every program, '
+                'sign out and choose "Ubuntu on Xorg" (or your desktop on X11) at the sign-in screen.')
+
+
+def on_wayland():
+    return not MAC and os.environ.get('XDG_SESSION_TYPE', '').lower() == 'wayland'
+
+
 def drive_input(op, a):
+    done = drive_sent(op, a)
+    if on_wayland():
+        done['warning'] = WAYLAND_NOTE
+    return done
+
+
+def drive_sent(op, a):
     if not MAC and not shutil.which('xdotool'):
         raise ValueError('Clicking and typing need xdotool (works on X11). Install it, or use files and commands.')
     stop_corner()

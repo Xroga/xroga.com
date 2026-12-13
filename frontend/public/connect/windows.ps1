@@ -417,6 +417,19 @@ function Wait-ForPerson {
   }
 }
 
+# Says what is really at a place, so the next step can deal with it (idea: munim-computer-use's covered-window message).
+function Get-Cover($there) {
+  if (Get-Process consent -ErrorAction SilentlyContinue) { return 'Windows is showing its own permission question, which only the person at the computer can answer. Ask them to answer it, then try again. The mouse was not used.' }
+  $what = 'something else'
+  try {
+    $info = $there.Current
+    $program = (Get-Process -Id $info.ProcessId -ErrorAction Stop).ProcessName
+    $name = if ($info.Name) { ' "' + $info.Name.Substring(0, [Math]::Min(60, $info.Name.Length)) + '"' } else { '' }
+    $what = "$($info.ControlType.ProgrammaticName -replace '^ControlType\.', '')$name of $program"
+  } catch {}
+  return "Something else is at that place: $what. The mouse was not used. Close or move what is in front, or act on this window by control name."
+}
+
 function Get-Point($window, $id, $x, $y) {
   if ($null -ne $id) {
     $box = (Get-Control @{ id = $id }).Current.BoundingRectangle
@@ -425,7 +438,7 @@ function Get-Point($window, $id, $x, $y) {
   }
   if ($null -eq $x -or $null -eq $y) { throw 'Name a control id, or x and y.' }
   $there = [Windows.Automation.AutomationElement]::FromPoint((New-Object Windows.Point([double]$x, [double]$y)))
-  if (-not (Test-Inside $there $window)) { throw 'Something else is at that place, so the mouse was not used.' }
+  if (-not (Test-Inside $there $window)) { throw (Get-Cover $there) }
   Show-Frame ([int]$x - 20) ([int]$y - 20) 40 40
   return @{ x = [int]$x; y = [int]$y }
 }
@@ -1886,6 +1899,13 @@ function Invoke-Work([string]$op, $a) {
         } catch {}
       }
       $done = @{ window = $window.title; total = $all.Count; from = $from; next = $i; controls = @($list) }
+      try {
+        if (-not $window.element.Current.IsEnabled) {
+          $is = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Window)
+          $dialog = $window.element.FindFirst('Descendants', $is)
+          $done.blocked = 'A dialog is open in front of this window' + $(if ($dialog -and $dialog.Current.Name) { ': "' + $dialog.Current.Name + '"' } else { '' }) + '. Only the dialog takes clicks; answer or close it first.'
+        }
+      } catch {}
       if ($find -and -not $list.Count) { $done.note = 'Nothing here names that. A long list only holds the rows on screen, so scroll it and search again.' }
       return $done
     }
