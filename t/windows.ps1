@@ -321,7 +321,7 @@ function Show-Frame([double]$x, [double]$y, [double]$width, [double]$height) {
           $form = New-Object Windows.Forms.Form
           $form.FormBorderStyle = 'None'; $form.ShowInTaskbar = $false; $form.StartPosition = 'Manual'; $form.BackColor = [Drawing.Color]::DodgerBlue
           $null = [Xroga.Mouse]::SetWindowLong($form.Handle, -20, ([Xroga.Mouse]::GetWindowLong($form.Handle, -20) -bor 0x08000080))
-          $null = [Xroga.Mouse]::SetWindowDisplayAffinity($form.Handle, 0x11)
+          if (-not $env:XROGA_FRAME_IN_PICTURES) { $null = [Xroga.Mouse]::SetWindowDisplayAffinity($form.Handle, 0x11) }
           $form
         })
     }
@@ -863,6 +863,69 @@ function Read-Job($job) {
 # Quoted the way Windows programs read their command line, so the text arrives exactly as written.
 function Format-Argument([string]$text) { return '"' + (($text -replace '(\\*)"', '$1$1\"') -replace '(\\+)$', '$1$1') + '"' }
 
+# A command that is not trusted runs in a Windows AppContainer, the isolation Windows' own store apps use. It needs
+# no administrator rights and is closed by default: no internet, no connection to this computer's own services
+# (this helper included), and no personal files. It can write only in its own folder. (Anthropic's sandbox-runtime
+# gets the same with a second user account and a firewall rule installed by an administrator; this needs neither.)
+function Initialize-Sandbox {
+  if ('Xroga.Box' -as [type]) { return }
+  Add-Type -TypeDefinition @'
+using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+namespace Xroga {
+  public static class Box {
+    [StructLayout(LayoutKind.Sequential)] struct Capabilities { public IntPtr Sid; public IntPtr List; public int Count; public int Reserved; }
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct Startup {
+      public int cb; public string reserved; public string desktop; public string title;
+      public int x, y, width, height, columns, rows, fill, flags; public short show, extra2; public IntPtr extra, input, output, error; public IntPtr attributes; }
+    [StructLayout(LayoutKind.Sequential)] struct Started { public IntPtr process, thread; public int id, threadId; }
+    [DllImport("userenv.dll", CharSet = CharSet.Unicode)] static extern int CreateAppContainerProfile(string name, string display, string description, IntPtr capabilities, int count, out IntPtr sid);
+    [DllImport("userenv.dll", CharSet = CharSet.Unicode)] static extern int DeriveAppContainerSidFromAppContainerName(string name, out IntPtr sid);
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool ConvertSidToStringSid(IntPtr sid, out string text);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool InitializeProcThreadAttributeList(IntPtr list, int count, int flags, ref IntPtr size);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool UpdateProcThreadAttribute(IntPtr list, uint flags, IntPtr attribute, ref Capabilities value, IntPtr size, IntPtr previous, IntPtr returned);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool CreateProcess(string application, string commandLine, IntPtr process, IntPtr thread, bool inherit, uint flags, IntPtr environment, string directory, ref Startup startup, out Started started);
+    static IntPtr Sid(string name) {
+      IntPtr sid;
+      if (CreateAppContainerProfile(name, name, name, IntPtr.Zero, 0, out sid) != 0 && DeriveAppContainerSidFromAppContainerName(name, out sid) != 0) throw new Exception("Windows could not make the sandbox.");
+      return sid;
+    }
+    public static string Name(string name) { string text; if (!ConvertSidToStringSid(Sid(name), out text)) throw new Win32Exception(); return text; }
+    public static int Start(string name, string commandLine, string directory) {
+      Capabilities capabilities = new Capabilities(); capabilities.Sid = Sid(name);
+      IntPtr size = IntPtr.Zero; InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref size);
+      IntPtr list = Marshal.AllocHGlobal(size);
+      if (!InitializeProcThreadAttributeList(list, 1, 0, ref size)) throw new Win32Exception();
+      if (!UpdateProcThreadAttribute(list, 0, (IntPtr)0x20009, ref capabilities, (IntPtr)Marshal.SizeOf(typeof(Capabilities)), IntPtr.Zero, IntPtr.Zero)) throw new Win32Exception();
+      Startup startup = new Startup(); startup.cb = Marshal.SizeOf(typeof(Startup)); startup.attributes = list;
+      Started started;
+      if (!CreateProcess(null, commandLine, IntPtr.Zero, IntPtr.Zero, false, 0x08080000, IntPtr.Zero, directory, ref startup, out started)) throw new Win32Exception();
+      Marshal.FreeHGlobal(list);
+      return started.id;
+    }
+  }
+}
+'@
+}
+
+function Start-Sandboxed([string]$command, $files, $job) {
+  Initialize-Sandbox
+  $box = Join-Path $work "box-$($job.id)"
+  New-Item -ItemType Directory -Force -Path $box | Out-Null
+  $sid = [Xroga.Box]::Name('Xroga.Sandbox')
+  $null = & "$env:SystemRoot\System32\icacls.exe" $box /grant "*${sid}:(OI)(CI)F"
+  if ($LASTEXITCODE) { throw 'The sandbox folder could not be prepared. Nothing was run.' }
+  foreach ($path in @($files)) { if ($path) { Copy-Item -LiteralPath (Resolve-Safe ([string]$path)) -Destination $box -Recurse } }
+  # Its words go to a file in the box: nothing is shared with the program that starts it.
+  $inner = "`$env:TEMP='$($box -replace "'", "''")'; `$env:TMP=`$env:TEMP; `$ProgressPreference='SilentlyContinue'; & { $command`n } *>&1 | Out-File -FilePath out.txt -Encoding utf8"
+  $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($inner))
+  $line = "`"$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -NonInteractive -EncodedCommand $encoded"
+  $job.process = Get-Process -Id ([Xroga.Box]::Start('Xroga.Sandbox', $line, $box))
+  $null = $job.process.Handle   # held now, so the exit code can still be read after it ends
+  $job.out = Join-Path $box 'out.txt'; $job.err = Join-Path $box 'err.txt'; $job.sandbox = $box
+}
+
 # Starts a program whose output is kept in files and whose questions can be answered with input.
 function Start-Job-Here([string]$file, [string]$arguments, [string]$cwd, $job) {
   $start = New-Object Diagnostics.ProcessStartInfo($file, $arguments)
@@ -1305,8 +1368,20 @@ function Invoke-Tool([string]$op, $a) {
     'run' {
       $command = [string]$a.command
       if (-not $command.Trim()) { throw 'A command is needed.' }
-      # Windows has nothing here that stops a command reading this person's files, so it is not called a sandbox.
-      if ($a.sandbox -eq $true) { throw 'There is no sandbox on Windows, so nothing was run. Do not run an untrusted program here: inspect it (signature, hash, Defender scan) or ask the person.' }
+      if ($a.sandbox -eq $true) {
+        if ($a.admin -eq $true) { throw 'A sandboxed command never has administrator rights.' }
+        if ($a.network -eq $true) { throw 'A sandbox on Windows has no network. Download the file first, then pass it in files.' }
+        $state.next++
+        $job = @{ id = $state.next; command = $command }
+        Start-Sandboxed $command $a.files $job
+        $state.jobs[$job.id] = $job
+        $wait = 15000
+        if ($a.waitMs -ne $null) { $wait = [Math]::Max(0, [Math]::Min(25000, [int]$a.waitMs)) }
+        $null = $job.process.WaitForExit($wait)
+        $read = Read-Job $job
+        $read.sandbox = $job.sandbox
+        return $read
+      }
       $cwd = $env:USERPROFILE
       if ($a.cwd) { $cwd = Resolve-Safe $a.cwd }
       $state.next++
