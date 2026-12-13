@@ -383,7 +383,37 @@ def read_job(job):
             stream.seek(max(0, os.path.getsize(name) - 40000))
             text += stream.read()
     code = job['process'].poll()
-    return {'id': job['id'], 'running': code is None, 'exitCode': code, 'output': hide(text.decode('utf-8', 'replace'))}
+    said = text.decode('utf-8', 'replace')
+    answer = {'id': job['id'], 'running': code is None, 'exitCode': code, 'output': hide(said)}
+    why = job.get('boxed') and sandbox_why(said, job.get('network'))
+    if why:
+        answer['note'] = why
+    return answer
+
+
+def sandbox_why(text, network):
+    """What a sandbox refused reads like any other error, so it is said what it was and what to do next (idea: Fence's monitor)."""
+    if not network and re.search(r'(?i)could not resolve|name resolution|network is unreachable|nodename nor servname|temporary failure in name', text):
+        return 'The sandbox had no internet. If this needs it, run it again with network:true.'
+    if re.search(r'(?i)permission denied|operation not permitted|read-only file system', text):
+        return 'The sandbox sees only its own folder. Pass the files it needs in files:[paths], write results into that folder, then copy them out.'
+    if re.search(r'(?i)command not found|: not found$', text, re.M):
+        return 'Programs installed only for this person are not visible in the sandbox. Pass the program in files, or run without the sandbox if you trust the command.'
+    return None
+
+
+def find_in_output(job, words):
+    """Every line of a long log that carries the words, not only its end (idea: RunSeal keeps the whole output)."""
+    lines, total, number, wanted = [], 0, 0, words.lower()
+    for name in (job['out'], job['err']):
+        with open(name, encoding='utf-8', errors='replace') as stream:
+            for line in stream:
+                number += 1
+                if wanted in line.lower():
+                    total += 1
+                    if len(lines) < 100:
+                        lines.append(hide('%d: %s' % (number, line.rstrip()[:300])))
+    return {'id': job['id'], 'running': job['process'].poll() is None, 'matches': total, 'lines': lines}
 
 
 def wait_job(job, milliseconds):
@@ -1659,7 +1689,7 @@ def work(op, a):
             line, cwd = sandboxed(command, box, a.get('network') is True), box
         STATE['next'] += 1
         number = STATE['next']
-        job = {'id': number, 'out': os.path.join(WORK, '%d.out' % number), 'err': os.path.join(WORK, '%d.err' % number)}
+        job = {'id': number, 'out': os.path.join(WORK, '%d.out' % number), 'err': os.path.join(WORK, '%d.err' % number), 'boxed': bool(box), 'network': a.get('network') is True}
         with open(job['out'], 'wb') as out, open(job['err'], 'wb') as err:
             job['process'] = subprocess.Popen(line, cwd=cwd, stdin=subprocess.PIPE, stdout=out, stderr=err, start_new_session=True,
                                               env={'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'HOME': box, 'TMPDIR': box, 'LANG': 'C.UTF-8'} if box else None)
@@ -1678,7 +1708,7 @@ def work(op, a):
         job = job_of(a)
         if a.get('waitMs'):
             wait_job(job, a['waitMs'])
-        return read_job(job)
+        return find_in_output(job, str(a['find'])) if a.get('find') else read_job(job)
     if op == 'kill':
         job = job_of(a)
         stop_tree(job)

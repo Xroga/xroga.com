@@ -1079,7 +1079,34 @@ function Read-Job($job) {
   # A recording leaves notes beside the video that nobody asked for.
   if ($done -and $job.video) { foreach ($extra in '.events.jsonl', '.metadata.json') { Remove-Item -LiteralPath ($job.video + $extra) -Force -ErrorAction SilentlyContinue } }
   if ($done) { $code = $job.process.ExitCode }
-  return @{ id = $job.id; running = -not $done; exitCode = $code; output = (Hide-Secrets $text) }
+  $answer = @{ id = $job.id; running = -not $done; exitCode = $code; output = (Hide-Secrets $text) }
+  if ($job.sandbox) { $why = Get-SandboxWhy $text $job.network; if ($why) { $answer.note = $why } }
+  return $answer
+}
+
+# What a sandbox refused reads like any other error, so it is said what it was and what to do next (idea: Fence's monitor).
+function Get-SandboxWhy([string]$text, $network) {
+  if (-not $network -and $text -match '(?i)remote name could not be resolved|No such host|Unable to connect|forbidden by its access permissions|network is unreachable|Could not resolve') { return 'The sandbox had no internet. If this needs it, run it again with network:true.' }
+  if ($text -match '(?i)Access is denied|Access to the path .{0,200} is denied|UnauthorizedAccess|PermissionDenied') { return 'The sandbox sees only its own folder. Pass the files it needs in files:[paths], write results into that folder, then copy them out.' }
+  if ($text -match '(?i)is not recognized as|CommandNotFoundException') { return 'Programs installed only for this person are not visible in the sandbox. Pass the program in files, or run without the sandbox if you trust the command.' }
+}
+
+# Every line of a long log that carries the words, not only its end (idea: RunSeal keeps the whole output).
+function Find-InOutput($job, [string]$words) {
+  $found = New-Object Collections.ArrayList; $number = 0; $total = 0
+  foreach ($file in $job.out, $job.err) {
+    if (-not (Test-Path -LiteralPath $file)) { continue }
+    $reader = New-Object IO.StreamReader([IO.File]::Open($file, 'Open', 'Read', 'ReadWrite'))
+    try {
+      while ($null -ne ($line = $reader.ReadLine())) {
+        $number++
+        if ($line.IndexOf($words, [StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
+        $total++
+        if ($found.Count -lt 100) { $null = $found.Add(('{0}: {1}' -f $number, $line.Substring(0, [Math]::Min(300, $line.Length)))) }
+      }
+    } finally { $reader.Dispose() }
+  }
+  return @{ id = $job.id; running = -not $job.process.HasExited; matches = $total; lines = @($found | ForEach-Object { Hide-Secrets $_ }) }
 }
 
 # Quoted the way Windows programs read their command line, so the text arrives exactly as written.
@@ -1671,7 +1698,8 @@ function Invoke-Work([string]$op, $a) {
         if ($a.admin -eq $true) { throw 'A sandboxed command never has administrator rights.' }
         $state.next++
         $job = @{ id = $state.next; command = $command }
-        Start-Sandboxed $command $a.files $job ($a.network -eq $true)
+        $job.network = $a.network -eq $true
+        Start-Sandboxed $command $a.files $job $job.network
         $state.jobs[$job.id] = $job
         $wait = 15000
         if ($a.waitMs -ne $null) { $wait = [Math]::Max(0, [Math]::Min(25000, [int]$a.waitMs)) }
@@ -1739,6 +1767,7 @@ function Invoke-Work([string]$op, $a) {
       $job = $state.jobs[[int]$a.id]
       if (-not $job) { throw 'No such command.' }
       if ($a.waitMs) { $null = $job.process.WaitForExit([Math]::Max(0, [Math]::Min(25000, [int]$a.waitMs))) }
+      if ($a.find) { return Find-InOutput $job ([string]$a.find) }
       return Read-Job $job
     }
     'kill' {

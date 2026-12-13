@@ -133,6 +133,8 @@ if WINDOWS:
     step('sandbox cannot reach the helper', lambda: (lambda out: 'blocked' in out or out)(inside(reach % ('127.0.0.1', 47820))[0]))
     step('sandbox has internet when asked', lambda: (lambda out: 'connected' in out or out)(inside(reach % ('1.1.1.1', 443), network=True)[0]))
     step('sandbox with internet still cannot reach the helper', lambda: (lambda out: 'blocked' in out or out)(inside(reach % ('127.0.0.1', 47820), network=True)[0]))
+    step('a refused sandbox says what to do', lambda: (lambda got: 'network:true' in got.get('note', '') or got)(inside('(New-Object Net.WebClient).DownloadString("https://example.com")')[1]))
+    step('words are found in a long log', lambda: (lambda got: (lambda f: (f['matches'] == 1 and 'needle' in f['lines'][0]) or f)(use('output', {'id': got['id'], 'find': 'needle'})))(use('run', {'command': '1..3000 | ForEach-Object { "line $_" }; "a needle here"; 1..3000 | ForEach-Object { "after $_" }', 'waitMs': 25000})))
     step('sandbox runs a very long command', lambda: (lambda out: 'long-done' in out or out[:300])(inside('$x = "%s"\nWrite-Output long-done' % ('a' * 12000))[0]))
     os.remove(secret)
 else:
@@ -151,6 +153,8 @@ else:
         return ('TOPSECRET' not in out and 'xroga-secret' not in out.replace(secret, '') and not os.path.exists(outside) and 'end' in out) or out
     step('sandbox cannot read personal files or write outside', closed)
     step('sandbox has no network', lambda: (lambda out: 'offline' in out or out)(inside('curl -sS -m 8 https://example.com >/dev/null && echo online || echo offline')[0]))
+    step('a refused sandbox says what to do', lambda: (lambda got: 'network:true' in got.get('note', '') or got)(inside('curl -sS -m 8 https://example.com')[1]))
+    step('words are found in a long log', lambda: (lambda got: (lambda f: (f['matches'] == 1 and 'needle' in f['lines'][0]) or f)(use('output', {'id': got['id'], 'find': 'needle'})))(use('run', {'command': 'seq 1 9000; echo a needle here; seq 1 9000', 'waitMs': 25000})))
     step('sandbox has a network when asked', lambda: (lambda out: 'online' in out or out)(inside('curl -sS -m 15 https://example.com >/dev/null && echo online || echo offline', network=True)[0]))
     if MAC:
         step('sandbox cannot drive other apps', lambda: (lambda out: 'blocked' in out or out)(inside('osascript -e \'tell application "Finder" to get name of home\' || echo blocked; open -a TextEdit && echo opened')[0]))
