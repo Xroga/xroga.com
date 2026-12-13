@@ -162,7 +162,7 @@ def sandboxed(command, box, network):
                  '(deny file-read* (subpath "/Library/Keychains"))',
                  '(allow file-write* (subpath %s) (literal "/dev/null") (literal "/dev/tty"))' % where]
         if network:
-            rules.append('(allow network*)(allow system-socket)(allow mach-lookup (global-name "com.apple.dnssd.service"))')
+            rules.append('(allow network*)(allow system-socket)(allow mach-lookup (global-name "com.apple.dnssd.service") (global-name "com.apple.trustd") (global-name "com.apple.trustd.agent"))')
         return ['/usr/bin/sandbox-exec', '-p', ''.join(rules), '/bin/bash', '-c', command]
     if not shutil.which('bwrap'):
         raise ValueError('The sandbox needs bubblewrap on this computer (install the package "bubblewrap"). Nothing was run.')
