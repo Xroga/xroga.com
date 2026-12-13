@@ -892,7 +892,10 @@ namespace Xroga {
       return sid;
     }
     public static string Name(string name) { string text; if (!ConvertSidToStringSid(Sid(name), out text)) throw new Win32Exception(); return text; }
-    public static int Start(string name, string commandLine, string directory) {
+    [DllImport("kernel32.dll")] static extern uint ResumeThread(IntPtr thread);
+    public static void Resume(IntPtr thread) { ResumeThread(thread); }
+    // Started paused, so it can be watched before it has any chance to end.
+    public static int Start(string name, string commandLine, string directory, out IntPtr thread) {
       Capabilities capabilities = new Capabilities(); capabilities.Sid = Sid(name);
       IntPtr size = IntPtr.Zero; InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref size);
       IntPtr list = Marshal.AllocHGlobal(size);
@@ -900,8 +903,9 @@ namespace Xroga {
       if (!UpdateProcThreadAttribute(list, 0, (IntPtr)0x20009, ref capabilities, (IntPtr)Marshal.SizeOf(typeof(Capabilities)), IntPtr.Zero, IntPtr.Zero)) throw new Win32Exception();
       Startup startup = new Startup(); startup.cb = Marshal.SizeOf(typeof(Startup)); startup.attributes = list;
       Started started;
-      if (!CreateProcess(null, commandLine, IntPtr.Zero, IntPtr.Zero, false, 0x08080000, IntPtr.Zero, directory, ref startup, out started)) throw new Win32Exception();
+      if (!CreateProcess(null, commandLine, IntPtr.Zero, IntPtr.Zero, false, 0x08080004, IntPtr.Zero, directory, ref startup, out started)) throw new Win32Exception();
       Marshal.FreeHGlobal(list);
+      thread = started.thread;
       return started.id;
     }
   }
@@ -917,12 +921,16 @@ function Start-Sandboxed([string]$command, $files, $job) {
   $null = & "$env:SystemRoot\System32\icacls.exe" $box /grant "*${sid}:(OI)(CI)F"
   if ($LASTEXITCODE) { throw 'The sandbox folder could not be prepared. Nothing was run.' }
   foreach ($path in @($files)) { if ($path) { Copy-Item -LiteralPath (Resolve-Safe ([string]$path)) -Destination $box -Recurse } }
-  # Its words go to a file in the box: nothing is shared with the program that starts it.
-  $inner = "`$env:TEMP='$($box -replace "'", "''")'; `$env:TMP=`$env:TEMP; `$ProgressPreference='SilentlyContinue'; & { $command`n } *>&1 | Out-File -FilePath out.txt -Encoding utf8"
+  # PowerShell cannot walk the folders above the box, so the box is a drive of its own. Its words go to a file in the
+  # box, written by cmd: nothing is shared with the program that starts it.
+  $inner = "`$env:TEMP='$($box -replace "'", "''")'; `$env:TMP=`$env:TEMP; `$ProgressPreference='SilentlyContinue'; `$null = New-PSDrive -Name box -PSProvider FileSystem -Root `$env:TEMP; Set-Location box:\; & { $command`n }"
   $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($inner))
-  $line = "`"$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -NonInteractive -EncodedCommand $encoded"
-  $job.process = Get-Process -Id ([Xroga.Box]::Start('Xroga.Sandbox', $line, $box))
+  if ($encoded.Length -gt 7800) { throw 'That command is too long for the sandbox. Put it in a script file, pass it in files and run that.' }
+  $line = "cmd.exe /d /s /c `"`"$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -NonInteractive -ExecutionPolicy Bypass -OutputFormat Text -EncodedCommand $encoded > out.txt 2>&1`""
+  $thread = [IntPtr]::Zero
+  $job.process = Get-Process -Id ([Xroga.Box]::Start('Xroga.Sandbox', $line, $box, [ref]$thread))
   $null = $job.process.Handle   # held now, so the exit code can still be read after it ends
+  [Xroga.Box]::Resume($thread)
   $job.out = Join-Path $box 'out.txt'; $job.err = Join-Path $box 'err.txt'; $job.sandbox = $box
 }
 
