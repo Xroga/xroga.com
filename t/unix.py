@@ -1260,7 +1260,7 @@ def tool(op, a):
         while True:
             try:
                 items = tree(a.get('window'))[1]
-                found = not words or any(words in (i['name'] + ' ' + i['value']).lower() and (i['enabled'] or not a.get('enabled')) for i in items)
+                found = not words or any(words in ('%s %s' % (i['name'] or '', i['value'] or '')).lower() and (i['enabled'] or not a.get('enabled')) for i in items)
             except ValueError:
                 found = False
             if found != bool(a.get('gone')):

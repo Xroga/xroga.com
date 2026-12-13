@@ -23,4 +23,6 @@ check('menu', 'click', {'window': w, 'menu': 'File > Export as...'}, lambda r: s
 check('table read', 'table', {'window': w}, lambda r: ['Mango', '9'] in r['rows'])
 check('table set cell', 'table', {'window': w, 'row': 2, 'column': 'Count', 'text': '12'}, lambda r: r['verified'])
 check('wait for a file', 'wait', {'path': os.path.abspath('unix.py'), 'seconds': 3}, lambda r: r['done'])
+check('wait for words in a window', 'wait', {'window': w, 'text': 'Save report', 'seconds': 8}, lambda r: r['done'])
+check('a missing word says not yet', 'wait', {'window': w, 'text': 'Nothing like this', 'seconds': 2}, lambda r: not r['done'])
 app.kill(); print('FAILED:' if bad else 'ALL PASS', bad or ''); sys.exit(1 if bad else 0)
