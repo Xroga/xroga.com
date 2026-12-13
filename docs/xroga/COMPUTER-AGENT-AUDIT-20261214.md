@@ -27,8 +27,8 @@ Objective (founder): connect once, type a prompt, the task is finished and verif
   within 1.3 s during a 40 s command; Stop left no process. A long search or folder scan still occupies it.
 - Limit 2: finished steps are kept per account in the browser and resumed on the same request or "continue"
   (`checkpoint.ts`). Nothing runs while the tab is closed. Unit tested only.
-- Limit 3: not changed. Closing the helper window is the off switch and ends its commands; keeping them alive is the
-  founder's decision.
+- Limit 3: changed on the founder's yes. Closing the window leaves running commands going; Disconnect and Stop end them.
+  Their output is not kept once the window is gone. Tested on Windows; Mac and Linux changed but not run.
 
 Shared durability repos: DBOS Transact (MIT) recovery and step records looked at (grep level): record each finished
 step, resume from the record; limit 2 follows that idea. Temporal, Restate, Hatchet, BullMQ, NATS, pg-boss and

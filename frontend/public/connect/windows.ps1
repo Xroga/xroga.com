@@ -1288,6 +1288,8 @@ function Start-Job-Here([string]$file, [string]$arguments, [string]$cwd, $job) {
   $start = New-Object Diagnostics.ProcessStartInfo($file, $arguments)
   $start.WorkingDirectory = $cwd
   $start.UseShellExecute = $false
+  # Its own hidden console: closing the connection window then leaves it running.
+  $start.CreateNoWindow = $true
   $start.RedirectStandardInput = $true
   $start.RedirectStandardOutput = $true
   $start.RedirectStandardError = $true
@@ -2159,7 +2161,7 @@ for ($i = 0; $i -lt $bannerLines.Count; $i++) {
 Write-Host '  Super Intelligence, running on your computer' -ForegroundColor Blue
 Write-Host ''
 Write-Host 'Xroga is connected to this computer.' -ForegroundColor Green
-Write-Host 'Everything it does is listed below. Close this window to disconnect.'
+Write-Host 'Everything it does is listed below. Close this window to disconnect; a command already running goes on until it finishes.'
 if ($remember -and $key -match '^[0-9a-f]{32,}$') {
   try {
     New-Item -ItemType Directory -Force -Path $home_ | Out-Null
@@ -2193,10 +2195,16 @@ try {
 } finally {
   Stop-AdminSession
   $listener.Stop()
-  foreach ($job in $state.jobs.Values) { if (-not $job.process.HasExited) { Stop-Tree $job.process.Id; $null = $job.process.WaitForExit(3000) }; $null = Read-Job $job }
+  # Disconnect, pressed in Xroga, ends what it started. Closing this window does not: a long install or download goes on.
+  $left = 0
+  foreach ($job in $state.jobs.Values) {
+    if ($job.process.HasExited) { $null = Read-Job $job }
+    elseif ($state.stop) { Stop-Tree $job.process.Id; $null = $job.process.WaitForExit(3000); $null = Read-Job $job }
+    else { $left++ }
+  }
   Start-Sleep -Milliseconds 200
   foreach ($box in @($state.boxes)) { if ($box) { Remove-Item -LiteralPath $box -Recurse -Force -ErrorAction SilentlyContinue } }
-  Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+  if (-not $left) { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
   Write-Host 'Disconnected.'
 }
 }

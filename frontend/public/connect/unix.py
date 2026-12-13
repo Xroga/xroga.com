@@ -1938,6 +1938,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, origin, {'ok': True, 'result': {'mode': STATE['mode']}})
             if self.path == '/disconnect':
                 forget()   # first: once stop is set the program may end at any moment
+                STATE['disconnected'] = True
                 STATE['stop'] = True
                 return self.reply(200, origin, {'ok': True, 'result': {}})
             if self.path != '/tool':
@@ -2023,7 +2024,7 @@ def main():
     for shade, row in zip((27, 33, 33, 69, 75, 111), base64.b64decode('4paI4paI4pWXICDilojilojilZfilojilojilojilojilojilojilZcgIOKWiOKWiOKWiOKWiOKWiOKWiOKVlyAg4paI4paI4paI4paI4paI4paI4pWXICDilojilojilojilojilojilZcgCuKVmuKWiOKWiOKVl+KWiOKWiOKVlOKVneKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVlOKVkOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVlOKVkOKVkOKVkOKVkOKVnSDilojilojilZTilZDilZDilojilojilZcKIOKVmuKWiOKWiOKWiOKVlOKVnSDilojilojilojilojilojilojilZTilZ3ilojilojilZEgICDilojilojilZHilojilojilZEgIOKWiOKWiOKWiOKVl+KWiOKWiOKWiOKWiOKWiOKWiOKWiOKVkQog4paI4paI4pWU4paI4paI4pWXIOKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVkSAgIOKWiOKWiOKVkeKWiOKWiOKVkSAgIOKWiOKWiOKVkeKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVkQrilojilojilZTilZ0g4paI4paI4pWX4paI4paI4pWRICDilojilojilZHilZrilojilojilojilojilojilojilZTilZ3ilZrilojilojilojilojilojilojilZTilZ3ilojilojilZEgIOKWiOKWiOKVkQrilZrilZDilZ0gIOKVmuKVkOKVneKVmuKVkOKVnSAg4pWa4pWQ4pWdIOKVmuKVkOKVkOKVkOKVkOKVkOKVnSAg4pWa4pWQ4pWQ4pWQ4pWQ4pWQ4pWdIOKVmuKVkOKVnSAg4pWa4pWQ4pWd').decode('utf-8').split(chr(10))):
         print('[1;38;5;%dm  %s[0m' % (shade, row))
     print('[38;5;75m  Super Intelligence, running on your computer[0m', flush=True)
-    print('\nXroga is connected to this computer.\nEverything it does is listed below. Close this window to disconnect.\n%s' % remembering, flush=True)
+    print('\nXroga is connected to this computer.\nEverything it does is listed below. Close this window to disconnect; a command already running goes on until it finishes.\n%s' % remembering, flush=True)
     for name in (signal.SIGHUP, signal.SIGTERM):
         signal.signal(name, lambda *_: STATE.update(stop=True))
     try:
@@ -2033,9 +2034,15 @@ def main():
         pass
     finally:
         server.server_close()
+        # Disconnect, pressed in Xroga, ends what it started. Closing this window does not.
+        left = 0
         for job in STATE['jobs'].values():
-            stop_tree(job)
-        shutil.rmtree(WORK, ignore_errors=True)
+            if STATE.get('disconnected'):
+                stop_tree(job)
+            elif job['process'].poll() is None:
+                left += 1
+        if not left:
+            shutil.rmtree(WORK, ignore_errors=True)
         print('Disconnected.')
 
 
