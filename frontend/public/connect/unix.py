@@ -1778,6 +1778,12 @@ def work(op, a):
         if not command.strip():
             raise ValueError('A command is needed.')
         cwd = safe(a['cwd']) if a.get('cwd') else HOME
+        # The same command still running is reported, not started twice. again:true starts another on purpose.
+        key = (command, cwd, a.get('admin') is True)
+        if a.get('again') is not True and a.get('sandbox') is not True:
+            for other in STATE['jobs'].values():
+                if other.get('key') == key and other['process'].poll() is None:
+                    return dict(read_job(other), alreadyRunning=True, note='This exact command is already running, so it was not started again. Follow it with output, stop it with kill, or send again:true to run a second copy.')
         line = elevated(command, cwd) if a.get('admin') is True else ['bash', '-c', command]
         box = None
         if a.get('sandbox') is True:
@@ -1790,7 +1796,7 @@ def work(op, a):
             line, cwd = sandboxed(command, box, a.get('network') is True), box
         STATE['next'] += 1
         number = STATE['next']
-        job = {'id': number, 'out': os.path.join(WORK, '%d.out' % number), 'err': os.path.join(WORK, '%d.err' % number), 'boxed': bool(box), 'network': a.get('network') is True}
+        job = {'id': number, 'out': os.path.join(WORK, '%d.out' % number), 'err': os.path.join(WORK, '%d.err' % number), 'boxed': bool(box), 'network': a.get('network') is True, 'key': None if box else key, 'command': command}
         with open(job['out'], 'wb') as out, open(job['err'], 'wb') as err:
             job['process'] = subprocess.Popen(line, cwd=cwd, stdin=subprocess.PIPE, stdout=out, stderr=err, start_new_session=True,
                                               env={'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'HOME': box, 'TMPDIR': box, 'LANG': 'C.UTF-8'} if box else None)
@@ -1806,6 +1812,8 @@ def work(op, a):
         wait_job(job, 3000)
         return read_job(job)
     if op == 'output':
+        if a.get('id') is None:
+            return {'commands': [{'id': n, 'command': str(j.get('command', ''))[:200], 'running': j['process'].poll() is None} for n, j in sorted(STATE['jobs'].items())]}
         job = job_of(a)
         if a.get('waitMs'):
             wait_job(job, a['waitMs'])

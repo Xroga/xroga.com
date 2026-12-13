@@ -310,6 +310,10 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     const replayed = replaying && Boolean(queued);
     if (reply.plan?.length) deps.onProgress?.({ phase: 'plan', items: reply.plan });
     if (reply.step && reply.step !== planAt) { planAt = reply.step; deps.onProgress?.({ phase: 'planStep', index: reply.step }); }
+    // What is about to run is written down first: a page closed in the middle is then not silently repeated (idea:
+    // DBOS and Temporal record a step before its result).
+    const starting = [reply, ...reply.also ?? []].map(call => describeCall(call.tool!, call.args ?? {}).slice(0, 300));
+    deps.keep?.([...turns, { tool: 'info', args: {}, result: `Started and never confirmed, so it may or may not have happened: ${starting.join('; ')}` }]);
     const outcomes = await Promise.all([
       perform(reply.tool, reply.args ?? {}, reply.say),
       ...(reply.also ?? []).map(call => perform(call.tool, call.args ?? {})),
