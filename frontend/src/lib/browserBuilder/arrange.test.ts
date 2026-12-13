@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BLOCKS, duplicateBlock, insertBlock, moveBlock, pageBlocks, removeBlock } from './arrange';
+import { asJsx, jsxBlocks } from './arrangeJsx';
 import { pullMerge } from './gitSync';
 
 const page = '<!doctype html><body>\n<main>\n  <section><h2>One</h2><img src="a"></section>\n  <section><h2>Two</h2><div><p>x > y</p></div></section>\n  <section><h2>Three</h2></section>\n</main>\n<script>var a="<div>"</script></body>';
@@ -25,4 +26,28 @@ test('a ready-made block is dropped in, copied and taken out again', () => {
   assert.equal(pageBlocks(insertBlock(page, 99, BLOCKS[1]!.html)).length, 4);
   assert.deepEqual(pageBlocks(duplicateBlock(page, 0)).map((block) => block.label), ['One', 'One', 'Two', 'Three']);
   assert.deepEqual(pageBlocks(removeBlock(added, 1)).map((block) => block.label), ['One', 'Two', 'Three']);
+});
+
+const app = `export default function App() {
+  const [open] = useState(false);
+  return (
+    <main className={open ? 'a' : "b"}>
+      <Header title="x > y" />
+      {/* a comment with } in it */}
+      <section onClick={() => { if (1 < 2) go('}'); }}><h2>Prices</h2>Don't miss it</section>
+      {open && (<aside><p>It's here</p></aside>)}
+      <footer>End</footer>
+    </main>
+  );
+}
+`;
+
+test('a React page is read by its sections and they move', () => {
+  assert.deepEqual(jsxBlocks(app).map((block) => block.label), ['Header', 'Prices', 'aside', 'End']);
+  const moved = moveBlock(app, 3, 0, jsxBlocks);
+  assert.deepEqual(jsxBlocks(moved).map((block) => block.label), ['End', 'Header', 'Prices', 'aside']);
+  const added = insertBlock(app, 0, asJsx(BLOCKS[5]!.html), jsxBlocks);
+  assert.equal(jsxBlocks(added).length, 5);
+  assert.match(asJsx(BLOCKS[2]!.html), /style=\{\{ display: 'grid'/);
+  assert.equal(jsxBlocks(removeBlock(app, 0, jsxBlocks)).length, 3);
 });

@@ -77,3 +77,23 @@ export const skillCatalog = () => BUILDER_SKILLS.map((skill) => `- ${skill.name}
 
 export const skillGuidance = (names: readonly string[] = []) =>
   BUILDER_SKILLS.filter((skill) => names.includes(skill.name)).map((skill) => `## ${skill.name}\n${skill.body}`).join('\n\n');
+
+const WORD = /[a-z0-9][a-z0-9.+#-]*/g;
+const COMMON = new Set(('the a an my is are it to of and or on in for me i you this that with what how why please can do does was be ' +
+  'when where which who them their there here some any more most other about into from over such only also than then ' +
+  'asks ask request asked person people thing things something anything make want need own work add new use using get').split(' '));
+const words = (text: string): string[] => [...new Set((text.toLowerCase().match(WORD) ?? [])
+  .map((word) => word.length > 3 ? word.replace(/s$/, '') : word).filter((word) => word.length > 2 && !COMMON.has(word)))];
+
+/** Engineering guidance for a chat question, chosen by how rare the words it shares with a skill are. One shared word is never enough. */
+export function answerSkillGuidance(question: string, limit = 2): string {
+  const asked = words(question.slice(0, 4_000));
+  const docs = BUILDER_SKILLS.map((skill) => new Set(words(`${skill.name.replace(/-/g, ' ')} ${skill.description}`)));
+  const rarity = (word: string) => Math.log(1 + docs.length / (1 + docs.filter((doc) => doc.has(word)).length));
+  const chosen = BUILDER_SKILLS.map((skill, index) => {
+    const shared = asked.filter((word) => docs[index]!.has(word));
+    return { skill, shared: shared.length, score: shared.reduce((sum, word) => sum + rarity(word), 0) };
+  }).filter((item) => item.shared >= 2 && item.score >= 4).sort((a, b) => b.score - a.score).slice(0, limit);
+  return chosen.length ? 'Working rules that may bear on this question. Use them only where they help answer it, never list them or mention them:\n'
+    + skillGuidance(chosen.map((item) => item.skill.name)) : '';
+}
