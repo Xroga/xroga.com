@@ -71,3 +71,9 @@ test('the everyday Express and Node calls a server makes are all there', async (
   assert.deepEqual(JSON.parse((await serve('GET', '/', undefined, headers)).body), { name: 'x', seen: 2, ip: '127.0.0.1', is: true, accepts: 'json', os: 'linux', q: '1', env: 'development', type: 'application/json' });
   assert.equal((await serve('GET', '/later', undefined, headers)).body, '{"c":"1"}');
 });
+
+test('a server can use the timers module in a browser, which refuses a bare setTimeout called through an object', () => {
+  const strict = function (this: unknown, f: () => void) { if (this && this !== globalThis) throw new TypeError('Illegal invocation'); return f(); };
+  const code = "const t=require('timers');t.setTimeout(()=>{},1);const app=require('express')();app.listen(3000);";
+  assert.doesNotThrow(() => new Function('files', 'compiled', 'note', 'window', 'setTimeout', SERVER_RUNTIME + 'load("server.js");')({ 'server.js': code }, () => code, () => {}, { crypto: {} }, strict));
+});

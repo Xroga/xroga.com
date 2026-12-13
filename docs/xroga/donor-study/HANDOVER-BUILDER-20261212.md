@@ -105,3 +105,21 @@ Hand-over notes per chat, the fence and tag steps above, guest/auth cache isolat
 ## 17. Release 41 (12-13), current live: 28bbabe259a5387aee4e75d34ec63ef3737626c4
 - Batch 4 working rules. Rollback: API/job/fence 10d618b2c0c7ab2ac4443234c7374e1d5ebfb431.
 - Next: batch 5 deeper reading (connectors and MCP), then 6 onward. Signed-in checks pending.
+
+## Release ae893f4a (2026-12-13): one activity view, shared work, release coordination
+
+Live: API, job, fence and website at ae893f4a1a898791e540c12515be3b5f6a6705f4 (includes computer work 72f06cc56).
+Health 200, home 200, voice 401, /api/work 401 without sign-in.
+
+Built: grouped step lines with file counts and +/- lines, app names and logos; updates between steps and the plan
+in reading order; computer steps survive a reload; one conversation changes a file, or pushes from a folder, at a
+time; latest repository changes merged before a save; table public.xroga_work_leases (applied to production with the
+owner's yes) behind /api/work for "running elsewhere" and one save across devices. Extension step lines match
+(zip 0.3.0, local build, not published).
+
+Not verified: nothing tried signed-in in the live app (Claude in Chrome was not connected); extension not tried in
+real Chrome; "Also running elsewhere" not seen with two real devices.
+Not done: mission manifest for the schema change; batches 5 onward deeper reading.
+
+Release notes: release3.py reads HEAD of the worktree, so set its `new =` line to the built sha when HEAD has moved.
+Check live health before switching; the computer session releases from claude/computer-release2-20261213.

@@ -9,7 +9,7 @@ import { checkFormulas, formulaReport, type CheckSheet } from './formula-check';
 
 export interface CellEdit { sheet: string; cell: string; value?: string | number | boolean | null; formula?: string }
 export interface RowAppend { sheet: string; rows: Array<Array<string | number | boolean | null>> }
-export interface XlsxEditResult { bytes: Uint8Array; edited: number; appended: number; kept: number; notes: string[]; formulas: string }
+export interface XlsxEditResult { bytes: Uint8Array; edited: number; appended: number; kept: number; notes: string[]; formulas: string; changes: string[] }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const unesc = (s: string) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -99,6 +99,8 @@ export function sheetGrid(xml: string, shared: readonly string[]): unknown[][] {
   return Array.from(rows, row => Array.from(row ?? []));
 }
 
+const show = (v: unknown) => (v === undefined || v === null || v === '' ? 'empty' : JSON.stringify(v).slice(0, 40));
+
 /** Edits the cells and appends the rows, then returns the new file. Throws a sentence when a sheet or cell cannot be edited. */
 export async function editXlsx(input: Uint8Array, edits: readonly CellEdit[], appends: readonly RowAppend[] = []): Promise<XlsxEditResult> {
   const zip = new ZipFile(input);
@@ -126,10 +128,18 @@ export async function editXlsx(input: Uint8Array, edits: readonly CellEdit[], ap
   const changed = new Map<string, string>();
   const load = async (part: string) => changed.get(part) ?? (await zip.text(part)) ?? (() => { throw new Error(`the sheet part ${part} is missing`); })();
   let edited = 0, appended = 0;
+  // What each edited cell held before and holds now, so the person can check the change without opening both files.
+  const changes: string[] = [];
+  const sharedXml = (await zip.text('xl/sharedStrings.xml')) ?? '';
+  const shared = [...sharedXml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map(m => unesc([...m[1]!.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map(x => x[1]).join('')));
   for (const e of edits) {
     if (e.formula === undefined && e.value === undefined) throw new Error(`the edit for ${e.sheet}!${e.cell} needs a value or a formula`);
     const part = partOf(e.sheet);
-    changed.set(part, setCell(await load(part), e.cell, e));
+    const before = await load(part);
+    const at = parseAddr(e.cell);
+    const was = sheetGrid(before, shared)[at.row - 1]?.[at.col - 1];
+    changed.set(part, setCell(before, e.cell, e));
+    if (changes.length < 20) changes.push(`${e.sheet}!${e.cell.toUpperCase()}: ${show(was)} -> ${show(e.formula !== undefined ? `=${e.formula.replace(/^=/, '')}` : e.value)}`);
     edited++;
   }
   for (const a of appends) {
@@ -165,13 +175,11 @@ export async function editXlsx(input: Uint8Array, edits: readonly CellEdit[], ap
     out.push({ name, data: bytes });
   }
   // The formulas of the edited workbook are calculated here (all sheets, so references between sheets resolve), so a broken one is said now.
-  const sharedXml = (await zip.text('xl/sharedStrings.xml')) ?? '';
-  const shared = [...sharedXml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map(m => unesc([...m[1]!.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map(x => x[1]).join('')));
   const names = new Map([...workbook.matchAll(/<sheet\b[^>]*\bname="([^"]*)"/g)].map(m => [unesc(m[1]!).toLowerCase(), unesc(m[1]!)]));
   const check: CheckSheet[] = [];
   for (const [key, part] of sheets) check.push({ name: names.get(key) ?? key, rows: sheetGrid(await load(part), shared) });
   const formulas = formulaReport(checkFormulas(check));
-  return { bytes: await buildZip(out), edited, appended, kept, notes, formulas };
+  return { bytes: await buildZip(out), edited, appended, kept, notes, formulas, changes };
 }
 
 export const EDIT_XLSX_TOOL: AgentTool = {

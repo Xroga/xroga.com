@@ -69,6 +69,7 @@ const LIVE_TOOL_LABELS = new Map<string, MessageKey>([
   ['plugin_search', 'activity.pluginSearch'],
   ['plugin_read', 'activity.pluginRead'],
   ['read_attachment', 'activity.file'],
+  ['read_sheet', 'activity.file'],
   ['upload', 'activity.uploading'],
   ['save_file', 'activity.saving'],
   ['wait', 'activity.pageWait'],
@@ -177,6 +178,23 @@ export function activityLine(row: ToolRow): ActivityLine {
   }
   if (result?.error) tags.push(result.error.code);
   return { label, tags, details };
+}
+
+const GROUPS: Record<string, string> = {
+  navigate: 'opened', tabs: 'opened', snapshot: 'looked', read: 'looked', find: 'looked', screenshot: 'looked', opened: 'looked',
+  click: 'clicked', type: 'typed', set: 'typed', press: 'typed', fill_form: 'typed', save_file: 'saved',
+};
+
+/** The steps under one update, counted by what they did, the way the Workspace names a group. */
+export function groupLabel(rows: ToolRow[]): string {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const key = row.tool.startsWith('plugin_') ? 'apps' : GROUPS[row.tool] ?? 'other';
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const failed = rows.filter(row => row.status === 'failed').length;
+  if (failed) counts.set('failed', failed);
+  return [...counts].map(([key, count]) => t(`act.group.${key}.${count === 1 ? 'one' : 'many'}` as MessageKey, { count })).join(', ');
 }
 
 /**

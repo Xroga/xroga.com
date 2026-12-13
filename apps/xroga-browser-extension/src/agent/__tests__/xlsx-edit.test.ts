@@ -46,6 +46,7 @@ describe('edit_xlsx', () => {
   it('calculates the formulas of the edited workbook and names a broken one', async () => {
     const good = await editXlsx(await make(), [{ sheet: 'Budget', cell: 'B5', formula: '=SUM(B2:B3)' }]);
     expect(good.formulas).toContain('= 1600');
+    expect((await editXlsx(await make(), [{ sheet: 'Budget', cell: 'B2', value: 1 }])).changes).toEqual(['Budget!B2: 1200 -> 1']);
     const bad = await editXlsx(await make(), [{ sheet: 'Budget', cell: 'C2', formula: '=B2/0' }]);
     expect(bad.formulas).toContain('WRONG');
     expect(bad.formulas).toContain('C2');

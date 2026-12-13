@@ -3,6 +3,7 @@ import { authCookieOptions } from './authCookiePolicy';
 import { NextResponse, type NextRequest } from 'next/server';
 import { getSupabasePublicConfig } from './config';
 import { isPublicPath, requiresUserLookup } from './routeAccess';
+import { signInForPairing } from '../workspaceAccess';
 import { authorizeFounderRequest } from '../osFounderAccess';
 
 function authUnavailableResponse(request: NextRequest, isPublicPage: boolean) {
@@ -33,6 +34,9 @@ export async function updateSession(request: NextRequest) {
    * signed-in reader that removes one call to the auth server from every navigation
    * and every RSC prefetch of a public page.
    */
+  const pairingSignIn = signInForPairing(pathname, request.nextUrl.search,
+    request.cookies.getAll().map(cookie => cookie.name), process.env.VERCEL_ENV);
+  if (pairingSignIn) return NextResponse.redirect(new URL(pairingSignIn, request.url));
   if (!requiresUserLookup(pathname)) return supabaseResponse;
 
   let config: ReturnType<typeof getSupabasePublicConfig>;

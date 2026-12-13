@@ -111,6 +111,8 @@ async function startPairing(manual: boolean) {
   const url = new URL(WORKSPACE_URL);
   url.searchParams.set('browserExtension', chrome.runtime.id);
   url.searchParams.set('browserPair', nonce);
+  // Connecting opens an empty Workspace, not whichever conversation was open last.
+  url.searchParams.set('new', '1');
   try {
     await chrome.tabs.update(tab.id, { url: url.href, ...(manual ? { active: true } : {}) });
   } catch (error) {
