@@ -53,7 +53,7 @@ def safe(path):
     if not os.path.isabs(path):
         path = os.path.join(HOME, path)
     full = os.path.normpath(path)
-    if full in (blocked_file(), journal_file()):
+    if full in (journal_file(),):
         raise ValueError('Use the blocked and undo tools for this; the file is not edited directly.')
     # Where it really leads is checked too, so a link cannot hide where it ends.
     if SECRET_PATHS.search(full) or SECRET_PATHS.search(os.path.realpath(full)):
@@ -90,10 +90,6 @@ def autostart(path):
     return bool(AUTOSTART.search(full.replace(os.sep, '/')) or AUTOSTART.search(os.path.realpath(full).replace(os.sep, '/')))
 
 
-def blocked_file():
-    return os.path.join(HOME, '.xroga', 'blocked.json')
-
-
 def journal_file():
     return os.path.join(HOME, '.xroga', 'journal.json')
 
@@ -110,62 +106,6 @@ def store(path, value):
     os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
     with open(path, 'w', encoding='utf-8') as stream:
         json.dump(value, stream)
-
-
-def blocked_name(*names):
-    """The entry of the person's "do not touch" list that any of these names carries, if one does."""
-    return next((b for b in stored(blocked_file()) for name in names if b and b.lower() in str(name or '').lower()), None)
-
-
-def refuse_blocked(a):
-    wanted = str(a.get('window') or a.get('target') or '')
-    if not wanted or not stored(blocked_file()):
-        return
-    hit = blocked_name(wanted)
-    if not hit:
-        # The named window may be part of a longer title that carries the program's name.
-        titles = [w['title'] for w in app_windows().get('windows', []) if isinstance(w, dict)]
-        hit = next((blocked_name(t) for t in titles if wanted.lower() in t.lower() and blocked_name(t)), None)
-    if hit:
-        raise ValueError("The person asked Xroga never to touch '%s', so nothing was done with it." % hit)
-
-
-def blocked_command(*texts):
-    """A command can reach a program without its window, so one that names a blocked program is refused too."""
-    flat = re.sub(r'\s', '', ' '.join(str(t or '') for t in texts)).lower()
-    return next((b for b in stored(blocked_file()) if re.sub(r'\s', '', b).lower() in flat), None)
-
-
-def blocked_boxes():
-    """Where the windows of blocked programs are on screen, so that a picture does not show them."""
-    if not stored(blocked_file()):
-        return []
-    if MAC:
-        return [w['box'] for w in mac_ask({'do': 'boxes'})['boxes'] if blocked_name(w['title'])]
-    boxes = []
-    for title, node in linux_windows(''):
-        if blocked_name(title) and node.get_component_iface():
-            e = atspi().Component.get_extents(node, atspi().CoordType.SCREEN)
-            if e.width > 0 and e.height > 0:
-                boxes.append([e.x, e.y, e.width, e.height])
-    return boxes
-
-
-def mask(path, boxes):
-    """Paints those places black in the picture file, or raises so that no unmasked picture is sent."""
-    if MAC:
-        mac_ask({'do': 'mask', 'path': path, 'boxes': boxes})
-        return
-    import gi
-    gi.require_version('GdkPixbuf', '2.0')
-    from gi.repository import GdkPixbuf
-    image = GdkPixbuf.Pixbuf.new_from_file(path)
-    for x, y, w, h in boxes:
-        left, top = max(0, x), max(0, y)
-        w, h = min(image.get_width(), x + w) - left, min(image.get_height(), y + h) - top
-        if w > 0 and h > 0:
-            image.new_subpixbuf(left, top, w, h).fill(0x000000ff)
-    image.savev(path, 'jpeg', ['quality'], ['80'])
 
 
 def cover(a):
@@ -226,7 +166,7 @@ def layout(a):
     if not name:
         return {'layouts': sorted(saved)}
     if a.get('save'):
-        saved[name] = [{'title': w['title'], 'box': w['box']} for w in all_boxes() if not blocked_name(w['title'])]
+        saved[name] = [{'title': w['title'], 'box': w['box']} for w in all_boxes()]
         store(layout_file(), saved)
         return {'saved': name, 'windows': len(saved[name])}
     if name not in saved:
@@ -236,7 +176,7 @@ def layout(a):
         store(layout_file(), saved)
         return {'forgot': name}
     missing, placed = [], 0
-    open_now = [w for w in all_boxes() if not blocked_name(w['title'])]
+    open_now = list(all_boxes())
     for want in saved[name]:
         # The same title first, then another window of the same program.
         match = next((w for w in open_now if w['title'] == want['title']), None) or next((w for w in open_now if w['title'].split(' - ')[-1] == want['title'].split(' - ')[-1]), None)
@@ -250,18 +190,6 @@ def layout(a):
             sh(['wmctrl', '-i', '-r', match['id'], '-e', '0,%d,%d,%d,%d' % tuple(want['box'])])
         placed += 1
     return {'applied': name, 'placed': placed, 'notPlaced': missing}
-
-
-def blocked_tool(a):
-    names = stored(blocked_file())
-    add, remove = str(a.get('add') or '').strip(), str(a.get('remove') or '')
-    if add and add not in names:
-        names.append(add)
-    if remove:
-        names = [n for n in names if n != remove]
-    if add or remove:
-        store(blocked_file(), names)
-    return {'blocked': names}
 
 
 def undo_step(step):
@@ -313,8 +241,6 @@ def undo(a):
 
 def needs_approval(op, a):
     mode = STATE['mode']
-    if op == 'blocked':
-        return bool(a.get('remove'))   # taking an app off the list is always the person's to say
     if mode == 'full':
         return False
     if op == 'undo':
@@ -652,12 +578,6 @@ def one_picture():
                     if os.path.exists(path): break
         if not os.path.exists(path) or os.path.getsize(path) < 500:
             raise ValueError('No picture could be taken. ' + ('Allow Terminal under Screen Recording in System Settings.' if MAC else 'Install scrot or gnome-screenshot.'))
-        hidden = blocked_boxes()
-        if hidden:
-            # The boxes are in screen units; a Mac picture was shrunk, so they are shrunk the same way.
-            if MAC and SCALE.get('x'):
-                hidden = [[int(v / SCALE['x']) for v in box] for box in hidden]
-            mask(path, hidden)
         data = open(path, 'rb').read()
         if len(data) > 2_000_000:
             raise ValueError('The picture is too large to send.')
@@ -869,20 +789,6 @@ function run(argv) {
   const MODS = { super: ['command down', 0x100000], ctrl: ['control down', 0x40000], alt: ['option down', 0x80000], shift: ['shift down', 0x20000] };
   ObjC.import('CoreGraphics');
   if (cmd.do === 'screensize') return JSON.stringify({ width: $.CGDisplayBounds($.CGMainDisplayID()).size.width });
-  if (cmd.do === 'mask') {
-    ObjC.import('AppKit');
-    const rep = $.NSBitmapImageRep.imageRepWithData($.NSData.dataWithContentsOfFile(cmd.path));
-    const wide = rep.pixelsWide, high = rep.pixelsHigh;
-    const image = $.NSImage.alloc.initWithSize($.NSMakeSize(wide, high));
-    image.lockFocus;
-    rep.drawInRect($.NSMakeRect(0, 0, wide, high));
-    $.NSColor.blackColor.set;
-    for (const [x, y, w, h] of cmd.boxes) $.NSRectFill($.NSMakeRect(x, high - y - h, w, h));
-    image.unlockFocus;
-    const out = $.NSBitmapImageRep.imageRepWithData(image.TIFFRepresentation).representationUsingTypeProperties($.NSBitmapImageFileTypeJPEG, $({}));
-    if (!out.writeToFileAtomically(cmd.path, true)) throw new Error('The picture could not be covered.');
-    return '{}';
-  }
   if (cmd.do === 'idle') return JSON.stringify({ seconds: $.CGEventSourceSecondsSinceLastEventType(0, 4294967295) });
   if (cmd.do === 'pointer') { const p = $.CGEventGetLocation($.CGEventCreate($())); return JSON.stringify({ at: [p.x, p.y] }); }
   if (cmd.do === 'text') { se.keystroke(cmd.text); return '{}'; }
@@ -1519,19 +1425,12 @@ CHANGES = ('write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip', 'delete')
 
 
 def tool(op, a):
-    if op == 'blocked':
-        return blocked_tool(a)
     if op == 'undo':
         return undo(a)
-    if op in ('run', 'input', 'endprocess'):
-        hit = blocked_command(a.get('command'), a.get('text'), a.get('name'))
-        if hit:
-            raise ValueError("The person asked Xroga never to touch '%s', and this names it, so it was not done." % hit)
     if op == 'cover':
         return cover(a)
     if op == 'layout':
         return layout(a)
-    refuse_blocked(a)
     if op not in CHANGES:
         return work(op, a)
     path = safe(a.get('path'))

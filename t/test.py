@@ -30,22 +30,8 @@ note = os.path.abspath('undo-note.txt')
 def undone(_):
     ns['tool']('edit', {'path': note, 'old': 'one', 'new': 'two'}); ns['tool']('undo', {}); return open(note).read() == 'one'
 check('undo puts an edit back', 'write', {'path': note, 'text': 'one'}, undone)
-def refused(_):
-    try: ns['tool']('click', {'window': w, 'name': 'Save report'})
-    except ValueError as problem: return 'never to touch' in str(problem)
-    finally: ns['tool']('blocked', {'remove': 'Xroga ax'})
-    return False
-check('a blocked app is not touched', 'blocked', {'add': 'Xroga ax'}, refused)
 check('wait for the internet', 'wait', {'network': True, 'seconds': 10}, lambda r: r['done'])
 check('show a control', 'click', {'window': w, 'name': 'Save report', 'show': True}, lambda r: r['shown'] == 'Save report')
-def masked(_):
-    try:
-        ns['tool']('blocked', {'add': 'Xroga ax'}); shot = ns['tool']('see', {})
-        import base64; open('masked.jpg', 'wb').write(base64.b64decode(shot['image'].split(',')[1]))
-        return len(shot['image']) > 1000
-    finally:
-        ns['tool']('blocked', {'remove': 'Xroga ax'})
-check('a screen picture hides a blocked app', 'see', {}, masked)
 check('window places are saved', 'layout', {'save': 'ci'}, lambda r: r['windows'] >= 1)
 check('window places are put back', 'layout', {'apply': 'ci'}, lambda r: r['placed'] >= 1)
 check('a cover goes up', 'cover', {'window': w, 'seconds': 4}, lambda r: r['covered'][2] > 50)
