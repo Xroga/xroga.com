@@ -688,13 +688,38 @@ function Run-ScanPath {
   if ($clam) { Line 'ClamAV second opinion:'; & $clam.Source --recursive --infected --no-summary "$p" 2>&1 | Select-Object -First 40 | ForEach-Object { Line $_ } } else { Line 'ClamAV is not installed, so only Defender was used. A second engine is optional.' }
 }
 
+# A quarantine record says where an administrator should move a file and what should start it again, so an administrator
+# only believes records in a folder that nothing without administrator rights can write to. Without those rights the
+# records are kept in the person's own folder, where restoring can do no more than they could do themselves.
+$adminStore = Join-Path $env:ProgramData 'Xroga\Quarantine'
+$userStore = Join-Path $env:LOCALAPPDATA 'Xroga\Quarantine'
+function Test-Locked([string]$dir) {
+  $trusted = 'S-1-5-32-544', 'S-1-5-18'
+  $item = Get-Item -LiteralPath $dir -Force
+  if (-not $item -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $false }
+  $acl = Get-Acl -LiteralPath $dir
+  if (-not $acl -or $trusted -notcontains $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value) { return $false }
+  $write = [Security.AccessControl.FileSystemRights]'WriteData, AppendData, DeleteSubdirectoriesAndFiles, Delete, ChangePermissions, TakeOwnership'
+  -not ($acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | Where-Object { $_.AccessControlType -eq 'Allow' -and $trusted -notcontains $_.IdentityReference.Value -and ($_.FileSystemRights -band $write) })
+}
+function Get-Store {
+  if (-not $isAdmin) { New-Item -ItemType Directory -Force -Path $userStore | Out-Null; return $userStore }
+  # A folder someone else could have filled is put aside, never trusted.
+  if ((Test-Path -LiteralPath $adminStore) -and -not (Test-Locked $adminStore)) { Rename-Item -LiteralPath $adminStore -NewName "Quarantine.untrusted-$stamp" }
+  if (-not (Test-Path -LiteralPath $adminStore)) {
+    New-Item -ItemType Directory -Force -Path $adminStore | Out-Null
+    & icacls.exe $adminStore /setowner '*S-1-5-32-544' | Out-Null
+    & icacls.exe $adminStore /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
+  }
+  if (-not (Test-Locked $adminStore)) { Line 'The quarantine folder could not be protected, so nothing was moved.'; exit 6 }
+  $adminStore
+}
 function Run-Quarantine {
   if (-not $Path -or -not (Test-Path -LiteralPath $Path)) { Line 'Quarantine needs -Path of an existing file.'; exit 2 }
   $full = (Resolve-Path -LiteralPath $Path).Path
   if ($full -match '(?i)^c:\\windows\\') { Line 'REFUSED: files inside C:\Windows are never moved by this tool. Use sfc and DISM instead.'; exit 5 }
   if ($full -match '(?i)\\xroga\\connect|\\Xroga\\') { Line 'REFUSED: that path belongs to Xroga itself.'; exit 5 }
-  $qdir = Join-Path $env:ProgramData 'Xroga\Quarantine'
-  New-Item -ItemType Directory -Force -Path $qdir | Out-Null
+  $qdir = Get-Store
   $hash = (Get-FileHash -LiteralPath $full -Algorithm SHA256).Hash
   $actions = New-Object System.Collections.ArrayList
   # 1 stop what is running from this file
@@ -733,6 +758,10 @@ function Run-Quarantine {
 }
 function Run-RestoreQuarantine {
   if (-not $Path -or -not (Test-Path -LiteralPath ($Path + '.json'))) { Line 'RestoreQuarantine needs -Path of the stored .xrq file.'; exit 2 }
+  if ($isAdmin) {
+    $folder = Split-Path -Parent ([IO.Path]::GetFullPath($Path))
+    if ($folder -ne $adminStore -or -not (Test-Locked $adminStore)) { Line 'REFUSED: this record could have been edited without administrator rights. Run RestoreQuarantine again without them (admin false).'; exit 5 }
+  }
   $m = Get-Content -Raw -LiteralPath ($Path + '.json') | ConvertFrom-Json
   # The record is an editable file and this may run as administrator, so it is held to what Quarantine itself may touch.
   $back = [IO.Path]::GetFullPath([string]$m.originalPath)
