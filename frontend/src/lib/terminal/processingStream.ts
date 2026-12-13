@@ -30,6 +30,8 @@ export interface StreamStep {
   /** Listed on its own line, never folded into a summary of several steps. */
   loose?: boolean;
   type: 'step'; id: string; text: string; state: StreamLineState; family: TimelineFamily; kind?: XrogaActivityKind; icon?: StepIconKey; detail?: string;
+  /** A file this step changed, for the grouped count. */
+  change?: { file: string; added: number; removed: number };
   /** Present only when the row really carries something to open. */
   evidence?: StreamEvidence;
 }
@@ -38,7 +40,7 @@ export type PlanStatus = 'pending' | 'active' | 'done' | 'failed';
 export type StreamEntry = { type: 'note'; id: string; text: string; plan?: boolean; planNumber?: number; planStatus?: PlanStatus } | StreamStep;
 
 /** Consecutive finished steps folded under one summary line. */
-export interface StreamGroup { type: 'group'; id: string; text: string; families: TimelineFamily[]; steps: StreamStep[] }
+export interface StreamGroup { type: 'group'; id: string; text: string; families: TimelineFamily[]; steps: StreamStep[]; added?: number; removed?: number }
 
 /** The steps written for this request, shown together as one plan. */
 export interface StreamPlan { type: 'plan'; id: string; text: string; steps: Array<Extract<StreamEntry, { type: 'note' }>> }
@@ -64,8 +66,10 @@ const PHRASE: Readonly<Record<TimelineFamily, [one: string, many: string]>> = {
 
 export function groupTitle(steps: readonly StreamStep[]): string {
   const counts = new Map<TimelineFamily, number>();
-  for (const step of steps) counts.set(step.family, (counts.get(step.family) ?? 0) + 1);
-  const text = [...counts].map(([family, count]) => PHRASE[family][count > 1 ? 1 : 0]).join(', ');
+  for (const step of steps) if (!step.change) counts.set(step.family, (counts.get(step.family) ?? 0) + 1);
+  // Changed files are counted by file, however many times each was touched.
+  const files = new Set(steps.flatMap(step => (step.change ? [step.change.file] : []))).size;
+  const text = [...(files ? [`edited ${files} ${files === 1 ? 'file' : 'files'}`] : []), ...[...counts].map(([family, count]) => PHRASE[family][count > 1 ? 1 : 0])].join(', ');
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
@@ -78,7 +82,9 @@ export function groupStream(entries: readonly StreamEntry[]): Array<StreamEntry 
   let run: StreamStep[] = [];
   const flush = () => {
     if (run.length > 1) {
-      out.push({ type: 'group', id: `group-${run[0]!.id}`, text: groupTitle(run), families: [...new Set(run.map(s => s.family))], steps: run });
+      const changed = run.flatMap(s => (s.change ? [s.change] : []));
+      out.push({ type: 'group', id: `group-${run[0]!.id}`, text: groupTitle(run), families: [...new Set(run.map(s => s.family))], steps: run,
+        ...(changed.length ? { added: changed.reduce((sum, c) => sum + c.added, 0), removed: changed.reduce((sum, c) => sum + c.removed, 0) } : {}) });
     } else out.push(...run);
     run = [];
   };
@@ -212,7 +218,10 @@ export function buildProcessingStream(rows: readonly XrogaActivityPresentation[]
       type: 'step', id: row.id, text, state, kind: row.kind, icon: row.icon,
       // Web pages being read belong with the search that found them, not with project files.
       family: row.kind === 'read-source' || row.kind === 'open-source' ? 'research' : familyOf(row.kind),
-      detail: detail && !text.toLowerCase().includes(detail.toLowerCase()) ? detail : undefined,
+      detail: row.change ? `+${row.change.added} −${row.change.removed}`
+        : row.exitCode ? `exit ${row.exitCode}`
+          : detail && !text.toLowerCase().includes(detail.toLowerCase()) ? detail : undefined,
+      change: row.change,
       evidence: evidenceFor(row),
     });
   }

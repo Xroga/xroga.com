@@ -152,3 +152,5 @@
 .stream .line[data-state='failed'] .lineIcon { color: #ff7b72; }
 
 .planToggle { width: 100%; border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; align-items: center; }
+.added { color: #2ea043; font-variant-numeric: tabular-nums; }
+.removed { color: #f0787f; font-variant-numeric: tabular-nums; }

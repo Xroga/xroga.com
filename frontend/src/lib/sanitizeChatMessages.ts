@@ -72,6 +72,8 @@ function sanitizeExecutionActivity(raw: unknown): ChatMessage['executionActivity
     updatedAt: item.updatedAt,
     detail: safeText(item.detail, 1000),
     diff: safeText(item.diff, 4000),
+    change: item.change && typeof item.change.file === 'string'
+      ? { file: item.change.file.slice(0, 400), added: Number(item.change.added) || 0, removed: Number(item.change.removed) || 0 } : undefined,
     body: safeText(item.body, 8000),
     durationMs: typeof item.durationMs === 'number' && Number.isFinite(item.durationMs) && item.durationMs >= 0
       ? item.durationMs : undefined,

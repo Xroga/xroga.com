@@ -5,6 +5,7 @@
 export type Outcome = 'complete' | 'partial' | 'blocked' | 'question';
 export type Reply = { about?: string; tool?: string; args?: Record<string, unknown>; say?: string; next?: Array<{ tool: string; args?: Record<string, unknown> }>; also?: Array<{ tool: string; args?: Record<string, unknown> }>; plan?: string[]; step?: number; done?: string; status?: Outcome; remaining?: string[]; workspace?: boolean };
 export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsApproval?: boolean };
+import { changedPaths, whileHolding } from './fileLock';
 import { stepEvidence, stepLabel, type Progress } from './narration';
 import { NOTHING_CHANGED, unchanged, unproven, unread } from './proof';
 
@@ -180,11 +181,11 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       answer = { ok: true, result: { alreadyDone: 'This was already done earlier in this task and was not run again. Use its result.', result: receipts.get(job) } };
     } else {
       try {
-        answer = await deps.tool(name, args, false, signal);
-        if (answer.needsApproval) {
-          if (await approve(name, args)) answer = await deps.tool(name, args, true, signal);
-          else answer = { ok: false, error: 'The person refused this action.' };
-        }
+        answer = await whileHolding(changedPaths(name, args), signal, () => deps.onProgress?.({ phase: 'say', text: 'Another conversation is changing this file. Waiting for it to finish first.' }), async () => {
+          const first = await deps.tool(name, args, false, signal);
+          if (!first.needsApproval) return first;
+          return await approve(name, args) ? deps.tool(name, args, true, signal) : { ok: false, error: 'The person refused this action.' };
+        });
       } catch (error) {
         signal.throwIfAborted();
         // The action is never sent again by itself: it may have happened before the answer was lost.

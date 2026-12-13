@@ -37,3 +37,17 @@ test('a written file shows its lines only when the write happened', () => {
   assert.deepEqual(step.evidence!.diff, [{ mark: '+', text: 'one' }, { mark: '+', text: 'two' }]);
   assert.equal(stepEvidence('write', { text: 'x' }, undefined, 'no permission')!.diff, undefined);
 });
+
+test('file changes gather under one line with accurate counts, and a failed command says so', () => {
+  const step = (id: number, tool: string, args: Record<string, unknown>) => ({ ...thoughtFrame('completed', `Wrote ${args.path}`, {}, `computer-step-${id}`), evidence: stepEvidence(tool, args, {}) });
+  const stream = buildProcessingStream(rowsOf([
+    step(1, 'write', { path: 'a.txt', text: 'one\ntwo' }),
+    step(2, 'edit', { path: 'b.txt', old: 'x\ny\nz', new: 'x\nq\nz' }),
+    { ...thoughtFrame('completed', 'Ran npm test', {}, 'computer-step-3'), evidence: stepEvidence('run', { command: 'npm test' }, { exitCode: 1, output: 'no' }) },
+  ]), false);
+  const group = groupStream(stream)[0]!;
+  assert.ok(group.type === 'group');
+  assert.match(group.text, /^Edited 2 files, ran a command$/);
+  assert.deepEqual([group.added, group.removed], [3, 1]);
+  assert.equal(group.steps[2]!.detail, 'exit 1');
+});

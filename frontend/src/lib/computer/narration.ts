@@ -3,6 +3,7 @@
  * once it is done, and a one-line count at the end ("Ran 9 commands, read 2 items"). The exact action, with every
  * argument, is still what the person approves; these lines are only for following the work.
  */
+import { lineChanges } from '../browserBuilder/lineChanges';
 import { iconForCommand, iconForFile, iconForTarget, type StepIconKey } from '../terminal/stepIcons';
 
 export type StepKind = 'read' | 'check' | 'command' | 'look' | 'change' | 'drive' | 'browser' | 'app' | 'make' | 'build' | 'other';
@@ -22,7 +23,7 @@ export type Progress =
   | ({ phase: 'did'; ok: boolean; id?: number; evidence?: StepEvidence } & StepLabel);
 
 /** What a step really ran or wrote, shown when its line is opened. Redacted again where it is drawn. */
-export interface StepEvidence { command?: string; output?: string; exitCode?: number; diff?: string }
+export interface StepEvidence { command?: string; output?: string; exitCode?: number; diff?: string; file?: string; added?: number; removed?: number }
 
 const added = (text: unknown, mark: '+' | '-') => String(text ?? '').replace(/\n$/, '').split('\n').map(line => mark + line).join('\n');
 
@@ -35,8 +36,13 @@ export function stepEvidence(tool: string, args: Record<string, unknown>, result
   }
   // A file change is shown only once the computer says it happened.
   if (error) return { output: error.slice(-2_000) };
-  if (tool === 'write') return { diff: added(args.text, '+').slice(0, 4_000) };
-  if (tool === 'edit') return { diff: `${added(args.old, '-')}\n${added(args.new, '+')}`.slice(0, 4_000) };
+  const file = String(args.path ?? '').slice(0, 400);
+  // The counts are of the whole change, even when only its start is shown.
+  if (tool === 'write') return { file, diff: added(args.text, '+').slice(0, 4_000), added: String(args.text ?? '').replace(/\n$/, '').split('\n').length, removed: 0 };
+  if (tool === 'edit') {
+    const change = lineChanges(String(args.old ?? ''), String(args.new ?? ''));
+    return { file, diff: change.lines.map(line => line.mark + line.text).join('\n').slice(0, 4_000), added: change.added, removed: change.removed };
+  }
   return undefined;
 }
 

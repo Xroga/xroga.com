@@ -107,7 +107,7 @@ function StepLine({ step, rows }: { step: StreamStep; rows: OpenRows }) {
   );
 }
 
-function Group({ id, title, families, steps, rows }: { id: string; title: string; families: TimelineFamily[]; steps: StreamStep[]; rows: OpenRows }) {
+function Group({ id, title, families, steps, rows, added, removed }: { id: string; title: string; families: TimelineFamily[]; steps: StreamStep[]; rows: OpenRows; added?: number; removed?: number }) {
   const open = rows.ids.has(id);
   return (
     <div className={styles.group}>
@@ -115,7 +115,8 @@ function Group({ id, title, families, steps, rows }: { id: string; title: string
         <span className={styles.groupIcons} aria-hidden="true">
           {families.slice(0, 3).map(family => { const Icon = ICON[family]; return <Icon key={family} className={styles.lineIcon} />; })}
         </span>
-        <span className={styles.lineText}>{title} <span className={styles.lineDetail}>({steps.length})</span></span>
+        <span className={styles.lineText}>{title} {added === undefined ? <span className={styles.lineDetail}>({steps.length})</span>
+          : <><span className={styles.added}>+{added}</span> <span className={styles.removed}>−{removed}</span></>}</span>
         <ChevronDown className={styles.lineChevron} aria-hidden="true" />
       </button>
       {open ? <ol className={styles.groupSteps}>{steps.map(step => <li key={step.id}><StepLine step={step} rows={rows} /></li>)}</ol> : null}
@@ -173,7 +174,7 @@ export function ProcessingStream({ entries, rows }: { entries: readonly StreamEn
             </div>
           );
         } else if (entry.type === 'note') content = <p className={styles.note} dir="auto">{entry.text}</p>;
-        else if (entry.type === 'group') content = <Group id={entry.id} title={entry.text} families={entry.families} steps={entry.steps} rows={rows} />;
+        else if (entry.type === 'group') content = <Group id={entry.id} title={entry.text} families={entry.families} steps={entry.steps} rows={rows} added={entry.added} removed={entry.removed} />;
         else content = <StepLine step={entry} rows={rows} />;
         return (
           <motion.li

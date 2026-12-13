@@ -120,6 +120,8 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
   const acted = stream.some(entry => entry.type === 'step' && Boolean(entry.evidence?.command || entry.evidence?.diff));
   const narrated = acted || stream.some(entry => entry.type === 'note' && entry.id.includes('computer-say'));
   const open = chosenOpen ?? acted;
+  // Every file the work changed, gathered once at the end, each still opening on its own.
+  const changedFiles = stream.flatMap(entry => (entry.type === 'step' && entry.change && entry.state === 'done' ? [{ ...entry, loose: false, id: 'total:' + entry.id }] : []));
   // The plan is its own card: folding the thinking or the history never takes it away.
   const plan = stream.filter(entry => entry.type === 'note' && entry.plan);
   const history = plan.length ? stream.filter(entry => !plan.includes(entry)) : stream;
@@ -159,6 +161,7 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
         </button>
         {plan.length ? <ProcessingStream entries={plan} rows={openRows} /> : null}
         {open && history.length ? <ProcessingStream entries={repeatsHeader ? history.filter(entry => entry !== thought) : history} rows={openRows} /> : null}
+        {new Set(changedFiles.map(step => step.change!.file)).size > 1 ? <ProcessingStream entries={changedFiles} rows={openRows} /> : null}
         {open && !stream.length ? <>
           <ol className={styles.list}>{settled.slice(0, historyCount).map(item => <SettledItem key={item.id} item={item} />)}</ol>
           {settled.length > historyCount ? (

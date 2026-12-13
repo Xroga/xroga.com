@@ -62,6 +62,7 @@ export default function BuildThinking({ session, running }: { session: BuildSess
     const change = before === undefined ? undefined : lineChanges(before, now_);
     stream.push({ type: 'step', loose: running, id: 'file:' + name, family: 'write', state: 'done', text: `${change ? 'Edited' : 'Wrote'} ${name}`,
       detail: change ? `+${change.added} −${change.removed}` : `+${now_.replace(/\n$/, '').split('\n').length}`,
+      change: { file: name, added: change ? change.added : now_.replace(/\n$/, '').split('\n').length, removed: change?.removed ?? 0 },
       // Opening the row shows what was written, as opening a command shows what it printed.
       evidence: { diff: change ? change.lines : asAdded(now_) } });
   }
