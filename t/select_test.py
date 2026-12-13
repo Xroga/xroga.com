@@ -92,6 +92,25 @@ def screens():
     return 'screen 9 was pictured'
 if os.name == 'nt':
     check('one screen of several is pictured by number', screens)
+def covered_place():
+    try:
+        use('mouse', {'window': 'Xroga select test', 'x': 3, 'y': 3})
+    except BaseException as problem:
+        return 'Something else is at that place: ' in str(problem) or str(problem)
+    return 'the mouse was used outside the window'
+def behind_dialog():
+    code = ("Add-Type -AssemblyName System.Windows.Forms; $f=New-Object Windows.Forms.Form; $f.Text='Xroga owner';"
+            " $f.Add_Shown({ $d=New-Object Windows.Forms.Form; $d.Text='Xroga question'; $null=$d.ShowDialog($f) }); [Windows.Forms.Application]::Run($f)")
+    owner = subprocess.Popen(['powershell.exe', '-NoProfile', '-STA', '-Command', code])
+    try:
+        time.sleep(5)
+        got = use('screen', {'window': 'Xroga owner'})
+        return 'dialog is open' in str(got.get('blocked')) or str(got)[:600]
+    finally:
+        owner.kill()
+if os.name == 'nt':
+    check('a place covered by something else says what is there', covered_place)
+    check('a window waiting on a dialog says so', behind_dialog)
 def layouts():
     saved = use('layout', {'save': 'ci'}); use('window', {'window': 'Xroga select test', 'action': 'place', 'x': 40, 'y': 40}) if os.name == 'nt' else None
     got = use('layout', {'apply': 'ci'}); use('layout', {'forget': 'ci'})
