@@ -116,13 +116,20 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
   const key = memoryKey ?? (runStartedAt ? `run:${runStartedAt}` : undefined);
   const [chosenOpen, setChosen] = useState<boolean | null>(() => (key ? OPEN_RUNS.get(key) ?? null : null));
   const setOpen = (value: boolean) => { if (key) OPEN_RUNS.set(key, value); setChosen(value); };
-  // Finished work folds to one line, so the answer is what is read. It opens on request.
-  const open = chosenOpen ?? false;
+  // A plain reply folds to one line, so the answer is what is read. Work that ran or changed something stays in view.
+  const acted = stream.some(entry => entry.type === 'step' && Boolean(entry.evidence?.command || entry.evidence?.diff));
+  const narrated = acted || stream.some(entry => entry.type === 'note' && entry.id.includes('computer-say'));
+  const open = chosenOpen ?? acted;
+  // The plan is its own card: folding the thinking or the history never takes it away.
+  const plan = stream.filter(entry => entry.type === 'note' && entry.plan);
+  const history = plan.length ? stream.filter(entry => !plan.includes(entry)) : stream;
   const openRows = useOpenRows(key);
   const [showAll, setShowAll] = useState(false);
   // The plan of a build can arrive after the line is first drawn, so the default follows it until the reader chooses.
-  const [liveChoice, setLiveOpen] = useState<boolean | null>(null);
-  const liveOpen = liveChoice ?? startOpen;
+  const liveKey = key ? `${key}:live` : undefined;
+  const [liveChoice, setLive] = useState<boolean | null>(() => (liveKey ? OPEN_RUNS.get(liveKey) ?? null : null));
+  const setLiveOpen = (value: boolean) => { if (liveKey) OPEN_RUNS.set(liveKey, value); setLive(value); };
+  const liveOpen = liveChoice ?? (startOpen || narrated);
   const [historyCount, setHistoryCount] = useState(HISTORY_PAGE_SIZE);
   const { state, active, settled, otherActive } = model;
   const running = state === 'working' || state === 'waiting';
@@ -150,7 +157,8 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
           <span className={styles.text}>{label}</span>
           {steps ? <><span className={styles.meta}>{summary || (thought ? '' : `${steps} ${steps === 1 ? 'step' : 'steps'}`)}</span><ChevronDown className={styles.chevron} aria-hidden="true" /></> : null}
         </button>
-        {open && stream.length ? <ProcessingStream entries={repeatsHeader ? stream.filter(entry => entry !== thought) : stream} rows={openRows} /> : null}
+        {plan.length ? <ProcessingStream entries={plan} rows={openRows} /> : null}
+        {open && history.length ? <ProcessingStream entries={repeatsHeader ? history.filter(entry => entry !== thought) : history} rows={openRows} /> : null}
         {open && !stream.length ? <>
           <ol className={styles.list}>{settled.slice(0, historyCount).map(item => <SettledItem key={item.id} item={item} />)}</ol>
           {settled.length > historyCount ? (
@@ -173,7 +181,7 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
   const hasDetails = Boolean(active || settled.length || hasStream);
   const LiveIcon = active ? FAMILY_ICON[familyOf(active.kind)] : null;
 
-  const work = splitLiveStep(stream);
+  const work = splitLiveStep(history);
   // A written note is already on screen above, so the working line never repeats it.
   // A running step that stays in the stream (it has output to open) is not named a second time here.
   const lineText = waiting ? text : (work.live?.evidence ? text : work.live?.text) ?? (stream.at(-1)?.type === 'note' ? 'Thinking' : text);
@@ -182,6 +190,7 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
   return (
     <section className={styles.timeline} aria-label="Activity" data-state={state} data-testid="activity-timeline">
       <span className={styles.sr} role="status" aria-live="polite">{lineText}</span>
+      {plan.length ? <ProcessingStream entries={plan} rows={openRows} /> : null}
       <div className={styles.working} data-waiting={waiting ? 'true' : undefined}>
         {/* One thinking line. Pressing it shows the steps beneath it. */}
         <button type="button" className={`${styles.row} ${styles.liveLine}`} data-testid="live-line"

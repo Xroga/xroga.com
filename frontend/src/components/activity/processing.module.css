@@ -150,3 +150,5 @@
 .stream .lineButton { display: flex; justify-content: flex-start; text-align: left; border: 0; padding: 2px 4px; }
 .stream .lineIcon { color: #7ea6f2; opacity: 1; }
 .stream .line[data-state='failed'] .lineIcon { color: #ff7b72; }
+
+.planToggle { width: 100%; border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; align-items: center; }

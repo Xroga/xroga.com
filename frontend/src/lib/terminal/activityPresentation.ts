@@ -18,6 +18,8 @@ export interface XrogaActivityPresentation {
   note?: boolean;
   /** A note that is one step of the plan written for this request. */
   planStep?: boolean;
+  /** A file change on the person's computer: one marked line each. */
+  diff?: string;
   /** Which real event completes this plan step. Absent on plans saved before stages were reported. */
   planStage?: 'search' | 'answer';
   /** Where one step of a plan written for this task stands, reported by the worker doing it. */
@@ -226,11 +228,16 @@ export function presentTerminalEvent(event: TerminalEvent): XrogaActivityPresent
     // File text keeps its line breaks, like command output. It is redacted and bounded.
     operation?.toString().startsWith('file.') ? redactTerminalText(event.body ?? '').slice(0, 4000) : publicActivityText(redactTerminalText(event.canonical?.details ?? event.body ?? ''));
   const duration = event.canonical?.metadata?.durationMs;
+  // A step on the person's own computer carries what it ran or wrote.
+  const ran = !operation && typeof event.canonical?.metadata?.command === 'string' ? event.canonical.metadata.command : undefined;
+  const printed = !operation && typeof event.canonical?.metadata?.output === 'string' ? event.canonical.metadata.output : undefined;
+  const changed = !operation && typeof event.canonical?.metadata?.diff === 'string' ? event.canonical.metadata.diff : undefined;
   const exitCode = event.canonical?.metadata?.exitCode;
 
   return {
     id: event.canonical?.activityId ?? event.canonical?.toolCallId ?? event.canonical?.eventId ?? String(event.seq),
-    kind,
+    kind: ran || printed ? 'command' : changed ? 'write-file' : kind,
+    diff: changed ? redactTerminalText(changed) : undefined,
     note: event.canonical?.metadata?.note === true ? true : undefined,
     planStep: event.canonical?.metadata?.planStep === true ? true : undefined,
     planStage: event.canonical?.metadata?.planStage === 'search' || event.canonical?.metadata?.planStage === 'answer'
@@ -241,9 +248,9 @@ export function presentTerminalEvent(event: TerminalEvent): XrogaActivityPresent
     sources: typeof event.canonical?.metadata?.sources === 'string'
       ? JSON.parse(event.canonical.metadata.sources) as Array<{ title: string; url: string }> : undefined,
     label,
-    detail: detail && detail.toLowerCase() !== label.toLowerCase() ? detail : undefined,
+    detail: ran ? redactTerminalText(ran) : detail && detail.toLowerCase() !== label.toLowerCase() ? detail : undefined,
     status: statusFor(event),
-    body: body || undefined,
+    body: printed ? redactTerminalText(printed) : body || undefined,
     exitCode: typeof exitCode === 'number' && Number.isSafeInteger(exitCode) ? exitCode : undefined,
     startedAt: at,
     updatedAt: at,
@@ -299,6 +306,7 @@ export function coalesceActivity(
         id: prior.id,
         kind: row.kind === 'complete' || (terminal && row.kind === 'understand') ? prior.kind : row.kind,
         detail: row.detail ?? prior.detail,
+        diff: row.diff ?? prior.diff,
         body: row.body ?? prior.body,
         startedAt,
         updatedAt,

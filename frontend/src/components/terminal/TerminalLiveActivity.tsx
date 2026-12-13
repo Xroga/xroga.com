@@ -21,6 +21,8 @@ interface TerminalLiveActivityProps {
   pendingReply?: PendingReplyKind;
   /** Backend plan for the current turn. Shown as a checklist only when it has three or more steps. */
   todos?: readonly SwarmTodoItem[];
+  /** The message this belongs to, so what the reader opened stays open when the chat is drawn again. */
+  memoryKey?: string;
 }
 
 /**
@@ -34,6 +36,7 @@ export function TerminalLiveActivity({
   pending = false,
   pendingReply,
   todos,
+  memoryKey,
 }: TerminalLiveActivityProps) {
   const [now, setNow] = useState(() => Date.now());
   const [mountedAt] = useState(() => Date.now());
@@ -85,7 +88,7 @@ export function TerminalLiveActivity({
       data-state={shell ? 'pending' : active ? 'active' : 'settled'}
     >
       {/* A build shows each thing it reads, writes and checks as it happens; the line above folds it away. */}
-      <ActivityTimeline model={model} now={now} runStartedAt={run?.startedAt ?? mountedAt} pendingLabel={label} processing={processing} stream={stream} startOpen={Boolean(todos?.length)} />
+      <ActivityTimeline model={model} now={now} runStartedAt={run?.startedAt ?? mountedAt} pendingLabel={label} processing={processing} stream={stream} startOpen={Boolean(todos?.length)} memoryKey={memoryKey} />
     </div>
   );
 }

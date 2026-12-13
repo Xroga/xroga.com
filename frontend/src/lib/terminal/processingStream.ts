@@ -113,9 +113,10 @@ function evidenceFor(row: XrogaActivityPresentation): StreamEvidence | undefined
     notes: isCommand ? undefined : evidenceBlock(row.body, 4000),
     exitCode: row.exitCode,
     durationMs: row.durationMs,
+    diff: row.diff?.split('\n').map(line => ({ mark: (line[0] === '-' ? '-' : line[0] === '+' ? '+' : ' ') as '+' | '-' | ' ', text: line.slice(1) })),
     sources: row.sources?.length ? row.sources : undefined,
   };
-  return evidence.command || evidence.output || evidence.notes || evidence.sources || evidence.exitCode !== undefined
+  return evidence.command || evidence.output || evidence.diff || evidence.notes || evidence.sources || evidence.exitCode !== undefined
     ? evidence : undefined;
 }
 
@@ -198,7 +199,7 @@ export function buildProcessingStream(rows: readonly XrogaActivityPresentation[]
           : row.status === 'waiting' || row.status === 'warning' ? 'waiting'
             : row.id === liveId ? 'live' : 'reported';
     // A command line reads as the command itself, which says more than "Command finished".
-    const command = row.kind === 'command' ? clean(row.detail, 90) : '';
+    const command = row.kind === 'command' ? clean(row.detail?.split('\n')[0], 90) : '';
     const verb = state === 'done' ? 'Ran ' : state === 'live' ? 'Running ' : state === 'failed' ? 'Failed: ' : '';
     const text = command ? `${verb}${command}` : state === 'done' && !isClientStep(row.id) ? pastTense(label) : label;
     const previous = entries.at(-1);

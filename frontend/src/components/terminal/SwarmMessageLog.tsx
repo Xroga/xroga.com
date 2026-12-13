@@ -619,6 +619,7 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
             const showPending = currentTurn && (!suppressGreetingActivity || operationRows.length > 0);
             const work = msg.role === 'assistant' && (showPending || operationRows.length > 0) ? (
               <TerminalLiveActivity
+                memoryKey={`turn:${msg.id}`}
                 activity={operationRows}
                 run={currentTurn ? terminalRun : undefined}
                 pending={showPending}

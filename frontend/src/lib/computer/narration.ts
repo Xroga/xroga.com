@@ -16,8 +16,29 @@ export type Progress =
   | { phase: 'planEnd'; complete: boolean }
   /** Waiting, with no model call, for the computer or the connection to come back. */
   | { phase: 'waiting'; what: 'computer' | 'connection' }
+  /** The model's own line about what it is doing now; it stays in the history. */
+  | { phase: 'say'; text: string }
   | ({ phase: 'doing'; id?: number } & StepLabel)
-  | ({ phase: 'did'; ok: boolean; id?: number } & StepLabel);
+  | ({ phase: 'did'; ok: boolean; id?: number; evidence?: StepEvidence } & StepLabel);
+
+/** What a step really ran or wrote, shown when its line is opened. Redacted again where it is drawn. */
+export interface StepEvidence { command?: string; output?: string; exitCode?: number; diff?: string }
+
+const added = (text: unknown, mark: '+' | '-') => String(text ?? '').replace(/\n$/, '').split('\n').map(line => mark + line).join('\n');
+
+export function stepEvidence(tool: string, args: Record<string, unknown>, result?: unknown, error?: string): StepEvidence | undefined {
+  const got = (result && typeof result === 'object' ? result : {}) as { output?: unknown; exitCode?: unknown };
+  if (tool === 'run' || tool === 'output' || tool === 'input') {
+    const output = error ?? (typeof result === 'string' ? result : typeof got.output === 'string' ? got.output : '');
+    const command = tool === 'run' ? String(args.command ?? '') : tool === 'input' ? String(args.text ?? '') : '';
+    return { command: command.slice(0, 1_000) || undefined, output: output.slice(-6_000) || undefined, exitCode: typeof got.exitCode === 'number' ? got.exitCode : undefined };
+  }
+  // A file change is shown only once the computer says it happened.
+  if (error) return { output: error.slice(-2_000) };
+  if (tool === 'write') return { diff: added(args.text, '+').slice(0, 4_000) };
+  if (tool === 'edit') return { diff: `${added(args.old, '-')}\n${added(args.new, '+')}`.slice(0, 4_000) };
+  return undefined;
+}
 
 const base = (value: unknown): string => {
   const text = String(value ?? '').replace(/[\\/]+$/, '');
