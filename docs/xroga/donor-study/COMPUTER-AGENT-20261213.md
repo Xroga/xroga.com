@@ -39,7 +39,7 @@ Read in targeted depth (the activation, typing, accessibility-switch and loop-gu
 | openadapt-flow | MIT | Open: confirm the right record is in front before a replayed step changes it | Its compiler and vision ladder |
 | OSWorld-Human | no licence file found | Lesson only: model calls dominate the time, so group actions (already done) | Data |
 
-Checks: Linux real GTK app 14 of 14 (with a window manager); Windows helper 30, classic controls 8, Chrome 7, dialog 3. Mac paths have not run on a Mac.
+Checks: Linux real GTK app 14 of 14 (with a window manager); Windows helper 30, classic controls 8, Chrome 7, dialog 3. Mac: 11 of 11 on a GitHub macOS 15 machine (12-13), where Accessibility was already allowed.
 
 ## Batch 2 reading, 12-13
 
