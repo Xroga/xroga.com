@@ -1,0 +1,39 @@
+# USB, Windows deployment and driver repos, 2026-12-14
+
+"Code" means the relevant source files were read. "Listed" means only file names or a search were looked at.
+No repo was read line by line in full. GPL code was used for ideas only.
+
+| Repo | Licence | Read | Taken into Xroga | Not taken |
+|---|---|---|---|---|
+| RecastSoftware/RecastOSDCloud, OSDeploy/OSD | GPL-3.0 | code (post-install, setup-complete steps), listed (rest) | idea: finish updates and drivers after install; carry the Wi-Fi network over | WinPE task sequences, BitLocker, Autopilot, team-server pieces |
+| ChrisTitusTech/winutil | MIT | code (USB writer, answer file) | earlier USB fixes; confirms the first-sign-in script approach | debloat and registry tweaks (nobody asked for them) |
+| foundry-osd/foundry | MIT | code (USB provisioning), listed (driver services) | driver pack catalogue (earlier) | three-partition WinPE stick, Autopilot |
+| lostindark/DriverStoreExplorer | GPL-2.0 | code (old-driver rules) | nothing new: PC Doctor already removes superseded packages after exporting them | boot-critical flag |
+| OpenDriverUpdater | MIT | code | nothing: its catalogue search returns a hard-coded sample file | |
+| SteffMet/BitOSDT | none found | code (USB writer, answer file) | nothing: the Windows writer is a stub | |
+| cmartineztech/WinPEBuilder | none found | code (start) | nothing | custom WinPE needs the Windows ADK |
+| ArkDeployToolkit | MIT | listed: the repo holds documents only | nothing | |
+| WoeUSB, WoeUSB-ng | GPL-3.0 | code (workarounds) | already covered (active partition, splitting large files) | Linux-side writing, Windows 7 boot |
+| openrmm, amidaware/rmmagent | GPL / own terms | listed (function names) | nothing new | fleet console, remote desktop |
+| pywinauto, winget-cli | BSD-3, MIT | read in earlier batches | see COMPUTER-AGENT-20261213.md | |
+| Ventoy, rufus | GPL-3.0 | earlier (rufus answer file) | nothing new | Ventoy boot loader is not needed: the FAT32 stick boots with Secure Boot |
+| rustdesk, MeshAgent | AGPL, Apache-2.0 | not read | nothing | controlling a second computer needs RFC-TWO-COMPUTERS |
+| LibreHardwareMonitor, smartmontools, libusb, usbipd-win, psutil | mixed | not read | nothing; USB device classes and phone copying added from Windows' own APIs | sensor drivers need a kernel driver |
+
+Cracks, activators and key bypasses are not included: they are software piracy.
+
+## What the USB flow does now
+
+1. Downloads Windows from Microsoft and checks it against Microsoft's checksum.
+2. Fetches the maker's driver pack for the other computer's model.
+3. Writes a bootable stick, after naming the drive and getting a yes to erase it.
+4. After install: first sign-in script installs waiting updates and drivers, the asked-for apps, joins the carried
+   Wi-Fi (only when asked), restarts as needed and lists what is still missing in `Xroga setup.txt` on the desktop.
+
+## Not proved
+
+- Write and the whole install on a real second computer: no USB stick was connected and this session had no
+  administrator rights.
+- The first sign-in script was run here in check-only mode: it found two waiting updates, checked app ids and
+  listed one broken device. It has not installed anything.
+- Copying from a phone: no phone was connected.
