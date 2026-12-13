@@ -363,6 +363,8 @@ def drive_input(op, a):
             x, y = int(a.get('x', a.get('mouse', [0, 0])[0])), int(a.get('y', a.get('mouse', [0, 0])[-1]))
             sh(['cliclick', 'c:%d,%d' % (x, y)]); return {'clicked': [x, y]}
         raise ValueError('Clicking needs cliclick (brew install cliclick) and the Accessibility permission for Terminal.')
+    if shutil.which('xdotool') and re.search(r'x:[01] y:[01] ', sh(['xdotool', 'getmouselocation']) + ' '):
+        raise ValueError('The mouse is in the top-left corner, which means stop. Do not use the mouse or keys again in this task; tell the person you stopped.')
     if not shutil.which('xdotool'):
         raise ValueError('Clicking and typing need xdotool (works on X11). Install it, or use files and commands.')
     if op == 'type' and a.get('text'):
@@ -408,7 +410,13 @@ function run(argv) {
     if (win.w.uiElements().length < 2 || cmd.do === 'tree') delay(0.3);
   } catch (x) {}
   const at = path => path.reduce((e, i) => e.uiElements()[i], win.w);
-  const describe = (e, path) => ({ path: path, role: get(() => e.role()), name: get(() => e.title()) || get(() => e.description()) || (get(() => e.role()) === 'AXStaticText' ? get(() => e.value()) : null) || get(() => e.name()) || '',
+  // A Mac gives "button" or "text" as the description of an unnamed control, and keeps a label's words in its value.
+  const named = e => {
+    const said = get(() => e.description());
+    const words = get(() => e.role()) === 'AXStaticText' ? get(() => e.value()) : null;
+    return words || get(() => e.title()) || (said !== get(() => e.roleDescription()) ? said : null) || get(() => e.name()) || '';
+  };
+  const describe = (e, path) => ({ path: path, role: get(() => e.role()), name: named(e),
     value: get(() => e.value()), enabled: get(() => e.enabled()) !== false });
   if (cmd.do === 'tree') {
     const out = [];

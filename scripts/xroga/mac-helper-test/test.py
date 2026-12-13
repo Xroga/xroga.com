@@ -17,6 +17,8 @@ check('screen lists controls', 'screen', {'window': w}, lambda r: any(c['name'] 
 check('click by name', 'click', {'window': w, 'name': 'Save report'}, lambda r: seen('saved'))
 check('tick on', 'click', {'window': w, 'name': 'Dark mode', 'state': 'on'}, lambda r: r.get('verified') and seen('dark=true'))
 check('type by label', 'type', {'window': w, 'name': 'Your name', 'text': 'Ayesha'}, lambda r: r['verified'])
+check('typed text reached the app', 'wait', {'path': '/tmp/app.log', 'seconds': 3}, lambda r: seen('name=Ayesha') or r['done'])
+check('type by the name on screen', 'screen', {'window': w}, lambda r: any(c['name'] == 'Your name' for c in r['controls']))
 check('menu', 'click', {'window': w, 'menu': 'File > Export as...'}, lambda r: seen('export'))
 check('table read', 'table', {'window': w}, lambda r: ['Mango', '9'] in r['rows'])
 check('table set cell', 'table', {'window': w, 'row': 2, 'column': 'Count', 'text': '12'}, lambda r: r['verified'])

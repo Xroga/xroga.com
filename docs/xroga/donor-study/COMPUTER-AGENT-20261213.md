@@ -39,4 +39,23 @@ Read in targeted depth (the activation, typing, accessibility-switch and loop-gu
 | openadapt-flow | MIT | Open: confirm the right record is in front before a replayed step changes it | Its compiler and vision ladder |
 | OSWorld-Human | no licence file found | Lesson only: model calls dominate the time, so group actions (already done) | Data |
 
-Checks: Linux real GTK app 14 of 14 (with a window manager); Windows helper 30, classic controls 8, Chrome 7, dialog 3. Mac paths have not run on a Mac.
+Checks: Linux real GTK app 14 of 14 (with a window manager); Windows helper 30, classic controls 8, Chrome 7, dialog 3. Mac: 11 of 11 on a GitHub macOS 15 machine (12-13), where Accessibility was already allowed.
+
+## Batch 2 reading, 12-13
+
+Targeted reading of the parts that bear on the computer agent, not every file.
+
+| Repository | Licence | What was taken (written here) | Left out, and why |
+|---|---|---|---|
+| PyAutoGUI | BSD-3 | Pushing the mouse into the top-left corner stops mouse and key actions | Image matching: the model already looks at pictures |
+| open-interpreter | Apache-2.0 | Nothing from code | Its sandbox is for running code on a server or container |
+| OpenComputer | MIT | Keep both ends of a long old result | Its desktop app shell |
+| winget-cli | MIT | What each common install failure code means | |
+| OpenAdapt | MIT | Confirm the right record before entering, read it back after | Its recorder and compiler |
+| Pan-Agent | MIT | A playbook for undoing changes from the kept copies and Recycle Bin | |
+| easy-agent | MIT | Nothing: our read-only rule is stricter than its analyser | |
+| DuckAgent | Apache-2.0 | Nothing | Rust agent runtime of its own |
+| Aiden | AGPL-3.0 | Nothing copied; its Windows skills overlap ours | Licence forbids copying into Xroga |
+| Dagu | GPL-3.0 | Nothing copied; scheduled work already has a playbook | Licence forbids copying into Xroga |
+| computer_use_ootb | Apache-2.0 | Nothing | An earlier screenshot-and-click demo |
+| Playwright | Apache-2.0 | Nothing: browser work belongs to the Xroga extension | |
