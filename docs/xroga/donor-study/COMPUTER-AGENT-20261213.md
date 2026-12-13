@@ -195,3 +195,15 @@ and the sandbox repos.
 | opendesk | README safety and replay sections | none yet | injection hit forcing approval: to read |
 | Dropwire, magic-wormhole, syncthing | README only | own `transfer` instead | folder sync and peer-to-peer not built |
 | open-computer-use, OpenComputer, Tervano, openwop, conductor, hatchet, restate, sandbox repos, benchmarks | downloaded, licence checked | none | code not read yet |
+
+## Third pass, 2026-12-13 (code, not READMEs)
+
+| Repo | Code read | Result |
+|---|---|---|
+| OpenComputer | src/main/automation.ts in full, start of llm.ts | nothing missing in Xroga |
+| sandboxec | config, mode, metadata, start of rules | Linux only; Xroga already runs untrusted programs boxed |
+| Agent-S (s3) | working method, reflection, code-agent prompts | added: reopen a file a program holds. Not taken: a second reflecting model (slower, double cost) |
+| computer-use-mcp | user activity, target state, untrusted, URL guard, task trees, part of journal and settings | settings playbook |
+| opendesk | header of the injection guard | not taken: extra approvals after suspicious screen text would ask full-access users |
+
+Everything else in these lists is still unread in code, or read only in part.
