@@ -55,6 +55,8 @@ export function stepLabel(tool: string, args: Record<string, unknown>, say?: str
     case 'delete': label = { doing: `Deleting ${target}`, did: `Deleted ${target}`, kind: 'change', icon: 'trash' }; break;
     case 'undo': label = { doing: 'Putting a change back', did: 'Put a change back', kind: 'change', icon: 'file-pen' }; break;
     case 'blocked': label = { doing: 'Updating what Xroga never touches', did: 'Updated what Xroga never touches', kind: 'check', icon: 'cog' }; break;
+    case 'cover': label = { doing: 'Covering part of the screen', did: 'Covered part of the screen', kind: 'change', icon: 'cog' }; break;
+    case 'layout': label = { doing: 'Arranging windows', did: 'Arranged windows', kind: 'drive', icon: 'cog' }; break;
     case 'see': case 'table': case 'screen': case 'windows': case 'ocr': case 'look': case 'record':
       label = { doing: 'Looking at the screen', did: 'Looked at the screen', kind: 'look', icon: tool === 'ocr' || tool === 'look' ? 'scan-text' : tool === 'record' ? 'video' : tool === 'see' ? 'camera' : tool === 'windows' ? 'app-window' : 'monitor' }; break;
     case 'click': case 'type': case 'keys': case 'mouse': case 'window': case 'clipboard': case 'input': case 'wait':

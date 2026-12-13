@@ -3,7 +3,7 @@ import { apiFetch } from '@/lib/api';
 import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect';
 import { runTask, describeCall, type Reply, type ToolAnswer } from './agent';
 import { rememberRun } from './learned';
-import { forgetRoutine, routineFor, saveRoutine } from './routines';
+import { forgetRoutine, nameRoutine, routineFor, saveRoutine } from './routines';
 import { beginGoal, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
 import { inParts, saveBuild } from './saveBuild';
 import { buildArchive, builtNote, runBuildTool, type BuildLink } from './buildWorker';
@@ -195,6 +195,8 @@ export const computer = {
     beginGoal(goal);
     link.asked ??= goal;
     let about = '';
+    const named = state.connected ? nameRoutine(request) : undefined;
+    if (named) return named;
     try {
       return await runTask({
         step: async (turns, stepSignal, picture) => { const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 100_000), computer: inFolder ? describeFolder(inFolder.name) : state.connected ? state.computer : noComputer(), earlier: shapeEarlier([...renderCheckpoint(), ...builtNote(link.buildId, builds)], [], earlier), turns, picture, ...(about ? { about } : {}) }) }); if (reply.about) about = reply.about; return reply; },

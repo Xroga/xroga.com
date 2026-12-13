@@ -93,4 +93,22 @@ if os.name == 'nt':
         import base64; open('frame.png', 'wb').write(base64.b64decode(got['image'].split(',')[1]))
         return bool(got.get('marks')) or str(got.get('marks'))
     check('controls are numbered on the picture', marked)
+def layouts():
+    saved = use('layout', {'save': 'ci'}); use('window', {'window': 'Xroga select test', 'action': 'place', 'x': 40, 'y': 40}) if os.name == 'nt' else None
+    got = use('layout', {'apply': 'ci'}); use('layout', {'forget': 'ci'})
+    return (saved['windows'] >= 1 and got['placed'] >= 1) or str((saved, got))
+if os.name == 'nt' or shutil.which('wmctrl'):
+    check('window places are saved and put back', layouts)
+def covered():
+    got = use('cover', {'window': 'Xroga select test', 'seconds': 5}); time.sleep(1); gone = use('cover', {'off': True})
+    return (got['covered'][2] > 100 and gone['covers'] == 0) or str(got)
+check('a window is covered and uncovered', covered)
+check('a command naming a blocked app is refused', lambda: use('blocked', {'add': 'Xroga select'}) and refused('run', {'command': 'echo "xroga  SELECT"'}, 'never to touch'))
+if os.name != 'nt':
+    def masked():
+        got = use('see', {})
+        import base64; open('frame.png', 'wb').write(base64.b64decode(got['image'].split(',')[1]))
+        return len(got['image']) > 1000
+    check('a screen picture with a blocked window arrives', masked)
+use('blocked', {'remove': 'Xroga select'})
 app.kill(); print('FAILED:' if bad else 'ALL PASS', bad or ''); os._exit(1 if bad else 0)

@@ -498,6 +498,68 @@ function Test-Blocked([string]$title, [int]$processId) {
   return $null
 }
 
+# A command can reach a program without its window, so one that names a blocked program is refused too.
+function Test-BlockedCommand([string]$text) {
+  $flat = ($text -replace '\s', '')
+  foreach ($blocked in Get-Blocked) { if ($flat.IndexOf(($blocked -replace '\s', ''), [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $blocked } }
+  return $null
+}
+
+# A black sheet over private things on screen. It runs on its own thread so that it stays painted while other work goes on.
+function Start-Cover([int]$x, [int]$y, [int]$width, [int]$height, [int]$seconds) {
+  $shared = [hashtable]::Synchronized(@{ stop = $false })
+  $shell = [PowerShell]::Create()
+  $runspace = [RunspaceFactory]::CreateRunspace(); $runspace.ApartmentState = 'STA'; $runspace.Open(); $shell.Runspace = $runspace
+  $null = $shell.AddScript({
+      param($shared, $x, $y, $width, $height, $seconds)
+      Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+      $form = New-Object Windows.Forms.Form
+      $form.FormBorderStyle = 'None'; $form.ShowInTaskbar = $false; $form.StartPosition = 'Manual'; $form.TopMost = $true; $form.BackColor = [Drawing.Color]::Black
+      $form.Bounds = New-Object Drawing.Rectangle($x, $y, $width, $height)
+      $label = New-Object Windows.Forms.Label; $label.Text = 'Covered by Xroga. Click to remove.'; $label.ForeColor = [Drawing.Color]::Gray; $label.Dock = 'Fill'; $label.TextAlign = 'MiddleCenter'
+      $label.add_Click({ $form.Close() }.GetNewClosure()); $form.Controls.Add($label)
+      $until = (Get-Date).AddSeconds($seconds)
+      $form.Show(); $form.Bounds = New-Object Drawing.Rectangle($x, $y, $width, $height)
+      while ($form.Visible -and -not $shared.stop -and (Get-Date) -lt $until) { [Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 100 }
+      $form.Close()
+    }).AddArgument($shared).AddArgument($x).AddArgument($y).AddArgument($width).AddArgument($height).AddArgument($seconds)
+  $null = $shell.BeginInvoke()
+  return $shared
+}
+
+# Where the windows are, saved under a name and put back later.
+function Invoke-Layout($a) {
+  $file = Join-Path $home_ 'layouts.json'
+  $all = @{}
+  try { (Get-Content -Raw -LiteralPath $file -ErrorAction Stop | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $all[$_.Name] = @($_.Value) } } catch {}
+  $name = [string]$(if ($a.save) { $a.save } elseif ($a.apply) { $a.apply } else { $a.forget })
+  if (-not $name) { return @{ layouts = @($all.Keys | Sort-Object) } }
+  $open = @(Get-Windows | Where-Object { -not (Test-Blocked $_.title $_.processId) })
+  if ($a.save) {
+    $all[$name] = @(foreach ($w in $open) {
+        $box = $w.element.Current.BoundingRectangle
+        if (-not $box.IsEmpty -and $box.X -gt -30000) { @{ title = $w.title; program = (Get-Process -Id $w.processId -ErrorAction SilentlyContinue).ProcessName; at = @([int]$box.X, [int]$box.Y, [int]$box.Width, [int]$box.Height) } }
+      })
+    New-Item -ItemType Directory -Force -Path $home_ | Out-Null; [IO.File]::WriteAllText($file, (ConvertTo-Json -InputObject $all -Depth 5 -Compress))
+    return @{ saved = $name; windows = $all[$name].Count }
+  }
+  if (-not $all.ContainsKey($name)) { throw "No layout is called '$name'." }
+  if ($a.forget) { $all.Remove($name); [IO.File]::WriteAllText($file, (ConvertTo-Json -InputObject $all -Depth 5 -Compress)); return @{ forgot = $name } }
+  $used = @{}; $placed = 0; $missing = @()
+  foreach ($saved in $all[$name]) {
+    $w = @($open | Where-Object { $_.title -eq $saved.title -and -not $used[$_.title] })[0]
+    if (-not $w) { $w = @($open | Where-Object { -not $used[$_.title] -and (Get-Process -Id $_.processId -ErrorAction SilentlyContinue).ProcessName -eq $saved.program })[0] }
+    if (-not $w) { $missing += $saved.title; continue }
+    $used[$w.title] = $true
+    $null = [Xroga.Mouse]::ShowWindow([IntPtr]$w.element.Current.NativeWindowHandle, 9)
+    $pattern = $null
+    if ($w.element.TryGetCurrentPattern([Windows.Automation.TransformPattern]::Pattern, [ref]$pattern)) {
+      try { $pattern.Move([double]$saved.at[0], [double]$saved.at[1]); if ($pattern.Current.CanResize) { $pattern.Resize([double]$saved.at[2], [double]$saved.at[3]) }; $placed++ } catch { $missing += $saved.title }
+    } else { $missing += $saved.title }
+  }
+  return @{ applied = $name; placed = $placed; notPlaced = @($missing) }
+}
+
 # What changed in files, so a step can be put back. Clicks, typing and commands are not in it: they cannot be taken back.
 function Get-Journal {
   try { return @(Get-Content -Raw -LiteralPath (Join-Path $home_ 'journal.json') -ErrorAction Stop | ConvertFrom-Json | ForEach-Object { $_ }) } catch { return @() }
@@ -1289,6 +1351,22 @@ function Invoke-Tool([string]$op, $a) {
     $answer = @{ undone = @($done); left = $steps.Count }
     if ($failed) { $answer.note = $failed }
     return $answer
+  }
+  if ($op -in 'run', 'input', 'endprocess') {
+    $blocked = Test-BlockedCommand "$($a.command) $($a.text) $($a.name)"
+    if ($blocked) { throw "The person asked Xroga never to touch '$blocked', and this names it, so it was not done." }
+  }
+  if ($op -eq 'layout') { return Invoke-Layout $a }
+  if ($op -eq 'cover') {
+    if ($a.off) { foreach ($c in @($state.covers)) { if ($c) { $c.stop = $true } }; $state.covers = @(); return @{ covers = 0 } }
+    if ($a.window) {
+      $window = Find-Window $a.window; $box = $window.element.Current.BoundingRectangle
+      $x = [int]$box.X; $y = [int]$box.Y; $width = [int]$box.Width; $height = [int]$box.Height
+    } elseif ($a.width -and $a.height) { $x = [int]$a.x; $y = [int]$a.y; $width = [int]$a.width; $height = [int]$a.height }
+    else { $b = [Windows.Forms.SystemInformation]::VirtualScreen; $x = $b.X; $y = $b.Y; $width = $b.Width; $height = $b.Height }
+    $seconds = if ($a.seconds) { [Math]::Max(1, [Math]::Min(86400, [int]$a.seconds)) } else { 600 }
+    $state.covers = @($state.covers) + (Start-Cover $x $y $width $height $seconds)
+    return @{ covered = @($x, $y, $width, $height); seconds = $seconds; note = 'A click on it removes it.' }
   }
   if ($op -eq 'open') { $blocked = Test-Blocked ([string]$a.target) 0; if ($blocked) { throw "The person asked Xroga never to touch '$blocked'." } }
   if ($op -in 'see', 'ocr', 'screen', 'look' -and $state.acted -and ((Get-Date) - $state.acted).TotalSeconds -lt 4) { Wait-Quiet; $state.acted = $null }

@@ -116,6 +116,8 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'clipboard') return args.text === undefined ? 'Read the clipboard' : `Put on the clipboard: ${String(args.text)}`;
   if (name === 'undo') return args.list ? 'List the changes that can be undone' : `Undo the last ${Number(args.count) > 1 ? `${Number(args.count)} file changes` : 'file change'}`;
   if (name === 'blocked') return args.add ? `Never touch ${String(args.add)} again` : args.remove ? `Allow Xroga to use ${String(args.remove)} again` : 'Show the apps Xroga never touches';
+  if (name === 'cover') return args.off ? 'Remove the screen covers' : args.window ? `Cover the window ${String(args.window)}` : args.width ? 'Cover part of the screen' : 'Cover the whole screen';
+  if (name === 'layout') return args.save ? `Remember where the windows are as ${String(args.save)}` : args.apply ? `Put the windows back as in ${String(args.apply)}` : args.forget ? `Forget the window layout ${String(args.forget)}` : 'List the saved window layouts';
   if (name === 'window') return `${String(args.action ?? '')} the window ${String(args.window ?? '')}`;
   if (name === 'wait') return `Wait for ${String(args.window ?? args.process ?? args.path ?? '')}`;
   if (name === 'move') return `Move ${path} to ${String(args.to ?? '')}`;
