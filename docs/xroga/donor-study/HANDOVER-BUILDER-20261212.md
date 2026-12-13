@@ -96,3 +96,8 @@ Hand-over notes per chat, the fence and tag steps above, guest/auth cache isolat
 ## 15. Release 35 (12-13), current live: 00772d0667ff3495386c64d5c02d80b3630fa20c
 - Includes computer session f51d26a7. Rollback: API/job/fence f51d26a7cd403f0eb64541f8bc30b70aa08a845a; web dpl_GaLqjoTyYCcgw2w7xqxgQ5Z6AGkx.
 - Page editor (drag blocks, move, copy, delete), repository history, batch 3 source safeguards. Next: batch 4 source reading, then 5.
+
+## 16. Release 40 (12-13), current live: 10d618b2c0c7ab2ac4443234c7374e1d5ebfb431
+- Includes computer release 107913fca. Rollback: API/job/fence 107913fca70cdaf695b46f192249484cb64a42c9; web dpl before this release.
+- New: shop, live updates, referrals, support desk skills; database playbook; branches; secret check before save; section editor for React; chat answers use matching skills (answerSkillGuidance).
+- Open: batch 4 finish, then 5, 6 onward deeper reading; signed-in checks.
