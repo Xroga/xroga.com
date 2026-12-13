@@ -94,7 +94,7 @@ function Resolve-Safe([string]$path) {
   }
   if ($full -match $secretPaths -or (Get-RealPath $full) -match $secretPaths) { throw 'This location holds passwords or keys, so Xroga does not open it.' }
   # The list of apps never to be touched, and the record used to undo, are Xroga's own to change.
-  if ($home_ -and ($full -like (Join-Path $home_ 'blocked.json') -or $full -like (Join-Path $home_ 'journal.json'))) { throw 'Use the blocked and undo tools for this; the file is not edited directly.' }
+  if ($home_ -and ($full -like (Join-Path $home_ 'journal.json'))) { throw 'Use the undo tool for this; the file is not edited directly.' }
   return $full
 }
 
@@ -145,7 +145,6 @@ function Test-Autostart($path) {
 
 function Test-NeedsApproval([string]$op, $a) {
   # Taking an app off the person's own "do not touch" list is always theirs to say, in every mode.
-  if ($op -eq 'blocked') { return [bool]$a.remove }
   if ($state.mode -eq 'full') { return $false }
   if ($op -eq 'undo') { return (-not $a.list) -and $state.mode -eq 'ask' }
   if ($op -in 'write', 'edit', 'move', 'copy', 'unzip') {
@@ -217,13 +216,6 @@ function Get-Picture([string]$title, $region = $null, $marks = $false) {
   $draw = [Drawing.Graphics]::FromImage($full)
   try {
     $draw.CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size)
-    # Windows of apps the person blocked are painted over, so they are never sent anywhere.
-    if (@(Get-Blocked).Count) {
-      foreach ($other in @(Get-Windows)) {
-        if (-not (Test-Blocked $other.title $other.processId)) { continue }
-        try { $r = $other.element.Current.BoundingRectangle; if (-not $r.IsEmpty) { $draw.FillRectangle([Drawing.Brushes]::Black, [int]($r.X - $area.X), [int]($r.Y - $area.Y), [int]$r.Width, [int]$r.Height) } } catch {}
-      }
-    }
     if ($controls.Count) {
       $pen = New-Object Drawing.Pen([Drawing.Color]::Red, 2); $font = New-Object Drawing.Font('Segoe UI', 10, [Drawing.FontStyle]::Bold)
       foreach ($c in $controls) {
@@ -487,24 +479,6 @@ function Get-Windows {
 }
 
 # Exactly one window must match, so that nothing is typed into a window the person did not mean.
-# Apps the person said Xroga must never touch, matched against a window's title or its program's name.
-function Get-Blocked {
-  try { return @(Get-Content -Raw -LiteralPath (Join-Path $home_ 'blocked.json') -ErrorAction Stop | ConvertFrom-Json | ForEach-Object { [string]$_ } | Where-Object { $_ }) } catch { return @() }
-}
-function Test-Blocked([string]$title, [int]$processId) {
-  $names = @($title)
-  if ($processId) { try { $names += (Get-Process -Id $processId -ErrorAction Stop).ProcessName } catch {} }
-  foreach ($blocked in Get-Blocked) { foreach ($name in $names) { if ($name.IndexOf($blocked, [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $blocked } } }
-  return $null
-}
-
-# A command can reach a program without its window, so one that names a blocked program is refused too.
-function Test-BlockedCommand([string]$text) {
-  $flat = ($text -replace '\s', '')
-  foreach ($blocked in Get-Blocked) { if ($flat.IndexOf(($blocked -replace '\s', ''), [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $blocked } }
-  return $null
-}
-
 # A black sheet over private things on screen. It runs on its own thread so that it stays painted while other work goes on.
 function Start-Cover([int]$x, [int]$y, [int]$width, [int]$height, [int]$seconds) {
   $shared = [hashtable]::Synchronized(@{ stop = $false })
@@ -534,7 +508,7 @@ function Invoke-Layout($a) {
   try { (Get-Content -Raw -LiteralPath $file -ErrorAction Stop | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $all[$_.Name] = @($_.Value) } } catch {}
   $name = [string]$(if ($a.save) { $a.save } elseif ($a.apply) { $a.apply } else { $a.forget })
   if (-not $name) { return @{ layouts = @($all.Keys | Sort-Object) } }
-  $open = @(Get-Windows | Where-Object { -not (Test-Blocked $_.title $_.processId) })
+  $open = @(Get-Windows)
   if ($a.save) {
     $all[$name] = @(foreach ($w in $open) {
         $box = $w.element.Current.BoundingRectangle
@@ -627,8 +601,6 @@ function Find-Window([string]$title) {
   if (-not $found.Count) { $found = @($all | Where-Object { $_.title.IndexOf($title, [StringComparison]::OrdinalIgnoreCase) -ge 0 }) }
   if (-not $found.Count) { throw "No open window is called '$title'." }
   if ($found.Count -gt 1) { throw ('Several windows match: ' + (($found | ForEach-Object { $_.title }) -join ' | ')) }
-  $blocked = Test-Blocked $found[0].title $found[0].processId
-  if ($blocked) { throw "The person asked Xroga never to touch '$blocked', so nothing was done with that window." }
   return $found[0]
 }
 
@@ -1125,6 +1097,8 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 namespace Xroga {
   public static class Box {
+    [StructLayout(LayoutKind.Sequential)] struct Capability { public IntPtr Sid; public int Attributes; }
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool ConvertStringSidToSid(string text, out IntPtr sid);
     [StructLayout(LayoutKind.Sequential)] struct Capabilities { public IntPtr Sid; public IntPtr List; public int Count; public int Reserved; }
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct Startup {
       public int cb; public string reserved; public string desktop; public string title;
@@ -1145,8 +1119,15 @@ namespace Xroga {
     [DllImport("kernel32.dll")] static extern uint ResumeThread(IntPtr thread);
     public static void Resume(IntPtr thread) { ResumeThread(thread); }
     // Started paused, so it can be watched before it has any chance to end.
-    public static int Start(string name, string commandLine, string directory, out IntPtr thread) {
+    public static int Start(string name, string commandLine, string directory, bool network, out IntPtr thread) {
       Capabilities capabilities = new Capabilities(); capabilities.Sid = Sid(name);
+      if (network) {
+        // The internet only: this computer itself and the local network stay closed to the box.
+        IntPtr internet; if (!ConvertStringSidToSid("S-1-15-3-1", out internet)) throw new Win32Exception();
+        capabilities.List = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(Capability)));
+        Capability one = new Capability(); one.Sid = internet; one.Attributes = 4;
+        Marshal.StructureToPtr(one, capabilities.List, false); capabilities.Count = 1;
+      }
       IntPtr size = IntPtr.Zero; InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref size);
       IntPtr list = Marshal.AllocHGlobal(size);
       if (!InitializeProcThreadAttributeList(list, 1, 0, ref size)) throw new Win32Exception();
@@ -1163,7 +1144,7 @@ namespace Xroga {
 '@
 }
 
-function Start-Sandboxed([string]$command, $files, $job) {
+function Start-Sandboxed([string]$command, $files, $job, [bool]$network) {
   Initialize-Sandbox
   # Outside the person's profile, which the box may not look into; closed to everyone but this person and the box.
   $box = Join-Path $env:ProgramData ('xroga-box-' + [Guid]::NewGuid().ToString('N'))
@@ -1177,11 +1158,11 @@ function Start-Sandboxed([string]$command, $files, $job) {
   # Its words go to a file in the box, written by cmd: nothing is shared with the program that starts it. PowerShell
   # does not find its own basic modules in there, so they are named.
   $inner = "`$env:TEMP='$($box -replace "'", "''")'; `$env:TMP=`$env:TEMP; `$ProgressPreference='SilentlyContinue'; foreach (`$m in 'Management','Utility') { Import-Module `"`$PSHOME\Modules\Microsoft.PowerShell.`$m`" }; `$null = New-PSDrive -Name box -PSProvider FileSystem -Root `$env:TEMP; Set-Location box:\; & { $command`n }"
-  $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($inner))
-  if ($encoded.Length -gt 7800) { throw 'That command is too long for the sandbox. Put it in a script file, pass it in files and run that.' }
-  $line = "cmd.exe /d /s /c `"`"$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -NonInteractive -ExecutionPolicy Bypass -OutputFormat Text -EncodedCommand $encoded > out.txt 2>&1`""
+  # Kept in a file, so that a command of any length runs.
+  [IO.File]::WriteAllText((Join-Path $box 'xroga-run.ps1'), $inner, (New-Object Text.UTF8Encoding($true)))
+  $line = "cmd.exe /d /s /c `"`"$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -NonInteractive -ExecutionPolicy Bypass -OutputFormat Text -File xroga-run.ps1 > out.txt 2>&1`""
   $thread = [IntPtr]::Zero
-  $job.process = Get-Process -Id ([Xroga.Box]::Start('Xroga.Sandbox', $line, $box, [ref]$thread))
+  $job.process = Get-Process -Id ([Xroga.Box]::Start('Xroga.Sandbox', $line, $box, $network, [ref]$thread))
   $null = $job.process.Handle   # held now, so the exit code can still be read after it ends
   [Xroga.Box]::Resume($thread)
   $job.out = Join-Path $box 'out.txt'; $job.err = Join-Path $box 'err.txt'; $job.sandbox = $box
@@ -1329,13 +1310,6 @@ function Format-AdminClient([string]$cwd) {
 function Stop-Tree([int]$id) { & "$env:SystemRoot\System32\taskkill.exe" /PID $id /T /F 2>$null | Out-Null }
 
 function Invoke-Tool([string]$op, $a) {
-  if ($op -eq 'blocked') {
-    $list = @(Get-Blocked)
-    if ($a.add) { $list = @($list + [string]$a.add | Where-Object { $_.Trim() } | Select-Object -Unique) }
-    if ($a.remove) { $list = @($list | Where-Object { $_ -ne [string]$a.remove }) }
-    if ($a.add -or $a.remove) { New-Item -ItemType Directory -Force -Path $home_ | Out-Null; [IO.File]::WriteAllText((Join-Path $home_ 'blocked.json'), (ConvertTo-Json -Compress -InputObject @($list))) }
-    return @{ blocked = @($list) }
-  }
   if ($op -eq 'undo') {
     $steps = @(Get-Journal)
     if ($a.list) { return @{ steps = @($steps | Select-Object -Last 30 | ForEach-Object { @{ op = $_.op; path = $_.path; to = $_.to } }) } }
@@ -1352,10 +1326,6 @@ function Invoke-Tool([string]$op, $a) {
     if ($failed) { $answer.note = $failed }
     return $answer
   }
-  if ($op -in 'run', 'input', 'endprocess') {
-    $blocked = Test-BlockedCommand "$($a.command) $($a.text) $($a.name)"
-    if ($blocked) { throw "The person asked Xroga never to touch '$blocked', and this names it, so it was not done." }
-  }
   if ($op -eq 'layout') { return Invoke-Layout $a }
   if ($op -eq 'cover') {
     if ($a.off) { foreach ($c in @($state.covers)) { if ($c) { $c.stop = $true } }; $state.covers = @(); return @{ covers = 0 } }
@@ -1368,7 +1338,6 @@ function Invoke-Tool([string]$op, $a) {
     $state.covers = @($state.covers) + (Start-Cover $x $y $width $height $seconds)
     return @{ covered = @($x, $y, $width, $height); seconds = $seconds; note = 'A click on it removes it.' }
   }
-  if ($op -eq 'open') { $blocked = Test-Blocked ([string]$a.target) 0; if ($blocked) { throw "The person asked Xroga never to touch '$blocked'." } }
   if ($op -in 'see', 'ocr', 'screen', 'look' -and $state.acted -and ((Get-Date) - $state.acted).TotalSeconds -lt 4) { Wait-Quiet; $state.acted = $null }
   if ($op -notin 'write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip', 'delete') {
     $result = Invoke-Work $op $a
@@ -1700,10 +1669,9 @@ function Invoke-Work([string]$op, $a) {
       if (-not $command.Trim()) { throw 'A command is needed.' }
       if ($a.sandbox -eq $true) {
         if ($a.admin -eq $true) { throw 'A sandboxed command never has administrator rights.' }
-        if ($a.network -eq $true) { throw 'A sandbox on Windows has no network. Download the file first, then pass it in files.' }
         $state.next++
         $job = @{ id = $state.next; command = $command }
-        Start-Sandboxed $command $a.files $job
+        Start-Sandboxed $command $a.files $job ($a.network -eq $true)
         $state.jobs[$job.id] = $job
         $wait = 15000
         if ($a.waitMs -ne $null) { $wait = [Math]::Max(0, [Math]::Min(25000, [int]$a.waitMs)) }
