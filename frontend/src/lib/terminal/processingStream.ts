@@ -30,6 +30,8 @@ export interface StreamStep {
   /** Listed on its own line, never folded into a summary of several steps. */
   loose?: boolean;
   type: 'step'; id: string; text: string; state: StreamLineState; family: TimelineFamily; kind?: XrogaActivityKind; icon?: StepIconKey; detail?: string;
+  /** A step on the person's computer, so a group of them is named for what was done. */
+  sort?: keyof typeof SORT;
   /** A file this step changed, for the grouped count. */
   change?: { file: string; added: number; removed: number };
   /** Present only when the row really carries something to open. */
@@ -64,12 +66,21 @@ const PHRASE: Readonly<Record<TimelineFamily, [one: string, many: string]>> = {
   other: ['completed a step', 'completed steps'],
 };
 
+/** The family gives the icon, the words name the group: one and several. */
+const SORT: Readonly<Record<string, [TimelineFamily, string, string]>> = {
+  read: ['read', 'read an item', 'read items'], check: ['verify', 'checked the computer', 'checked the computer'],
+  command: ['command', 'ran a command', 'ran commands'], look: ['read', 'looked at the screen', 'looked at the screen'],
+  change: ['write', 'changed an item', 'changed items'], drive: ['automation', 'worked in a window', 'worked in windows'],
+  browser: ['browser', 'used the browser', 'used the browser'], app: ['connected', 'used your apps', 'used your apps'],
+  make: ['write', 'built the project', 'built the project'], build: ['transfer', 'saved the project', 'saved the project'],
+};
+
 export function groupTitle(steps: readonly StreamStep[]): string {
-  const counts = new Map<TimelineFamily, number>();
-  for (const step of steps) if (!step.change) counts.set(step.family, (counts.get(step.family) ?? 0) + 1);
+  const counts = new Map<string, number>();
+  for (const step of steps) if (!step.change) counts.set(step.sort ?? step.family, (counts.get(step.sort ?? step.family) ?? 0) + 1);
   // Changed files are counted by file, however many times each was touched.
   const files = new Set(steps.flatMap(step => (step.change ? [step.change.file] : []))).size;
-  const text = [...(files ? [`edited ${files} ${files === 1 ? 'file' : 'files'}`] : []), ...[...counts].map(([family, count]) => PHRASE[family][count > 1 ? 1 : 0])].join(', ');
+  const text = [...(files ? [`edited ${files} ${files === 1 ? 'file' : 'files'}`] : []), ...[...counts].map(([key, count]) => (SORT[key] ? SORT[key]!.slice(1) : PHRASE[key as TimelineFamily])[count > 1 ? 1 : 0]!)].join(', ');
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
@@ -217,7 +228,9 @@ export function buildProcessingStream(rows: readonly XrogaActivityPresentation[]
     entries.push({
       type: 'step', id: row.id, text, state, kind: row.kind, icon: row.icon,
       // Web pages being read belong with the search that found them, not with project files.
-      family: row.kind === 'read-source' || row.kind === 'open-source' ? 'research' : familyOf(row.kind),
+      family: row.step && SORT[row.step] ? SORT[row.step]![0]
+        : row.kind === 'read-source' || row.kind === 'open-source' ? 'research' : familyOf(row.kind),
+      sort: row.step && SORT[row.step] ? row.step : undefined,
       detail: row.change ? `+${row.change.added} −${row.change.removed}`
         : row.exitCode ? `exit ${row.exitCode}`
           : detail && !text.toLowerCase().includes(detail.toLowerCase()) ? detail : undefined,

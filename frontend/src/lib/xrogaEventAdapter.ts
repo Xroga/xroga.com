@@ -123,7 +123,7 @@ function computerEvidence(value: unknown): Record<string, string | number> {
   if (!value || typeof value !== 'object') return {};
   const got = value as Record<string, unknown>;
   const kept: Record<string, string | number> = {};
-  for (const key of ['command', 'output', 'diff', 'file'] as const) if (typeof got[key] === 'string' && got[key]) kept[key] = got[key] as string;
+  for (const key of ['command', 'output', 'diff', 'file', 'step'] as const) if (typeof got[key] === 'string' && got[key]) kept[key] = got[key] as string;
   for (const key of ['exitCode', 'added', 'removed'] as const) if (typeof got[key] === 'number') kept[key] = got[key] as number;
   return kept;
 }

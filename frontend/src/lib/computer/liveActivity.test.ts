@@ -51,3 +51,12 @@ test('file changes gather under one line with accurate counts, and a failed comm
   assert.deepEqual([group.added, group.removed], [3, 1]);
   assert.equal(group.steps[2]!.detail, 'exit 1');
 });
+
+test('computer steps are named and iconed for what they did, whoever asks for them', () => {
+  const step = (id: number, kind: string) => ({ ...thoughtFrame('completed', 'Looked at the screen ' + id, {}, `computer-step-${id}`), evidence: { step: kind } });
+  const stream = buildProcessingStream(rowsOf([step(1, 'look'), step(2, 'drive'), step(3, 'drive')]), false);
+  const group = groupStream(stream)[0]!;
+  assert.ok(group.type === 'group');
+  assert.equal(group.text, 'Looked at the screen, worked in windows');
+  assert.deepEqual(group.families, ['read', 'automation']);
+});

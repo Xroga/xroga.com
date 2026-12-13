@@ -2981,7 +2981,7 @@ const stopRequestedRunIdRef =
           // The header says what is happening now; each step keeps one short line of its own, like a colleague narrating.
           let steps = 0;
           const kinds: StepKind[] = [];
-          const row = (status: 'running' | 'completed' | 'failed', text: string, id = `computer-step-${steps}`, icon?: string, evidence?: StepEvidence) => {
+          const row = (status: 'running' | 'completed' | 'failed', text: string, id = `computer-step-${steps}`, icon?: string, evidence?: StepEvidence & { step?: StepKind }) => {
             pushTerminalEvent('progress', { ...thoughtFrame(status, text, {}, id), ...(icon ? { icon } : {}), ...(evidence ? { evidence } : {}) });
             // Kept on the message as the work goes, so a reload still shows what was done.
             const activity = coalesceActivity(terminalEventsRef.current);
@@ -3016,7 +3016,7 @@ const stopRequestedRunIdRef =
             else if (event.phase === 'waiting') workOnThought(event.what === 'computer' ? 'Waiting for your computer to answer' : steps ? 'Working out the next step' : 'Understanding your request');
             else if (event.phase === 'thinking') workOnThought(steps ? 'Working out the next step' : 'Understanding your request');
             else if (event.phase === 'doing') { steps += 1; leadActed = true; workOnThought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
-            else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon, event.evidence); }
+            else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon, { ...event.evidence, step: event.kind }); }
           }, {
             buildId: lastBuildId(buildChatRef.current),
             repo: stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch } : undefined,

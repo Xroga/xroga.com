@@ -20,6 +20,8 @@ export interface XrogaActivityPresentation {
   planStep?: boolean;
   /** A file change on the person's computer: one marked line each. */
   diff?: string;
+  /** What sort of step ran on the person's computer. */
+  step?: string;
   /** Which file changed, and by how many lines. */
   change?: { file: string; added: number; removed: number };
   /** Which real event completes this plan step. Absent on plans saved before stages were reported. */
@@ -240,6 +242,7 @@ export function presentTerminalEvent(event: TerminalEvent): XrogaActivityPresent
     id: event.canonical?.activityId ?? event.canonical?.toolCallId ?? event.canonical?.eventId ?? String(event.seq),
     kind: ran || printed ? 'command' : changed ? 'write-file' : kind,
     diff: changed ? redactTerminalText(changed) : undefined,
+    step: typeof event.canonical?.metadata?.step === 'string' ? event.canonical.metadata.step : undefined,
     change: changed && typeof event.canonical?.metadata?.file === 'string'
       ? { file: event.canonical.metadata.file, added: Number(event.canonical.metadata.added) || 0, removed: Number(event.canonical.metadata.removed) || 0 } : undefined,
     note: event.canonical?.metadata?.note === true ? true : undefined,
@@ -312,6 +315,7 @@ export function coalesceActivity(
         detail: row.detail ?? prior.detail,
         diff: row.diff ?? prior.diff,
         change: row.change ?? prior.change,
+        step: row.step ?? prior.step,
         body: row.body ?? prior.body,
         startedAt,
         updatedAt,
