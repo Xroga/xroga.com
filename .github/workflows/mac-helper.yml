@@ -2,11 +2,26 @@ name: computer tests
 on: { push: { branches: ['test/mac-helper'] } }
 permissions: { contents: read }
 jobs:
-  probe:
-    runs-on: macos-15
-    timeout-minutes: 8
+  input:
+    strategy: { fail-fast: false, matrix: { os: [macos-15, windows-latest, ubuntu-22.04] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - run: python3 t/frameprobe.py
-      - uses: actions/upload-artifact@v4
-        with: { name: frame-mac, path: t/frame.png }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - if: runner.os != 'Linux'
+        run: cd t && python input_test.py
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap imagemagick xvfb xauth xdotool openbox python3-tk python3-gi gir1.2-gtk-3.0 curl >/dev/null
+          cd t && xvfb-run -a sh -c "openbox & sleep 2; /usr/bin/python3 input_test.py"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "frame-${{ matrix.os }}", path: t/frame.png, if-no-files-found: ignore }
+  controls:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd t && python3 remember_test.py && swiftc app.swift -o XrogaAx && python3 test.py

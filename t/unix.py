@@ -1061,7 +1061,7 @@ MAC_FRAME = r'''function run(a) {
   const app = $.NSApplication.sharedApplication; app.setActivationPolicy(1);
   const x = +a[0], y = +a[1], w = +a[2], h = +a[3], high = $.NSScreen.screens.objectAtIndex(0).frame.size.height;
   const win = $.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer($.NSMakeRect(x, high - y - h, w, h), 0, 2, false);
-  win.opaque = false; win.backgroundColor = $.NSColor.clearColor; win.ignoresMouseEvents = true; win.level = 25; if (!$.getenv('XROGA_FRAME_IN_PICTURES')) { win.sharingType = 0; }
+  win.opaque = false; win.backgroundColor = $.NSColor.clearColor; win.ignoresMouseEvents = true; win.level = 25; if (a[4] !== 'shown') { win.sharingType = 0; }
   win.contentView.wantsLayer = true; win.contentView.layer.borderWidth = 4; win.contentView.layer.borderColor = $.NSColor.systemBlueColor.CGColor;
   win.orderFrontRegardless; $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(1.2));
 }'''
@@ -1079,7 +1079,7 @@ GLib.timeout_add(1200, Gtk.main_quit); Gtk.main()'''
 def frame(x, y, width, height):
     line = ['osascript', '-l', 'JavaScript', '-e', MAC_FRAME] if MAC else [sys.executable, '-c', LINUX_FRAME]
     try:
-        subprocess.Popen(line + [str(int(v)) for v in (x, y, width, height)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen(line + [str(int(v)) for v in (x, y, width, height)] + (['shown'] if os.environ.get('XROGA_FRAME_IN_PICTURES') else []), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError:
         pass
 
