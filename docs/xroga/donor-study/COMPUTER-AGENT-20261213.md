@@ -220,3 +220,23 @@ Everything else in these lists is still unread in code, or read only in part.
 | syncthing (MPL) | trash-can versioner | covered: Xroga never overwrites and deletes to Recycle Bin |
 | dropwire | file list and public function names | not taken: resume of a partial transfer |
 | mxc, conductor, openwop, restate, hatchet | opening of README only | not read in code. The last four are server workflow engines; adopting one needs an RFC (INV-02) |
+
+## Windows installation USB, 2026-12-13 (`frontend/public/connect/winusb.ps1`)
+
+Built from scratch on Windows' own DISM, storage and curl tools. Modes: List, Download (Microsoft's Media Creation Tool
+catalogue, checksum checked), FindDrivers/GetDrivers, Write, Verify, Restore, Drivers. Playbook `windows-usb`.
+Not included: cracked images, activators, product keys.
+
+Proved on this PC: parse, Defender scan, List with no USB, catalogue resolution for Windows 11 Pro and 10 Home, driver
+search by model. **Not proved:** a full download, building the media, writing a USB, booting from it.
+
+| Repo | Licence | Read | Used |
+|---|---|---|---|
+| foundry-osd/foundry + catalog | MIT | catalogue links, driver catalogue file | driver packs by model (their published list) |
+| pbatard/rufus | GPL-3.0 | answer-file generator (wue.c) | idea only: product key, hardware checks, local account |
+| memstechtips/WIMUtil | CC BY-NC-SA (no commercial use) | licence, file list | nothing |
+| OSDeploy/OSD, RecastSoftware/RecastOSDCloud | GPL-3.0 | searched for download links | nothing |
+| ventoy/Ventoy | GPL-3.0 | not read | nothing: a plain FAT32 drive boots with Secure Boot without it |
+| OpenDriverUpdater, winutil, ArkDeployToolkit, win-computer-use | MIT | cloned, not read | nothing yet |
+| WinPEBuilder, BitOSDT | no licence file found | cloned, not read | nothing |
+| WoeUSB, WoeUSB-ng, USBMonitor, libusb, pyudev, aria2 and the rest of the lists | — | not downloaded | nothing |
