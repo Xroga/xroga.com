@@ -74,7 +74,7 @@ test('actions sent together run in order, and a failure sends the rest back to b
   assert.equal(asked, 2);
 });
 
-test('going round in circles is pointed out more firmly but never ended by a counter, and waiting for a long command is not circling', async () => {
+test('going round in circles is pointed out more firmly before anything is ended, and waiting for a long command is not circling', async () => {
   let ran = 0; const seenResults: string[] = [];
   const circle = await runTask({ ...still,
     step: async turns => { if (turns.length) seenResults.push(turns.at(-1)!.result); return ran >= 9 ? { done: 'It cannot be done: the folder is locked.', status: 'blocked' as const } : { tool: 'list', args: { path: 'a' } }; },

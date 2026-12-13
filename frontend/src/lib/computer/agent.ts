@@ -27,6 +27,7 @@ export interface AgentDeps {
   /** Told how the task ended, so the hand-over checkpoint says what is done and what remains. */
   finish?(reply: Reply): void;
   pause?(ms: number, signal: AbortSignal): Promise<void>;
+  now?(): number;
 }
 
 /** A passing network or server problem must not end a half-done task: a step is asked for again, waiting up to the last pause each time, until it answers or the person presses Stop. */
@@ -37,6 +38,14 @@ const FINAL_STATUS = [400, 401, 402, 403, 404, 413, 422];
 const BADGES: Partial<Record<Outcome, string>> = { complete: '{=✓ Completed green}', partial: '{=Partly done orange}', blocked: '{=Blocked red}' };
 /** Waiting for a long command or a window gives the same answer many times without being stuck. */
 const MAY_REPEAT = ['output', 'wait'];
+/** How long a running command is waited on before the model is asked again: 1 minute, then twice as long, up to 10. */
+const FIRST_WAIT_MS = 60_000;
+const LONGEST_WAIT_MS = 600_000;
+/** The same call with the same result this many times is a loop no note has broken: the task ends and says so. */
+const STUCK_AT = 10;
+type Job = { id?: number; running?: boolean; output?: string };
+/** A command that has stopped on a question is shown to the model at once. */
+const ASKS = /(\?|\[[yYnNaA](\/[yYnNaA])+\]|(password|continue|choice|name)\s*:)\s*$/i;
 /** The other workers (RFC-003). A job one of them finished is not given to it again, so nothing is built or sent twice. */
 const SPECIALISTS = ['build', 'app', 'browser'];
 
@@ -168,6 +177,41 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     return answer;
   };
   let said = '';
+  const now = deps.now ?? Date.now;
+  /** Commands still running on the computer: when each was first seen, last spoke, and how long to wait next. */
+  const jobs = new Map<number, { since: number; spoke: number; tail: string; wait: number }>();
+  const follow = async (name: string, args: Record<string, unknown>, first: ToolAnswer): Promise<ToolAnswer> => {
+    let answer = first;
+    let job = (answer.result ?? {}) as Job;
+    const id = Number(job.id ?? args.id);
+    if (!answer.ok || !Number.isFinite(id) || (name !== 'run' && name !== 'output') || typeof job.output !== 'string') return answer;
+    if (!job.running) { jobs.delete(id); return answer; }
+    const began = now();
+    const seen = jobs.get(id) ?? { since: began, spoke: began, tail: '', wait: FIRST_WAIT_MS };
+    jobs.set(id, seen);
+    const hear = () => { const tail = String(job.output ?? '').slice(-600); if (tail !== seen.tail) { seen.tail = tail; seen.spoke = now(); } };
+    hear();
+    if (name !== 'output' || args.find) return answer;
+    // Waiting is done here, with the computer alone: nothing is asked of the model while there is nothing to decide.
+    for (let slice = 0; job.running && !ASKS.test(seen.tail) && now() - began < seen.wait && slice < seen.wait / 5_000; slice += 1) {
+      signal.throwIfAborted();
+      const asked = now();
+      const next = await deps.tool('output', { id, waitMs: 25_000 }, true, signal);
+      if (!next.ok) return next;
+      answer = next;
+      job = (next.result ?? {}) as Job;
+      hear();
+      // A helper that answers at once is not asked in a tight loop.
+      if (job.running && now() - asked < 5_000) await (deps.pause ?? sleep)(15_000, signal);
+    }
+    if (!job.running) { jobs.delete(id); return answer; }
+    seen.wait = Math.min(seen.wait * 2, LONGEST_WAIT_MS);
+    const minutes = (from: number) => Math.round((now() - from) / 60_000);
+    return { ok: true, result: { ...job, runningForMinutes: minutes(seen.since), nothingNewForMinutes: minutes(seen.spoke), note: 'Still running. Xroga waits for it without your help: ask output again only to go on waiting. If it has said nothing for far longer than this job should take, stop it with kill and do it another way, or tell the person.' } };
+  };
+  /** Stop means stop: what this task left running on the computer is ended too. */
+  const endJobs = () => { for (const id of jobs.keys()) void deps.tool('kill', { id }, true, new AbortController().signal).catch(() => undefined); };
+  signal.addEventListener('abort', endJobs, { once: true });
   const perform = async (name: string, args: Record<string, unknown>, say?: string) => {
     const id = ++stepId;
     // The model's line is kept in the history once; the step under it then keeps its plain name.
@@ -187,6 +231,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
           if (!first.needsApproval) return first;
           return await approve(name, args) ? deps.tool(name, args, true, signal) : { ok: false, error: 'The person refused this action.' };
         });
+        answer = await follow(name, args, answer);
       } catch (error) {
         signal.throwIfAborted();
         // The action is never sent again by itself: it may have happened before the answer was lost.
@@ -275,6 +320,13 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
         }
       }
       turns.push({ tool: name, args, result });
+      if (times >= STUCK_AT) {
+        const done = `Xroga stopped: the step "${describeCall(name, args).slice(0, 200)}" kept giving the same result, so going on would only repeat it. Nothing more was run.`;
+        endJobs();
+        deps.onProgress?.({ phase: 'planEnd', complete: false });
+        deps.finish?.({ done, status: 'blocked' });
+        return `${BADGES.blocked}\n\n${done}`;
+      }
     }
   }
 }
