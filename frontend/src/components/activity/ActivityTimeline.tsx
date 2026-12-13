@@ -159,9 +159,9 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
           <span className={styles.text}>{label}</span>
           {steps ? <><span className={styles.meta}>{summary || (thought ? '' : `${steps} ${steps === 1 ? 'step' : 'steps'}`)}</span><ChevronDown className={styles.chevron} aria-hidden="true" /></> : null}
         </button>
-        {plan.length ? <ProcessingStream entries={plan} rows={openRows} /> : null}
         {open && history.length ? <ProcessingStream entries={repeatsHeader ? history.filter(entry => entry !== thought) : history} rows={openRows} /> : null}
         {new Set(changedFiles.map(step => step.change!.file)).size > 1 ? <ProcessingStream entries={changedFiles} rows={openRows} /> : null}
+        {plan.length ? <ProcessingStream entries={plan} rows={openRows} /> : null}
         {open && !stream.length ? <>
           <ol className={styles.list}>{settled.slice(0, historyCount).map(item => <SettledItem key={item.id} item={item} />)}</ol>
           {settled.length > historyCount ? (
@@ -193,8 +193,6 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
   return (
     <section className={styles.timeline} aria-label="Activity" data-state={state} data-testid="activity-timeline">
       <span className={styles.sr} role="status" aria-live="polite">{lineText}</span>
-      {liveOpen && work.entries.length ? <ProcessingStream entries={work.entries} rows={openRows} /> : null}
-      {plan.length ? <ProcessingStream entries={plan} rows={openRows} /> : null}
       <div className={styles.working} data-waiting={waiting ? 'true' : undefined}>
         {/* One thinking line. Pressing it shows the steps beneath it. */}
         <button type="button" className={`${styles.row} ${styles.liveLine}`} data-testid="live-line"
@@ -227,6 +225,8 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
         </div> : null}
         {note ? <p className={styles.note}>{note}</p> : null}
       </div>
+      {liveOpen && work.entries.length ? <ProcessingStream entries={work.entries} rows={openRows} /> : null}
+      {plan.length ? <ProcessingStream entries={plan} rows={openRows} /> : null}
     </section>
   );
 }

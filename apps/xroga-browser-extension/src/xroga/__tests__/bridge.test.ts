@@ -52,3 +52,39 @@ describe('Workspace tab recovery', () => {
     });
   });
 });
+
+describe('connecting with a Workspace tab already open', () => {
+  it.each([
+    { name: 'does not reload a page that takes the pairing', taken: true },
+    { name: 'loads the empty Workspace in that tab when the page cannot take it', taken: false },
+  ])('$name', async ({ taken }) => {
+    const listener = vi.fn();
+    const id = 'a'.repeat(32);
+    const open = { id: 3, windowId: 1, active: false, url: 'https://xroga.com/workspace' };
+    const tabs = {
+      query: vi.fn().mockResolvedValue([open]),
+      create: vi.fn(),
+      get: vi.fn(),
+      update: vi.fn().mockResolvedValue(undefined),
+      onRemoved: { addListener: vi.fn() },
+    };
+    const executeScript = vi.fn().mockResolvedValue([{ result: taken }]);
+    vi.stubGlobal('chrome', {
+      tabs,
+      scripting: { executeScript },
+      storage: { session: { get: vi.fn().mockResolvedValue({}), set: vi.fn().mockResolvedValue(undefined) } },
+      runtime: { id, onMessage: { addListener: listener }, onMessageExternal: { addListener: vi.fn() }, onConnectExternal: { addListener: vi.fn() } },
+    });
+    const { listenForWorkspace } = await import('../bridge');
+    const noop = async () => {};
+    listenForWorkspace(noop, noop, noop, noop, noop);
+    await new Promise(resolve => listener.mock.calls[0][0](
+      { type: 'xroga.browser.connect.v1' }, { id, url: `chrome-extension://${id}/sidepanel.html` }, resolve));
+
+    expect(tabs.create).not.toHaveBeenCalled();
+    expect(executeScript).toHaveBeenCalledOnce();
+    const moves = tabs.update.mock.calls.filter(call => call[1].url);
+    expect(moves).toHaveLength(taken ? 0 : 1);
+    if (!taken) expect(moves[0][1].url).toMatch(/^https:\/\/xroga\.com\/workspace\?browserExtension=a+&browserPair=[0-9a-f-]+&new=1$/);
+  });
+});

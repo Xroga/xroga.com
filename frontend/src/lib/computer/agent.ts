@@ -6,7 +6,7 @@ export type Outcome = 'complete' | 'partial' | 'blocked' | 'question';
 export type Reply = { about?: string; tool?: string; args?: Record<string, unknown>; say?: string; next?: Array<{ tool: string; args?: Record<string, unknown> }>; also?: Array<{ tool: string; args?: Record<string, unknown> }>; plan?: string[]; step?: number; done?: string; status?: Outcome; remaining?: string[]; workspace?: boolean };
 export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsApproval?: boolean };
 import { changedPaths, whileHolding } from './fileLock';
-import { stepEvidence, stepLabel, type Progress } from './narration';
+import { stepEvidence, stepLabel, type Progress, type StepLabel } from './narration';
 import { NOTHING_CHANGED, unchanged, unproven, unread } from './proof';
 
 export interface Turn { tool: string; args: Record<string, unknown>; result: string }
@@ -232,12 +232,15 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   /** Stop means stop: what this task left running on the computer is ended too. */
   const endJobs = () => { for (const id of jobs.keys()) void deps.tool('kill', { id }, true, new AbortController().signal).catch(() => undefined); };
   signal.addEventListener('abort', endJobs, { once: true });
+  /** A long command keeps one row: every later look at it updates that row instead of adding another. */
+  const commands = new Map<unknown, { id: number; label: StepLabel; command?: string }>();
   const perform = async (name: string, args: Record<string, unknown>, say?: string) => {
-    const id = ++stepId;
+    const watched = name === 'output' ? commands.get(args.id) : undefined;
+    const id = watched?.id ?? ++stepId;
     // The model's line is kept in the history once; the step under it then keeps its plain name.
     const line = say?.replace(/\s+/g, ' ').trim() ?? '';
     if (line && line !== said) { said = line; deps.onProgress?.({ phase: 'say', text: line.slice(0, 400) }); }
-    const label = stepLabel(name, args);
+    const label = watched?.label ?? stepLabel(name, args);
     deps.onProgress?.({ phase: 'doing', id, ...label });
     deps.onStep(say ? `${say} — ${describeCall(name, args)}` : describeCall(name, args));
     const job = SPECIALISTS.includes(name) ? JSON.stringify([name, args]) : '';
@@ -264,7 +267,10 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       if (job && answer.ok) receipts.set(job, answer.result);
     }
     signal.throwIfAborted();
-    const evidence = stepEvidence(name, args, answer.result, answer.ok ? undefined : answer.error ?? 'unknown reason');
+    const seenNow = stepEvidence(name, args, answer.result, answer.ok ? undefined : answer.error ?? 'unknown reason');
+    const evidence = seenNow && watched?.command ? { ...seenNow, command: watched.command } : seenNow;
+    const started = (answer.result as { id?: unknown } | undefined)?.id;
+    if (name === 'run' && started !== undefined) commands.set(started, { id, label, command: seenNow?.command });
     deps.onProgress?.({ phase: 'did', ok: answer.ok, id, ...label, ...(evidence ? { evidence } : {}) });
     return { name, args, answer };
   };

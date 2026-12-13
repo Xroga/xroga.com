@@ -94,6 +94,7 @@ export function stepLabel(tool: string, args: Record<string, unknown>, say?: str
     case 'app': { const named = appNamed(String(args.task ?? '')) ?? 'your apps'; label = { doing: `Using ${named}`, did: `Used ${named}`, kind: 'app', icon: 'plug' }; break; }
     case 'build': label = { doing: 'Building it', did: 'Built it', kind: 'make', icon: 'code' }; break;
     case 'save_build': label = { doing: 'Saving the project on this computer', did: 'Saved the project on this computer', kind: 'build', icon: 'folder-down' }; break;
+    case 'output': label = { doing: 'Waiting for the command to finish', did: 'Read the command output', kind: 'command', icon: 'cog' }; break;
     default: label = { doing: `Working (${tool})`, did: `Worked (${tool})`, kind: 'other', icon: 'cog' };
   }
   // The model's own short line says it best while the step runs; a long one is left to the answer.
