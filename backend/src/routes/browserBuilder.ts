@@ -141,6 +141,19 @@ router.get('/repository', (req, res, next) => {
   }
 });
 
+router.get('/history', (_req, res, next) => (closed() ? res.status(404).json(unavailable) : next()), authMiddleware, async (req: AuthRequest, res) => {
+  const name = String(req.query.repo ?? ''), branch = String(req.query.branch ?? 'main');
+  if (!/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/.test(name) || !branch || branch.length > 100) return res.status(400).json({ error: 'Choose a repository and a branch.' });
+  try {
+    const context = requireTenantContext(req.tenantContext);
+    const { fetchRepositoryHistory } = await import('../services/integrations/githubDeploy.js');
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ commits: await fetchRepositoryHistory(context.userId, name, branch, context) });
+  } catch {
+    return res.status(502).json({ error: 'The history could not be read. Check the GitHub connection.' });
+  }
+});
+
 const open = (req: AuthRequest, res: Parameters<Parameters<typeof router.get>[1]>[1], next: () => void) => {
   res.setHeader('Cache-Control', 'no-store');
   if (closed()) return void res.status(404).json(unavailable);

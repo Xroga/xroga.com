@@ -188,3 +188,19 @@ Source: the owner's repository list as recorded in memory (18 batches, 173 entri
 | anthropics/skills | Cloned; no licence file at the root, so read only. Not read in full. |
 | affaan-m/everything-claude-code, wshobson/agents, oraios/serena, upstash/context7, nizos/tdd-guard, thedotmack/claude-mem | Cloned; not read yet. |
 | The other repositories of that list | Not cloned yet. |
+
+## Batch 3 source reading (2026-12-13)
+
+Nine repositories cloned (about 31 million characters). Working modules were read, not every line. Supabase was not re-read.
+
+| Repository | Source files read | Taken into Xroga |
+| --- | --- | --- |
+| nmarijane/saas-boilerplate | plan-limits.ts, webhooks/outbound.ts | Limit check and write in one locked transaction; guarded calls to supplied addresses. |
+| nikandr-surkov/ai-saas-starter | lib/credits/index.ts | Reused key must be the same operation; refund by the spend it reverses. |
+| moutsea/agentflowing | billing/credit-grant.ts | Same ledger rules (already covered). |
+| delmalih/saas-genai-starter | llm/resilience.py | Pause a failing provider; no retry after a stream has shown text. |
+| backblaze-labs/ai-saas-starter-kit | service/upload.py, runtime/bodylimit.py | First-bytes check, confirm after direct upload, sweep unconfirmed, body cap. |
+| velobase/velobase-harness | order-compensation processor, credits package (part) | Check payments still pending, in case the webhook was lost. |
+| buildproven/saas-starter-kit | lib/retry.ts | Nothing new. |
+| mimukit/saasaloy | storage define.ts, authorize.ts, queue-cloudflare | Nothing new. |
+| Giants-Ware/NexusAI | lib/rag.ts (part) | Nothing new. No licence file: read only. |

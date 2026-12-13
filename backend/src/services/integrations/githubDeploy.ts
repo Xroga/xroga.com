@@ -969,6 +969,21 @@ export async function fetchBuildFilesFromGitHub(
   return out;
 }
 
+/** The latest commits of a branch, read with the person's own connection. */
+export async function fetchRepositoryHistory(userId: string, repoName: string, branch: string, tenantContext?: TenantContext) {
+  requireResourceOwner(requireTenantContext(tenantContext),userId);
+  const integration = await getIntegration(userId);
+  if (!integration?.access_token) throw new Error('GitHub not connected');
+  const { owner, repo } = parseRepoName(repoName);
+  const token = integration.access_token;
+  const source = await createGitHubSourceReader(userId, token, `${owner}/${repo}`, tenantContext);
+  const response = await source.request(token, `/repos/${owner}/${repo}/commits?sha=${encodeURIComponent(branch)}&per_page=10`);
+  if (!response.ok) throw new Error(`GitHub history failed: ${response.status}`);
+  const commits = (await response.json()) as Array<{ sha: string; html_url: string; commit?: { message?: string; author?: { name?: string; date?: string } } }>;
+  await source.assertCurrent();
+  return commits.map((item) => ({ sha: item.sha.slice(0, 7), url: item.html_url, title: (item.commit?.message ?? '').split('\n')[0]!.slice(0, 120), by: item.commit?.author?.name ?? '', at: item.commit?.author?.date ?? '' }));
+}
+
 const UNIVERSAL_REPOSITORY_FILE_LIMIT = 80;
 const UNIVERSAL_REPOSITORY_TOTAL_BYTES = 1_500_000;
 const UNIVERSAL_REPOSITORY_FILE_BYTES = 250_000;
