@@ -83,3 +83,19 @@ Built from this reading and tested with real clicks and keys on Windows, Mac and
 (`scripts/xroga/input-test`): every mouse action on Mac and Linux (only a left click worked before),
 `keys` on Mac and Linux, no extra install for clicking on a Mac, and one-click reconnect on Mac and Linux.
 Not tested on a real machine: keeping awake, the locked-screen message, sound keys.
+
+## Batch 3: the three limits (13 December 2026)
+
+| Repo (licence) | Read | Built into Xroga (own code) | Not used |
+|---|---|---|---|
+| anthropic-experimental/sandbox-runtime (Apache-2.0) | README: platform design, Windows section | Windows: internet and helper blocked. Ours uses an AppContainer, so no administrator install | second user account, firewall filters, domain allow-list proxy |
+| containers/bubblewrap | already our Linux sandbox | Linux without it: Landlock and seccomp (kernel 6.2+) | |
+| netblue30/firejail (GPL-2.0) | not read | nothing | setuid tool, needs install |
+| trycua/cua (MIT) | cua-driver SKILL.md | playbook: working inside an app | changes-only tree reads, run_script, background input |
+| vercel-labs/agent-browser (Apache-2.0) | skill headings, electron skill | playbooks: apps built on web pages, signing in once | its CLI is not bundled |
+| alexshpunt/pi-agent-computer-use (MIT) | its computer-use SKILL.md | same playbook (receipts, unknown outcomes) | window claiming between agents, timelines |
+| munimtechnologies/munim-computer-use (Apache-2.0) | README sections | nothing new | app allow-list policy, background typing, own pointer |
+| remorses/usecomputer (MIT) | command list | nothing new | zig input driver (ours already does these) |
+| cua-framework/agents (no licence), alexanderhinrichsen fork | not read | nothing | unlicensed; unverified fork of cua |
+
+Frame: photographed on all three systems. The photos showed it had never appeared on a Mac (script error); fixed.
