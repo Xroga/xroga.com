@@ -21,7 +21,7 @@ export interface McpServer {
 export interface McpTool {
   name: string;
   description?: string;
-  inputSchema?: { properties?: Record<string, { type?: string; description?: string }>; required?: string[] };
+  inputSchema?: SchemaNode;
 }
 export type McpFetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string; signal?: AbortSignal; credentials: 'omit'; redirect: 'error' }) => Promise<{ ok: boolean; status: number; headers: { get(name: string): string | null }; text(): Promise<string> }>;
 
@@ -146,10 +146,27 @@ export async function callTool(server: McpServer, tool: string, args: Record<str
   return { text: flattenContent(result), isError: (result as { isError?: boolean } | undefined)?.isError === true };
 }
 
+export interface SchemaNode { type?: string; description?: string; properties?: Record<string, SchemaNode>; required?: string[]; enum?: unknown[]; items?: SchemaNode; anyOf?: SchemaNode[]; oneOf?: SchemaNode[]; $ref?: string; $defs?: Record<string, SchemaNode> }
+
+/** A short readable type: the accepted words of an enum, the fields of an object or list, so a call is right the first time (FastMCP's compact rendering, Apache-2.0). */
+function shape(node: SchemaNode | undefined, defs: Record<string, SchemaNode>, depth = 0): string {
+  if (!node) return '';
+  if (node.$ref) return depth < 3 ? shape(defs[node.$ref.replace('#/$defs/', '')], defs, depth + 1) : 'object';
+  if (node.enum?.length) return node.enum.slice(0, 12).map(v => JSON.stringify(v)).join('|');
+  const union = node.anyOf ?? node.oneOf;
+  if (union) return [...new Set(union.map(b => shape(b, defs, depth + 1)).filter(Boolean))].join('|');
+  if (node.type === 'array') return `${shape(node.items, defs, depth + 1) || 'any'}[]`;
+  if (node.properties && depth < 2) {
+    const req = new Set(node.required ?? []);
+    return `{${Object.entries(node.properties).slice(0, 16).map(([k, v]) => `${k}${req.has(k) ? '*' : ''}:${shape(v, defs, depth + 1) || 'any'}`).join(', ')}}`;
+  }
+  return node.type ?? '';
+}
+
 export function describeTool(t: McpTool): string {
   const props = t.inputSchema?.properties ?? {};
   const req = new Set(t.inputSchema?.required ?? []);
-  const params = Object.entries(props).map(([k, v]) => `${k}${req.has(k) ? '*' : ''}${v.type ? `:${v.type}` : ''}${v.description ? ` (${v.description.replace(/\s+/g, ' ').slice(0, 80)})` : ''}`);
+  const params = Object.entries(props).map(([k, v]) => `${k}${req.has(k) ? '*' : ''}${shape(v, t.inputSchema?.$defs ?? {}) ? `:${shape(v, t.inputSchema?.$defs ?? {})}` : ''}${v.description ? ` (${v.description.replace(/\s+/g, ' ').slice(0, 80)})` : ''}`);
   return visibleText(`- ${t.name}(${params.join(', ')}): ${(t.description ?? '').replace(/\s+/g, ' ').slice(0, 300)}`);
 }
 
