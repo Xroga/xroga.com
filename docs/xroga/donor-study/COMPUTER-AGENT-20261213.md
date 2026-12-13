@@ -159,3 +159,84 @@ Measured code lines of every computer-agent repository cloned. About 9.6 million
 | sandboxec/sandboxec | 15 | 2141 |
 
 Batch 5 and 6: Windows sandbox internet and long commands; a refused sandbox explains itself; search in long command logs; share a file with another device on the same network. The never-touch list was built, then removed on the founder's decision.
+
+## Later on 2026-12-13
+
+**Read in full:** remorses/usecomputer (MIT). Built from it: picture any screen, drag through a path, hold the
+Windows key. Not built: its keystroke listener (a keylogger in effect).
+
+**Read in part:** munimtechnologies/munim-computer-use (Apache-2.0). Windows/Linux core read and two ideas built
+(say what covers a spot or blocks a window; warn that Wayland drops clicks and keys). Unread: browser.rs, install and
+protocol files, the Chrome extension, most of the Mac source, scripts and tests.
+
+**Built without a donor:** `transfer`, moving files between a person's computers over the internet.
+
+**Second list: downloaded and licence checked only, code not read yet.**
+
+| Licence | Repos | May we copy? |
+|---|---|---|
+| MIT | opendesk, open-computer-use, computer-use-mcp, OpenComputer, QuickDesk, SysScope, roster, magic-wormhole | yes, with notice |
+| Apache-2.0 | MeshCentral, Tervano, dropwire, openwop | yes, with notice |
+| MPL-2.0 | syncthing | file by file, under MPL |
+| GPL / AGPL | rdc, openrmm, rmmzit, beacon, RoamRMM | ideas only |
+| Own terms | tacticalrmm | ideas only until its terms are reviewed |
+| Not identified | roomler-ai | ideas only until found |
+
+Not downloaded yet: conductor, hatchet, restate (a second orchestrator would need an RFC first), the benchmark suites
+and the sandbox repos.
+
+## Second list, ability by ability (work in progress)
+
+| Repo | Read so far | Taken | Not taken, and why |
+|---|---|---|---|
+| computer-use-mcp | safety files, target state, untrusted notes, URL guard, task trees, part of settings and step journal | everyday-settings playbook | verified task trees (routines cover replay in part); the rest unread |
+| RMM group (openrmm, tacticalrmm, rmmzit, beacon, roster, RoamRMM, SysScope) | feature lists only | program list/update/removal, turn a disabled device on | fleet console, alerts, remote desktop: need two-computer relay |
+| QuickDesk, roomler-ai, MeshCentral, rdc | feature lists only | none | remote control needs the two-computer decision |
+| opendesk | README safety and replay sections | none yet | injection hit forcing approval: to read |
+| Dropwire, magic-wormhole, syncthing | README only | own `transfer` instead | folder sync and peer-to-peer not built |
+| open-computer-use, OpenComputer, Tervano, openwop, conductor, hatchet, restate, sandbox repos, benchmarks | downloaded, licence checked | none | code not read yet |
+
+## Third pass, 2026-12-13 (code, not READMEs)
+
+| Repo | Code read | Result |
+|---|---|---|
+| OpenComputer | src/main/automation.ts in full, start of llm.ts | nothing missing in Xroga |
+| sandboxec | config, mode, metadata, start of rules | Linux only; Xroga already runs untrusted programs boxed |
+| Agent-S (s3) | working method, reflection, code-agent prompts | added: reopen a file a program holds. Not taken: a second reflecting model (slower, double cost) |
+| computer-use-mcp | user activity, target state, untrusted, URL guard, task trees, part of journal and settings | settings playbook |
+| opendesk | header of the injection guard | not taken: extra approvals after suspicious screen text would ask full-access users |
+
+Everything else in these lists is still unread in code, or read only in part.
+
+## Fourth pass, 2026-12-13
+
+| Repo | Code read | Result |
+|---|---|---|
+| rmmzit (GPL, ideas only) | program listing, silent uninstall, restart, function lists of services, registry, tasks | added silent-uninstall rules per installer type |
+| openrmm (GPL, ideas only) | function and check names, patch result handling | covered by app-updates, update-apps and run |
+| roster | function lists of file flow and log parsers | added break-in attempt check |
+| beacon (GPL, ideas only) | function list of discovery, hardware classes | added "what is on my network" |
+| RoamRMM (GPL, ideas only) | function list of Windows Update module | covered by PC Doctor Updates |
+| syncthing (MPL) | trash-can versioner | covered: Xroga never overwrites and deletes to Recycle Bin |
+| dropwire | file list and public function names | not taken: resume of a partial transfer |
+| mxc, conductor, openwop, restate, hatchet | opening of README only | not read in code. The last four are server workflow engines; adopting one needs an RFC (INV-02) |
+
+## Windows installation USB, 2026-12-13 (`frontend/public/connect/winusb.ps1`)
+
+Built from scratch on Windows' own DISM, storage and curl tools. Modes: List, Download (Microsoft's Media Creation Tool
+catalogue, checksum checked), FindDrivers/GetDrivers, Write, Verify, Restore, Drivers. Playbook `windows-usb`.
+Not included: cracked images, activators, product keys.
+
+Proved on this PC: parse, Defender scan, List with no USB, catalogue resolution for Windows 11 Pro and 10 Home, driver
+search by model. **Not proved:** a full download, building the media, writing a USB, booting from it.
+
+| Repo | Licence | Read | Used |
+|---|---|---|---|
+| foundry-osd/foundry + catalog | MIT | catalogue links, driver catalogue file | driver packs by model (their published list) |
+| pbatard/rufus | GPL-3.0 | answer-file generator (wue.c) | idea only: product key, hardware checks, local account |
+| memstechtips/WIMUtil | CC BY-NC-SA (no commercial use) | licence, file list | nothing |
+| OSDeploy/OSD, RecastSoftware/RecastOSDCloud | GPL-3.0 | searched for download links | nothing |
+| ventoy/Ventoy | GPL-3.0 | not read | nothing: a plain FAT32 drive boots with Secure Boot without it |
+| OpenDriverUpdater, winutil, ArkDeployToolkit, win-computer-use | MIT | cloned, not read | nothing yet |
+| WinPEBuilder, BitOSDT | no licence file found | cloned, not read | nothing |
+| WoeUSB, WoeUSB-ng, USBMonitor, libusb, pyudev, aria2 and the rest of the lists | — | not downloaded | nothing |
