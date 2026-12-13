@@ -11,7 +11,9 @@ export const ROUTINES_KEY = 'xroga-computer-routines';
 const MAX = 30;
 const MAX_CHARS = 20_000;
 export interface Step { tool: string; args: Record<string, unknown> }
-interface Entry { request: string; steps: Step[] }
+/** said: the words as written; slots: the values in them that the steps use, so the same job runs with new ones. */
+interface Slot { value: string; kind: 'quoted' | 'file' | 'number' }
+interface Entry { request: string; steps: Step[]; said?: string; slots?: Slot[] }
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** Only looking: left out of a replay, because the model checks the end result itself. */
@@ -85,15 +87,67 @@ function repeatable(request: string, turns: Turn[]): Step[] | undefined {
   return steps.length && JSON.stringify(steps).length <= MAX_CHARS ? steps : undefined;
 }
 
+const said = (request: string) => request.trim().replace(/\s+/g, ' ').slice(0, 2_000);
+const PATTERN: Record<Slot['kind'], string> = { quoted: '([^"“”]{1,200}?)', file: '([^\\s"“”\\\\/]{1,120}\\.[A-Za-z0-9]{2,5})', number: '(\\d{1,12})' };
+const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** A number only as a whole number: "12" is not part of "2012". */
+const whole = (slot: Slot) => slot.kind === 'number' ? new RegExp(`(?<!\\d)${slot.value}(?!\\d)`, 'g') : new RegExp(literal(slot.value), 'g');
+
+/** Quoted text, file names and numbers in the request that the saved steps actually use (OpenAdapt's parameters). */
+function slotsOf(request: string, steps: Step[]): Slot[] {
+  const used = JSON.stringify(steps.map(step => step.args));
+  const found: Slot[] = [];
+  for (const match of request.matchAll(/["“]([^"“”]{2,200})["”]|([^\s"“”\\/]+\.[A-Za-z0-9]{2,5})\b|(?<![\w.])(\d{1,12})(?![\w.])/g)) {
+    const value = match[1] ?? match[2] ?? match[3]!;
+    const kind = match[1] ? 'quoted' : match[2] ? 'file' : 'number';
+    if (!found.some(slot => slot.value === value) && whole({ value, kind }).test(used)) found.push({ value, kind });
+  }
+  return found.slice(0, 6);
+}
+
+/** The saved steps with this request's values in place, when it is the same sentence apart from those values. */
+function filled(entry: Entry, request: string): Step[] | undefined {
+  if (!entry.said || !entry.slots?.length) return undefined;
+  const order: number[] = [];
+  const parts = entry.said.split(new RegExp(`(${entry.slots.map(slot => whole(slot).source).join('|')})`));
+  const pattern = parts.map((part, at) => {
+    if (at % 2 === 0) return literal(part);
+    const index = entry.slots!.findIndex(slot => slot.value === part);
+    order.push(index);
+    return PATTERN[entry.slots![index]!.kind];
+  }).join('');
+  // With little left that must match, a different job would look like the same one.
+  if (parts.filter((_, at) => at % 2 === 0).join('').replace(/\W/g, '').length < 10) return undefined;
+  const match = new RegExp(`^${pattern}$`, 'i').exec(said(request));
+  if (!match) return undefined;
+  const now = new Map<number, string>();
+  for (const [at, index] of order.entries()) {
+    const value = match[at + 1]!;
+    if (now.has(index) && now.get(index) !== value) return undefined;
+    now.set(index, value);
+  }
+  const swap = (value: unknown): unknown => typeof value === 'string'
+    // Through a marker, so one new value is never taken for another old one.
+    ? [...now.keys()].reduce((text, index) => text.split(`\u0000${index}\u0000`).join(now.get(index)!), [...now.keys()].reduce((text, index) => text.replace(whole(entry.slots![index]!), `\u0000${index}\u0000`), value))
+    : typeof value === 'number' ? ([...now.keys()].find(index => entry.slots![index]!.value === String(value)) === undefined ? value : Number(now.get([...now.keys()].find(index => entry.slots![index]!.value === String(value))!)))
+      : Array.isArray(value) ? value.map(swap)
+        : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([name, inner]) => [name, swap(inner)])) : value;
+  return entry.steps.map(step => ({ tool: step.tool, args: swap(step.args) as Record<string, unknown> }));
+}
+
 export function saveRoutine(request: string, turns: Turn[], store: Store = localStorage): boolean {
   // Two or three words ("do it", "again please") mean different things at different times.
   const steps = key(request).split(' ').length >= 3 ? repeatable(request, turns) : undefined;
   if (!steps) { forgetRoutine(request, store); return false; }
-  return write([{ request: key(request), steps }, ...read(store).filter(entry => entry.request !== key(request))], store);
+  return write([{ request: key(request), steps, said: said(request), slots: slotsOf(said(request), steps) }, ...read(store).filter(entry => entry.request !== key(request))], store);
 }
 
 export function routineFor(request: string, store: Pick<Storage, 'getItem'> = localStorage): Step[] | undefined {
-  return read(store).find(entry => entry.request === key(request))?.steps;
+  const entries = read(store);
+  const exact = entries.find(entry => entry.request === key(request));
+  if (exact) return exact.steps;
+  for (const entry of entries) { const steps = filled(entry, request); if (steps) return steps; }
+  return undefined;
 }
 
 export function forgetRoutine(request: string, store: Store = localStorage): void {

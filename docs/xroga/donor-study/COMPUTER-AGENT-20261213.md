@@ -59,3 +59,27 @@ Targeted reading of the parts that bear on the computer agent, not every file.
 | Dagu | GPL-3.0 | Nothing copied; scheduled work already has a playbook | Licence forbids copying into Xroga |
 | computer_use_ootb | Apache-2.0 | Nothing | An earlier screenshot-and-click demo |
 | Playwright | Apache-2.0 | Nothing: browser work belongs to the Xroga extension | |
+
+## Batch 2, second reading (13 December 2026)
+
+All eleven were opened. The parts about controlling a computer were read; the large repositories were
+not read line by line (Playwright, winget-cli, Open Interpreter and OpenAdapt are thousands of files).
+
+| Repo (licence rule) | Read | Built into Xroga from it | Seen and not built |
+|---|---|---|---|
+| andykr1k/OpenComputer | automation, model loop, coordinates | middle click, sideways scroll | zoom (already had it) |
+| asweigart/pyautogui | Windows backend | left-handed click, Ctrl/Shift click | |
+| showlab/computer_use_ootb | computer tool, loop, planner prompt | long press | separate planner and actor models |
+| ConardLi/easy-agent | edit core, loop batching, compaction names | edits match despite quote marks; change every place | parallel tool calls in one step |
+| selfonomy/duckagent | process watch, context projection handles | wait until a command prints text; shortened history keeps where a step worked | |
+| dagucloud/dagu (GPL, ideas only) | README scheduling, `internal/desktop` | computer stays awake during a task; locked screen is said plainly (Windows) | on-screen frame around the target; pausing while the person uses the mouse |
+| tov-a/AI-AGENT-aiden (AGPL, ideas only) | system and process tools, verification module headers | sound and playback keys (Windows, Linux) | side-effect ledger across crashes; mining skills from runs |
+| microsoft/playwright | action retry in `dom.ts` | a control still loading or greyed out is waited for; wait for words on Mac and Linux | covered-target report on Mac and Linux |
+| microsoft/winget-cli | command list | playbook: move programs to a new PC, repair, pin | `winget configure` files |
+| openinterpreter/open-interpreter | file tree, README; computer use is through trycua and agent-browser, not its own code | nothing | OS sandbox for commands |
+| OpenAdaptAI/OpenAdapt, desktop package | capability list, package layout | check the right record once more before Save, Send or Delete | compiling recorded runs; checking a save from a second signed-in session |
+
+Built from this reading and tested with real clicks and keys on Windows, Mac and Linux
+(`scripts/xroga/input-test`): every mouse action on Mac and Linux (only a left click worked before),
+`keys` on Mac and Linux, no extra install for clicking on a Mac, and one-click reconnect on Mac and Linux.
+Not tested on a real machine: keeping awake, the locked-screen message, sound keys.

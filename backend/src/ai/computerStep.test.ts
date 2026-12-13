@@ -289,3 +289,9 @@ test('a task in another language gets its playbooks once the lead has said what 
   assert.equal(read && 'about' in read ? read.about : '', 'update laptop drivers');
   assert.match(system({ about: 'update laptop drivers' }), /\nSkill: /);
 });
+
+test('looks that change nothing run side by side, changes keep their order', () => {
+  const both = readComputerStep('{"tool":"list","args":{"path":"~"},"next":[{"tool":"read","args":{"path":"a"}},{"tool":"write","args":{"path":"b","text":"x"}},{"tool":"read","args":{"path":"b"}}]}') as { also?: { tool: string }[]; next?: { tool: string }[] };
+  assert.deepEqual(both.also?.map(call => call.tool), ['read']);
+  assert.deepEqual(both.next?.map(call => call.tool), ['write', 'read']);
+});

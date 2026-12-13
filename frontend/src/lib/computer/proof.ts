@@ -31,4 +31,11 @@ export function unchanged(turns: Turn[], answer = ''): boolean {
     && (ran.some(turn => !ONLY_READ.includes(turn.tool)) || answer.search(PATH) >= 0);
 }
 
+/** True when something was typed into a program and nothing afterwards read it back. */
+export function unread(turns: Turn[]): boolean {
+  const ran = turns.filter(turn => !turn.result.startsWith('Failed:'));
+  const entry = ran.findLastIndex(turn => (turn.tool === 'type' || (turn.tool === 'table' && turn.args.row !== undefined)) && !turn.result.includes('"verified":true'));
+  return entry >= 0 && !ran.slice(entry + 1).some(turn => ['screen', 'look', 'see', 'ocr', 'read', 'search', 'document', 'browser', 'app'].includes(turn.tool) || (turn.tool === 'table' && turn.args.row === undefined));
+}
+
 export const NOTHING_CHANGED = '{shield} Xroga’s own record: No file was saved or changed on your computer in this task.';

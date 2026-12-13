@@ -66,7 +66,7 @@ export default function ComputerCard() {
         ? 'Your browser is blocking the connection. Click the icon left of the web address, allow access to this device, then try again.'
         : 'If your browser asks to reach this device, press Allow.'}</p>
       {waiting.command ? <code className={styles.action}>{waiting.command}</code> : null}
-      {waiting.how === 'open' ? <button type="button" className={styles.link} onClick={() => computer.connect(true)}>Download the file instead</button> : null}
+      {waiting.how === 'open' ? <button type="button" className={styles.link} onClick={() => computer.connect(true)}>{/Mac|Linux|X11/.test(navigator.userAgent) ? 'Copy the line instead' : 'Download the file instead'}</button> : null}
     </section>
   );
 }

@@ -6,7 +6,7 @@ export type Outcome = 'complete' | 'partial' | 'blocked' | 'question';
 export type Reply = { about?: string; tool?: string; args?: Record<string, unknown>; say?: string; next?: Array<{ tool: string; args?: Record<string, unknown> }>; also?: Array<{ tool: string; args?: Record<string, unknown> }>; plan?: string[]; step?: number; done?: string; status?: Outcome; remaining?: string[]; workspace?: boolean };
 export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsApproval?: boolean };
 import { stepLabel, type Progress } from './narration';
-import { NOTHING_CHANGED, unchanged, unproven } from './proof';
+import { NOTHING_CHANGED, unchanged, unproven, unread } from './proof';
 
 export interface Turn { tool: string; args: Record<string, unknown>; result: string }
 
@@ -121,6 +121,10 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   return `${verbs[name] ?? name} ${path}`.trim();
 }
 
+/** The short arguments that say where a step worked, so it can be looked up or done again (duckagent's recovery handles). */
+const handles = (args: Record<string, unknown>) => Object.fromEntries(['path', 'to', 'command', 'window', 'name', 'id', 'target', 'url', 'find', 'from']
+  .filter(key => args[key] !== undefined).map(key => [key, typeof args[key] === 'string' ? (args[key] as string).slice(0, 200) : args[key]]));
+
 export function trimHistory(turns: Turn[], limit = HISTORY_CHARS): Turn[] {
   const kept = turns.slice(-KEPT_TURNS).map(turn => ({ ...turn }));
   let total = kept.reduce((sum, turn) => sum + turn.result.length + JSON.stringify(turn.args).length, 0);
@@ -129,7 +133,7 @@ export function trimHistory(turns: Turn[], limit = HISTORY_CHARS): Turn[] {
     const before = turn.result.length + JSON.stringify(turn.args).length;
     // Both ends are kept: a command says what it did at the start and why it failed at the end.
     turn.result = turn.result.length <= 900 ? turn.result : `${turn.result.slice(0, 400)}\n[middle left out; run the tool again if you need it]\n${turn.result.slice(-400)}`;
-    if (JSON.stringify(turn.args).length > 600) turn.args = { path: turn.args.path, note: 'arguments shortened' };
+    if (JSON.stringify(turn.args).length > 600) turn.args = { ...handles(turn.args), note: 'arguments shortened' };
     total -= before - turn.result.length - JSON.stringify(turn.args).length;
   }
   return kept;
@@ -195,6 +199,11 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     if (reply.workspace && !turns.length) return null;
     if (reply.done) {
       const claimed = reply.status === 'question' ? [] : unproven(reply.done, turns);
+      if (reply.status === 'complete' && !challenged && unread(turns)) {
+        challenged = true;
+        turns.push({ tool: 'info', args: {}, result: 'Failed: Xroga’s record shows something was typed in and never read back. Read it again from the program (screen, table, look, or reopen the record), then answer.' });
+        continue;
+      }
       if (claimed.length && !challenged && turns.length) {
         challenged = true;
         turns.push({ tool: 'info', args: {}, result: `Failed: Xroga checked your answer and no successful step shows ${claimed.join(', ')}. Do that step now, or answer again without claiming it.` });

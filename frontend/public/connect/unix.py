@@ -2,7 +2,7 @@
 # Runs only while this Terminal window is open. It listens on this computer only (127.0.0.1), answers only the
 # Xroga website that holds the pairing key, and enforces the permission mode itself. Nothing is installed.
 # Same protocol and rules as connect/windows.ps1. Uses only Python's standard library.
-import hashlib, hmac, json, os, platform, re, shutil, signal, subprocess, sys, tempfile, time, zipfile
+import contextlib, hashlib, hmac, json, os, platform, re, shutil, signal, subprocess, sys, tempfile, time, zipfile
 import fnmatch, shlex, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from xml.etree import ElementTree
@@ -14,13 +14,15 @@ HOME = os.path.realpath(os.path.expanduser('~'))
 MAC = sys.platform == 'darwin'
 STATE = {'mode': 'ask', 'jobs': {}, 'next': 0, 'stop': False}
 WORK = ''
+REMEMBER = os.environ.pop('XROGA_REMEMBER', '') == '1'
 ONE_AT_A_TIME = threading.Lock()   # silent spare connections must not block, but tools run one by one
+READS = ('info', 'list', 'read', 'search', 'largest', 'duplicates', 'processes', 'displays')
 
 # Credential stores are never read or changed by the file tools, in any mode.
 SECRET_PATHS = re.compile(
     r'(?i)/(\.ssh|\.gnupg|\.aws|\.azure|\.kube|\.password-store|keychains|keyrings|gcloud)(/|$)'
     r'|/\.mozilla/firefox(/|$)|/Firefox/Profiles(/|$)|/(Google/Chrome|google-chrome|chromium|BraveSoftware|Microsoft Edge|microsoft-edge)(/|$)'
-    r'|/\.config/xroga(/|$)|/(id_rsa|id_ed25519|\.git-credentials|\.npmrc|\.netrc)$|\.(pem|pfx|p12|kdbx)$|^/etc/(shadow|gshadow|sudoers)')
+    r'|/\.config/xroga(/|$)|/\.xroga/connect\.|/(id_rsa|id_ed25519|\.git-credentials|\.npmrc|\.netrc)$|\.(pem|pfx|p12|kdbx)$|^/etc/(shadow|gshadow|sudoers)')
 SECRET_LINE = re.compile(r'(?im)^(\s*(?:export\s+)?[\w.-]*(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_KEY|CONNECTION_STRING)[\w.-]*\s*[=:]\s*)\S.*$')
 
 
@@ -145,6 +147,33 @@ def plain_files(root, limit):
     for path in walk(root, limit):
         if os.path.isfile(path) and not os.path.islink(path):
             yield path
+
+
+def sandboxed(command, box, network):
+    """Nothing is allowed except reading the system's own programs and writing inside box: no personal files, no
+    desktop services, no other apps, and no network unless asked for. Never run without the sandbox instead."""
+    if MAC:
+        where = json.dumps(box)
+        rules = ['(version 1)(deny default)(allow process-fork)(allow sysctl-read)(allow signal (target same-sandbox))',
+                 '(allow process-exec (subpath "/bin") (subpath "/usr") (subpath "/Library/Developer") (subpath %s))' % where,
+                 '(deny process-exec (literal "/usr/bin/open") (literal "/usr/bin/osascript") (literal "/bin/launchctl") (literal "/usr/bin/security"))',
+                 '(allow file-read-metadata)(allow file-read* (literal "/") (subpath "/bin") (subpath "/sbin") (subpath "/usr") (subpath "/System")'
+                 ' (subpath "/Library") (subpath "/private/etc") (subpath "/private/var/db") (subpath "/private/var/select") (subpath "/dev") (subpath %s))' % where,
+                 '(deny file-read* (subpath "/Library/Keychains"))',
+                 '(allow file-write* (subpath %s) (literal "/dev/null") (literal "/dev/tty"))' % where]
+        if network:
+            # Looking up names and checking certificates (the last one is what curl asks on a Mac).
+            rules.append('(allow network*)(allow system-socket)(allow mach-lookup (global-name "com.apple.dnssd.service")'
+                         ' (global-name "com.apple.trustd.agent") (global-name "com.apple.TrustEvaluationAgent"))')
+        return ['/usr/bin/sandbox-exec', '-p', ''.join(rules), '/bin/bash', '-c', command]
+    if not shutil.which('bwrap'):
+        raise ValueError('The sandbox needs bubblewrap on this computer (install the package "bubblewrap"). Nothing was run.')
+    # Only the system folders are there at all: no home folder, no /run (desktop and D-Bus sockets), no shared /tmp.
+    line = ['bwrap', '--unshare-all', '--new-session', '--die-with-parent', '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp']
+    for path in ('/usr', '/bin', '/sbin', '/lib', '/lib32', '/lib64', '/etc', '/opt') + (('/run/systemd/resolve',) if network else ()):
+        line += ['--ro-bind-try', path, path]
+    line += ['--bind', box, box, '--chdir', box]
+    return line + (['--share-net'] if network else []) + ['bash', '-c', command]
 
 
 def read_job(job):
@@ -323,7 +352,10 @@ def picture():
     try:
         if MAC:
             sh(['screencapture', '-x', '-t', 'jpg', path], 15)
-            if os.path.exists(path): sh(['sips', '-Z', '1600', path], 15)
+            if os.path.exists(path):
+                sh(['sips', '-Z', '1600', path], 15)
+                wide = re.search(r'pixelWidth: (\d+)', sh(['sips', '-g', 'pixelWidth', path], 15))
+                if wide: SCALE['x'] = mac_ask({'do': 'screensize'})['width'] / int(wide[1])
         else:
             for line in (['gnome-screenshot', '-f', path], ['scrot', '-q', '80', path], ['import', '-window', 'root', path], ['grim', '-t', 'jpeg', path], ['spectacle', '-b', '-n', '-o', path]):
                 if shutil.which(line[0]):
@@ -355,25 +387,171 @@ def app_windows():
     return {'windows': [], 'note': 'wmctrl is not installed, so open windows cannot be listed. Install wmctrl.'}
 
 
-def drive_input(op, a):
+# Keys arrive the way the Windows helper takes them (^s, %{F4}, {ENTER}), so the model writes them one way everywhere.
+KEY_NAMES = {'enter': 'Return', 'return': 'Return', 'tab': 'Tab', 'esc': 'Escape', 'escape': 'Escape', 'backspace': 'BackSpace', 'bs': 'BackSpace', 'bksp': 'BackSpace', 'delete': 'Delete', 'del': 'Delete',
+             'up': 'Up', 'down': 'Down', 'left': 'Left', 'right': 'Right', 'home': 'Home', 'end': 'End', 'pgup': 'Prior', 'pageup': 'Prior', 'pgdn': 'Next', 'pagedown': 'Next', 'insert': 'Insert', 'space': 'space'}
+MEDIA_KEYS = {'volumeup': 'XF86AudioRaiseVolume', 'volumedown': 'XF86AudioLowerVolume', 'mute': 'XF86AudioMute', 'play': 'XF86AudioPlay', 'next': 'XF86AudioNext', 'prev': 'XF86AudioPrev'}
+KEY_NAMES.update(MEDIA_KEYS)
+KEY_NAMES.update({'f%d' % n: 'F%d' % n for n in range(1, 17)})
+MAC_CODES = {'Return': 36, 'Tab': 48, 'Escape': 53, 'BackSpace': 51, 'Delete': 117, 'Up': 126, 'Down': 125, 'Left': 123, 'Right': 124, 'Home': 115, 'End': 119, 'Prior': 116, 'Next': 121, 'Insert': 114, 'space': 49,
+             'F1': 122, 'F2': 120, 'F3': 99, 'F4': 118, 'F5': 96, 'F6': 97, 'F7': 98, 'F8': 100, 'F9': 101, 'F10': 109, 'F11': 103, 'F12': 111, 'F13': 105, 'F14': 107, 'F15': 113, 'F16': 106}
+HELD = {'ctrl': 'ctrl', 'control': 'ctrl', 'alt': 'alt', 'option': 'alt', 'shift': 'shift', 'cmd': 'super', 'command': 'super', 'super': 'super', 'win': 'super', 'meta': 'super'}
+SCALE = {'x': 1.0}   # screen points for one pixel of the last picture
+
+
+def key_list(text):
+    """[(held keys, key name or character)] from "^s", "%{F4}", "{TAB 3}", "+(ab)" or "ctrl+s"."""
+    text = str(text)
+    plain = text.split('+')
+    if len(plain) > 1 and all(part.lower() in HELD for part in plain[:-1]) and plain[-1]:
+        last = plain[-1]
+        return [([HELD[part.lower()] for part in plain[:-1]], KEY_NAMES.get(last.lower(), last.lower()))]
+    out, held, group, at = [], [], [], 0
+    while at < len(text):
+        char = text[at]
+        at += 1
+        if char in '^%+':
+            held.append({'^': 'ctrl', '%': 'alt', '+': 'shift'}[char])
+            continue
+        if char == '(':
+            group, held = held, []
+            continue
+        if char == ')':
+            group = []
+            continue
+        times = 1
+        if char == '{':
+            end = text.find('}', at + 1)
+            if end < 0:
+                raise ValueError('A { has no }.')
+            word, at = text[at:end], end + 1
+            name, _, count = word.partition(' ')
+            times = int(count) if count.isdigit() else 1
+            if len(name) == 1:
+                key = name
+            elif name.lower() in KEY_NAMES:
+                key = KEY_NAMES[name.lower()]
+            else:
+                raise ValueError("The key '{%s}' is not known." % name)
+        else:
+            key = 'Return' if char == '~' else char
+        out += [(group + held, key)] * min(times, 200)
+        held = []
+    return out
+
+
+def stop_corner():
     if MAC:
-        if op == 'type' and a.get('text'):
-            sh(['osascript', '-e', 'tell application "System Events" to keystroke ' + json.dumps(str(a['text']))]); return {'typed': len(str(a['text']))}
-        if op in ('click', 'mouse') and shutil.which('cliclick'):
-            x, y = int(a.get('x', a.get('mouse', [0, 0])[0])), int(a.get('y', a.get('mouse', [0, 0])[-1]))
-            sh(['cliclick', 'c:%d,%d' % (x, y)]); return {'clicked': [x, y]}
-        raise ValueError('Clicking needs cliclick (brew install cliclick) and the Accessibility permission for Terminal.')
-    if shutil.which('xdotool') and re.search(r'x:[01] y:[01] ', sh(['xdotool', 'getmouselocation']) + ' '):
+        x, y = mac_ask({'do': 'pointer'})['at']
+    else:
+        found = re.search(r'x:(\d+) y:(\d+) ', sh(['xdotool', 'getmouselocation']) + ' ')
+        x, y = (int(found[1]), int(found[2])) if found else (9, 9)
+    if 0 <= x <= 1 and 0 <= y <= 1:
         raise ValueError('The mouse is in the top-left corner, which means stop. Do not use the mouse or keys again in this task; tell the person you stopped.')
-    if not shutil.which('xdotool'):
+
+
+def spot(a, to=''):
+    """Where on the screen: a control from screen, or x,y as pixels of the last picture."""
+    key = lambda name: a.get(to + name[0].upper() + name[1:]) if to else a.get(name)
+    if key('id') is not None:
+        control = chosen({'window': a.get('window'), 'id': key('id')})
+        if MAC:
+            return mac_ask({'do': 'place', 'window': a.get('window') or control['window'], 'path': control['handle']})['at']
+        node = control['handle']
+        box = atspi().Component.get_extents(node, atspi().CoordType.SCREEN) if node.get_component_iface() else None
+        if not box or box.width <= 0 or box.x < 0 or box.y < 0:
+            raise ValueError('That control is not on the screen.')
+        return [box.x + box.width // 2, box.y + box.height // 2]
+    x, y = key('px') if key('px') is not None else key('x'), key('py') if key('py') is not None else key('y')
+    if x is None or y is None:
+        point = a.get('mouse') if not to else None
+        if not point:
+            return None
+        x, y = point
+    return [int(float(x) * SCALE['x']), int(float(y) * SCALE['x'])]
+
+
+def bring_forward(window):
+    if not window:
+        return
+    try:
+        if MAC:
+            mac_ask({'do': 'front', 'window': window})
+        else:
+            sh(['xdotool', 'search', '--onlyvisible', '--name', re.escape(str(window)), 'windowactivate', '--sync'], 10)
+    except (ValueError, subprocess.SubprocessError):
+        pass
+
+
+def drive_input(op, a):
+    if not MAC and not shutil.which('xdotool'):
         raise ValueError('Clicking and typing need xdotool (works on X11). Install it, or use files and commands.')
+    stop_corner()
+    bring_forward(a.get('window'))
     if op == 'type' and a.get('text'):
-        sh(['xdotool', 'type', '--delay', '5', str(a['text'])]); return {'typed': len(str(a['text']))}
+        if MAC:
+            mac_ask({'do': 'text', 'text': str(a['text'])})
+        else:
+            sh(['xdotool', 'type', '--delay', '5', str(a['text'])])
+        return {'typed': len(str(a['text']))}
     if op == 'keys' and a.get('keys'):
-        sh(['xdotool', 'key', str(a['keys'])]); return {'pressed': str(a['keys'])}
+        presses = key_list(a['keys'])
+        if MAC and any(key in MEDIA_KEYS.values() for _, key in presses):
+            raise ValueError('On a Mac change sound with run: osascript -e "set volume output volume 50" (or "set volume with output muted").')
+        if MAC:
+            # A Mac saves, copies and closes with Command where Windows and Linux use Control.
+            mac_ask({'do': 'keys', 'keys': [[['super' if h == 'ctrl' else h for h in held], MAC_CODES.get(key, key)] for held, key in presses]})
+        else:
+            for held, key in presses:
+                if len(key) == 1:
+                    for h in held: sh(['xdotool', 'keydown', h])
+                    try: sh(['xdotool', 'type', '--delay', '5', key])
+                    finally:
+                        for h in held: sh(['xdotool', 'keyup', h])
+                else:
+                    sh(['xdotool', 'key', '+'.join(held + [key])])
+        return {'pressed': str(a['keys'])}
     if op in ('click', 'mouse'):
-        point = a.get('mouse') or [a.get('x', 0), a.get('y', 0)]
-        sh(['xdotool', 'mousemove', str(int(point[0])), str(int(point[1])), 'click', '1']); return {'clicked': point}
+        do = str(a.get('action') or 'click')
+        if do not in ('click', 'double', 'right', 'middle', 'long', 'move', 'scroll', 'drag'):
+            raise ValueError('The mouse can click, double, right, middle, long, move, scroll or drag.')
+        held = [HELD.get(h.lower()) for h in re.split(r'[+ ,]+', str(a.get('hold') or '')) if h]
+        if None in held:
+            raise ValueError('hold is ctrl, shift, alt or cmd.')
+        at = spot(a)
+        if at is None:
+            raise ValueError('Name a control id, or x and y.')
+        frame(at[0] - 24, at[1] - 24, 48, 48)
+        to = spot(a, 'to') if do == 'drag' else None
+        if do == 'drag' and to is None:
+            raise ValueError('Say where to drag to: toId, or toX and toY.')
+        amount, across = int(a.get('amount') or 0), bool(a.get('across'))
+        if MAC:
+            mac_ask({'do': 'mouse', 'action': do, 'at': at, 'to': to, 'held': held, 'amount': amount, 'across': across})
+        else:
+            sh(['xdotool', 'mousemove', str(at[0]), str(at[1])])
+            for h in held: sh(['xdotool', 'keydown', h])
+            try:
+                if do in ('click', 'double'): sh(['xdotool', 'click', '--repeat', '2' if do == 'double' else '1', '1'])
+                elif do == 'long':
+                    sh(['xdotool', 'mousedown', '1'])
+                    try: time.sleep(1)
+                    finally: sh(['xdotool', 'mouseup', '1'])
+                elif do in ('middle', 'right'): sh(['xdotool', 'click', '2' if do == 'middle' else '3'])
+                elif do == 'scroll' and amount:
+                    button = ('7' if amount > 0 else '6') if across else ('4' if amount > 0 else '5')
+                    sh(['xdotool', 'click', '--repeat', str(min(abs(amount), 100)), button])
+                elif do == 'drag':
+                    sh(['xdotool', 'mousedown', '1'])
+                    try:
+                        for step in range(1, 11):
+                            sh(['xdotool', 'mousemove', str(at[0] + (to[0] - at[0]) * step // 10), str(at[1] + (to[1] - at[1]) * step // 10)])
+                            time.sleep(0.02)
+                    finally:
+                        sh(['xdotool', 'mouseup', '1'])
+            finally:
+                for h in held: sh(['xdotool', 'keyup', h])
+        return {'action': do, 'x': at[0], 'y': at[1]}
     raise ValueError('Say what to do: text to type, keys to press, or x,y to click.')
 
 
@@ -392,6 +570,45 @@ function run(argv) {
   const cmd = JSON.parse(argv[0]);
   const se = Application('System Events');
   const get = f => { try { const v = f(); return v === undefined ? null : v; } catch (e) { return null; } };
+  // Pointer and keys go through CoreGraphics and System Events, so nothing has to be installed first.
+  const MODS = { super: ['command down', 0x100000], ctrl: ['control down', 0x40000], alt: ['option down', 0x80000], shift: ['shift down', 0x20000] };
+  ObjC.import('CoreGraphics');
+  if (cmd.do === 'screensize') return JSON.stringify({ width: $.CGDisplayBounds($.CGMainDisplayID()).size.width });
+  if (cmd.do === 'idle') return JSON.stringify({ seconds: $.CGEventSourceSecondsSinceLastEventType(0, 4294967295) });
+  if (cmd.do === 'pointer') { const p = $.CGEventGetLocation($.CGEventCreate($())); return JSON.stringify({ at: [p.x, p.y] }); }
+  if (cmd.do === 'text') { se.keystroke(cmd.text); return '{}'; }
+  if (cmd.do === 'keys') {
+    for (const [held, key] of cmd.keys) {
+      const using = { using: held.map(h => MODS[h][0]) };
+      if (typeof key === 'number') se.keyCode(key, using); else se.keystroke(key, using);
+    }
+    return '{}';
+  }
+  if (cmd.do === 'mouse') {
+    const flags = cmd.held.reduce((all, h) => all | MODS[h][1], 0);
+    const post = (type, p, button, clicks) => {
+      const event = $.CGEventCreateMouseEvent($(), type, $.CGPointMake(p[0], p[1]), button || 0);
+      if (clicks) $.CGEventSetIntegerValueField(event, 1, clicks);
+      $.CGEventSetFlags(event, flags); $.CGEventPost(0, event); delay(0.02);
+    };
+    post(5, cmd.at);
+    if (cmd.action === 'click') { post(1, cmd.at); post(2, cmd.at); }
+    if (cmd.action === 'double') { post(1, cmd.at, 0, 1); post(2, cmd.at, 0, 1); post(1, cmd.at, 0, 2); post(2, cmd.at, 0, 2); }
+    if (cmd.action === 'right') { post(3, cmd.at, 1); post(4, cmd.at, 1); }
+    if (cmd.action === 'long') { post(1, cmd.at); delay(1); post(2, cmd.at); }
+    if (cmd.action === 'middle') { post(25, cmd.at, 2); post(26, cmd.at, 2); }
+    if (cmd.action === 'scroll') {
+      const lines = Math.max(-100, Math.min(100, cmd.amount));
+      const event = $.CGEventCreateScrollWheelEvent2($(), 1, 2, cmd.across ? 0 : lines, cmd.across ? -lines : 0, 0);
+      $.CGEventSetFlags(event, flags); $.CGEventPost(0, event);
+    }
+    if (cmd.action === 'drag') {
+      post(1, cmd.at);
+      for (let i = 1; i <= 10; i++) post(6, [cmd.at[0] + (cmd.to[0] - cmd.at[0]) * i / 10, cmd.at[1] + (cmd.to[1] - cmd.at[1]) * i / 10]);
+      post(2, cmd.to);
+    }
+    return '{}';
+  }
   const procs = se.applicationProcesses.whose({ backgroundOnly: false })();
   const want = String(cmd.window || '').toLowerCase();
   const found = [];
@@ -439,6 +656,7 @@ function run(argv) {
   if (cmd.do === 'press') { try { e.actions.byName('AXPress').perform(); } catch (x) { e.click(); } return '{}'; }
   if (cmd.do === 'set') { e.value = cmd.text; return JSON.stringify({ value: get(() => e.value()) }); }
   if (cmd.do === 'state') return JSON.stringify(describe(e, cmd.path));
+  if (cmd.do === 'place') { const p = e.position(), z = e.size(); return JSON.stringify({ at: [Math.round(p[0] + z[0] / 2), Math.round(p[1] + z[1] / 2)] }); }
   if (cmd.do === 'table') {
     const rows = get(() => e.rows()) || [];
     const heads = (get(() => e.groups[0].buttons()) || []).map(b => get(() => b.title()) || get(() => b.name()) || '');
@@ -567,8 +785,14 @@ def plain_name(name):
 
 
 def find_control(window, name, kind=None):
-    title, items = tree(window)
-    found = [i for i in items if plain_name(i['name']) == plain_name(name) and (not kind or i['type'] == kind)]
+    # A page or dialog still loading, or a button still greyed out, is given a few seconds, as a person would wait.
+    until = time.time() + 5
+    while True:
+        title, items = tree(window)
+        found = [i for i in items if plain_name(i['name']) == plain_name(name) and (not kind or i['type'] == kind)]
+        if any(i['enabled'] for i in found) or time.time() >= until:
+            break
+        time.sleep(0.3)
     for keep in (lambda i: i['enabled'], lambda i: i['type'] != 'Text', lambda i: i['type'] not in ('panel', 'filler', 'Group')):
         found = [i for i in found if keep(i)] or found
     if not found:
@@ -636,6 +860,7 @@ def point_click(node, sure=True):
     box = atspi().Component.get_extents(node, atspi().CoordType.SCREEN) if node.get_component_iface() else None
     if box and box.width > 0 and box.height > 0 and box.x >= 0 and box.y >= 0 and shutil.which('xdotool'):
         if active(node):
+            frame(box.x - 4, box.y - 4, box.width + 8, box.height + 8)
             sh(['xdotool', 'mousemove', str(box.x + box.width // 2), str(box.y + box.height // 2), 'click', '1'])
             return True
     if sure:
@@ -780,7 +1005,97 @@ def table(a):
     return {'row': row, 'column': column, 'was': hide(was), 'now': hide(now), 'verified': now == str(a.get('text', ''))}
 
 
+AWAKE = {'process': None, 'since': 0}
+
+
+# A blue frame around where the pointer is about to act (idea: Dagu's marks), and the person's own input first.
+MAC_FRAME = r'''function run(a) {
+  ObjC.import('Cocoa');
+  const app = $.NSApplication.sharedApplication; app.setActivationPolicy(1);
+  const x = +a[0], y = +a[1], w = +a[2], h = +a[3], high = $.NSScreen.screens.objectAtIndex(0).frame.size.height;
+  const win = $.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer($.NSMakeRect(x, high - y - h, w, h), 0, 2, false);
+  win.opaque = false; win.backgroundColor = $.NSColor.clearColor; win.ignoresMouseEvents = true; win.level = 25; win.sharingType = 0;
+  win.contentView.wantsLayer = true; win.contentView.layer.borderWidth = 4; win.contentView.layer.borderColor = $.NSColor.systemBlueColor.CGColor;
+  win.orderFrontRegardless; $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(1.2));
+}'''
+LINUX_FRAME = r'''import sys, gi
+gi.require_version('Gtk', '3.0'); gi.require_version('Gdk', '3.0')
+from gi.repository import Gtk, Gdk, GLib
+x, y, w, h = map(int, sys.argv[1:5])
+blue = Gdk.RGBA(); blue.parse('#1e90ff')
+for px, py, pw, ph in ((x, y, w, 4), (x, y + h - 4, w, 4), (x, y, 4, h), (x + w - 4, y, 4, h)):
+    side = Gtk.Window(type=Gtk.WindowType.POPUP); side.override_background_color(Gtk.StateFlags.NORMAL, blue)
+    side.set_accept_focus(False); side.move(max(0, px), max(0, py)); side.resize(pw, ph); side.show_all()
+GLib.timeout_add(1200, Gtk.main_quit); Gtk.main()'''
+
+
+def frame(x, y, width, height):
+    line = ['osascript', '-l', 'JavaScript', '-e', MAC_FRAME] if MAC else [sys.executable, '-c', LINUX_FRAME]
+    try:
+        subprocess.Popen(line + [str(int(v)) for v in (x, y, width, height)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
+
+
+ACTING = ('mouse', 'keys', 'click', 'type', 'table')
+
+
+def pointer():
+    if MAC:
+        return mac_ask({'do': 'pointer'})['at']
+    found = re.search(r'x:(\d+) y:(\d+) ', sh(['xdotool', 'getmouselocation']) + ' ') if shutil.which('xdotool') else None
+    return [int(found[1]), int(found[2])] if found else None
+
+
+def wait_for_person():
+    """While the person uses the mouse (or, on a Mac, the keys), the next action waits for them (Dagu's WaitForIdle)."""
+    if STATE.get('sent') is None:
+        return
+    until, still_since, last = time.time() + 30, None, STATE.get('pointer')
+    while True:
+        if MAC:
+            idle = mac_ask({'do': 'idle'})['seconds']
+            if time.time() - idle <= STATE['sent'] + 0.7 or idle >= 2.5:
+                return
+        else:
+            now = pointer()
+            if now != last:
+                last, still_since = now, time.time()
+            elif still_since is None or time.time() - still_since >= 2.5:
+                return
+        if time.time() >= until:
+            raise ValueError('The person is using the mouse or keyboard, so nothing was done. Ask them to pause, or go on with files and commands.')
+        time.sleep(0.3)
+
+
+def act(op, a):
+    """A tool call, with the person's own input respected around anything that drives the pointer or keys."""
+    if op not in ACTING or (op == 'table' and a.get('row') is None):
+        return tool(op, a)
+    wait_for_person()
+    try:
+        return tool(op, a)
+    finally:
+        try:
+            STATE['sent'], STATE['pointer'] = time.time(), pointer()
+        except Exception:
+            STATE['sent'] = None
+
+
+def keep_awake():
+    """The computer does not sleep in the middle of a task. The system's own command ends by itself ten minutes on."""
+    if AWAKE['process'] and AWAKE['process'].poll() is None and time.time() - AWAKE['since'] < 300:
+        return
+    line = ['caffeinate', '-di', '-t', '600'] if MAC else ['systemd-inhibit', '--what=idle:sleep', '--who=Xroga', '--why=A task is running', 'sleep', '600']
+    if shutil.which(line[0]):
+        try:
+            AWAKE.update(process=subprocess.Popen(line, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL), since=time.time())
+        except OSError:
+            pass
+
+
 def tool(op, a):
+    keep_awake()
     if op == 'info':
         disk = shutil.disk_usage(HOME)
         names = {'desktop': 'Desktop', 'documents': 'Documents', 'pictures': 'Pictures', 'videos': 'Movies' if MAC else 'Videos', 'downloads': 'Downloads'}
@@ -897,8 +1212,16 @@ def tool(op, a):
             old, new = (s.replace('\r\n', '\n').replace('\n', '\r\n') for s in (old, new))
         if not old:
             raise ValueError('The text to replace is empty.')
-        if text.count(old) != 1:
-            raise ValueError('The text to replace was found %d times; it must be found exactly once.' % text.count(old))
+        if old not in text:
+            # Curly and straight quote marks are one character each, so the place found in the plain copy is the same place.
+            quotes = {0x2018: "'", 0x2019: "'", 0x201c: '"', 0x201d: '"'}
+            at = text.translate(quotes).find(old.translate(quotes))
+            if at >= 0:
+                old = text[at:at + len(old)]
+        if old not in text:
+            raise ValueError('The text to replace was not found. Read the file again and copy it exactly.')
+        if text.count(old) != 1 and not a.get('all'):
+            raise ValueError('The text to replace was found %d times; give more of the surrounding text, or add all true to change every one.' % text.count(old))
         previous = keep_previous(path)
         with open(path, 'w', encoding='utf-8', newline='') as stream:
             stream.write(text.replace(old, new))
@@ -972,14 +1295,24 @@ def tool(op, a):
             raise ValueError('A command is needed.')
         cwd = safe(a['cwd']) if a.get('cwd') else HOME
         line = elevated(command, cwd) if a.get('admin') is True else ['bash', '-c', command]
+        box = None
+        if a.get('sandbox') is True:
+            if a.get('admin') is True:
+                raise ValueError('A sandboxed command never has administrator rights.')
+            box = os.path.realpath(tempfile.mkdtemp(prefix='box-', dir=WORK))
+            for path in a.get('files') or []:   # copies: the command never touches the originals
+                source = safe(str(path))
+                (shutil.copytree if os.path.isdir(source) else shutil.copy)(source, os.path.join(box, os.path.basename(source)))
+            line, cwd = sandboxed(command, box, a.get('network') is True), box
         STATE['next'] += 1
         number = STATE['next']
         job = {'id': number, 'out': os.path.join(WORK, '%d.out' % number), 'err': os.path.join(WORK, '%d.err' % number)}
         with open(job['out'], 'wb') as out, open(job['err'], 'wb') as err:
-            job['process'] = subprocess.Popen(line, cwd=cwd, stdin=subprocess.PIPE, stdout=out, stderr=err, start_new_session=True)
+            job['process'] = subprocess.Popen(line, cwd=cwd, stdin=subprocess.PIPE, stdout=out, stderr=err, start_new_session=True,
+                                              env={'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'HOME': box, 'TMPDIR': box, 'LANG': 'C.UTF-8'} if box else None)
         STATE['jobs'][number] = job
         wait_job(job, 15000 if a.get('waitMs') is None else a['waitMs'])
-        return read_job(job)
+        return dict(read_job(job), **({'sandbox': box} if box else {}))
     if op == 'input':
         job = job_of(a)
         if job['process'].poll() is not None:
@@ -1026,7 +1359,31 @@ def tool(op, a):
             if time.time() >= until:
                 return {'done': False, 'note': 'Not yet. Wait again.'}
             time.sleep(0.5)
-    if op in ('window', 'wait', 'look', 'record'):
+    if op == 'wait':
+        until = time.time() + max(1, min(25, int(a.get('seconds') or 20)))
+        words = str(a.get('text') or '').lower()
+        if a.get('id') is not None and words and not a.get('window'):
+            job = job_of(a)
+            while True:
+                read = read_job(job)
+                read['done'] = words in read['output'].lower()
+                if read['done'] or not read['running'] or time.time() >= until:
+                    return read
+                time.sleep(0.5)
+        if not a.get('window'):
+            raise ValueError('Name the window, file path or process to wait for.')
+        while True:
+            try:
+                items = tree(a.get('window'))[1]
+                found = not words or any(words in ('%s %s' % (i['name'] or '', i['value'] or '')).lower() and (i['enabled'] or not a.get('enabled')) for i in items)
+            except ValueError:
+                found = False
+            if found != bool(a.get('gone')):
+                return {'done': True}
+            if time.time() >= until:
+                return {'done': False, 'note': 'Not yet. Wait again.'}
+            time.sleep(0.5)
+    if op in ('window', 'look', 'record'):
         raise ValueError('This works on Windows only. Use screen for the controls, see for a picture, files and commands here.')
     raise ValueError('Unknown tool: %s' % op)
 
@@ -1085,6 +1442,7 @@ class Handler(BaseHTTPRequestHandler):
                 print(time.strftime('%H:%M:%S'), ' mode:', STATE['mode'], flush=True)
                 return self.reply(200, origin, {'ok': True, 'result': {'mode': STATE['mode']}})
             if self.path == '/disconnect':
+                forget()   # first: once stop is set the program may end at any moment
                 STATE['stop'] = True
                 return self.reply(200, origin, {'ok': True, 'result': {}})
             if self.path != '/tool':
@@ -1095,11 +1453,56 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, origin, {'ok': False, 'needsApproval': True})
             shown = str(a.get('command') or a.get('target') or a.get('path') or '')
             print(time.strftime('%H:%M:%S'), '', op, '', hide(shown), flush=True)
-            with ONE_AT_A_TIME:
-                result = tool(op, a)
+            # Looking at files changes nothing, so several of those run at the same time.
+            with contextlib.nullcontext() if op in READS else ONE_AT_A_TIME:
+                result = act(op, a)
             self.reply(200, origin, {'ok': True, 'result': result})
         except Exception as problem:   # the website is told what went wrong
             self.reply(200, origin, {'ok': False, 'error': str(problem)})
+
+
+def remembered():
+    """The files that let the website start this connection again: the starter script and what answers the link."""
+    starter = os.path.join(HOME, '.xroga', 'connect.command' if MAC else 'connect.sh')
+    handler = os.path.join(HOME, 'Applications', 'Xroga Connect.app') if MAC else os.path.join(HOME, '.local', 'share', 'applications', 'xroga-computer.desktop')
+    return starter, handler
+
+
+def remember(key):
+    """After the first connection, "Connect my computer" is enough, as on Windows. The link that is clicked passes
+    nothing on: any page that opens it can only start this same connection."""
+    starter, handler = remembered()
+    os.makedirs(os.path.dirname(starter), mode=0o700, exist_ok=True)
+    with open(os.open(starter, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o700), 'w') as out:
+        out.write('#!/bin/sh\ncurl -fsSL %s/connect/unix.py | XROGA_KEY=%s XROGA_REMEMBER=1 python3\n' % (ORIGINS[0], key))
+    os.chmod(starter, 0o700)
+    if MAC:
+        import plistlib
+        os.makedirs(os.path.dirname(handler), exist_ok=True)
+        open_it = 'do shell script "open " & quoted form of %s' % json.dumps(starter)
+        subprocess.run(['osacompile', '-o', handler, '-e', 'on open location address', '-e', open_it, '-e', 'end open location', '-e', 'on run', '-e', open_it, '-e', 'end run'], check=True, capture_output=True, timeout=60)
+        info = os.path.join(handler, 'Contents', 'Info.plist')
+        with open(info, 'rb') as stream:
+            settings = plistlib.load(stream)
+        settings.update(CFBundleIdentifier='com.xroga.connect', CFBundleURLTypes=[{'CFBundleURLName': 'Xroga computer connection', 'CFBundleURLSchemes': ['xroga-computer']}])
+        with open(info, 'wb') as stream:
+            plistlib.dump(settings, stream)
+        subprocess.run(['codesign', '--force', '--sign', '-', handler], capture_output=True, timeout=60)
+        subprocess.run(['/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister', '-f', handler], check=True, capture_output=True, timeout=60)
+    else:
+        os.makedirs(os.path.dirname(handler), exist_ok=True)
+        with open(handler, 'w') as out:
+            out.write('[Desktop Entry]\nType=Application\nName=Xroga Connect\nExec=/bin/sh "%s"\nTerminal=true\nNoDisplay=true\nMimeType=x-scheme-handler/xroga-computer;\n' % starter)
+        subprocess.run(['xdg-mime', 'default', 'xroga-computer.desktop', 'x-scheme-handler/xroga-computer'], check=True, capture_output=True, timeout=60)
+
+
+def forget():
+    starter, handler = remembered()
+    for path in (starter, handler):
+        try:
+            shutil.rmtree(path) if os.path.isdir(path) else os.remove(path)
+        except OSError:
+            pass
 
 
 def main():
@@ -1114,11 +1517,18 @@ def main():
         return
     WORK = tempfile.mkdtemp(prefix='xroga-connect-')
     server.timeout = 0.5
+    remembering = ''
+    if REMEMBER and re.fullmatch(r'[0-9a-f]{32,}', KEY):
+        try:
+            remember(KEY)
+            remembering = 'Next time, "Connect my computer" in Xroga is enough.'
+        except Exception:   # the connection works either way
+            remembering = 'Next time, paste the same line again.'
     import base64
     for shade, row in zip((27, 33, 33, 69, 75, 111), base64.b64decode('4paI4paI4pWXICDilojilojilZfilojilojilojilojilojilojilZcgIOKWiOKWiOKWiOKWiOKWiOKWiOKVlyAg4paI4paI4paI4paI4paI4paI4pWXICDilojilojilojilojilojilZcgCuKVmuKWiOKWiOKVl+KWiOKWiOKVlOKVneKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVlOKVkOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVlOKVkOKVkOKVkOKVkOKVnSDilojilojilZTilZDilZDilojilojilZcKIOKVmuKWiOKWiOKWiOKVlOKVnSDilojilojilojilojilojilojilZTilZ3ilojilojilZEgICDilojilojilZHilojilojilZEgIOKWiOKWiOKWiOKVl+KWiOKWiOKWiOKWiOKWiOKWiOKWiOKVkQog4paI4paI4pWU4paI4paI4pWXIOKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVkSAgIOKWiOKWiOKVkeKWiOKWiOKVkSAgIOKWiOKWiOKVkeKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVkQrilojilojilZTilZ0g4paI4paI4pWX4paI4paI4pWRICDilojilojilZHilZrilojilojilojilojilojilojilZTilZ3ilZrilojilojilojilojilojilojilZTilZ3ilojilojilZEgIOKWiOKWiOKVkQrilZrilZDilZ0gIOKVmuKVkOKVneKVmuKVkOKVnSAg4pWa4pWQ4pWdIOKVmuKVkOKVkOKVkOKVkOKVkOKVnSAg4pWa4pWQ4pWQ4pWQ4pWQ4pWQ4pWdIOKVmuKVkOKVnSAg4pWa4pWQ4pWd').decode('utf-8').split(chr(10))):
         print('[1;38;5;%dm  %s[0m' % (shade, row))
     print('[38;5;75m  Super Intelligence, running on your computer[0m', flush=True)
-    print('\nXroga is connected to this computer.\nEverything it does is listed below. Close this window to disconnect.\n', flush=True)
+    print('\nXroga is connected to this computer.\nEverything it does is listed below. Close this window to disconnect.\n%s' % remembering, flush=True)
     for name in (signal.SIGHUP, signal.SIGTERM):
         signal.signal(name, lambda *_: STATE.update(stop=True))
     try:

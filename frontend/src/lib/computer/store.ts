@@ -58,7 +58,7 @@ export const connectFile = (key: string, site: string) => [
   `powershell.exe -NoProfile -Command "irm ${site}/connect/windows.ps1 | iex"`, '',
 ].join('\r\n');
 /** Mac and Linux do not run a downloaded script on a double click, so there it is one line for Terminal. */
-export const connectCommand = (key: string, site: string) => `curl -fsSL ${site}/connect/unix.py | XROGA_KEY=${key} python3`;
+export const connectCommand = (key: string, site: string) => `curl -fsSL ${site}/connect/unix.py | XROGA_KEY=${key} XROGA_REMEMBER=1 python3`;
 export const systemOf = (agent: string): 'windows' | 'unix' | 'phone' =>
   /Android|iPhone|iPad|iPod/i.test(agent) ? 'phone' : /Mac OS X|Macintosh|Linux|X11/.test(agent) ? 'unix' : 'windows';
 const READY_NAME = 'xroga-computer-ready';
@@ -102,7 +102,7 @@ export const computer = {
       const answer = await helper('/tool', { tool: 'info', args: {} });
       if (!answer.ok) throw new Error(answer.error);
       if (!state.connected) await helper('/mode', { mode: state.mode });
-      if (systemOf(navigator.userAgent) === 'windows') localStorage.setItem(READY_NAME, '1');
+      localStorage.setItem(READY_NAME, '1');
       change({ connected: true, waiting: undefined, computer: JSON.stringify(answer.result).slice(0, 3_000) });
       return true;
     } catch {
@@ -115,11 +115,17 @@ export const computer = {
     }
   },
   /**
-   * A website cannot start anything on a computer by itself. The first time, the reader opens the downloaded file;
-   * after that Windows can start it from this button, and the browser asks first. Returns what happened.
+   * A website cannot start anything on a computer by itself. The first time, the reader opens the downloaded file
+   * (or pastes one line on a Mac or Linux); after that this button can start it, and the browser asks first.
    */
   connect(again = false) {
     if (systemOf(navigator.userAgent) !== 'windows') {
+      // Connected here before: the helper left something that answers this link, as on Windows.
+      if (!again && state.waiting?.how !== 'open' && localStorage.getItem(READY_NAME)) {
+        window.location.href = 'xroga-computer://start';
+        change({ waiting: { how: 'open' } });
+        return;
+      }
       const command = connectCommand(pairingKey(), window.location.origin);
       void navigator.clipboard?.writeText(command).catch(() => undefined);
       change({ waiting: { how: 'terminal', command } });
@@ -173,7 +179,8 @@ export const computer = {
   async disconnect() {
     state.pending?.answer(false);
     await helper('/disconnect', {}).catch(() => undefined);
-    // The pairing stays, so "Connect computer" starts the helper again without another download.
+    // Disconnect removes what the link started, so the next "Connect computer" sets it up again.
+    localStorage.removeItem(READY_NAME);
     folder = undefined;
     change({ connected: false, folder: '', waiting: undefined });
   },
