@@ -1278,7 +1278,54 @@ function Invoke-Tool([string]$op, $a) {
         $job = $state.jobs[[int]$a.id]
         if (-not $job) { throw 'No such command.' }
         do {
-          return Read-Job $job
+          $read = Read-Job $job
+          if (([string]$read.output).IndexOf([string]$a.text, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $read.done = $true; return $read }
+          if ($job.process.HasExited) { break }
+          Start-Sleep -Milliseconds 400
+        } while ((Get-Date) -lt $until)
+        $read = Read-Job $job
+        $read.done = ([string]$read.output).IndexOf([string]$a.text, [StringComparison]::OrdinalIgnoreCase) -ge 0
+        return $read
+      }
+      if (-not $title) { throw 'Name the window, file path or process to wait for.' }
+      do {
+        $there = @(Get-Windows | Where-Object { $_.title.IndexOf($title, [StringComparison]::OrdinalIgnoreCase) -ge 0 })
+        $found = $there.Count -gt 0
+        if ($found -and $a.text) {
+          $found = $false
+          foreach ($control in $there[0].element.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)) {
+            try { if (([string]$control.Current.Name).IndexOf([string]$a.text, [StringComparison]::OrdinalIgnoreCase) -ge 0 -and (-not $a.enabled -or $control.Current.IsEnabled)) { $found = $true; break } } catch {}
+          }
+        }
+        if ($found -ne [bool]$a.gone) { return @{ done = $true } }
+        Start-Sleep -Milliseconds 400
+      } while ((Get-Date) -lt $until)
+      return @{ done = $false; note = 'Not yet. Wait again, or look at the window.' }
+    }
+    'run' {
+      $command = [string]$a.command
+      if (-not $command.Trim()) { throw 'A command is needed.' }
+      # Windows has nothing here that stops a command reading this person's files, so it is not called a sandbox.
+      if ($a.sandbox -eq $true) { throw 'There is no sandbox on Windows, so nothing was run. Do not run an untrusted program here: inspect it (signature, hash, Defender scan) or ask the person.' }
+      $cwd = $env:USERPROFILE
+      if ($a.cwd) { $cwd = Resolve-Safe $a.cwd }
+      $state.next++
+      $id = $state.next
+      $script = "`$ProgressPreference='SilentlyContinue'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; [Console]::InputEncoding=New-Object Text.UTF8Encoding(`$false); `$OutputEncoding=[Text.Encoding]::UTF8`n$command`nif (`$null -ne `$LASTEXITCODE) { exit `$LASTEXITCODE } elseif (-not `$?) { exit 1 }"
+      $job = @{ id = $id; command = $command; out = (Join-Path $work "$id.out"); err = (Join-Path $work "$id.err") }
+      $shell = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+      if ($a.admin -eq $true) {
+        Start-AdminSession
+        $adminBody = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($script))
+        $script = Format-AdminClient $cwd
+      }
+      Start-Job-Here $shell "-NoProfile -Command $(Format-Argument $script)" $cwd $job
+      if ($a.admin -eq $true) { $job.process.StandardInput.WriteLine($state.admin.secret); $job.process.StandardInput.WriteLine($adminBody); $job.process.StandardInput.Flush() }
+      $state.jobs[$id] = $job
+      $wait = 15000
+      if ($a.waitMs -ne $null) { $wait = [Math]::Max(0, [Math]::Min(25000, [int]$a.waitMs)) }
+      $null = $job.process.WaitForExit($wait)
+      return Read-Job $job
     }
     'input' {
       $job = $state.jobs[[int]$a.id]

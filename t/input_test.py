@@ -111,18 +111,33 @@ def wait_words():
     use('kill', {'id': job['id']})
     return got.get('done') is True or got
 step('wait until a command says it is ready', wait_words)
-def boxed():
-    box = os.path.join(here_dir, 'box'); outside = os.path.join(here_dir, 'outside.txt')
-    os.makedirs(box, exist_ok=True)
-    command = ('Set-Content inside.txt ok; Set-Content \'%s\' bad; Write-Output finished' if WINDOWS else "echo ok > inside.txt; echo bad > '%s'; echo finished") % outside
-    got = use('run', {'command': command, 'sandbox': True, 'folder': box, 'waitMs': 25000})
-    return (os.path.exists(os.path.join(box, 'inside.txt')) and not os.path.exists(outside) and 'finished' in str(got.get('output'))) or got
-step('sandbox writes inside its folder and nowhere else', boxed)
-if not WINDOWS:
-    def no_network():
-        got = use('run', {'command': 'curl -sS -m 8 https://example.com >/dev/null && echo online || echo offline', 'sandbox': True, 'waitMs': 25000})
-        return 'offline' in str(got.get('output')) or got
-    step('sandbox has no network', no_network)
+if WINDOWS:
+    def refused():
+        try: use('run', {'command': 'Write-Output ran', 'sandbox': True}); return 'it ran'
+        except RuntimeError as problem: return 'no sandbox' in str(problem) or str(problem)
+    step('sandbox is refused on Windows', refused)
+else:
+    open(note, 'w').write('input-file')
+    secret = os.path.join(os.path.expanduser('~'), 'xroga-secret.txt'); open(secret, 'w').write('TOPSECRET')
+    outside = os.path.join(here_dir, 'outside.txt')
+    def inside(command, **more):
+        got = use('run', dict({'command': command, 'sandbox': True, 'waitMs': 25000}, **more))
+        return str(got.get('output')), got
+    def works():
+        out, got = inside('cat note.txt; echo ok > made.txt; cat made.txt', files=[note])
+        return ('input-file' in out and 'ok' in out and os.path.exists(os.path.join(got['sandbox'], 'made.txt'))) or out
+    step('sandbox runs a command on copies', works)
+    def closed():
+        out, _ = inside("cat '%s'; ls '%s'; echo bad > '%s'; echo end" % (secret, os.path.expanduser('~'), outside))
+        return ('TOPSECRET' not in out and 'xroga-secret' not in out.replace(secret, '') and not os.path.exists(outside) and 'end' in out) or out
+    step('sandbox cannot read personal files or write outside', closed)
+    step('sandbox has no network', lambda: (lambda out: 'offline' in out or out)(inside('curl -sS -m 8 https://example.com >/dev/null && echo online || echo offline')[0]))
+    step('sandbox has a network when asked', lambda: (lambda out: 'online' in out or out)(inside('curl -sS -m 15 https://example.com >/dev/null && echo online || echo offline', network=True)[0]))
+    if MAC:
+        step('sandbox cannot drive other apps', lambda: (lambda out: 'blocked' in out or out)(inside('osascript -e \'tell application "Finder" to get name of home\' || echo blocked; open -a TextEdit && echo opened')[0]))
+    else:
+        step('sandbox has no desktop sockets or environment', lambda: (lambda out: ('[]' in out and 'none' in out) or out)(inside('echo "[$DISPLAY$DBUS_SESSION_BUS_ADDRESS$XAUTHORITY]"; ls /run/user 2>/dev/null || echo none')[0]))
+    os.remove(secret)
 if not MAC:
     # A person moving the mouse: real input the helper did not send.
     def person(seconds):
