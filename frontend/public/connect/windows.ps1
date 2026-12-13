@@ -321,20 +321,23 @@ function Invoke-Mouse($a) {
   if (-not $do) { $do = 'click' }
   $null = [Xroga.Mouse]::SetCursorPos($at.x, $at.y)
   Start-Sleep -Milliseconds 80
-  $left = { [Xroga.Mouse]::mouse_event(2, 0, 0, 0, 0); [Xroga.Mouse]::mouse_event(4, 0, 0, 0, 0) }
+  # A left-handed person has the buttons swapped: the "main" button is then the right one (as PyAutoGUI checks).
+  $main = if ([Windows.Forms.SystemInformation]::MouseButtonsSwapped) { 8, 16 } else { 2, 4 }
+  $other = if ($main[0] -eq 8) { 2, 4 } else { 8, 16 }
+  $left = { [Xroga.Mouse]::mouse_event($main[0], 0, 0, 0, 0); [Xroga.Mouse]::mouse_event($main[1], 0, 0, 0, 0) }
   switch ($do) {
     'click' { & $left }
     'double' { & $left; Start-Sleep -Milliseconds 60; & $left }
-    'right' { [Xroga.Mouse]::mouse_event(8, 0, 0, 0, 0); [Xroga.Mouse]::mouse_event(16, 0, 0, 0, 0) }
+    'right' { [Xroga.Mouse]::mouse_event($other[0], 0, 0, 0, 0); [Xroga.Mouse]::mouse_event($other[1], 0, 0, 0, 0) }
     'move' {}
     'scroll' { [Xroga.Mouse]::mouse_event(0x800, 0, 0, [int]$a.amount * 120, 0) }
     'drag' {
       $toX, $toY = Get-Place $a.toX $a.toY $a.toPx $a.toPy
       $to = Get-Point $window $a.toId $toX $toY
-      [Xroga.Mouse]::mouse_event(2, 0, 0, 0, 0)
+      [Xroga.Mouse]::mouse_event($main[0], 0, 0, 0, 0)
       try {
         foreach ($step in 1..20) { $null = [Xroga.Mouse]::SetCursorPos($at.x + ($to.x - $at.x) * $step / 20, $at.y + ($to.y - $at.y) * $step / 20); Start-Sleep -Milliseconds 15 }
-      } finally { [Xroga.Mouse]::mouse_event(4, 0, 0, 0, 0) }
+      } finally { [Xroga.Mouse]::mouse_event($main[1], 0, 0, 0, 0) }
     }
     default { throw 'The mouse can click, double, right, move, scroll or drag.' }
   }
