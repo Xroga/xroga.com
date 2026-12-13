@@ -98,3 +98,6 @@
 .timeline .row { display: flex; justify-content: flex-start; text-align: left; border: 0; }
 .timeline .header { width: auto; max-width: 100%; align-self: flex-start; }
 .timeline .icon { color: #7ea6f2; }
+
+/* Opening a row grows the page downward: the browser must not scroll to hold what is under it in place. */
+.timeline { overflow-anchor: none; }

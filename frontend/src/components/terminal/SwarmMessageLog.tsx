@@ -731,7 +731,7 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
               </div>
             );
           })}
-          <div ref={turnSpaceRef} aria-hidden="true" data-turn-space className="!m-0" />
+          <div ref={turnSpaceRef} aria-hidden="true" data-turn-space className="!m-0" style={{ overflowAnchor: 'none' }} />
         </div>
 
       </div>

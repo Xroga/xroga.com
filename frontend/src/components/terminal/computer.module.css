@@ -63,3 +63,5 @@
 @keyframes xvSpin { to { --xv-spin: 360deg; } }
 @keyframes xvGlow { 50% { box-shadow: 0 0 24px rgba(77, 141, 255, .36); } }
 @media (prefers-reduced-motion: reduce) { .computerTool, .computerTool::before { animation: none; } }
+
+.action { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--foreground, #888) 25%, transparent) transparent; }
