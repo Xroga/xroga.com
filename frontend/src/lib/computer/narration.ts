@@ -3,6 +3,7 @@
  * once it is done, and a one-line count at the end ("Ran 9 commands, read 2 items"). The exact action, with every
  * argument, is still what the person approves; these lines are only for following the work.
  */
+import { appNamed } from '../terminal/stepLogos';
 import { lineChanges } from '../browserBuilder/lineChanges';
 import { iconForCommand, iconForFile, iconForTarget, type StepIconKey } from '../terminal/stepIcons';
 
@@ -88,7 +89,7 @@ export function stepLabel(tool: string, args: Record<string, unknown>, say?: str
     case 'click': case 'type': case 'keys': case 'mouse': case 'window': case 'clipboard': case 'input': case 'wait':
       label = { doing: 'Working in the window', did: 'Worked in the window', kind: 'drive', icon: tool === 'type' || tool === 'keys' || tool === 'input' ? 'keyboard' : tool === 'clipboard' ? 'clipboard' : tool === 'window' || tool === 'wait' ? 'app-window' : 'pointer' }; break;
     case 'browser': label = { doing: 'Handing a web job to the browser', did: 'Browser did the web job', kind: 'browser', icon: 'globe' }; break;
-    case 'app': label = { doing: 'Using your apps', did: 'Used your apps', kind: 'app', icon: 'plug' }; break;
+    case 'app': { const named = appNamed(String(args.task ?? '')) ?? 'your apps'; label = { doing: `Using ${named}`, did: `Used ${named}`, kind: 'app', icon: 'plug' }; break; }
     case 'build': label = { doing: 'Building it', did: 'Built it', kind: 'make', icon: 'code' }; break;
     case 'save_build': label = { doing: 'Saving the project on this computer', did: 'Saved the project on this computer', kind: 'build', icon: 'folder-down' }; break;
     default: label = { doing: `Working (${tool})`, did: `Worked (${tool})`, kind: 'other', icon: 'cog' };

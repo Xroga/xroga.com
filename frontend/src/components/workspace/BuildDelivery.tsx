@@ -42,7 +42,13 @@ export default function BuildDelivery({ id }: { id: string }) {
     setSaved({ note: 'Saving…', busy: true });
     try {
       if (session.repo) {
-        const changed = Object.keys(all).filter((path) => session.base?.[path] !== all[path]);
+        // What was pushed meanwhile, by another chat or person, is merged in before anything is sent.
+        const got = await builds.pull(id);
+        if (!got) return setSaved({ note: 'Wait for the build to finish, then save again.' });
+        if (got.conflicts.length) return setSaved({ note: `Someone else changed ${got.conflicts.join(', ')} too. Yours is kept here; check it, then press Save again.` });
+        const fresh = builds.view(id).session!;
+        const all = withSupabase(fresh.files, {});
+        const changed = Object.keys(all).filter((path) => fresh.base?.[path] !== all[path]);
         const result = await api.github.pushBuild({ repoName: session.repo.name, branch: session.repo.branch, incremental: true, files: changed.map((path) => ({ path, content: all[path]! })) });
         setSaved(result.needsConfirmation ? { note: 'Review and approve the change', link: result.reviewUrl }
           : { note: 'Saved to GitHub', link: result.pullRequestUrl ?? result.githubRepoUrl });

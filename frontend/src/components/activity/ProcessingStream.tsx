@@ -118,8 +118,8 @@ function Group({ id, title, families, steps, rows, added, removed }: { id: strin
         <span className={styles.groupIcons} aria-hidden="true">
           {families.slice(0, 3).map(family => { const Icon = ICON[family]; return <Icon key={family} className={styles.lineIcon} />; })}
         </span>
-        <span className={styles.lineText}>{title} {added === undefined ? <span className={styles.lineDetail}>({steps.length})</span>
-          : <><span className={styles.added}>+{added}</span> <span className={styles.removed}>−{removed}</span></>}</span>
+        <span className={styles.lineText}>{title}{added === undefined ? null
+          : <> <span className={styles.added}>+{added}</span> <span className={styles.removed}>−{removed}</span></>}</span>
         <ChevronDown className={styles.lineChevron} aria-hidden="true" />
       </button>
       {open ? <ol className={styles.groupSteps}>{steps.map(step => <li key={step.id}><StepLine step={step} rows={rows} /></li>)}</ol> : null}

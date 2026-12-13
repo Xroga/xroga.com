@@ -60,3 +60,10 @@ test('computer steps are named and iconed for what they did, whoever asks for th
   assert.equal(group.text, 'Looked at the screen, worked in windows');
   assert.deepEqual(group.families, ['read', 'automation']);
 });
+
+test('a group counts its commands and names the app it used', () => {
+  const step = (id: number, kind: string, text: string) => ({ ...thoughtFrame('completed', text, {}, `computer-step-${id}`), evidence: { step: kind } });
+  const group = groupStream(buildProcessingStream(rowsOf([step(1, 'command', 'Ran a'), step(2, 'command', 'Ran b'), step(3, 'app', 'Used Supabase'), step(4, 'app', 'Used Supabase')]), false))[0]!;
+  assert.ok(group.type === 'group');
+  assert.equal(group.text, 'Ran 2 commands, used Supabase 2 times');
+});

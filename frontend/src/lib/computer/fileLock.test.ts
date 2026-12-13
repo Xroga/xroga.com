@@ -32,3 +32,9 @@ test('a second conversation waits for the first to finish with a file', async ()
   await Promise.all([first, second]);
   assert.deepEqual(order, ['waiting', 'first done', 'second ran']);
 });
+
+test('pushing and deploying from one folder are one at a time, reading is not', () => {
+  assert.deepEqual(changedPaths('run', { command: 'git push origin main', cwd: 'C:\\Shop' }), ['release:c:/shop']);
+  assert.deepEqual(changedPaths('run', { command: 'vercel deploy --prod' }), ['release:']);
+  assert.deepEqual(changedPaths('run', { command: 'git status' }), []);
+});

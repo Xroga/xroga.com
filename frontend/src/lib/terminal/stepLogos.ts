@@ -17,8 +17,20 @@ const APPS: ReadonlyArray<readonly [RegExp, string]> = [
   [/photoshop|adobe/i, 'adobe.com'], [/\bcanva\b/i, 'canva.com'], [/\bclaude\b/i, 'claude.ai'], [/chatgpt|openai/i, 'openai.com'],
   [/github/i, 'github.com'], [/vercel/i, 'vercel.com'], [/supabase/i, 'supabase.com'], [/cloudflare/i, 'cloudflare.com'],
 ];
+const NAMES: Readonly<Record<string, string>> = {
+  'whatsapp.com': 'WhatsApp', 'telegram.org': 'Telegram', 'discord.com': 'Discord', 'slack.com': 'Slack', 'youtube.com': 'YouTube',
+  'spotify.com': 'Spotify', 'mail.google.com': 'Gmail', 'figma.com': 'Figma', 'blender.org': 'Blender', 'notion.so': 'Notion',
+  'zoom.us': 'Zoom', 'canva.com': 'Canva', 'claude.ai': 'Claude', 'openai.com': 'ChatGPT', 'github.com': 'GitHub',
+  'vercel.com': 'Vercel', 'supabase.com': 'Supabase', 'cloudflare.com': 'Cloudflare',
+};
 /** Names that only mean something on the person's own network are never sent to the logo lookup. */
 const PRIVATE = /(^|\.)(localhost|local|internal|lan|home|corp|test|arpa)$/i;
+
+/** The app a request names, written the way its maker writes it. */
+export function appNamed(text: string): string | undefined {
+  const found = APPS.find(([name]) => name.test(text));
+  return found && NAMES[found[1]];
+}
 
 export function stepLogos(step: { text: string; command?: string; inApp?: boolean }): string[] {
   const found: string[] = [];

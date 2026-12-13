@@ -7,9 +7,13 @@ export interface Locks {
   request<T>(name: string, options: { ifAvailable?: boolean; signal?: AbortSignal }, run: (lock: unknown) => Promise<T>): Promise<T>;
 }
 
+const SENDS = /\b(git\s+push|deploy|publish|promote|update-traffic)\b/i;
+
 export function changedPaths(tool: string, args: Record<string, unknown>): string[] {
   const named = tool === 'write' || tool === 'edit' || tool === 'delete' ? [args.path]
     : tool === 'move' ? [args.path, args.to] : tool === 'copy' || tool === 'zip' || tool === 'unzip' ? [args.to] : [];
+  // Sending work out: one conversation at a time pushes, deploys or publishes from a folder.
+  if (tool === 'run' && SENDS.test(String(args.command ?? ''))) named.push(`release:${String(args.cwd ?? '')}`);
   // Sorted, so two conversations always take the same files in the same order and cannot block each other.
   return [...new Set(named.flatMap(path => (typeof path === 'string' && path ? [path.replace(/\\/g, '/').toLowerCase()] : [])))].sort();
 }

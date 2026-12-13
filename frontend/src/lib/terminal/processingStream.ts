@@ -77,10 +77,21 @@ const SORT: Readonly<Record<string, [TimelineFamily, string, string]>> = {
 
 export function groupTitle(steps: readonly StreamStep[]): string {
   const counts = new Map<string, number>();
-  for (const step of steps) if (!step.change) counts.set(step.sort ?? step.family, (counts.get(step.sort ?? step.family) ?? 0) + 1);
+  for (const step of steps) {
+    if (step.change) continue;
+    // A named app is counted under its own name: "used Supabase 3 times".
+    const app = step.sort === 'app' ? /^Used (?!your apps)(.{1,40})$/.exec(step.text)?.[1] : undefined;
+    const key = app ? `app:${app}` : step.sort ?? step.family;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
   // Changed files are counted by file, however many times each was touched.
   const files = new Set(steps.flatMap(step => (step.change ? [step.change.file] : []))).size;
-  const text = [...(files ? [`edited ${files} ${files === 1 ? 'file' : 'files'}`] : []), ...[...counts].map(([key, count]) => (SORT[key] ? SORT[key]!.slice(1) : PHRASE[key as TimelineFamily])[count > 1 ? 1 : 0]!)].join(', ');
+  const say = ([key, count]: [string, number]) => {
+    if (key.startsWith('app:')) return `used ${key.slice(4)}${count > 1 ? ` ${count} times` : ''}`;
+    const [one, many] = SORT[key] ? [SORT[key]![1], SORT[key]![2]] : PHRASE[key as TimelineFamily];
+    return count === 1 ? one : many.replace(/^(ran|read|changed) /, `$1 ${count} `);
+  };
+  const text = [...(files ? [`edited ${files} ${files === 1 ? 'file' : 'files'}`] : []), ...[...counts].map(say)].join(', ');
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
@@ -222,7 +233,8 @@ export function buildProcessingStream(rows: readonly XrogaActivityPresentation[]
     const text = command ? `${verb}${command}` : state === 'done' && !isClientStep(row.id) ? pastTense(label) : label;
     const previous = entries.at(-1);
     // The same line reported twice in a row adds nothing.
-    if (previous?.type === 'step' && previous.text === text && previous.state === state) continue;
+    // A step on the person's computer is a real action, so doing it twice is shown and counted twice.
+    if (!row.step && previous?.type === 'step' && previous.text === text && previous.state === state) continue;
     // The request summary is long; it opens under its line instead of trailing it.
     const detail = row.kind === 'command' || row.kind === 'test' ? '' : clean(row.detail, 120);
     entries.push({
