@@ -112,6 +112,20 @@ def wait_words():
     use('kill', {'id': job['id']})
     return got.get('done') is True or got
 step('wait until a command says it is ready', wait_words)
+def shared():
+    import urllib.request, urllib.parse, re
+    got = use('share', {'path': note}); url = re.sub(r'//[^:/]+:', '//127.0.0.1:', got['urls'][0])
+    body = urllib.request.urlopen(url, timeout=15).read()
+    try:
+        urllib.request.urlopen(url.rsplit('/', 2)[0] + '/wrong/x', timeout=15); return 'a wrong address was served'
+    except urllib.error.HTTPError as problem:
+        if problem.code != 404: return repr(problem)
+    use('share', {'off': True}); time.sleep(1)
+    try:
+        urllib.request.urlopen(url, timeout=5); return 'still served after off'
+    except OSError:
+        pass
+    return body == open(note, 'rb').read() or body[:100]
 if WINDOWS:
     import socket
     open(note, 'w').write('input-file')
@@ -133,6 +147,7 @@ if WINDOWS:
     step('sandbox cannot reach the helper', lambda: (lambda out: 'blocked' in out or out)(inside(reach % ('127.0.0.1', 47820))[0]))
     step('sandbox has internet when asked', lambda: (lambda out: 'connected' in out or out)(inside(reach % ('1.1.1.1', 443), network=True)[0]))
     step('sandbox with internet still cannot reach the helper', lambda: (lambda out: 'blocked' in out or out)(inside(reach % ('127.0.0.1', 47820), network=True)[0]))
+    step('a file is shared with another device and then closed', shared)
     step('a refused sandbox says what to do', lambda: (lambda got: 'network:true' in got.get('note', '') or got)(inside('(New-Object Net.WebClient).DownloadString("https://example.com")')[1]))
     step('words are found in a long log', lambda: (lambda got: (lambda f: (f['matches'] == 1 and 'needle' in f['lines'][0]) or f)(use('output', {'id': got['id'], 'find': 'needle'})))(use('run', {'command': '1..3000 | ForEach-Object { "line $_" }; "a needle here"; 1..3000 | ForEach-Object { "after $_" }', 'waitMs': 25000})))
     step('sandbox runs a very long command', lambda: (lambda out: 'long-done' in out or out[:300])(inside('$x = "%s"\nWrite-Output long-done' % ('a' * 12000))[0]))
@@ -153,6 +168,7 @@ else:
         return ('TOPSECRET' not in out and 'xroga-secret' not in out.replace(secret, '') and not os.path.exists(outside) and 'end' in out) or out
     step('sandbox cannot read personal files or write outside', closed)
     step('sandbox has no network', lambda: (lambda out: 'offline' in out or out)(inside('curl -sS -m 8 https://example.com >/dev/null && echo online || echo offline')[0]))
+    step('a file is shared with another device and then closed', shared)
     step('a refused sandbox says what to do', lambda: (lambda got: 'network:true' in got.get('note', '') or got)(inside('curl -sS -m 8 https://example.com')[1]))
     step('words are found in a long log', lambda: (lambda got: (lambda f: (f['matches'] == 1 and 'needle' in f['lines'][0]) or f)(use('output', {'id': got['id'], 'find': 'needle'})))(use('run', {'command': 'seq 1 9000; echo a needle here; seq 1 9000', 'waitMs': 25000})))
     step('sandbox has a network when asked', lambda: (lambda out: 'online' in out or out)(inside('curl -sS -m 15 https://example.com >/dev/null && echo online || echo offline', network=True)[0]))
