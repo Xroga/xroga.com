@@ -3,6 +3,8 @@
  * once it is done, and a one-line count at the end ("Ran 9 commands, read 2 items"). The exact action, with every
  * argument, is still what the person approves; these lines are only for following the work.
  */
+import { appNamed } from '../terminal/stepLogos';
+import { lineChanges } from '../browserBuilder/lineChanges';
 import { iconForCommand, iconForFile, iconForTarget, type StepIconKey } from '../terminal/stepIcons';
 
 export type StepKind = 'read' | 'check' | 'command' | 'look' | 'change' | 'drive' | 'browser' | 'app' | 'make' | 'build' | 'other';
@@ -16,8 +18,34 @@ export type Progress =
   | { phase: 'planEnd'; complete: boolean }
   /** Waiting, with no model call, for the computer or the connection to come back. */
   | { phase: 'waiting'; what: 'computer' | 'connection' }
+  /** The model's own line about what it is doing now; it stays in the history. */
+  | { phase: 'say'; text: string }
   | ({ phase: 'doing'; id?: number } & StepLabel)
-  | ({ phase: 'did'; ok: boolean; id?: number } & StepLabel);
+  | ({ phase: 'did'; ok: boolean; id?: number; evidence?: StepEvidence } & StepLabel);
+
+/** What a step really ran or wrote, shown when its line is opened. Redacted again where it is drawn. */
+export interface StepEvidence { command?: string; output?: string; exitCode?: number; diff?: string; file?: string; added?: number; removed?: number }
+
+const added = (text: unknown, mark: '+' | '-') => String(text ?? '').replace(/\n$/, '').split('\n').map(line => mark + line).join('\n');
+
+export function stepEvidence(tool: string, args: Record<string, unknown>, result?: unknown, error?: string): StepEvidence | undefined {
+  const got = (result && typeof result === 'object' ? result : {}) as { output?: unknown; exitCode?: unknown };
+  if (tool === 'run' || tool === 'output' || tool === 'input') {
+    const output = error ?? (typeof result === 'string' ? result : typeof got.output === 'string' ? got.output : '');
+    const command = tool === 'run' ? String(args.command ?? '') : tool === 'input' ? String(args.text ?? '') : '';
+    return { command: command.slice(0, 1_000) || undefined, output: output.slice(-6_000) || undefined, exitCode: typeof got.exitCode === 'number' ? got.exitCode : undefined };
+  }
+  // A file change is shown only once the computer says it happened.
+  if (error) return { output: error.slice(-2_000) };
+  const file = String(args.path ?? '').slice(0, 400);
+  // The counts are of the whole change, even when only its start is shown.
+  if (tool === 'write') return { file, diff: added(args.text, '+').slice(0, 4_000), added: String(args.text ?? '').replace(/\n$/, '').split('\n').length, removed: 0 };
+  if (tool === 'edit') {
+    const change = lineChanges(String(args.old ?? ''), String(args.new ?? ''));
+    return { file, diff: change.lines.map(line => line.mark + line.text).join('\n').slice(0, 4_000), added: change.added, removed: change.removed };
+  }
+  return undefined;
+}
 
 const base = (value: unknown): string => {
   const text = String(value ?? '').replace(/[\\/]+$/, '');
@@ -62,7 +90,7 @@ export function stepLabel(tool: string, args: Record<string, unknown>, say?: str
     case 'click': case 'type': case 'keys': case 'mouse': case 'window': case 'clipboard': case 'input': case 'wait':
       label = { doing: 'Working in the window', did: 'Worked in the window', kind: 'drive', icon: tool === 'type' || tool === 'keys' || tool === 'input' ? 'keyboard' : tool === 'clipboard' ? 'clipboard' : tool === 'window' || tool === 'wait' ? 'app-window' : 'pointer' }; break;
     case 'browser': label = { doing: 'Handing a web job to the browser', did: 'Browser did the web job', kind: 'browser', icon: 'globe' }; break;
-    case 'app': label = { doing: 'Using your apps', did: 'Used your apps', kind: 'app', icon: 'plug' }; break;
+    case 'app': { const named = appNamed(String(args.task ?? '')) ?? 'your apps'; label = { doing: `Using ${named}`, did: `Used ${named}`, kind: 'app', icon: 'plug' }; break; }
     case 'build': label = { doing: 'Building it', did: 'Built it', kind: 'make', icon: 'code' }; break;
     case 'save_build': label = { doing: 'Saving the project on this computer', did: 'Saved the project on this computer', kind: 'build', icon: 'folder-down' }; break;
     default: label = { doing: `Working (${tool})`, did: `Worked (${tool})`, kind: 'other', icon: 'cog' };

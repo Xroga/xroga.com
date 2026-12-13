@@ -89,7 +89,13 @@ function useNow(live: boolean): number {
  * `phase` is set while the run works and `start` is when it began, in ms; `end`, when its last reply came, gives
  * "Thought for" once it has stopped.
  */
-export function Activity({ rows, phase, start, end }: { rows: ToolRow[]; phase?: Phase; start: number; end?: number }) {
+export function Activity({ rows, phase, start, end, group, bare }: {
+  rows: ToolRow[]; phase?: Phase; start: number; end?: number;
+  /** The steps under one update: named by what they did, not by how long the run took. */
+  group?: boolean;
+  /** The running line only; its steps are already listed above it. */
+  bare?: boolean;
+}) {
   const [liveOpen, setLiveOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const open = phase ? liveOpen : historyOpen;
@@ -98,7 +104,8 @@ export function Activity({ rows, phase, start, end }: { rows: ToolRow[]; phase?:
   const running = phase === 'working' ? rows.findLast(row => row.status === 'running') : undefined;
   const latest = rows.findLast(row => row.status !== 'running' && row.status !== 'waiting');
   const pages = distinctPages(rows);
-  const label = running ? liveToolLabel(running) : phase ? t(PHASES[phase]) : pages > 1 ? t('activity.workedPages', { time, n: pages }) : t('activity.worked', { time });
+  const first = group ? rows[0] : undefined;
+  const label = first ? (first.status === 'running' || first.status === 'waiting' ? liveToolLabel(first) : activityLine(first).label) + (rows.length > 1 ? ` +${rows.length - 1}` : '') : running ? liveToolLabel(running) : phase ? t(PHASES[phase]) : pages > 1 ? t('activity.workedPages', { time, n: pages }) : t('activity.worked', { time });
   const working = Boolean(phase && phase !== 'waiting');
   const status = (
     <>
@@ -119,7 +126,7 @@ export function Activity({ rows, phase, start, end }: { rows: ToolRow[]; phase?:
   return (
     <div className="flex min-w-0 flex-col gap-1" data-role="activity" data-phase={phase}>
       {phase ? <span className="sr-only" role="status">{label}</span> : null}
-      {rows.length ? (
+      {rows.length && !bare ? (
         <button
           type="button"
           aria-expanded={open}
@@ -131,14 +138,14 @@ export function Activity({ rows, phase, start, end }: { rows: ToolRow[]; phase?:
       ) : (
         <div className="flex max-w-full items-center gap-2 self-start p-1 text-nb-muted">{status}</div>
       )}
-      {phase && !open && latest ? (
+      {phase && !bare && !open && latest ? (
         <p className="ml-2.5 break-words border-l border-nb-border pl-3 text-xs text-nb-muted">
           {latest.status === 'done' ? activityLine(latest).label : t('activity.stepOutcome', {
             action: liveToolLabel(latest), outcome: t(latest.status === 'failed' ? 'act.failed' : 'act.skipped'),
           })}
         </p>
       ) : null}
-      {open && rows.length ? (
+      {open && rows.length && !bare ? (
         <ul className="flex flex-col gap-0.5 rounded-xl border border-nb-border bg-nb-bg px-2.5 py-1.5 text-xs shadow-sm">
           {rows.map(row => (
             <Row key={row.toolCallId} row={row} live={Boolean(phase)} />

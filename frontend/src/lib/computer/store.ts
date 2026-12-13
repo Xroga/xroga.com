@@ -1,5 +1,6 @@
 /** The connection to the reader's computer. Tasks on it run inside the ordinary Workspace chat. Only this browser holds the pairing key. */
 import { apiFetch } from '@/lib/api';
+import { announce } from '../work/leases';
 import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect';
 import { runTask, describeCall, type Reply, type ToolAnswer } from './agent';
 import { rememberRun } from './learned';
@@ -197,6 +198,7 @@ export const computer = {
     let about = '';
     const named = state.connected ? nameRoutine(request) : undefined;
     if (named) return named;
+    const over = announce(`computer-${globalThis.crypto.randomUUID()}`, goal);
     try {
       return await runTask({
         step: async (turns, stepSignal, picture) => { const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 100_000), computer: inFolder ? describeFolder(inFolder.name) : state.connected ? state.computer : noComputer(), earlier: shapeEarlier([...renderCheckpoint(), ...builtNote(link.buildId, builds)], [], earlier), turns, picture, ...(about ? { about } : {}) }) }); if (reply.about) about = reply.about; return reply; },
@@ -237,6 +239,7 @@ export const computer = {
       const done = steps.slice(-8).map(step => `- ${step}`).join('\n');
       return `{=Stopped before finishing red}\n\n${error instanceof Error ? error.message : 'Unknown reason.'}\n\nLast steps tried:\n${done}\n\nSay "continue" and Xroga will pick up from here.`;
     } finally {
+      over();
       if (state.pending) change({ pending: undefined });
     }
   },

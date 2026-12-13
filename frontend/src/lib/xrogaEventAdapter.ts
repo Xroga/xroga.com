@@ -118,6 +118,16 @@ function softwareStatus(event: SoftwareRunEvent, type: XrogaEventType): XrogaEve
   return event.status === 'pending' ? 'pending' : 'running';
 }
 
+/** What a step on the person's computer ran or wrote. */
+function computerEvidence(value: unknown): Record<string, string | number> {
+  if (!value || typeof value !== 'object') return {};
+  const got = value as Record<string, unknown>;
+  const kept: Record<string, string | number> = {};
+  for (const key of ['command', 'output', 'diff', 'file', 'step'] as const) if (typeof got[key] === 'string' && got[key]) kept[key] = got[key] as string;
+  for (const key of ['exitCode', 'added', 'removed'] as const) if (typeof got[key] === 'number') kept[key] = got[key] as number;
+  return kept;
+}
+
 /** Normalize current SSE and Agent V2 evidence without changing either producer. */
 export function adaptToXrogaEvent(input: XrogaEventAdapterInput): XrogaCanonicalEvent {
   const software = input.softwareEvent ?? null;
@@ -155,6 +165,7 @@ export function adaptToXrogaEvent(input: XrogaEventAdapterInput): XrogaCanonical
       ...(!software && isNote(input.rawEvent, input.payload) ? { note: true } : {}),
       ...(!software && isNote(input.rawEvent, input.payload) && input.payload.planStep === true ? { planStep: true } : {}),
       ...(!software && isStepIcon(input.payload.icon) ? { icon: input.payload.icon } : {}),
+      ...(!software ? computerEvidence(input.payload.evidence) : {}),
       ...(!software && isNote(input.rawEvent, input.payload) && input.payload.planStep === true && ['pending', 'active', 'done', 'failed'].includes(String(input.payload.planStatus)) ? { planStatus: String(input.payload.planStatus) } : {}),
       ...(!software && isNote(input.rawEvent, input.payload) && (input.payload.planStage === 'search' || input.payload.planStage === 'answer') ? { planStage: input.payload.planStage } : {}),
       ...(!software && stepSources(input.payload.sources).length ? { sources: JSON.stringify(stepSources(input.payload.sources)) } : {}),

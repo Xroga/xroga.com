@@ -174,7 +174,7 @@ test('the thinking view is told working out, doing and did, in that order, for e
     onProgress: event => { if (event.phase === 'thinking') events.push('thinking'); else if (event.phase === 'doing') events.push(`doing:${event.doing}`); else if (event.phase === 'did') events.push(`did:${event.did}`); },
     pause: async () => undefined,
   }, new AbortController().signal);
-  assert.deepEqual(events, ['thinking', 'doing:Reading the note', 'did:Read b.txt', 'thinking']);
+  assert.deepEqual(events, ['thinking', 'doing:Reading b.txt', 'did:Read b.txt', 'thinking']);
 });
 
 test('a plan, the step being worked on, and the end of the plan are reported for the thinking view', async () => {

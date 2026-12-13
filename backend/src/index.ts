@@ -17,6 +17,7 @@ import terminalSessionsRouter from './routes/terminalSessions.js';
 import messageSharesRouter from './routes/messageShares.js';
 import profileRouter from './routes/profile.js';
 import userMemoryRouter from './routes/userMemory.js';
+import workLeasesRouter from './routes/workLeases.js';
 import showcaseRouter from './routes/showcase.js';
 import debugRouter from './routes/debug.js';
 import wellbeingRouter from './routes/wellbeing.js';
@@ -286,6 +287,7 @@ app.use('/api/projects', authMiddleware, projectsRouter);
 app.use('/api/terminal-sessions', authMiddleware, terminalSessionsRouter);
 app.use('/api/profile', authMiddleware, profileRouter);
 app.use('/api/memory', authMiddleware, userMemoryRouter);
+app.use('/api/work', authMiddleware, workLeasesRouter);
 // Showcase template export writes to a user's repository, so it is auth-gated.
 app.use('/api/showcase', authMiddleware, showcaseRouter);
 app.use('/api/media', authMiddleware, mediaRouter);

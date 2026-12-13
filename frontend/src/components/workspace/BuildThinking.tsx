@@ -52,6 +52,9 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   const stream: StreamEntry[] = [];
   // Short updates between the rows, saying what the rows under each one are for.
   const say = (id: string, text: string) => stream.push({ type: 'note', id: 'say:' + id, text });
+  // The updates stay in the order they happened, so the whole story can be read back.
+  const changedNames = Object.keys(session.files).sort().filter((name) => session.base?.[name] !== session.files[name]);
+  if (changedNames.length) say('write', `${running && session.status === 'writing' ? 'Writing' : 'Wrote'} ${changedNames.length} ${changedNames.length === 1 ? 'file' : 'files'} for this request${session.plan.length > 4 ? ', following the plan below' : ''}.`);
   for (const name of Object.keys(session.files).sort()) {
     const before = session.base?.[name];
     const now_ = session.files[name]!;
@@ -59,6 +62,7 @@ export default function BuildThinking({ session, running }: { session: BuildSess
     const change = before === undefined ? undefined : lineChanges(before, now_);
     stream.push({ type: 'step', loose: running, id: 'file:' + name, family: 'write', state: 'done', text: `${change ? 'Edited' : 'Wrote'} ${name}`,
       detail: change ? `+${change.added} −${change.removed}` : `+${now_.replace(/\n$/, '').split('\n').length}`,
+      change: { file: name, added: change ? change.added : now_.replace(/\n$/, '').split('\n').length, removed: change?.removed ?? 0 },
       // Opening the row shows what was written, as opening a command shows what it printed.
       evidence: { diff: change ? change.lines : asAdded(now_) } });
   }
@@ -68,6 +72,7 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   }
   // The rows already say that files were written and checked; a sentence is added only when something had to be repaired.
   if (session.repairs && (session.check?.checked.length || session.check?.failures.length)) say('check', `Checks found problems, so I repaired the code ${session.repairs === 1 ? 'once' : `${session.repairs} times`} and ran them again.`);
+  if (session.check?.checked.length) say('tried', 'The files are written, so I opened the app and tried it. These are the checks and what they found.');
   session.check?.checked.forEach((text, index) => stream.push({ type: 'step', loose: running, id: 'check:' + index, family: 'verify', state: 'done', text, evidence: { notes: found(text, session) } }));
   // What went wrong is said in everyday words; the raw message stays in the terminal for whoever wants it.
   [...new Set(session.check?.failures.map(inPlainWords))].forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'fail:' + index, family: 'issue', state: 'failed', text }));

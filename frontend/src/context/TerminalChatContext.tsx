@@ -1,6 +1,6 @@
 'use client';
 
-import { summarizeSteps, type StepKind } from '@/lib/computer/narration';
+import { summarizeSteps, type StepEvidence, type StepKind } from '@/lib/computer/narration';
 import {
   createContext,
   useCallback,
@@ -2981,8 +2981,12 @@ const stopRequestedRunIdRef =
           // The header says what is happening now; each step keeps one short line of its own, like a colleague narrating.
           let steps = 0;
           const kinds: StepKind[] = [];
-          const row = (status: 'running' | 'completed' | 'failed', text: string, id = `computer-step-${steps}`, icon?: string) =>
-            pushTerminalEvent('progress', { ...thoughtFrame(status, text, {}, id), ...(icon ? { icon } : {}) });
+          const row = (status: 'running' | 'completed' | 'failed', text: string, id = `computer-step-${steps}`, icon?: string, evidence?: StepEvidence & { step?: StepKind }) => {
+            pushTerminalEvent('progress', { ...thoughtFrame(status, text, {}, id), ...(icon ? { icon } : {}), ...(evidence ? { evidence } : {}) });
+            // Kept on the message as the work goes, so a reload still shows what was done.
+            const activity = coalesceActivity(terminalEventsRef.current);
+            setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, executionActivity: activity } : message)));
+          };
           const earlier = history.slice(-6).map(turn => `${turn.role === 'user' ? 'Person' : 'You'}: ${turn.content.slice(0, 1_500)}`);
           // A plan appears only for a complex task. Each line is ticked off as the work moves to the next step.
           let plan: string[] = [];
@@ -3008,10 +3012,11 @@ const stopRequestedRunIdRef =
             if (event.phase === 'plan') { plan = event.items; planAt = Math.max(1, planAt); showPlan(planAt); }
             else if (event.phase === 'planStep') { planAt = event.index; showPlan(planAt); }
             else if (event.phase === 'planEnd') { if (plan.length) showPlan(event.complete ? plan.length + 1 : planAt, event.complete ? undefined : 'failed'); }
+            else if (event.phase === 'say') pushTerminalEvent('progress', { agent: 'session', status: 'reasoning_summary', activityId: `computer-say-${steps}`, message: event.text, swarmActivity: event.text });
             else if (event.phase === 'waiting') workOnThought(event.what === 'computer' ? 'Waiting for your computer to answer' : steps ? 'Working out the next step' : 'Understanding your request');
             else if (event.phase === 'thinking') workOnThought(steps ? 'Working out the next step' : 'Understanding your request');
             else if (event.phase === 'doing') { steps += 1; leadActed = true; workOnThought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
-            else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
+            else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon, { ...event.evidence, step: event.kind }); }
           }, {
             buildId: lastBuildId(buildChatRef.current),
             repo: stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch } : undefined,

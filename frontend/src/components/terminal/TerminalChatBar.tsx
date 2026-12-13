@@ -44,6 +44,7 @@ import startStyles from '@/components/dashboard/WorkspaceNewTerminal.module.css'
 import { buildArtifactContextPreamble, useXrogaArtifactContext } from '@/lib/xrogaArtifactContext';
 import { appendVoiceTranscript } from '@/lib/terminal/voiceRecording';
 import { XrogaVoiceControl } from './XrogaVoiceControl';
+import { WorkingElsewhere } from './WorkingElsewhere';
 import { getSelectedRepoContext } from '@/lib/repoContext';
 import { nativeWorkSkillById, buildNativeWorkSkillPrompt } from '@/lib/nativeWorkSkills';
 
@@ -567,6 +568,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
 
   return (
     <>
+      <WorkingElsewhere />
       <ProjectsQuickPopover open={projectsQuickOpen} onClose={() => setProjectsQuickOpen(false)} anchorRef={projectsButtonRef} />
       <IntegrationsModal open={integrationsOpen} onClose={() => setIntegrationsOpen(false)} anchorRef={pluginsButtonRef}
         onSelect={(plugin) => {

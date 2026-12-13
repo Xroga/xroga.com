@@ -9,9 +9,13 @@ import type { BuildSession } from '@/lib/browserBuilder/loop';
 const PLAN_WORTH_SHOWING = 3;
 const MARK = { active: LoaderCircle, done: CircleCheck, failed: CircleX } as const;
 
+// Kept outside the component, so a chat that is drawn again keeps the reader's choice.
+const CHOSEN = new Map<string, boolean>();
+
 /** The build's plan, in a card of its own beside the thinking history, not inside it. Open while it is being worked. */
 export default function BuildPlan({ session, running }: { session: BuildSession; running: boolean }) {
-  const [chosen, setOpen] = useState<boolean>();
+  const [chosen, setChosen] = useState<boolean | undefined>(() => CHOSEN.get(session.id));
+  const setOpen = (value: boolean) => { CHOSEN.set(session.id, value); setChosen(value); };
   if (session.plan.length - 1 <= PLAN_WORTH_SHOWING) return null;
   const done = session.plan.filter((step) => step.status === 'done').length;
   const open = chosen ?? running;

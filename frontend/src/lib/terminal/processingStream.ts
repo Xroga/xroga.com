@@ -30,6 +30,10 @@ export interface StreamStep {
   /** Listed on its own line, never folded into a summary of several steps. */
   loose?: boolean;
   type: 'step'; id: string; text: string; state: StreamLineState; family: TimelineFamily; kind?: XrogaActivityKind; icon?: StepIconKey; detail?: string;
+  /** A step on the person's computer, so a group of them is named for what was done. */
+  sort?: keyof typeof SORT;
+  /** A file this step changed, for the grouped count. */
+  change?: { file: string; added: number; removed: number };
   /** Present only when the row really carries something to open. */
   evidence?: StreamEvidence;
 }
@@ -38,7 +42,7 @@ export type PlanStatus = 'pending' | 'active' | 'done' | 'failed';
 export type StreamEntry = { type: 'note'; id: string; text: string; plan?: boolean; planNumber?: number; planStatus?: PlanStatus } | StreamStep;
 
 /** Consecutive finished steps folded under one summary line. */
-export interface StreamGroup { type: 'group'; id: string; text: string; families: TimelineFamily[]; steps: StreamStep[] }
+export interface StreamGroup { type: 'group'; id: string; text: string; families: TimelineFamily[]; steps: StreamStep[]; added?: number; removed?: number }
 
 /** The steps written for this request, shown together as one plan. */
 export interface StreamPlan { type: 'plan'; id: string; text: string; steps: Array<Extract<StreamEntry, { type: 'note' }>> }
@@ -62,10 +66,32 @@ const PHRASE: Readonly<Record<TimelineFamily, [one: string, many: string]>> = {
   other: ['completed a step', 'completed steps'],
 };
 
+/** The family gives the icon, the words name the group: one and several. */
+const SORT: Readonly<Record<string, [TimelineFamily, string, string]>> = {
+  read: ['read', 'read an item', 'read items'], check: ['verify', 'checked the computer', 'checked the computer'],
+  command: ['command', 'ran a command', 'ran commands'], look: ['read', 'looked at the screen', 'looked at the screen'],
+  change: ['write', 'changed an item', 'changed items'], drive: ['automation', 'worked in a window', 'worked in windows'],
+  browser: ['browser', 'used the browser', 'used the browser'], app: ['connected', 'used your apps', 'used your apps'],
+  make: ['write', 'built the project', 'built the project'], build: ['transfer', 'saved the project', 'saved the project'],
+};
+
 export function groupTitle(steps: readonly StreamStep[]): string {
-  const counts = new Map<TimelineFamily, number>();
-  for (const step of steps) counts.set(step.family, (counts.get(step.family) ?? 0) + 1);
-  const text = [...counts].map(([family, count]) => PHRASE[family][count > 1 ? 1 : 0]).join(', ');
+  const counts = new Map<string, number>();
+  for (const step of steps) {
+    if (step.change) continue;
+    // A named app is counted under its own name: "used Supabase 3 times".
+    const app = step.sort === 'app' ? /^Used (?!your apps)(.{1,40})$/.exec(step.text)?.[1] : undefined;
+    const key = app ? `app:${app}` : step.sort ?? step.family;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  // Changed files are counted by file, however many times each was touched.
+  const files = new Set(steps.flatMap(step => (step.change ? [step.change.file] : []))).size;
+  const say = ([key, count]: [string, number]) => {
+    if (key.startsWith('app:')) return `used ${key.slice(4)}${count > 1 ? ` ${count} times` : ''}`;
+    const [one, many] = SORT[key] ? [SORT[key]![1], SORT[key]![2]] : PHRASE[key as TimelineFamily];
+    return count === 1 ? one : many.replace(/^(ran|read|changed) /, `$1 ${count} `);
+  };
+  const text = [...(files ? [`edited ${files} ${files === 1 ? 'file' : 'files'}`] : []), ...[...counts].map(say)].join(', ');
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
@@ -78,7 +104,9 @@ export function groupStream(entries: readonly StreamEntry[]): Array<StreamEntry 
   let run: StreamStep[] = [];
   const flush = () => {
     if (run.length > 1) {
-      out.push({ type: 'group', id: `group-${run[0]!.id}`, text: groupTitle(run), families: [...new Set(run.map(s => s.family))], steps: run });
+      const changed = run.flatMap(s => (s.change ? [s.change] : []));
+      out.push({ type: 'group', id: `group-${run[0]!.id}`, text: groupTitle(run), families: [...new Set(run.map(s => s.family))], steps: run,
+        ...(changed.length ? { added: changed.reduce((sum, c) => sum + c.added, 0), removed: changed.reduce((sum, c) => sum + c.removed, 0) } : {}) });
     } else out.push(...run);
     run = [];
   };
@@ -113,9 +141,10 @@ function evidenceFor(row: XrogaActivityPresentation): StreamEvidence | undefined
     notes: isCommand ? undefined : evidenceBlock(row.body, 4000),
     exitCode: row.exitCode,
     durationMs: row.durationMs,
+    diff: row.diff?.split('\n').map(line => ({ mark: (line[0] === '-' ? '-' : line[0] === '+' ? '+' : ' ') as '+' | '-' | ' ', text: line.slice(1) })),
     sources: row.sources?.length ? row.sources : undefined,
   };
-  return evidence.command || evidence.output || evidence.notes || evidence.sources || evidence.exitCode !== undefined
+  return evidence.command || evidence.output || evidence.diff || evidence.notes || evidence.sources || evidence.exitCode !== undefined
     ? evidence : undefined;
 }
 
@@ -139,7 +168,8 @@ const clean = (value: string | undefined, max: number): string => {
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 };
 
-const MAX_ENTRIES = 40;
+// The whole story of a long task stays readable; this only guards a runaway stream.
+const MAX_ENTRIES = 400;
 
 /**
  * The backend's step that spans the whole chat answer only matters when there is nothing better to show.
@@ -198,19 +228,25 @@ export function buildProcessingStream(rows: readonly XrogaActivityPresentation[]
           : row.status === 'waiting' || row.status === 'warning' ? 'waiting'
             : row.id === liveId ? 'live' : 'reported';
     // A command line reads as the command itself, which says more than "Command finished".
-    const command = row.kind === 'command' ? clean(row.detail, 90) : '';
+    const command = row.kind === 'command' ? clean(row.detail?.split('\n')[0], 90) : '';
     const verb = state === 'done' ? 'Ran ' : state === 'live' ? 'Running ' : state === 'failed' ? 'Failed: ' : '';
     const text = command ? `${verb}${command}` : state === 'done' && !isClientStep(row.id) ? pastTense(label) : label;
     const previous = entries.at(-1);
     // The same line reported twice in a row adds nothing.
-    if (previous?.type === 'step' && previous.text === text && previous.state === state) continue;
+    // A step on the person's computer is a real action, so doing it twice is shown and counted twice.
+    if (!row.step && previous?.type === 'step' && previous.text === text && previous.state === state) continue;
     // The request summary is long; it opens under its line instead of trailing it.
     const detail = row.kind === 'command' || row.kind === 'test' ? '' : clean(row.detail, 120);
     entries.push({
       type: 'step', id: row.id, text, state, kind: row.kind, icon: row.icon,
       // Web pages being read belong with the search that found them, not with project files.
-      family: row.kind === 'read-source' || row.kind === 'open-source' ? 'research' : familyOf(row.kind),
-      detail: detail && !text.toLowerCase().includes(detail.toLowerCase()) ? detail : undefined,
+      family: row.step && SORT[row.step] ? SORT[row.step]![0]
+        : row.kind === 'read-source' || row.kind === 'open-source' ? 'research' : familyOf(row.kind),
+      sort: row.step && SORT[row.step] ? row.step : undefined,
+      detail: row.change ? `+${row.change.added} −${row.change.removed}`
+        : row.exitCode ? `exit ${row.exitCode}`
+          : detail && !text.toLowerCase().includes(detail.toLowerCase()) ? detail : undefined,
+      change: row.change,
       evidence: evidenceFor(row),
     });
   }

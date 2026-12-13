@@ -11,6 +11,7 @@ import { groupStream, type PlanStatus, type StreamEntry, type StreamEvidence, ty
 import { StepGlyph } from './StepGlyph';
 import DiffView from '@/components/code/DiffView';
 import { SourceLogo } from '@/components/terminal/SourceLogo';
+import { stepLogos } from '@/lib/terminal/stepLogos';
 import styles from './processing.module.css';
 
 const ICON: Record<TimelineFamily, LucideIcon> = {
@@ -84,7 +85,9 @@ export function useOpenRows(key?: string): OpenRows {
 
 function StepLine({ step, rows }: { step: StreamStep; rows: OpenRows }) {
   const open = rows.ids.has(step.id);
-  const logos = (step.evidence?.sources ?? []).map(source => host(source.url)).filter((value, at, all) => value && all.indexOf(value) === at).slice(0, 4);
+  const logos = [...(step.evidence?.sources ?? []).map(source => host(source.url)),
+    ...stepLogos({ text: step.text, command: step.evidence?.command, inApp: ['automation', 'connected', 'browser', 'deploy'].includes(step.family) })]
+    .filter((value, at, all) => value && all.indexOf(value) === at).slice(0, 4);
   const body = (
     <>
       <StepGlyph step={step} fallback={ICON[step.family]} className={styles.lineIcon} aria-hidden="true" />
@@ -107,7 +110,7 @@ function StepLine({ step, rows }: { step: StreamStep; rows: OpenRows }) {
   );
 }
 
-function Group({ id, title, families, steps, rows }: { id: string; title: string; families: TimelineFamily[]; steps: StreamStep[]; rows: OpenRows }) {
+function Group({ id, title, families, steps, rows, added, removed }: { id: string; title: string; families: TimelineFamily[]; steps: StreamStep[]; rows: OpenRows; added?: number; removed?: number }) {
   const open = rows.ids.has(id);
   return (
     <div className={styles.group}>
@@ -115,7 +118,8 @@ function Group({ id, title, families, steps, rows }: { id: string; title: string
         <span className={styles.groupIcons} aria-hidden="true">
           {families.slice(0, 3).map(family => { const Icon = ICON[family]; return <Icon key={family} className={styles.lineIcon} />; })}
         </span>
-        <span className={styles.lineText}>{title} <span className={styles.lineDetail}>({steps.length})</span></span>
+        <span className={styles.lineText}>{title}{added === undefined ? null
+          : <> <span className={styles.added}>+{added}</span> <span className={styles.removed}>−{removed}</span></>}</span>
         <ChevronDown className={styles.lineChevron} aria-hidden="true" />
       </button>
       {open ? <ol className={styles.groupSteps}>{steps.map(step => <li key={step.id}><StepLine step={step} rows={rows} /></li>)}</ol> : null}
@@ -150,13 +154,16 @@ export function ProcessingStream({ entries, rows }: { entries: readonly StreamEn
           const done = entry.steps.filter(step => step.planStatus === 'done').length;
           // One spinner per plan. Other steps of the same running stage breathe, so a long plan stays calm.
           const leading = entry.steps.find(step => step.planStatus === 'active')?.id;
+          // Open unless the reader folds it; its own fold, separate from every other row.
+          const folded = rows.ids.has('folded:' + entry.id);
           content = (
             <div className={styles.planCard}>
-              <p className={styles.planTitle}>
+              <button type="button" className={`${styles.planTitle} ${styles.planToggle}`} aria-expanded={!folded} onClick={() => rows.toggle('folded:' + entry.id)}>
                 <span>{entry.text}</span>
                 {tracked ? <span className={styles.planCount}>{done} of {entry.steps.length} done</span> : null}
-              </p>
-              <ol className={styles.planList}>
+                <ChevronDown className={styles.lineChevron} aria-hidden="true" />
+              </button>
+              {folded ? null : <ol className={styles.planList}>
                 {entry.steps.map((step, index) => (
                   <motion.li key={step.id} className={styles.planStep} data-status={step.planStatus}
                     initial={reduced ? false : { opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }}
@@ -166,11 +173,11 @@ export function ProcessingStream({ entries, rows }: { entries: readonly StreamEn
                     {step.planStatus ? <span className={styles.sr}>{PLAN_WORD[step.planStatus]}</span> : null}
                   </motion.li>
                 ))}
-              </ol>
+              </ol>}
             </div>
           );
         } else if (entry.type === 'note') content = <p className={styles.note} dir="auto">{entry.text}</p>;
-        else if (entry.type === 'group') content = <Group id={entry.id} title={entry.text} families={entry.families} steps={entry.steps} rows={rows} />;
+        else if (entry.type === 'group') content = <Group id={entry.id} title={entry.text} families={entry.families} steps={entry.steps} rows={rows} added={entry.added} removed={entry.removed} />;
         else content = <StepLine step={entry} rows={rows} />;
         return (
           <motion.li

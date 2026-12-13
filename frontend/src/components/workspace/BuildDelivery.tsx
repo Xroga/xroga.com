@@ -9,6 +9,8 @@ import { builds } from '@/lib/browserBuilder/runner';
 import { repositoryName, withSupabase } from '@/lib/browserBuilder/services';
 import { downloadProject } from '@/lib/projectZip';
 import { withDockerfile } from '@/lib/browserBuilder/runPlan';
+import { whileHolding } from '@/lib/computer/fileLock';
+import { whileLeased } from '@/lib/work/leases';
 import { ELSEWHERE, publishTargets } from '@/lib/browserBuilder/publishTargets';
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { SourceLogo } from '@/components/terminal/SourceLogo';
@@ -28,14 +30,25 @@ export default function BuildDelivery({ id }: { id: string }) {
   const failed = (error: unknown, fallback: string) => setSaved({ note: error instanceof Error ? error.message : fallback });
 
   // Every push goes through the same approval as any other write to the reader's GitHub account.
-  const save = async () => {
+  // Another tab saving the same project waits its turn, so two saves never cross.
+  const save = () => whileHolding(['github:' + (session.repo?.name ?? repositoryName(session.request))], new AbortController().signal,
+    () => setSaved({ note: 'Another tab is saving this project. Waiting for it to finish…', busy: true }),
+    () => whileLeased('github:' + (session.repo?.name ?? repositoryName(session.request)), 'Saving ' + (session.repo?.name ?? repositoryName(session.request)),
+      () => setSaved({ note: 'Another of your devices is saving this project. Waiting for it to finish…', busy: true }), saveNow));
+  const saveNow = async () => {
     const outgoing = session.repo ? Object.fromEntries(Object.entries(all).filter(([path, body]) => session.base?.[path] !== body)) : all;
     const leaked = filesWithSecrets(outgoing);
     if (leaked.length) return setSaved({ note: `Not saved: a secret key is written in ${leaked.join(', ')}. Move it to your host’s settings, then save again.` });
     setSaved({ note: 'Saving…', busy: true });
     try {
       if (session.repo) {
-        const changed = Object.keys(all).filter((path) => session.base?.[path] !== all[path]);
+        // What was pushed meanwhile, by another chat or person, is merged in before anything is sent.
+        const got = await builds.pull(id);
+        if (!got) return setSaved({ note: 'Wait for the build to finish, then save again.' });
+        if (got.conflicts.length) return setSaved({ note: `Someone else changed ${got.conflicts.join(', ')} too. Yours is kept here; check it, then press Save again.` });
+        const fresh = builds.view(id).session!;
+        const all = withSupabase(fresh.files, {});
+        const changed = Object.keys(all).filter((path) => fresh.base?.[path] !== all[path]);
         const result = await api.github.pushBuild({ repoName: session.repo.name, branch: session.repo.branch, incremental: true, files: changed.map((path) => ({ path, content: all[path]! })) });
         setSaved(result.needsConfirmation ? { note: 'Review and approve the change', link: result.reviewUrl }
           : { note: 'Saved to GitHub', link: result.pullRequestUrl ?? result.githubRepoUrl });
