@@ -133,7 +133,7 @@ test('every PC Doctor mode and repair step a skill names exists in the script', 
   const doctor = helper('pcdoctor.ps1');
   const body = COMPUTER_SKILLS.filter(skill => skill.id !== 'windows-usb').map(skill => skill.body).join('\n');
   const usb = COMPUTER_SKILLS.find(skill => skill.id === 'windows-usb')!.body;
-  for (const [, mode] of usb.matchAll(/-Mode ([A-Z][a-z]+)/g)) assert.ok(helper('winusb.ps1').includes(`'${mode}'`), mode);
+  for (const [, mode] of usb.matchAll(/-Mode ([A-Z][A-Za-z]+)/g)) assert.ok(helper('winusb.ps1').includes(`'${mode}'`), mode);
   const bad: string[] = [];
   for (const [, mode] of body.matchAll(/Mode ([A-Z][A-Za-z]+)/g)) if (!doctor.includes(`'${mode}'`)) bad.push(`mode ${mode}`);
   for (const [, step] of body.matchAll(/-Step ([a-z0-9-]+)/g)) if (!doctor.includes(`'${step}'`)) bad.push(`step ${step}`);
