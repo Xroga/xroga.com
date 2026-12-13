@@ -1,5 +1,5 @@
 # Real clicks and keys against a small window that writes down what reaches it. Run beside unix.py and windows.ps1.
-import importlib.util, json, os, subprocess, sys, time, urllib.request
+import ctypes, importlib.util, json, os, subprocess, sys, threading, time, urllib.request
 if sys.argv[1:2] == ['app']:
     import tkinter as tk
     root = tk.Tk(); root.title('Xroga input test'); root.geometry('500x400+100+100'); root.attributes('-topmost', True)
@@ -46,6 +46,7 @@ else:
     unix.STATE['mode'] = 'full'
     def use(op, args):
         return unix.drive_input(op, args) if op in ('mouse', 'keys') else unix.tool(op, args)
+    act = unix.act   # the path the website uses, so the person's own input is respected
 
 bad = []
 def check(label, op, args, want):
@@ -110,6 +111,38 @@ def wait_words():
     use('kill', {'id': job['id']})
     return got.get('done') is True or got
 step('wait until a command says it is ready', wait_words)
+def boxed():
+    box = os.path.join(here_dir, 'box'); outside = os.path.join(here_dir, 'outside.txt')
+    os.makedirs(box, exist_ok=True)
+    command = ('Set-Content inside.txt ok; Set-Content \'%s\' bad; Write-Output finished' if WINDOWS else "echo ok > inside.txt; echo bad > '%s'; echo finished") % outside
+    got = use('run', {'command': command, 'sandbox': True, 'folder': box, 'waitMs': 25000})
+    return (os.path.exists(os.path.join(box, 'inside.txt')) and not os.path.exists(outside) and 'finished' in str(got.get('output'))) or got
+step('sandbox writes inside its folder and nowhere else', boxed)
+if not WINDOWS:
+    def no_network():
+        got = use('run', {'command': 'curl -sS -m 8 https://example.com >/dev/null && echo online || echo offline', 'sandbox': True, 'waitMs': 25000})
+        return 'offline' in str(got.get('output')) or got
+    step('sandbox has no network', no_network)
+if not MAC:
+    # A person moving the mouse: real input the helper did not send.
+    def person(seconds):
+        end = time.time() + seconds; n = 0
+        while time.time() < end:
+            n += 1
+            if WINDOWS:
+                ctypes.windll.user32.mouse_event(1, 1 if n % 2 else -1, 0, 0, 0)
+            else:
+                subprocess.run(['xdotool', 'mousemove', str(300 + n % 20), '300'])
+            time.sleep(0.2)
+    def waits_for_person():
+        click = dict(here, window='Xroga input test')
+        use('mouse', click) if WINDOWS else act('mouse', click)
+        mover = threading.Thread(target=person, args=(5,)); mover.start(); time.sleep(0.8)
+        began = time.time()
+        use('mouse', click) if WINDOWS else act('mouse', click)
+        took = time.time() - began; mover.join()
+        return took > 4 or 'clicked after %.1fs while the mouse was moving' % took
+    step('waits while the person moves the mouse', waits_for_person)
 app.kill()
 if WINDOWS:
     try: post('/disconnect', {})

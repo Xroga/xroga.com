@@ -93,7 +93,7 @@ clipboard {text?}                         read the clipboard, or put text on it
 window {window, action, x?,y?,width?,height?}  focus, minimize, maximize, restore, close, or place (move and size)
 wait {window, text?, gone?, enabled?, seconds?}  wait until a window or text in it appears (or is gone); enabled:true waits until that control can be pressed; {id, text} waits until a running command prints that text
 wait {path | process, gone?, seconds?}    wait until a file appears (a download, an export) or a program such as an installer stops (gone:true)
-run {command, cwd?, waitMs?, admin?}      Windows PowerShell 5.1 (bash on Mac and Linux); admin true asks for administrator rights on Windows
+run {command, cwd?, waitMs?, admin?}      Windows PowerShell 5.1 (bash on Mac and Linux); admin true asks for administrator rights on Windows sandbox true runs something you do not trust (a downloaded script, an unknown program): it can write only inside its own folder (folder to choose one) and, on Mac and Linux, has no network (network true to allow). Use it instead of running such things directly
 input {id, text}                          answer what a running command is asking, one line at a time
 record {seconds, path?}                   a video of the main screen as .mp4, without sound; a long one keeps going, check it with output
 output {id, waitMs?}                      more output of a command that is still running; commands have no time limit
@@ -244,13 +244,16 @@ function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?
     const name = COMPUTER_TOOLS.find(known => known === item?.tool);
     return name ? [{ tool: name, args: item.args && typeof item.args === 'object' && !Array.isArray(item.args) ? item.args as Record<string, unknown> : {} }] : [];
   });
-  // Only the other workers run beside a call: anything on the computer keeps its order, and a chat has one build at a time.
+  // The other workers run beside a call, and so do looks that change nothing when the call is one too (easy-agent's
+  // batching). Anything that changes the computer keeps its order, and a chat has one build at a time.
+  const looks = (name: string) => ['info', 'list', 'read', 'search', 'largest', 'duplicates', 'processes', 'displays'].includes(name);
   const also: Call[] = [], after: Call[] = [];
   for (const call of [...calls(value.also), ...calls(innerAlso)]) {
-    const beside = (call.tool === 'app' || call.tool === 'build' || call.tool === 'browser') && !((call.tool === 'build' || call.tool === 'browser') && (tool === call.tool || also.some(other => other.tool === call.tool)));
+    const beside = (looks(tool) && looks(call.tool) && !after.length) || (call.tool === 'app' || call.tool === 'build' || call.tool === 'browser') && !((call.tool === 'build' || call.tool === 'browser') && (tool === call.tool || also.some(other => other.tool === call.tool)));
     (beside ? also : after).push(call);
   }
   const next = [...after, ...calls(value.next), ...calls(innerNext)];
+  if (looks(tool) && !after.length) while (next.length && looks(next[0]!.tool)) also.push(next.shift()!);
   const plan = Array.isArray(value.plan) ? value.plan.filter((item): item is string => typeof item === 'string' && item.trim() !== '').map(item => item.replace(/\s+/g, ' ').trim()) : [];
   const step = typeof value.step === 'number' && Number.isInteger(value.step) && value.step >= 1 ? value.step : undefined;
   const about = typeof value.about === 'string' ? value.about.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
