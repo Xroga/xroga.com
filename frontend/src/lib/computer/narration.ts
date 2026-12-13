@@ -54,7 +54,6 @@ export function stepLabel(tool: string, args: Record<string, unknown>, say?: str
     case 'unzip': label = { doing: `Unzipping ${target}`, did: `Unzipped ${target}`, kind: 'change', icon: 'unarchive' }; break;
     case 'delete': label = { doing: `Deleting ${target}`, did: `Deleted ${target}`, kind: 'change', icon: 'trash' }; break;
     case 'undo': label = { doing: 'Putting a change back', did: 'Put a change back', kind: 'change', icon: 'file-pen' }; break;
-    case 'blocked': label = { doing: 'Updating what Xroga never touches', did: 'Updated what Xroga never touches', kind: 'check', icon: 'cog' }; break;
     case 'cover': label = { doing: 'Covering part of the screen', did: 'Covered part of the screen', kind: 'change', icon: 'cog' }; break;
     case 'layout': label = { doing: 'Arranging windows', did: 'Arranged windows', kind: 'drive', icon: 'cog' }; break;
     case 'see': case 'table': case 'screen': case 'windows': case 'ocr': case 'look': case 'record':

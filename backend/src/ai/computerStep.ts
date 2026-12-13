@@ -8,7 +8,7 @@ import type { ChatMessage } from './openaiCompat.js';
 import { withoutCredentialLines } from './safeContext.js';
 import { readingShapeRule } from './nativeOpenUiPrompt.js';
 
-export const COMPUTER_TOOLS = ['info', 'list', 'read', 'search', 'largest', 'duplicates', 'write', 'edit', 'mkdir', 'move', 'delete', 'run', 'output', 'kill', 'open', 'windows', 'screen', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'ocr', 'displays', 'selfcheck', 'build', 'save_build', 'browser', 'app', 'registry', 'copy', 'zip', 'unzip', 'document', 'processes', 'endprocess', 'clipboard', 'window', 'wait', 'input', 'record', 'table', 'undo', 'blocked', 'cover', 'layout'] as const;
+export const COMPUTER_TOOLS = ['info', 'list', 'read', 'search', 'largest', 'duplicates', 'write', 'edit', 'mkdir', 'move', 'delete', 'run', 'output', 'kill', 'open', 'windows', 'screen', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'ocr', 'displays', 'selfcheck', 'build', 'save_build', 'browser', 'app', 'registry', 'copy', 'zip', 'unzip', 'document', 'processes', 'endprocess', 'clipboard', 'window', 'wait', 'input', 'record', 'table', 'undo', 'cover', 'layout'] as const;
 
 export const computerStepSchema = z.object({
   attempt: z.string().uuid(),
@@ -86,7 +86,6 @@ delete {path}                             to the Recycle Bin
 undo {count?, list?}                      put back the last file changes, newest first (write, edit, move, copy, delete, new folders); list shows them; clicks, typing and commands cannot be undone
 cover {window | x,y,width,height, seconds?, off?}   a black sheet over private things on screen (screen sharing, someone nearby): a window, a place, or with neither the whole screen; off:true removes all
 layout {save | apply | forget}            remember where the windows are under a name and put them back later; with nothing, lists the names
-blocked {add?, remove?}                   apps the person says Xroga must never touch, by name: add when they say so; remove only when they ask; with nothing, shows the list. Never work round it with run or the mouse
 copy {path, to}                           a file or a whole folder; never overwrites
 zip {path, to}                            pack a file or folder into a new .zip, for a backup or to send
 unzip {path, to}                          into a new folder

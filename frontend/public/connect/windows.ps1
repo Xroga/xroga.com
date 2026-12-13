@@ -94,7 +94,7 @@ function Resolve-Safe([string]$path) {
   }
   if ($full -match $secretPaths -or (Get-RealPath $full) -match $secretPaths) { throw 'This location holds passwords or keys, so Xroga does not open it.' }
   # The list of apps never to be touched, and the record used to undo, are Xroga's own to change.
-  if ($home_ -and ($full -like (Join-Path $home_ 'blocked.json') -or $full -like (Join-Path $home_ 'journal.json'))) { throw 'Use the blocked and undo tools for this; the file is not edited directly.' }
+  if ($home_ -and ($full -like (Join-Path $home_ 'journal.json'))) { throw 'Use the undo tool for this; the file is not edited directly.' }
   return $full
 }
 
@@ -145,7 +145,6 @@ function Test-Autostart($path) {
 
 function Test-NeedsApproval([string]$op, $a) {
   # Taking an app off the person's own "do not touch" list is always theirs to say, in every mode.
-  if ($op -eq 'blocked') { return [bool]$a.remove }
   if ($state.mode -eq 'full') { return $false }
   if ($op -eq 'undo') { return (-not $a.list) -and $state.mode -eq 'ask' }
   if ($op -in 'write', 'edit', 'move', 'copy', 'unzip') {
@@ -217,13 +216,6 @@ function Get-Picture([string]$title, $region = $null, $marks = $false) {
   $draw = [Drawing.Graphics]::FromImage($full)
   try {
     $draw.CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size)
-    # Windows of apps the person blocked are painted over, so they are never sent anywhere.
-    if (@(Get-Blocked).Count) {
-      foreach ($other in @(Get-Windows)) {
-        if (-not (Test-Blocked $other.title $other.processId)) { continue }
-        try { $r = $other.element.Current.BoundingRectangle; if (-not $r.IsEmpty) { $draw.FillRectangle([Drawing.Brushes]::Black, [int]($r.X - $area.X), [int]($r.Y - $area.Y), [int]$r.Width, [int]$r.Height) } } catch {}
-      }
-    }
     if ($controls.Count) {
       $pen = New-Object Drawing.Pen([Drawing.Color]::Red, 2); $font = New-Object Drawing.Font('Segoe UI', 10, [Drawing.FontStyle]::Bold)
       foreach ($c in $controls) {
@@ -487,24 +479,6 @@ function Get-Windows {
 }
 
 # Exactly one window must match, so that nothing is typed into a window the person did not mean.
-# Apps the person said Xroga must never touch, matched against a window's title or its program's name.
-function Get-Blocked {
-  try { return @(Get-Content -Raw -LiteralPath (Join-Path $home_ 'blocked.json') -ErrorAction Stop | ConvertFrom-Json | ForEach-Object { [string]$_ } | Where-Object { $_ }) } catch { return @() }
-}
-function Test-Blocked([string]$title, [int]$processId) {
-  $names = @($title)
-  if ($processId) { try { $names += (Get-Process -Id $processId -ErrorAction Stop).ProcessName } catch {} }
-  foreach ($blocked in Get-Blocked) { foreach ($name in $names) { if ($name.IndexOf($blocked, [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $blocked } } }
-  return $null
-}
-
-# A command can reach a program without its window, so one that names a blocked program is refused too.
-function Test-BlockedCommand([string]$text) {
-  $flat = ($text -replace '\s', '')
-  foreach ($blocked in Get-Blocked) { if ($flat.IndexOf(($blocked -replace '\s', ''), [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $blocked } }
-  return $null
-}
-
 # A black sheet over private things on screen. It runs on its own thread so that it stays painted while other work goes on.
 function Start-Cover([int]$x, [int]$y, [int]$width, [int]$height, [int]$seconds) {
   $shared = [hashtable]::Synchronized(@{ stop = $false })
@@ -534,7 +508,7 @@ function Invoke-Layout($a) {
   try { (Get-Content -Raw -LiteralPath $file -ErrorAction Stop | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $all[$_.Name] = @($_.Value) } } catch {}
   $name = [string]$(if ($a.save) { $a.save } elseif ($a.apply) { $a.apply } else { $a.forget })
   if (-not $name) { return @{ layouts = @($all.Keys | Sort-Object) } }
-  $open = @(Get-Windows | Where-Object { -not (Test-Blocked $_.title $_.processId) })
+  $open = @(Get-Windows)
   if ($a.save) {
     $all[$name] = @(foreach ($w in $open) {
         $box = $w.element.Current.BoundingRectangle
@@ -627,8 +601,6 @@ function Find-Window([string]$title) {
   if (-not $found.Count) { $found = @($all | Where-Object { $_.title.IndexOf($title, [StringComparison]::OrdinalIgnoreCase) -ge 0 }) }
   if (-not $found.Count) { throw "No open window is called '$title'." }
   if ($found.Count -gt 1) { throw ('Several windows match: ' + (($found | ForEach-Object { $_.title }) -join ' | ')) }
-  $blocked = Test-Blocked $found[0].title $found[0].processId
-  if ($blocked) { throw "The person asked Xroga never to touch '$blocked', so nothing was done with that window." }
   return $found[0]
 }
 
@@ -1329,13 +1301,6 @@ function Format-AdminClient([string]$cwd) {
 function Stop-Tree([int]$id) { & "$env:SystemRoot\System32\taskkill.exe" /PID $id /T /F 2>$null | Out-Null }
 
 function Invoke-Tool([string]$op, $a) {
-  if ($op -eq 'blocked') {
-    $list = @(Get-Blocked)
-    if ($a.add) { $list = @($list + [string]$a.add | Where-Object { $_.Trim() } | Select-Object -Unique) }
-    if ($a.remove) { $list = @($list | Where-Object { $_ -ne [string]$a.remove }) }
-    if ($a.add -or $a.remove) { New-Item -ItemType Directory -Force -Path $home_ | Out-Null; [IO.File]::WriteAllText((Join-Path $home_ 'blocked.json'), (ConvertTo-Json -Compress -InputObject @($list))) }
-    return @{ blocked = @($list) }
-  }
   if ($op -eq 'undo') {
     $steps = @(Get-Journal)
     if ($a.list) { return @{ steps = @($steps | Select-Object -Last 30 | ForEach-Object { @{ op = $_.op; path = $_.path; to = $_.to } }) } }
@@ -1352,10 +1317,6 @@ function Invoke-Tool([string]$op, $a) {
     if ($failed) { $answer.note = $failed }
     return $answer
   }
-  if ($op -in 'run', 'input', 'endprocess') {
-    $blocked = Test-BlockedCommand "$($a.command) $($a.text) $($a.name)"
-    if ($blocked) { throw "The person asked Xroga never to touch '$blocked', and this names it, so it was not done." }
-  }
   if ($op -eq 'layout') { return Invoke-Layout $a }
   if ($op -eq 'cover') {
     if ($a.off) { foreach ($c in @($state.covers)) { if ($c) { $c.stop = $true } }; $state.covers = @(); return @{ covers = 0 } }
@@ -1368,7 +1329,6 @@ function Invoke-Tool([string]$op, $a) {
     $state.covers = @($state.covers) + (Start-Cover $x $y $width $height $seconds)
     return @{ covered = @($x, $y, $width, $height); seconds = $seconds; note = 'A click on it removes it.' }
   }
-  if ($op -eq 'open') { $blocked = Test-Blocked ([string]$a.target) 0; if ($blocked) { throw "The person asked Xroga never to touch '$blocked'." } }
   if ($op -in 'see', 'ocr', 'screen', 'look' -and $state.acted -and ((Get-Date) - $state.acted).TotalSeconds -lt 4) { Wait-Quiet; $state.acted = $null }
   if ($op -notin 'write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip', 'delete') {
     $result = Invoke-Work $op $a

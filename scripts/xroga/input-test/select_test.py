@@ -51,13 +51,6 @@ def check(label, work):
     print('PASS' if ok else 'FAIL', label, '' if ok else str(got)[:600], flush=True)
     if not ok: bad.append(label)
 
-def refused(op, args, word):
-    try:
-        use(op, args)
-    except BaseException as problem:
-        return word in str(problem) or repr(problem)
-    return 'it was not refused'
-
 folder = os.path.abspath('undo-test'); import shutil; shutil.rmtree(folder, ignore_errors=True); os.makedirs(folder)
 a, b = os.path.join(folder, 'a.txt'), os.path.join(folder, 'b.txt')
 def read(p): return open(p, encoding='utf-8').read()
@@ -73,9 +66,6 @@ def undo_new():
 check('undo puts an edit back', undo_edit)
 check('undo puts back a move and a delete', undo_move_delete)
 check('undo removes a file it made', undo_new)
-check('a blocked app is not touched', lambda: use('blocked', {'add': 'Xroga select'}) and refused('click', {'window': 'Xroga select test', 'select': 'brown'}, 'never to touch'))
-check('the list cannot be written as a file', lambda: refused('write', {'path': os.path.join('~', 'AppData/Local/Xroga/blocked.json') if os.name == 'nt' else '~/.xroga/blocked.json', 'text': '[]'}, 'blocked'))
-check('taking it off the list works again', lambda: use('blocked', {'remove': 'Xroga select'})['blocked'] == [] and use('click', {'window': 'Xroga select test', 'select': 'brown'})['verified'])
 check('showing a control presses nothing', lambda: use('screen', {'window': 'Xroga select test'}) is not None and True)
 check('waiting for the internet returns', lambda: use('wait', {'network': True, 'seconds': 10})['done'])
 if os.name == 'nt':
@@ -103,12 +93,4 @@ def covered():
     got = use('cover', {'window': 'Xroga select test', 'seconds': 5}); time.sleep(1); gone = use('cover', {'off': True})
     return (got['covered'][2] > 100 and gone['covers'] == 0) or str(got)
 check('a window is covered and uncovered', covered)
-check('a command naming a blocked app is refused', lambda: use('blocked', {'add': 'Xroga select'}) and refused('run', {'command': 'echo "xroga  SELECT"'}, 'never to touch'))
-if os.name != 'nt':
-    def masked():
-        got = use('see', {})
-        import base64; open('frame.png', 'wb').write(base64.b64decode(got['image'].split(',')[1]))
-        return len(got['image']) > 1000
-    check('a screen picture with a blocked window arrives', masked)
-use('blocked', {'remove': 'Xroga select'})
 app.kill(); print('FAILED:' if bad else 'ALL PASS', bad or ''); os._exit(1 if bad else 0)
