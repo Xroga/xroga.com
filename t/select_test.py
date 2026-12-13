@@ -83,5 +83,5 @@ if os.name == 'nt':
         import base64; open('frame.png', 'wb').write(base64.b64decode(picture['image'].split(',')[1]))
         return (picture.get('minimised') is True and picture['width'] > 100 and len(picture['image']) > 4000) or str({k: v for k, v in picture.items() if k != 'image'})
     check('a minimised window is pictured without opening it', hidden)
-    check('a picture after an action waits and arrives', lambda: use('click', {'window': 'Xroga select test', 'select': 'fox'})['verified'] and use('see', {})['width'] > 100)
+    check('a picture after an action waits and arrives', lambda: use('window', {'window': 'Xroga select test', 'action': 'restore'}) and time.sleep(1) is None and use('click', {'window': 'Xroga select test', 'select': 'fox'})['verified'] and use('see', {})['width'] > 100)
 app.kill(); print('FAILED:' if bad else 'ALL PASS', bad or ''); os._exit(1 if bad else 0)

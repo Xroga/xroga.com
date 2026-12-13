@@ -26,4 +26,15 @@ check('table set cell', 'table', {'window': w, 'row': 2, 'column': 'Count', 'tex
 check('wait for a file', 'wait', {'path': os.path.abspath('unix.py'), 'seconds': 3}, lambda r: r['done'])
 check('wait for words in a window', 'wait', {'window': w, 'text': 'Save report', 'seconds': 8}, lambda r: r['done'])
 check('a missing word says not yet', 'wait', {'window': w, 'text': 'Nothing like this', 'seconds': 2}, lambda r: not r['done'])
+note = os.path.abspath('undo-note.txt')
+def undone(_):
+    ns['tool']('edit', {'path': note, 'old': 'one', 'new': 'two'}); ns['tool']('undo', {}); return open(note).read() == 'one'
+check('undo puts an edit back', 'write', {'path': note, 'text': 'one'}, undone)
+def refused(_):
+    try: ns['tool']('click', {'window': w, 'name': 'Save report'})
+    except ValueError as problem: return 'never to touch' in str(problem)
+    finally: ns['tool']('blocked', {'remove': 'Xroga ax'})
+    return False
+check('a blocked app is not touched', 'blocked', {'add': 'Xroga ax'}, refused)
+check('picture after an action', 'see', {}, lambda r: len(r['image']) > 1000)
 app.kill(); print('FAILED:' if bad else 'ALL PASS', bad or ''); sys.exit(1 if bad else 0)

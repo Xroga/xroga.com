@@ -94,7 +94,7 @@ function Resolve-Safe([string]$path) {
   }
   if ($full -match $secretPaths -or (Get-RealPath $full) -match $secretPaths) { throw 'This location holds passwords or keys, so Xroga does not open it.' }
   # The list of apps never to be touched, and the record used to undo, are Xroga's own to change.
-  if ($full -like (Join-Path $home_ 'blocked.json') -or $full -like (Join-Path $home_ 'journal.json')) { throw 'Use the blocked and undo tools for this; the file is not edited directly.' }
+  if ($home_ -and ($full -like (Join-Path $home_ 'blocked.json') -or $full -like (Join-Path $home_ 'journal.json'))) { throw 'Use the blocked and undo tools for this; the file is not edited directly.' }
   return $full
 }
 
