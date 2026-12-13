@@ -432,7 +432,16 @@ function RunView({
   const activeText = Boolean(streaming?.text.trim());
   return (
     <div className="flex flex-col gap-2 text-sm" data-role="assistant">
-      {/* Each update, then the steps it led to, in the order they happened; the plan and the running line sit under them. */}
+      {/* As in the Workspace: the thinking line on top (held in view while working), then each update with its steps, the plan last. */}
+      <div className={live ? 'sticky -top-4 z-10 bg-nb-bg py-1' : undefined}>
+        <Activity
+          rows={rows}
+          phase={live ? phaseOf(rows, live.waiting, activeText, !!streaming) : undefined}
+          start={start}
+          end={Date.parse(last.at)}
+          bare
+        />
+      </div>
       {replies.map(r => {
         const own = runRows(r.tools.filter(row => row.tool !== 'plan'), opened);
         const text = streaming?.id === r.id ? streaming.text : r.text;
@@ -448,13 +457,6 @@ function RunView({
         );
       })}
       {plan ? <PlanChecklist plan={plan} /> : null}
-      <Activity
-        rows={rows}
-        phase={live ? phaseOf(rows, live.waiting, activeText, !!streaming) : undefined}
-        start={start}
-        end={Date.parse(last.at)}
-        bare
-      />
       {/* Model, tokens and cost stay in the conversation's record and are not shown for now. */}
       {settled && streaming?.id !== last.id ? (
         <div className="-ml-1 flex items-center gap-0.5">

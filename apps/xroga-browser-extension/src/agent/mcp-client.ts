@@ -5,6 +5,7 @@
 //  - no cookies or credentials are sent, and no redirect is followed
 //  - listing a server's tools reads; calling a tool sends its arguments to that server, so a call is an effect and goes through the approval gate
 //  - every result is text from a third party inside the untrusted boundary: it grants nothing
+import { visibleText } from './visible-text';
 export const MCP_SERVERS_KEY = 'xroga_mcp_servers_v1';
 const PROTOCOL = '2025-06-18';
 const TIMEOUT_MS = 60_000;
@@ -135,7 +136,7 @@ export function flattenContent(result: unknown): string {
       }).join('\n')
     : typeof c === 'string' ? c : '';
   const out = text || (r?.structuredContent !== undefined ? JSON.stringify(r.structuredContent) : JSON.stringify(result ?? {}));
-  return r?.isError ? `The server reported an error:\n${out}` : out;
+  return visibleText(r?.isError ? `The server reported an error:\n${out}` : out);
 }
 
 export async function callTool(server: McpServer, tool: string, args: Record<string, unknown>, f: McpFetch): Promise<{ text: string; isError: boolean }> {
@@ -148,7 +149,7 @@ export function describeTool(t: McpTool): string {
   const props = t.inputSchema?.properties ?? {};
   const req = new Set(t.inputSchema?.required ?? []);
   const params = Object.entries(props).map(([k, v]) => `${k}${req.has(k) ? '*' : ''}${v.type ? `:${v.type}` : ''}${v.description ? ` (${v.description.replace(/\s+/g, ' ').slice(0, 80)})` : ''}`);
-  return `- ${t.name}(${params.join(', ')}): ${(t.description ?? '').replace(/\s+/g, ' ').slice(0, 300)}`;
+  return visibleText(`- ${t.name}(${params.join(', ')}): ${(t.description ?? '').replace(/\s+/g, ' ').slice(0, 300)}`);
 }
 
 export const MCP_TOOL = {

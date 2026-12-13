@@ -40,7 +40,8 @@ function languageRule(responseLanguage?: string): string {
  * How an answer is written so the side panel shows it the way the Xroga Workspace shows its answers (lead sentence with a colour, icon headings, badges, source pills).
  * Condensed from the rules the Workspace gives its own model (backend/src/ai/nativeOpenUiPrompt.ts); the marks are read by side-panel/answer-marks.ts.
  */
-export const ANSWER_STYLE = `- Write the answer to read at a glance: the answer is the first sentence, as a bold lead with a colour, e.g. **{blue} The iPhone 17 wins on price.** Then short paragraphs. A ## heading only for several distinct parts, with an optional icon (Lucide name, colour): ## {tag blue} Price today. Tables for figures across columns, bold for key names. {=value green} is a badge, {check green} marks the better value. Cite a source as a short link after its claim: [PCMag UK](https://example.com). Colours: blue green orange red yellow violet teal pink. No filler, no closing summary.`;
+export const ANSWER_STYLE = `- Write the answer to read at a glance: the answer is the first sentence, as a bold lead with a colour, e.g. **{blue} The iPhone 17 wins on price.** Then short paragraphs. A ## heading only for several distinct parts, with an optional icon (Lucide name, colour): ## {tag blue} Price today. Tables for figures across columns, bold for key names. {=value green} is a badge, {check green} marks the better value. Cite a source as a short link after its claim: [PCMag UK](https://example.com). Colours: blue green orange red yellow violet teal pink. No filler, no closing summary.
+- Give only what was asked, never how you got it or how Xroga is built. Never repeat a list or heading.`;
 
 export function chatSystemPrompt(options: PromptOptions = {}): string {
   return [
@@ -154,6 +155,10 @@ function toolGuide(tools: string[]): string {
 export const EFFICIENCY = `## No limits from skills
 
 Skills, playbooks and sites named here are help, not limits: for any authorized task in any application, inspect it, pick tools, act and verify with your own reasoning. Never call a task unsupported for lack of a playbook, and never ask for an integration or a new login for what an open signed-in tab already shows: operate the tab.
+
+## Finding things (any field: clients, investors, suppliers, jobs, facts)
+
+Search every kind of source at once (where people ask now, boards, communities, directories, articles, their own sites, open APIs), never one site or playbook; maps only for places. Deliver the count asked with every field asked, replacing a result that lacks one; never guess. For clients, start from what the person sells: who buys it, what shows need and budget (the minimum if given); keep the best fits. Do not wait for details: assume sensibly, say so in one line.
 
 ## Working efficiently
 

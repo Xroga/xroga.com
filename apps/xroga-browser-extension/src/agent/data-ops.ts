@@ -2,11 +2,12 @@
 // fill a template per row, group and count. The model decides what to do; this does it without miscounting or silently dropping a row, and says what it dropped.
 // Pure and deterministic; it never evaluates code.
 import { parsePay } from './pay';
+import { didYouMean } from './suggest';
 
 export type Row = Record<string, string | number | boolean | null>;
 
 export interface DataStep {
-  op: 'dedupe' | 'filter' | 'sort' | 'pick' | 'template' | 'group' | 'limit' | 'validate' | 'csv' | 'pay' | 'reconcile' | 'join';
+  op: 'dedupe' | 'filter' | 'sort' | 'pick' | 'template' | 'group' | 'limit' | 'validate' | 'csv' | 'pay' | 'reconcile' | 'join' | 'check' | 'profile';
   /** dedupe / sort / group: the field or fields to look at. */
   /** reconcile / join: the other list. */
   with?: Row[];
@@ -29,11 +30,13 @@ export interface DataStep {
   /** validate: what the field must look like, and whether the rows that fail are removed (default: only reported). */
   kind?: 'email' | 'url' | 'phone' | 'number' | 'notempty';
   drop?: boolean;
+  /** check: the values a field may hold. */
+  values?: Array<string | number>;
 }
 
 export const MAX_ROWS = 1_000_000;
 const MAX_STEPS = 200;
-const OPS = new Set(['dedupe', 'filter', 'sort', 'pick', 'template', 'group', 'limit', 'validate', 'csv', 'pay', 'reconcile', 'join']);
+const OPS = new Set(['dedupe', 'filter', 'sort', 'pick', 'template', 'group', 'limit', 'validate', 'csv', 'pay', 'reconcile', 'join', 'check', 'profile']);
 
 const SHAPES: Record<NonNullable<DataStep['kind']>, (v: string) => boolean> = {
   email: v => /^[^\s@<>()]+@[^\s@<>()]+\.[A-Za-z]{2,}$/.test(v),
@@ -119,6 +122,13 @@ export function runDataOps(input: Row[], steps: DataStep[]): DataResult {
     const at = `step ${i + 1} (${s?.op})`;
     if (!s || !OPS.has(s.op)) throw new Error(`${at}: op is one of ${[...OPS].join(', ')}`);
     const before = rows.length;
+    // A misspelled column used to empty the list or sort nothing without a word: say so, with the nearest real name.
+    if (['dedupe', 'filter', 'sort', 'pick', 'group', 'validate', 'pay', 'check'].includes(s.op) && rows.length) {
+      const columns = new Set(rows.flatMap(r => Object.keys(r)));
+      for (const f of [...keysOf(s.by), ...keysOf(s.fields), ...(s.field ? [s.field] : [])]) {
+        if (!columns.has(f)) throw new Error(`${at}: the rows have no column "${f}".${didYouMean(f, columns) || ` Columns: ${[...columns].slice(0, 30).join(', ')}`}`);
+      }
+    }
     if (s.op === 'dedupe') {
       const by = keysOf(s.by);
       if (!by.length) throw new Error(`${at}: by names the field or fields that identify a duplicate`);
@@ -193,6 +203,47 @@ export function runDataOps(input: Row[], steps: DataStep[]): DataResult {
       });
       if (s.drop) rows = ok;
       notes.push(`${at}: ${before - ok.length} of ${before} rows have a ${fields.join('/')} that is not a valid ${s.kind}${s.drop ? ' and were dropped' : ' (kept; add drop true to remove them)'}${bad.length ? `: ${bad.slice(0, 15).join('; ')}${bad.length > 15 ? `; and ${bad.length - 15} more` : ''}` : ''}`);
+    } else if (s.op === 'check') {
+      // The four data tests of dbt (Apache-2.0): unique, not null, accepted values, relationships. Rows are reported, never changed.
+      const field = s.field;
+      if (!field) throw new Error(`${at}: field is the column to test`);
+      const filled = rows.map((r, k) => ({ v: text(r[field]).trim(), k })).filter(x => x.v !== '');
+      const list = (xs: string[]) => `${xs.slice(0, 15).join('; ')}${xs.length > 15 ? `; and ${xs.length - 15} more` : ''}`;
+      const found: string[] = [`${rows.length - filled.length} empty`];
+      const seen = new Map<string, number[]>();
+      for (const x of filled) seen.set(normalise(x.v, !!s.loose), [...(seen.get(normalise(x.v, !!s.loose)) ?? []), x.k + 1]);
+      const repeats = [...seen].filter(([, at]) => at.length > 1).map(([v, at]) => `${v.slice(0, 40)} in rows ${at.join(', ')}`);
+      found.push(repeats.length ? `repeated: ${list(repeats)}` : 'all unique');
+      if (s.values?.length) {
+        const allowed = new Set(s.values.map(v => normalise(v, !!s.loose)));
+        const bad = filled.filter(x => !allowed.has(normalise(x.v, !!s.loose))).map(x => `row ${x.k + 1} ${JSON.stringify(x.v.slice(0, 40))}`);
+        found.push(bad.length ? `not an accepted value: ${list(bad)}` : 'every value accepted');
+      }
+      if (Array.isArray(s.with)) {
+        const other = keysOf(s.by)[0] ?? field;
+        const there = new Set(s.with.map(r => normalise(r[other], !!s.loose)));
+        const orphans = filled.filter(x => !there.has(normalise(x.v, !!s.loose))).map(x => `row ${x.k + 1} ${JSON.stringify(x.v.slice(0, 40))}`);
+        found.push(orphans.length ? `missing from the other list: ${list(orphans)}` : 'every value is in the other list');
+      }
+      notes.push(`${at}: ${field}: ${found.join('. ')}`);
+    } else if (s.op === 'profile') {
+      // What each column holds, before anything is computed from it (the type detection order follows DuckDB's CSV sniffer, MIT).
+      const columns = [...new Set(rows.flatMap(r => Object.keys(r)))];
+      for (const c of columns) {
+        const values = rows.map(r => text(r[c]).trim()).filter(Boolean);
+        const all = (test: (v: string) => boolean) => values.length > 0 && values.every(test);
+        const type = !values.length ? 'empty'
+          : all(v => /^(true|false|yes|no)$/i.test(v)) ? 'yes/no'
+          : !values.some(v => /^0\d/.test(v)) && all(v => /^[+-]?(0|[1-9][\d,]*)$/.test(v)) ? 'whole number'
+          : values.some(v => /^0\d/.test(v)) && all(v => /^\d+$/.test(v)) ? 'code with leading zeros (keep as text)'
+          : all(v => /^[+-]?\d[\d,]*\.?\d*$/.test(v)) ? 'number'
+          : all(v => /^\d{4}-\d{2}-\d{2}/.test(v)) ? 'date'
+          : all(v => /^\d{1,2}[/.]\d{1,2}[/.]\d{2,4}$/.test(v)) ? (values.some(v => Number(v.split(/[/.]/)[0]) > 12) ? 'date, day first' : values.some(v => Number(v.split(/[/.]/)[1]) > 12) ? 'date, month first' : 'date, day/month order unclear (ask before comparing)')
+          : all(SHAPES.email) ? 'email' : 'text';
+        const numbers = /number/.test(type) ? values.map(num).filter(Number.isFinite) : [];
+        const range = numbers.length ? `, ${Math.min(...numbers)} to ${Math.max(...numbers)}` : '';
+        notes.push(`${at}: ${c}: ${type}, ${rows.length - values.length} empty, ${new Set(values).size} different${range}`);
+      }
     } else if (s.op === 'join') {
       const by = keysOf(s.by);
       if (!by.length || !Array.isArray(s.with)) throw new Error(`${at}: by names the key field or fields and with is the other list of rows`);
@@ -266,7 +317,7 @@ export const DATA_OPS_TOOL = {
   source: 'agent' as const,
   group: 'working' as const,
   description:
-    'Exact list work on rows you collected: dedupe, filter, sort, pick, template, group, limit, validate (field, kind email|url|phone|number|notempty, optional drop), pay (field: the pay text of a job or price list becomes pay_min, pay_max, pay_interval, pay_currency and the yearly equivalents; as: column prefix); filter tests include in (value list) and between ([low, high]), and dates written year first compare as dates; group (by, optional fields to total) counts and gives sum, avg, min and max; join (by: key, with: the other rows) adds their columns; reconcile (by: key, with: the other rows, optional fields) marks each row match, differs, only_here, only_other or ambiguous; it reports every row it drops. steps run in order, e.g. [{"op":"dedupe","by":"email","loose":true},{"op":"filter","field":"country","test":"eq","value":"UK"},{"op":"sort","by":"score","order":"desc"}]; template needs as and text with {field}; csv (optional fields) ends the steps with the rows as CSV text to paste in your answer or save_file.',
+    'Exact list work on rows you collected: dedupe, filter, sort, pick, template, group, limit, validate (field, kind email|url|phone|number|notempty, optional drop), check (field: empties and repeats; values: the accepted ones; with and by: every value must exist in the other list), profile (each column type, empties, distinct values and range: run it first on data you have not seen), pay (field: the pay text of a job or price list becomes pay_min, pay_max, pay_interval, pay_currency and the yearly equivalents; as: column prefix); filter tests include in (value list) and between ([low, high]), and dates written year first compare as dates; group (by, optional fields to total) counts and gives sum, avg, min and max; join (by: key, with: the other rows) adds their columns; reconcile (by: key, with: the other rows, optional fields) marks each row match, differs, only_here, only_other or ambiguous; it reports every row it drops. steps run in order, e.g. [{"op":"dedupe","by":"email","loose":true},{"op":"filter","field":"country","test":"eq","value":"UK"},{"op":"sort","by":"score","order":"desc"}]; template needs as and text with {field}; csv (optional fields) ends the steps with the rows as CSV text to paste in your answer or save_file.',
   parameters: {
     type: 'object',
     properties: {

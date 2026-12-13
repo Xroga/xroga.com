@@ -2,6 +2,7 @@
 // builds React elements and never sets markup: raw HTML stays text, only web links are links, and a picture loads only
 // from an address the server itself offered. Answers here can repeat what a visited page says, so a link whose words do
 // not name its real host shows that host.
+import { useLayoutEffect, useRef } from 'react';
 import { AnswerOwnLinks, MarkdownBlocks, type OwnLink } from '@/components/native-openui/upstream/components/markdown';
 import '@/components/native-openui/upstream/components/theme.css';
 import '@/components/native-openui/upstream/components/components.css';
@@ -38,9 +39,21 @@ const ownLink: OwnLink = (destination, label) => {
   };
 };
 
+/** The panel is narrow: a table of three or more columns is read as one card per row, each value under its column's name. */
+function labelTables(root: HTMLElement) {
+  for (const table of root.querySelectorAll('table')) {
+    const names = [...table.querySelectorAll('thead th')].map(cell => cell.textContent?.trim() ?? '');
+    if (names.length < 3) continue;
+    table.setAttribute('data-stack', '');
+    for (const row of table.querySelectorAll('tbody tr')) [...row.children].forEach((cell, at) => cell.setAttribute('data-label', names[at] ?? ''));
+  }
+}
+
 export function Markdown({ text }: { text: string }) {
+  const root = useRef<HTMLElement>(null);
+  useLayoutEffect(() => { if (root.current) labelTables(root.current); });
   return (
-    <section className="xroga-native-openui" dir="auto">
+    <section ref={root} className="xroga-native-openui" dir="auto">
       <div className="iui-markdown">
         <AnswerOwnLinks.Provider value={ownLink}>
           <MarkdownBlocks text={text} />

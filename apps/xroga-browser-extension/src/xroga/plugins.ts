@@ -1,4 +1,5 @@
 import type { AgentTool } from '@src/agent/tools';
+import { visibleText } from '../agent/visible-text';
 import { looksLikeHtml, trimHtml } from './html-trim';
 import { workspaceRequest } from './bridge';
 import { pluginFailureMessage, type PluginFailureKind } from './plugin-failures';
@@ -74,6 +75,10 @@ export function shapeBody(body: string, opts: { outline?: boolean; filter?: stri
 const FETCH_CACHE_MS = 10 * 60_000;
 const FETCH_CACHE_MAX = 80;
 const fetchCache = new Map<string, { at: number; value: { status?: number; contentType?: string; finalUrl?: string; body?: string; truncated?: boolean; totalChars?: number; note?: string } }>();
+const BUSY = new Set([429, 502, 503, 504]);
+let busyWaitMs = 1_500;
+/** For tests. */
+export function setBusyWait(ms: number): void { busyWaitMs = ms; }
 /** For tests. */
 export function clearFetchCache(): void { fetchCache.clear(); }
 
@@ -90,6 +95,11 @@ async function runPublicGetNow(runId: string, input: unknown, signal: AbortSigna
     if (hit && Date.now() - hit.at < FETCH_CACHE_MS) { value = hit.value; reused = true; }
     else {
       value = await workspaceRequest('public-get', { runId, body: serverInput }, signal) as Got;
+      // A busy service is asked once more after a moment, as wrangler and Airbyte's loaders do: never at once on a 429.
+      if (BUSY.has(value.status ?? 0) && !signal.aborted) {
+        await new Promise(done => setTimeout(done, busyWaitMs));
+        if (!signal.aborted) value = await workspaceRequest('public-get', { runId, body: serverInput }, signal) as Got;
+      }
       if (typeof value.status === 'number' && value.status < 400) {
         if (fetchCache.size >= FETCH_CACHE_MAX) fetchCache.delete(fetchCache.keys().next().value as string);
         fetchCache.set(key, { at: Date.now(), value });
@@ -114,7 +124,7 @@ async function runPublicGetNow(runId: string, input: unknown, signal: AbortSigna
     const trimmed = !raw && !outline && !filter && looksLikeHtml(value.contentType, whole);
     const head = `HTTP ${value.status ?? '?'} ${value.contentType ?? ''} ${value.finalUrl ?? ''}${reused ? ' (read earlier in this run; reused)' : ''}${trimmed ? ' (scripts, styles and drawings removed; raw true gives the markup as it came)' : ''}${value.truncated ? ` (${value.totalChars} characters in total${typeof value.nextOffset === 'number' ? `; this is the part before ${value.nextOffset}, offset ${value.nextOffset} continues` : ''})` : ''}${value.note ? '\n' + value.note : ''}`;
     const body = outline || filter ? shapeBody(whole, { outline: !!outline, filter: typeof filter === 'string' && filter ? filter : undefined }) : trimmed ? trimHtml(whole) : whole;
-    return { text: head + '\n' + wrap(body, 'public web address') + (failed ? '\n' + failedReadHint(String(value.finalUrl ?? serverInput.url ?? ''), value.status) : ''), isError: failed };
+    return { text: head + '\n' + wrap(visibleText(body), 'public web address') + (failed ? '\n' + failedReadHint(String(value.finalUrl ?? serverInput.url ?? ''), value.status) : ''), isError: failed };
   } catch (error) {
     const code = (error as { code?: unknown } | null)?.code;
     const where = String(((input ?? {}) as { url?: unknown }).url ?? '');

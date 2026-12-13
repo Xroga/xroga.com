@@ -45,6 +45,15 @@ const LABELS: Record<string, MessageKey> = {
   read_attachment: 'act.readAttachment',
   save_file: 'act.saveFile',
   confirm_download: 'act.confirmDownload',
+  web_search: 'act.webSearch',
+  delegate: 'act.delegate',
+  http_get: 'act.httpGet',
+  find_skill: 'act.skill',
+  read_skill: 'act.skill',
+  table: 'act.table',
+  extract_rows: 'act.extractRows',
+  make_document: 'act.makeDocument',
+  audit_page: 'act.auditPage',
 };
 
 const ALLOWED: Record<string, MessageKey> = {
@@ -73,6 +82,12 @@ const LIVE_TOOL_LABELS = new Map<string, MessageKey>([
   ['upload', 'activity.uploading'],
   ['save_file', 'activity.saving'],
   ['wait', 'activity.pageWait'],
+  ['web_search', 'activity.webSearch'],
+  ['delegate', 'activity.delegate'],
+  ['http_get', 'activity.httpGet'],
+  ['find_skill', 'activity.skill'],
+  ['read_skill', 'activity.skill'],
+  ['table', 'activity.table'],
 ]);
 
 /** Live labels describe what was dispatched, without guessing what the operation achieved. */
@@ -154,7 +169,8 @@ export function activityLine(row: ToolRow): ActivityLine {
   } else if (row.tool === 'find') {
     label = t('act.find', { what: String(args.name ?? args.text ?? args.role ?? '') });
   } else {
-    label = t(LABELS[row.tool] ?? 'act.other', { target, tool: row.tool, title: result?.page?.title ?? '' });
+    const words = row.tool.replace(/_/g, ' ');
+    label = t(LABELS[row.tool] ?? 'act.other', { target, tool: words.charAt(0).toUpperCase() + words.slice(1), title: result?.page?.title ?? '', what: String(args.query ?? '') });
   }
   if (receipt?.effect?.verdict === 'none') tags.push(t('act.noEffect'));
   if (receipt?.sensitive) {
@@ -182,7 +198,7 @@ export function activityLine(row: ToolRow): ActivityLine {
 
 const GROUPS: Record<string, string> = {
   navigate: 'opened', tabs: 'opened', snapshot: 'looked', read: 'looked', find: 'looked', screenshot: 'looked', opened: 'looked',
-  click: 'clicked', type: 'typed', set: 'typed', press: 'typed', fill_form: 'typed', save_file: 'saved',
+  web_search: 'searched', click: 'clicked', type: 'typed', set: 'typed', press: 'typed', fill_form: 'typed', save_file: 'saved',
 };
 
 /** The steps under one update, counted by what they did, the way the Workspace names a group. */

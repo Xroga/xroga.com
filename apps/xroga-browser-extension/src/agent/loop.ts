@@ -94,6 +94,7 @@ import { RepeatDetector } from './repeat-detector';
 import type { PictureChange } from './pixels';
 import { demosFor, renderDemo, saveDemo, type SavedDemo } from './demo-tool';
 import { describeHit, renderSkill, searchSkills, skillById } from './skill-catalog';
+import { didYouMean } from './suggest';
 import { runMenuPath, validateMenuPath } from './menu-path';
 import { runWriteGrid, validateGrid, type GridArgs } from './grid-write';
 import { identify, matchSite, renderWhy } from './site-context';
@@ -2990,7 +2991,7 @@ ${renderSkill(top)}`);
       const card = typeof args.id === 'string' ? skillById(args.id) : undefined;
       return card
         ? { call, kind, text: renderSkill(card), isError: false }
-        : { call, kind, text: 'error: no skill has that id. Call find_skill with the task to get valid ids.', isError: true };
+        : { call, kind, text: `error: no skill has that id.${didYouMean(String(args.id ?? ''), SKILL_CATALOG.map(c => c.id))} Call find_skill with the task to get valid ids.`, isError: true };
     }
     const query = typeof args.query === 'string' ? args.query : '';
     let url = '';

@@ -25,13 +25,13 @@ const PHASES: Record<Phase, MessageKey> = {
 };
 
 const TOOL_ICONS: Record<string, LucideIcon> = {
-  navigate: Globe, tabs: Globe, plugin_search: Globe, snapshot: ScanText, read: FileSearch, find: FileSearch,
+  navigate: Globe, tabs: Globe, plugin_search: Globe, web_search: Globe, http_get: Globe, snapshot: ScanText, read: FileSearch, find: FileSearch,
   read_attachment: FileSearch, screenshot: Camera, click: MousePointerClick, hover: MousePointerClick,
   type: Keyboard, set: Keyboard, press: Keyboard, fill_form: Keyboard, wait: Clock, done: CircleCheck,
 };
 const TONES: Record<ToolRow['status'], string> = {
   running: 'text-nb-link',
-  done: 'text-emerald-600 dark:text-emerald-400',
+  done: 'text-nb-muted',
   failed: 'text-red-600 dark:text-red-400',
   skipped: 'text-nb-muted',
   waiting: 'text-amber-600 dark:text-amber-400',

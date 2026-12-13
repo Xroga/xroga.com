@@ -42,8 +42,15 @@ export function MathExpression({ tex, inline = false }: { tex: string; inline?: 
 }
 
 export function inline(text: string, key = "i", renderCitation?: RenderEvidenceCitation, cluster = new Set<string>()): ReactNode {
-  // Badges first; code spans are left as written.
-  const parts = text.includes("{=") && !text.includes("`") ? splitBadges(text) : [];
+  // Badges first; code spans are left as written, also when a badge shares the line with one.
+  const parts: ReturnType<typeof splitBadges> = [];
+  if (text.includes("{=")) for (const piece of text.split(/(`[^`\n]+`)/)) {
+    for (const part of piece.startsWith("`") ? [piece] : splitBadges(piece)) {
+      const last = parts.length - 1;
+      if (typeof part === "string" && typeof parts[last] === "string") parts[last] += part;
+      else parts.push(part);
+    }
+  }
   if (parts.some(part => typeof part !== "string")) return <>{parts.map((part, at) => typeof part === "string"
     ? <Fragment key={at}>{inline(part, `${key}-t${at}`, renderCitation, cluster)}</Fragment>
     : <span key={at} className="xv-badge" data-tone={part.tone}>{part.badge}</span>)}</>;
