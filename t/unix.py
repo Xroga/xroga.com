@@ -706,7 +706,20 @@ function run(argv) {
     delay(0.2);
     e.attributes.byName('AXSelectedTextRange').value = [cmd.start + 1, cmd.start + cmd.length];
     delay(0.2);
-    return JSON.stringify({ selected: get(() => e.attributes.byName('AXSelectedText').value()), range: get(() => e.attributes.byName('AXSelectedTextRange').value()) });
+    let selected = get(() => e.attributes.byName('AXSelectedText').value());
+    if (selected !== cmd.text) {
+      // The box ignored the request: go to its start and walk there with the arrow keys, holding Shift over the words.
+      const keys = Application('System Events');
+      win.p.frontmost = true;
+      e.focused = true;
+      delay(0.3);
+      keys.keyCode(126, { using: 'command down' });
+      for (let i = 0; i < cmd.start; i++) keys.keyCode(124);
+      for (let i = 0; i < cmd.length; i++) keys.keyCode(124, { using: 'shift down' });
+      delay(0.3);
+      selected = get(() => e.attributes.byName('AXSelectedText').value());
+    }
+    return JSON.stringify({ selected });
   }
   if (cmd.do === 'set') { e.value = cmd.text; return JSON.stringify({ value: get(() => e.value()) }); }
   if (cmd.do === 'state') return JSON.stringify(describe(e, cmd.path));
@@ -974,7 +987,7 @@ def select_words(a):
             found = span(str(item.get('value') or ''), first, last)
             if not found:
                 continue
-            got = mac_ask({'do': 'select', 'window': a.get('window'), 'path': item['handle'], 'start': found[0], 'length': found[1] - found[0]})
+            got = mac_ask({'do': 'select', 'window': a.get('window'), 'path': item['handle'], 'start': found[0], 'length': found[1] - found[0], 'text': str(item.get('value') or '')[found[0]:found[1]]})
             now = got.get('selected')
         else:
             node = item['handle']
@@ -993,7 +1006,7 @@ def select_words(a):
             at = Atspi.Text.get_selection(node, 0)
             now = Atspi.Text.get_text(node, at.start_offset, at.end_offset)
         text = str(item.get('value') or '')[found[0]:found[1]] if MAC else linux_text(item['handle'])[found[0]:found[1]]
-        return {'selected': hide(text), 'verified': now == text} if now == text or not MAC else {'selected': hide(text), 'verified': False, 'read': hide(str(got))}
+        return {'selected': hide(text), 'verified': now == text}
     raise ValueError("Those words are not in any text in that window: '%s'." % first)
 
 

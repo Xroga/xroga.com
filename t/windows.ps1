@@ -475,8 +475,6 @@ function Select-Words($window, [string]$from, [string]$to) {
     $packed = $got.ToInt64()
     return @{ selected = (Hide-Secrets $value.Substring($start, $end - $start)); verified = (($packed -band 0xFFFF) -eq ($start -band 0xFFFF) -and (($packed -shr 16) -band 0xFFFF) -eq ($end -band 0xFFFF)) }
   }
-  $seen = ($every | ForEach-Object { $_.Current.ClassName } | Select-Object -Unique) -join ', '
-  Write-Verbose $seen
   throw "Those words are not in any text in that window: '$from'."
 }
 
