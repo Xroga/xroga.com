@@ -240,3 +240,13 @@ search by model. **Not proved:** a full download, building the media, writing a 
 | OpenDriverUpdater, winutil, ArkDeployToolkit, win-computer-use | MIT | cloned, not read | nothing yet |
 | WinPEBuilder, BitOSDT | no licence file found | cloned, not read | nothing |
 | WoeUSB, WoeUSB-ng, USBMonitor, libusb, pyudev, aria2 and the rest of the lists | — | not downloaded | nothing |
+
+### Second reading for the USB tool, 2026-12-14
+
+| Repo | Read | Result |
+|---|---|---|
+| winutil (MIT) | the USB writing step | fixed two faults in ours: a blank drive failed at the erase step (now handled, with retries); a large `install.esd` in an ISO could not fit FAT32 (now converted and split) |
+| WoeUSB (GPL, ideas only) | function list, boot-flag and large-file workarounds | already covered: we mark the partition active and split large files |
+| OpenDriverUpdater (MIT) | searched for hardware-ID matching | not taken: needs the other laptop running; Windows Update does this after install |
+| win-computer-use (MIT) | tool list, emergency stop | covered: marked screenshots, text reading, Stop button. Not taken: locking the person's input, image matching, macro recording |
+| WoeUSB-ng, ArkDeployToolkit, WinPEBuilder, BitOSDT | file lists at most | not read in code |
