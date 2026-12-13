@@ -157,13 +157,14 @@ def sandboxed(command, box, network):
         rules = ['(version 1)(deny default)(allow process-fork)(allow sysctl-read)(allow signal (target same-sandbox))',
                  '(allow process-exec (subpath "/bin") (subpath "/usr") (subpath "/Library/Developer") (subpath %s))' % where,
                  '(deny process-exec (literal "/usr/bin/open") (literal "/usr/bin/osascript") (literal "/bin/launchctl") (literal "/usr/bin/security"))',
-                 '(allow file-read-metadata)(allow file-read* (literal "/") (literal "/etc") (literal "/var") (subpath "/bin") (subpath "/sbin") (subpath "/usr") (subpath "/System")'
+                 '(allow file-read-metadata)(allow file-read* (literal "/") (subpath "/bin") (subpath "/sbin") (subpath "/usr") (subpath "/System")'
                  ' (subpath "/Library") (subpath "/private/etc") (subpath "/private/var/db") (subpath "/private/var/select") (subpath "/dev") (subpath %s))' % where,
                  '(deny file-read* (subpath "/Library/Keychains"))',
                  '(allow file-write* (subpath %s) (literal "/dev/null") (literal "/dev/tty"))' % where]
         if network:
-            rules.append('(allow network*)(allow system-socket)(allow mach-lookup (global-name "com.apple.dnssd.service") (global-name "com.apple.trustd") (global-name "com.apple.trustd.agent") (global-name "com.apple.ocspd") (global-name "com.apple.networkd")'
-                         ' (global-name "com.apple.SystemConfiguration.DNSConfiguration"))')
+            # Looking up names and checking certificates (the last one is what curl asks on a Mac).
+            rules.append('(allow network*)(allow system-socket)(allow mach-lookup (global-name "com.apple.dnssd.service")'
+                         ' (global-name "com.apple.trustd.agent") (global-name "com.apple.TrustEvaluationAgent"))')
         return ['/usr/bin/sandbox-exec', '-p', ''.join(rules), '/bin/bash', '-c', command]
     if not shutil.which('bwrap'):
         raise ValueError('The sandbox needs bubblewrap on this computer (install the package "bubblewrap"). Nothing was run.')
@@ -1308,7 +1309,7 @@ def tool(op, a):
         job = {'id': number, 'out': os.path.join(WORK, '%d.out' % number), 'err': os.path.join(WORK, '%d.err' % number)}
         with open(job['out'], 'wb') as out, open(job['err'], 'wb') as err:
             job['process'] = subprocess.Popen(line, cwd=cwd, stdin=subprocess.PIPE, stdout=out, stderr=err, start_new_session=True,
-                                              env=dict({'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'HOME': box, 'TMPDIR': box, 'LANG': 'C.UTF-8'}, **({'CURL_CA_BUNDLE': '/private/etc/ssl/cert.pem', 'SSL_CERT_FILE': '/private/etc/ssl/cert.pem'} if MAC else {})) if box else None)
+                                              env={'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'HOME': box, 'TMPDIR': box, 'LANG': 'C.UTF-8'} if box else None)
         STATE['jobs'][number] = job
         wait_job(job, 15000 if a.get('waitMs') is None else a['waitMs'])
         return dict(read_job(job), **({'sandbox': box} if box else {}))
