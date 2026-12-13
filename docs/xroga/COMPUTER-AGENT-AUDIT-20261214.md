@@ -21,3 +21,17 @@ Objective (founder): connect once, type a prompt, the task is finished and verif
 
 ## Order of work
 4 first (it finds the rest), then 1, then 2.
+
+## Later the same day
+- Limit 1: the page no longer asks the helper to wait (`agent.ts` `unheld`). Real helper: other requests answered
+  within 1.3 s during a 40 s command; Stop left no process. A long search or folder scan still occupies it.
+- Limit 2: finished steps are kept per account in the browser and resumed on the same request or "continue"
+  (`checkpoint.ts`). Nothing runs while the tab is closed. Unit tested only.
+- Limit 3: not changed. Closing the helper window is the off switch and ends its commands; keeping them alive is the
+  founder's decision.
+
+Shared durability repos: DBOS Transact (MIT) recovery and step records looked at (grep level): record each finished
+step, resume from the record; limit 2 follows that idea. Temporal, Restate, Hatchet, BullMQ, NATS, pg-boss and
+Graphile run tasks on servers, which cannot reach the person's local helper by themselves; adopting one is new paid
+infrastructure and needs an RFC (INV-02). Not read in depth: all of these, tmux, Terminus (address not found),
+Playwright, Octop.
