@@ -10,6 +10,7 @@ import { repositoryName, withSupabase } from '@/lib/browserBuilder/services';
 import { downloadProject } from '@/lib/projectZip';
 import { withDockerfile } from '@/lib/browserBuilder/runPlan';
 import { whileHolding } from '@/lib/computer/fileLock';
+import { whileLeased } from '@/lib/work/leases';
 import { ELSEWHERE, publishTargets } from '@/lib/browserBuilder/publishTargets';
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { SourceLogo } from '@/components/terminal/SourceLogo';
@@ -31,7 +32,9 @@ export default function BuildDelivery({ id }: { id: string }) {
   // Every push goes through the same approval as any other write to the reader's GitHub account.
   // Another tab saving the same project waits its turn, so two saves never cross.
   const save = () => whileHolding(['github:' + (session.repo?.name ?? repositoryName(session.request))], new AbortController().signal,
-    () => setSaved({ note: 'Another tab is saving this project. Waiting for it to finish…', busy: true }), saveNow);
+    () => setSaved({ note: 'Another tab is saving this project. Waiting for it to finish…', busy: true }),
+    () => whileLeased('github:' + (session.repo?.name ?? repositoryName(session.request)), 'Saving ' + (session.repo?.name ?? repositoryName(session.request)),
+      () => setSaved({ note: 'Another of your devices is saving this project. Waiting for it to finish…', busy: true }), saveNow));
   const saveNow = async () => {
     const outgoing = session.repo ? Object.fromEntries(Object.entries(all).filter(([path, body]) => session.base?.[path] !== body)) : all;
     const leaked = filesWithSecrets(outgoing);

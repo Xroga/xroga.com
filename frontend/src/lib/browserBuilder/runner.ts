@@ -2,6 +2,7 @@
  * Runs builds for the chat. A build belongs to this tab, not to one chat view, so reading another chat does not stop
  * it. The chat message only names the build; the work is read from here.
  */
+import { announce } from '../work/leases';
 import { pullMerge, switchMerge } from './gitSync';
 import { checkInBrowser, checkSyntax, NOT_RUN } from './browserCheck';
 import { staticProblems } from './guards';
@@ -47,6 +48,8 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     put(start.id, { session: start, running: true });
     const show = (session: BuildSession, running: boolean, problem?: string) => { if (owner === mine) put(session.id, { session, running, problem }); };
     let latest = start;
+    // Other devices of the same person can see that this is running.
+    const over = announce(start.id, start.request);
     try {
       if (start.repo && !start.base) {
         if (!readRepository) throw new Error('The repository could not be read.');
@@ -77,6 +80,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     } catch (error) {
       show(latest, false, error instanceof Error ? error.message : 'The build stopped.');
     } finally {
+      over();
       stops.delete(start.id);
       listeners.forEach((tell) => tell());
     }
