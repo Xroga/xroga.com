@@ -1305,6 +1305,8 @@ function Invoke-Tool([string]$op, $a) {
     'run' {
       $command = [string]$a.command
       if (-not $command.Trim()) { throw 'A command is needed.' }
+      # Windows has nothing here that stops a command reading this person's files, so it is not called a sandbox.
+      if ($a.sandbox -eq $true) { throw 'There is no sandbox on Windows, so nothing was run. Do not run an untrusted program here: inspect it (signature, hash, Defender scan) or ask the person.' }
       $cwd = $env:USERPROFILE
       if ($a.cwd) { $cwd = Resolve-Safe $a.cwd }
       $state.next++
@@ -1317,30 +1319,13 @@ function Invoke-Tool([string]$op, $a) {
         $adminBody = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($script))
         $script = Format-AdminClient $cwd
       }
-      if ($a.sandbox -eq $true) {
-        # A copy of cmd marked "low integrity" runs everything under it at that level, which Windows does not let write
-        # to the person's files. Only the folder marked the same way can be written. The network is not blocked.
-        if ($a.admin -eq $true) { throw 'A sandboxed command never has administrator rights.' }
-        $box = if ($a.folder) { Resolve-Safe $a.folder } else { Join-Path $work "box-$id" }
-        New-Item -ItemType Directory -Force -Path $box | Out-Null
-        $low = Join-Path $work 'low-cmd.exe'
-        if (-not (Test-Path -LiteralPath $low)) { Copy-Item -LiteralPath "$env:SystemRoot\System32\cmd.exe" -Destination $low }
-        $null = & "$env:SystemRoot\System32\icacls.exe" $low /setintegritylevel L
-        $null = & "$env:SystemRoot\System32\icacls.exe" $box /setintegritylevel '(OI)(CI)L'
-        if ($LASTEXITCODE) { throw 'This folder could not be marked for the sandbox. Choose a folder you own.' }
-        $file = Join-Path $work "box-$id.ps1"
-        Set-Content -LiteralPath $file -Value $script -Encoding UTF8
-        $job.sandbox = $box
-        Start-Job-Here $low ('/d /s /c "set "TEMP={0}" && set "TMP={0}" && "{1}" -NoProfile -ExecutionPolicy Bypass -File "{2}""' -f $box, $shell, $file) $box $job
-      } else { Start-Job-Here $shell "-NoProfile -Command $(Format-Argument $script)" $cwd $job }
+      Start-Job-Here $shell "-NoProfile -Command $(Format-Argument $script)" $cwd $job
       if ($a.admin -eq $true) { $job.process.StandardInput.WriteLine($state.admin.secret); $job.process.StandardInput.WriteLine($adminBody); $job.process.StandardInput.Flush() }
       $state.jobs[$id] = $job
       $wait = 15000
       if ($a.waitMs -ne $null) { $wait = [Math]::Max(0, [Math]::Min(25000, [int]$a.waitMs)) }
       $null = $job.process.WaitForExit($wait)
-      $read = Read-Job $job
-      if ($job.sandbox) { $read.sandbox = $job.sandbox }
-      return $read
+      return Read-Job $job
     }
     'input' {
       $job = $state.jobs[[int]$a.id]

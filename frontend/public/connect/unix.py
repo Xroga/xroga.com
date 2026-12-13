@@ -150,17 +150,30 @@ def plain_files(root, limit):
 
 
 def sandboxed(command, box, network):
-    """The command may read the computer but write only inside box, and has no network unless asked for
-    (the same rules as easy-agent's and Codex's sandboxes, written here). Never run without the sandbox instead."""
+    """Nothing is allowed except reading the system's own programs and writing inside box: no personal files, no
+    desktop services, no other apps, and no network unless asked for. Never run without the sandbox instead."""
     if MAC:
-        rules = ('(version 1)(allow default)(deny file-write*)(allow file-write* (subpath %s) (literal "/dev/null") (literal "/dev/tty"))' % json.dumps(box))
-        if not network:
-            rules += '(deny network*)'
-        return ['/usr/bin/sandbox-exec', '-p', rules, '/bin/bash', '-c', 'export TMPDIR=' + shlex.quote(box) + '; ' + command]
+        where = json.dumps(box)
+        rules = ['(version 1)(deny default)(allow process-fork)(allow sysctl-read)(allow signal (target same-sandbox))',
+                 '(allow process-exec (subpath "/bin") (subpath "/usr") (subpath "/Library/Developer") (subpath %s))' % where,
+                 '(deny process-exec (literal "/usr/bin/open") (literal "/usr/bin/osascript") (literal "/bin/launchctl") (literal "/usr/bin/security"))',
+                 '(allow file-read-metadata)(allow file-read* (literal "/") (subpath "/bin") (subpath "/sbin") (subpath "/usr") (subpath "/System")'
+                 ' (subpath "/Library") (subpath "/private/etc") (subpath "/private/var/db") (subpath "/private/var/select") (subpath "/dev") (subpath %s))' % where,
+                 '(deny file-read* (subpath "/Library/Keychains"))',
+                 '(allow file-write* (subpath %s) (literal "/dev/null") (literal "/dev/tty"))' % where]
+        if network:
+            # Looking up names and checking certificates (the last one is what curl asks on a Mac).
+            rules.append('(allow network*)(allow system-socket)(allow mach-lookup (global-name "com.apple.dnssd.service")'
+                         ' (global-name "com.apple.trustd.agent") (global-name "com.apple.TrustEvaluationAgent"))')
+        return ['/usr/bin/sandbox-exec', '-p', ''.join(rules), '/bin/bash', '-c', command]
     if not shutil.which('bwrap'):
         raise ValueError('The sandbox needs bubblewrap on this computer (install the package "bubblewrap"). Nothing was run.')
-    line = ['bwrap', '--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp', '--bind', box, box, '--die-with-parent', '--chdir', box]
-    return line + ([] if network else ['--unshare-net']) + ['bash', '-c', command]
+    # Only the system folders are there at all: no home folder, no /run (desktop and D-Bus sockets), no shared /tmp.
+    line = ['bwrap', '--unshare-all', '--new-session', '--die-with-parent', '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp']
+    for path in ('/usr', '/bin', '/sbin', '/lib', '/lib32', '/lib64', '/etc', '/opt') + (('/run/systemd/resolve',) if network else ()):
+        line += ['--ro-bind-try', path, path]
+    line += ['--bind', box, box, '--chdir', box]
+    return line + (['--share-net'] if network else []) + ['bash', '-c', command]
 
 
 def read_job(job):
@@ -1286,14 +1299,17 @@ def tool(op, a):
         if a.get('sandbox') is True:
             if a.get('admin') is True:
                 raise ValueError('A sandboxed command never has administrator rights.')
-            box = os.path.realpath(safe(a['folder']) if a.get('folder') else tempfile.mkdtemp(prefix='box-', dir=WORK))
-            os.makedirs(box, exist_ok=True)
+            box = os.path.realpath(tempfile.mkdtemp(prefix='box-', dir=WORK))
+            for path in a.get('files') or []:   # copies: the command never touches the originals
+                source = safe(str(path))
+                (shutil.copytree if os.path.isdir(source) else shutil.copy)(source, os.path.join(box, os.path.basename(source)))
             line, cwd = sandboxed(command, box, a.get('network') is True), box
         STATE['next'] += 1
         number = STATE['next']
         job = {'id': number, 'out': os.path.join(WORK, '%d.out' % number), 'err': os.path.join(WORK, '%d.err' % number)}
         with open(job['out'], 'wb') as out, open(job['err'], 'wb') as err:
-            job['process'] = subprocess.Popen(line, cwd=cwd, stdin=subprocess.PIPE, stdout=out, stderr=err, start_new_session=True)
+            job['process'] = subprocess.Popen(line, cwd=cwd, stdin=subprocess.PIPE, stdout=out, stderr=err, start_new_session=True,
+                                              env={'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'HOME': box, 'TMPDIR': box, 'LANG': 'C.UTF-8'} if box else None)
         STATE['jobs'][number] = job
         wait_job(job, 15000 if a.get('waitMs') is None else a['waitMs'])
         return dict(read_job(job), **({'sandbox': box} if box else {}))
