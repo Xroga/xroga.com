@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Download } from 'lucide-react';
 import { api, apiFetch } from '@/lib/api';
+import { filesWithSecrets } from '@/lib/browserBuilder/guards';
 import { builds } from '@/lib/browserBuilder/runner';
 import { repositoryName, withSupabase } from '@/lib/browserBuilder/services';
 import { downloadProject } from '@/lib/projectZip';
@@ -28,6 +29,9 @@ export default function BuildDelivery({ id }: { id: string }) {
 
   // Every push goes through the same approval as any other write to the reader's GitHub account.
   const save = async () => {
+    const outgoing = session.repo ? Object.fromEntries(Object.entries(all).filter(([path, body]) => session.base?.[path] !== body)) : all;
+    const leaked = filesWithSecrets(outgoing);
+    if (leaked.length) return setSaved({ note: `Not saved: a secret key is written in ${leaked.join(', ')}. Move it to your host’s settings, then save again.` });
     setSaved({ note: 'Saving…', busy: true });
     try {
       if (session.repo) {
