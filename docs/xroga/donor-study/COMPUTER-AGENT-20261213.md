@@ -184,3 +184,14 @@ protocol files, the Chrome extension, most of the Mac source, scripts and tests.
 
 Not downloaded yet: conductor, hatchet, restate (a second orchestrator would need an RFC first), the benchmark suites
 and the sandbox repos.
+
+## Second list, ability by ability (work in progress)
+
+| Repo | Read so far | Taken | Not taken, and why |
+|---|---|---|---|
+| computer-use-mcp | safety files, target state, untrusted notes, URL guard, task trees, part of settings and step journal | everyday-settings playbook | verified task trees (routines cover replay in part); the rest unread |
+| RMM group (openrmm, tacticalrmm, rmmzit, beacon, roster, RoamRMM, SysScope) | feature lists only | program list/update/removal, turn a disabled device on | fleet console, alerts, remote desktop: need two-computer relay |
+| QuickDesk, roomler-ai, MeshCentral, rdc | feature lists only | none | remote control needs the two-computer decision |
+| opendesk | README safety and replay sections | none yet | injection hit forcing approval: to read |
+| Dropwire, magic-wormhole, syncthing | README only | own `transfer` instead | folder sync and peer-to-peer not built |
+| open-computer-use, OpenComputer, Tervano, openwop, conductor, hatchet, restate, sandbox repos, benchmarks | downloaded, licence checked | none | code not read yet |
