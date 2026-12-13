@@ -2,10 +2,10 @@
 import { apiFetch } from '@/lib/api';
 import { announce } from '../work/leases';
 import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect';
-import { runTask, describeCall, type Reply, type ToolAnswer } from './agent';
+import { runTask, trimHistory, describeCall, type Reply, type ToolAnswer } from './agent';
 import { rememberRun } from './learned';
 import { forgetRoutine, nameRoutine, routineFor, saveRoutine } from './routines';
-import { beginGoal, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
+import { beginGoal, dropTask, keepTask, savedTask, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
 import { inParts, saveBuild } from './saveBuild';
 import { buildArchive, builtNote, runBuildTool, type BuildLink } from './buildWorker';
 import { builds } from '@/lib/browserBuilder/runner';
@@ -194,14 +194,17 @@ export const computer = {
     // The full connection, when there is one, can do everything the folder can.
     const inFolder = state.connected ? undefined : folder;
     const steps: string[] = [];
-    beginGoal(goal);
+    const saved = savedTask(request);
+    beginGoal(saved?.request ?? goal);
     link.asked ??= goal;
     let about = '';
     const named = state.connected ? nameRoutine(request) : undefined;
     if (named) return named;
     const over = announce(`computer-${globalThis.crypto.randomUUID()}`, goal);
     try {
-      return await runTask({
+      const answer = await runTask({
+        resume: saved?.turns,
+        keep: turns => keepTask({ request: saved?.request ?? request, turns: trimHistory(turns) }),
         step: async (turns, stepSignal, picture) => { const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 100_000), computer: inFolder ? describeFolder(inFolder.name) : state.connected ? state.computer : noComputer(), earlier: shapeEarlier([...renderCheckpoint(), ...builtNote(link.buildId, builds)], [], earlier), turns, picture, ...(about ? { about } : {}) }) }); if (reply.about) about = reply.about; return reply; },
         tool: async (name, args, approved, toolSignal) => name === 'browser'
           ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved })
@@ -242,8 +245,11 @@ export const computer = {
         },
         learn: turns => { try { rememberRun(request, turns); if (state.connected) saveRoutine(request, turns); } catch { /* storage may be unavailable */ } },
       }, signal);
+      dropTask(saved?.request ?? request);
+      return answer;
     } catch (error) {
-      if (signal.aborted) throw error;
+      // Stop means the person is done with it; any other ending keeps the steps to carry on from.
+      if (signal.aborted) { dropTask(saved?.request ?? request); throw error; }
       if (!steps.length) return null;
       const done = steps.slice(-8).map(step => `- ${step}`).join('\n');
       return `{=Stopped before finishing red}\n\n${error instanceof Error ? error.message : 'Unknown reason.'}\n\nLast steps tried:\n${done}\n\nSay "continue" and Xroga will pick up from here.`;

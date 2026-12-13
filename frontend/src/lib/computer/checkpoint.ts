@@ -46,7 +46,7 @@ export function setRemaining(items: string[]): void { state = { ...state, remain
 export function markBlocked(reason: string): void { state = { ...state, blocked: add([], reason) }; keep(); }
 export function addArtifact(item: string): void { state = { ...state, artifacts: add(state.artifacts, item) }; keep(); }
 export const checkpoint = (): Readonly<Checkpoint> => state;
-export function clearCheckpoint(): void { state = empty(); try { if (kept) kept.store.removeItem(kept.key); } catch { /* nothing to remove */ } }
+export function clearCheckpoint(): void { state = empty(); dropTask(); try { if (kept) kept.store.removeItem(kept.key); } catch { /* nothing to remove */ } }
 
 /** The block the next worker reads first. Empty until there is something to say. */
 export function renderCheckpoint(): string[] {
@@ -60,4 +60,25 @@ export function renderCheckpoint(): string[] {
     list('Done:', state.done), list('Remaining:', state.remaining), list('Results and where they are:', state.artifacts), list('Blocked:', state.blocked),
     `Next: ${next}`,
   ].filter(Boolean).join('\n')];
+}
+
+/** The steps of the task in hand, kept so a closed or reloaded page does not start it again from nothing. */
+export interface SavedTask { request: string; turns: Array<{ tool: string; args: Record<string, unknown>; result: string }> }
+const taskKey = () => (kept ? `${kept.key}:task` : '');
+export function keepTask(task: SavedTask): void { try { if (kept) kept.store.setItem(taskKey(), JSON.stringify(task)); } catch { /* storage may be full or unavailable */ } }
+/** Given a request, only that task's steps are removed: another conversation's unfinished one stays. */
+export function dropTask(request?: string): void {
+  try {
+    if (!kept) return;
+    if (request && (JSON.parse(kept.store.getItem(taskKey()) || 'null') as SavedTask | null)?.request !== request) return;
+    kept.store.removeItem(taskKey());
+  } catch { /* nothing to remove */ }
+}
+/** The steps to carry on from: for the same request again, or when the person says to continue. */
+export function savedTask(request: string): SavedTask | undefined {
+  try {
+    const task = JSON.parse((kept && kept.store.getItem(taskKey())) || 'null') as SavedTask | null;
+    const same = (text: string) => text.trim().toLowerCase();
+    return task?.turns?.length && (same(task.request) === same(request) || /^(continue|resume|carry on|go on)\b.{0,20}$/i.test(request.trim())) ? task : undefined;
+  } catch { return undefined; }
 }

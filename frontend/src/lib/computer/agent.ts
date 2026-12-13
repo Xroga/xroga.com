@@ -28,6 +28,10 @@ export interface AgentDeps {
   finish?(reply: Reply): void;
   pause?(ms: number, signal: AbortSignal): Promise<void>;
   now?(): number;
+  /** Steps already done, when a task cut off by a closed page is taken up again. */
+  resume?: Turn[];
+  /** Told the steps after each one, so they outlive the page. */
+  keep?(turns: Turn[]): void;
 }
 
 /** A passing network or server problem must not end a half-done task: a step is asked for again, waiting up to the last pause each time, until it answers or the person presses Stop. */
@@ -42,6 +46,11 @@ const MAY_REPEAT = ['output', 'wait'];
 const FIRST_WAIT_MS = 60_000;
 const LONGEST_WAIT_MS = 600_000;
 type Job = { id?: number; running?: boolean; output?: string };
+const QUICK_MS = 25_000;
+/** The computer connection answers one call at a time, so it is never asked to wait: it answers at once and the
+ *  waiting is done here, which lets Stop and other conversations through. */
+const unheld = (name: string, args: Record<string, unknown>) => name === 'run' ? { ...args, waitMs: 500 }
+  : name === 'output' ? { ...args, waitMs: 0 } : name === 'wait' ? { ...args, seconds: 1 } : args;
 /** A command that has stopped on a question is shown to the model at once. */
 const ASKS = /(\?|\[[yYnNaA](\/[yYnNaA])+\]|(password|continue|choice|name)\s*:)\s*$/i;
 /** The other workers (RFC-003). A job one of them finished is not given to it again, so nothing is built or sent twice. */
@@ -154,7 +163,8 @@ export function trimHistory(turns: Turn[], limit = HISTORY_CHARS): Turn[] {
 
 /** Gives the finished answer, or null when the message is not about this computer. */
 export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<string | null> {
-  const turns: Turn[] = [];
+  const turns: Turn[] = [...deps.resume ?? []];
+  if (turns.length) turns.push({ tool: 'info', args: {}, result: 'The page was closed or reloaded here. The steps above are done: do not repeat them. An action that was under way may or may not have happened, so look before doing it again, then carry on.' });
   const seen = new Map<string, number>();
   /** What each specialist handed back, so an identical job is answered from it. */
   const receipts = new Map<string, unknown>();
@@ -189,12 +199,14 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     jobs.set(id, seen);
     const hear = () => { const tail = String(job.output ?? '').slice(-600); if (tail !== seen.tail) { seen.tail = tail; seen.spoke = now(); } };
     hear();
-    if (name !== 'output' || args.find) return answer;
+    if (args.find || name !== 'run' && name !== 'output') return answer;
+    // A quick command is waited out before the model hears anything; a longer one is reported as still running.
+    const window = name === 'run' ? QUICK_MS : seen.wait;
     // Waiting is done here, with the computer alone: nothing is asked of the model while there is nothing to decide.
-    for (let slice = 0; job.running && !ASKS.test(seen.tail) && now() - began < seen.wait && slice < seen.wait / 5_000; slice += 1) {
+    for (let slice = 0; job.running && !ASKS.test(seen.tail) && now() - began < window && slice < window / 1_000; slice += 1) {
       signal.throwIfAborted();
       // The connection answers one call at a time, so it is never held open here: other conversations and Stop get through.
-      await (deps.pause ?? sleep)(5_000, signal);
+      await (deps.pause ?? sleep)(now() - began < 10_000 ? 1_000 : 5_000, signal);
       const next = await deps.tool('output', { id }, true, signal);
       if (!next.ok) return next;
       answer = next;
@@ -202,9 +214,20 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       hear();
     }
     if (!job.running) { jobs.delete(id); return answer; }
-    seen.wait = Math.min(seen.wait * 2, LONGEST_WAIT_MS);
+    if (name === 'output') seen.wait = Math.min(seen.wait * 2, LONGEST_WAIT_MS);
     const minutes = (from: number) => Math.round((now() - from) / 60_000);
     return { ok: true, result: { ...job, runningForMinutes: minutes(seen.since), nothingNewForMinutes: minutes(seen.spoke), note: 'Still running. Xroga waits for it without your help: ask output again only to go on waiting. If it has said nothing for far longer than this job should take, stop it with kill and do it another way, or tell the person.' } };
+  };
+  /** A wait for a window, file or program, asked a second at a time. */
+  const waitOut = async (args: Record<string, unknown>, first: ToolAnswer): Promise<ToolAnswer> => {
+    const window = Math.max(1, Math.min(25, Number(args.seconds) || 20)) * 1_000;
+    const began = now();
+    let answer = first;
+    for (let slice = 0; answer.ok && (answer.result as { done?: boolean } | undefined)?.done === false && now() - began < window && slice < 25; slice += 1) {
+      await (deps.pause ?? sleep)(1_000, signal);
+      answer = await deps.tool('wait', unheld('wait', args), true, signal);
+    }
+    return answer;
   };
   /** Stop means stop: what this task left running on the computer is ended too. */
   const endJobs = () => { for (const id of jobs.keys()) void deps.tool('kill', { id }, true, new AbortController().signal).catch(() => undefined); };
@@ -224,11 +247,13 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     } else {
       try {
         answer = await whileHolding(changedPaths(name, args), signal, () => deps.onProgress?.({ phase: 'say', text: 'Another conversation is changing this file. Waiting for it to finish first.' }), async () => {
-          const first = await deps.tool(name, args, false, signal);
+          const sent = unheld(name, args);
+          const first = await deps.tool(name, sent, false, signal);
           if (!first.needsApproval) return first;
-          return await approve(name, args) ? deps.tool(name, args, true, signal) : { ok: false, error: 'The person refused this action.' };
+          return await approve(name, args) ? deps.tool(name, sent, true, signal) : { ok: false, error: 'The person refused this action.' };
         });
         answer = await follow(name, args, answer);
+        if (name === 'wait') answer = await waitOut(args, answer);
       } catch (error) {
         signal.throwIfAborted();
         // The action is never sent again by itself: it may have happened before the answer was lost.
@@ -319,6 +344,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       }
       turns.push({ tool: name, args, result });
     }
+    deps.keep?.(turns);
   }
 }
 

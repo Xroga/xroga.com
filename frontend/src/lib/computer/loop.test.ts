@@ -59,3 +59,22 @@ test('Stop ends the command this task left running', async () => {
   await assert.rejects(runTask(h.deps, stop.signal));
   assert.ok(h.calls.tools.includes('kill'));
 });
+
+test('the connection is never asked to hold a request open', async () => {
+  const sent: Array<Record<string, unknown>> = [];
+  const h = harness(n => n === 0 ? { tool: 'run', args: { command: 'x', waitMs: 25000 } } : { done: 'ok', status: 'complete' }, () => running);
+  let calls = 0;
+  h.deps.tool = async (name, args) => { sent.push(args); return ++calls < 4 ? running : { ok: true, result: { id: 3, running: false, exitCode: 0, output: 'done' } }; };
+  await runTask(h.deps, new AbortController().signal);
+  assert.ok(sent.every(args => Number(args.waitMs ?? 0) <= 500));
+  assert.equal(h.calls.model, 2);
+});
+
+test('a task cut off by a closed page carries on from its saved steps', async () => {
+  let seen: string[] = [];
+  const h = harness(() => ({ done: 'ok', status: 'complete' }), () => running);
+  h.deps.resume = [{ tool: 'list', args: { path: 'a' }, result: '[]' }];
+  h.deps.step = async turns => { seen = turns.map(turn => turn.tool); return { done: 'ok', status: 'complete' }; };
+  await runTask(h.deps, new AbortController().signal);
+  assert.deepEqual(seen, ['list', 'info']);
+});
