@@ -3,6 +3,8 @@
 // slides, sheets with their real row numbers, column profiles for tables). Idea: the converter set of MarkItDown and the
 // backends of Docling (MIT; Python libraries Xroga does not run) and the profile of a table; written fresh.
 import type { AgentTool } from './tools';
+import { auditReport } from './sheet-audit';
+import { readXls } from './xls-read';
 import { decodeText, ZipFile, ZipError, DEFAULT_ZIP_LIMITS } from './zip-read';
 import { readCalendar, readEmail, readNotebook, readSubtitles } from './media-text';
 import { htmlToText, markdownTable, parseXml, kids, kid, textOf, readDocx, readXlsx, readPptx, readOdf, readEpub, colName, type XNode } from './office-read';
@@ -291,6 +293,18 @@ export async function readFileContents(bytes: Uint8Array, options: FileReadOptio
   let kind = detectKind(bytes, options.name, options.contentType);
   if (kind === 'pdf') return { kind, text: 'This is a PDF: use read_pdf (pages, find, and text recognition for scans).' };
   if (kind === 'image') return { kind, text: 'This is a picture: open it in a tab and use ocr or parse_screen to read the words in it.' };
+  if (kind === 'legacy-office') {
+    try {
+      const sheets = readXls(bytes);
+      const wanted = sheets && (options.sheet ? sheets.find(s => s.name.toLowerCase() === options.sheet!.toLowerCase()) : sheets.find(s => s.rowCount));
+      if (sheets && wanted) {
+        const rows = wanted.rows.map(r => Array.from({ length: wanted.columns }, (_, i) => r.cells[i] ?? ''));
+        return { kind: 'xlsx', text: [`Old Excel workbook (.xls), saved values: ${sheets.map(s => `${s.name} (${s.rowCount} rows × ${s.columns} columns)`).join('; ')}.`, tableText(`## Sheet ${wanted.name}`, rows, parseRange(options.rows), wanted.rows.map(r => r.n))].join(NL + NL) };
+      }
+    } catch (error) {
+      return { kind, text: `This old Excel file could not be read: ${error instanceof Error ? error.message : String(error)}.` };
+    }
+  }
   if (kind === 'legacy-office') return { kind, text: 'This is an old binary Office file (doc, xls, ppt). It cannot be read here: open it in its web app, or ask for the same file saved as docx, xlsx or pptx.' };
   let body = '';
   try {
@@ -311,6 +325,8 @@ export async function readFileContents(bytes: Uint8Array, options: FileReadOptio
           parts.push(tableText(`## Sheet ${s.name}`, rows, [from, to], s.rows.map(r => r.n)));
         }
         if (!options.sheet && sheets.length > 1) parts.push('Other sheets: ask for them with sheet "name".');
+        const audit = auditReport(show.length ? sheets : []);
+        if (audit) parts.push(audit);
         body = parts.join(NL + NL);
       } else if (kind === 'pptx') {
         const slides = await readPptx(zip);

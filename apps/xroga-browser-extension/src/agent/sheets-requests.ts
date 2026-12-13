@@ -37,7 +37,9 @@ export function gridRange(a1: unknown, sheetId: number): GridRange {
 }
 
 export interface SheetsOp {
-  op: 'header' | 'freeze' | 'widths' | 'number_format' | 'bold' | 'background' | 'conditional' | 'dropdown' | 'validate_number' | 'filter' | 'merge' | 'chart' | 'protect' | 'add_tab' | 'note';
+  op: 'header' | 'freeze' | 'widths' | 'number_format' | 'bold' | 'background' | 'conditional' | 'dropdown' | 'validate_number' | 'filter' | 'merge' | 'chart' | 'protect' | 'add_tab' | 'note' | 'pivot';
+  /** pivot: column letters of the data range to group by (rows), to spread across, and to total. */
+  group?: string[]; across?: string[]; sum?: string[]; summarize?: 'SUM' | 'COUNTA' | 'AVERAGE' | 'MIN' | 'MAX';
   range?: string; rows?: number; columns?: number; width?: number; pattern?: string; color?: string; textColor?: string;
   /** conditional: GREATER_THAN, LESS_THAN, EQUAL, TEXT_CONTAINS, BLANK, NOT_BLANK, CUSTOM_FORMULA */
   when?: string; values?: Array<string | number>; list?: string[]; min?: number; max?: number;
@@ -119,6 +121,22 @@ export function compileSheetsRequests(ops: SheetsOp[], sheetId: number): unknown
           requests.push({ addChart: { chart: { spec, position: { overlayPosition: { anchorCell: { sheetId, rowIndex: a.startRowIndex ?? 0, columnIndex: a.startColumnIndex ?? 0 } } } } } });
           break;
         }
+        case 'pivot': {
+          const g = r();
+          if (g.startColumnIndex === undefined || g.endColumnIndex === undefined || g.startRowIndex === undefined) throw new Error('pivot needs the data range with headers, such as A1:C100');
+          if (!o.group?.length || !o.sum?.length) throw new Error('pivot needs group: ["A"] (columns to group by) and sum: ["C"] (columns to total); across is optional');
+          // The API counts pivot columns from the first column of the source range.
+          const offset = (c: string) => {
+            const n = colIndex(String(c)) - g.startColumnIndex!;
+            if (!/^[A-Za-z]{1,3}$/.test(String(c)) || n < 0 || n >= g.endColumnIndex! - g.startColumnIndex!) throw new Error(`column "${String(c)}" is not inside ${String(o.range)}`);
+            return n;
+          };
+          const groups = (list: string[]) => list.map(c => ({ sourceColumnOffset: offset(c), showTotals: true, sortOrder: 'ASCENDING' }));
+          const a = o.anchor ? gridRange(o.anchor, sheetId) : { sheetId, startRowIndex: 0, startColumnIndex: g.endColumnIndex + 1 };
+          const pivotTable = { source: g, rows: groups(o.group), ...(o.across?.length ? { columns: groups(o.across) } : {}), values: o.sum.map(c => ({ sourceColumnOffset: offset(c), summarizeFunction: o.summarize ?? 'SUM' })) };
+          requests.push({ updateCells: { rows: [{ values: [{ pivotTable }] }], start: { sheetId, rowIndex: a.startRowIndex ?? 0, columnIndex: a.startColumnIndex ?? 0 }, fields: 'pivotTable' } });
+          break;
+        }
         default: throw new Error(`unknown operation "${String((o as { op?: unknown }).op)}"`);
       }
     } catch (e) {
@@ -133,7 +151,7 @@ export const SHEETS_REQUESTS_TOOL: AgentTool = {
   source: 'agent',
   group: 'working',
   description:
-    'Build the requests for ONE Google Sheets batchUpdate (send it with the connected Google Sheets app) from short operations on A1 ranges: header, freeze {rows,columns}, widths {range:"A:D",width}, number_format {pattern: currency|percent|integer|decimal|date|custom}, bold, background {color}, conditional {when: GREATER_THAN|LESS_THAN|EQUAL|TEXT_CONTAINS|BLANK|CUSTOM_FORMULA, values, color}, dropdown {list}, validate_number {min,max}, filter, merge, note {text}, protect {description}, add_tab {tab}, chart {range with headers, type COLUMN|BAR|LINE|PIE, anchor, title}. sheetId is the tab\'s numeric id from the spreadsheet info. Checks every range and colour first. A whole formatting pass is one call.',
+    'Build the requests for ONE Google Sheets batchUpdate (send it with the connected Google Sheets app) from short operations on A1 ranges: header, freeze {rows,columns}, widths {range:"A:D",width}, number_format {pattern: currency|percent|integer|decimal|date|custom}, bold, background {color}, conditional {when: GREATER_THAN|LESS_THAN|EQUAL|TEXT_CONTAINS|BLANK|CUSTOM_FORMULA, values, color}, dropdown {list}, validate_number {min,max}, filter, merge, note {text}, protect {description}, add_tab {tab}, chart {range with headers, type COLUMN|BAR|LINE|PIE, anchor, title}, pivot {range with headers, group:["A"], sum:["C"], across, summarize, anchor}. sheetId is the tab\'s numeric id from the spreadsheet info. Checks every range and colour first. A whole formatting pass is one call.',
   parameters: {
     type: 'object',
     properties: {

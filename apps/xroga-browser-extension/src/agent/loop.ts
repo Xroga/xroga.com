@@ -668,7 +668,7 @@ export class AgentLoop {
     const key = `${tabId}|${page?.url ?? ''}|${code}`;
     if (this.#obscuredTried.has(key)) return null;
     this.#obscuredTried.add(key);
-    const pressed = await this.options.layer.call('press', { key: 'Escape', tabId, intent: 'Close what covers the page' }, this.options.signal).catch(() => undefined);
+    const pressed = await this.options.layer.call('press', { keys: 'Escape', tabId, intent: 'Close what covers the page' }, this.options.signal).catch(() => undefined);
     if (!pressed?.ok) return null;
     const fresh = await this.options.layer.call('snapshot', { tabId }, this.options.signal).catch(() => undefined);
     if (!fresh?.ok || fresh.page?.tabId !== tabId) return null;
@@ -1148,7 +1148,8 @@ ${ledger}` : ''),
     if (this.#scriptNote && given.call.toolName === 'canvas') { outcome = { ...outcome, text: `${outcome.text}\n${this.#scriptNote}` }; this.#scriptNote = null; }
     {
       this.#progress.setAvailable(this.#toolNames);
-      const verdict = this.#progress.record({
+      // A cell-by-cell write presses Tab and arrows many times over a grid whose outline never changes: its own steps are not a loop (failed steps still count).
+      const verdict = this.#writingGrid && given.isError !== true ? { stalled: false as const, reason: '', directive: '', exhausted: false } : this.#progress.record({
         tool: given.call.toolName,
         action: typeof input.action === 'string' ? input.action : undefined,
         args: input,
@@ -3080,6 +3081,8 @@ ${renderSkill(top)}`);
   }
 
   /** A whole table typed into a grid by code, one gated keystroke call at a time (grid-write.ts). */
+  #writingGrid = false;
+
   async #runWriteGrid(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
     const { emit, signal, layer } = this.options;
     const bad = validateGrid(args as Partial<GridArgs>);
@@ -3100,7 +3103,24 @@ ${renderSkill(top)}`);
       emit({ type: 'tool_execution_end', messageId: this.#replyId, row: this.#row(stepCall, outcome.isError ? 'failed' : 'done', outcome) });
       return { ok: !outcome.isError, text: outcome.text, errorCode: outcome.result?.error?.code };
     };
-    const res = await runWriteGrid(args as unknown as GridArgs, step);
+    // A Google Sheet is checked by reading it back; any other grid answers with an error here and stays unverified.
+    const tabId = typeof args.tabId === 'number' ? args.tabId : this.#boundTab ?? this.#activeTab;
+    const agentTool = this.options.agentTool;
+    const readBack = agentTool && this.#toolNames.has('read_sheet') && typeof tabId === 'number'
+      ? async (range: string) => {
+          const r = await agentTool({ toolCallId: `${call.toolCallId}#verify`, toolName: 'read_sheet', input: { tabId, range } }, signal);
+          return r.isError ? null : r.text;
+        }
+      : undefined;
+    this.#writingGrid = true;
+    let res: Awaited<ReturnType<typeof runWriteGrid>>;
+    try {
+      res = await runWriteGrid(args as unknown as GridArgs, step, readBack);
+    } finally {
+      this.#writingGrid = false;
+    }
+    // Cells read back from the document are proof that something changed, which the page outline of a canvas grid cannot give.
+    if (res.ok && /Verified by reading|Read back /.test(res.text)) this.#progress.record({ tool: 'write_grid', args, isError: false, effect: 'changed', tabId: typeof tabId === 'number' ? tabId : this.#activeTab });
     return { call, kind, text: res.text, isError: !res.ok };
   }
 

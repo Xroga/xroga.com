@@ -12,8 +12,8 @@ export type Effort = 'none' | 'high' | 'max';
 const PROGRESS_TURNS_TO_RELAX = 4;
 /** Adaptive runs: a `high` turn that works goes straight back to `none`. */
 const CALM_TO_NONE = 1;
-/** Adaptive runs: failures in a row before the next turn thinks. One failure is retried another way at `none`. */
-const FAILURES_TO_HIGH = 2;
+/** Adaptive runs: failures in a row before the next turn thinks (owner rule: high only when stuck). The first two are retried another way at `none`. */
+const FAILURES_TO_HIGH = 3;
 
 /** What the turn just finished says about the next one. Only failure asks for thought: never the wording of a task, how
  * large it looks, or a read-back of finished work. */

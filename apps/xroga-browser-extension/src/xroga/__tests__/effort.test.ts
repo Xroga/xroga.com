@@ -45,10 +45,12 @@ describe('outputRoom', () => {
 });
 
 describe('EffortControl, adaptive', () => {
-  it('starts at none, thinks only after two failures in a row, and is back at none once a turn works', () => {
+  it('starts at none, thinks only after three failures in a row, and is back at none once a turn works', () => {
     const e = new EffortControl('none', { adaptive: true });
     e.noteTurn(false);
     e.noteTurn(false, { error: true });
+    expect(e.level).toBe('none');
+    e.noteTurn(false, { uncertain: true });
     expect(e.level).toBe('none');
     e.noteTurn(false, { uncertain: true });
     expect(e.level).toBe('high');

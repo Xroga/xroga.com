@@ -6,14 +6,16 @@ import { parsePay } from './pay';
 export type Row = Record<string, string | number | boolean | null>;
 
 export interface DataStep {
-  op: 'dedupe' | 'filter' | 'sort' | 'pick' | 'template' | 'group' | 'limit' | 'validate' | 'csv' | 'pay';
+  op: 'dedupe' | 'filter' | 'sort' | 'pick' | 'template' | 'group' | 'limit' | 'validate' | 'csv' | 'pay' | 'reconcile' | 'join';
   /** dedupe / sort / group: the field or fields to look at. */
+  /** reconcile / join: the other list. */
+  with?: Row[];
   by?: string | string[];
   /** dedupe: also ignore case, punctuation, a leading www. or protocol, a trailing slash and +tags in an email. */
   loose?: boolean;
   /** filter: the field, test and value. */
   field?: string;
-  test?: 'eq' | 'ne' | 'contains' | 'notcontains' | 'gt' | 'gte' | 'lt' | 'lte' | 'empty' | 'notempty' | 'matches';
+  test?: 'eq' | 'ne' | 'contains' | 'notcontains' | 'gt' | 'gte' | 'lt' | 'lte' | 'empty' | 'notempty' | 'matches' | 'in' | 'between';
   value?: string | number;
   /** sort */
   order?: 'asc' | 'desc';
@@ -31,7 +33,7 @@ export interface DataStep {
 
 export const MAX_ROWS = 1_000_000;
 const MAX_STEPS = 200;
-const OPS = new Set(['dedupe', 'filter', 'sort', 'pick', 'template', 'group', 'limit', 'validate', 'csv', 'pay']);
+const OPS = new Set(['dedupe', 'filter', 'sort', 'pick', 'template', 'group', 'limit', 'validate', 'csv', 'pay', 'reconcile', 'join']);
 
 const SHAPES: Record<NonNullable<DataStep['kind']>, (v: string) => boolean> = {
   email: v => /^[^\s@<>()]+@[^\s@<>()]+\.[A-Za-z]{2,}$/.test(v),
@@ -76,21 +78,29 @@ function passes(row: Row, s: DataStep): boolean {
   const have = row[s.field!];
   const a = text(have);
   const b = text(s.value);
+  // Dates written year first compare as dates, everything else as numbers (NocoDB's filter operators: in, between, date comparisons).
+  const many = Array.isArray(s.value) ? s.value.map(v => text(v)) : b.split(',');
+  const dated = (v: string) => (/^\s*\d{4}-\d{2}-\d{2}/.test(v) ? Date.parse(v.trim()) : num(v));
   switch (s.test) {
+    case 'in': return many.some(v => v.trim().toLowerCase() === a.trim().toLowerCase());
+    case 'between': {
+      if (many.length !== 2) throw new Error(`filter on "${s.field}": between needs value [low, high]`);
+      return dated(a) >= dated(many[0]!) && dated(a) <= dated(many[1]!);
+    }
     case 'eq': return a.trim().toLowerCase() === b.trim().toLowerCase();
     case 'ne': return a.trim().toLowerCase() !== b.trim().toLowerCase();
     case 'contains': return a.toLowerCase().includes(b.toLowerCase());
     case 'notcontains': return !a.toLowerCase().includes(b.toLowerCase());
-    case 'gt': return num(have) > num(s.value);
-    case 'gte': return num(have) >= num(s.value);
-    case 'lt': return num(have) < num(s.value);
-    case 'lte': return num(have) <= num(s.value);
+    case 'gt': return dated(a) > dated(b);
+    case 'gte': return dated(a) >= dated(b);
+    case 'lt': return dated(a) < dated(b);
+    case 'lte': return dated(a) <= dated(b);
     case 'empty': return a.trim() === '';
     case 'notempty': return a.trim() !== '';
     case 'matches': {
       try { return new RegExp(b, 'i').test(a); } catch { throw new Error(`filter on "${s.field}": "${b}" is not a valid pattern`); }
     }
-    default: throw new Error(`filter needs test: one of eq, ne, contains, notcontains, gt, gte, lt, lte, empty, notempty, matches`);
+    default: throw new Error(`filter needs test: one of eq, ne, contains, notcontains, gt, gte, lt, lte, empty, notempty, matches, in, between`);
   }
 }
 
@@ -160,6 +170,16 @@ export function runDataOps(input: Row[], steps: DataStep[]): DataResult {
         const hit = counts.get(k);
         if (hit) hit.n++; else counts.set(k, { key: Object.fromEntries(by.map(f => [f, r[f] ?? ''])) as Row, n: 1 });
       }
+      // Numbers in the named fields are totalled per group, so no sum is ever added up by the model.
+      const totals = keysOf(s.fields);
+      const round = (n: number) => Math.round(n * 1e6) / 1e6;
+      for (const g of counts.values()) {
+        const members = totals.length ? rows.filter(r => by.every(f => text(r[f]) === text((g.key as Row)[f]))) : [];
+        for (const f of totals) {
+          const ns = members.map(r => num(r[f])).filter(Number.isFinite);
+          Object.assign(g.key, ns.length ? { [`${f}_sum`]: round(ns.reduce((a, b) => a + b, 0)), [`${f}_avg`]: round(ns.reduce((a, b) => a + b, 0) / ns.length), [`${f}_min`]: Math.min(...ns), [`${f}_max`]: Math.max(...ns) } : {});
+        }
+      }
       groups = [...counts.values()].sort((a, b) => b.n - a.n).map(g => ({ ...(g.key as Record<string, string | number>), count: g.n }));
       notes.push(`${at}: ${groups.length} group(s) by ${by.join('+')}`);
     } else if (s.op === 'validate') {
@@ -173,6 +193,50 @@ export function runDataOps(input: Row[], steps: DataStep[]): DataResult {
       });
       if (s.drop) rows = ok;
       notes.push(`${at}: ${before - ok.length} of ${before} rows have a ${fields.join('/')} that is not a valid ${s.kind}${s.drop ? ' and were dropped' : ' (kept; add drop true to remove them)'}${bad.length ? `: ${bad.slice(0, 15).join('; ')}${bad.length > 15 ? `; and ${bad.length - 15} more` : ''}` : ''}`);
+    } else if (s.op === 'join') {
+      const by = keysOf(s.by);
+      if (!by.length || !Array.isArray(s.with)) throw new Error(`${at}: by names the key field or fields and with is the other list of rows`);
+      const keyOf = (r: Row) => by.map(f => normalise(r[f], !!s.loose)).join('\u0001');
+      const other = new Map<string, Row[]>();
+      for (const r of s.with) other.set(keyOf(r), [...(other.get(keyOf(r)) ?? []), r]);
+      let unmatched = 0;
+      rows = rows.flatMap(r => {
+        const found = other.get(keyOf(r));
+        if (!found) { unmatched++; return [r]; }
+        return found.map(o => ({ ...o, ...r }));
+      });
+      notes.push(`${at}: joined on ${by.join('+')}: ${rows.length} rows${unmatched ? `, ${unmatched} with no match kept as they were` : ''}`);
+    } else if (s.op === 'reconcile') {
+      // Two lists matched by key (excel-ops' strict matching rule: a key that fits several records is a question for the person, never a guess).
+      const by = keysOf(s.by);
+      if (!by.length || !Array.isArray(s.with)) throw new Error(`${at}: by names the key field or fields and with is the other list of rows`);
+      const keyOf = (r: Row) => by.map(f => normalise(r[f], !!s.loose)).join('\u0001');
+      const other = new Map<string, Row[]>();
+      for (const r of s.with) other.set(keyOf(r), [...(other.get(keyOf(r)) ?? []), r]);
+      const mine = new Map<string, number>();
+      for (const r of rows) mine.set(keyOf(r), (mine.get(keyOf(r)) ?? 0) + 1);
+      const tally = { match: 0, differs: 0, only_here: 0, ambiguous: 0, only_other: 0 };
+      const out: Row[] = rows.map(r => {
+        const key = keyOf(r), found = other.get(key) ?? [];
+        const blank = by.every(f => text(r[f]).trim() === '');
+        let status: keyof typeof tally = 'match', differences = '';
+        if (blank || found.length > 1 || (found.length && mine.get(key)! > 1)) status = 'ambiguous';
+        else if (!found.length) status = 'only_here';
+        else {
+          const theirs = found[0]!;
+          const fields = keysOf(s.fields).length ? keysOf(s.fields) : Object.keys(r).filter(f => f in theirs && !by.includes(f));
+          const differing = fields.filter(f => {
+            const a = text(r[f]).trim(), b = text(theirs[f]).trim();
+            return !(a === b || (a && b && num(a) === num(b)) || (s.loose && normalise(a, true) === normalise(b, true)));
+          });
+          if (differing.length) { status = 'differs'; differences = differing.map(f => `${f}: ${text(r[f])} -> ${text(theirs[f])}`).join('; '); }
+        }
+        tally[status]++;
+        return { ...r, match_status: status, differences };
+      });
+      for (const r of s.with) if (!mine.has(keyOf(r))) { out.push({ ...r, match_status: 'only_other', differences: '' }); tally.only_other++; }
+      rows = out;
+      notes.push(`${at}: by ${by.join('+')}: ${tally.match} match, ${tally.differs} differ, ${tally.only_here} only in rows, ${tally.only_other} only in with, ${tally.ambiguous} ambiguous${tally.ambiguous ? ' (ask the person, do not guess)' : ''}`);
     } else if (s.op === 'csv') {
       csv = toCsv(rows, keysOf(s.fields));
       notes.push(`${at}: ${rows.length} rows written as CSV below`);
@@ -202,7 +266,7 @@ export const DATA_OPS_TOOL = {
   source: 'agent' as const,
   group: 'working' as const,
   description:
-    'Exact list work on rows you collected: dedupe, filter, sort, pick, template, group, limit, validate (field, kind email|url|phone|number|notempty, optional drop), pay (field: the pay text of a job or price list becomes pay_min, pay_max, pay_interval, pay_currency and the yearly equivalents; as: column prefix); it reports every row it drops. steps run in order, e.g. [{"op":"dedupe","by":"email","loose":true},{"op":"filter","field":"country","test":"eq","value":"UK"},{"op":"sort","by":"score","order":"desc"}]; template needs as and text with {field}; csv (optional fields) ends the steps with the rows as CSV text to paste in your answer or save_file.',
+    'Exact list work on rows you collected: dedupe, filter, sort, pick, template, group, limit, validate (field, kind email|url|phone|number|notempty, optional drop), pay (field: the pay text of a job or price list becomes pay_min, pay_max, pay_interval, pay_currency and the yearly equivalents; as: column prefix); filter tests include in (value list) and between ([low, high]), and dates written year first compare as dates; group (by, optional fields to total) counts and gives sum, avg, min and max; join (by: key, with: the other rows) adds their columns; reconcile (by: key, with: the other rows, optional fields) marks each row match, differs, only_here, only_other or ambiguous; it reports every row it drops. steps run in order, e.g. [{"op":"dedupe","by":"email","loose":true},{"op":"filter","field":"country","test":"eq","value":"UK"},{"op":"sort","by":"score","order":"desc"}]; template needs as and text with {field}; csv (optional fields) ends the steps with the rows as CSV text to paste in your answer or save_file.',
   parameters: {
     type: 'object',
     properties: {
