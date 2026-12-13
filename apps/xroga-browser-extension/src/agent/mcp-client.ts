@@ -156,7 +156,7 @@ function shape(node: SchemaNode | undefined, defs: Record<string, SchemaNode>, d
   const union = node.anyOf ?? node.oneOf;
   if (union) return [...new Set(union.map(b => shape(b, defs, depth + 1)).filter(Boolean))].join('|');
   if (node.type === 'array') return `${shape(node.items, defs, depth + 1) || 'any'}[]`;
-  if (node.properties && depth < 2) {
+  if (node.properties && depth < 3) {
     const req = new Set(node.required ?? []);
     return `{${Object.entries(node.properties).slice(0, 16).map(([k, v]) => `${k}${req.has(k) ? '*' : ''}:${shape(v, defs, depth + 1) || 'any'}`).join(', ')}}`;
   }
