@@ -451,12 +451,15 @@ function Select-Words($window, [string]$from, [string]$to) {
     $text = [string]$range.GetText(4000)
     return @{ selected = (Hide-Secrets $text); verified = ($now -eq $text) }
   }
-  # A classic text box does not hand its text out that way: it is told which characters to select.
-  $any = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::IsValuePatternAvailableProperty, $true)
-  foreach ($element in @($window.element.FindAll([Windows.Automation.TreeScope]::Subtree, $any))) {
+  # A classic text box does not hand its text out that way: it is asked for it by message and told which characters to select.
+  $every = @($window.element.FindAll([Windows.Automation.TreeScope]::Subtree, [Windows.Automation.Condition]::TrueCondition))
+  foreach ($element in $every) {
     $handle = [IntPtr]$element.Current.NativeWindowHandle
     if ($element.Current.IsPassword -or $handle -eq [IntPtr]::Zero -or $element.Current.ClassName -notmatch '(?i)edit') { continue }
-    $value = [string]$element.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value
+    $buffer = New-Object Text.StringBuilder 65536
+    $got = [IntPtr]::Zero
+    $null = [Xroga.Mouse]::ReadText($handle, 0x000D, [IntPtr]65536, $buffer, 2, 1000, [ref]$got)
+    $value = $buffer.ToString()
     $start = $value.IndexOf($from, [StringComparison]::OrdinalIgnoreCase)
     if ($start -lt 0) { continue }
     $end = $start + $from.Length
@@ -468,12 +471,12 @@ function Select-Words($window, [string]$from, [string]$to) {
     try { $element.SetFocus() } catch {}
     $null = [Xroga.Mouse]::PostMessage($handle, 0x00B1, [IntPtr]$start, [IntPtr]$end)
     Start-Sleep -Milliseconds 150
-    $none = New-Object Text.StringBuilder 4
-    $got = [IntPtr]::Zero
-    $null = [Xroga.Mouse]::ReadText($handle, 0x00B0, [IntPtr]::Zero, $none, 2, 1000, [ref]$got)
+    $null = [Xroga.Mouse]::ReadText($handle, 0x00B0, [IntPtr]::Zero, (New-Object Text.StringBuilder 4), 2, 1000, [ref]$got)
     $packed = $got.ToInt64()
     return @{ selected = (Hide-Secrets $value.Substring($start, $end - $start)); verified = (($packed -band 0xFFFF) -eq ($start -band 0xFFFF) -and (($packed -shr 16) -band 0xFFFF) -eq ($end -band 0xFFFF)) }
   }
+  $seen = ($every | ForEach-Object { $_.Current.ClassName } | Select-Object -Unique) -join ', '
+  Write-Verbose $seen
   throw "Those words are not in any text in that window: '$from'."
 }
 

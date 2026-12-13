@@ -703,8 +703,10 @@ function run(argv) {
   if (cmd.do === 'press') { try { e.actions.byName('AXPress').perform(); } catch (x) { e.click(); } return '{}'; }
   if (cmd.do === 'select') {
     e.focused = true;
+    delay(0.2);
     e.attributes.byName('AXSelectedTextRange').value = [cmd.start + 1, cmd.start + cmd.length];
-    return JSON.stringify({ selected: get(() => e.attributes.byName('AXSelectedText').value()) });
+    delay(0.2);
+    return JSON.stringify({ selected: get(() => e.attributes.byName('AXSelectedText').value()), range: get(() => e.attributes.byName('AXSelectedTextRange').value()) });
   }
   if (cmd.do === 'set') { e.value = cmd.text; return JSON.stringify({ value: get(() => e.value()) }); }
   if (cmd.do === 'state') return JSON.stringify(describe(e, cmd.path));
@@ -991,7 +993,7 @@ def select_words(a):
             at = Atspi.Text.get_selection(node, 0)
             now = Atspi.Text.get_text(node, at.start_offset, at.end_offset)
         text = str(item.get('value') or '')[found[0]:found[1]] if MAC else linux_text(item['handle'])[found[0]:found[1]]
-        return {'selected': hide(text), 'verified': now == text}
+        return {'selected': hide(text), 'verified': now == text} if now == text or not MAC else {'selected': hide(text), 'verified': False, 'read': hide(str(got))}
     raise ValueError("Those words are not in any text in that window: '%s'." % first)
 
 
