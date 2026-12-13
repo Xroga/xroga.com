@@ -41,18 +41,14 @@ test('a command that stops on a question is shown to the model at once', async (
   assert.deepEqual(h.calls.tools, ['run', 'output']);
 });
 
-test('a call that keeps giving the same result ends the task instead of going round for ever', async () => {
-  const h = harness(() => ({ tool: 'list', args: { path: '~' } }), () => ({ ok: true, result: { files: [] } }));
-  const answer = await runTask(h.deps, new AbortController().signal);
-  assert.equal(h.calls.model, 10);
-  assert.match(answer!, /kept giving the same result/);
-});
-
-test('A-B-A-B is caught the same way', async () => {
-  const h = harness(n => ({ tool: n % 2 ? 'list' : 'info', args: {} }), name => ({ ok: true, result: name }));
-  const answer = await runTask(h.deps, new AbortController().signal);
-  assert.ok(h.calls.model <= 20);
-  assert.match(answer!, /kept giving the same result/);
+test('a repeated result is pointed out to the model, clock times aside, and no counter ends the task', async () => {
+  let n = 0;
+  let last = '';
+  const h = harness(() => n < 30 ? { tool: 'list', args: { path: '~' } } : { done: 'finished', status: 'complete' },
+    () => ({ ok: true, result: { at: `12:00:${String(n++ % 60).padStart(2, '0')}`, files: [] } }));
+  h.deps.step = async turns => { last = turns.at(-1)?.result ?? ''; return n < 30 ? { tool: 'list', args: { path: '~' } } : { done: 'finished', status: 'complete' }; };
+  assert.match((await runTask(h.deps, new AbortController().signal))!, /finished/);
+  assert.match(last, /completely different method/);
 });
 
 test('Stop ends the command this task left running', async () => {
@@ -62,11 +58,4 @@ test('Stop ends the command this task left running', async () => {
     name => { if (name === 'output') stop.abort(new Error('stopped')); return running; });
   await assert.rejects(runTask(h.deps, stop.signal));
   assert.ok(h.calls.tools.includes('kill'));
-});
-
-test('a result that differs only by its clock time is still the same result', async () => {
-  let n = 0;
-  const h = harness(() => ({ tool: 'list', args: { path: '~' } }), () => ({ ok: true, result: { at: `12:00:${String(n++ % 60).padStart(2, '0')}`, files: [] } }));
-  await runTask(h.deps, new AbortController().signal);
-  assert.equal(h.calls.model, 10);
 });

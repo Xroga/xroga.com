@@ -41,8 +41,6 @@ const MAY_REPEAT = ['output', 'wait'];
 /** How long a running command is waited on before the model is asked again: 1 minute, then twice as long, up to 10. */
 const FIRST_WAIT_MS = 60_000;
 const LONGEST_WAIT_MS = 600_000;
-/** The same call with the same result this many times is a loop no note has broken: the task ends and says so. */
-const STUCK_AT = 10;
 type Job = { id?: number; running?: boolean; output?: string };
 /** A command that has stopped on a question is shown to the model at once. */
 const ASKS = /(\?|\[[yYnNaA](\/[yYnNaA])+\]|(password|continue|choice|name)\s*:)\s*$/i;
@@ -195,14 +193,13 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     // Waiting is done here, with the computer alone: nothing is asked of the model while there is nothing to decide.
     for (let slice = 0; job.running && !ASKS.test(seen.tail) && now() - began < seen.wait && slice < seen.wait / 5_000; slice += 1) {
       signal.throwIfAborted();
-      const asked = now();
-      const next = await deps.tool('output', { id, waitMs: 25_000 }, true, signal);
+      // The connection answers one call at a time, so it is never held open here: other conversations and Stop get through.
+      await (deps.pause ?? sleep)(5_000, signal);
+      const next = await deps.tool('output', { id }, true, signal);
       if (!next.ok) return next;
       answer = next;
       job = (next.result ?? {}) as Job;
       hear();
-      // A helper that answers at once is not asked in a tight loop.
-      if (job.running && now() - asked < 5_000) await (deps.pause ?? sleep)(15_000, signal);
     }
     if (!job.running) { jobs.delete(id); return answer; }
     seen.wait = Math.min(seen.wait * 2, LONGEST_WAIT_MS);
@@ -321,13 +318,6 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
         }
       }
       turns.push({ tool: name, args, result });
-      if (times >= STUCK_AT) {
-        const done = `Xroga stopped: the step "${describeCall(name, args).slice(0, 200)}" kept giving the same result, so going on would only repeat it. Nothing more was run.`;
-        endJobs();
-        deps.onProgress?.({ phase: 'planEnd', complete: false });
-        deps.finish?.({ done, status: 'blocked' });
-        return `${BADGES.blocked}\n\n${done}`;
-      }
     }
   }
 }
