@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addArtifact, beginGoal, checkpoint, clearCheckpoint, markBlocked, markDone, renderCheckpoint, setCheckpointOwner, setRemaining } from './checkpoint';
+import { addArtifact, beginGoal, checkpoint, clearCheckpoint, markBlocked, markDone, renderCheckpoint, dropTask, keepTask, savedTask, setCheckpointOwner, setRemaining } from './checkpoint';
 import { runBrowserTask } from './handoff';
 import { saveBuild } from './saveBuild';
 
@@ -65,4 +65,17 @@ test('unfinished work survives a follow-up and a reload, and stays with its own 
   assert.deepEqual(checkpoint().done, ['made the folders']);
   setCheckpointOwner('', store);
   assert.deepEqual(renderCheckpoint(), []);
+});
+
+test('saved steps come back for the same request or "continue", and only their own task removes them', () => {
+  const data = new Map<string, string>();
+  setCheckpointOwner('saved-task-owner', { getItem: k => data.get(k) ?? null, setItem: (k, v) => { data.set(k, v); }, removeItem: k => { data.delete(k); } });
+  keepTask({ request: 'tidy my downloads', turns: [{ tool: 'list', args: {}, result: '[]' }] });
+  assert.equal(savedTask('Tidy my Downloads')?.turns.length, 1);
+  assert.equal(savedTask('continue')?.request, 'tidy my downloads');
+  assert.equal(savedTask('what is the weather'), undefined);
+  dropTask('another task');
+  assert.ok(savedTask('continue'));
+  dropTask('tidy my downloads');
+  assert.equal(savedTask('continue'), undefined);
 });

@@ -107,11 +107,17 @@ function Test-Drivers {
   }
   $signed = @(Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceName })
   $unsigned = @($signed | Where-Object { $_.IsSigned -eq $false })
-  $old = @($signed | Where-Object { $_.DriverDate -and $_.DriverDate -gt (Get-Date '1995-01-01') -and $_.DriverDate -lt (Get-Date).AddYears(-5) -and $_.DriverProviderName -notmatch 'Microsoft' -and $_.DeviceClass -notin 'LEGACYDRIVER', 'VOLUMESNAPSHOT' })
+  $old = @($signed | Where-Object { $_.DriverDate -and $_.DriverDate -gt (Get-Date '1995-01-01') -and $_.DriverDate -lt (Get-Date).AddYears(-5) -and $_.DriverProviderName -notmatch 'Microsoft' -and $_.DeviceClass -notin 'LEGACYDRIVER', 'VOLUMESNAPSHOT' -and $_.DeviceID -notmatch '^(ROOT|SWD)\\' })   # drivers apps add (VPN adapters and the like) are not this PC's hardware
   if ($unsigned.Count) { Add-Finding 'warning' 'Drivers' ("{0} unsigned driver(s)" -f $unsigned.Count) (($unsigned | Select-Object -First 8 | ForEach-Object { $_.DeviceName }) -join '; ') 'Replace with the maker signed version'; $score -= 8 }
   if ($old.Count) { Add-Finding 'info' 'Drivers' ("{0} non-Microsoft driver(s) older than 5 years" -f $old.Count) (($old | Select-Object -First 8 | ForEach-Object { '{0} {1} ({2:yyyy-MM-dd})' -f $_.DeviceName, $_.DriverVersion, $_.DriverDate }) -join '; ') 'Check whether the maker has newer ones'; $score -= [math]::Min(10, $old.Count) }
+  # The question people ask is whether anything is missing or out of date: Windows Update answers it for this exact PC.
+  $offered = $null
+  try { $offered = @((Get-DriverUpdates).updates | ForEach-Object { $_.Title }) } catch {}
+  if ($offered -eq $null) { Add-Finding 'warning' 'Drivers' 'Windows Update could not be asked about drivers' 'So it is not known whether a driver update is waiting' 'Check the internet connection, then run Mode Updates' }
+  elseif ($offered.Count) { Add-Finding 'warning' 'Drivers' ("{0} driver update(s) available" -f $offered.Count) ($offered -join '; ') 'Back up, then Mode Install when the person asks'; $score -= [math]::Min(20, 5 * $offered.Count) }
+  else { Add-Finding 'info' 'Drivers' 'No driver updates are waiting' 'Windows Update offers none for this PC' '' }
   Set-Score 'Drivers' $score
-  [pscustomobject]@{ devicesWithProblems = $bad.Count; signedDriverRecords = $signed.Count; unsigned = $unsigned.Count; olderThanFiveYears = $old.Count }
+  [pscustomobject]@{ devicesWithProblems = $bad.Count; signedDriverRecords = $signed.Count; unsigned = $unsigned.Count; olderThanFiveYears = $old.Count; updatesOffered = $offered }
 }
 
 function Test-Storage {

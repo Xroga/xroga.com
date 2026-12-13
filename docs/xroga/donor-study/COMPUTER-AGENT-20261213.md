@@ -240,3 +240,35 @@ search by model. **Not proved:** a full download, building the media, writing a 
 | OpenDriverUpdater, winutil, ArkDeployToolkit, win-computer-use | MIT | cloned, not read | nothing yet |
 | WinPEBuilder, BitOSDT | no licence file found | cloned, not read | nothing |
 | WoeUSB, WoeUSB-ng, USBMonitor, libusb, pyudev, aria2 and the rest of the lists | — | not downloaded | nothing |
+
+### Second reading for the USB tool, 2026-12-14
+
+| Repo | Read | Result |
+|---|---|---|
+| winutil (MIT) | the USB writing step | fixed two faults in ours: a blank drive failed at the erase step (now handled, with retries); a large `install.esd` in an ISO could not fit FAT32 (now converted and split) |
+| WoeUSB (GPL, ideas only) | function list, boot-flag and large-file workarounds | already covered: we mark the partition active and split large files |
+| OpenDriverUpdater (MIT) | searched for hardware-ID matching | not taken: needs the other laptop running; Windows Update does this after install |
+| win-computer-use (MIT) | tool list, emergency stop | covered: marked screenshots, text reading, Stop button. Not taken: locking the person's input, image matching, macro recording |
+| WoeUSB-ng, ArkDeployToolkit, WinPEBuilder, BitOSDT | file lists at most | not read in code |
+
+## Loop in the founder's recording, 2026-12-14
+
+Evidence (helper logs on the founder's PC): a read-only question ran the audit, then a second check script, then a
+"safe fixes" script (virus scan, permanent temp deletion, restore point, driver export) still running two hours later;
+the model was asked to poll `output` about every 30 s, which the loop guard exempted.
+
+Fixed: `output` waits locally (1 to 10 min) without asking the model; a question changes nothing; repeats are pointed out
+to the model with no counter ending the task (founder: no hard caps); Stop kills the task's running commands; clock times and ids are ignored when comparing.
+Tests: `frontend/src/lib/computer/loop.test.ts`. Not proved: the live model on the same prompt.
+
+Read: loopstop (MIT, detectors), Pathlayer (Apache-2.0, canonicalisation), aura-guard and agent-loop-guard (file list,
+README lines). Ideas only, no code copied. Not read: DuneTrace, TracePilot, LangGraph, agentloop.
+
+Second pass: the connection is never held open while waiting; PC Doctor Audit now lists waiting driver updates and
+leaves app-added (ROOT/SWD) drivers out of the age finding. Proved on the real Windows helper: a 45 s command took
+3 model calls, another request answered meanwhile, Stop left no process.
+
+DuneTrace (Apache-2.0, detector list read): loop, thrashing, retry storm, unread tool error. Xroga's result-repeat
+notes, failure counts and proof check cover these; nothing taken. LangGraph (MIT, retry and timeout policy read):
+idle versus total time, already mirrored by nothingNewForMinutes. TracePilot found is GPL-3.0: not used. No repo
+identifiable as "agentloop".

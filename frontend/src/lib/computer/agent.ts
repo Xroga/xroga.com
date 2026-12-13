@@ -27,6 +27,11 @@ export interface AgentDeps {
   /** Told how the task ended, so the hand-over checkpoint says what is done and what remains. */
   finish?(reply: Reply): void;
   pause?(ms: number, signal: AbortSignal): Promise<void>;
+  now?(): number;
+  /** Steps already done, when a task cut off by a closed page is taken up again. */
+  resume?: Turn[];
+  /** Told the steps after each one, so they outlive the page. */
+  keep?(turns: Turn[]): void;
 }
 
 /** A passing network or server problem must not end a half-done task: a step is asked for again, waiting up to the last pause each time, until it answers or the person presses Stop. */
@@ -37,6 +42,17 @@ const FINAL_STATUS = [400, 401, 402, 403, 404, 413, 422];
 const BADGES: Partial<Record<Outcome, string>> = { complete: '{=✓ Completed green}', partial: '{=Partly done orange}', blocked: '{=Blocked red}' };
 /** Waiting for a long command or a window gives the same answer many times without being stuck. */
 const MAY_REPEAT = ['output', 'wait'];
+/** How long a running command is waited on before the model is asked again: 1 minute, then twice as long, up to 10. */
+const FIRST_WAIT_MS = 60_000;
+const LONGEST_WAIT_MS = 600_000;
+type Job = { id?: number; running?: boolean; output?: string };
+const QUICK_MS = 25_000;
+/** The computer connection answers one call at a time, so it is never asked to wait: it answers at once and the
+ *  waiting is done here, which lets Stop and other conversations through. */
+const unheld = (name: string, args: Record<string, unknown>) => name === 'run' ? { ...args, waitMs: 500 }
+  : name === 'output' ? { ...args, waitMs: 0 } : name === 'wait' ? { ...args, seconds: 1 } : args;
+/** A command that has stopped on a question is shown to the model at once. */
+const ASKS = /(\?|\[[yYnNaA](\/[yYnNaA])+\]|(password|continue|choice|name)\s*:)\s*$/i;
 /** The other workers (RFC-003). A job one of them finished is not given to it again, so nothing is built or sent twice. */
 const SPECIALISTS = ['build', 'app', 'browser'];
 
@@ -147,7 +163,8 @@ export function trimHistory(turns: Turn[], limit = HISTORY_CHARS): Turn[] {
 
 /** Gives the finished answer, or null when the message is not about this computer. */
 export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<string | null> {
-  const turns: Turn[] = [];
+  const turns: Turn[] = [...deps.resume ?? []];
+  if (turns.length) turns.push({ tool: 'info', args: {}, result: 'The page was closed or reloaded here. The steps above are done: do not repeat them. An action that was under way may or may not have happened, so look before doing it again, then carry on.' });
   const seen = new Map<string, number>();
   /** What each specialist handed back, so an identical job is answered from it. */
   const receipts = new Map<string, unknown>();
@@ -168,6 +185,53 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     return answer;
   };
   let said = '';
+  const now = deps.now ?? Date.now;
+  /** Commands still running on the computer: when each was first seen, last spoke, and how long to wait next. */
+  const jobs = new Map<number, { since: number; spoke: number; tail: string; wait: number }>();
+  const follow = async (name: string, args: Record<string, unknown>, first: ToolAnswer): Promise<ToolAnswer> => {
+    let answer = first;
+    let job = (answer.result ?? {}) as Job;
+    const id = Number(job.id ?? args.id);
+    if (!answer.ok || !Number.isFinite(id) || (name !== 'run' && name !== 'output') || typeof job.output !== 'string') return answer;
+    if (!job.running) { jobs.delete(id); return answer; }
+    const began = now();
+    const seen = jobs.get(id) ?? { since: began, spoke: began, tail: '', wait: FIRST_WAIT_MS };
+    jobs.set(id, seen);
+    const hear = () => { const tail = String(job.output ?? '').slice(-600); if (tail !== seen.tail) { seen.tail = tail; seen.spoke = now(); } };
+    hear();
+    if (args.find || name !== 'run' && name !== 'output') return answer;
+    // A quick command is waited out before the model hears anything; a longer one is reported as still running.
+    const window = name === 'run' ? QUICK_MS : seen.wait;
+    // Waiting is done here, with the computer alone: nothing is asked of the model while there is nothing to decide.
+    for (let slice = 0; job.running && !ASKS.test(seen.tail) && now() - began < window && slice < window / 1_000; slice += 1) {
+      signal.throwIfAborted();
+      // The connection answers one call at a time, so it is never held open here: other conversations and Stop get through.
+      await (deps.pause ?? sleep)(now() - began < 10_000 ? 1_000 : 5_000, signal);
+      const next = await deps.tool('output', { id }, true, signal);
+      if (!next.ok) return next;
+      answer = next;
+      job = (next.result ?? {}) as Job;
+      hear();
+    }
+    if (!job.running) { jobs.delete(id); return answer; }
+    if (name === 'output') seen.wait = Math.min(seen.wait * 2, LONGEST_WAIT_MS);
+    const minutes = (from: number) => Math.round((now() - from) / 60_000);
+    return { ok: true, result: { ...job, runningForMinutes: minutes(seen.since), nothingNewForMinutes: minutes(seen.spoke), note: 'Still running. Xroga waits for it without your help: ask output again only to go on waiting. If it has said nothing for far longer than this job should take, stop it with kill and do it another way, or tell the person.' } };
+  };
+  /** A wait for a window, file or program, asked a second at a time. */
+  const waitOut = async (args: Record<string, unknown>, first: ToolAnswer): Promise<ToolAnswer> => {
+    const window = Math.max(1, Math.min(25, Number(args.seconds) || 20)) * 1_000;
+    const began = now();
+    let answer = first;
+    for (let slice = 0; answer.ok && (answer.result as { done?: boolean } | undefined)?.done === false && now() - began < window && slice < 25; slice += 1) {
+      await (deps.pause ?? sleep)(1_000, signal);
+      answer = await deps.tool('wait', unheld('wait', args), true, signal);
+    }
+    return answer;
+  };
+  /** Stop means stop: what this task left running on the computer is ended too. */
+  const endJobs = () => { for (const id of jobs.keys()) void deps.tool('kill', { id }, true, new AbortController().signal).catch(() => undefined); };
+  signal.addEventListener('abort', endJobs, { once: true });
   /** A long command keeps one row: every later look at it updates that row instead of adding another. */
   const commands = new Map<unknown, { id: number; label: StepLabel; command?: string }>();
   const perform = async (name: string, args: Record<string, unknown>, say?: string) => {
@@ -186,10 +250,13 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     } else {
       try {
         answer = await whileHolding(changedPaths(name, args), signal, () => deps.onProgress?.({ phase: 'say', text: 'Another conversation is changing this file. Waiting for it to finish first.' }), async () => {
-          const first = await deps.tool(name, args, false, signal);
+          const sent = unheld(name, args);
+          const first = await deps.tool(name, sent, false, signal);
           if (!first.needsApproval) return first;
-          return await approve(name, args) ? deps.tool(name, args, true, signal) : { ok: false, error: 'The person refused this action.' };
+          return await approve(name, args) ? deps.tool(name, sent, true, signal) : { ok: false, error: 'The person refused this action.' };
         });
+        answer = await follow(name, args, answer);
+        if (name === 'wait') answer = await waitOut(args, answer);
       } catch (error) {
         signal.throwIfAborted();
         // The action is never sent again by itself: it may have happened before the answer was lost.
@@ -256,7 +323,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       if (result.length > RESULT_CHARS) result = `${result.slice(0, RESULT_CHARS)}\n[cut]`;
       // What follows a failure, or needs a look at a picture first, is decided again.
       if (!answer.ok || typeof image === 'string' || /"exit(?:Code)?":\s*-?[1-9]/.test(result)) queue = [];
-      const key = JSON.stringify([name, args, result]);
+      // Clock times and ids differ on every run; a result that differs only by them is the same result (loopstop, Pathlayer).
+      const key = JSON.stringify([name, args, result.replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d+)?)?Z?|\b\d\d:\d\d:\d\d(\.\d+)?\b|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '#')]);
       const times = MAY_REPEAT.includes(name) ? 1 : (seen.get(key) ?? 0) + 1;
       seen.set(key, times);
       failures = answer.ok ? 0 : failures + 1;
@@ -282,6 +350,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       }
       turns.push({ tool: name, args, result });
     }
+    deps.keep?.(turns);
   }
 }
 

@@ -32,6 +32,23 @@ function Get-GB($bytes) { [math]::Round($bytes / 1GB, 1) }
 
 function Get-UsbDisks { @(Get-Disk | Where-Object { $_.BusType -eq 'USB' }) }
 
+# Empties the drive and gives it one partition table. A blank drive cannot be "cleared", and a drive that was just
+# pulled from another system is sometimes not ready for a moment.
+function Clear-Target([int]$number) {
+  for ($try = 1; $try -le 3; $try++) {
+    try {
+      if ((Get-Disk -Number $number).PartitionStyle -ne 'RAW') { Clear-Disk -Number $number -RemoveData -RemoveOEM -Confirm:$false }
+      break
+    } catch {
+      if ($try -eq 3) { Stop-With "the drive could not be erased: $($_.Exception.Message)" }
+      Start-Sleep -Seconds 5
+      Update-Disk -Number $number -ErrorAction SilentlyContinue
+    }
+  }
+  $style = (Get-Disk -Number $number).PartitionStyle
+  if ($style -eq 'RAW') { Initialize-Disk -Number $number -PartitionStyle MBR } elseif ($style -ne 'MBR') { Set-Disk -Number $number -PartitionStyle MBR }
+}
+
 # The one gate before anything is erased.
 function Get-Target {
   if ($Disk -lt 0 -or -not $Serial) { Stop-With 'give -Disk and -Serial exactly as List shows them.' }
@@ -232,6 +249,15 @@ function Write-Installer {
     # Everything is prepared before the drive is touched, so a failure leaves it as it was.
     $media = New-Media $work
     $wim = Join-Path $media 'sources\install.wim'
+    $esd = Join-Path $media 'sources\install.esd'
+    # A large install.esd (some ISOs) cannot be split: turn it into a .wim first.
+    if ((Test-Path -LiteralPath $esd) -and (Get-Item -LiteralPath $esd).Length -ge 4GB) {
+      Say 'Converting the Windows file.'
+      $inside = @(Get-WindowsImage -ImagePath $esd)
+      foreach ($i in $inside) { Export-WindowsImage -SourceImagePath $esd -SourceIndex $i.ImageIndex -DestinationImagePath $wim -CompressionType Max | Out-Null }
+      Set-ItemProperty -LiteralPath $esd -Name IsReadOnly -Value $false
+      Remove-Item -LiteralPath $esd
+    }
     if ((Test-Path -LiteralPath $wim) -and (Get-Item -LiteralPath $wim).Length -ge 4GB) {
       Say 'Splitting the Windows file to fit the drive.'
       Split-WindowsImage -ImagePath $wim -SplitImagePath (Join-Path $media 'sources\install.swm') -FileSize 3800 | Out-Null
@@ -241,9 +267,7 @@ function Write-Installer {
     if ($DriverFolder) { Copy-Item -LiteralPath $DriverFolder -Destination (Join-Path $media '$WinPEDriver$') -Recurse }
     $d = Get-Target
     Say "Erasing disk $($d.Number), $($d.FriendlyName)."
-    Clear-Disk -Number $d.Number -RemoveData -RemoveOEM -Confirm:$false
-    $style = (Get-Disk -Number $d.Number).PartitionStyle
-    if ($style -eq 'RAW') { Initialize-Disk -Number $d.Number -PartitionStyle MBR } elseif ($style -ne 'MBR') { Set-Disk -Number $d.Number -PartitionStyle MBR }
+    Clear-Target $d.Number
     $size = [math]::Min((Get-Disk -Number $d.Number).LargestFreeExtent - 4MB, 32GB - 4MB)
     $part = New-Partition -DiskNumber $d.Number -Size $size -IsActive -AssignDriveLetter
     Format-Volume -Partition $part -FileSystem FAT32 -NewFileSystemLabel "WIN$Version" -Confirm:$false | Out-Null
@@ -272,8 +296,7 @@ switch ($Mode) {
   'Restore' {
     Need-Admin
     $d = Get-Target
-    Clear-Disk -Number $d.Number -RemoveData -RemoveOEM -Confirm:$false
-    if ((Get-Disk -Number $d.Number).PartitionStyle -eq 'RAW') { Initialize-Disk -Number $d.Number -PartitionStyle MBR }
+    Clear-Target $d.Number
     $part = New-Partition -DiskNumber $d.Number -UseMaximumSize -AssignDriveLetter
     Format-Volume -Partition $part -FileSystem exFAT -NewFileSystemLabel 'USB' -Confirm:$false | Out-Null
     Write-Output "DONE: the drive is empty and ready for ordinary files."
