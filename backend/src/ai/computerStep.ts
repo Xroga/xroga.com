@@ -94,6 +94,7 @@ endprocess {id, name}                     force a program to stop; unsaved work 
 clipboard {text?}                         read the clipboard, or put text on it
 window {window, action, x?,y?,width?,height?}  focus, minimize, maximize, restore, close, or place (move and size)
 wait {window, text?, gone?, enabled?, seconds?}  wait until a window or text in it appears (or is gone); enabled:true waits until that control can be pressed; {id, text} waits until a running command prints that text
+wait {network:true, seconds?}             wait until the internet is reachable again
 wait {path | process, gone?, seconds?}    wait until a file appears (a download, an export) or a program such as an installer stops (gone:true)
 run {command, cwd?, waitMs?, admin?}      Windows PowerShell 5.1 (bash on Mac and Linux); admin true asks for administrator rights on Windows sandbox true runs something you do not trust: give the files it needs in files:[paths] and they are copied into an empty folder that is returned as sandbox. It cannot see personal files, other apps or the network (network true allows the network, Mac and Linux only)
 input {id, text}                          answer what a running command is asking, one line at a time
@@ -108,6 +109,7 @@ click {window, name, type?, state?}       the same in one step, without screen: 
 table {window, name?, from?}              the columns and rows of a table or grid inside a program, 100 rows at a time
 table {window, row, column, text}         set one cell (row from 1; column by its heading or number); read the result back
 click {window, menu}                      walk a menu in one step, such as "File > Save as"
+click {window, name, show:true}           only show the person where that control is (a frame around it, nothing pressed): for "show me" and "where do I click"
 click {window, select, to?}               select words in a document or text box by what they say (from select to the end of to), then copy, format or replace them with keys or type
 type {window, text, id?, name?}           put text into a control (by id, or in one step by the name written on it; a slider takes a number), or type it into the window
 mouse {window, id? or x,y, action?, toId? or toX,toY, amount?, across?, hold?}
@@ -122,6 +124,7 @@ selfcheck {}                              what this computer can do right now (a
 displays {}                               the attached screens, their sizes and which is the main one
 registry {path}                           read one registry key (HKCU:\, HKLM:\), never writes; to change one use run
 see {window?, region?:[x,y,w,h]}                             a picture you can look at: of one window, or of the main screen without window
+see {window, marks:true}                   the same picture with red numbers on the controls (Windows); the numbers are the ids click and mouse take
 keys {window, keys}                       key presses in SendKeys form: ^s is Ctrl+S, %{F4} Alt+F4, {ENTER}, {TAB} (the same on every system; on a Mac ^ is Command). Sound and playback, with no window needed: {VOLUMEUP 5}, {VOLUMEDOWN}, {MUTE}, {PLAY}, {NEXT}, {PREV}
 
 Work like an expert user of this computer. The tools reach any program on it, including ones you have never met: find it (processes, windows, search, the installed-programs list), learn it (its help, menus and screen text, its documentation from the web through run), then use whichever way works: command line, its files, its scripting interface, or its window. The notes below are habits, not limits on what may be done.

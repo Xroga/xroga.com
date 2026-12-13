@@ -193,7 +193,7 @@ function Get-HiddenPicture($window, [IntPtr]$handle) {
   } finally { $memory.Dispose(); $small.Dispose() }
 }
 
-function Get-Picture([string]$title, $region = $null) {
+function Get-Picture([string]$title, $region = $null, $marks = $false) {
   $window = $null; $box = $null
   # A zoom: only the part of the last picture named by region (x, y, width, height in that picture's pixels), at full detail.
   $zoom = $null
@@ -208,6 +208,9 @@ function Get-Picture([string]$title, $region = $null) {
     $screen = [Windows.Forms.SystemInformation]::VirtualScreen
     $area = [Drawing.Rectangle]::Intersect((New-Object Drawing.Rectangle([int]$box.X, [int]$box.Y, [int]$box.Width, [int]$box.Height)), $screen)
   } else { $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds }
+  # Numbers drawn on the controls, the same ids screen gives, so a picture can be acted on by id (idea: set-of-marks in NOVA).
+  $controls = @()
+  if ($marks -and $window -and -not $zoom) { $controls = @((Invoke-Work 'screen' ([pscustomobject]@{ window = $window.title })).controls | Where-Object { $_.at -and $_.type -in 'Button', 'Edit', 'CheckBox', 'RadioButton', 'ComboBox', 'Hyperlink', 'ListItem', 'MenuItem', 'TabItem', 'TreeItem', 'SplitButton', 'Slider' } | Select-Object -First 80) }
   if ($zoom) { $sc = [double]$state.shot.scale; $area = [Drawing.Rectangle]::Intersect((New-Object Drawing.Rectangle([int]($state.shot.left + $zoom[0] * $sc), [int]($state.shot.top + $zoom[1] * $sc), [int]($zoom[2] * $sc), [int]($zoom[3] * $sc))), [Windows.Forms.SystemInformation]::VirtualScreen) }
   if ($area.Width -lt 1 -or $area.Height -lt 1) { throw 'That window is not on the screen.' }
   $full = New-Object Drawing.Bitmap($area.Width, $area.Height)
@@ -221,6 +224,19 @@ function Get-Picture([string]$title, $region = $null) {
         try { $r = $other.element.Current.BoundingRectangle; if (-not $r.IsEmpty) { $draw.FillRectangle([Drawing.Brushes]::Black, [int]($r.X - $area.X), [int]($r.Y - $area.Y), [int]$r.Width, [int]$r.Height) } } catch {}
       }
     }
+    if ($controls.Count) {
+      $pen = New-Object Drawing.Pen([Drawing.Color]::Red, 2); $font = New-Object Drawing.Font('Segoe UI', 10, [Drawing.FontStyle]::Bold)
+      foreach ($c in $controls) {
+        $x = $c.at[0] - $area.X; $y = $c.at[1] - $area.Y
+        $draw.DrawRectangle($pen, [int]$x, [int]$y, [int]$c.at[2], [int]$c.at[3])
+        $size = $draw.MeasureString([string]$c.id, $font)
+        # Above the control where there is room, so that the number hides none of it.
+        if ($y -ge $size.Height) { $y -= $size.Height }
+        $draw.FillRectangle([Drawing.Brushes]::Red, [single]$x, [single]$y, $size.Width, $size.Height)
+        $draw.DrawString([string]$c.id, $font, [Drawing.Brushes]::White, [single]$x, [single]$y)
+      }
+      $pen.Dispose(); $font.Dispose()
+    }
   } finally { $draw.Dispose() }
   $scale = [Math]::Max(1.0, [Math]::Max($area.Width / 1400.0, $area.Height / 1000.0))
   $small = New-Object Drawing.Bitmap($full, [int]($area.Width / $scale), [int]($area.Height / $scale))
@@ -229,7 +245,9 @@ function Get-Picture([string]$title, $region = $null) {
   try {
     $small.Save($memory, [Drawing.Imaging.ImageFormat]::Jpeg)
     $state.shot = @{ window = $window; box = $box; left = $area.X; top = $area.Y; scale = $scale; width = $small.Width; height = $small.Height }
-    return @{ width = $small.Width; height = $small.Height; image = ('data:image/jpeg;base64,' + [Convert]::ToBase64String($memory.ToArray())) }
+    $answer = @{ width = $small.Width; height = $small.Height; image = ('data:image/jpeg;base64,' + [Convert]::ToBase64String($memory.ToArray())) }
+    if ($controls.Count) { $answer.marks = @($controls | ForEach-Object { "$($_.id) $($_.type) $($_.name)" }) }
+    return $answer
   } finally { $memory.Dispose(); $small.Dispose() }
 }
 
@@ -1553,6 +1571,13 @@ function Invoke-Work([string]$op, $a) {
       $seconds = 20
       if ($a.seconds) { $seconds = [Math]::Max(1, [Math]::Min(25, [int]$a.seconds)) }
       $until = (Get-Date).AddSeconds($seconds)
+      # The internet coming back, after a restart of a router or a cable plugged in.
+      if ($a.network) {
+        do {
+          try { $null = [Net.Dns]::GetHostEntry('www.msftconnecttest.com'); return @{ done = $true } } catch { Start-Sleep -Seconds 1 }
+        } while ((Get-Date) -lt $until)
+        return @{ done = $false; note = 'Still no connection. Wait again.' }
+      }
       # A file (a download, an export) or a program (an installer) can be waited for too (idea: aos watch).
       if ($a.path -or $a.process) {
         $file = if ($a.path) { Resolve-Safe $a.path }
@@ -1741,6 +1766,8 @@ function Invoke-Work([string]$op, $a) {
       $pattern = $null
       $name = $called
       try { $box = $control.Current.BoundingRectangle; if (-not $box.IsEmpty) { Show-Frame $box.X $box.Y $box.Width $box.Height } } catch {}
+      # Only showing the person where it is: the frame stays a while and nothing is pressed.
+      if ($a.show) { Set-WindowFocus $state.window; $box = $control.Current.BoundingRectangle; Show-Frame $box.X $box.Y $box.Width $box.Height; $state.frameUntil = (Get-Date).AddSeconds(8); return @{ shown = $name; note = 'A blue frame marks it for a few seconds. Nothing was pressed.' } }
       $before = Get-Witness $control
       if ($a.state) {
         if (Set-ControlState $control ([string]$a.state)) { return Add-Outcome @{ clicked = $name; state = [string]$a.state } $before $control }
@@ -1841,7 +1868,7 @@ function Invoke-Work([string]$op, $a) {
     }
     'table' { return Invoke-Table $a }
     'look' { return Read-Window $a.window }
-    'see' { return Get-Picture ([string]$a.window) $a.region }
+    'see' { return Get-Picture ([string]$a.window) $a.region ([bool]$a.marks) }
     'ocr' { return Read-ScreenText ([string]$a.window) }
     'displays' { return Get-Displays }
     'selfcheck' { return Get-SelfCheck }
