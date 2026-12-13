@@ -93,6 +93,8 @@ function Resolve-Safe([string]$path) {
     if ($part -match '^(CON|PRN|AUX|NUL|COM\d|LPT\d)(\.|$)') { throw 'Device names are not files.' }
   }
   if ($full -match $secretPaths -or (Get-RealPath $full) -match $secretPaths) { throw 'This location holds passwords or keys, so Xroga does not open it.' }
+  # The list of apps never to be touched, and the record used to undo, are Xroga's own to change.
+  if ($full -like (Join-Path $home_ 'blocked.json') -or $full -like (Join-Path $home_ 'journal.json')) { throw 'Use the blocked and undo tools for this; the file is not edited directly.' }
   return $full
 }
 
@@ -142,7 +144,10 @@ function Test-Autostart($path) {
 }
 
 function Test-NeedsApproval([string]$op, $a) {
+  # Taking an app off the person's own "do not touch" list is always theirs to say, in every mode.
+  if ($op -eq 'blocked') { return [bool]$a.remove }
   if ($state.mode -eq 'full') { return $false }
+  if ($op -eq 'undo') { return (-not $a.list) -and $state.mode -eq 'ask' }
   if ($op -in 'write', 'edit', 'move', 'copy', 'unzip') {
     $target = if ($op -in 'write', 'edit') { $a.path } else { $a.to }
     if (Test-Autostart $target) { return $true }
@@ -158,6 +163,36 @@ function Test-NeedsApproval([string]$op, $a) {
 
 # --- Pictures ----------------------------------------------------------------------------------------------
 # A picture of one window (or the main screen), for the model to look at. It is kept in memory only.
+# A minimised window is drawn while invisible and put away again, so nothing appears in front of the person.
+function Get-HiddenPicture($window, [IntPtr]$handle) {
+  $style = [Xroga.Mouse]::GetWindowLong($handle, -20)
+  $full = $null
+  try {
+    $null = [Xroga.Mouse]::SetWindowLong($handle, -20, ($style -bor 0x80000))
+    $null = [Xroga.Mouse]::SetLayeredWindowAttributes($handle, 0, 0, 2)
+    $null = [Xroga.Mouse]::ShowWindow($handle, 4)
+    Start-Sleep -Milliseconds 400
+    $box = $window.element.Current.BoundingRectangle
+    if ($box.IsEmpty -or $box.Width -lt 2) { throw 'That window could not be drawn while minimised.' }
+    $full = New-Object Drawing.Bitmap([int]$box.Width, [int]$box.Height)
+    $draw = [Drawing.Graphics]::FromImage($full)
+    try { $dc = $draw.GetHdc(); try { $null = [Xroga.Mouse]::PrintWindow($handle, $dc, 2) } finally { $draw.ReleaseHdc($dc) } } finally { $draw.Dispose() }
+  } finally {
+    $null = [Xroga.Mouse]::ShowWindow($handle, 7)
+    $null = [Xroga.Mouse]::SetLayeredWindowAttributes($handle, 0, 255, 2)
+    $null = [Xroga.Mouse]::SetWindowLong($handle, -20, $style)
+  }
+  $scale = [Math]::Max(1.0, [Math]::Max($full.Width / 1400.0, $full.Height / 1000.0))
+  $small = New-Object Drawing.Bitmap($full, [int]($full.Width / $scale), [int]($full.Height / $scale))
+  $full.Dispose()
+  $memory = New-Object IO.MemoryStream
+  try {
+    $small.Save($memory, [Drawing.Imaging.ImageFormat]::Jpeg)
+    $state.shot = $null
+    return @{ width = $small.Width; height = $small.Height; minimised = $true; note = 'The window is minimised and was left that way. Use click and type by name on it; the mouse needs it open.'; image = ('data:image/jpeg;base64,' + [Convert]::ToBase64String($memory.ToArray())) }
+  } finally { $memory.Dispose(); $small.Dispose() }
+}
+
 function Get-Picture([string]$title, $region = $null) {
   $window = $null; $box = $null
   # A zoom: only the part of the last picture named by region (x, y, width, height in that picture's pixels), at full detail.
@@ -165,6 +200,8 @@ function Get-Picture([string]$title, $region = $null) {
   if ($region -and $state.shot) { $r = @($region | ForEach-Object { [double]$_ }); if ($r.Count -eq 4 -and $r[2] -gt 4 -and $r[3] -gt 4) { $zoom = $r; if (-not $title -and $state.shot.window) { $title = [string]$state.shot.window.title } } }
   if ($title) {
     $window = Find-Window $title
+    $handle = [IntPtr]$window.element.Current.NativeWindowHandle
+    if ([Xroga.Mouse]::IsIconic($handle) -and -not $region) { return Get-HiddenPicture $window $handle }
     Set-WindowFocus $window
     Start-Sleep -Milliseconds 250
     $box = $window.element.Current.BoundingRectangle
@@ -175,7 +212,16 @@ function Get-Picture([string]$title, $region = $null) {
   if ($area.Width -lt 1 -or $area.Height -lt 1) { throw 'That window is not on the screen.' }
   $full = New-Object Drawing.Bitmap($area.Width, $area.Height)
   $draw = [Drawing.Graphics]::FromImage($full)
-  try { $draw.CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size) } finally { $draw.Dispose() }
+  try {
+    $draw.CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size)
+    # Windows of apps the person blocked are painted over, so they are never sent anywhere.
+    if (@(Get-Blocked).Count) {
+      foreach ($other in @(Get-Windows)) {
+        if (-not (Test-Blocked $other.title $other.processId)) { continue }
+        try { $r = $other.element.Current.BoundingRectangle; if (-not $r.IsEmpty) { $draw.FillRectangle([Drawing.Brushes]::Black, [int]($r.X - $area.X), [int]($r.Y - $area.Y), [int]$r.Width, [int]$r.Height) } } catch {}
+      }
+    }
+  } finally { $draw.Dispose() }
   $scale = [Math]::Max(1.0, [Math]::Max($area.Width / 1400.0, $area.Height / 1000.0))
   $small = New-Object Drawing.Bitmap($full, [int]($area.Width / $scale), [int]($area.Height / $scale))
   $full.Dispose()
@@ -287,6 +333,8 @@ Add-Type -Namespace Xroga -Name Mouse -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr window);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr window, int how);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool IsIconic(System.IntPtr window);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool PrintWindow(System.IntPtr window, System.IntPtr dc, uint flags);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetLayeredWindowAttributes(System.IntPtr window, uint colour, byte alpha, uint flags);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, int data, int extra);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, int extra);
 [System.Runtime.InteropServices.DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags);
@@ -375,6 +423,7 @@ function Invoke-Mouse($a) {
   if (-not $do) { $do = 'click' }
   # Ctrl- and Shift-click pick several things, as for a person.
   $held = @(foreach ($name in ([string]$a.hold -split '[+ ,]+')) { if ($name) { switch ($name) { 'ctrl' { 0x11 } 'shift' { 0x10 } 'alt' { 0x12 } default { throw 'hold is ctrl, shift or alt.' } } } })
+  Show-Frame ($at.x - 10) ($at.y - 10) 20 20
   $null = [Xroga.Mouse]::SetCursorPos($at.x, $at.y)
   Start-Sleep -Milliseconds 80
   # A left-handed person has the buttons swapped: the "main" button is then the right one (as PyAutoGUI checks).
@@ -420,6 +469,77 @@ function Get-Windows {
 }
 
 # Exactly one window must match, so that nothing is typed into a window the person did not mean.
+# Apps the person said Xroga must never touch, matched against a window's title or its program's name.
+function Get-Blocked {
+  try { return @(Get-Content -Raw -LiteralPath (Join-Path $home_ 'blocked.json') -ErrorAction Stop | ConvertFrom-Json | ForEach-Object { [string]$_ } | Where-Object { $_ }) } catch { return @() }
+}
+function Test-Blocked([string]$title, [int]$processId) {
+  $names = @($title)
+  if ($processId) { try { $names += (Get-Process -Id $processId -ErrorAction Stop).ProcessName } catch {} }
+  foreach ($blocked in Get-Blocked) { foreach ($name in $names) { if ($name.IndexOf($blocked, [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $blocked } } }
+  return $null
+}
+
+# What changed in files, so a step can be put back. Clicks, typing and commands are not in it: they cannot be taken back.
+function Get-Journal {
+  try { return @(Get-Content -Raw -LiteralPath (Join-Path $home_ 'journal.json') -ErrorAction Stop | ConvertFrom-Json | ForEach-Object { $_ }) } catch { return @() }
+}
+function Save-Journal($entries) {
+  New-Item -ItemType Directory -Force -Path $home_ | Out-Null
+  [IO.File]::WriteAllText((Join-Path $home_ 'journal.json'), (ConvertTo-Json -Compress -Depth 4 -InputObject @($entries | Select-Object -Last 200)))
+}
+function Send-ToBin([string]$path) {
+  if (Test-Path -LiteralPath $path -PathType Container) { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($path, 'OnlyErrorDialogs', 'SendToRecycleBin') }
+  else { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($path, 'OnlyErrorDialogs', 'SendToRecycleBin') }
+}
+function Undo-Step($step) {
+  $path = [string]$step.path; $to = [string]$step.to; $before = [string]$step.previous
+  switch ([string]$step.op) {
+    { $_ -in 'write', 'edit' } {
+      if ($before -and (Test-Path -LiteralPath $before)) { $null = Keep-Previous $path; Copy-Item -LiteralPath $before -Destination $path -Force; return "put back the earlier $path" }
+      if (-not $step.existed -and (Test-Path -LiteralPath $path)) { Send-ToBin $path; return "moved the new file $path to the Recycle Bin" }
+      throw "No earlier copy of $path was kept."
+    }
+    'move' {
+      if (Test-Path -LiteralPath $path) { throw "Something is at $path again, so nothing was moved back." }
+      Move-Item -LiteralPath $to -Destination $path; return "moved $to back to $path"
+    }
+    'delete' {
+      if (Test-Path -LiteralPath $path) { throw "Something is at $path again." }
+      if ($before -and (Test-Path -LiteralPath $before)) { Copy-Item -LiteralPath $before -Destination $path; return "restored $path" }
+      throw "$path is in the Recycle Bin; restore it there."
+    }
+    'mkdir' {
+      if (@(Get-ChildItem -LiteralPath $path -Force).Count) { throw "$path is not empty, so it was left." }
+      Remove-Item -LiteralPath $path; return "removed the empty folder $path"
+    }
+    default { Send-ToBin $to; return "moved $to to the Recycle Bin" }
+  }
+}
+
+# Waits until the screen has stopped changing after an action (a menu sliding in, a page loading), rather than a fixed pause.
+function Wait-Quiet {
+  try {
+    $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $last = $null; $until = (Get-Date).AddSeconds(3)
+    while ((Get-Date) -lt $until) {
+      $full = New-Object Drawing.Bitmap($area.Width, $area.Height)
+      $draw = [Drawing.Graphics]::FromImage($full)
+      try { $draw.CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size) } finally { $draw.Dispose() }
+      $small = New-Object Drawing.Bitmap($full, 96, 54); $full.Dispose()
+      $now = @(foreach ($y in 0..53) { foreach ($x in 0..95) { $small.GetPixel($x, $y).ToArgb() } }); $small.Dispose()
+      if ($last) {
+        $moved = 0
+        for ($i = 0; $i -lt $now.Count; $i++) { if ($now[$i] -ne $last[$i]) { $moved++ } }
+        # A blinking cursor or a clock is not the app still working.
+        if ($moved -le 12) { return }
+      }
+      $last = $now
+      Start-Sleep -Milliseconds 150
+    }
+  } catch {}
+}
+
 function Find-Window([string]$title) {
   if (-not $title) { throw 'Name the window.' }
   $all = @(Get-Windows)
@@ -427,6 +547,8 @@ function Find-Window([string]$title) {
   if (-not $found.Count) { $found = @($all | Where-Object { $_.title.IndexOf($title, [StringComparison]::OrdinalIgnoreCase) -ge 0 }) }
   if (-not $found.Count) { throw "No open window is called '$title'." }
   if ($found.Count -gt 1) { throw ('Several windows match: ' + (($found | ForEach-Object { $_.title }) -join ' | ')) }
+  $blocked = Test-Blocked $found[0].title $found[0].processId
+  if ($blocked) { throw "The person asked Xroga never to touch '$blocked', so nothing was done with that window." }
   return $found[0]
 }
 
@@ -1127,6 +1249,52 @@ function Format-AdminClient([string]$cwd) {
 function Stop-Tree([int]$id) { & "$env:SystemRoot\System32\taskkill.exe" /PID $id /T /F 2>$null | Out-Null }
 
 function Invoke-Tool([string]$op, $a) {
+  if ($op -eq 'blocked') {
+    $list = @(Get-Blocked)
+    if ($a.add) { $list = @($list + [string]$a.add | Where-Object { $_.Trim() } | Select-Object -Unique) }
+    if ($a.remove) { $list = @($list | Where-Object { $_ -ne [string]$a.remove }) }
+    if ($a.add -or $a.remove) { New-Item -ItemType Directory -Force -Path $home_ | Out-Null; [IO.File]::WriteAllText((Join-Path $home_ 'blocked.json'), (ConvertTo-Json -Compress -InputObject @($list))) }
+    return @{ blocked = @($list) }
+  }
+  if ($op -eq 'undo') {
+    $steps = @(Get-Journal)
+    if ($a.list) { return @{ steps = @($steps | Select-Object -Last 30 | ForEach-Object { @{ op = $_.op; path = $_.path; to = $_.to } }) } }
+    $count = if ($a.count) { [Math]::Min(50, [Math]::Max(1, [int]$a.count)) } else { 1 }
+    $done = New-Object Collections.ArrayList; $failed = $null
+    while ($count -gt 0 -and $steps.Count) {
+      try { [void]$done.Add((Undo-Step $steps[-1])) } catch { $failed = [string]$_.Exception.Message }
+      $steps = @($steps | Select-Object -First ($steps.Count - 1)); $count--
+      if ($failed) { break }
+    }
+    Save-Journal $steps
+    if (-not $done.Count -and -not $failed) { return @{ undone = @(); note = 'There is no file change to put back. Clicks, typing and commands cannot be undone here.' } }
+    $answer = @{ undone = @($done); left = $steps.Count }
+    if ($failed) { $answer.note = $failed }
+    return $answer
+  }
+  if ($op -eq 'open') { $blocked = Test-Blocked ([string]$a.target) 0; if ($blocked) { throw "The person asked Xroga never to touch '$blocked'." } }
+  if ($op -in 'see', 'ocr', 'screen', 'look' -and $state.acted -and ((Get-Date) - $state.acted).TotalSeconds -lt 4) { Wait-Quiet; $state.acted = $null }
+  if ($op -notin 'write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip', 'delete') {
+    $result = Invoke-Work $op $a
+    if ($op -in 'mouse', 'keys', 'input', 'click', 'type', 'open') { $state.acted = Get-Date }
+    return $result
+  }
+  $path = Resolve-Safe $a.path
+  $to = if ($a.to) { Resolve-Safe $a.to } else { $null }
+  $existed = Test-Path -LiteralPath $path
+  $copy = if ($op -eq 'delete') { Keep-Previous $path } else { $null }
+  $result = Invoke-Work $op $a
+  try {
+    # An appended piece, or a folder that was already there, leaves nothing new to take back.
+    if (-not (($op -eq 'write' -and $a.append -eq $true) -or ($op -eq 'mkdir' -and $existed))) {
+      $previous = if ($copy) { $copy } else { [string]$result.previous }
+      Save-Journal (@(Get-Journal) + @(@{ op = $op; path = $path; to = $to; existed = $existed; previous = $previous }))
+    }
+  } catch {}
+  return $result
+}
+
+function Invoke-Work([string]$op, $a) {
   $state.used = Get-Date
   if ($op -in 'mouse', 'keys', 'click', 'type') { Wait-ForPerson }
   # Nothing on a locked screen can be seen or pressed; files and commands still work.
@@ -1572,6 +1740,7 @@ function Invoke-Tool([string]$op, $a) {
       }
       $pattern = $null
       $name = $called
+      try { $box = $control.Current.BoundingRectangle; if (-not $box.IsEmpty) { Show-Frame $box.X $box.Y $box.Width $box.Height } } catch {}
       $before = Get-Witness $control
       if ($a.state) {
         if (Set-ControlState $control ([string]$a.state)) { return Add-Outcome @{ clicked = $name; state = [string]$a.state } $before $control }
