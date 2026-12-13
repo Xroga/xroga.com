@@ -96,7 +96,7 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'table') return args.row === undefined ? `Read the table in ${String(args.window ?? '')}` : `Set row ${String(args.row)}, column ${String(args.column ?? '')} to "${String(args.text ?? '')}" in ${String(args.window ?? '')}`;
   if (name === 'screen') return `Look at the window ${String(args.window ?? '')}`;
   if (name === 'windows') return 'Look at the open windows';
-  if (name === 'mouse') return `Mouse ${String(args.action ?? 'click')} in ${String(args.window ?? '')} at ${args.id !== undefined ? `control ${String(args.id)}` : `${String(args.x ?? args.px)}, ${String(args.y ?? args.py)}`}${args.action === 'drag' ? ` to ${args.toId !== undefined ? `control ${String(args.toId)}` : `${String(args.toX ?? args.toPx)}, ${String(args.toY ?? args.toPy)}`}` : ''}`;
+  if (name === 'mouse') return `Mouse ${String(args.action ?? 'click')} in ${String(args.window ?? '')} at ${args.id !== undefined ? `control ${String(args.id)}` : `${String(args.x ?? args.px)}, ${String(args.y ?? args.py)}`}${args.action === 'drag' ? Array.isArray(args.path) ? ` through ${args.path.length} places` : ` to ${args.toId !== undefined ? `control ${String(args.toId)}` : `${String(args.toX ?? args.toPx)}, ${String(args.toY ?? args.toPy)}`}` : ''}`;
   if (name === 'look') return `Read what the window ${String(args.window ?? '')} shows (fetches the Pointframe reader, 54 MB, the first time)`;
   if (name === 'input') return `Answer the running command: ${String(args.text ?? '')}`;
   if (name === 'record') return `Record the screen for ${String(args.seconds ?? '?')} seconds${args.path ? ` into ${String(args.path)}` : ' (saved in Videos)'}`;
@@ -118,6 +118,7 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'undo') return args.list ? 'List the changes that can be undone' : `Undo the last ${Number(args.count) > 1 ? `${Number(args.count)} file changes` : 'file change'}`;
   if (name === 'cover') return args.off ? 'Remove the screen covers' : args.window ? `Cover the window ${String(args.window)}` : args.width ? 'Cover part of the screen' : 'Cover the whole screen';
   if (name === 'share') return args.off ? 'Stop sharing files on the network' : `Share ${String(args.path ?? '')} with other devices on your network`;
+  if (name === 'transfer') return args.send !== undefined ? `Send ${String(args.send)} over the internet to your other computers` : args.get !== undefined ? `Get ${String(args.get)} sent from your other computer` : args.remove !== undefined ? `Remove the sent file ${String(args.remove)}` : 'List the files waiting to be fetched';
   if (name === 'layout') return args.save ? `Remember where the windows are as ${String(args.save)}` : args.apply ? `Put the windows back as in ${String(args.apply)}` : args.forget ? `Forget the window layout ${String(args.forget)}` : 'List the saved window layouts';
   if (name === 'window') return `${String(args.action ?? '')} the window ${String(args.window ?? '')}`;
   if (name === 'wait') return `Wait for ${String(args.window ?? args.process ?? args.path ?? '')}`;

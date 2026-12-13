@@ -120,7 +120,7 @@ test('every tool the model may call has a real handler in the Windows helper and
   const windows = helper('windows.ps1'), unix = helper('unix.py');
   const missing: string[] = [];
   for (const tool of COMPUTER_TOOLS) {
-    if (tool === 'build' || tool === 'save_build' || tool === 'browser' || tool === 'app') continue; // these run in the browser; save_build uses the helper's write and unzip
+    if (tool === 'build' || tool === 'save_build' || tool === 'browser' || tool === 'app' || tool === 'transfer') continue; // these run in the browser (transfer uses the helper's run); save_build uses the helper's write and unzip
     if (!new RegExp(`'${tool}'`).test(windows)) missing.push(`windows:${tool}`);
     if (!new RegExp(`['"]${tool}['"]`).test(unix) && !['ocr', 'displays', 'selfcheck', 'registry', 'record', 'input', 'look'].includes(tool)) missing.push(`unix:${tool}`);
   }
