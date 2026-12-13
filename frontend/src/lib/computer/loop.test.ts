@@ -63,3 +63,10 @@ test('Stop ends the command this task left running', async () => {
   await assert.rejects(runTask(h.deps, stop.signal));
   assert.ok(h.calls.tools.includes('kill'));
 });
+
+test('a result that differs only by its clock time is still the same result', async () => {
+  let n = 0;
+  const h = harness(() => ({ tool: 'list', args: { path: '~' } }), () => ({ ok: true, result: { at: `12:00:${String(n++ % 60).padStart(2, '0')}`, files: [] } }));
+  await runTask(h.deps, new AbortController().signal);
+  assert.equal(h.calls.model, 10);
+});

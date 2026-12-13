@@ -295,7 +295,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       if (result.length > RESULT_CHARS) result = `${result.slice(0, RESULT_CHARS)}\n[cut]`;
       // What follows a failure, or needs a look at a picture first, is decided again.
       if (!answer.ok || typeof image === 'string' || /"exit(?:Code)?":\s*-?[1-9]/.test(result)) queue = [];
-      const key = JSON.stringify([name, args, result]);
+      // Clock times and ids differ on every run; a result that differs only by them is the same result (loopstop, Pathlayer).
+      const key = JSON.stringify([name, args, result.replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d+)?)?Z?|\b\d\d:\d\d:\d\d(\.\d+)?\b|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '#')]);
       const times = MAY_REPEAT.includes(name) ? 1 : (seen.get(key) ?? 0) + 1;
       seen.set(key, times);
       failures = answer.ok ? 0 : failures + 1;

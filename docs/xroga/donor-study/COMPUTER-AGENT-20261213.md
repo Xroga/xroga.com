@@ -250,3 +250,16 @@ search by model. **Not proved:** a full download, building the media, writing a 
 | OpenDriverUpdater (MIT) | searched for hardware-ID matching | not taken: needs the other laptop running; Windows Update does this after install |
 | win-computer-use (MIT) | tool list, emergency stop | covered: marked screenshots, text reading, Stop button. Not taken: locking the person's input, image matching, macro recording |
 | WoeUSB-ng, ArkDeployToolkit, WinPEBuilder, BitOSDT | file lists at most | not read in code |
+
+## Loop in the founder's recording, 2026-12-14
+
+Evidence (helper logs on the founder's PC): a read-only question ran the audit, then a second check script, then a
+"safe fixes" script (virus scan, permanent temp deletion, restore point, driver export) still running two hours later;
+the model was asked to poll `output` about every 30 s, which the loop guard exempted.
+
+Fixed: `output` waits locally (1 to 10 min) without asking the model; a question changes nothing; a step with the same
+result 10 times ends the task; Stop kills the task's running commands; clock times and ids are ignored when comparing.
+Tests: `frontend/src/lib/computer/loop.test.ts`. Not proved: the live model on the same prompt.
+
+Read: loopstop (MIT, detectors), Pathlayer (Apache-2.0, canonicalisation), aura-guard and agent-loop-guard (file list,
+README lines). Ideas only, no code copied. Not read: DuneTrace, TracePilot, LangGraph, agentloop.
