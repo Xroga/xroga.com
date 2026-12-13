@@ -632,14 +632,14 @@ def selfcheck():
     return {'checks': out, 'problems': len(problems), 'summary': '%d thing(s) to fix before everything works' % len(problems) if problems else 'everything the helper needs is present'}
 
 
-def picture():
+def picture(number=0):
     """A picture of the screen, taken once it has stopped changing when an action was just made."""
-    shot = one_picture()
+    shot = one_picture(number)
     if STATE.get('sent') and time.time() - STATE['sent'] < 4:
         until = time.time() + 3
         while time.time() < until:
             time.sleep(0.25)
-            again = one_picture()
+            again = one_picture(number)
             settled = again['image'] == shot['image']
             shot = again
             if settled:
@@ -647,16 +647,22 @@ def picture():
     return shot
 
 
-def one_picture():
+def one_picture(number=0):
     import base64
     path = os.path.join(tempfile.mkdtemp(prefix='xroga-see-'), 'screen.jpg')
     try:
         if MAC:
-            sh(['screencapture', '-x', '-t', 'jpg', path], 15)
+            # One screen of several, counted as screencapture counts them: 1 is the main one.
+            screens = mac_ask({'do': 'screens'})['screens']
+            if number < 0 or number > len(screens):
+                raise ValueError('There are %d screen(s). Give screen 1 to %d.' % (len(screens), len(screens)))
+            screen_at = screens[(number or 1) - 1]
+            SCALE['left'], SCALE['top'] = screen_at['x'], screen_at['y']
+            sh(['screencapture', '-x', '-t', 'jpg'] + (['-D', str(number)] if number else []) + [path], 15)
             if os.path.exists(path):
                 sh(['sips', '-Z', '1600', path], 15)
                 wide = re.search(r'pixelWidth: (\d+)', sh(['sips', '-g', 'pixelWidth', path], 15))
-                if wide: SCALE['x'] = mac_ask({'do': 'screensize'})['width'] / int(wide[1])
+                if wide: SCALE['x'] = screen_at['width'] / int(wide[1])
         else:
             for line in (['gnome-screenshot', '-f', path], ['scrot', '-q', '80', path], ['import', '-window', 'root', path], ['grim', '-t', 'jpeg', path], ['spectacle', '-b', '-n', '-o', path]):
                 if shutil.which(line[0]):
@@ -697,7 +703,7 @@ KEY_NAMES.update({'f%d' % n: 'F%d' % n for n in range(1, 17)})
 MAC_CODES = {'Return': 36, 'Tab': 48, 'Escape': 53, 'BackSpace': 51, 'Delete': 117, 'Up': 126, 'Down': 125, 'Left': 123, 'Right': 124, 'Home': 115, 'End': 119, 'Prior': 116, 'Next': 121, 'Insert': 114, 'space': 49,
              'F1': 122, 'F2': 120, 'F3': 99, 'F4': 118, 'F5': 96, 'F6': 97, 'F7': 98, 'F8': 100, 'F9': 101, 'F10': 109, 'F11': 103, 'F12': 111, 'F13': 105, 'F14': 107, 'F15': 113, 'F16': 106}
 HELD = {'ctrl': 'ctrl', 'control': 'ctrl', 'alt': 'alt', 'option': 'alt', 'shift': 'shift', 'cmd': 'super', 'command': 'super', 'super': 'super', 'win': 'super', 'meta': 'super'}
-SCALE = {'x': 1.0}   # screen points for one pixel of the last picture
+SCALE = {'x': 1.0, 'left': 0, 'top': 0}   # screen points for one pixel of the last picture, and where that screen starts
 
 
 def key_list(text):
@@ -769,7 +775,7 @@ def spot(a, to=''):
         if not point:
             return None
         x, y = point
-    return [int(float(x) * SCALE['x']), int(float(y) * SCALE['x'])]
+    return [int(float(x) * SCALE['x'] + SCALE['left']), int(float(y) * SCALE['x'] + SCALE['top'])]
 
 
 def bring_forward(window):
@@ -823,12 +829,19 @@ def drive_input(op, a):
         if at is None:
             raise ValueError('Name a control id, or x and y.')
         frame(at[0] - 24, at[1] - 24, 48, 48)
-        to = spot(a, 'to') if do == 'drag' else None
+        route = []
+        if do == 'drag' and a.get('path'):
+            for place in a['path']:
+                if not isinstance(place, list) or len(place) != 2:
+                    raise ValueError('Every place in path is [x, y].')
+                route.append([int(float(place[0]) * SCALE['x'] + SCALE['left']), int(float(place[1]) * SCALE['x'] + SCALE['top'])])
+        to = (route[-1] if route else spot(a, 'to')) if do == 'drag' else None
+        route = route or ([to] if to else [])
         if do == 'drag' and to is None:
             raise ValueError('Say where to drag to: toId, or toX and toY.')
         amount, across = int(a.get('amount') or 0), bool(a.get('across'))
         if MAC:
-            mac_ask({'do': 'mouse', 'action': do, 'at': at, 'to': to, 'held': held, 'amount': amount, 'across': across})
+            mac_ask({'do': 'mouse', 'action': do, 'at': at, 'to': to, 'route': route, 'held': held, 'amount': amount, 'across': across})
         else:
             sh(['xdotool', 'mousemove', str(at[0]), str(at[1])])
             for h in held: sh(['xdotool', 'keydown', h])
@@ -845,9 +858,12 @@ def drive_input(op, a):
                 elif do == 'drag':
                     sh(['xdotool', 'mousedown', '1'])
                     try:
-                        for step in range(1, 11):
-                            sh(['xdotool', 'mousemove', str(at[0] + (to[0] - at[0]) * step // 10), str(at[1] + (to[1] - at[1]) * step // 10)])
-                            time.sleep(0.02)
+                        here = at
+                        for there in route:
+                            for step in range(1, 11):
+                                sh(['xdotool', 'mousemove', str(here[0] + (there[0] - here[0]) * step // 10), str(here[1] + (there[1] - here[1]) * step // 10)])
+                                time.sleep(0.02)
+                            here = there
                     finally:
                         sh(['xdotool', 'mouseup', '1'])
             finally:
@@ -874,7 +890,12 @@ function run(argv) {
   // Pointer and keys go through CoreGraphics and System Events, so nothing has to be installed first.
   const MODS = { super: ['command down', 0x100000], ctrl: ['control down', 0x40000], alt: ['option down', 0x80000], shift: ['shift down', 0x20000] };
   ObjC.import('CoreGraphics');
-  if (cmd.do === 'screensize') return JSON.stringify({ width: $.CGDisplayBounds($.CGMainDisplayID()).size.width });
+  if (cmd.do === 'screens') {
+    ObjC.import('AppKit');
+    const all = $.NSScreen.screens, tall = all.objectAtIndex(0).frame.size.height, screens = [];
+    for (let i = 0; i < all.count; i++) { const f = all.objectAtIndex(i).frame; screens.push({ x: f.origin.x, y: tall - f.origin.y - f.size.height, width: f.size.width, height: f.size.height }); }
+    return JSON.stringify({ screens });
+  }
   if (cmd.do === 'idle') return JSON.stringify({ seconds: $.CGEventSourceSecondsSinceLastEventType(0, 4294967295) });
   if (cmd.do === 'pointer') { const p = $.CGEventGetLocation($.CGEventCreate($())); return JSON.stringify({ at: [p.x, p.y] }); }
   if (cmd.do === 'text') { se.keystroke(cmd.text); return '{}'; }
@@ -905,7 +926,11 @@ function run(argv) {
     }
     if (cmd.action === 'drag') {
       post(1, cmd.at);
-      for (let i = 1; i <= 10; i++) post(6, [cmd.at[0] + (cmd.to[0] - cmd.at[0]) * i / 10, cmd.at[1] + (cmd.to[1] - cmd.at[1]) * i / 10]);
+      let here = cmd.at;
+      for (const there of cmd.route) {
+        for (let i = 1; i <= 10; i++) post(6, [here[0] + (there[0] - here[0]) * i / 10, here[1] + (there[1] - here[1]) * i / 10]);
+        here = there;
+      }
       post(2, cmd.to);
     }
     return '{}';
@@ -1549,7 +1574,7 @@ def work(op, a):
     if op == 'displays':
         return displays()
     if op == 'see':
-        return picture()
+        return picture(int(a.get('screen') or 0))
     if op == 'windows':
         return app_windows()
     if op == 'screen':

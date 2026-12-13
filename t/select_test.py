@@ -83,6 +83,15 @@ if os.name == 'nt':
         import base64; open('frame.png', 'wb').write(base64.b64decode(got['image'].split(',')[1]))
         return bool(got.get('marks')) or str(got.get('marks'))
     check('controls are numbered on the picture', marked)
+def screens():
+    first = use('see', {'screen': 1})
+    try:
+        use('see', {'screen': 9})
+    except BaseException as problem:
+        return first['width'] > 100 and 'screen' in str(problem) or str(problem)
+    return 'screen 9 was pictured'
+if os.name == 'nt':
+    check('one screen of several is pictured by number', screens)
 def layouts():
     saved = use('layout', {'save': 'ci'}); use('window', {'window': 'Xroga select test', 'action': 'place', 'x': 40, 'y': 40}) if os.name == 'nt' else None
     got = use('layout', {'apply': 'ci'}); use('layout', {'forget': 'ci'})

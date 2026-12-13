@@ -10,6 +10,7 @@ if sys.argv[1:2] == ['app']:
         return lambda e: log.write('%s %s state=%d %s\n' % (kind, getattr(e, 'num', ''), e.state if isinstance(e.state, int) else 0, getattr(e, 'keysym', '') if kind == 'key' else getattr(e, 'delta', '')))
     for seq, kind in (('<ButtonPress>', 'press'), ('<ButtonRelease>', 'release'), ('<Double-Button-1>', 'double'), ('<MouseWheel>', 'wheel'), ('<Shift-MouseWheel>', 'sidewheel')):
         area.bind(seq, note(kind))
+    area.bind('<B1-Motion>', lambda e: log.write('move  at=%d,%d\n' % (e.x, e.y)))
     box.bind('<KeyPress>', note('key'))
     def ready():
         root.lift(); root.focus_force()
@@ -75,6 +76,20 @@ check('shift click', 'mouse', dict(here, hold='shift'), lambda s: any(l.startswi
 check('scroll', 'mouse', dict(here, action='scroll', amount=-3), lambda s: any(k in s for k in ('wheel', 'press 5 ')))
 check('sideways scroll', 'mouse', dict(here, action='scroll', amount=3, across=True), lambda s: any(k in s for k in ('wheel', 'press 7 ', 'press 5 ')))
 check('drag', 'mouse', dict(here, action='drag', toX=X + 80, toY=Y + 40), lambda s: 'press 1 ' in s and 'release 1 ' in s)
+def through(s):
+    lines = [l for l in s.splitlines() if l.startswith(('press 1 ', 'release 1 ', 'move '))]
+    seen = [l.split(' at=')[1] for l in lines if l.startswith('move ')]
+    return 'press 1 ' in s and 'release 1 ' in s and any(int(p.split(',')[1]) > 180 for p in seen) and any(int(p.split(',')[0]) > 270 for p in seen)
+time.sleep(1)
+if MAC:
+    try:
+        got = use('see', {'screen': 1}); seen = len(got['image']) > 4000 and unix.SCALE['left'] == 0
+    except Exception as problem:
+        seen = str(problem)
+    print('PASS' if seen is True else 'FAIL', 'the first screen is pictured by number', '' if seen is True else seen, flush=True)
+    if seen is not True: bad.append('screen 1')
+    use('mouse', {'x': BX, 'y': BY, 'window': 'Xroga input test'}); unix.SCALE['x'] = 1.0
+check('drag through places', 'mouse', dict(here, action='drag', path=[[X, Y + 60], [X + 90, Y + 60], [X + 90, Y]]), through)
 use('mouse', {'x': BX, 'y': BY, 'window': 'Xroga input test'}); time.sleep(0.5)
 def typed(expected):
     return lambda s: open('text.txt').read() == expected
