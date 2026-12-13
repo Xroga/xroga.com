@@ -11,7 +11,7 @@ if sys.argv[1:2] == ['app']:
 
 if os.name == 'nt':
     form = ("Add-Type -AssemblyName System.Windows.Forms; $f=New-Object Windows.Forms.Form; $f.Text='Xroga select test';"
-            " $t=New-Object Windows.Forms.TextBox; $t.Multiline=$true; $t.Dock='Fill'; $t.Text='%s'; $f.Controls.Add($t); [Windows.Forms.Application]::Run($f)" % TEXT)
+            " $t=New-Object Windows.Forms.TextBox; $t.Multiline=$true; $t.Dock='Fill'; $t.Text='%s'; $f.Controls.Add($t); $b=New-Object Windows.Forms.Button; $b.Text='Press me'; $b.Dock='Bottom'; $b.Add_Click({$f.Close()}); $f.Controls.Add($b); [Windows.Forms.Application]::Run($f)" % TEXT)
     app = subprocess.Popen(['powershell.exe', '-NoProfile', '-STA', '-Command', form])
     KEY = 'cd' * 32
     helper = subprocess.Popen(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', "$env:XROGA_KEY='%s'; Get-Content -Raw windows.ps1 | Invoke-Expression" % KEY])
@@ -79,12 +79,7 @@ check('taking it off the list works again', lambda: use('blocked', {'remove': 'X
 check('showing a control presses nothing', lambda: use('screen', {'window': 'Xroga select test'}) is not None and True)
 check('waiting for the internet returns', lambda: use('wait', {'network': True, 'seconds': 10})['done'])
 if os.name == 'nt':
-    def marked():
-        got = use('see', {'window': 'Xroga select test', 'marks': True})
-        import base64; open('frame.png', 'wb').write(base64.b64decode(got['image'].split(',')[1]))
-        return bool(got.get('marks')) or str(got.get('marks'))
-    check('controls are numbered on the picture', marked)
-    check('show marks a control without pressing it', lambda: use('click', {'window': 'Xroga select test', 'name': 'Close', 'show': True})['shown'] == 'Close' and app.poll() is None)
+    check('show marks a control without pressing it', lambda: use('click', {'window': 'Xroga select test', 'name': 'Press me', 'show': True})['shown'] == 'Press me' and app.poll() is None)
     def hidden():
         use('window', {'window': 'Xroga select test', 'action': 'minimize'}); time.sleep(1)
         picture = use('see', {'window': 'Xroga select test'})
@@ -92,4 +87,10 @@ if os.name == 'nt':
         return (picture.get('minimised') is True and picture['width'] > 100 and len(picture['image']) > 4000) or str({k: v for k, v in picture.items() if k != 'image'})
     check('a minimised window is pictured without opening it', hidden)
     check('a picture after an action waits and arrives', lambda: use('window', {'window': 'Xroga select test', 'action': 'restore'}) and time.sleep(1) is None and use('click', {'window': 'Xroga select test', 'select': 'fox'})['verified'] and use('see', {})['width'] > 100)
+if os.name == 'nt':
+    def marked():
+        got = use('see', {'window': 'Xroga select test', 'marks': True})
+        import base64; open('frame.png', 'wb').write(base64.b64decode(got['image'].split(',')[1]))
+        return bool(got.get('marks')) or str(got.get('marks'))
+    check('controls are numbered on the picture', marked)
 app.kill(); print('FAILED:' if bad else 'ALL PASS', bad or ''); os._exit(1 if bad else 0)
