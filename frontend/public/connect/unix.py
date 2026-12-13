@@ -53,6 +53,8 @@ def safe(path):
     if not os.path.isabs(path):
         path = os.path.join(HOME, path)
     full = os.path.normpath(path)
+    if full in (blocked_file(), journal_file()):
+        raise ValueError('Use the blocked and undo tools for this; the file is not edited directly.')
     # Where it really leads is checked too, so a link cannot hide where it ends.
     if SECRET_PATHS.search(full) or SECRET_PATHS.search(os.path.realpath(full)):
         raise ValueError('This location holds passwords or keys, so Xroga does not open it.')
@@ -88,10 +90,113 @@ def autostart(path):
     return bool(AUTOSTART.search(full.replace(os.sep, '/')) or AUTOSTART.search(os.path.realpath(full).replace(os.sep, '/')))
 
 
+def blocked_file():
+    return os.path.join(HOME, '.xroga', 'blocked.json')
+
+
+def journal_file():
+    return os.path.join(HOME, '.xroga', 'journal.json')
+
+
+def stored(path):
+    try:
+        with open(path, encoding='utf-8') as stream:
+            return list(json.load(stream))
+    except (OSError, ValueError, TypeError):
+        return []
+
+
+def store(path, value):
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as stream:
+        json.dump(value, stream)
+
+
+def blocked_name(*names):
+    """The entry of the person's "do not touch" list that any of these names carries, if one does."""
+    return next((b for b in stored(blocked_file()) for name in names if b and b.lower() in str(name or '').lower()), None)
+
+
+def refuse_blocked(a):
+    wanted = str(a.get('window') or a.get('target') or '')
+    if not wanted or not stored(blocked_file()):
+        return
+    hit = blocked_name(wanted)
+    if not hit:
+        # The named window may be part of a longer title that carries the program's name.
+        titles = [w['title'] for w in app_windows().get('windows', []) if isinstance(w, dict)]
+        hit = next((blocked_name(t) for t in titles if wanted.lower() in t.lower() and blocked_name(t)), None)
+    if hit:
+        raise ValueError("The person asked Xroga never to touch '%s', so nothing was done with it." % hit)
+
+
+def blocked_tool(a):
+    names = stored(blocked_file())
+    add, remove = str(a.get('add') or '').strip(), str(a.get('remove') or '')
+    if add and add not in names:
+        names.append(add)
+    if remove:
+        names = [n for n in names if n != remove]
+    if add or remove:
+        store(blocked_file(), names)
+    return {'blocked': names}
+
+
+def undo_step(step):
+    op, path, to, before = step['op'], step.get('path'), step.get('to'), step.get('previous')
+    if op in ('write', 'edit'):
+        if before and os.path.isfile(before):
+            keep_previous(path)
+            shutil.copy2(before, path)
+            return 'put back the earlier %s' % path
+        if not step.get('existed') and os.path.lexists(path):
+            to_trash(path)
+            return 'moved the new file %s to the Trash' % path
+        raise ValueError('No earlier copy of %s was kept.' % path)
+    if op in ('move', 'delete'):
+        if os.path.lexists(path):
+            raise ValueError('Something is at %s again, so nothing was put back.' % path)
+        source = to if op == 'move' else before
+        if not source or not os.path.lexists(source):
+            raise ValueError('%s is in the Trash; restore it there.' % path)
+        (shutil.move if op == 'move' else shutil.copy2)(source, path)
+        return 'put %s back' % path
+    if op == 'mkdir':
+        if os.listdir(path):
+            raise ValueError('%s is not empty, so it was left.' % path)
+        os.rmdir(path)
+        return 'removed the empty folder %s' % path
+    to_trash(to)
+    return 'moved %s to the Trash' % to
+
+
+def undo(a):
+    steps = stored(journal_file())
+    if a.get('list'):
+        return {'steps': [{k: s.get(k) for k in ('op', 'path', 'to')} for s in steps[-30:]]}
+    done, failed = [], None
+    for _ in range(max(1, min(int(a.get('count') or 1), 50))):
+        if not steps:
+            break
+        try:
+            done.append(undo_step(steps.pop()))
+        except (OSError, ValueError, KeyError) as problem:
+            failed = str(problem)
+            break
+    store(journal_file(), steps)
+    if not done and not failed:
+        return {'undone': [], 'note': 'There is no file change to put back. Clicks, typing and commands cannot be undone here.'}
+    return {'undone': done, 'left': len(steps), **({'note': failed} if failed else {})}
+
+
 def needs_approval(op, a):
     mode = STATE['mode']
+    if op == 'blocked':
+        return bool(a.get('remove'))   # taking an app off the list is always the person's to say
     if mode == 'full':
         return False
+    if op == 'undo':
+        return not a.get('list') and mode == 'ask'
     if op in ('write', 'edit', 'move', 'copy', 'unzip') and autostart(a.get('path') if op in ('write', 'edit') else a.get('to')):
         return True
     if op == 'table':
@@ -149,6 +254,53 @@ def plain_files(root, limit):
             yield path
 
 
+# Run by a separate Python before the command: the kernel then holds it to these rules for good (no root, no install).
+# Landlock: read and run the system folders, write only in box. seccomp: without network no sockets at all; with it,
+# only internet ones (so no desktop or D-Bus sockets), and no io_uring, which could open them another way.
+LOCKDOWN = r'''
+import ctypes, os, platform, struct, sys
+box, network, command = sys.argv[1], sys.argv[2] == '1', sys.argv[3]
+libc = ctypes.CDLL(None, use_errno=True)
+def fail(what):
+    sys.exit('This computer cannot make a sandbox (%s), so nothing was run. Installing the package "bubblewrap" also works.' % what)
+abi = libc.syscall(444, None, 0, 1)
+if abi < 3: fail('its Linux is older than 6.2')
+arch = {'x86_64': (0xC000003E, 41, 425), 'aarch64': (0xC00000B7, 198, 425)}.get(platform.machine())
+if not arch: fail('unknown processor')
+READ, WRITE_ALL = 1 | 4 | 8, (1 << 15) - 1
+attr = ctypes.c_uint64(WRITE_ALL)
+rules = libc.syscall(444, ctypes.byref(attr), 8, 0)
+if rules < 0: fail('Landlock is off')
+def allow(path, access):
+    try: fd = os.open(path, os.O_PATH)
+    except OSError: return
+    if not os.path.isdir(path): access &= 1 | 2 | 4 | (1 << 14)
+    if libc.syscall(445, rules, 1, ctypes.create_string_buffer(struct.pack('=Qi', access, fd)), 0): fail('a rule was refused')
+    os.close(fd)
+for path in ('/usr', '/bin', '/sbin', '/lib', '/lib32', '/lib64', '/etc', '/opt') + (('/run/systemd/resolve',) if network else ()):
+    allow(path, READ)
+allow('/dev/null', 2 | 4 | (1 << 14)); allow('/dev/urandom', 4)
+allow(box, WRITE_ALL)
+if libc.prctl(38, 1, 0, 0, 0): fail('no_new_privs')
+if libc.syscall(446, rules, 0): fail('the rules could not be applied')
+audit, socket, uring = arch
+def op(code, jt, jf, k): return struct.pack('=HBBI', code, jt, jf, k)
+LOAD, EQ, GE, RET, ALLOW, DENY = 0x20, 0x15, 0x35, 0x06, 0x7FFF0000, 0x00050001
+program = [op(LOAD, 0, 0, 4), op(EQ, 1, 0, audit), op(RET, 0, 0, DENY),
+           op(LOAD, 0, 0, 0), op(GE, 0, 1, 0x40000000), op(RET, 0, 0, DENY), op(EQ, 0, 1, uring), op(RET, 0, 0, DENY)]
+if network:
+    program += [op(EQ, 0, 4, socket), op(LOAD, 0, 0, 16), op(EQ, 1, 0, 1), op(RET, 0, 0, ALLOW), op(RET, 0, 0, DENY)]
+else:
+    program += [op(EQ, 0, 1, socket), op(RET, 0, 0, DENY)]
+program += [op(RET, 0, 0, ALLOW)]
+code = ctypes.create_string_buffer(b''.join(program))
+class Filter(ctypes.Structure): _fields_ = [('length', ctypes.c_ushort), ('code', ctypes.c_void_p)]
+if libc.prctl(22, 2, ctypes.byref(Filter(len(program), ctypes.cast(code, ctypes.c_void_p))), 0, 0): fail('seccomp is off')
+os.chdir(box)
+os.execv('/bin/bash', ['bash', '-c', command])
+'''
+
+
 def sandboxed(command, box, network):
     """Nothing is allowed except reading the system's own programs and writing inside box: no personal files, no
     desktop services, no other apps, and no network unless asked for. Never run without the sandbox instead."""
@@ -167,7 +319,7 @@ def sandboxed(command, box, network):
                          ' (global-name "com.apple.trustd.agent") (global-name "com.apple.TrustEvaluationAgent"))')
         return ['/usr/bin/sandbox-exec', '-p', ''.join(rules), '/bin/bash', '-c', command]
     if not shutil.which('bwrap'):
-        raise ValueError('The sandbox needs bubblewrap on this computer (install the package "bubblewrap"). Nothing was run.')
+        return [sys.executable, '-I', '-c', LOCKDOWN, box, '1' if network else '0', command]
     # Only the system folders are there at all: no home folder, no /run (desktop and D-Bus sockets), no shared /tmp.
     line = ['bwrap', '--unshare-all', '--new-session', '--die-with-parent', '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp']
     for path in ('/usr', '/bin', '/sbin', '/lib', '/lib32', '/lib64', '/etc', '/opt') + (('/run/systemd/resolve',) if network else ()):
@@ -347,6 +499,21 @@ def selfcheck():
 
 
 def picture():
+    """A picture of the screen, taken once it has stopped changing when an action was just made."""
+    shot = one_picture()
+    if STATE.get('sent') and time.time() - STATE['sent'] < 4:
+        until = time.time() + 3
+        while time.time() < until:
+            time.sleep(0.25)
+            again = one_picture()
+            settled = again['image'] == shot['image']
+            shot = again
+            if settled:
+                break
+    return shot
+
+
+def one_picture():
     import base64
     path = os.path.join(tempfile.mkdtemp(prefix='xroga-see-'), 'screen.jpg')
     try:
@@ -654,6 +821,26 @@ function run(argv) {
   }
   const e = at(cmd.path);
   if (cmd.do === 'press') { try { e.actions.byName('AXPress').perform(); } catch (x) { e.click(); } return '{}'; }
+  if (cmd.do === 'select') {
+    e.focused = true;
+    delay(0.2);
+    e.attributes.byName('AXSelectedTextRange').value = [cmd.start + 1, cmd.start + cmd.length];
+    delay(0.2);
+    let selected = get(() => e.attributes.byName('AXSelectedText').value());
+    if (selected !== cmd.text) {
+      // The box ignored the request: go to its start and walk there with the arrow keys, holding Shift over the words.
+      const keys = Application('System Events');
+      win.p.frontmost = true;
+      e.focused = true;
+      delay(0.3);
+      keys.keyCode(126, { using: 'command down' });
+      for (let i = 0; i < cmd.start; i++) keys.keyCode(124);
+      for (let i = 0; i < cmd.length; i++) keys.keyCode(124, { using: 'shift down' });
+      delay(0.3);
+      selected = get(() => e.attributes.byName('AXSelectedText').value());
+    }
+    return JSON.stringify({ selected });
+  }
   if (cmd.do === 'set') { e.value = cmd.text; return JSON.stringify({ value: get(() => e.value()) }); }
   if (cmd.do === 'state') return JSON.stringify(describe(e, cmd.path));
   if (cmd.do === 'place') { const p = e.position(), z = e.size(); return JSON.stringify({ at: [Math.round(p[0] + z[0] / 2), Math.round(p[1] + z[1] / 2)] }); }
@@ -896,7 +1083,56 @@ def screen(a):
     return {'window': title, 'total': len(items), 'from': start, 'next': at, 'controls': out}
 
 
+def span(text, first, last):
+    low = text.lower()
+    start = low.find(first.lower())
+    if start < 0:
+        return None
+    end = start + len(first)
+    if last:
+        at = low.find(last.lower(), end)
+        if at < 0:
+            raise ValueError("'%s' does not come after '%s' there." % (last, first))
+        end = at + len(last)
+    return start, end
+
+
+def select_words(a):
+    first, last = str(a['select']), str(a.get('to') or '')
+    _, items = tree(a.get('window'))
+    for item in items:
+        if item['type'] == 'password text':
+            continue
+        if MAC:
+            found = span(str(item.get('value') or ''), first, last)
+            if not found:
+                continue
+            got = mac_ask({'do': 'select', 'window': a.get('window'), 'path': item['handle'], 'start': found[0], 'length': found[1] - found[0], 'text': str(item.get('value') or '')[found[0]:found[1]]})
+            now = got.get('selected')
+        else:
+            node = item['handle']
+            if not node.get_text_iface():
+                continue
+            found = span(str(linux_text(node) or ''), first, last)
+            if not found:
+                continue
+            Atspi = atspi()
+            if node.get_component_iface():
+                Atspi.Component.grab_focus(node)
+            if Atspi.Text.get_n_selections(node):
+                Atspi.Text.set_selection(node, 0, found[0], found[1])
+            else:
+                Atspi.Text.add_selection(node, found[0], found[1])
+            at = Atspi.Text.get_selection(node, 0)
+            now = Atspi.Text.get_text(node, at.start_offset, at.end_offset)
+        text = str(item.get('value') or '')[found[0]:found[1]] if MAC else linux_text(item['handle'])[found[0]:found[1]]
+        return {'selected': hide(text), 'verified': now == text}
+    raise ValueError("Those words are not in any text in that window: '%s'." % first)
+
+
 def click(a):
+    if a.get('select'):
+        return select_words(a)
     if a.get('menu'):
         parts = [p.strip() for p in str(a['menu']).split('>') if p.strip()]
         if MAC:
@@ -1014,7 +1250,7 @@ MAC_FRAME = r'''function run(a) {
   const app = $.NSApplication.sharedApplication; app.setActivationPolicy(1);
   const x = +a[0], y = +a[1], w = +a[2], h = +a[3], high = $.NSScreen.screens.objectAtIndex(0).frame.size.height;
   const win = $.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer($.NSMakeRect(x, high - y - h, w, h), 0, 2, false);
-  win.opaque = false; win.backgroundColor = $.NSColor.clearColor; win.ignoresMouseEvents = true; win.level = 25; win.sharingType = 0;
+  win.opaque = false; win.backgroundColor = $.NSColor.clearColor; win.ignoresMouseEvents = true; win.level = 25; if (a[4] !== 'shown') { win.sharingType = 0; }
   win.contentView.wantsLayer = true; win.contentView.layer.borderWidth = 4; win.contentView.layer.borderColor = $.NSColor.systemBlueColor.CGColor;
   win.orderFrontRegardless; $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(1.2));
 }'''
@@ -1032,7 +1268,7 @@ GLib.timeout_add(1200, Gtk.main_quit); Gtk.main()'''
 def frame(x, y, width, height):
     line = ['osascript', '-l', 'JavaScript', '-e', MAC_FRAME] if MAC else [sys.executable, '-c', LINUX_FRAME]
     try:
-        subprocess.Popen(line + [str(int(v)) for v in (x, y, width, height)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen(line + [str(int(v)) for v in (x, y, width, height)] + (['shown'] if os.environ.get('XROGA_FRAME_IN_PICTURES') else []), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError:
         pass
 
@@ -1094,7 +1330,32 @@ def keep_awake():
             pass
 
 
+CHANGES = ('write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip', 'delete')
+
+
 def tool(op, a):
+    if op == 'blocked':
+        return blocked_tool(a)
+    if op == 'undo':
+        return undo(a)
+    refuse_blocked(a)
+    if op not in CHANGES:
+        return work(op, a)
+    path = safe(a.get('path'))
+    to = safe(a.get('to')) if a.get('to') else None
+    existed = os.path.lexists(path)
+    copy = keep_previous(path) if op == 'delete' else None
+    result = work(op, a)
+    try:
+        # An appended piece, or a folder that was already there, leaves nothing new to take back.
+        if not ((op == 'write' and a.get('append') is True) or (op == 'mkdir' and existed)):
+            store(journal_file(), (stored(journal_file()) + [{'op': op, 'path': path, 'to': to, 'existed': existed, 'previous': copy or result.get('previous')}])[-200:])
+    except OSError:
+        pass
+    return result
+
+
+def work(op, a):
     keep_awake()
     if op == 'info':
         disk = shutil.disk_usage(HOME)
@@ -1115,7 +1376,7 @@ def tool(op, a):
         return screen(a)
     if op == 'table':
         return table(a)
-    if op == 'click' and (a.get('menu') or a.get('name') or a.get('id') is not None):
+    if op == 'click' and (a.get('menu') or a.get('select') or a.get('name') or a.get('id') is not None):
         return click(a)
     if op == 'type':
         return type_into(a)

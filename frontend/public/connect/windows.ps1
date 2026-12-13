@@ -93,6 +93,8 @@ function Resolve-Safe([string]$path) {
     if ($part -match '^(CON|PRN|AUX|NUL|COM\d|LPT\d)(\.|$)') { throw 'Device names are not files.' }
   }
   if ($full -match $secretPaths -or (Get-RealPath $full) -match $secretPaths) { throw 'This location holds passwords or keys, so Xroga does not open it.' }
+  # The list of apps never to be touched, and the record used to undo, are Xroga's own to change.
+  if ($home_ -and ($full -like (Join-Path $home_ 'blocked.json') -or $full -like (Join-Path $home_ 'journal.json'))) { throw 'Use the blocked and undo tools for this; the file is not edited directly.' }
   return $full
 }
 
@@ -142,7 +144,10 @@ function Test-Autostart($path) {
 }
 
 function Test-NeedsApproval([string]$op, $a) {
+  # Taking an app off the person's own "do not touch" list is always theirs to say, in every mode.
+  if ($op -eq 'blocked') { return [bool]$a.remove }
   if ($state.mode -eq 'full') { return $false }
+  if ($op -eq 'undo') { return (-not $a.list) -and $state.mode -eq 'ask' }
   if ($op -in 'write', 'edit', 'move', 'copy', 'unzip') {
     $target = if ($op -in 'write', 'edit') { $a.path } else { $a.to }
     if (Test-Autostart $target) { return $true }
@@ -158,6 +163,36 @@ function Test-NeedsApproval([string]$op, $a) {
 
 # --- Pictures ----------------------------------------------------------------------------------------------
 # A picture of one window (or the main screen), for the model to look at. It is kept in memory only.
+# A minimised window is drawn while invisible and put away again, so nothing appears in front of the person.
+function Get-HiddenPicture($window, [IntPtr]$handle) {
+  $style = [Xroga.Mouse]::GetWindowLong($handle, -20)
+  $full = $null
+  try {
+    $null = [Xroga.Mouse]::SetWindowLong($handle, -20, ($style -bor 0x80000))
+    $null = [Xroga.Mouse]::SetLayeredWindowAttributes($handle, 0, 0, 2)
+    $null = [Xroga.Mouse]::ShowWindow($handle, 4)
+    Start-Sleep -Milliseconds 400
+    $box = $window.element.Current.BoundingRectangle
+    if ($box.IsEmpty -or $box.Width -lt 2) { throw 'That window could not be drawn while minimised.' }
+    $full = New-Object Drawing.Bitmap([int]$box.Width, [int]$box.Height)
+    $draw = [Drawing.Graphics]::FromImage($full)
+    try { $dc = $draw.GetHdc(); try { $null = [Xroga.Mouse]::PrintWindow($handle, $dc, 2) } finally { $draw.ReleaseHdc($dc) } } finally { $draw.Dispose() }
+  } finally {
+    $null = [Xroga.Mouse]::ShowWindow($handle, 7)
+    $null = [Xroga.Mouse]::SetLayeredWindowAttributes($handle, 0, 255, 2)
+    $null = [Xroga.Mouse]::SetWindowLong($handle, -20, $style)
+  }
+  $scale = [Math]::Max(1.0, [Math]::Max($full.Width / 1400.0, $full.Height / 1000.0))
+  $small = New-Object Drawing.Bitmap($full, [int]($full.Width / $scale), [int]($full.Height / $scale))
+  $full.Dispose()
+  $memory = New-Object IO.MemoryStream
+  try {
+    $small.Save($memory, [Drawing.Imaging.ImageFormat]::Jpeg)
+    $state.shot = $null
+    return @{ width = $small.Width; height = $small.Height; minimised = $true; note = 'The window is minimised and was left that way. Use click and type by name on it; the mouse needs it open.'; image = ('data:image/jpeg;base64,' + [Convert]::ToBase64String($memory.ToArray())) }
+  } finally { $memory.Dispose(); $small.Dispose() }
+}
+
 function Get-Picture([string]$title, $region = $null) {
   $window = $null; $box = $null
   # A zoom: only the part of the last picture named by region (x, y, width, height in that picture's pixels), at full detail.
@@ -165,6 +200,8 @@ function Get-Picture([string]$title, $region = $null) {
   if ($region -and $state.shot) { $r = @($region | ForEach-Object { [double]$_ }); if ($r.Count -eq 4 -and $r[2] -gt 4 -and $r[3] -gt 4) { $zoom = $r; if (-not $title -and $state.shot.window) { $title = [string]$state.shot.window.title } } }
   if ($title) {
     $window = Find-Window $title
+    $handle = [IntPtr]$window.element.Current.NativeWindowHandle
+    if ([Xroga.Mouse]::IsIconic($handle) -and -not $region) { return Get-HiddenPicture $window $handle }
     Set-WindowFocus $window
     Start-Sleep -Milliseconds 250
     $box = $window.element.Current.BoundingRectangle
@@ -175,7 +212,16 @@ function Get-Picture([string]$title, $region = $null) {
   if ($area.Width -lt 1 -or $area.Height -lt 1) { throw 'That window is not on the screen.' }
   $full = New-Object Drawing.Bitmap($area.Width, $area.Height)
   $draw = [Drawing.Graphics]::FromImage($full)
-  try { $draw.CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size) } finally { $draw.Dispose() }
+  try {
+    $draw.CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size)
+    # Windows of apps the person blocked are painted over, so they are never sent anywhere.
+    if (@(Get-Blocked).Count) {
+      foreach ($other in @(Get-Windows)) {
+        if (-not (Test-Blocked $other.title $other.processId)) { continue }
+        try { $r = $other.element.Current.BoundingRectangle; if (-not $r.IsEmpty) { $draw.FillRectangle([Drawing.Brushes]::Black, [int]($r.X - $area.X), [int]($r.Y - $area.Y), [int]$r.Width, [int]$r.Height) } } catch {}
+      }
+    }
+  } finally { $draw.Dispose() }
   $scale = [Math]::Max(1.0, [Math]::Max($area.Width / 1400.0, $area.Height / 1000.0))
   $small = New-Object Drawing.Bitmap($full, [int]($area.Width / $scale), [int]($area.Height / $scale))
   $full.Dispose()
@@ -287,6 +333,8 @@ Add-Type -Namespace Xroga -Name Mouse -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr window);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr window, int how);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool IsIconic(System.IntPtr window);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool PrintWindow(System.IntPtr window, System.IntPtr dc, uint flags);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetLayeredWindowAttributes(System.IntPtr window, uint colour, byte alpha, uint flags);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, int data, int extra);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, int extra);
 [System.Runtime.InteropServices.DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags);
@@ -321,7 +369,7 @@ function Show-Frame([double]$x, [double]$y, [double]$width, [double]$height) {
           $form = New-Object Windows.Forms.Form
           $form.FormBorderStyle = 'None'; $form.ShowInTaskbar = $false; $form.StartPosition = 'Manual'; $form.BackColor = [Drawing.Color]::DodgerBlue
           $null = [Xroga.Mouse]::SetWindowLong($form.Handle, -20, ([Xroga.Mouse]::GetWindowLong($form.Handle, -20) -bor 0x08000080))
-          $null = [Xroga.Mouse]::SetWindowDisplayAffinity($form.Handle, 0x11)
+          if (-not $env:XROGA_FRAME_IN_PICTURES) { $null = [Xroga.Mouse]::SetWindowDisplayAffinity($form.Handle, 0x11) }
           $form
         })
     }
@@ -375,6 +423,7 @@ function Invoke-Mouse($a) {
   if (-not $do) { $do = 'click' }
   # Ctrl- and Shift-click pick several things, as for a person.
   $held = @(foreach ($name in ([string]$a.hold -split '[+ ,]+')) { if ($name) { switch ($name) { 'ctrl' { 0x11 } 'shift' { 0x10 } 'alt' { 0x12 } default { throw 'hold is ctrl, shift or alt.' } } } })
+  Show-Frame ($at.x - 10) ($at.y - 10) 20 20
   $null = [Xroga.Mouse]::SetCursorPos($at.x, $at.y)
   Start-Sleep -Milliseconds 80
   # A left-handed person has the buttons swapped: the "main" button is then the right one (as PyAutoGUI checks).
@@ -420,6 +469,77 @@ function Get-Windows {
 }
 
 # Exactly one window must match, so that nothing is typed into a window the person did not mean.
+# Apps the person said Xroga must never touch, matched against a window's title or its program's name.
+function Get-Blocked {
+  try { return @(Get-Content -Raw -LiteralPath (Join-Path $home_ 'blocked.json') -ErrorAction Stop | ConvertFrom-Json | ForEach-Object { [string]$_ } | Where-Object { $_ }) } catch { return @() }
+}
+function Test-Blocked([string]$title, [int]$processId) {
+  $names = @($title)
+  if ($processId) { try { $names += (Get-Process -Id $processId -ErrorAction Stop).ProcessName } catch {} }
+  foreach ($blocked in Get-Blocked) { foreach ($name in $names) { if ($name.IndexOf($blocked, [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $blocked } } }
+  return $null
+}
+
+# What changed in files, so a step can be put back. Clicks, typing and commands are not in it: they cannot be taken back.
+function Get-Journal {
+  try { return @(Get-Content -Raw -LiteralPath (Join-Path $home_ 'journal.json') -ErrorAction Stop | ConvertFrom-Json | ForEach-Object { $_ }) } catch { return @() }
+}
+function Save-Journal($entries) {
+  New-Item -ItemType Directory -Force -Path $home_ | Out-Null
+  [IO.File]::WriteAllText((Join-Path $home_ 'journal.json'), (ConvertTo-Json -Compress -Depth 4 -InputObject @($entries | Select-Object -Last 200)))
+}
+function Send-ToBin([string]$path) {
+  if (Test-Path -LiteralPath $path -PathType Container) { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($path, 'OnlyErrorDialogs', 'SendToRecycleBin') }
+  else { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($path, 'OnlyErrorDialogs', 'SendToRecycleBin') }
+}
+function Undo-Step($step) {
+  $path = [string]$step.path; $to = [string]$step.to; $before = [string]$step.previous
+  switch ([string]$step.op) {
+    { $_ -in 'write', 'edit' } {
+      if ($before -and (Test-Path -LiteralPath $before)) { $null = Keep-Previous $path; Copy-Item -LiteralPath $before -Destination $path -Force; return "put back the earlier $path" }
+      if (-not $step.existed -and (Test-Path -LiteralPath $path)) { Send-ToBin $path; return "moved the new file $path to the Recycle Bin" }
+      throw "No earlier copy of $path was kept."
+    }
+    'move' {
+      if (Test-Path -LiteralPath $path) { throw "Something is at $path again, so nothing was moved back." }
+      Move-Item -LiteralPath $to -Destination $path; return "moved $to back to $path"
+    }
+    'delete' {
+      if (Test-Path -LiteralPath $path) { throw "Something is at $path again." }
+      if ($before -and (Test-Path -LiteralPath $before)) { Copy-Item -LiteralPath $before -Destination $path; return "restored $path" }
+      throw "$path is in the Recycle Bin; restore it there."
+    }
+    'mkdir' {
+      if (@(Get-ChildItem -LiteralPath $path -Force).Count) { throw "$path is not empty, so it was left." }
+      Remove-Item -LiteralPath $path; return "removed the empty folder $path"
+    }
+    default { Send-ToBin $to; return "moved $to to the Recycle Bin" }
+  }
+}
+
+# Waits until the screen has stopped changing after an action (a menu sliding in, a page loading), rather than a fixed pause.
+function Wait-Quiet {
+  try {
+    $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $last = $null; $until = (Get-Date).AddSeconds(3)
+    while ((Get-Date) -lt $until) {
+      $full = New-Object Drawing.Bitmap($area.Width, $area.Height)
+      $draw = [Drawing.Graphics]::FromImage($full)
+      try { $draw.CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size) } finally { $draw.Dispose() }
+      $small = New-Object Drawing.Bitmap($full, 96, 54); $full.Dispose()
+      $now = @(foreach ($y in 0..53) { foreach ($x in 0..95) { $small.GetPixel($x, $y).ToArgb() } }); $small.Dispose()
+      if ($last) {
+        $moved = 0
+        for ($i = 0; $i -lt $now.Count; $i++) { if ($now[$i] -ne $last[$i]) { $moved++ } }
+        # A blinking cursor or a clock is not the app still working.
+        if ($moved -le 12) { return }
+      }
+      $last = $now
+      Start-Sleep -Milliseconds 150
+    }
+  } catch {}
+}
+
 function Find-Window([string]$title) {
   if (-not $title) { throw 'Name the window.' }
   $all = @(Get-Windows)
@@ -427,7 +547,57 @@ function Find-Window([string]$title) {
   if (-not $found.Count) { $found = @($all | Where-Object { $_.title.IndexOf($title, [StringComparison]::OrdinalIgnoreCase) -ge 0 }) }
   if (-not $found.Count) { throw "No open window is called '$title'." }
   if ($found.Count -gt 1) { throw ('Several windows match: ' + (($found | ForEach-Object { $_.title }) -join ' | ')) }
+  $blocked = Test-Blocked $found[0].title $found[0].processId
+  if ($blocked) { throw "The person asked Xroga never to touch '$blocked', so nothing was done with that window." }
   return $found[0]
+}
+
+# Selects words in a document or text box by what they say, from the first phrase to the end of the second.
+function Select-Words($window, [string]$from, [string]$to) {
+  $has = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::IsTextPatternAvailableProperty, $true)
+  foreach ($element in @($window.element.FindAll([Windows.Automation.TreeScope]::Subtree, $has))) {
+    $pattern = $null
+    if ($element.Current.IsPassword -or -not $element.TryGetCurrentPattern([Windows.Automation.TextPattern]::Pattern, [ref]$pattern)) { continue }
+    $range = $pattern.DocumentRange.FindText($from, $false, $true)
+    if (-not $range) { continue }
+    if ($to) {
+      $rest = $pattern.DocumentRange.Clone()
+      $rest.MoveEndpointByRange([Windows.Automation.Text.TextPatternRangeEndpoint]::Start, $range, [Windows.Automation.Text.TextPatternRangeEndpoint]::End)
+      $last = $rest.FindText($to, $false, $true)
+      if (-not $last) { throw "'$to' does not come after '$from' there." }
+      $range.MoveEndpointByRange([Windows.Automation.Text.TextPatternRangeEndpoint]::End, $last, [Windows.Automation.Text.TextPatternRangeEndpoint]::End)
+    }
+    try { $element.SetFocus() } catch {}
+    $range.Select()
+    $now = [string](@($pattern.GetSelection())[0].GetText(4000))
+    $text = [string]$range.GetText(4000)
+    return @{ selected = (Hide-Secrets $text); verified = ($now -eq $text) }
+  }
+  # A classic text box does not hand its text out that way: it is asked for it by message and told which characters to select.
+  $every = @($window.element.FindAll([Windows.Automation.TreeScope]::Subtree, [Windows.Automation.Condition]::TrueCondition))
+  foreach ($element in $every) {
+    $handle = [IntPtr]$element.Current.NativeWindowHandle
+    if ($element.Current.IsPassword -or $handle -eq [IntPtr]::Zero -or $element.Current.ClassName -notmatch '(?i)edit') { continue }
+    $buffer = New-Object Text.StringBuilder 65536
+    $got = [IntPtr]::Zero
+    $null = [Xroga.Mouse]::ReadText($handle, 0x000D, [IntPtr]65536, $buffer, 2, 1000, [ref]$got)
+    $value = $buffer.ToString()
+    $start = $value.IndexOf($from, [StringComparison]::OrdinalIgnoreCase)
+    if ($start -lt 0) { continue }
+    $end = $start + $from.Length
+    if ($to) {
+      $at = $value.IndexOf($to, $end, [StringComparison]::OrdinalIgnoreCase)
+      if ($at -lt 0) { throw "'$to' does not come after '$from' there." }
+      $end = $at + $to.Length
+    }
+    try { $element.SetFocus() } catch {}
+    $null = [Xroga.Mouse]::PostMessage($handle, 0x00B1, [IntPtr]$start, [IntPtr]$end)
+    Start-Sleep -Milliseconds 150
+    $null = [Xroga.Mouse]::ReadText($handle, 0x00B0, [IntPtr]::Zero, (New-Object Text.StringBuilder 4), 2, 1000, [ref]$got)
+    $packed = $got.ToInt64()
+    return @{ selected = (Hide-Secrets $value.Substring($start, $end - $start)); verified = (($packed -band 0xFFFF) -eq ($start -band 0xFFFF) -and (($packed -shr 16) -band 0xFFFF) -eq ($end -band 0xFFFF)) }
+  }
+  throw "Those words are not in any text in that window: '$from'."
 }
 
 function Get-Control($a) {
@@ -863,6 +1033,80 @@ function Read-Job($job) {
 # Quoted the way Windows programs read their command line, so the text arrives exactly as written.
 function Format-Argument([string]$text) { return '"' + (($text -replace '(\\*)"', '$1$1\"') -replace '(\\+)$', '$1$1') + '"' }
 
+# A command that is not trusted runs in a Windows AppContainer, the isolation Windows' own store apps use. It needs
+# no administrator rights and is closed by default: no internet, no connection to this computer's own services
+# (this helper included), and no personal files. It can write only in its own folder. (Anthropic's sandbox-runtime
+# gets the same with a second user account and a firewall rule installed by an administrator; this needs neither.)
+function Initialize-Sandbox {
+  if ('Xroga.Box' -as [type]) { return }
+  Add-Type -TypeDefinition @'
+using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+namespace Xroga {
+  public static class Box {
+    [StructLayout(LayoutKind.Sequential)] struct Capabilities { public IntPtr Sid; public IntPtr List; public int Count; public int Reserved; }
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct Startup {
+      public int cb; public string reserved; public string desktop; public string title;
+      public int x, y, width, height, columns, rows, fill, flags; public short show, extra2; public IntPtr extra, input, output, error; public IntPtr attributes; }
+    [StructLayout(LayoutKind.Sequential)] struct Started { public IntPtr process, thread; public int id, threadId; }
+    [DllImport("userenv.dll", CharSet = CharSet.Unicode)] static extern int CreateAppContainerProfile(string name, string display, string description, IntPtr capabilities, int count, out IntPtr sid);
+    [DllImport("userenv.dll", CharSet = CharSet.Unicode)] static extern int DeriveAppContainerSidFromAppContainerName(string name, out IntPtr sid);
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool ConvertSidToStringSid(IntPtr sid, out string text);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool InitializeProcThreadAttributeList(IntPtr list, int count, int flags, ref IntPtr size);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool UpdateProcThreadAttribute(IntPtr list, uint flags, IntPtr attribute, ref Capabilities value, IntPtr size, IntPtr previous, IntPtr returned);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool CreateProcess(string application, string commandLine, IntPtr process, IntPtr thread, bool inherit, uint flags, IntPtr environment, string directory, ref Startup startup, out Started started);
+    static IntPtr Sid(string name) {
+      IntPtr sid;
+      if (CreateAppContainerProfile(name, name, name, IntPtr.Zero, 0, out sid) != 0 && DeriveAppContainerSidFromAppContainerName(name, out sid) != 0) throw new Exception("Windows could not make the sandbox.");
+      return sid;
+    }
+    public static string Name(string name) { string text; if (!ConvertSidToStringSid(Sid(name), out text)) throw new Win32Exception(); return text; }
+    [DllImport("kernel32.dll")] static extern uint ResumeThread(IntPtr thread);
+    public static void Resume(IntPtr thread) { ResumeThread(thread); }
+    // Started paused, so it can be watched before it has any chance to end.
+    public static int Start(string name, string commandLine, string directory, out IntPtr thread) {
+      Capabilities capabilities = new Capabilities(); capabilities.Sid = Sid(name);
+      IntPtr size = IntPtr.Zero; InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref size);
+      IntPtr list = Marshal.AllocHGlobal(size);
+      if (!InitializeProcThreadAttributeList(list, 1, 0, ref size)) throw new Win32Exception();
+      if (!UpdateProcThreadAttribute(list, 0, (IntPtr)0x20009, ref capabilities, (IntPtr)Marshal.SizeOf(typeof(Capabilities)), IntPtr.Zero, IntPtr.Zero)) throw new Win32Exception();
+      Startup startup = new Startup(); startup.cb = Marshal.SizeOf(typeof(Startup)); startup.attributes = list;
+      Started started;
+      if (!CreateProcess(null, commandLine, IntPtr.Zero, IntPtr.Zero, false, 0x08080004, IntPtr.Zero, directory, ref startup, out started)) throw new Win32Exception();
+      Marshal.FreeHGlobal(list);
+      thread = started.thread;
+      return started.id;
+    }
+  }
+}
+'@
+}
+
+function Start-Sandboxed([string]$command, $files, $job) {
+  Initialize-Sandbox
+  # Outside the person's profile, which the box may not look into; closed to everyone but this person and the box.
+  $box = Join-Path $env:ProgramData ('xroga-box-' + [Guid]::NewGuid().ToString('N'))
+  New-Item -ItemType Directory -Path $box | Out-Null
+  $state.boxes = @($state.boxes) + $box
+  $sid = [Xroga.Box]::Name('Xroga.Sandbox')
+  $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+  $null = & "$env:SystemRoot\System32\icacls.exe" $box /inheritance:r /grant "*${me}:(OI)(CI)F" /grant "*${sid}:(OI)(CI)F"
+  if ($LASTEXITCODE) { throw 'The sandbox folder could not be prepared. Nothing was run.' }
+  foreach ($path in @($files)) { if ($path) { Copy-Item -LiteralPath (Resolve-Safe ([string]$path)) -Destination $box -Recurse } }
+  # Its words go to a file in the box, written by cmd: nothing is shared with the program that starts it. PowerShell
+  # does not find its own basic modules in there, so they are named.
+  $inner = "`$env:TEMP='$($box -replace "'", "''")'; `$env:TMP=`$env:TEMP; `$ProgressPreference='SilentlyContinue'; foreach (`$m in 'Management','Utility') { Import-Module `"`$PSHOME\Modules\Microsoft.PowerShell.`$m`" }; `$null = New-PSDrive -Name box -PSProvider FileSystem -Root `$env:TEMP; Set-Location box:\; & { $command`n }"
+  $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($inner))
+  if ($encoded.Length -gt 7800) { throw 'That command is too long for the sandbox. Put it in a script file, pass it in files and run that.' }
+  $line = "cmd.exe /d /s /c `"`"$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -NonInteractive -ExecutionPolicy Bypass -OutputFormat Text -EncodedCommand $encoded > out.txt 2>&1`""
+  $thread = [IntPtr]::Zero
+  $job.process = Get-Process -Id ([Xroga.Box]::Start('Xroga.Sandbox', $line, $box, [ref]$thread))
+  $null = $job.process.Handle   # held now, so the exit code can still be read after it ends
+  [Xroga.Box]::Resume($thread)
+  $job.out = Join-Path $box 'out.txt'; $job.err = Join-Path $box 'err.txt'; $job.sandbox = $box
+}
+
 # Starts a program whose output is kept in files and whose questions can be answered with input.
 function Start-Job-Here([string]$file, [string]$arguments, [string]$cwd, $job) {
   $start = New-Object Diagnostics.ProcessStartInfo($file, $arguments)
@@ -1005,6 +1249,52 @@ function Format-AdminClient([string]$cwd) {
 function Stop-Tree([int]$id) { & "$env:SystemRoot\System32\taskkill.exe" /PID $id /T /F 2>$null | Out-Null }
 
 function Invoke-Tool([string]$op, $a) {
+  if ($op -eq 'blocked') {
+    $list = @(Get-Blocked)
+    if ($a.add) { $list = @($list + [string]$a.add | Where-Object { $_.Trim() } | Select-Object -Unique) }
+    if ($a.remove) { $list = @($list | Where-Object { $_ -ne [string]$a.remove }) }
+    if ($a.add -or $a.remove) { New-Item -ItemType Directory -Force -Path $home_ | Out-Null; [IO.File]::WriteAllText((Join-Path $home_ 'blocked.json'), (ConvertTo-Json -Compress -InputObject @($list))) }
+    return @{ blocked = @($list) }
+  }
+  if ($op -eq 'undo') {
+    $steps = @(Get-Journal)
+    if ($a.list) { return @{ steps = @($steps | Select-Object -Last 30 | ForEach-Object { @{ op = $_.op; path = $_.path; to = $_.to } }) } }
+    $count = if ($a.count) { [Math]::Min(50, [Math]::Max(1, [int]$a.count)) } else { 1 }
+    $done = New-Object Collections.ArrayList; $failed = $null
+    while ($count -gt 0 -and $steps.Count) {
+      try { [void]$done.Add((Undo-Step $steps[-1])) } catch { $failed = [string]$_.Exception.Message }
+      $steps = @($steps | Select-Object -First ($steps.Count - 1)); $count--
+      if ($failed) { break }
+    }
+    Save-Journal $steps
+    if (-not $done.Count -and -not $failed) { return @{ undone = @(); note = 'There is no file change to put back. Clicks, typing and commands cannot be undone here.' } }
+    $answer = @{ undone = @($done); left = $steps.Count }
+    if ($failed) { $answer.note = $failed }
+    return $answer
+  }
+  if ($op -eq 'open') { $blocked = Test-Blocked ([string]$a.target) 0; if ($blocked) { throw "The person asked Xroga never to touch '$blocked'." } }
+  if ($op -in 'see', 'ocr', 'screen', 'look' -and $state.acted -and ((Get-Date) - $state.acted).TotalSeconds -lt 4) { Wait-Quiet; $state.acted = $null }
+  if ($op -notin 'write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip', 'delete') {
+    $result = Invoke-Work $op $a
+    if ($op -in 'mouse', 'keys', 'input', 'click', 'type', 'open') { $state.acted = Get-Date }
+    return $result
+  }
+  $path = Resolve-Safe $a.path
+  $to = if ($a.to) { Resolve-Safe $a.to } else { $null }
+  $existed = Test-Path -LiteralPath $path
+  $copy = if ($op -eq 'delete') { Keep-Previous $path } else { $null }
+  $result = Invoke-Work $op $a
+  try {
+    # An appended piece, or a folder that was already there, leaves nothing new to take back.
+    if (-not (($op -eq 'write' -and $a.append -eq $true) -or ($op -eq 'mkdir' -and $existed))) {
+      $previous = if ($copy) { $copy } else { [string]$result.previous }
+      Save-Journal (@(Get-Journal) + @(@{ op = $op; path = $path; to = $to; existed = $existed; previous = $previous }))
+    }
+  } catch {}
+  return $result
+}
+
+function Invoke-Work([string]$op, $a) {
   $state.used = Get-Date
   if ($op -in 'mouse', 'keys', 'click', 'type') { Wait-ForPerson }
   # Nothing on a locked screen can be seen or pressed; files and commands still work.
@@ -1305,8 +1595,20 @@ function Invoke-Tool([string]$op, $a) {
     'run' {
       $command = [string]$a.command
       if (-not $command.Trim()) { throw 'A command is needed.' }
-      # Windows has nothing here that stops a command reading this person's files, so it is not called a sandbox.
-      if ($a.sandbox -eq $true) { throw 'There is no sandbox on Windows, so nothing was run. Do not run an untrusted program here: inspect it (signature, hash, Defender scan) or ask the person.' }
+      if ($a.sandbox -eq $true) {
+        if ($a.admin -eq $true) { throw 'A sandboxed command never has administrator rights.' }
+        if ($a.network -eq $true) { throw 'A sandbox on Windows has no network. Download the file first, then pass it in files.' }
+        $state.next++
+        $job = @{ id = $state.next; command = $command }
+        Start-Sandboxed $command $a.files $job
+        $state.jobs[$job.id] = $job
+        $wait = 15000
+        if ($a.waitMs -ne $null) { $wait = [Math]::Max(0, [Math]::Min(25000, [int]$a.waitMs)) }
+        $null = $job.process.WaitForExit($wait)
+        $read = Read-Job $job
+        $read.sandbox = $job.sandbox
+        return $read
+      }
       $cwd = $env:USERPROFILE
       if ($a.cwd) { $cwd = Resolve-Safe $a.cwd }
       $state.next++
@@ -1412,6 +1714,10 @@ function Invoke-Tool([string]$op, $a) {
       return $done
     }
     'click' {
+      if ($a.select) {
+        $state.window = Find-Window $a.window
+        return Select-Words $state.window ([string]$a.select) ([string]$a.to)
+      }
       if ($a.menu) {
         $state.window = Find-Window $a.window
         $before = Get-Witness $null
@@ -1434,6 +1740,7 @@ function Invoke-Tool([string]$op, $a) {
       }
       $pattern = $null
       $name = $called
+      try { $box = $control.Current.BoundingRectangle; if (-not $box.IsEmpty) { Show-Frame $box.X $box.Y $box.Width $box.Height } } catch {}
       $before = Get-Witness $control
       if ($a.state) {
         if (Set-ControlState $control ([string]$a.state)) { return Add-Outcome @{ clicked = $name; state = [string]$a.state } $before $control }
@@ -1690,6 +1997,7 @@ try {
   $listener.Stop()
   foreach ($job in $state.jobs.Values) { if (-not $job.process.HasExited) { Stop-Tree $job.process.Id; $null = $job.process.WaitForExit(3000) }; $null = Read-Job $job }
   Start-Sleep -Milliseconds 200
+  foreach ($box in @($state.boxes)) { if ($box) { Remove-Item -LiteralPath $box -Recurse -Force -ErrorAction SilentlyContinue } }
   Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
   Write-Host 'Disconnected.'
 }

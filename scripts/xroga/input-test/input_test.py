@@ -19,6 +19,7 @@ if sys.argv[1:2] == ['app']:
     root.after(1500, ready); root.after(1600, text); root.mainloop(); sys.exit()
 
 WINDOWS, MAC = os.name == 'nt', sys.platform == 'darwin'
+os.environ['XROGA_FRAME_IN_PICTURES'] = '1'
 for name in ('events.log', 'places.json', 'text.txt'):
     if os.path.exists(name): os.remove(name)
 app = subprocess.Popen([sys.executable, __file__, 'app'])
@@ -112,10 +113,25 @@ def wait_words():
     return got.get('done') is True or got
 step('wait until a command says it is ready', wait_words)
 if WINDOWS:
-    def refused():
-        try: use('run', {'command': 'Write-Output ran', 'sandbox': True}); return 'it ran'
-        except RuntimeError as problem: return 'no sandbox' in str(problem) or str(problem)
-    step('sandbox is refused on Windows', refused)
+    import socket
+    open(note, 'w').write('input-file')
+    secret = os.path.join(os.path.expanduser('~'), 'xroga-secret.txt'); open(secret, 'w').write('TOPSECRET')
+    outside = os.path.join(here_dir, 'outside.txt')
+    def inside(command, **more):
+        got = use('run', dict({'command': command, 'sandbox': True, 'waitMs': 25000}, **more))
+        return str(got.get('output')), got
+    def works():
+        out, got = inside('Get-Content note.txt; Set-Content made.txt ok; Get-Content made.txt', files=[note])
+        return ('input-file' in out and 'ok' in out and got.get('exitCode') == 0) or got
+    step('sandbox runs a command on copies', works)
+    def closed():
+        out, _ = inside("Get-Content '%s'; Set-Content '%s' bad; Write-Output end" % (secret, outside))
+        return ('TOPSECRET' not in out and not os.path.exists(outside) and 'end' in out) or out
+    step('sandbox cannot read personal files or write outside', closed)
+    reach = "try { $c = New-Object Net.Sockets.TcpClient; $c.Connect('%s', %d); Write-Output connected } catch { Write-Output blocked }"
+    step('sandbox has no internet', lambda: (lambda out: 'blocked' in out or out)(inside(reach % ('1.1.1.1', 443))[0]))
+    step('sandbox cannot reach the helper', lambda: (lambda out: 'blocked' in out or out)(inside(reach % ('127.0.0.1', 47820))[0]))
+    os.remove(secret)
 else:
     open(note, 'w').write('input-file')
     secret = os.path.join(os.path.expanduser('~'), 'xroga-secret.txt'); open(secret, 'w').write('TOPSECRET')
@@ -137,6 +153,15 @@ else:
         step('sandbox cannot drive other apps', lambda: (lambda out: 'blocked' in out or out)(inside('osascript -e \'tell application "Finder" to get name of home\' || echo blocked; open -a TextEdit && echo opened')[0]))
     else:
         step('sandbox has no desktop sockets or environment', lambda: (lambda out: ('[]' in out and 'none' in out) or out)(inside('echo "[$DISPLAY$DBUS_SESSION_BUS_ADDRESS$XAUTHORITY]"; ls /run/user 2>/dev/null || echo none')[0]))
+    if not MAC:
+        real = unix.shutil.which
+        unix.shutil.which = lambda name, *rest: None if name == 'bwrap' else real(name, *rest)
+        step('without bubblewrap: runs on copies', works)
+        step('without bubblewrap: closed', closed)
+        step('without bubblewrap: no network', lambda: (lambda out: 'offline' in out or out)(inside('curl -sS -m 8 https://example.com >/dev/null && echo online || echo offline')[0]))
+        step('without bubblewrap: network when asked', lambda: (lambda out: 'online' in out or out)(inside('curl -sS -m 15 https://example.com >/dev/null && echo online || echo offline', network=True)[0]))
+        step('without bubblewrap: no desktop sockets', lambda: (lambda out: 'refused' in out or out)(inside('python3 -c "import socket; socket.socket(socket.AF_UNIX)" 2>/dev/null && echo made || echo refused', network=True)[0]))
+        unix.shutil.which = real
     os.remove(secret)
 if not MAC:
     # A person moving the mouse: real input the helper did not send.
@@ -158,6 +183,16 @@ if not MAC:
         took = time.time() - began; mover.join()
         return took > 4 or 'clicked after %.1fs while the mouse was moving' % took
     step('waits while the person moves the mouse', waits_for_person)
+def picture():
+    if WINDOWS:
+        use('mouse', dict(here, window='Xroga input test'))
+        shot = "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $s=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $b=New-Object Drawing.Bitmap($s.Width,$s.Height); $g=[Drawing.Graphics]::FromImage($b); $g.CopyFromScreen(0,0,0,0,$b.Size); $b.Save('frame.png')"
+        subprocess.run(['powershell.exe', '-NoProfile', '-Command', shot], timeout=60)
+    else:
+        act('mouse', dict(here, window='Xroga input test')); unix.frame(X - 40, Y - 30, 80, 60); time.sleep(0.6)
+        subprocess.run(['screencapture', '-x', 'frame.png'] if MAC else ['import', '-window', 'root', 'frame.png'], timeout=60)
+    return os.path.exists('frame.png')
+step('a picture of the frame', picture)
 app.kill()
 if WINDOWS:
     try: post('/disconnect', {})

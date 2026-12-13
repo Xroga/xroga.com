@@ -114,6 +114,8 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'processes') return 'Look at the running programs';
   if (name === 'endprocess') return `Force "${String(args.name ?? '')}" to stop (unsaved work in it is lost)`;
   if (name === 'clipboard') return args.text === undefined ? 'Read the clipboard' : `Put on the clipboard: ${String(args.text)}`;
+  if (name === 'undo') return args.list ? 'List the changes that can be undone' : `Undo the last ${Number(args.count) > 1 ? `${Number(args.count)} file changes` : 'file change'}`;
+  if (name === 'blocked') return args.add ? `Never touch ${String(args.add)} again` : args.remove ? `Allow Xroga to use ${String(args.remove)} again` : 'Show the apps Xroga never touches';
   if (name === 'window') return `${String(args.action ?? '')} the window ${String(args.window ?? '')}`;
   if (name === 'wait') return `Wait for ${String(args.window ?? args.process ?? args.path ?? '')}`;
   if (name === 'move') return `Move ${path} to ${String(args.to ?? '')}`;
