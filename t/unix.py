@@ -139,6 +139,59 @@ def cover(a):
     return {'covered': box, 'seconds': seconds, 'note': 'A click on it removes it.'}
 
 
+def share(a):
+    """One file offered to another computer or a phone on the same network, at an address nobody can guess."""
+    import http.server, secrets, socket, threading, urllib.parse
+    servers = STATE.setdefault('shares', [])
+    if a.get('off'):
+        for server in servers:
+            server.shutdown()
+            server.server_close()
+        servers.clear()
+        return {'shares': 0}
+    path = safe(a.get('path'))
+    if os.path.isdir(path):
+        path = shutil.make_archive(os.path.join(tempfile.mkdtemp(dir=WORK), os.path.basename(path)), 'zip', path)
+    elif not os.path.isfile(path):
+        raise ValueError('No such file or folder.')
+    name = os.path.basename(path)
+    wanted = '/%s/%s' % (secrets.token_hex(16), urllib.parse.quote(name))
+
+    class One(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path != wanted:
+                return self.send_error(404)
+            with open(path, 'rb') as stream:
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/octet-stream')
+                self.send_header('Content-Length', str(os.fstat(stream.fileno()).st_size))
+                self.send_header('Content-Disposition', "attachment; filename*=UTF-8''" + urllib.parse.quote(name))
+                self.end_headers()
+                shutil.copyfileobj(stream, self.wfile)
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(('0.0.0.0', 0), One)
+    servers.append(server)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    minutes = max(1, min(1440, int(a.get('minutes') or 30)))
+    timer = threading.Timer(minutes * 60, lambda: (server.shutdown(), server.server_close()))
+    timer.daemon = True
+    timer.start()
+    # The address this computer uses towards the network; nothing is sent to find it out.
+    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        probe.connect(('10.255.255.255', 1))
+        address = probe.getsockname()[0]
+    except OSError:
+        raise ValueError('This computer is not on a network.')
+    finally:
+        probe.close()
+    return {'urls': ['http://%s:%d%s' % (address, server.server_address[1], wanted)], 'bytes': os.path.getsize(path), 'minutes': minutes,
+            'note': 'The other computer or phone must be on the same network and opens the address in its browser.'}
+
+
 def layout_file():
     return os.path.join(HOME, '.xroga', 'layouts.json')
 
@@ -251,6 +304,9 @@ def needs_approval(op, a):
         return a.get('row') is not None
     if op in ('write', 'edit', 'mkdir', 'move', 'copy', 'zip', 'unzip'):
         return mode == 'ask'
+    if op == 'share':
+        # Offering a file to the network is sending it out.
+        return not a.get('off') and mode != 'full'
     if op in ('delete', 'kill', 'open', 'endprocess', 'clipboard', 'input', 'see', 'click', 'type', 'keys', 'mouse'):
         return True
     if op == 'run':
@@ -1461,6 +1517,8 @@ def tool(op, a):
         return cover(a)
     if op == 'layout':
         return layout(a)
+    if op == 'share':
+        return share(a)
     if op not in CHANGES:
         return work(op, a)
     path = safe(a.get('path'))
