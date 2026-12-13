@@ -83,3 +83,19 @@ describe('csv', () => {
     expect(out.text).toContain('a,b\r\ny,2\r\nx,1');
   });
 });
+
+describe('wrong names, data tests and profiles', () => {
+  const rows = [{ email: 'a@x.com', stage: 'new', zip: '02134' }, { email: 'a@x.com', stage: 'wrong', zip: '10001' }, { email: '', stage: 'won', zip: '00501' }];
+  it('names the column that was meant instead of emptying the list', () => {
+    expect(() => runDataOps(rows, [{ op: 'filter', field: 'Emial', test: 'notempty' }])).toThrow('no column "Emial". Did you mean "email"?');
+  });
+  it('reports empties, repeats, unaccepted and orphan values', () => {
+    const [, note] = runDataOps(rows, [{ op: 'check', field: 'email', with: [{ email: 'b@x.com' }] }]).notes;
+    expect(note).toContain('1 empty. repeated: a@x.com in rows 1, 2');
+    expect(note).toContain('missing from the other list');
+    expect(runDataOps(rows, [{ op: 'check', field: 'stage', values: ['new', 'won'] }]).notes[1]).toContain('row 2 "wrong"');
+  });
+  it('keeps codes with leading zeros as text', () => {
+    expect(runDataOps(rows, [{ op: 'profile' }]).notes.join('\n')).toContain('zip: code with leading zeros (keep as text)');
+  });
+});
