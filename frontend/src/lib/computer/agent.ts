@@ -121,6 +121,10 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   return `${verbs[name] ?? name} ${path}`.trim();
 }
 
+/** The short arguments that say where a step worked, so it can be looked up or done again (duckagent's recovery handles). */
+const handles = (args: Record<string, unknown>) => Object.fromEntries(['path', 'to', 'command', 'window', 'name', 'id', 'target', 'url', 'find', 'from']
+  .filter(key => args[key] !== undefined).map(key => [key, typeof args[key] === 'string' ? (args[key] as string).slice(0, 200) : args[key]]));
+
 export function trimHistory(turns: Turn[], limit = HISTORY_CHARS): Turn[] {
   const kept = turns.slice(-KEPT_TURNS).map(turn => ({ ...turn }));
   let total = kept.reduce((sum, turn) => sum + turn.result.length + JSON.stringify(turn.args).length, 0);
@@ -129,7 +133,7 @@ export function trimHistory(turns: Turn[], limit = HISTORY_CHARS): Turn[] {
     const before = turn.result.length + JSON.stringify(turn.args).length;
     // Both ends are kept: a command says what it did at the start and why it failed at the end.
     turn.result = turn.result.length <= 900 ? turn.result : `${turn.result.slice(0, 400)}\n[middle left out; run the tool again if you need it]\n${turn.result.slice(-400)}`;
-    if (JSON.stringify(turn.args).length > 600) turn.args = { path: turn.args.path, note: 'arguments shortened' };
+    if (JSON.stringify(turn.args).length > 600) turn.args = { ...handles(turn.args), note: 'arguments shortened' };
     total -= before - turn.result.length - JSON.stringify(turn.args).length;
   }
   return kept;

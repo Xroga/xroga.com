@@ -62,17 +62,24 @@ Targeted reading of the parts that bear on the computer agent, not every file.
 
 ## Batch 2, second reading (13 December 2026)
 
-What was opened, so nobody takes this as "every line was read".
+All eleven were opened. The parts about controlling a computer were read; the large repositories were
+not read line by line (Playwright, winget-cli, Open Interpreter and OpenAdapt are thousands of files).
 
-| Repo | Opened this round | What it added to Xroga |
-|---|---|---|
-| andykr1k/OpenComputer | `src/main/automation.ts`, `llm.ts`, `shared/coordinates.ts` (whole) | middle click and sideways scroll were missing |
-| asweigart/pyautogui | `_pyautogui_win.py` (functions listed), mouse-button swap check | left-handed click fix, holding Ctrl/Shift while clicking |
-| showlab/computer_use_ootb, ConardLi/easy-agent | file lists, key parts and searches only | nothing new built; cut-off replies were already handled |
-| selfonomy/duckagent, tov-a/AI-AGENT-aiden, dagucloud/dagu, microsoft/playwright | README sections and searches only | nothing built yet; still to be read in depth |
-| open-interpreter, OpenAdapt main and desktop package, winget-cli | not opened this round | still to be read in depth |
+| Repo (licence rule) | Read | Built into Xroga from it | Seen and not built |
+|---|---|---|---|
+| andykr1k/OpenComputer | automation, model loop, coordinates | middle click, sideways scroll | zoom (already had it) |
+| asweigart/pyautogui | Windows backend | left-handed click, Ctrl/Shift click | |
+| showlab/computer_use_ootb | computer tool, loop, planner prompt | long press | separate planner and actor models |
+| ConardLi/easy-agent | edit core, loop batching, compaction names | edits match despite quote marks; change every place | parallel tool calls in one step |
+| selfonomy/duckagent | process watch, context projection handles | wait until a command prints text; shortened history keeps where a step worked | |
+| dagucloud/dagu (GPL, ideas only) | README scheduling, `internal/desktop` | computer stays awake during a task; locked screen is said plainly (Windows) | on-screen frame around the target; pausing while the person uses the mouse |
+| tov-a/AI-AGENT-aiden (AGPL, ideas only) | system and process tools, verification module headers | sound and playback keys (Windows, Linux) | side-effect ledger across crashes; mining skills from runs |
+| microsoft/playwright | action retry in `dom.ts` | a control still loading or greyed out is waited for; wait for words on Mac and Linux | covered-target report on Mac and Linux |
+| microsoft/winget-cli | command list | playbook: move programs to a new PC, repair, pin | `winget configure` files |
+| openinterpreter/open-interpreter | file tree, README; computer use is through trycua and agent-browser, not its own code | nothing | OS sandbox for commands |
+| OpenAdaptAI/OpenAdapt, desktop package | capability list, package layout | check the right record once more before Save, Send or Delete | compiling recorded runs; checking a save from a second signed-in session |
 
-Built from that reading and tested with real clicks and keys on Windows, Mac and Linux
-(`scripts/xroga/input-test`, 11 checks each): all mouse actions on Mac and Linux (only a left click
-worked before), `keys` on Mac and Linux (the Windows form is now understood everywhere), no extra
-install for clicking on a Mac, and one-click reconnect on Mac and Linux.
+Built from this reading and tested with real clicks and keys on Windows, Mac and Linux
+(`scripts/xroga/input-test`): every mouse action on Mac and Linux (only a left click worked before),
+`keys` on Mac and Linux, no extra install for clicking on a Mac, and one-click reconnect on Mac and Linux.
+Not tested on a real machine: keeping awake, the locked-screen message, sound keys.

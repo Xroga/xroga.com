@@ -78,7 +78,7 @@ search {path, name?, text?}               find files by name pattern such as *.p
 largest {path}                            total size and the biggest files
 duplicates {path}                         files with identical content
 write {path, text, append?}               create or replace a text file; append:true adds to its end, for writing a long file in parts
-edit {path, old, new}                     replace text that occurs exactly once
+edit {path, old, new}                     replace text that occurs exactly once (all true changes every place)
                                            (write and edit answer "previous": a kept copy of the old file. To put it back, delete the changed file and copy that one to its place.)
 mkdir {path}
 move {path, to}                           also renames; never overwrites
@@ -91,7 +91,7 @@ processes {name?}                         running programs with their memory use
 endprocess {id, name}                     force a program to stop; unsaved work in it is lost
 clipboard {text?}                         read the clipboard, or put text on it
 window {window, action, x?,y?,width?,height?}  focus, minimize, maximize, restore, close, or place (move and size)
-wait {window, text?, gone?, enabled?, seconds?}  wait until a window or text in it appears (or is gone); enabled:true waits until that control can be pressed
+wait {window, text?, gone?, enabled?, seconds?}  wait until a window or text in it appears (or is gone); enabled:true waits until that control can be pressed; {id, text} waits until a running command prints that text
 wait {path | process, gone?, seconds?}    wait until a file appears (a download, an export) or a program such as an installer stops (gone:true)
 run {command, cwd?, waitMs?, admin?}      Windows PowerShell 5.1 (bash on Mac and Linux); admin true asks for administrator rights on Windows
 input {id, text}                          answer what a running command is asking, one line at a time
@@ -108,7 +108,7 @@ table {window, row, column, text}         set one cell (row from 1; column by it
 click {window, menu}                      walk a menu in one step, such as "File > Save as"
 type {window, text, id?, name?}           put text into a control (by id, or in one step by the name written on it; a slider takes a number), or type it into the window
 mouse {window, id? or x,y, action?, toId? or toX,toY, amount?, across?, hold?}
-                                          click (default), double, right, middle, move, drag or scroll (amount: + up, - down; with across true: + right, - left); hold "ctrl" or "shift" picks several things; screen gives each control's place as at [x,y,width,height]
+                                          click (default), double, right, middle, long (press and hold), move, drag or scroll (amount: + up, - down; with across true: + right, - left); hold "ctrl" or "shift" picks several things; screen gives each control's place as at [x,y,width,height]
 look {window}                             the words the window shows on screen, read from a picture of it; use when screen shows little
 ocr {window?}                             the text on the screen or in a window, line by line with positions (Windows' own OCR, nothing leaves the PC); use it for text inside pictures, games, remote sessions and custom screens, then click with mouse x,y
 browser {task, url?, context?}              hands a job on websites in the person's own signed-in browser (logins, forms, shopping, multi-step web tasks) to the Xroga browser extension and gives you its result. Put in context what is already done and found (a few lines), so the browser continues instead of starting over. Use it instead of trying to drive a website from here
@@ -119,7 +119,7 @@ selfcheck {}                              what this computer can do right now (a
 displays {}                               the attached screens, their sizes and which is the main one
 registry {path}                           read one registry key (HKCU:\, HKLM:\), never writes; to change one use run
 see {window?, region?:[x,y,w,h]}                             a picture you can look at: of one window, or of the main screen without window
-keys {window, keys}                       key presses in SendKeys form: ^s is Ctrl+S, %{F4} Alt+F4, {ENTER}, {TAB} (the same on every system; on a Mac ^ is Command)
+keys {window, keys}                       key presses in SendKeys form: ^s is Ctrl+S, %{F4} Alt+F4, {ENTER}, {TAB} (the same on every system; on a Mac ^ is Command). Sound and playback, with no window needed: {VOLUMEUP 5}, {VOLUMEDOWN}, {MUTE}, {PLAY}, {NEXT}, {PREV}
 
 Work like an expert user of this computer. The tools reach any program on it, including ones you have never met: find it (processes, windows, search, the installed-programs list), learn it (its help, menus and screen text, its documentation from the web through run), then use whichever way works: command line, its files, its scripting interface, or its window. The notes below are habits, not limits on what may be done.
 

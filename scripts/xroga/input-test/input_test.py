@@ -40,10 +40,12 @@ if WINDOWS:
     def use(op, args):
         answer = post('/tool', {'tool': op, 'args': args, 'approved': True})
         if not answer['ok']: raise RuntimeError(answer['error'])
+        return answer['result']
 else:
     spec = importlib.util.spec_from_file_location('unix', 'unix.py'); unix = importlib.util.module_from_spec(spec); spec.loader.exec_module(unix)
+    unix.STATE['mode'] = 'full'
     def use(op, args):
-        unix.drive_input(op, args)
+        return unix.drive_input(op, args) if op in ('mouse', 'keys') else unix.tool(op, args)
 
 bad = []
 def check(label, op, args, want):
@@ -77,6 +79,37 @@ def typed(expected):
 check('keys: letters and a named key', 'keys', {'keys': 'abc{BACKSPACE}d'}, typed('abd'))
 check('keys: held shift', 'keys', {'keys': '+(ef)'}, lambda s: open('text.txt').read().lower() == 'abdef' and 'E' in open('text.txt').read())
 check('keys: select all then delete', 'keys', {'keys': '^a{DELETE}'} if WINDOWS else {'keys': '{HOME}+{END}{DELETE}'}, typed(''))
+time.sleep(1)
+def held_for(s):
+    return 'press 1 ' in s and 'release 1 ' in s
+began = time.time()
+check('long press', 'mouse', dict(here, action='long'), lambda s: held_for(s) and time.time() - began > 1.7)
+
+def step(label, work):
+    try: ok = work()
+    except Exception as problem: ok = str(problem)
+    print('PASS' if ok is True else 'FAIL', label, '' if ok is True else repr(ok)[:300], flush=True)
+    if ok is not True: bad.append(label)
+
+here_dir = os.path.abspath('.')
+note = os.path.join(here_dir, 'note.txt')
+open(note, 'w', encoding='utf-8').write('say \u201chello\u201d to it\u2019s owner\nx x\n')
+def edit_quotes():
+    use('edit', {'path': note, 'old': 'say "hello" to it\'s', 'new': 'greet the'})
+    return open(note, encoding='utf-8').read().startswith('greet the owner')
+step('edit matches other quote marks', edit_quotes)
+def edit_all():
+    use('edit', {'path': note, 'old': 'x', 'new': 'y', 'all': True})
+    return 'y y' in open(note, encoding='utf-8').read()
+step('edit changes every place when asked', edit_all)
+def wait_words():
+    command = 'Start-Sleep 2; Write-Output ready-now; Start-Sleep 20' if WINDOWS else 'sleep 2; echo ready-now; sleep 20'
+    job = use('run', {'command': command, 'waitMs': 0})
+    if 'id' not in job: return job
+    got = use('wait', {'id': job['id'], 'text': 'ready-now', 'seconds': 15})
+    use('kill', {'id': job['id']})
+    return got.get('done') is True or got
+step('wait until a command says it is ready', wait_words)
 app.kill()
 if WINDOWS:
     try: post('/disconnect', {})

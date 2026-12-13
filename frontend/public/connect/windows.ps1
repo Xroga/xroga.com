@@ -289,6 +289,7 @@ Add-Type -Namespace Xroga -Name Mouse -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool IsIconic(System.IntPtr window);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, int data, int extra);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, int extra);
+[System.Runtime.InteropServices.DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern System.IntPtr GetMenu(System.IntPtr window);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern System.IntPtr GetSubMenu(System.IntPtr menu, int position);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern int GetMenuItemCount(System.IntPtr menu);
@@ -335,6 +336,7 @@ function Invoke-Mouse($a) {
     'double' { & $left; Start-Sleep -Milliseconds 60; & $left }
     'right' { [Xroga.Mouse]::mouse_event($other[0], 0, 0, 0, 0); [Xroga.Mouse]::mouse_event($other[1], 0, 0, 0, 0) }
     'middle' { [Xroga.Mouse]::mouse_event(0x20, 0, 0, 0, 0); [Xroga.Mouse]::mouse_event(0x40, 0, 0, 0, 0) }
+    'long' { [Xroga.Mouse]::mouse_event($main[0], 0, 0, 0, 0); try { Start-Sleep -Seconds 1 } finally { [Xroga.Mouse]::mouse_event($main[1], 0, 0, 0, 0) } }
     'move' {}
     'scroll' { [Xroga.Mouse]::mouse_event($(if ($a.across) { 0x1000 } else { 0x800 }), 0, 0, [int]$a.amount * 120, 0) }
     'drag' {
@@ -345,7 +347,7 @@ function Invoke-Mouse($a) {
         foreach ($step in 1..20) { $null = [Xroga.Mouse]::SetCursorPos($at.x + ($to.x - $at.x) * $step / 20, $at.y + ($to.y - $at.y) * $step / 20); Start-Sleep -Milliseconds 15 }
       } finally { [Xroga.Mouse]::mouse_event($main[1], 0, 0, 0, 0) }
     }
-    default { throw 'The mouse can click, double, right, middle, move, scroll or drag.' }
+    default { throw 'The mouse can click, double, right, middle, long, move, scroll or drag.' }
   }
   } finally { foreach ($key in $held) { [Xroga.Mouse]::keybd_event($key, 0, 2, 0) } }
   return @{ action = $do; x = $at.x; y = $at.y }
@@ -458,9 +460,15 @@ function Find-Control($window, [string]$name, [string]$type) {
   if (-not $name) { throw 'Give the control''s id from screen, or the exact name written on it.' }
   Open-Chromium $window
   $exact = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::NameProperty, $name, [Windows.Automation.PropertyConditionFlags]::IgnoreCase)
-  $found = @(foreach ($element in $window.element.FindAll('Descendants', $exact)) {
-      try { $x = $element.Current; $kind = $x.ControlType.ProgrammaticName -replace '^ControlType\.', ''; if (-not $type -or $kind -eq $type) { @{ element = $element; type = $kind; enabled = $x.IsEnabled; shown = -not $x.IsOffscreen } } } catch {}
-    })
+  # A page or dialog still loading, or a button still greyed out, is given a few seconds, as a person would wait.
+  $until = (Get-Date).AddSeconds(5)
+  do {
+    $found = @(foreach ($element in $window.element.FindAll('Descendants', $exact)) {
+        try { $x = $element.Current; $kind = $x.ControlType.ProgrammaticName -replace '^ControlType\.', ''; if (-not $type -or $kind -eq $type) { @{ element = $element; type = $kind; enabled = $x.IsEnabled; shown = -not $x.IsOffscreen } } } catch {}
+      })
+    if (@($found | Where-Object { $_.enabled }).Count) { break }
+    Start-Sleep -Milliseconds 250
+  } while ((Get-Date) -lt $until)
   if (-not $found.Count) { throw "Nothing in that window is named '$name'. Read it with screen to see the names." }
   # A label often carries the same name as the box beside it: the one that can be used wins.
   foreach ($narrow in { $_.enabled }, { $_.shown }, { $_.type -ne 'Text' -and $_.element.Current.ClassName -notmatch '(?i)(^|\.)Static(\.|$)' }, { $_.type -notin 'Pane', 'Group', 'Image' }) {
@@ -943,6 +951,11 @@ function Format-AdminClient([string]$cwd) {
 function Stop-Tree([int]$id) { & "$env:SystemRoot\System32\taskkill.exe" /PID $id /T /F 2>$null | Out-Null }
 
 function Invoke-Tool([string]$op, $a) {
+  $state.used = Get-Date
+  # Nothing on a locked screen can be seen or pressed; files and commands still work.
+  if ($op -in 'mouse', 'keys', 'input', 'click', 'type', 'see', 'look', 'ocr', 'screen' -and (Get-Process -Name LogonUI -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq [Diagnostics.Process]::GetCurrentProcess().SessionId })) {
+    throw 'The screen is locked, so nothing on it can be seen or pressed. Ask the person to unlock the computer, or finish the parts that only need files and commands.'
+  }
   # While the mouse and keys are being driven the person can hardly press Stop: pushing the mouse into the
   # top-left corner of the screen stops it (PyAutoGUI's fail-safe).
   if ($op -in 'mouse', 'keys', 'input') {
@@ -1036,7 +1049,15 @@ function Invoke-Tool([string]$op, $a) {
       if ($text.Contains("`r`n")) { $old = $old.Replace("`r`n", "`n").Replace("`n", "`r`n"); $new = $new.Replace("`r`n", "`n").Replace("`n", "`r`n") }
       if (-not $old) { throw 'The text to replace is empty.' }
       $count = ($text.Length - $text.Replace($old, '').Length) / $old.Length
-      if ($count -ne 1) { throw "The text to replace was found $count times; it must be found exactly once." }
+      if (-not $count) {
+        # Curly and straight quote marks are one character each, so the place found in the plain copy is the same place.
+        $plain = { param($s) $s -replace '[\u2018\u2019]', "'" -replace '[\u201C\u201D]', '"' }
+        $like = & $plain $text; $want = & $plain $old
+        $at = $like.IndexOf($want, [StringComparison]::Ordinal)
+        if ($at -ge 0) { $old = $text.Substring($at, $want.Length); $count = ($text.Length - $text.Replace($old, '').Length) / $old.Length }
+      }
+      if (-not $count) { throw 'The text to replace was not found. Read the file again and copy it exactly.' }
+      if ($count -ne 1 -and -not $a.all) { throw "The text to replace was found $count times; give more of the surrounding text, or add all true to change every one." }
       $bytes = [IO.File]::ReadAllBytes($path)
       $bom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
       $previous = Keep-Previous $path
@@ -1196,6 +1217,20 @@ function Invoke-Tool([string]$op, $a) {
           Start-Sleep -Milliseconds 400
         } while ((Get-Date) -lt $until)
         return @{ done = $false; note = 'Not yet. Wait again.' }
+      }
+      # A command that keeps running (a server, an install) is waited for until it says something (duckagent's watch).
+      if ($null -ne $a.id -and $a.text) {
+        $job = $state.jobs[[int]$a.id]
+        if (-not $job) { throw 'No such command.' }
+        do {
+          $read = Read-Job $job
+          if (([string]$read.output).IndexOf([string]$a.text, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $read.done = $true; return $read }
+          if ($job.process.HasExited) { break }
+          Start-Sleep -Milliseconds 400
+        } while ((Get-Date) -lt $until)
+        $read = Read-Job $job
+        $read.done = ([string]$read.output).IndexOf([string]$a.text, [StringComparison]::OrdinalIgnoreCase) -ge 0
+        return $read
       }
       if (-not $title) { throw 'Name the window, file path or process to wait for.' }
       do {
@@ -1448,6 +1483,13 @@ function Invoke-Tool([string]$op, $a) {
     'selfcheck' { return Get-SelfCheck }
     'registry' { return Read-RegistryKey ([string]$a.path) }
     'keys' {
+      # Sound and playback keys belong to no window, and SendKeys has no names for them.
+      if ([string]$a.keys -match '^\{(VOLUMEUP|VOLUMEDOWN|MUTE|PLAY|NEXT|PREV)(?: (\d+))?\}$') {
+        $code = @{ MUTE = 0xAD; VOLUMEDOWN = 0xAE; VOLUMEUP = 0xAF; NEXT = 0xB0; PREV = 0xB1; PLAY = 0xB3 }[$Matches[1].ToUpper()]
+        $times = if ($Matches[2]) { [Math]::Min(50, [int]$Matches[2]) } else { 1 }
+        foreach ($i in 1..$times) { [Xroga.Mouse]::keybd_event($code, 0, 0, 0); [Xroga.Mouse]::keybd_event($code, 0, 2, 0) }
+        return @{ sent = [string]$a.keys }
+      }
       $state.window = Find-Window $a.window
       Set-WindowFocus $state.window
       $before = Get-Witness $null
@@ -1571,6 +1613,9 @@ Write-Host ''
 $waiting = New-Object System.Collections.ArrayList
 try {
   while (-not $state.stop) {
+    # The computer is kept from sleeping while a task is at work, and for ten minutes after its last step.
+    $awake = $state.used -and ((Get-Date) - $state.used).TotalMinutes -lt 10
+    if ($awake -ne $state.awake) { $null = [Xroga.Mouse]::SetThreadExecutionState($(if ($awake) { [uint32]'0x80000003' } else { [uint32]'0x80000000' })); $state.awake = $awake }
     while ($listener.Pending()) { $null = $waiting.Add(@{ client = $listener.AcceptTcpClient(); since = Get-Date }) }
     foreach ($entry in @($waiting)) {
       # Browsers open spare connections that stay silent; only one with data is read.
