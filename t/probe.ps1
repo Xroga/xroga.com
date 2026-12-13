@@ -52,14 +52,14 @@ function Try-It($label, $line) {
   } catch { Write-Output "PROBE ${label}: $_" }
 }
 $ps = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-Set-Content "$w\note.txt" 'input-file'
-function Try-Ps($label, $code) {
-  $e = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes("`$ProgressPreference='SilentlyContinue'; " + $code))
+function Try-At($label, $folder) {
+  $script:w = $folder; New-Item -ItemType Directory -Force $folder | Out-Null; icacls $folder /grant "*${sid}:(OI)(CI)F" | Out-Null
+  Set-Content "$folder\note.txt" 'input-file'
+  $code = "`$ProgressPreference='SilentlyContinue'; & { Get-Content note.txt; Set-Content made.txt ok; Get-Content made.txt; (Get-Location).Path } 2>&1 | Out-String -Width 300"
+  $e = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($code))
   Try-It $label ('cmd.exe /d /s /c ""' + $ps + '" -NoProfile -NonInteractive -OutputFormat Text -EncodedCommand ' + $e + ' > o.txt 2>&1"')
 }
-$do = "& { Get-Content note.txt; Set-Content made.txt ok; Get-Content made.txt } 2>&1 | Out-String"
-Try-Ps 'bare' $do
-Try-Ps 'drive' ("`$null = New-PSDrive -Name box -PSProvider FileSystem -Root '$w' -ErrorAction Stop; Set-Location box:\; " + $do)
-Try-Ps 'drive-where' ("try { `$null = New-PSDrive -Name box -PSProvider FileSystem -Root '$w' -ErrorAction Stop; 'made' } catch { 'nodrive ' + `$_ }; try { Set-Location box:\ -ErrorAction Stop; 'there ' + (Get-Location) } catch { 'noset ' + `$_ }")
-Try-Ps 'full' ("& { Get-Content '$w\note.txt'; Set-Content '$w\made2.txt' ok; Get-Content '$w\made2.txt' } 2>&1 | Out-String")
-Try-Ps 'subst' ("`$null = New-PSDrive -Name B -PSProvider FileSystem -Root '\\?\$w'; Set-Location B:\; " + $do)
+Try-At 'public' "$env:PUBLIC\xbox"
+Try-At 'programdata' "$env:ProgramData\xbox"
+Try-At 'root' "C:\xbox"
+Try-At 'package' "$env:LOCALAPPDATA\Packages\xroga.sandbox\AC\xbox"
