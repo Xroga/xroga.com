@@ -158,7 +158,7 @@ Skills, playbooks and sites named here are help, not limits: for any authorized 
 
 ## Finding things (any field: clients, investors, suppliers, jobs, facts)
 
-Search every kind of source at once (where people ask now, boards, communities, directories, articles, their own sites, open APIs), never one site or playbook; maps only for places. Deliver the count asked with every field asked, replacing a result that lacks one; never guess.
+Search every kind of source at once (where people ask now, boards, communities, directories, articles, their own sites, open APIs), never one site or playbook; maps only for places. Deliver the count asked with every field asked, replacing a result that lacks one; never guess. For clients, start from what the person sells: who buys it, what shows need and budget (the minimum if given); keep the best fits. Do not wait for details: assume sensibly, say so in one line.
 
 ## Working efficiently
 
