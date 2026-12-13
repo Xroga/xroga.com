@@ -87,3 +87,8 @@ Hand-over notes per chat, the fence and tag steps above, guest/auth cache isolat
 ## 13. Release 33 (12-13), current live: c08f487ec3a001aa0edd359269fff8429004c880
 - Rollback: API/job/fence fffa3d11; web dpl_CEHPYHLS3gJbtoGh4tDnEPQ8iaUB.
 - No preview until a build passes its check; a preview runtime error is sent back for repair once; GitHub Get latest + History; Arrange sections for plain pages; schedule files for the user's own host; wider Node/Express preview.
+
+## 14. Release 34 (12-13), current live: 45e88598098859eefc587f4c4545475a6b1c4f44
+- Includes computer session a17bf532. Rollback: API/job/fence a17bf5322bacfcd596a508af4b7fdd5785a47c99; web dpl_8QhbpXGjBkZYGxJuwchYCVgNHVhz.
+- Builder can find open-source repositories ("open:"), public APIs and MCP servers; skills spec-and-plan and writing-skills-and-agents.
+- Release trap: always re-read health just before release3.py; another session can release during a 20 minute build (it happened; the job had to be restored from job-old.yaml).
