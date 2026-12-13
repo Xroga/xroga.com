@@ -86,13 +86,15 @@ import { COMPUTER_SKILLS, pickComputerSkills } from './computerSkills.js';
 const ask = (request: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request, computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
 
 test('the skills exist, with unique ids', () => {
-  assert.equal(COMPUTER_SKILLS.length, 56);
-  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 56);
+  assert.equal(COMPUTER_SKILLS.length, 58);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 58);
 });
 
 test('the right playbooks are chosen from plain requests, and plain tasks get none', () => {
   const top = (request: string) => pickComputerSkills(request, 3).map(skill => skill.id);
   assert.ok(top('my laptop shows a blue screen and restarts').includes('bsod'));
+  assert.ok(top('uninstall zoom from my laptop').includes('software-inventory'));
+  assert.ok(top('turn off bluetooth').includes('everyday-settings'));
   assert.ok(top('windows update keeps failing with error 0x80070002').includes('windows-update'));
   assert.ok(top('my pc is very slow and laggy').includes('performance'));
   assert.ok(top('i think i have a virus, suspicious process').includes('malware'));
