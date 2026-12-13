@@ -915,15 +915,18 @@ namespace Xroga {
 
 function Start-Sandboxed([string]$command, $files, $job) {
   Initialize-Sandbox
-  $box = Join-Path $work "box-$($job.id)"
-  New-Item -ItemType Directory -Force -Path $box | Out-Null
+  # Outside the person's profile, which the box may not look into; closed to everyone but this person and the box.
+  $box = Join-Path $env:ProgramData ('xroga-box-' + [Guid]::NewGuid().ToString('N'))
+  New-Item -ItemType Directory -Path $box | Out-Null
+  $state.boxes = @($state.boxes) + $box
   $sid = [Xroga.Box]::Name('Xroga.Sandbox')
-  $null = & "$env:SystemRoot\System32\icacls.exe" $box /grant "*${sid}:(OI)(CI)F"
+  $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+  $null = & "$env:SystemRoot\System32\icacls.exe" $box /inheritance:r /grant "*${me}:(OI)(CI)F" /grant "*${sid}:(OI)(CI)F"
   if ($LASTEXITCODE) { throw 'The sandbox folder could not be prepared. Nothing was run.' }
   foreach ($path in @($files)) { if ($path) { Copy-Item -LiteralPath (Resolve-Safe ([string]$path)) -Destination $box -Recurse } }
-  # PowerShell cannot walk the folders above the box, so the box is a drive of its own. Its words go to a file in the
-  # box, written by cmd: nothing is shared with the program that starts it.
-  $inner = "`$env:TEMP='$($box -replace "'", "''")'; `$env:TMP=`$env:TEMP; `$ProgressPreference='SilentlyContinue'; `$null = New-PSDrive -Name box -PSProvider FileSystem -Root `$env:TEMP; Set-Location box:\; & { $command`n }"
+  # Its words go to a file in the box, written by cmd: nothing is shared with the program that starts it. PowerShell
+  # does not find its own basic modules in there, so they are named.
+  $inner = "`$env:TEMP='$($box -replace "'", "''")'; `$env:TMP=`$env:TEMP; `$ProgressPreference='SilentlyContinue'; foreach (`$m in 'Management','Utility') { Import-Module `"`$PSHOME\Modules\Microsoft.PowerShell.`$m`" }; & { $command`n }"
   $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($inner))
   if ($encoded.Length -gt 7800) { throw 'That command is too long for the sandbox. Put it in a script file, pass it in files and run that.' }
   $line = "cmd.exe /d /s /c `"`"$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -NonInteractive -ExecutionPolicy Bypass -OutputFormat Text -EncodedCommand $encoded > out.txt 2>&1`""
@@ -1773,6 +1776,7 @@ try {
   $listener.Stop()
   foreach ($job in $state.jobs.Values) { if (-not $job.process.HasExited) { Stop-Tree $job.process.Id; $null = $job.process.WaitForExit(3000) }; $null = Read-Job $job }
   Start-Sleep -Milliseconds 200
+  foreach ($box in @($state.boxes)) { if ($box) { Remove-Item -LiteralPath $box -Recurse -Force -ErrorAction SilentlyContinue } }
   Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
   Write-Host 'Disconnected.'
 }
