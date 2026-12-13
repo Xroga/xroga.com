@@ -207,3 +207,16 @@ and the sandbox repos.
 | opendesk | header of the injection guard | not taken: extra approvals after suspicious screen text would ask full-access users |
 
 Everything else in these lists is still unread in code, or read only in part.
+
+## Fourth pass, 2026-12-13
+
+| Repo | Code read | Result |
+|---|---|---|
+| rmmzit (GPL, ideas only) | program listing, silent uninstall, restart, function lists of services, registry, tasks | added silent-uninstall rules per installer type |
+| openrmm (GPL, ideas only) | function and check names, patch result handling | covered by app-updates, update-apps and run |
+| roster | function lists of file flow and log parsers | added break-in attempt check |
+| beacon (GPL, ideas only) | function list of discovery, hardware classes | added "what is on my network" |
+| RoamRMM (GPL, ideas only) | function list of Windows Update module | covered by PC Doctor Updates |
+| syncthing (MPL) | trash-can versioner | covered: Xroga never overwrites and deletes to Recycle Bin |
+| dropwire | file list and public function names | not taken: resume of a partial transfer |
+| mxc, conductor, openwop, restate, hatchet | opening of README only | not read in code. The last four are server workflow engines; adopting one needs an RFC (INV-02) |
