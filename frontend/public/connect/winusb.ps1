@@ -233,7 +233,9 @@ function New-AnswerFile {
     $special = "<settings pass=`"specialize`"><component name=`"Microsoft-Windows-Deployment`" $head><RunSynchronous>$($run -join '')</RunSynchronous></component></settings>"
   }
   if (-not $NoAfterInstall) {
-    $first = [Security.SecurityElement]::Escape('cmd /c if exist %WINDIR%\Setup\Scripts\Xroga\after-install.ps1 powershell -NoProfile -ExecutionPolicy Bypass -File %WINDIR%\Setup\Scripts\Xroga\after-install.ps1')
+    # "start" gives it its own window: Windows holds the desktop back until these commands return, and the script may
+    # have to wait for the person to join Wi-Fi.
+    $first = [Security.SecurityElement]::Escape('cmd /c if exist %WINDIR%\Setup\Scripts\Xroga\after-install.ps1 start "Xroga setup" powershell -NoProfile -ExecutionPolicy Bypass -File %WINDIR%\Setup\Scripts\Xroga\after-install.ps1')
     $special += "<settings pass=`"oobeSystem`"><component name=`"Microsoft-Windows-Shell-Setup`" $head><FirstLogonCommands><SynchronousCommand wcm:action=`"add`"><Order>1</Order><CommandLine>$first</CommandLine></SynchronousCommand></FirstLogonCommands></component></settings>"
   }
   "<?xml version=`"1.0`" encoding=`"utf-8`"?><unattend xmlns=`"urn:schemas-microsoft-com:unattend`"><settings pass=`"windowsPE`"><component name=`"Microsoft-Windows-Setup`" $head><UserData><ProductKey><Key></Key></ProductKey></UserData>$pe</component></settings>$special</unattend>"
