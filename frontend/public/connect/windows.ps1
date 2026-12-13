@@ -430,6 +430,54 @@ function Find-Window([string]$title) {
   return $found[0]
 }
 
+# Selects words in a document or text box by what they say, from the first phrase to the end of the second.
+function Select-Words($window, [string]$from, [string]$to) {
+  $has = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::IsTextPatternAvailableProperty, $true)
+  foreach ($element in @($window.element.FindAll([Windows.Automation.TreeScope]::Subtree, $has))) {
+    $pattern = $null
+    if ($element.Current.IsPassword -or -not $element.TryGetCurrentPattern([Windows.Automation.TextPattern]::Pattern, [ref]$pattern)) { continue }
+    $range = $pattern.DocumentRange.FindText($from, $false, $true)
+    if (-not $range) { continue }
+    if ($to) {
+      $rest = $pattern.DocumentRange.Clone()
+      $rest.MoveEndpointByRange([Windows.Automation.Text.TextPatternRangeEndpoint]::Start, $range, [Windows.Automation.Text.TextPatternRangeEndpoint]::End)
+      $last = $rest.FindText($to, $false, $true)
+      if (-not $last) { throw "'$to' does not come after '$from' there." }
+      $range.MoveEndpointByRange([Windows.Automation.Text.TextPatternRangeEndpoint]::End, $last, [Windows.Automation.Text.TextPatternRangeEndpoint]::End)
+    }
+    try { $element.SetFocus() } catch {}
+    $range.Select()
+    $now = [string](@($pattern.GetSelection())[0].GetText(4000))
+    $text = [string]$range.GetText(4000)
+    return @{ selected = (Hide-Secrets $text); verified = ($now -eq $text) }
+  }
+  # A classic text box does not hand its text out that way: it is asked for it by message and told which characters to select.
+  $every = @($window.element.FindAll([Windows.Automation.TreeScope]::Subtree, [Windows.Automation.Condition]::TrueCondition))
+  foreach ($element in $every) {
+    $handle = [IntPtr]$element.Current.NativeWindowHandle
+    if ($element.Current.IsPassword -or $handle -eq [IntPtr]::Zero -or $element.Current.ClassName -notmatch '(?i)edit') { continue }
+    $buffer = New-Object Text.StringBuilder 65536
+    $got = [IntPtr]::Zero
+    $null = [Xroga.Mouse]::ReadText($handle, 0x000D, [IntPtr]65536, $buffer, 2, 1000, [ref]$got)
+    $value = $buffer.ToString()
+    $start = $value.IndexOf($from, [StringComparison]::OrdinalIgnoreCase)
+    if ($start -lt 0) { continue }
+    $end = $start + $from.Length
+    if ($to) {
+      $at = $value.IndexOf($to, $end, [StringComparison]::OrdinalIgnoreCase)
+      if ($at -lt 0) { throw "'$to' does not come after '$from' there." }
+      $end = $at + $to.Length
+    }
+    try { $element.SetFocus() } catch {}
+    $null = [Xroga.Mouse]::PostMessage($handle, 0x00B1, [IntPtr]$start, [IntPtr]$end)
+    Start-Sleep -Milliseconds 150
+    $null = [Xroga.Mouse]::ReadText($handle, 0x00B0, [IntPtr]::Zero, (New-Object Text.StringBuilder 4), 2, 1000, [ref]$got)
+    $packed = $got.ToInt64()
+    return @{ selected = (Hide-Secrets $value.Substring($start, $end - $start)); verified = (($packed -band 0xFFFF) -eq ($start -band 0xFFFF) -and (($packed -shr 16) -band 0xFFFF) -eq ($end -band 0xFFFF)) }
+  }
+  throw "Those words are not in any text in that window: '$from'."
+}
+
 function Get-Control($a) {
   $control = $state.controls[[int]$a.id]
   if (-not $control) { throw 'No such control. Look at the window again with screen.' }
@@ -1498,6 +1546,10 @@ function Invoke-Tool([string]$op, $a) {
       return $done
     }
     'click' {
+      if ($a.select) {
+        $state.window = Find-Window $a.window
+        return Select-Words $state.window ([string]$a.select) ([string]$a.to)
+      }
       if ($a.menu) {
         $state.window = Find-Window $a.window
         $before = Get-Witness $null

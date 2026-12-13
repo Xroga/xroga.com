@@ -701,6 +701,26 @@ function run(argv) {
   }
   const e = at(cmd.path);
   if (cmd.do === 'press') { try { e.actions.byName('AXPress').perform(); } catch (x) { e.click(); } return '{}'; }
+  if (cmd.do === 'select') {
+    e.focused = true;
+    delay(0.2);
+    e.attributes.byName('AXSelectedTextRange').value = [cmd.start + 1, cmd.start + cmd.length];
+    delay(0.2);
+    let selected = get(() => e.attributes.byName('AXSelectedText').value());
+    if (selected !== cmd.text) {
+      // The box ignored the request: go to its start and walk there with the arrow keys, holding Shift over the words.
+      const keys = Application('System Events');
+      win.p.frontmost = true;
+      e.focused = true;
+      delay(0.3);
+      keys.keyCode(126, { using: 'command down' });
+      for (let i = 0; i < cmd.start; i++) keys.keyCode(124);
+      for (let i = 0; i < cmd.length; i++) keys.keyCode(124, { using: 'shift down' });
+      delay(0.3);
+      selected = get(() => e.attributes.byName('AXSelectedText').value());
+    }
+    return JSON.stringify({ selected });
+  }
   if (cmd.do === 'set') { e.value = cmd.text; return JSON.stringify({ value: get(() => e.value()) }); }
   if (cmd.do === 'state') return JSON.stringify(describe(e, cmd.path));
   if (cmd.do === 'place') { const p = e.position(), z = e.size(); return JSON.stringify({ at: [Math.round(p[0] + z[0] / 2), Math.round(p[1] + z[1] / 2)] }); }
@@ -943,7 +963,56 @@ def screen(a):
     return {'window': title, 'total': len(items), 'from': start, 'next': at, 'controls': out}
 
 
+def span(text, first, last):
+    low = text.lower()
+    start = low.find(first.lower())
+    if start < 0:
+        return None
+    end = start + len(first)
+    if last:
+        at = low.find(last.lower(), end)
+        if at < 0:
+            raise ValueError("'%s' does not come after '%s' there." % (last, first))
+        end = at + len(last)
+    return start, end
+
+
+def select_words(a):
+    first, last = str(a['select']), str(a.get('to') or '')
+    _, items = tree(a.get('window'))
+    for item in items:
+        if item['type'] == 'password text':
+            continue
+        if MAC:
+            found = span(str(item.get('value') or ''), first, last)
+            if not found:
+                continue
+            got = mac_ask({'do': 'select', 'window': a.get('window'), 'path': item['handle'], 'start': found[0], 'length': found[1] - found[0], 'text': str(item.get('value') or '')[found[0]:found[1]]})
+            now = got.get('selected')
+        else:
+            node = item['handle']
+            if not node.get_text_iface():
+                continue
+            found = span(str(linux_text(node) or ''), first, last)
+            if not found:
+                continue
+            Atspi = atspi()
+            if node.get_component_iface():
+                Atspi.Component.grab_focus(node)
+            if Atspi.Text.get_n_selections(node):
+                Atspi.Text.set_selection(node, 0, found[0], found[1])
+            else:
+                Atspi.Text.add_selection(node, found[0], found[1])
+            at = Atspi.Text.get_selection(node, 0)
+            now = Atspi.Text.get_text(node, at.start_offset, at.end_offset)
+        text = str(item.get('value') or '')[found[0]:found[1]] if MAC else linux_text(item['handle'])[found[0]:found[1]]
+        return {'selected': hide(text), 'verified': now == text}
+    raise ValueError("Those words are not in any text in that window: '%s'." % first)
+
+
 def click(a):
+    if a.get('select'):
+        return select_words(a)
     if a.get('menu'):
         parts = [p.strip() for p in str(a['menu']).split('>') if p.strip()]
         if MAC:
@@ -1162,7 +1231,7 @@ def tool(op, a):
         return screen(a)
     if op == 'table':
         return table(a)
-    if op == 'click' and (a.get('menu') or a.get('name') or a.get('id') is not None):
+    if op == 'click' and (a.get('menu') or a.get('select') or a.get('name') or a.get('id') is not None):
         return click(a)
     if op == 'type':
         return type_into(a)

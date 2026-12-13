@@ -99,3 +99,19 @@ Not tested on a real machine: keeping awake, the locked-screen message, sound ke
 | cua-framework/agents (no licence), alexanderhinrichsen fork | not read | nothing | unlicensed; unverified fork of cua |
 
 Frame: photographed on all three systems. The photos showed it had never appeared on a Mac (script error); fixed.
+
+## Batch 4: second look at the remaining repos (13 December 2026)
+
+Still not every file of every repository. What was read is named; unread parts stay unread.
+
+| Repo | Read this time | Result |
+|---|---|---|
+| Agent-S | worker, prompts, actions, code agent, local env | word-level selection: built (`click {window, select, to?}`) |
+| munim-computer-use | headers of settle, parking, key hold, policy; tool list | selection built; not built: wait-until-quiet, invisible display for minimised windows, per-app block list |
+| cua-framework/agents (no licence; it is VPI-Bench) | test case layout and samples | stronger rule against instructions seen on screen (own words) |
+| UI-TARS-desktop | run loop, prompts, desktop operator | not built: marker where the agent clicks |
+| Pan-Agent | journal, reversers, snapshot and pattern headers | not built: per-action undo receipts |
+| sandbox-runtime, firejail, bubblewrap | profiles and launch flags | ours already has the flags; nothing added |
+| AOS, NOVA, pi, usecomputer, OpenAdapt, openadapt-flow, winget-cli, OSWorld-Human, Open Interpreter, Cua forks | file maps or READMEs only | unread in depth |
+
+Selection tested with a real text box on Windows and Linux (`select_test.py`) and a Mac text field (controls job).
