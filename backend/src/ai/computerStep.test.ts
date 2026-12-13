@@ -87,7 +87,7 @@ const ask = (request: string) => String(computerStepMessages({ attempt: '0000000
 
 test('the skills exist, with unique ids', () => {
   assert.equal(COMPUTER_SKILLS.length, 60);
-  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 59);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 60);
 });
 
 test('the right playbooks are chosen from plain requests, and plain tasks get none', () => {
