@@ -1216,7 +1216,7 @@ def tool(op, a):
         return screen(a)
     if op == 'table':
         return table(a)
-    if op == 'click' and (a.get('menu') or a.get('name') or a.get('id') is not None):
+    if op == 'click' and (a.get('menu') or a.get('select') or a.get('name') or a.get('id') is not None):
         return click(a)
     if op == 'type':
         return type_into(a)
