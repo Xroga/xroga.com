@@ -362,7 +362,8 @@ export async function reserveProviderBudget(input: {
       // pacing cap or an unrelated database error — re-check the account's own
       // entitlement to tell them apart rather than blaming the schedule for both.
       const status = await getProviderEntitlementStatus(input.userId).catch(() => null);
-      const atCapacity = status?.availableNowPercent != null && status.availableNowPercent <= 0;
+      // The database says when it was the limit. A small balance can be left and still be too small for this call.
+      const atCapacity = /entitlement_exceeded/i.test(result.error.message ?? '') || (status?.availableNowPercent != null && status.availableNowPercent <= 0);
       throw capacityUnavailableError(atCapacity, status?.nextUnlockAt ?? null);
     }
     const row = result.data as Record<string, unknown> | null;

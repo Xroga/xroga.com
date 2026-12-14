@@ -39,3 +39,17 @@ test('empty provider completions have a safe operational error without automatic
   assert.match(failure.body.error, /returned no answer/);
   assert.doesNotMatch(failure.body.error, /private upstream|internal runtime|safety/i);
 });
+
+test('a full plan is told plainly, with when it opens again, and is not an internal error', () => {
+  const full = publicRuntimeFailure(Object.assign(new Error('x'), { code: 'PAID_PROVIDER_CAPACITY_UNAVAILABLE', nextUnlockAt: '2026-12-15T19:30:00.000Z' }));
+  assert.equal(full.status, 402);
+  assert.match(full.body.error, /usage limit/);
+  assert.match(full.body.error, /15 December, 19:30 UTC/);
+  assert.doesNotMatch(full.body.error, /internal runtime/);
+  const month = publicRuntimeFailure(Object.assign(new Error('x'), { code: 'OUT_OF_TOKENS' }));
+  assert.equal(month.status, 402);
+  assert.match(month.body.error, /usage limit/);
+  const busy = publicRuntimeFailure(Object.assign(new Error('AI capacity could not be reserved right now. Please try again in a moment.'), { code: 'PAID_PROVIDER_CAPACITY_UNAVAILABLE', nextUnlockAt: null, full: false }));
+  assert.equal(busy.status, 503);
+  assert.equal(busy.body.retryable, true);
+});
