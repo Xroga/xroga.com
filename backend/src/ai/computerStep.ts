@@ -82,7 +82,7 @@ edit {path, old, new}                     replace text that occurs exactly once 
                                            (write and edit answer "previous": a kept copy of the old file. To put it back, delete the changed file and copy that one to its place.)
 mkdir {path}
 move {path, to}                           also renames; never overwrites
-delete {path}                             to the Recycle Bin
+delete {path, permanent?}                 to the Recycle Bin. A USB stick, memory card or network folder has none: the item is moved to this computer instead (keptAt) and the space there is freed; permanent:true destroys it, only when the person asked for that
 undo {count?, list?}                      put back the last file changes, newest first (write, edit, move, copy, delete, new folders); list shows them; clicks, typing and commands cannot be undone
 cover {window | x,y,width,height, seconds?, off?}   a black sheet over private things on screen (screen sharing, someone nearby): a window, a place, or with neither the whole screen; off:true removes all
 share {path, minutes?, off?}             offer a file or folder to the person's other computer or phone on the same network: give them the url to open there (or, when that computer is the one connected, download it with run). For "send/move this to my laptop or phone"; closes by itself

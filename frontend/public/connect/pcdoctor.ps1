@@ -14,11 +14,13 @@
 #   Threats    virus and persistence hunt (read-only): Defender state, wrong-place or attack-looking programs, startup, tasks, services, WMI, hosts, proxy, browser policies
 #   ScanPath   Defender scan of one folder or file (and ClamAV if it is installed)
 #   Quarantine / RestoreQuarantine / BlockNet   move one file aside and switch off what starts it (undoable), restore it, or block its network
+#   Tune       settings profile: -Profile balanced|performance|gaming|developer|lowspec|battery, preview unless -Apply;
+#              TuneUndo puts the last one back. Verify is a short checklist saying whether the computer is finished.
 #   Slow       why the PC is slow: busy programs, disk, memory, throttling, startup, updates, junk
 #   Clean      cache and temp cleanup, preview by default, -Apply deletes only those caches; StartupOff / StartupOn switch a startup entry
 # Usage:  powershell -NoProfile -ExecutionPolicy Bypass -File pcdoctor.ps1 -Mode Audit
 param(
-  [ValidateSet('Audit', 'Backup', 'Updates', 'Install', 'OldDrivers', 'RemoveOld', 'Repair', 'Hardware', 'FindDriver', 'GetDriver', 'InstallInf', 'History', 'OtherUpdates', 'Threats', 'ScanPath', 'Quarantine', 'RestoreQuarantine', 'BlockNet', 'Slow', 'Clean', 'StartupOff', 'StartupOn')][string]$Mode = 'Audit',
+  [ValidateSet('Audit', 'Backup', 'Updates', 'Install', 'OldDrivers', 'RemoveOld', 'Repair', 'Hardware', 'FindDriver', 'GetDriver', 'InstallInf', 'History', 'OtherUpdates', 'Threats', 'ScanPath', 'Quarantine', 'RestoreQuarantine', 'BlockNet', 'Slow', 'Clean', 'StartupOff', 'StartupOn', 'Tune', 'TuneUndo', 'Verify')][string]$Mode = 'Audit',
   [switch]$Quick,
   [switch]$Apply,
   [switch]$Dev,
@@ -28,7 +30,8 @@ param(
   [string]$Step = '',
   [string]$DeviceId = '',
   [string]$Folder = '',
-  [string]$TitleLike = '*'
+  [string]$TitleLike = '*',
+  [string]$Profile = ''
 )
 $ErrorActionPreference = 'SilentlyContinue'
 $ProgressPreference = 'SilentlyContinue'
@@ -347,7 +350,7 @@ function Test-Extras {
   if (-not $rp.Count) { Add-Finding 'warning' 'Safety' 'There is no restore point' 'A bad driver or update cannot be rolled back easily' 'Run Backup before changing anything'; $score -= 12 }
   else { $newest = ($rp | Sort-Object CreationTime -Descending | Select-Object -First 1); $out.newestRestorePoint = [string]$newest.Description }
   # activation
-  $lic = Get-CimInstance SoftwareLicensingProduct | Where-Object { $_.PartialProductKey -and $_.Name -like 'Windows*' } | Select-Object -First 1
+  $lic = Get-CimInstance SoftwareLicensingProduct -Filter "ApplicationId='55c92734-d682-4d71-983e-d6ec3f16059f' and PartialProductKey is not null" | Select-Object -First 1
   if ($lic) { $out.activated = ($lic.LicenseStatus -eq 1); if ($lic.LicenseStatus -ne 1) { Add-Finding 'info' 'Safety' 'Windows is not activated' '' 'Activation is the owner decision; Xroga does not change keys'; $score -= 3 } }
   # SMB1
   $smb = Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol
@@ -685,13 +688,38 @@ function Run-ScanPath {
   if ($clam) { Line 'ClamAV second opinion:'; & $clam.Source --recursive --infected --no-summary "$p" 2>&1 | Select-Object -First 40 | ForEach-Object { Line $_ } } else { Line 'ClamAV is not installed, so only Defender was used. A second engine is optional.' }
 }
 
+# A quarantine record says where an administrator should move a file and what should start it again, so an administrator
+# only believes records in a folder that nothing without administrator rights can write to. Without those rights the
+# records are kept in the person's own folder, where restoring can do no more than they could do themselves.
+$adminStore = Join-Path $env:ProgramData 'Xroga\Quarantine'
+$userStore = Join-Path $env:LOCALAPPDATA 'Xroga\Quarantine'
+function Test-Locked([string]$dir) {
+  $trusted = 'S-1-5-32-544', 'S-1-5-18'
+  $item = Get-Item -LiteralPath $dir -Force
+  if (-not $item -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $false }
+  $acl = Get-Acl -LiteralPath $dir
+  if (-not $acl -or $trusted -notcontains $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value) { return $false }
+  $write = [Security.AccessControl.FileSystemRights]'WriteData, AppendData, DeleteSubdirectoriesAndFiles, Delete, ChangePermissions, TakeOwnership'
+  -not ($acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | Where-Object { $_.AccessControlType -eq 'Allow' -and $trusted -notcontains $_.IdentityReference.Value -and ($_.FileSystemRights -band $write) })
+}
+function Get-Store {
+  if (-not $isAdmin) { New-Item -ItemType Directory -Force -Path $userStore | Out-Null; return $userStore }
+  # A folder someone else could have filled is put aside, never trusted.
+  if ((Test-Path -LiteralPath $adminStore) -and -not (Test-Locked $adminStore)) { Rename-Item -LiteralPath $adminStore -NewName "Quarantine.untrusted-$stamp" }
+  if (-not (Test-Path -LiteralPath $adminStore)) {
+    New-Item -ItemType Directory -Force -Path $adminStore | Out-Null
+    & icacls.exe $adminStore /setowner '*S-1-5-32-544' | Out-Null
+    & icacls.exe $adminStore /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
+  }
+  if (-not (Test-Locked $adminStore)) { Line 'The quarantine folder could not be protected, so nothing was moved.'; exit 6 }
+  $adminStore
+}
 function Run-Quarantine {
   if (-not $Path -or -not (Test-Path -LiteralPath $Path)) { Line 'Quarantine needs -Path of an existing file.'; exit 2 }
   $full = (Resolve-Path -LiteralPath $Path).Path
   if ($full -match '(?i)^c:\\windows\\') { Line 'REFUSED: files inside C:\Windows are never moved by this tool. Use sfc and DISM instead.'; exit 5 }
   if ($full -match '(?i)\\xroga\\connect|\\Xroga\\') { Line 'REFUSED: that path belongs to Xroga itself.'; exit 5 }
-  $qdir = Join-Path $env:ProgramData 'Xroga\Quarantine'
-  New-Item -ItemType Directory -Force -Path $qdir | Out-Null
+  $qdir = Get-Store
   $hash = (Get-FileHash -LiteralPath $full -Algorithm SHA256).Hash
   $actions = New-Object System.Collections.ArrayList
   # 1 stop what is running from this file
@@ -730,11 +758,19 @@ function Run-Quarantine {
 }
 function Run-RestoreQuarantine {
   if (-not $Path -or -not (Test-Path -LiteralPath ($Path + '.json'))) { Line 'RestoreQuarantine needs -Path of the stored .xrq file.'; exit 2 }
+  if ($isAdmin) {
+    $folder = Split-Path -Parent ([IO.Path]::GetFullPath($Path))
+    if ($folder -ne $adminStore -or -not (Test-Locked $adminStore)) { Line 'REFUSED: this record could have been edited without administrator rights. Run RestoreQuarantine again without them (admin false).'; exit 5 }
+  }
   $m = Get-Content -Raw -LiteralPath ($Path + '.json') | ConvertFrom-Json
-  New-Item -ItemType Directory -Force -Path (Split-Path $m.originalPath) | Out-Null
-  Move-Item -LiteralPath $Path -Destination $m.originalPath -Force
+  # The record is an editable file and this may run as administrator, so it is held to what Quarantine itself may touch.
+  $back = [IO.Path]::GetFullPath([string]$m.originalPath)
+  if ($back -match '(?i)^[a-z]:\\windows\\') { Line 'REFUSED: the record points into the Windows folder, which quarantine never takes from.'; exit 5 }
+  $runKeys = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run'
+  New-Item -ItemType Directory -Force -Path (Split-Path $back) | Out-Null
+  Move-Item -LiteralPath $Path -Destination $back -Force
   foreach ($a in @($m.actions)) {
-    if ($a.type -eq 'run') { Set-ItemProperty -Path $a.key -Name $a.name -Value $a.value }
+    if ($a.type -eq 'run' -and $runKeys -contains $a.key) { Set-ItemProperty -Path $a.key -Name $a.name -Value $a.value }
     elseif ($a.type -eq 'task') { Enable-ScheduledTask -TaskName $a.name -TaskPath $a.path | Out-Null }
     elseif ($a.type -eq 'service') { Set-Service -Name $a.name -StartupType $a.mode }
   }
@@ -1047,7 +1083,153 @@ function Run-Repair {
   Line ("Step {0} finished with exit code {1}." -f $Step, $LASTEXITCODE)
 }
 
+# ---------------------------------------------------------------- tuning, with every old value kept
+# Only ordinary Windows settings, each written down before it changes so TuneUndo can put it back. Nothing here turns off
+# Defender, the firewall, Windows Update or a service. Registry values as documented by Sophia Script and WinUtil (both MIT).
+$changeDir = Join-Path $env:USERPROFILE 'Documents\Xroga\Changes'
+$cv = 'HKCU:\Software\Microsoft\Windows\CurrentVersion'
+function Tweak($id, $what, $path, $name, $value, $kind = 'DWord') { [pscustomobject]@{ id = $id; what = $what; path = $path; name = $name; value = $value; kind = $kind } }
+function Get-Tweaks($names) {
+  $all = @{
+    calm = @(
+      (Tweak 'silent-apps' 'Windows stops installing suggested apps by itself' "$cv\ContentDeliveryManager" 'SilentInstalledAppsEnabled' 0),
+      (Tweak 'start-suggestions' 'No suggestions in Start' "$cv\ContentDeliveryManager" 'SystemPaneSuggestionsEnabled' 0),
+      (Tweak 'settings-tips' 'No tips and offers in Settings' "$cv\ContentDeliveryManager" 'SubscribedContent-338393Enabled' 0),
+      (Tweak 'advertising-id' 'Advertising ID off' "$cv\AdvertisingInfo" 'Enabled' 0),
+      (Tweak 'file-extensions' 'File extensions shown, so a program cannot pose as a document' "$cv\Explorer\Advanced" 'HideFileExt' 0),
+      (Tweak 'end-task' 'End task in the taskbar menu' "$cv\Explorer\Advanced\TaskbarDeveloperSettings" 'TaskbarEndTask' 1))
+    light = @(
+      (Tweak 'menu-delay' 'Menus open sooner' 'HKCU:\Control Panel\Desktop' 'MenuShowDelay' '100' 'String'),
+      (Tweak 'window-animation' 'No minimise animation' 'HKCU:\Control Panel\Desktop\WindowMetrics' 'MinAnimate' '0' 'String'),
+      (Tweak 'taskbar-animation' 'No taskbar animations' "$cv\Explorer\Advanced" 'TaskbarAnimations' 0),
+      (Tweak 'transparency' 'No see-through effects' "$cv\Themes\Personalize" 'EnableTransparency' 0))
+    quiet = @(
+      (Tweak 'background-apps' 'Store apps stop running in the background' "$cv\BackgroundAccessApplications" 'GlobalUserDisabled' 1),
+      (Tweak 'game-capture' 'Background game recording off' "$cv\GameDVR" 'AppCaptureEnabled' 0))
+    game = @(
+      (Tweak 'game-mode' 'Game Mode on' 'HKCU:\Software\Microsoft\GameBar' 'AutoGameModeEnabled' 1),
+      (Tweak 'game-capture' 'Background game recording off' "$cv\GameDVR" 'AppCaptureEnabled' 0),
+      (Tweak 'gpu-scheduling' 'Hardware GPU scheduling on (needs a restart)' 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' 'HwSchMode' 2))
+    dev = @(
+      (Tweak 'long-paths' 'Long file paths allowed' 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' 'LongPathsEnabled' 1),
+      (Tweak 'hidden-files' 'Hidden files shown' "$cv\Explorer\Advanced" 'Hidden' 1))
+  }
+  @($names | ForEach-Object { $all[$_] })
+}
+$profiles = @{
+  balanced = @{ sets = @('calm'); plan = '' }
+  performance = @{ sets = @('calm', 'light', 'quiet'); plan = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c' }
+  gaming = @{ sets = @('calm', 'game'); plan = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c' }
+  developer = @{ sets = @('calm', 'dev'); plan = '' }
+  lowspec = @{ sets = @('calm', 'light', 'quiet'); plan = '' }
+  battery = @{ sets = @('calm', 'light', 'quiet'); plan = '381b4222-f694-41f0-9685-ff5bb260df2e' }
+}
+function Get-ActivePlan { if ((& powercfg.exe /getactivescheme) -match '([0-9a-f]{8}-[0-9a-f-]{27})') { $matches[1] } }
+function Read-Value($path, $name) {
+  $key = Get-Item -LiteralPath $path
+  if ($key -and ($key.GetValueNames() -contains $name)) { return @{ existed = $true; value = $key.GetValue($name); kind = [string]$key.GetValueKind($name) } }
+  @{ existed = $false }
+}
+
+function Run-Tune {
+  if (-not $Profile -or -not $profiles[$Profile]) { Line ('Give -Profile: ' + (($profiles.Keys | Sort-Object) -join ', ') + '. balanced is the safe default; performance trades looks and battery for speed.'); exit 2 }
+  $chosen = $profiles[$Profile]
+  $done = @(); $skipped = @()
+  foreach ($t in Get-Tweaks $chosen.sets) {
+    $before = Read-Value $t.path $t.name
+    if ($before.existed -and "$($before.value)" -eq "$($t.value)") { continue }
+    if (-not $Apply) { Line ("WOULD {0}: {1}" -f $t.id, $t.what); continue }
+    if ($t.path -like 'HKLM:*' -and -not $isAdmin) { $skipped += $t.id; continue }
+    if (-not (Test-Path -LiteralPath $t.path)) { New-Item -Path $t.path -Force | Out-Null }
+    New-ItemProperty -LiteralPath $t.path -Name $t.name -Value $t.value -PropertyType $t.kind -Force | Out-Null
+    if ("$((Read-Value $t.path $t.name).value)" -ne "$($t.value)") { $skipped += $t.id; continue }
+    $done += [pscustomobject]@{ id = $t.id; what = $t.what; path = $t.path; name = $t.name; existed = $before.existed; value = $before.value; kind = $before.kind }
+    Line ("CHANGED {0}: {1}" -f $t.id, $t.what)
+  }
+  $oldPlan = ''
+  if ($chosen.plan) {
+    $now = Get-ActivePlan
+    if ($now -ne $chosen.plan) {
+      if (-not $Apply) { Line 'WOULD change the power plan.' }
+      else {
+        & powercfg.exe /setactive $chosen.plan 2>$null
+        if ((Get-ActivePlan) -eq $chosen.plan) { $oldPlan = $now; Line 'CHANGED power plan.' } else { Line 'This computer does not offer that power plan, so it was left as it is.' }
+      }
+    }
+  }
+  if (-not $Apply) { Line 'Nothing was changed. Run again with -Apply.'; return }
+  if ($done.Count -or $oldPlan) {
+    New-Item -ItemType Directory -Force -Path $changeDir | Out-Null
+    $record = Join-Path $changeDir "tune-$stamp.json"
+    [pscustomobject]@{ profile = $Profile; when = (Get-Date -Format 's'); plan = $oldPlan; changes = $done } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $record -Encoding UTF8
+    Line ("{0} change(s) made and written to {1}. -Mode TuneUndo puts them back. Some show after signing out." -f ($done.Count + [int][bool]$oldPlan), $record)
+  } else { Line "Nothing to change: this computer already matches the $Profile profile." }
+  if ($skipped.Count) { Line ("Not changed (administrator rights needed or refused): " + ($skipped -join ', ')) }
+}
+
+function Run-TuneUndo {
+  $last = Get-ChildItem -LiteralPath $changeDir -Filter 'tune-*.json' | Sort-Object Name | Select-Object -Last 1
+  if (-not $last) { Line 'No tuning record was found, so there is nothing to undo.'; return }
+  $record = Get-Content -LiteralPath $last.FullName -Raw | ConvertFrom-Json
+  $failed = 0
+  # The record is a file anyone using this account can edit, and this may run as administrator: it only says which of
+  # our own settings to put back and what they held. Where to write, and as what type, comes from the list above.
+  $known = @{}
+  Get-Tweaks @('calm', 'light', 'quiet', 'game', 'dev') | ForEach-Object { $known[$_.id] = $_ }
+  foreach ($c in @($record.changes)) {
+    $t = $known["$($c.id)"]
+    if (-not $t) { Line "Skipped an entry that is not one of PC Doctor's settings."; continue }
+    if ($t.path -like 'HKLM:*' -and -not $isAdmin) { $failed++; continue }
+    if ($c.existed) {
+      $old = if ($t.kind -eq 'DWord') { $c.value -as [int] } else { "$($c.value)" }
+      if ($null -eq $old) { Line "Skipped $($t.id): the recorded value is not a number."; continue }
+      New-ItemProperty -LiteralPath $t.path -Name $t.name -Value $old -PropertyType $t.kind -Force | Out-Null
+    }
+    else { Remove-ItemProperty -LiteralPath $t.path -Name $t.name }
+    Line ("PUT BACK {0}" -f $t.id)
+  }
+  if ("$($record.plan)" -match '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$') { & powercfg.exe /setactive "$($record.plan)"; Line 'PUT BACK power plan.' }
+  if ($failed) { Line "$failed setting(s) need administrator rights to put back (admin true). The record is kept." }
+  else { Rename-Item -LiteralPath $last.FullName -NewName ($last.Name + '.undone') }
+}
+
+# ---------------------------------------------------------------- is this computer finished?
+function Check($good, $what, $detail) { Line ('{0} | {1} | {2}' -f $(if ($good -eq $true) { 'OK' } elseif ($good -eq $false) { 'ATTENTION' } else { 'UNKNOWN' }), $what, $detail) }
+function Run-Verify {
+  $os = Get-CimInstance Win32_OperatingSystem
+  $cs = Get-CimInstance Win32_ComputerSystem
+  Line ("{0} {1} | {2} build {3}" -f $cs.Manufacturer, $cs.Model, $os.Caption, $os.BuildNumber)
+  $license = Get-CimInstance SoftwareLicensingProduct -Filter "ApplicationId='55c92734-d682-4d71-983e-d6ec3f16059f' and PartialProductKey is not null" | Select-Object -First 1
+  Check $(if ($license) { $license.LicenseStatus -eq 1 }) 'Activation' $(if ($license.LicenseStatus -eq 1) { 'activated' } else { 'not activated: add a genuine key in Settings > Activation' })
+  $broken = @(Get-PnpDevice -PresentOnly | Where-Object { $_.Status -ne 'OK' })
+  Check ($broken.Count -eq 0) 'Drivers' $(if ($broken.Count) { ($broken | ForEach-Object { $_.FriendlyName }) -join '; ' } else { 'every device works' })
+  $updates = $null
+  if (-not $Quick) { try { $updates = @((New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher().Search('IsInstalled=0 and IsHidden=0').Updates) } catch {} }
+  Check $(if ($null -ne $updates) { $updates.Count -eq 0 }) 'Windows Update' $(if ($Quick) { 'not asked in a quick check' } elseif ($null -eq $updates) { 'could not be asked' } elseif ($updates.Count) { '{0} waiting: {1}' -f $updates.Count, (($updates | Select-Object -First 5 | ForEach-Object Title) -join '; ') } else { 'nothing waiting' })
+  $restart = (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') -or (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending')
+  Check (-not $restart) 'Restart' $(if ($restart) { 'a restart is pending' } else { 'none pending' })
+  $mp = Get-MpComputerStatus
+  $av = @(Get-CimInstance -Namespace 'root/SecurityCenter2' -ClassName AntiVirusProduct | ForEach-Object displayName)
+  Check $(if ($mp -or $av) { [bool]($mp.RealTimeProtectionEnabled -or $av) }) 'Antivirus' $(if ($av) { $av -join ', ' } else { 'Microsoft Defender' })
+  $walls = @(Get-NetFirewallProfile)
+  Check $(if ($walls) { -not ($walls | Where-Object { -not $_.Enabled }) }) 'Firewall' (($walls | ForEach-Object { "$($_.Name) $(if ($_.Enabled) { 'on' } else { 'off' })" }) -join ', ')
+  $disks = @(Get-PhysicalDisk | Where-Object { $_.BusType -ne 'USB' })
+  Check $(if ($disks) { -not ($disks | Where-Object { $_.HealthStatus -ne 'Healthy' }) }) 'Disk health' (($disks | ForEach-Object { "$($_.FriendlyName) $($_.HealthStatus)" }) -join ', ')
+  $c = Get-PSDrive -Name $env:SystemDrive.Substring(0, 1)
+  Check ($c.Free -gt 20GB) 'Free space' ('{0} GB free' -f [math]::Round($c.Free / 1GB))
+  $net = @(Get-NetAdapter -Physical | Where-Object Status -eq 'Up' | ForEach-Object Name)
+  Check ($net.Count -gt 0) 'Network' $(if ($net) { $net -join ', ' } else { 'not connected' })
+  $sound = @(Get-PnpDevice -PresentOnly -Class AudioEndpoint | Where-Object Status -eq 'OK')
+  Check ($sound.Count -gt 0) 'Sound' "$($sound.Count) working audio device(s)"
+  $startup = @(Get-CimInstance Win32_StartupCommand)
+  Line ("INFO | Startup programs | {0}: {1}" -f $startup.Count, (($startup | Select-Object -First 10 | ForEach-Object Name) -join ', '))
+  Line ("INFO | In use | {0} processes, {1} GB of {2} GB memory free" -f @(Get-Process).Count, [math]::Round($os.FreePhysicalMemory / 1MB, 1), [math]::Round($cs.TotalPhysicalMemory / 1GB, 1))
+}
+
 switch ($Mode) {
+  'Tune' { Run-Tune }
+  'TuneUndo' { Run-TuneUndo }
+  'Verify' { Run-Verify }
   'Audit' { Run-Audit }
   'Backup' { Run-Backup }
   'Updates' { Run-Updates }

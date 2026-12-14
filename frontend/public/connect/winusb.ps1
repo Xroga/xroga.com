@@ -19,6 +19,10 @@ param(
   [string]$Drive = '',
   [switch]$SkipHardwareChecks,
   [switch]$LocalAccount,
+  [string]$Apps = '',
+  [switch]$NoAfterInstall,
+  [switch]$Wifi,
+  [ValidateSet('', 'balanced', 'performance', 'gaming', 'developer', 'lowspec', 'battery')][string]$Tune = '',
   [switch]$CheckOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -219,8 +223,22 @@ function New-AnswerFile {
     $checks = foreach ($c in 'BypassTPMCheck', 'BypassSecureBootCheck', 'BypassRAMCheck') { $n++; "<RunSynchronousCommand wcm:action=`"add`"><Order>$n</Order><Path>reg add HKLM\SYSTEM\Setup\LabConfig /v $c /t REG_DWORD /d 1 /f</Path></RunSynchronousCommand>" }
     $pe = "<RunSynchronous>$($checks -join '')</RunSynchronous>"
   }
+  $commands = @()
+  if ($LocalAccount) { $commands += 'reg add HKLM\Software\Microsoft\Windows\CurrentVersion\OOBE /v BypassNRO /t REG_DWORD /d 1 /f' }
+  # While the USB is still plugged in, keep the first sign-in script on the new Windows itself.
+  if (-not $NoAfterInstall) { $commands += 'cmd /c for %d in (C D E F G H I J K L M N) do @if exist %d:\xroga\after-install.ps1 xcopy /i /y /q %d:\xroga %WINDIR%\Setup\Scripts\Xroga' }
   $special = ''
-  if ($LocalAccount) { $special = "<settings pass=`"specialize`"><component name=`"Microsoft-Windows-Deployment`" $head><RunSynchronous><RunSynchronousCommand wcm:action=`"add`"><Order>1</Order><Path>reg add HKLM\Software\Microsoft\Windows\CurrentVersion\OOBE /v BypassNRO /t REG_DWORD /d 1 /f</Path></RunSynchronousCommand></RunSynchronous></component></settings>" }
+  if ($commands) {
+    $n = 0
+    $run = foreach ($c in $commands) { $n++; "<RunSynchronousCommand wcm:action=`"add`"><Order>$n</Order><Path>$([Security.SecurityElement]::Escape($c))</Path></RunSynchronousCommand>" }
+    $special = "<settings pass=`"specialize`"><component name=`"Microsoft-Windows-Deployment`" $head><RunSynchronous>$($run -join '')</RunSynchronous></component></settings>"
+  }
+  if (-not $NoAfterInstall) {
+    # "start" gives it its own window: Windows holds the desktop back until these commands return, and the script may
+    # have to wait for the person to join Wi-Fi.
+    $first = [Security.SecurityElement]::Escape('cmd /c if exist %WINDIR%\Setup\Scripts\Xroga\after-install.ps1 start "Xroga setup" powershell -NoProfile -ExecutionPolicy Bypass -File %WINDIR%\Setup\Scripts\Xroga\after-install.ps1')
+    $special += "<settings pass=`"oobeSystem`"><component name=`"Microsoft-Windows-Shell-Setup`" $head><FirstLogonCommands><SynchronousCommand wcm:action=`"add`"><Order>1</Order><CommandLine>$first</CommandLine></SynchronousCommand></FirstLogonCommands></component></settings>"
+  }
   "<?xml version=`"1.0`" encoding=`"utf-8`"?><unattend xmlns=`"urn:schemas-microsoft-com:unattend`"><settings pass=`"windowsPE`"><component name=`"Microsoft-Windows-Setup`" $head><UserData><ProductKey><Key></Key></ProductKey></UserData>$pe</component></settings>$special</unattend>"
 }
 
@@ -233,6 +251,27 @@ function Test-Drive([string]$letter) {
   if ($missing) { Stop-With "the drive is not complete: $($missing -join ', ')." }
   $drivers = @(Get-ChildItem -LiteralPath (Join-Path $at '$WinPEDriver$') -Recurse -Filter *.inf -ErrorAction SilentlyContinue).Count
   Write-Output "BOOTABLE: $at has the UEFI start file, the setup image and $($parts.Count) Windows file(s); $drivers driver(s) added."
+}
+
+# The Wi-Fi network this computer is on now, so the new Windows gets online by itself. The file holds the password.
+function Export-Wifi([string]$to) {
+  $line = netsh wlan show interfaces | Where-Object { $_ -match '^\s*Profile\s*:\s*(.+?)\s*$' } | Select-Object -First 1
+  if (-not $line) { Say 'This computer is not on Wi-Fi, so no network was added.'; return }
+  $name = ($line -split ':', 2)[1].Trim()
+  netsh wlan export profile name="$name" key=clear folder="$to" | Out-Null
+  if (Get-ChildItem -LiteralPath $to -Filter '*.xml') { Say "Added the Wi-Fi network $name (its password is on the drive)." }
+  else { Say "The Wi-Fi network $name could not be added." }
+}
+
+# The first sign-in scripts, fetched before the drive is touched. xroga.com first: this file is usually run from the
+# temporary folder, where a copy lying beside it may be old. The copy beside it is used when the site cannot be reached.
+function Get-Script([string]$name, [string]$folder) {
+  $to = Join-Path $folder $name
+  curl.exe -sS --fail -L --proto '=https' -o $to "https://xroga.com/connect/$name"
+  if (-not $LASTEXITCODE) { return }
+  $local = if ($PSScriptRoot) { Join-Path $PSScriptRoot $name }
+  if ($local -and (Test-Path -LiteralPath $local)) { Copy-Item -LiteralPath $local -Destination $to -Force; return }
+  Stop-With "$name could not be fetched. Add -NoAfterInstall to make the drive without it."
 }
 
 function Write-Installer {
@@ -262,6 +301,15 @@ function Write-Installer {
       Say 'Splitting the Windows file to fit the drive.'
       Split-WindowsImage -ImagePath $wim -SplitImagePath (Join-Path $media 'sources\install.swm') -FileSize 3800 | Out-Null
       Remove-Item -LiteralPath $wim
+    }
+    if (-not $NoAfterInstall) {
+      $extra = Join-Path $media 'xroga'
+      New-Item -ItemType Directory -Force -Path $extra | Out-Null
+      Get-Script 'after-install.ps1' $extra
+      Get-Script 'pcdoctor.ps1' $extra
+      if ($Tune) { Set-Content -LiteralPath (Join-Path $extra 'tune.txt') -Value $Tune }
+      if ($Wifi) { Export-Wifi $extra }
+      if ($Apps) { Set-Content -LiteralPath (Join-Path $extra 'apps.txt') -Value @($Apps -split '[,; ]+' | Where-Object { $_ }) }
     }
     Set-Content -LiteralPath (Join-Path $media 'autounattend.xml') -Value (New-AnswerFile) -Encoding UTF8
     if ($DriverFolder) { Copy-Item -LiteralPath $DriverFolder -Destination (Join-Path $media '$WinPEDriver$') -Recurse }

@@ -634,6 +634,26 @@ function Send-ToBin([string]$path) {
   if (Test-Path -LiteralPath $path -PathType Container) { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($path, 'OnlyErrorDialogs', 'SendToRecycleBin') }
   else { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($path, 'OnlyErrorDialogs', 'SendToRecycleBin') }
 }
+# USB sticks, memory cards and network folders have no Recycle Bin: Windows would destroy the file there and then.
+function Test-NoBin([string]$path) {
+  if ($path.StartsWith('\\')) { return $true }
+  try { return (New-Object IO.DriveInfo([IO.Path]::GetPathRoot($path))).DriveType -in 'Removable', 'Network' } catch { return $false }
+}
+# Frees the space there and loses nothing: the item is copied to this computer, the copy is counted, then the original goes.
+function Move-Kept([string]$path) {
+  $size = { param($p) $f = @(Get-ChildItem -LiteralPath $p -Recurse -Force -File -ErrorAction Stop); if (-not (Test-Path -LiteralPath $p -PathType Container)) { $f = @(Get-Item -LiteralPath $p -Force) }; @{ count = $f.Count; bytes = [long](($f | Measure-Object Length -Sum).Sum) } }
+  $before = & $size $path
+  $keep = Join-Path $env:USERPROFILE ('Downloads\Xroga\Removed\' + (Get-Date -Format 'yyyy-MM-dd HHmmss-fff'))
+  $free = (New-Object IO.DriveInfo([IO.Path]::GetPathRoot($keep))).AvailableFreeSpace
+  if ($free -lt $before.bytes + 2GB) { throw ('This drive has no Recycle Bin and this computer has no room to keep a copy ({0} GB needed). Ask the person whether to delete for good, then send permanent:true.' -f [math]::Round($before.bytes / 1GB, 1)) }
+  New-Item -ItemType Directory -Force -Path $keep | Out-Null
+  $to = Join-Path $keep (Split-Path -Leaf $path)
+  Copy-Item -LiteralPath $path -Destination $to -Recurse -Force -ErrorAction Stop
+  $after = & $size $to
+  if ($after.count -ne $before.count -or $after.bytes -ne $before.bytes) { throw "The copy on this computer is not complete, so nothing was removed. It is in $to." }
+  Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction Stop
+  return $to
+}
 function Undo-Step($step) {
   $path = [string]$step.path; $to = [string]$step.to; $before = [string]$step.previous
   switch ([string]$step.op) {
@@ -1610,6 +1630,10 @@ function Invoke-Work([string]$op, $a) {
     'delete' {
       $path = Resolve-Safe $a.path
       Assert-Removable $path
+      if (Test-NoBin $path) {
+        if ($a.permanent -eq $true) { Remove-Item -LiteralPath $path -Recurse -Force; return @{ path = $path; recycled = $false; permanent = $true } }
+        return @{ path = $path; recycled = $false; keptAt = (Move-Kept $path); note = 'This drive has no Recycle Bin, so the item was moved to this computer. The space on the drive is free.' }
+      }
       # The Recycle Bin, so that a mistake can be undone.
       if (Test-Path -LiteralPath $path -PathType Container) { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($path, 'OnlyErrorDialogs', 'SendToRecycleBin') }
       else { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($path, 'OnlyErrorDialogs', 'SendToRecycleBin') }
