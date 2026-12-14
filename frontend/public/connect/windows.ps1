@@ -28,7 +28,7 @@ if ($PSVersionTable.PSVersion.Major -lt 5) {
 }
 Add-Type -AssemblyName Microsoft.VisualBasic, UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
-$state = @{ mode = 'ask'; jobs = @{}; controls = @{}; next = 0; stop = $false }
+$state = @{ mode = 'ask'; jobs = @{}; controls = @{}; next = 0; stop = $false; remote = @{} }
 $work = Join-Path $env:TEMP ('xroga-connect-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 
@@ -1446,7 +1446,52 @@ function Format-AdminClient([string]$cwd) {
 
 function Stop-Tree([int]$id) { & "$env:SystemRoot\System32\taskkill.exe" /PID $id /T /F 2>$null | Out-Null }
 
+# A second computer of the person's: any tool with "on":"user@address" runs there, through Windows' own secure shell
+# (set up by remote.ps1, which its owner had to run on it). The person's Allow rules were already applied here.
+function Send-Remote([string]$target, [string]$line) {
+  $user, $address = $target -split '@', 2
+  $identity = Join-Path $env:USERPROFILE '.ssh\xroga_ed25519'
+  $reply = $line | & ssh.exe -i $identity -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=15 -l $user $address 'powershell -NoProfile -Command -'
+  if ($LASTEXITCODE -eq 255) { throw "Cannot reach $target. Is it on, on the same network, and was allow-xroga.cmd run on it (remote.ps1 -Mode Prepare)?" }
+  return (@($reply) -join '').Trim()
+}
+
+# The helper is started on the other computer's own desktop, in a window its user can see and close.
+function Start-Remote([string]$target) {
+  $user, $address = $target -split '@', 2
+  $identity = Join-Path $env:USERPROFILE '.ssh\xroga_ed25519'
+  $secret = [Guid]::NewGuid().ToString('N') + [Guid]::NewGuid().ToString('N')
+  $copy = Join-Path $work 'xroga-windows.ps1'
+  Invoke-WebRequest -UseBasicParsing "$($origins[0])/connect/windows.ps1" -OutFile $copy
+  & scp.exe -q -i $identity -o BatchMode=yes -o "User=$user" $copy "${address}:xroga-windows.ps1"
+  if ($LASTEXITCODE) { throw "Could not copy Xroga's helper to $target." }
+  $start = '$h = $env:USERPROFILE; Set-Content -Encoding ASCII "$h\xroga-screen.cmd" "@echo off", "title Xroga computer connection", "set XROGA_KEY=' + $secret + '", "powershell -NoProfile -ExecutionPolicy Bypass -File `"%USERPROFILE%\xroga-windows.ps1`""; Stop-ScheduledTask XrogaScreen -ErrorAction SilentlyContinue; $p = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive; $null = Register-ScheduledTask XrogaScreen -Action (New-ScheduledTaskAction -Execute "$h\xroga-screen.cmd") -Principal $p -Force; Start-ScheduledTask XrogaScreen; "STARTED"'
+  if ((Send-Remote $target $start) -notmatch 'STARTED') { throw "Could not start Xroga on $target. Someone must be signed in to its desktop." }
+  return $secret
+}
+
+function Invoke-Remote([string]$op, $a) {
+  $target = [string]$a.on
+  if ($target -notmatch '^[^@"'']+@[A-Za-z0-9_.:-]+$') { throw 'Give "on" as user@address.' }
+  if (-not $state.remote) { $state.remote = @{} }
+  $inner = @{}
+  foreach ($p in $a.PSObject.Properties) { if ($p.Name -ne 'on') { $inner[$p.Name] = $p.Value } }
+  $body = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject @{ tool = $op; args = $inner; approved = $true } -Depth 8 -Compress)))
+  foreach ($attempt in 1, 2) {
+    if (-not $state.remote[$target]) { $state.remote[$target] = Start-Remote $target; Start-Sleep -Seconds 8 }
+    $call = 'try { $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 600 -Method Post -Uri http://127.0.0.1:47820/tool -Headers @{ Origin = ''' + $origins[0] + '''; Authorization = ''Bearer ' + $state.remote[$target] + ''' } -ContentType application/json -Body ([Convert]::FromBase64String(''' + $body + ''')); [Convert]::ToBase64String($r.RawContentStream.ToArray()) } catch { ''NOHELPER'' }'
+    $reply = Send-Remote $target $call
+    if ($reply -and $reply -ne 'NOHELPER') { break }
+    $state.remote[$target] = $null
+    if ($attempt -eq 2) { throw "Xroga did not answer on $target. Its connection window may have been closed." }
+  }
+  $answer = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($reply)) | ConvertFrom-Json
+  if (-not $answer.ok) { throw [string]$answer.error }
+  return $answer.result
+}
+
 function Invoke-Tool([string]$op, $a) {
+  if ($a.on) { return Invoke-Remote $op $a }
   if ($op -eq 'undo') {
     $steps = @(Get-Journal)
     if ($a.list) { return @{ steps = @($steps | Select-Object -Last 30 | ForEach-Object { @{ op = $_.op; path = $_.path; to = $_.to } }) } }

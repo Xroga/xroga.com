@@ -64,6 +64,10 @@ $stop = @"
 net session >nul 2>&1 || (echo Right-click this file and choose "Run as administrator". & pause & exit /b 1)
 net stop sshd >nul 2>&1
 sc config sshd start= disabled >nul
+schtasks /end /tn XrogaScreen >nul 2>&1
+schtasks /delete /tn XrogaScreen /f >nul 2>&1
+taskkill /fi "WINDOWTITLE eq Xroga computer connection*" /t /f >nul 2>&1
+del "%USERPROFILE%\xroga-screen.cmd" "%USERPROFILE%\xroga-windows.ps1" >nul 2>&1
 if exist "%ProgramData%\ssh\administrators_authorized_keys" (
   findstr /v /c:"$public" "%ProgramData%\ssh\administrators_authorized_keys" > "%TEMP%\xroga-keys.tmp"
   copy /y "%TEMP%\xroga-keys.tmp" "%ProgramData%\ssh\administrators_authorized_keys" >nul

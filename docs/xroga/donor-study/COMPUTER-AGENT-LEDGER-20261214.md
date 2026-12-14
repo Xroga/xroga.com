@@ -47,11 +47,11 @@ Patents, trademarks and any distribution of GPL or AGPL programs need a lawyer's
 
 | Repository | What it can do (from its modules) | In Xroga |
 |---|---|---|
-| RustDesk | screen, keyboard, mouse, audio, clipboard, file transfer, LAN discovery, two-factor login, relay server | Model: install it on both and work through its window. Own relay and protocol: No |
+| RustDesk | screen, keyboard, mouse, audio, clipboard, file transfer, LAN discovery, two-factor login, relay server | Script: on the same network, any tool with `on` works on the other computer, screen included. Over the internet: RustDesk. Own relay: No |
 | MeshCentral | agent, terminal, desktop relay, file transfer, device inventory, groups, mail/SMS alerts, Intel AMT, Wi-Fi scan | Script: shell, files, inventory, wake on a second computer (`remote.ps1`). AMT, SMS, own server: No |
-| Tactical RMM | agents, checks, alerts, scheduled tasks, scripts, software, Windows update policy | Script: audit, updates, local watch. Fleet of many computers: No |
+| Tactical RMM | agents, checks, alerts, scheduled tasks, scripts, software, Windows update policy | Script: audit, updates, local watch. Several computers: Model, one step per computer with `on` |
 | OpenRMM | Go agent, server, AI and MCP tools, patches, scheduler, remote desktop, approvals | Already Xroga's own shape (helper, approvals, log). Fleet server: No |
-| win-computer-use | screenshot, mouse, keyboard, UI tree, OCR words, image matching, record/replay, emergency stop | Script: see, ocr, mouse, window, record, stop. Image matching: No (the model looks at the picture) |
+| win-computer-use | screenshot, mouse, keyboard, UI tree, OCR words, image matching, record/replay, emergency stop | Script: see, ocr, mouse, window, record, stop. `findimage.ps1` finds a picture on screen |
 | pywinauto | Win32 and UI Automation control trees, menus, dialogs, taskbar, waits | Script: screen, click, type, table, window. Deep per-control patterns: Part |
 | WinGet | search, show, install, upgrade, uninstall, repair, pin, export/import, hash, configure (DSC), fonts | Model |
 | PowerShell | processes, services, registry, events, tasks, network, CIM, remoting, security | Model, through `run`; `processes`, `registry` tools |
@@ -60,9 +60,9 @@ Patents, trademarks and any distribution of GPL or AGPL programs need a lawyer's
 | USB-Inspector, USB-device-monitor | list devices with ids, watch plug and unplug | Script: `-Mode Devices`, helper `wait {usb:true}` |
 | pyudev | Linux device tree and hotplug events | Model (`udevadm`, `lsblk`) |
 | psutil | CPU, memory, disks, network, sensors, processes | Script: Audit, Slow, `processes`; Model elsewhere |
-| OSD / OSDCloud | 200 commands: ISO and USB, WinPE, Dell/HP/Lenovo/Surface catalogues, BIOS updates, Win11 readiness, setup-complete steps, Autopilot | Script: stick, driver packs, post-install, `-Mode Ready`. BIOS flashing: No (maker's own tool, user approves). Autopilot: No |
+| OSD / OSDCloud | 200 commands: ISO and USB, WinPE, Dell/HP/Lenovo/Surface catalogues, BIOS updates, Win11 readiness, setup-complete steps, Autopilot | Script: stick, driver packs, post-install, `-Mode Ready`. BIOS and Autopilot: Model, `firmware-updates` and `many-computers` playbooks |
 | Foundry OSD | WinPE, deployment app, drivers, post-install, Autopilot | Script: driver packs from its catalogue. Its own deployment app: No |
-| RecastOSDCloud | WinPE startup, Wi-Fi, device info, boot menu, deploy | Script: Intel Wi-Fi drivers on the stick. Zero-touch over network: No |
+| RecastOSDCloud | WinPE startup, Wi-Fi, device info, boot menu, deploy | Script: Intel Wi-Fi drivers on the stick. Network boot: Model, `many-computers` playbook |
 | WinPEBuilder | build WinPE with drivers, scripts, packages | Model: `windows-images` playbook (needs Microsoft's ADK) |
 | ArkDeploy | guide to capture and apply a WIM | Script: `windows-image.cmd save/restore` |
 | MDT Zero-Touch | OEM driver export/inject, recovery partition, first-run scripts, disk selection | Script: driver export and inject, after-install. PXE, domain-wide: No |
@@ -93,5 +93,5 @@ set-up, the Mac and Linux stick steps, any of this driven by the live model.
 
 ## Still not built
 
-Own remote-desktop and relay; managing fleets of computers; PXE and Autopilot; BIOS flashing; image matching;
-a PDF diagnostic report as one command; an offline index of all drivers.
+An own relay for computers on different networks (RustDesk covers it); a management server with a dashboard for large
+fleets; an own PXE server; a full offline index of every driver (tens of gigabytes; drivers are fetched by part id).
