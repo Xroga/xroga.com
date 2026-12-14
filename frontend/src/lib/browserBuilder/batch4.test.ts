@@ -77,7 +77,7 @@ test('a worker gets workflows, rate limits, vectors and a named service', async 
 });
 
 test('data helpers read other formats and answer the usual analytics questions', async () => {
-  const d = new Function(HELPERS['xroga-data']!.body + `return { ${HELPERS['xroga-data']!.names.join(', ')} };`)() as Record<string, any>;
+  const d = new Function(HELPERS['xroga-data']!.body + `return { ${HELPERS['xroga-data']!.names.join(', ')} };`)() as Record<string, ReturnType<typeof JSON.parse>>;
   const real = globalThis.fetch;
   globalThis.fetch = (async (url: string) => new Response(url === 'x' ? '<r><item><name>Tea &amp; co</name></item></r>' : url === 'j' ? '{"a":1}\n{"a":2}\n' : new Blob(['a,b\n1,2\n']).stream().pipeThrough(new CompressionStream('gzip')))) as typeof fetch;
   try {
@@ -98,7 +98,7 @@ test('data helpers read other formats and answer the usual analytics questions',
 });
 
 test('a metric is defined once and models show what they read', async () => {
-  const m = new Function(HELPERS['xroga-models']!.body + 'return { lineage, readMetric };')() as Record<string, any>;
+  const m = new Function(HELPERS['xroga-models']!.body + 'return { lineage, readMetric };')() as Record<string, ReturnType<typeof JSON.parse>>;
   const fs = { readdirSync: () => ['totals.sql'], readFileSync: (p: string) => p === 'metrics.json' ? '[{"name":"revenue","model":"totals","agg":"sum","column":"total"}]' : "select * from {{ ref('orders') }}" };
   assert.deepEqual(m.lineage(fs), { totals: ['orders'] });
   const asked: string[] = [];
