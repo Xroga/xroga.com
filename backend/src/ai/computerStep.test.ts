@@ -86,8 +86,8 @@ import { COMPUTER_SKILLS, pickComputerSkills } from './computerSkills.js';
 const ask = (request: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request, computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
 
 test('the skills exist, with unique ids', () => {
-  assert.equal(COMPUTER_SKILLS.length, 60);
-  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 60);
+  assert.equal(COMPUTER_SKILLS.length, 61);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 61);
 });
 
 test('the right playbooks are chosen from plain requests, and plain tasks get none', () => {
