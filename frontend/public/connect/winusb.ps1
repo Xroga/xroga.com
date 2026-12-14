@@ -49,7 +49,14 @@ function Clear-Target([int]$number) {
       if ((Get-Disk -Number $number).PartitionStyle -ne 'RAW') { Clear-Disk -Number $number -RemoveData -RemoveOEM -Confirm:$false }
       break
     } catch {
-      if ($try -eq 3) { Stop-With "the drive could not be erased: $($_.Exception.Message)" }
+      if ($try -eq 3) {
+        # Drives that held another system can refuse Windows' storage service; diskpart, as Ventoy falls back to,
+        # still clears them. The number is the drive Get-Target has just accepted.
+        "select disk $number", 'clean' | & "$env:SystemRoot\System32\diskpart.exe" | Out-Null
+        if ($LASTEXITCODE) { Stop-With "the drive could not be erased: $($_.Exception.Message)" }
+        Update-Disk -Number $number -ErrorAction SilentlyContinue
+        break
+      }
       Start-Sleep -Seconds 5
       Update-Disk -Number $number -ErrorAction SilentlyContinue
     }
