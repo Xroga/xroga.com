@@ -29,6 +29,9 @@ if ($PSVersionTable.PSVersion.Major -lt 5) {
 Add-Type -AssemblyName Microsoft.VisualBasic, UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $state = @{ mode = 'ask'; jobs = @{}; controls = @{}; next = 0; stop = $false; remote = @{} }
+# An updated helper takes over the same connection and keeps the permission mode the person chose.
+if ($env:XROGA_MODE -in 'ask', 'auto', 'full') { $state.mode = $env:XROGA_MODE }
+$env:XROGA_MODE = $null
 $work = Join-Path $env:TEMP ('xroga-connect-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 
@@ -2407,6 +2410,15 @@ function Receive-Request($client) {
       $state.mode = $request.mode
       Write-Host "$(Get-Date -Format HH:mm:ss)  mode: $($state.mode)" -ForegroundColor Cyan
       Send-Response $stream 200 $origin @{ ok = $true; result = @{ mode = $state.mode } }
+    } elseif ($path -eq '/update') {
+      # Asked by the website before a new task, never during one. Nothing running is ever cut off for it.
+      $busy = @($state.jobs.Values | Where-Object { -not $_.process.HasExited }).Count -or (Test-AdminSession)
+      $fresh = ''
+      if ($state.source -and -not $busy) { try { $fresh = [string](Invoke-RestMethod -UseBasicParsing -TimeoutSec 8 "$($origins[0])/connect/windows.ps1") } catch {} }
+      $updating = $false
+      if ($fresh -and $fresh -cne $state.source) { try { $null = [scriptblock]::Create($fresh); $updating = $true } catch {} }
+      if ($updating) { $state.update = $fresh; $state.stop = $true }
+      Send-Response $stream 200 $origin @{ ok = $true; result = @{ updating = $updating } }
     } elseif ($path -eq '/disconnect') {
       $state.stop = $true
       if (Test-Path -LiteralPath $starter) { Remove-Item -LiteralPath $starter -Force; Remove-Item -LiteralPath $protocol -Recurse -Force -ErrorAction SilentlyContinue }
@@ -2452,6 +2464,8 @@ if ($remember -and $key -match '^[0-9a-f]{32,}$') {
   } catch { Write-Host 'Next time, open the downloaded Xroga file again.' }
 }
 Write-Host ''
+# What the website serves now; a later difference means there is a newer version to switch to.
+try { $state.source = [string](Invoke-RestMethod -UseBasicParsing -TimeoutSec 8 "$($origins[0])/connect/windows.ps1") } catch {}
 $waiting = New-Object System.Collections.ArrayList
 try {
   while (-not $state.stop) {
@@ -2482,6 +2496,12 @@ try {
   Start-Sleep -Milliseconds 200
   foreach ($box in @($state.boxes)) { if ($box) { Remove-Item -LiteralPath $box -Recurse -Force -ErrorAction SilentlyContinue } }
   if (-not $left) { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
-  Write-Host 'Disconnected.'
+  Write-Host $(if ($state.update) { 'Updating Xroga ...' } else { 'Disconnected.' })
+}
+if ($state.update) {
+  $env:XROGA_KEY = $key
+  $env:XROGA_REMEMBER = $(if ($remember) { '1' })
+  $env:XROGA_MODE = $state.mode
+  Invoke-Expression $state.update
 }
 }
