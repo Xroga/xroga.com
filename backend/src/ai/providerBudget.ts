@@ -589,6 +589,38 @@ export async function settleProviderBudget(input: {
   row.status = 'settled';
 }
 
+/** What an interrupted stream showed of itself. Set only where the provider had begun to answer. */
+export interface CutReply { modelId?: ModelId; inputTokens: number; outputTokens: number; requestId?: string | null }
+
+/** Settles a cut reply from the estimate. False leaves the reservation to be held as before. */
+async function chargedEstimate(input: { userId: string; reservation: ProviderReservation; error: unknown }): Promise<boolean> {
+  const cut = (input.error as { xrogaStreamed?: CutReply } | null)?.xrogaStreamed;
+  if (!cut) return false;
+  try {
+    const actual = Math.min(input.reservation.reservedMicroUsd, actualProviderCostMicroUsd({
+      modelId: cut.modelId ?? 'deepseek_v4_1_flash_1017', inputTokens: cut.inputTokens, outputTokens: cut.outputTokens }));
+    if (hasDurableStore()) {
+      const { error } = await getSupabaseAdmin().rpc('settle_xroga_provider_budget', {
+        p_user_id: input.userId, p_reservation_id: input.reservation.id, p_actual_micro_usd: actual,
+        // Marked, so an estimate is never read as the provider's own figure.
+        p_provider_request_id: `estimate:${cut.requestId ?? input.reservation.id}`,
+        p_actual_input_tokens: cut.inputTokens, p_cached_input_tokens: 0, p_output_tokens: cut.outputTokens,
+        p_reasoning_tokens: 0, p_tool_calls: 0, p_search_calls: 0,
+      });
+      return !error;
+    }
+    const row = memoryReservations.get(input.reservation.id);
+    const cycle = memoryCycles.get(input.userId);
+    if (!row || row.userId !== input.userId || !cycle || row.status !== 'reserved') return false;
+    cycle.reserved -= row.amount;
+    cycle.settled += actual;
+    row.status = 'settled';
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function finishFailedProviderReservation(input: {
   userId: string;
   reservation: ProviderReservation;
@@ -597,6 +629,9 @@ export async function finishFailedProviderReservation(input: {
   const failure = normalizeProviderError(input.error);
   const pending = ['timeout', 'cancelled', 'transient', 'unknown'].includes(failure.kind)
     || (input.error as {type?:unknown})?.type===MODEL_REDIRECT_AFTER_DISPATCH;
+  // A reply cut off part way has no receipt. Holding the whole reservation for it charged the plan many times what was
+  // used, and nothing ever gave it back, so what was sent and what arrived are charged instead (owner decision 2026-12-15).
+  if (pending && await chargedEstimate(input)) return;
   if (hasDurableStore()) {
     const { error } = await getSupabaseAdmin().rpc('release_xroga_provider_budget', {
       p_user_id: input.userId,
