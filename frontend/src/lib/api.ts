@@ -5079,6 +5079,7 @@ concurrency:
             unknown
           >,
         signal?: AbortSignal,
+        computerConnected?: boolean,
       ) =>
         apiFetch<
           SemanticRequestPlan
@@ -5098,6 +5099,7 @@ concurrency:
                 projectContext,
                 projectState,
                 reader: browserReader(),
+                computerConnected,
               }),
           },
         ),

@@ -104,7 +104,7 @@ import {
   updatePendingBuildSequence,
 } from '@/lib/pendingBuildJobs';
 import { dispatchCompanionEvent, operationFromProgress } from '@/lib/companion';
-import { needsTeam, onlyBuild, requiresSoftwareExecution } from '@/lib/semanticExecution';
+import { needsTeam, onlyBuild, onlyWords, requiresSoftwareExecution } from '@/lib/semanticExecution';
 import { browserOperatorReady } from '@/lib/computer/handoff';
 import { builds, lastBuildId } from '@/lib/browserBuilder/runner';
 import { givenWithBuild } from '@/lib/browserBuilder/given';
@@ -3068,6 +3068,7 @@ const stopRequestedRunIdRef =
             : null,
           { hasExistingPreview: Boolean(priorSite), isUpdate: isBuildUpdate },
           signal,
+          connected,
         );
         // The planner returns a small answer. When the first request is still unanswered after 12 seconds the model call
         // has stalled (the same message is answered in a few seconds when asked again), so it is asked once more, one
@@ -3112,7 +3113,7 @@ const stopRequestedRunIdRef =
         }
         // A plan that failed is no reason to keep waiting on the lead, which can take over a minute to give up: nothing has been
 // done on the computer, so the lead is let go and the plan is asked again below.
-plannedAlongside?.then(plan => { if (onlyBuild(plan) && !leadActed) handOver.abort(); }, () => { if (!leadActed) handOver.abort(); });
+plannedAlongside?.then(plan => { if ((onlyBuild(plan) || onlyWords(plan)) && !leadActed) handOver.abort(); }, () => { if (!leadActed) handOver.abort(); });
         if (connected && await leadHere(handOver.signal).catch((error: unknown) => { earlyAnswer?.discard(); throw error; })) {
           earlyAnswer?.discard();
           return;
