@@ -65,6 +65,17 @@ test('a worker answers with its variables, its KV and its public files', async (
   assert.equal((await serve('GET', '/zzz')).status, 404);
 });
 
+test('a worker gets workflows, rate limits, vectors and a named service', async () => {
+  const files = {
+    'wrangler.toml': '[[workflows]]\nname = "order-flow"\nbinding = "ORDERS"\nclass_name = "OrderFlow"\n[[ratelimits]]\nname = "LIMIT"\nnamespace_id = "1"\nsimple = { limit = 1, period = 60 }\n[[vectorize]]\nbinding = "INDEX"\nindex_name = "docs"\n[[services]]\nbinding = "SELF"\nservice = "shop"\n[ai]\nbinding = "AI"\n',
+    'src/index.js': "var cf = require('cloudflare:workers'); class OrderFlow { constructor(ctx, env) { this.env = env; } async run(event, step) { return step.do('price', async () => event.payload.n * 2); } } module.exports.OrderFlow = OrderFlow; export default { async fetch(req, env) { const u = new URL(req.url); if (u.pathname === '/inner') return new Response('inner'); const run = await env.ORDERS.create({ id: 'o1', params: { n: 21 } }); await new Promise((r) => setTimeout(r, 20)); const a = await env.LIMIT.limit({ key: 'x' }), b = await env.LIMIT.limit({ key: 'x' }); await env.INDEX.upsert([{ id: 'near', values: [1, 0] }, { id: 'far', values: [0, 1] }]); const found = await env.INDEX.query([1, 0.1], { topK: 1 }); let ai = ''; try { await env.AI.run('m', {}); } catch (e) { ai = e.message; } return Response.json({ flow: await run.status(), a: a.success, b: b.success, hit: found.matches[0].id, inner: await (await env.SELF.fetch('/inner')).text(), ai }); } };",
+  };
+  const sent = JSON.parse((await boot(files, 'src/index.js')('GET', '/api')).body);
+  assert.deepEqual(sent.flow, { status: 'complete', output: 42 });
+  assert.deepEqual([sent.a, sent.b, sent.hit, sent.inner], [true, false, 'near', 'inner']);
+  assert.match(sent.ai, /published/);
+});
+
 test('a server download lists its settings and starts what it needs', () => {
   const out = withDockerfile({ 'package.json': '{"scripts":{"start":"node server.js"}}', 'server.js': "const e=require('express');const {Pool}=require('pg');require('redis');process.env.API_KEY;process.env['PORT']" });
   assert.match(out['.env.example']!, /API_KEY=\nPORT=\nPOSTGRES_PASSWORD=/);
