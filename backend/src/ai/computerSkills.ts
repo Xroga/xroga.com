@@ -160,8 +160,21 @@ const TOKEN = /[a-z0-9][a-z0-9.+#-]*/g;
 const STOP = new Set(['the', 'a', 'an', 'my', 'is', 'are', 'it', 'to', 'of', 'and', 'or', 'on', 'in', 'for', 'me', 'i', 'you', 'this', 'that', 'with', 'what', 'how', 'why', 'please', 'can', 'do', 'does', 'was', 'be']);
 const tokens = (text: string): string[] => (text.toLowerCase().match(TOKEN) ?? []).filter(word => word.length > 1 && !STOP.has(word));
 
-/** BM25 over each skill's title and trigger words, so the playbooks that fit the request are chosen without a model call. */
-export function pickComputerSkills(request: string, limit = 3): ComputerSkill[] {
+/** Every playbook by name, so the model itself can ask for any of them, whatever words or language the task is in. */
+export const skillCatalogue = (): string => COMPUTER_SKILLS.map(skill => `${skill.id} (${skill.title})`).join(', ');
+
+/**
+ * The playbooks the model asked for by id always come. The words of the task only attach likely ones ahead of time,
+ * to save it a reply; they never decide what may be done or which playbooks can be had.
+ */
+export function pickComputerSkills(request: string, limit = 3, asked: string[] = []): ComputerSkill[] {
+  const chosen = asked.flatMap(id => COMPUTER_SKILLS.filter(skill => skill.id === id.trim()));
+  const likely = matchByWords(request, limit).filter(skill => !chosen.includes(skill));
+  return [...new Set([...chosen, ...likely])];
+}
+
+/** BM25 over each skill's title and trigger words, without a model call. */
+function matchByWords(request: string, limit: number): ComputerSkill[] {
   const query = tokens(request);
   if (!query.length) return [];
   const docs = COMPUTER_SKILLS.map(skill => tokens(`${skill.title} ${skill.when} ${skill.when}`));

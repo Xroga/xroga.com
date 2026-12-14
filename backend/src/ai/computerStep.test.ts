@@ -297,6 +297,15 @@ test('a task in another language gets its playbooks once the lead has said what 
   assert.match(system({ about: 'update laptop drivers' }), /\nSkill: /);
 });
 
+test('the model picks any playbook by name, whatever words the task used', () => {
+  const base = { attempt: '11111111-1111-4111-8111-111111111111', request: 'دوسرے لیپ ٹاپ کے لیے سب تیار کر دو', computer: 'Windows 11', turns: [] };
+  const system = (extra: object) => String(computerStepMessages(computerStepSchema.parse({ ...base, ...extra }))[0]!.content);
+  assert.match(system({}), /windows-usb \(Windows Installation USB\)/);
+  const read = readComputerStep('{"tool":"info","args":{},"skills":["windows-usb","second-computer","database-work","office-documents"]}');
+  const about = read && 'about' in read ? read.about! : '';
+  for (const title of ['Windows Installation USB', 'Work on a Second Computer', 'Working With a Database Safely', 'Office Documents']) assert.ok(system({ about }).includes(`Skill: ${title}`), title);
+});
+
 test('looks that change nothing run side by side, changes keep their order', () => {
   const both = readComputerStep('{"tool":"list","args":{"path":"~"},"next":[{"tool":"read","args":{"path":"a"}},{"tool":"write","args":{"path":"b","text":"x"}},{"tool":"read","args":{"path":"b"}}]}') as { also?: { tool: string }[]; next?: { tool: string }[] };
   assert.deepEqual(both.also?.map(call => call.tool), ['read']);
