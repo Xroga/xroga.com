@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { dataWarnings, staticProblems } from './guards';
 import { HELPERS, withHelpers } from './helpers';
+import { programDocument } from './programs';
 import { withDockerfile } from './runPlan';
 import { SERVER_DATA } from './serverData';
 import { SERVER_RUNTIME, serverEntry } from './serverRuntime';
@@ -98,4 +99,10 @@ test('incremental sync asks only for what is new, in each mode, and says which f
     assert.equal(second.cursor, '3');
     assert.deepEqual(second.newColumns, ['extra']);
   }
+});
+
+test('a file a page saves is not opened as another page, nor reported as a dead button', () => {
+  const made = programDocument({ 'package.json': '{"dependencies":{"express":"4"}}', 'server.js': "require('express')().listen(3000)" }, 'n1')!;
+  assert.match(made, /\(blob\|data\|mailto\|tel\|sms\|javascript\):/);
+  assert.match(made, /!window\.__saved/);
 });
