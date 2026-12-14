@@ -82,6 +82,32 @@ export function missingFiles(files: BuildFiles): string[] {
   return [...missing].map((name) => `The page points to “${name}”, which was never written. Write it, or remove the reference.`);
 }
 
+/**
+ * Faults that running a page does not show, read from the markup alone (the checks Lighthouse, Apache-2.0, makes, written here).
+ * `failures` break the page for a reader and are repaired; `notes` are said to the person and cost no repair.
+ */
+export function pageFaults(files: BuildFiles): { failures: string[]; notes: string[] } {
+  const failures: string[] = [];
+  const notes: string[] = [];
+  const pages = sitePages(files);
+  const code = Object.entries(files).filter(([name]) => /\.[cm]?[jt]sx?$/i.test(name) && name !== CHECKS_FILE).map(([, body]) => body).join('\n');
+  for (const name of pages) {
+    const markup = files[name]!.replace(/<!--[\s\S]*?-->/g, '').replace(/(<(script|style|template)\b[^>]*>)[\s\S]*?<\/\2>/gi, '$1');
+    const on = pages.length > 1 ? `${name}: ` : '';
+    if (/<head[\s>]/i.test(markup) && !/<meta\b[^>]*name\s*=\s*["']?viewport/i.test(markup)) failures.push(`${on}There is no viewport tag, so a phone shows the page shrunk. Add <meta name="viewport" content="width=device-width, initial-scale=1">.`);
+    const ids = [...markup.matchAll(/<[a-z][^>]*?\sid\s*=\s*["']([^"'{}$]+)["']/gi)].map((match) => match[1]!);
+    const twice = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
+    if (twice.length) failures.push(`${on}The id ${twice.slice(0, 5).map((id) => `“${id}”`).join(', ')} is used more than once, so scripts and links reach only the first. Give each element its own id.`);
+    // A part that a script makes later is not missing: its name is then somewhere in the code.
+    const nowhere = [...new Set([...markup.matchAll(/<a\b[^>]*?\shref\s*=\s*["']#([^"'?/!{}$]+)["']/gi)].map((match) => match[1]!))]
+      .filter((id) => id !== 'top' && !ids.includes(id) && !new RegExp(`\\sname\\s*=\\s*["']${id.replace(/[^\w-]/g, '')}["']`, 'i').test(markup) && !code.includes(id));
+    if (nowhere.length) failures.push(`${on}Links point to ${nowhere.slice(0, 5).map((id) => `“#${id}”`).join(', ')}, and no part of the page has that id, so pressing them does nothing.`);
+    const bare = (markup.match(/<img\b[^>]*>/gi) ?? []).filter((tag) => !/\salt\s*=/i.test(tag)).length;
+    if (bare) notes.push(`${on}${bare} ${bare === 1 ? 'picture has' : 'pictures have'} no description (alt) for screen readers`);
+  }
+  return { failures, notes };
+}
+
 export function checkFromReport(report: PreviewCheckReport | undefined): CheckResult {
   if (!report) return { failures: ['The page stopped answering while it was being tried.'], checked: [], unchecked: NOT_TRIED };
   return {
@@ -161,7 +187,9 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
   }
   // A server, command-line or other project has no page to open; asking for one would never end.
   if (kind === 'other' && !sitePage(files) && (files['package.json'] !== undefined || !Object.keys(files).some((name) => /\.(?:css|js)$/i.test(name)))) return checkSyntax(files, signal, page);
-  const opened = await checkSite(files, signal, page);
+  const faults = pageFaults(files);
+  const run = await checkSite(files, signal, page);
+  const opened = { ...run, failures: [...run.failures, ...faults.failures], unchecked: [...faults.notes, ...run.unchecked] };
   const home = sitePage(files);
   if (opened.failures.length || !home) return opened;
   // Each page that has checks of its own is opened with them; the home page is always looked at.
@@ -188,7 +216,7 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
     failures.push(...real.map((failure) => (checkedPages.length > 1 ? `${name}: ${failure}` : failure)));
     picture ??= tried.picture;
   }
-  return { ...opened, ...(picture ? { picture } : {}), failures, checked: [...opened.checked, 'Checked the layout at phone width', ...(tests ? ['Ran the checks written for it'] : [])] };
+  return { ...opened, ...(picture ? { picture } : {}), failures: [...opened.failures, ...failures], checked: [...opened.checked, 'Checked the layout at phone width', ...(tests ? ['Ran the checks written for it'] : [])] };
 }
 
 /** How many pages of one site are opened and tried. */
