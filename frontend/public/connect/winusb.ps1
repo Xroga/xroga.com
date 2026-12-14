@@ -232,7 +232,8 @@ function Save-Pack($h) {
 }
 
 function Get-Drivers {
-  $h = Get-DriverCatalog | Where-Object { $_.id -eq $Pack } | Select-Object -First 1
+  # The id has bars in it, so a shortened copy of it still names its pack.
+  $h = Get-DriverCatalog | Where-Object { $Pack -and ($_.id -eq $Pack -or $_.id -like "$Pack|*") } | Select-Object -First 1
   if (-not $h) { Stop-With 'give -Pack, an id that FindDrivers printed.' }
   try { $dir = Save-Pack $h } catch { Stop-With $_.Exception.Message }
   Write-Output "DONE: $(@(Get-ChildItem -LiteralPath $dir -Recurse -Filter *.inf).Count) drivers in $dir. Give this to Write as -DriverFolder."
