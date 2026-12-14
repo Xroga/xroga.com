@@ -143,6 +143,24 @@ xgroupcreate:function(k,g,id){var name=k+" "+g;if(groups.has(name))throw new Err
 xreadgroup:function(g,consumer,s){var out=[].concat(s).map(function(one){var group=groups.get(one.key+" "+g);if(!group)throw new Error("NOGROUP No such consumer group");var a=live(one.key)||[],got=one.id===">"?a.slice(group.next):a.filter(function(e){return group.pending.get(e.id)===consumer});if(one.id===">"){group.next=a.length;got.forEach(function(e){group.pending.set(e.id,consumer)})}return{name:one.key,messages:got}}).filter(function(x){return x.messages.length});return out.length?out:null},
 xack:function(k,g){var group=groups.get(k+" "+g);return group?args(arguments,2).filter(function(id){return group.pending.delete(id)}).length:0}
 });
+// Bits, places (geo), vector sets and pattern subscriptions.
+function km(a,b){var r=Math.PI/180,dy=(b[1]-a[1])*r,dx=(b[0]-a[0])*r,h=Math.sin(dy/2)*Math.sin(dy/2)+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dx/2)*Math.sin(dx/2);return 12745.6*Math.asin(Math.sqrt(h))}
+var UNITS={m:1000,km:1,mi:0.621371,ft:3280.84};
+function alike(a,b){var d=0,x=0,y=0;for(var i=0;i<a.length;i++){d+=a[i]*b[i];x+=a[i]*a[i];y+=b[i]*b[i]}return d/(Math.sqrt(x*y)||1)}
+var patterns=[];
+Object.assign(commands,{
+setbit:function(k,at,v){var s=held(k,function(){return new Set()}),was=s.has(Number(at))?1:0;if(Number(v))s.add(Number(at));else s.delete(Number(at));return was},
+getbit:function(k,at){return(live(k)||new Set()).has(Number(at))?1:0},bitcount:function(k){return(live(k)||new Set()).size},
+geoadd:function(k){var g=held(k,function(){return new Map()}),a=[].slice.call(arguments,1),n=0;var items=a[0]&&typeof a[0]==="object"?list(a).map(function(x){return[x.longitude,x.latitude,x.member]}):[];if(!items.length)for(var i=0;i<a.length;i+=3)items.push([a[i],a[i+1],a[i+2]]);items.forEach(function(x){if(!g.has(String(x[2])))n++;g.set(String(x[2]),[Number(x[0]),Number(x[1])])});return n},
+geopos:function(k){return args(arguments,1).map(function(m){var p=(live(k)||new Map()).get(String(m));return p?{longitude:String(p[0]),latitude:String(p[1])}:null})},
+geodist:function(k,a,b,unit){var g=live(k)||new Map();if(!g.has(String(a))||!g.has(String(b)))return null;return(km(g.get(String(a)),g.get(String(b)))*UNITS[unit||"m"]).toFixed(4)},
+geosearch:function(k,from,by){var g=live(k)||new Map(),centre=typeof from==="object"?[from.longitude,from.latitude]:g.get(String(from));if(!centre)return[];var unit=by.unit||"km",radius=by.radius;return[...g].map(function(e){return[e[0],km(centre,e[1])*UNITS[unit]]}).filter(function(e){return e[1]<=radius}).sort(function(a,b){return a[1]-b[1]}).map(function(e){return e[0]})},
+vadd:function(k,vector,member){var v=held(k,function(){return new Map()}),was=v.has(String(member));v.set(String(member),vector.map(Number));return was?0:1},
+vsim:function(k,query,o){var v=live(k)||new Map(),q=Array.isArray(query)?query.map(Number):v.get(String(query));if(!q)return[];return[...v].map(function(e){return[e[0],alike(q,e[1])]}).sort(function(a,b){return b[1]-a[1]}).slice(0,o&&o.COUNT||10).map(function(e){return e[0]})},
+vrem:function(k,m){var v=live(k);return v&&v.delete(String(m))?1:0},vcard:function(k){return(live(k)||new Map()).size}
+});
+var published=commands.publish;
+commands.publish=function(c,m){var hit=patterns.filter(function(p){return p.match.test(c)});hit.forEach(function(p){setTimeout(function(){p.fn(m,c)},0)});return published(c,m)+hit.length};
 function redisClient(promiseAll){var on={},client;
 function run(name,args){var cb=typeof args[args.length-1]==="function"?args.pop():null;return new Promise(function(yes,no){try{var got=commands[name].apply(null,args);
 if(promiseAll&&(name==="xrange"||name==="xrevrange"))got=got.map(function(e){return[e.id,Object.entries(e.message).flat()]});yes(got)}catch(e){no(e)}}).then(function(v){if(cb)cb(null,v);return v},function(e){if(cb)cb(e);throw e})}
@@ -151,7 +169,7 @@ if(commands[n])return function(){queued.push([n,[].slice.call(arguments)]);retur
 var own={on:function(e,f){(on[e]=on[e]||[]).push(f);if(e==="ready"||e==="connect")setTimeout(f,0);return client},once:function(e,f){return own.on(e,f)},
 connect:function(){return Promise.resolve(client)},quit:function(){return Promise.resolve("OK")},disconnect:function(){return Promise.resolve()},
 subscribe:function(c,f){(channels[c]=channels[c]||[]).push(f||function(m){(on.message||[]).forEach(function(g){g(c,m)})});return Promise.resolve(1)},
-duplicate:function(){return redisClient(promiseAll)},multi:batch,pipeline:batch,isopen:true,isready:true,status:"ready"};
+duplicate:function(){return redisClient(promiseAll)},psubscribe:function(p,f){var at=new RegExp("^"+String(p).split("*").map(function(x){return x.replace(/[^A-Za-z0-9_:-]/g,".")}).join(".*")+"$");patterns.push({match:at,fn:f||function(m,c){(on.pmessage||[]).forEach(function(g){g(p,c,m)})}});return Promise.resolve(1)},multi:batch,pipeline:batch,isopen:true,isready:true,status:"ready"};
 client=new Proxy({},{get:function(_,p){var n=String(p).toLowerCase();if(own[n]!==undefined)return own[n];if(commands[n])return function(){return run(n,[].slice.call(arguments))}}});return client}
 function redisFor(name){if(name==="redis")return{createClient:function(){return redisClient(false)}};
 var Redis=function(){return redisClient(true)};Redis.default=Redis;Redis.Redis=Redis;return Redis}

@@ -295,11 +295,20 @@ const REST = `
  * db is a better-sqlite3 database or a pg pool; each table needs an id column. Only the named tables and columns are
  * reachable, and every value is passed beside the statement. scope is the row permission: it returns the columns a
  * signed-in person's rows must have (every read and change is held to them), or nothing to refuse the request.
+ * actions: { checkout: async (input, { own }) => result } become POST /actions/checkout, behind the same scope.
  */
 function restApi(express, db, tables, options) {
   var api = express.Router(); api.use(express.json());
   var scope = options && options.scope, all = sqlRunner(db);
   var TESTS = { gt: '>', gte: '>=', lt: '<', lte: '<=', ne: '<>', like: 'like' };
+  Object.keys((options && options.actions) || {}).forEach(function (name) {
+    api.post('/actions/' + name, function (req, res) {
+      Promise.resolve().then(function () { return scope ? scope(req) : {}; }).then(function (own) {
+        if (!own || Object.values(own).some(function (v) { return v === undefined || v === null; })) return res.status(401).json({ error: 'Sign in first' });
+        return Promise.resolve(options.actions[name](req.body || {}, { own: own, req: req })).then(function (out) { res.json(out === undefined ? { ok: true } : out); });
+      }).catch(function (e) { res.status(400).json({ error: String((e && e.message) || e) }); });
+    });
+  });
   Object.keys(tables).forEach(function (table) {
     var columns = tables[table], known = ['id'].concat(columns);
     [table].concat(columns).forEach(function (name) { if (!/^\\w+$/.test(name)) throw new Error('Not a table or column name: ' + name); });
@@ -471,15 +480,20 @@ const KEYS = `
  * param (send the key as this query parameter instead), methods (default GET), allow(request) to say who may use it.
  */
 async function callService(service, method, rest, query, body, type, settings) {
-  var key = settings[service.env];
+  // Several keys, separated by commas, rotate: a refused or rate-limited key hands over to the next one.
+  var keys = String(settings[service.env] || '').split(',').map(function (k) { return k.trim(); }).filter(Boolean), key = keys[0];
   if (!key) return { status: 503, type: 'application/json', body: JSON.stringify({ error: 'Set ' + service.env + ' in the app settings (.env) to use this.' }) };
   var base = service.base.replace(/\\/+$/, ''), target = new URL(base + '/' + rest.replace(/^\\/+/, ''));
   if (target.href.split('?')[0] !== base && target.href.indexOf(base + '/') !== 0) return { status: 400, type: 'application/json', body: '{"error":"Not an address of this service"}' };
   new URLSearchParams(query).forEach(function (value, name) { target.searchParams.append(name, value); });
   var headers = { accept: 'application/json' };
   if (type) headers['content-type'] = type;
-  if (service.param) target.searchParams.set(service.param, key); else headers[service.header || 'Authorization'] = (service.prefix === undefined ? 'Bearer ' : service.prefix) + key;
-  var got = await fetch(target.href, { method: method, headers: headers, body: body, redirect: 'manual' });
+  var got;
+  for (var i = 0; i < keys.length; i++) {
+    if (service.param) target.searchParams.set(service.param, keys[i]); else headers[service.header || 'Authorization'] = (service.prefix === undefined ? 'Bearer ' : service.prefix) + keys[i];
+    got = await fetch(target.href, { method: method, headers: headers, body: body, redirect: 'manual' });
+    if (got.status !== 401 && got.status !== 429) break;
+  }
   return { status: got.status || 502, type: got.headers.get('content-type') || 'application/json', body: await got.text() };
 }
 var allowed = function (service, method) { return (service.methods || ['GET']).indexOf(method) >= 0; };

@@ -106,6 +106,36 @@ test('a metric is defined once and models show what they read', async () => {
   assert.equal(asked[0], 'select city, sum(total) as revenue from totals group by city order by city');
 });
 
+test('redis places, bits, vectors and pattern messages; keys rotate; actions are guarded', async () => {
+  const databaseFor = new Function(SERVER_DATA + 'return databaseFor;')() as (name: string) => Promise<ReturnType<typeof JSON.parse>>;
+  const r = (await databaseFor('redis')).createClient();
+  await r.geoAdd('shops', [{ longitude: 55.27, latitude: 25.2, member: 'dubai' }, { longitude: 54.37, latitude: 24.45, member: 'abudhabi' }]);
+  assert.deepEqual(await r.geoSearch('shops', { longitude: 55.3, latitude: 25.2 }, { radius: 20, unit: 'km' }), ['dubai']);
+  await r.setBit('seen', 7, 1);
+  assert.deepEqual([await r.getBit('seen', 7), await r.bitCount('seen')], [1, 1]);
+  await r.vAdd('v', [1, 0], 'a'); await r.vAdd('v', [0, 1], 'b');
+  assert.deepEqual(await r.vSim('v', [0.9, 0.1], { COUNT: 1 }), ['a']);
+  const got: string[] = [];
+  await r.pSubscribe('news.*', (m: string) => got.push(m));
+  assert.equal(await r.publish('news.uk', 'hi'), 1);
+  await new Promise((done) => setTimeout(done, 5));
+  assert.deepEqual(got, ['hi']);
+
+  const keys = new Function(HELPERS['xroga-keys']!.body + 'return { proxyRequest };')() as Record<string, ReturnType<typeof JSON.parse>>;
+  const used: string[] = [], real = globalThis.fetch;
+  globalThis.fetch = (async (_url: string, init: RequestInit) => { const auth = (init.headers as Record<string, string>).Authorization!; used.push(auth); return new Response('{}', { status: auth.endsWith('old') ? 401 : 200 }); }) as typeof fetch;
+  try {
+    const answer = await keys.proxyRequest(new Request('http://app/api/keys/w/now'), { K: 'old,new' }, { w: { base: 'https://api.test/v1', env: 'K' } }, '/api/keys/');
+    assert.equal(answer.status, 200);
+    assert.deepEqual(used, ['Bearer old', 'Bearer new']);
+  } finally { globalThis.fetch = real; }
+
+  const files = withHelpers({ 'server.js': "const express = require('express'); const { restApi } = require('./xroga-rest.js'); const app = express(); app.use('/api', restApi(express, {}, {}, { scope: (req) => req.headers['x-user'] ? { user_id: req.headers['x-user'] } : null, actions: { double: (input, at) => ({ n: input.n * 2, who: at.own.user_id }) } })); app.listen(3000);" });
+  const ask = boot(files, 'server.js') as (method: string, url: string, body?: string, headers?: Record<string, string>) => Promise<{ status: number; body: string }>;
+  assert.equal((await ask('POST', '/api/actions/double', '{"n":2}')).status, 401);
+  assert.deepEqual(JSON.parse((await ask('POST', '/api/actions/double', '{"n":2}', { 'x-user': 'u1', 'content-type': 'application/json' })).body), { n: 4, who: 'u1' });
+});
+
 test('a server download lists its settings and starts what it needs', () => {
   const out = withDockerfile({ 'package.json': '{"scripts":{"start":"node server.js"}}', 'server.js': "const e=require('express');const {Pool}=require('pg');require('redis');process.env.API_KEY;process.env['PORT']" });
   assert.match(out['.env.example']!, /API_KEY=\nPORT=\nPOSTGRES_PASSWORD=/);
