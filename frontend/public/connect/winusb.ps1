@@ -112,7 +112,16 @@ function Dismount-Stick {
   Write-Output 'DONE: the drive can be unplugged.'
 }
 
+# What was fetched before is named here, so nobody has to search the computer for it or download it again.
+function Show-Saved {
+  foreach ($f in @(Get-ChildItem -LiteralPath $root -ErrorAction SilentlyContinue)) {
+    if ($f.Extension -in '.esd', '.iso') { Write-Output "SAVED WINDOWS: $($f.FullName) ($(Get-GB $f.Length) GB). Use it as -Image." }
+    elseif ($f.PSIsContainer -and $f.Name -like 'drivers-*') { Write-Output "SAVED DRIVERS: $($f.FullName). Use it as -DriverFolder." }
+  }
+}
+
 function Show-List {
+  Show-Saved
   $found = Get-UsbDisks
   if (-not $found) { Write-Output 'NO_USB: no USB drive is connected.'; return }
   foreach ($d in $found) {

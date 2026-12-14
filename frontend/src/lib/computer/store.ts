@@ -8,6 +8,7 @@ import { rememberRun } from './learned';
 import { forgetRoutine, nameRoutine, routineFor, saveRoutine } from './routines';
 import { beginGoal, dropTask, interruptedTask, keepTask, pauseTask, savedTask, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
 import { inParts, saveBuild } from './saveBuild';
+import { describeFiles, rememberTurns } from './files';
 import { buildArchive, builtNote, runBuildTool, type BuildLink } from './buildWorker';
 import { builds } from '@/lib/browserBuilder/runner';
 import { runAppTool, type AppLink, type Apps } from './appWorker';
@@ -220,7 +221,9 @@ export const computer = {
     const others = describeDevices(await devices(apiFetch));
     const describeHere = () => {
       const here = inFolder ? describeFolder(inFolder.name) : state.connected ? state.computer : others ? 'No computer is connected to this browser.' : noComputer();
-      return others ? `${here.slice(0, 3_000 - Math.min(others.length, 900) - 1)}\n${others.slice(0, 900)}` : here;
+      const files = state.connected ? describeFiles() : '';
+      const room = 3_000 - Math.min(others?.length ?? 0, 900) - Math.min(files.length, 1_500) - 2;
+      return [here.slice(0, Math.max(room, 600)), files.slice(0, 1_500), others?.slice(0, 900)].filter(Boolean).join('\n').slice(0, 3_000);
     };
     const named = state.connected ? nameRoutine(request) : undefined;
     if (named) return named;
@@ -230,7 +233,7 @@ export const computer = {
     try {
       const answer = await runTask({
         resume: saved?.turns,
-        keep: turns => keepTask({ request: saved?.request ?? request, turns: trimHistory(turns) }),
+        keep: turns => { rememberTurns(turns.slice(-30)); keepTask({ request: saved?.request ?? request, turns: trimHistory(turns) }); },
         step: async (turns, stepSignal, picture) => { const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 100_000), computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(), ...builtNote(link.buildId, builds)], [], earlier), turns, picture, ...(about ? { about } : {}) }) }); if (reply.about) about = reply.about; return reply; },
         tool: async (name, args, approved, toolSignal) => name === 'browser'
           ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved })

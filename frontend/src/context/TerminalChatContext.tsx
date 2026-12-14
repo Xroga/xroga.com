@@ -83,6 +83,7 @@ import { runGuestLaneChat } from '@/lib/runGuestLaneChat';
 import { CLIENT_READ, READING, STOPPED_REPLY, thoughtDone, thoughtFrame, thoughtStopped, workingText } from '@/lib/terminal/clientSteps';
 import { computer } from '@/lib/computer/store';
 import { setCheckpointOwner } from '@/lib/computer/checkpoint';
+import { setFilesOwner } from '@/lib/computer/files';
 import { useWorkspaceIdentity } from '@/components/layout/WorkspaceIdentityContext';
 import { useWorkspaceAuthGate } from '@/components/workspace/WorkspaceAuthGate';
 import { GitHubBuildGateModal } from '@/components/terminal/GitHubBuildGateModal';
@@ -908,7 +909,7 @@ const stopRequestedRunIdRef =
   const [liveSessionId, setLiveSessionId] = useState(sessionIdRef.current);
 
   // The hand-over notes belong to one chat. A new chat starts with none, so it never answers "already done" for work from another chat.
-  useEffect(() => { setCheckpointOwner(workspaceIdentity.userId ? `${workspaceIdentity.userId}:${liveSessionId}` : ''); }, [workspaceIdentity.userId, liveSessionId]);
+  useEffect(() => { setCheckpointOwner(workspaceIdentity.userId ? `${workspaceIdentity.userId}:${liveSessionId}` : ''); setFilesOwner(workspaceIdentity.userId ?? ''); }, [workspaceIdentity.userId, liveSessionId]);
   const setSessionId = useCallback((id: string) => {
     sessionIdRef.current = id;
     setLiveSessionId(id);
