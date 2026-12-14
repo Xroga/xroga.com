@@ -83,6 +83,8 @@ echo This lets the computer "$env:COMPUTERNAME" control this computer over your 
 choice /c YN /m "Allow it"
 if errorlevel 2 exit /b 1
 echo Turning on Windows' secure shell, this can take a few minutes...
+set "HAD="
+sc query sshd >nul 2>&1 && set HAD=1
 dism /online /add-capability /capabilityname:OpenSSH.Server~~~~0.0.1.0 /quiet /norestart >nul
 sc config sshd start= auto >nul
 net start sshd >nul 2>&1
@@ -90,9 +92,16 @@ if not exist "%ProgramData%\ssh" mkdir "%ProgramData%\ssh"
 findstr /c:"$public" "%ProgramData%\ssh\administrators_authorized_keys" >nul 2>&1 || (echo $public>>"%ProgramData%\ssh\administrators_authorized_keys")
 icacls "%ProgramData%\ssh\administrators_authorized_keys" /inheritance:r /grant *S-1-5-32-544:F /grant *S-1-5-18:F >nul
 netsh advfirewall firewall set rule name="OpenSSH-Server-In-TCP" new profile=private >nul
-rem Also from your own Tailscale network, if you use it to reach this computer over the internet.
+rem A shell turned on by this file takes the key only, never a password. One already set up keeps its own settings.
+if not defined HAD powershell -NoProfile -Command "`$f = `$env:ProgramData + '\ssh\sshd_config'; Set-Content `$f (@('PasswordAuthentication no') + @(Get-Content `$f)) -Encoding Ascii; Restart-Service sshd"
+choice /c YN /m "Also allow it from anywhere, through your own Tailscale private network"
+if errorlevel 2 goto done
+winget install --id Tailscale.Tailscale -e
+rem Only what arrives through Tailscale's own connection, not every address in the range it uses.
 netsh advfirewall firewall delete rule name="Xroga over Tailscale" >nul 2>&1
-netsh advfirewall firewall add rule name="Xroga over Tailscale" dir=in action=allow protocol=TCP localport=22 remoteip=100.64.0.0/10 >nul
+powershell -NoProfile -Command "`$null = New-NetFirewallRule -DisplayName 'Xroga over Tailscale' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 22 -InterfaceAlias Tailscale -RemoteAddress 100.64.0.0/10 -ErrorAction Stop" || echo Tailscale is not ready. Run this file again once it is installed and signed in.
+echo Now sign in to Tailscale on this computer with your own account, the same one as on your other computer.
+:done
 echo.
 echo DONE. Tell Xroga these:
 echo    user: %USERNAME%
