@@ -19,6 +19,7 @@ import {
 
 import { GitHubIcon } from './AuthGitHubIcon';
 import { GoogleIcon } from './AuthGoogleIcon';
+import { GoogleSignIn } from './GoogleSignIn';
 import Link from 'next/link';
 
 import { createClient } from '@/lib/supabase/client';
@@ -217,15 +218,21 @@ export function LoginForm() {
       title="Sign in to Xroga"
       subtitle="Continue creating, building and shipping from your workspace."
     >
-      <AuthSocialButton
-        onClick={() => void handleOAuth('google')}
-        disabled={oauthLoading || loading}
-        provider="google"
+      <GoogleSignIn
+        nextPath={nextPath}
+        onError={setError}
         className="mb-3"
-      >
-        <GoogleIcon className="h-[18px] w-[18px] shrink-0" />
-        {oauthLoading ? 'Connecting…' : 'Continue with Google'}
-      </AuthSocialButton>
+        fallback={
+          <AuthSocialButton
+            onClick={() => void handleOAuth('google')}
+            disabled={oauthLoading || loading}
+            provider="google"
+          >
+            <GoogleIcon className="h-[18px] w-[18px] shrink-0" />
+            {oauthLoading ? 'Connecting…' : 'Continue with Google'}
+          </AuthSocialButton>
+        }
+      />
 
       <AuthSocialButton
         onClick={() => void handleOAuth('github')}

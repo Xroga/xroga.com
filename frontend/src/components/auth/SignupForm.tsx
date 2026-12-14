@@ -26,6 +26,7 @@ import {
 
 import { GitHubIcon } from './AuthGitHubIcon';
 import { GoogleIcon } from './AuthGoogleIcon';
+import { GoogleSignIn } from './GoogleSignIn';
 import { normalizeContactPhone } from '@/lib/contactPhone';
 
 import { createClient } from '@/lib/supabase/client';
@@ -515,15 +516,22 @@ export function SignupForm() {
         subtitle="One account for everything you build with Xroga."
       >
 
-      <AuthSocialButton
-        onClick={() => void handleOAuth('google')}
-        disabled={oauthLoading || loading}
-        provider="google"
-        className={`${styles.githubButton} mb-3`}
-      >
-        <GoogleIcon className="h-[18px] w-[18px] shrink-0" />
-        {oauthLoading ? 'Connecting…' : 'Continue with Google'}
-      </AuthSocialButton>
+      <GoogleSignIn
+        nextPath={nextPath}
+        onError={setError}
+        className="mb-3"
+        fallback={
+          <AuthSocialButton
+            onClick={() => void handleOAuth('google')}
+            disabled={oauthLoading || loading}
+            provider="google"
+            className={`${styles.githubButton}`}
+          >
+            <GoogleIcon className="h-[18px] w-[18px] shrink-0" />
+            {oauthLoading ? 'Connecting…' : 'Continue with Google'}
+          </AuthSocialButton>
+        }
+      />
 
       <AuthSocialButton
         onClick={() => void handleOAuth('github')}
