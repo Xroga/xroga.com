@@ -38,8 +38,10 @@ $ProgressPreference = 'SilentlyContinue'
 $root = Join-Path $env:USERPROFILE 'Downloads\Xroga\Windows'
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 function Need-Admin { if (-not $isAdmin) { Write-Output 'NEEDS_ADMIN: run this again with administrator rights (admin true).'; exit 3 } }
-function Stop-With([string]$why) { Write-Output "FAILED: $why"; exit 1 }
-function Say([string]$text) { Write-Output ('{0:HH:mm:ss} {1}' -f (Get-Date), $text) }
+# Messages go straight to the screen: written as output, they became part of what a function returned, so a
+# folder name turned into a list of messages and the drive could never be written.
+function Stop-With([string]$why) { [Console]::Out.WriteLine("FAILED: $why"); exit 1 }
+function Say([string]$text) { [Console]::Out.WriteLine(('{0:HH:mm:ss} {1}' -f (Get-Date), $text)) }
 function Get-GB($bytes) { [math]::Round($bytes / 1GB, 1) }
 
 function Get-UsbDisks { @(Get-Disk | Where-Object { $_.BusType -eq 'USB' }) }
