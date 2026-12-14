@@ -109,18 +109,23 @@ async function saveBuiltFiles(buildId: string | undefined, args: Record<string, 
 }
 
 /**
- * Before a new task, the helper on the computer switches to the newest version inside the same connection, so nobody
- * has to close a window or connect again. An older helper that cannot do this is used as it is.
+ * The helper switches to the newest version inside the same connection, so nobody has to close a window or connect
+ * again. It is asked in the background, when the page first meets the computer and after a task, so a task never waits
+ * for the question; it only waits if a switch is under way. An older helper that cannot do this is used as it is.
  */
-async function updateHelper(signal?: AbortSignal): Promise<void> {
-  try {
-    const answer = await helper('/update', {}, signal);
+let switching: Promise<void> | undefined;
+function updateHelper(): void {
+  switching ??= (async () => {
+    // Another tab's task holds this lock: the helper is left alone until it is over.
+    const held = await globalThis.navigator?.locks?.query().then(all => all.held?.some(lock => lock.name === TASK_LOCK)).catch(() => false);
+    if (held) return;
+    const answer = await helper('/update', {});
     if (!(answer.ok && (answer.result as { updating?: boolean } | undefined)?.updating)) return;
     for (let attempt = 0; attempt < 40; attempt += 1) {
       await new Promise(resolve => setTimeout(resolve, 500));
-      try { if ((await helper('/tool', { tool: 'info', args: {} }, signal)).ok) return; } catch { /* still starting */ }
+      try { if ((await helper('/tool', { tool: 'info', args: {} })).ok) return; } catch { /* still starting */ }
     }
-  } catch { /* the task goes on with the helper that is there */ }
+  })().catch(() => { /* the helper that is there goes on working */ }).finally(() => { switching = undefined; });
 }
 
 export const computer = {
@@ -131,9 +136,11 @@ export const computer = {
     try {
       const answer = await helper('/tool', { tool: 'info', args: {} });
       if (!answer.ok) throw new Error(answer.error);
-      if (!state.connected) await helper('/mode', { mode: state.mode });
+      const first = !state.connected;
+      if (first) await helper('/mode', { mode: state.mode });
       localStorage.setItem(READY_NAME, '1');
       change({ connected: true, waiting: undefined, computer: JSON.stringify(answer.result).slice(0, 3_000) });
+      if (first) updateHelper();
       return true;
     } catch {
       if (state.connected) change({ connected: false });
@@ -243,7 +250,7 @@ export const computer = {
     const named = state.connected ? nameRoutine(request) : undefined;
     if (named) return named;
     const over = announce(`computer-${globalThis.crypto.randomUUID()}`, goal);
-    if (state.connected && !inFolder) await updateHelper();
+    if (state.connected && !inFolder) await switching;
     let release = () => {};
     void globalThis.navigator?.locks?.request(TASK_LOCK, { mode: 'shared' }, () => new Promise<void>(done => { release = done; }));
     try {
@@ -306,6 +313,7 @@ export const computer = {
       return `{=Stopped before finishing red}\n\n${error instanceof Error ? error.message : 'Unknown reason.'}\n\nLast steps tried:\n${done}\n\nSay "continue" and Xroga will pick up from here.`;
     } finally {
       release();
+      if (state.connected && !inFolder) setTimeout(updateHelper, 1_000);
       over();
       if (state.pending) change({ pending: undefined });
     }
