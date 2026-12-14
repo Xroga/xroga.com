@@ -98,8 +98,11 @@ export async function computersTool(args: Record<string, unknown>, approved: boo
   const script = windows ? 'cloud.ps1' : 'cloud.py';
   const folder = windows ? '$env:LOCALAPPDATA\\Xroga\\cloud' : '$HOME/.xroga/cloud';
   const settings = JSON.stringify({ token: added.token, key: deps.pairingKey(), server: deps.server, site: deps.site, name: added.name });
+  // On Mac and Linux the folder is closed to other users before anything secret goes into it; Windows keeps a user's
+  // local app data private already.
+  const closed = windows ? { ok: true } : await deps.local('run', { command: `mkdir -p "${folder}" && chmod 700 "${folder}"`, waitMs: 15_000 }, true);
   // The key goes in a file through the write tool, so it never appears in a command or in the list of commands.
-  const written = await deps.local('write', { path: windows ? '%LOCALAPPDATA%\\Xroga\\cloud\\device.json' : '~/.xroga/cloud/device.json', text: settings }, true);
+  const written = !closed.ok ? closed : await deps.local('write', { path: windows ? '%LOCALAPPDATA%\\Xroga\\cloud\\device.json' : '~/.xroga/cloud/device.json', text: settings }, true);
   const command = windows
     ? `$f = "${folder}"; Invoke-WebRequest -UseBasicParsing ${deps.site}/connect/${script} -OutFile "$f\\${script}"; powershell -NoProfile -ExecutionPolicy Bypass -File "$f\\${script}" -Install`
     : `curl -fsSL ${deps.site}/connect/${script} -o "${folder}/${script}" && python3 "${folder}/${script}" --install`;
@@ -107,6 +110,8 @@ export async function computersTool(args: Record<string, unknown>, approved: boo
   forgetDevices();
   if (!started.ok || !/STARTED/.test(JSON.stringify(started.result ?? ''))) {
     await deps.api(`${BASE}/${added.id}`, { method: 'DELETE' }).catch(() => undefined);
+    // Nothing that holds a key is left behind.
+    await deps.local('run', { command: windows ? `Remove-Item -LiteralPath "${folder}\\device.json" -Force -ErrorAction SilentlyContinue` : `rm -f "${folder}/device.json"`, waitMs: 15_000 }, true).catch(() => undefined);
     return { ok: false, error: `It could not be set up: ${started.error ?? JSON.stringify(started.result ?? '').slice(0, 600)}` };
   }
   return { ok: true, result: { added: added.name, note: 'From Xroga on any other device, signed in to this account, ask for this computer by that name. It must be on, awake and signed in. A small window named "Xroga internet access" shows what is done; closing it stops it until the next sign-in, and computers remove ends it.' } };
