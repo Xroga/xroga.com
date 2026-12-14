@@ -120,6 +120,22 @@ function pastedIntoSql(body: string): number {
   return count;
 }
 
+/** A setting whose name says it is secret, given a prefix that puts it in the page anyone can read (Infisical's rule). */
+const PUBLIC_SECRET = /\b(?:NEXT_PUBLIC|VITE|REACT_APP|EXPO_PUBLIC|PUBLIC)_\w*(?:SECRET|PRIVATE|SERVICE_ROLE|PASSWORD)\w*/;
+const plainSql = (text: string) => text.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+const count = (text: string, pattern: RegExp) => Array.from(plainSql(text).matchAll(pattern)).length;
+/** A required column added with no default fails on every table that already has rows. */
+const NEEDS_DEFAULT = /\badd\s+(?:column\s+)?(?!constraint\b)[\w"]+(?![^,;]*\bdefault\b)[^,;]*?\bnot\s+null\b(?![^,;]*\bdefault\b)/gi;
+const DELETES: Array<[RegExp, string]> = [[/\bdrop\s+table\b/gi, 'removes a table'], [/\bdrop\s+column\b/gi, 'removes a column'], [/\btruncate\b/gi, 'empties a table'],
+  [/\bdelete\s+from\s+[\w."]+\s*(?=;|$)/gi, 'deletes every row of a table'], [/\balter\s+column\s+[\w"]+\s+(?:set\s+data\s+)?type\b/gi, 'changes the type of a column']];
+
+/** What a database change will do to data already there, told to the reader, who may well have asked for it. */
+export function dataWarnings(files: BuildFiles, base: BuildFiles = {}): string[] {
+  return Object.entries(files).filter(([name, body]) => /\.sql$/i.test(name) && !/^tests\//.test(name) && body !== base[name] && Object.keys(base).length)
+    .flatMap(([name, body]) => DELETES.filter(([pattern]) => count(body, pattern) > count(base[name] ?? '', pattern))
+      .map(([, words]) => `${name} ${words}. Back up the data before running it.`));
+}
+
 export function staticProblems(files: BuildFiles, base: BuildFiles = {}): string[] {
   const problems: string[] = [...missingRouter(files), ...missingExports(files, base)];
   for (const [name, body] of Object.entries(files)) {
@@ -142,6 +158,12 @@ export function staticProblems(files: BuildFiles, base: BuildFiles = {}): string
       && base[name] === undefined) problems.push(`${name} has no viewport tag, so phones show it zoomed out. Add one to its head.`);
     if (/\.(?:tsx|ts|jsx|js|mjs|py|php)$/i.test(name) && pastedIntoSql(body) > pastedIntoSql(base[name] ?? '')) {
       problems.push(`${name} builds a SQL statement by pasting a value into the text, so anyone could change the query. Pass values as query parameters (placeholders), and choose column or table names from a fixed list.`);
+    }
+    if (/\.sql$/i.test(name) && count(body, NEEDS_DEFAULT) > count(base[name] ?? '', NEEDS_DEFAULT) && /\balter\s+table\b/i.test(body)) {
+      problems.push(`${name} adds a required column with no default, which fails on a table that already has rows. Give it a default.`);
+    }
+    if (PUBLIC_SECRET.test(body) && !PUBLIC_SECRET.test(base[name] ?? '')) {
+      problems.push(`${name} puts a secret setting (${PUBLIC_SECRET.exec(body)![0]}) where anyone can read it. Use it only on the server, under a name with no public prefix.`);
     }
     const before = new Set(secretsIn(base[name] ?? ''));
     if (secretsIn(body).some((found) => !before.has(found))) problems.push(`${name} has a secret key written into it. Remove it; secrets must never be in code the app ships.`);

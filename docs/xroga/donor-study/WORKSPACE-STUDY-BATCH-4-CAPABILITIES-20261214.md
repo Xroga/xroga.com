@@ -46,4 +46,14 @@ For the computer agent session: infisical's agent-vault pattern and dbt-style ch
 | docker compose, infisical | server downloads add `.env.example`, and `compose.yaml` when Redis or Postgres is used (beside the existing Dockerfile) | unit tests; `docker compose up` not run |
 | infisical | leaked-key check | unit tests |
 
-Still open in the builder: analytics over large files (duckdb, ClickHouse), data tests that run (dbt), API importers (airbyte), database branching (neon), ready APIs from tables (hasura), D1 for Workers.
+| neon | a change that removes data is told to the user; a required column with no default is repaired | unit tests |
+| dbt-core, dbt-adapters | `tests/*.sql` data checks run in the preview | headless Chrome |
+| airbyte | `xroga-data`: paged APIs, CSV, row checks, merge by key | unit tests; row checks and CSV in headless Chrome |
+| duckdb, ClickHouse | `xroga-sql`: analytical SQL in the built app (DuckDB) | headless Chrome |
+| hasura | `xroga-rest`: list filters, sort, paging, count and per-user row permissions | headless Chrome |
+| cloudflare/workers-sdk | D1 from schema.sql, asset-first pages, single-page and 404 fallback | headless Chrome (fallbacks not run) |
+| docker compose | services wait until Redis or Postgres is healthy | unit test; `docker compose up` not run |
+| infisical | a secret under a public prefix is refused; `.env` is ignored by git | unit tests |
+
+Source read for this round: workers-sdk asset-worker handler, dbt relationships test, Hasura operator names. Not a full reading of these repositories.
+Not built: database branching, a GraphQL server, secret storage with a proxy, several app services in one preview, R2.

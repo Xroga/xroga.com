@@ -77,9 +77,10 @@ var made=module.exports&&module.exports.default;if(made&&typeof made.fetch==="fu
 function workerEnv(){var env={},text=disk["wrangler.toml"]||disk["wrangler.jsonc"]||disk["wrangler.json"]||"";
 var kv=function(){var m=new Map();return{get:async function(k,o){var v=m.get(k);if(v===undefined)return null;var t=typeof o==="string"?o:o&&o.type;return t==="json"?JSON.parse(v):v},put:async function(k,v){m.set(k,String(v))},delete:async function(k){m.delete(k)},list:async function(o){return{keys:[...m.keys()].filter(function(k){return k.indexOf(o&&o.prefix||"")===0}).map(function(name){return{name:name}}),list_complete:true}}}};
 (text.match(/["']?binding["']?\\s*[:=]\\s*["'](\\w+)["']/g)||[]).forEach(function(line){env[/["'](\\w+)["']$/.exec(line)[1]]=kv()});
+var d=/d1_databases[\\s\\S]*?binding["']?\\s*[:=]\\s*["'](\\w+)["']/.exec(text);if(d&&typeof d1==="function")env[d[1]]=d1(disk);
 var vars=/\\[vars\\]([^\\[]*)/.exec(text)||/"vars"\\s*:\\s*\\{([^}]*)\\}/.exec(text);if(vars)vars[1].replace(/["']?(\\w+)["']?\\s*[:=]\\s*["']([^"']*)["']/g,function(_,k,v){env[k]=v});
 env.ASSETS={fetch:async function(r){var k=assetAt(new URL(r.url||r,"http://app.local").pathname);return k?new Response(disk[k],{headers:{"content-type":mime(k)}}):new Response("Not found",{status:404})}};return env}
-function assetAt(p){var name=clean(p==="/"?"index.html":p);return["public/"+name,name].filter(function(n){return n in disk&&!/\\.[cm]?ts$|wrangler|package\\.json|^src\\//.test(n)})[0]}
+function assetAt(p){var name=clean(p==="/"?"index.html":p);return["public/"+name,"public/"+name+".html","public/"+name+"/index.html",name].filter(function(n){return n in disk&&!/\\.[cm]?ts$|wrangler|package\\.json|^src\\//.test(n)})[0]}
 function mime(k){var e=/\\.(\\w+)$/.exec(k);return{html:"text/html",css:"text/css",js:"text/javascript",json:"application/json",svg:"image/svg+xml"}[e&&e[1]]||"text/plain"}
 var envHeld;
 function nodeStyle(req,res,text,sent,resolve){var on={};req.on=function(n,f){on[n]=f;if(n==="end")setTimeout(function(){if(on.data&&text)on.data(text);on.end()},0);return req};req.setEncoding=function(){};
@@ -109,8 +110,8 @@ res.format=function(o){var k=Object.keys(o).filter(function(k){return k!=="defau
 res.get=res.getHeader=function(k){return sent.headers[String(k).toLowerCase()]};res.removeHeader=function(k){delete sent.headers[String(k).toLowerCase()]};
 res.append=function(k,v){var old=this.get(k);return this.set(k,old===undefined?v:old+", "+v)};
 if(workerApp&&!nodeApp){var fail=function(e){note("The server failed on "+method+" "+req.path+": "+(e.message||e));res.status(500).send(String(e.message||e))};
-try{var bare=method==="GET"||method==="HEAD";Promise.resolve(workerApp.fetch(new Request("http://app.local"+req.url,{method:method,headers:headers||{},body:bare?undefined:text}),envHeld||(envHeld=workerEnv()),{waitUntil:function(){},passThroughOnException:function(){}})).then(async function(out){
-var page=out.status===404&&method==="GET"&&assetAt(req.path);if(page)return res.type(page).send(disk[page]);out.headers.forEach(function(v,k){sent.headers[k]=v});res.status(out.status).send(await out.text())}).catch(fail)}catch(e){fail(e)}return}
+try{var bare=method==="GET"||method==="HEAD";var first=method==="GET"&&assetAt(req.path);if(first){res.type(first).send(disk[first]);return}Promise.resolve(workerApp.fetch(new Request("http://app.local"+req.url,{method:method,headers:headers||{},body:bare?undefined:text}),envHeld||(envHeld=workerEnv()),{waitUntil:function(){},passThroughOnException:function(){}})).then(async function(out){
+if(out.status===404&&method==="GET"){var set=disk["wrangler.toml"]||disk["wrangler.jsonc"]||disk["wrangler.json"]||"",miss=/single-page-application/.test(set)?assetAt("/"):/404-page/.test(set)&&assetAt("/404.html");if(miss)return res.status(/single/.test(set)?200:404).type(miss).send(disk[miss])}out.headers.forEach(function(v,k){sent.headers[k]=v});res.status(out.status).send(await out.text())}).catch(fail)}catch(e){fail(e)}return}
 if(nodeApp){nodeStyle(req,res,text,sent,resolve);return}
 run(app.stack,req,res,function(error){if(error){note("The server failed on "+method+" "+req.path+": "+(error.message||error));res.status(500).json({error:String(error.message||error)})}else res.status(404).send("Cannot "+method+" "+req.path)})})}
 `;

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { dataWarnings, staticProblems } from './guards';
+import { withHelpers } from './helpers';
 import { withDockerfile } from './runPlan';
 import { SERVER_DATA } from './serverData';
 import { SERVER_RUNTIME, serverEntry } from './serverRuntime';
@@ -46,4 +48,19 @@ test('a server download lists its settings and starts what it needs', () => {
   assert.match(out['.env.example']!, /API_KEY=\nPORT=\nPOSTGRES_PASSWORD=/);
   assert.match(out['compose.yaml']!, /image: redis:7-alpine[\s\S]*image: postgres:17-alpine/);
   assert.ok(out.Dockerfile);
+});
+
+test('database changes are checked, and a secret with a public name is refused', () => {
+  const base = { 'migrations/1.sql': 'create table t(id int);' };
+  assert.deepEqual(dataWarnings({ ...base, 'migrations/2.sql': 'alter table t drop column a; delete from t where id = 1;' }, base), ['migrations/2.sql removes a column. Back up the data before running it.']);
+  assert.match(staticProblems({ 'migrations/2.sql': 'alter table t add column n text not null;' }, base).join(), /no default/);
+  assert.equal(staticProblems({ 'migrations/2.sql': "alter table t add column n text not null default '';" }, base).length, 0);
+  assert.match(staticProblems({ 'src/a.ts': 'const k = import.meta.env.VITE_SECRET_KEY;' }).join(), /anyone can read/);
+});
+
+test('a helper is written only when the build imports it, in the importing style', () => {
+  const out = withHelpers({ 'server.js': "const { restApi } = require('./xroga-rest.js');", 'src/App.tsx': "import { openSql } from './xroga-sql';" });
+  assert.match(out['xroga-rest.js']!, /module\.exports = \{ restApi \}/);
+  assert.match(out['src/xroga-sql.js']!, /export \{ openSql \}/);
+  assert.equal(out['xroga-data.js'], undefined);
 });

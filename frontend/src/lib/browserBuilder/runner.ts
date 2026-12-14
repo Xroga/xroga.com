@@ -5,7 +5,7 @@
 import { announce } from '../work/leases';
 import { pullMerge, switchMerge } from './gitSync';
 import { checkInBrowser, checkSyntax, NOT_RUN } from './browserCheck';
-import { staticProblems } from './guards';
+import { dataWarnings, staticProblems } from './guards';
 import { projectKind } from './programs';
 import { runPlan, runWords } from './runPlan';
 import { newBuildSession, runBuild, type BuildSession, type BuilderDeps, type Given } from './loop';
@@ -70,6 +70,8 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
           // What cannot run in a browser is said together with how to run it on a computer.
           const plan = projectKind(files) === 'other' ? runPlan(files) : undefined;
           if (plan) ran.unchecked = [...ran.unchecked, runWords(plan)];
+          const warnings = dataWarnings(files, latest.base);
+          if (warnings.length) ran.unchecked = [...warnings, ...ran.unchecked];
           const found = staticProblems(files, latest.base);
           return found.length ? { ...ran, failures: [...found, ...ran.failures] } : ran;
         },

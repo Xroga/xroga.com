@@ -93,10 +93,12 @@ function withSettings(files: BuildFiles): BuildFiles {
     const beside = [...(redis ? ['redis'] : []), ...(postgres ? ['db'] : [])];
     out['compose.yaml'] = ['# docker compose up', 'services:', '  app:', '    build: .', '    ports:', '      - "3000:3000"', '    environment:',
       ...(redis ? ['      REDIS_URL: redis://redis:6379'] : []), ...(postgres ? ['      DATABASE_URL: postgres://app:${POSTGRES_PASSWORD}@db:5432/app'] : []),
-      '    depends_on:', ...beside.map((name) => `      - ${name}`), ...(redis ? ['  redis:', '    image: redis:7-alpine'] : []),
-      ...(postgres ? ['  db:', '    image: postgres:17-alpine', '    environment:', '      POSTGRES_USER: app', '      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}', '      POSTGRES_DB: app', '    volumes:', '      - data:/var/lib/postgresql/data', 'volumes:', '  data:'] : []), ''].join('\n');
+      '    depends_on:', ...beside.flatMap((name) => [`      ${name}:`, '        condition: service_healthy']),
+      ...(redis ? ['  redis:', '    image: redis:7-alpine', '    healthcheck:', '      test: ["CMD", "redis-cli", "ping"]', '      interval: 5s', '      retries: 10'] : []),
+      ...(postgres ? ['  db:', '    image: postgres:17-alpine', '    environment:', '      POSTGRES_USER: app', '      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}', '      POSTGRES_DB: app', '    healthcheck:', '      test: ["CMD-SHELL", "pg_isready -U app"]', '      interval: 5s', '      retries: 10', '    volumes:', '      - data:/var/lib/postgresql/data', 'volumes:', '  data:'] : []), ''].join('\n');
     if (postgres) out['.env.example'] = (out['.env.example'] ?? '# Copy to .env and fill in. Never share or commit .env.\n') + (names.includes('POSTGRES_PASSWORD') ? '' : 'POSTGRES_PASSWORD=\n');
   }
+  if (out['.env.example'] !== undefined && files['.gitignore'] === undefined) out['.gitignore'] = 'node_modules\n.env\n';
   return out;
 }
 

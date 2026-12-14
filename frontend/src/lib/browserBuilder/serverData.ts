@@ -20,7 +20,8 @@ function values(args){var list=[].slice.call(args);if(list.length===1&&Array.isA
 if(list.length===1&&list[0]&&typeof list[0]==="object"&&!(list[0]instanceof Uint8Array)){var named={};Object.keys(list[0]).forEach(function(k){var v=plain(list[0][k]);if(/^[:@$]/.test(k))named[k]=v;else named[":"+k]=named["@"+k]=named["$"+k]=v});return named}
 return list.map(plain)}
 function plain(v){return v===undefined?null:v===true?1:v===false?0:v instanceof Date?v.toISOString():v}
-function Database(){if(!(this instanceof Database))return new Database();this.raw=new sqlite.Database();this.open=true}
+var made=[];
+function Database(){if(!(this instanceof Database))return new Database();this.raw=new sqlite.Database();this.open=true;made.push(this)}
 Database.prototype.rows=function(sql,args,one){var s=this.raw.prepare(sql),out=[];try{var v=values(args);if(Array.isArray(v)?v.length:true)s.bind(v);while(s.step()){out.push(s.getAsObject());if(one)break}}finally{s.free()}return out};
 Database.prototype.change=function(sql,args){this.rows(sql,args);return{changes:this.raw.getRowsModified(),lastInsertRowid:this.raw.exec("select last_insert_rowid()")[0].values[0][0]}};
 Database.prototype.prepare=function(sql){var db=this,held=[];return{run:function(){return db.change(sql,arguments.length?arguments:held)},get:function(){return db.rows(sql,arguments.length?arguments:held,true)[0]},all:function(){return db.rows(sql,arguments.length?arguments:held)},iterate:function(){return db.rows(sql,arguments.length?arguments:held)[Symbol.iterator]()},bind:function(){held=[].slice.call(arguments);return this}}};
@@ -102,6 +103,16 @@ duplicate:function(){return redisClient(promiseAll)},multi:batch,pipeline:batch,
 client=new Proxy({},{get:function(_,p){var n=String(p).toLowerCase();if(own[n]!==undefined)return own[n];if(commands[n])return function(){return run(n,[].slice.call(arguments))}}});return client}
 function redisFor(name){if(name==="redis")return{createClient:function(){return redisClient(false)}};
 var Redis=function(){return redisClient(true)};Redis.default=Redis;Redis.Redis=Redis;return Redis}
+// Data tests, as dbt writes them: each tests/*.sql is a query that returns the rows that are wrong.
+async function dataTests(files,note){var names=Object.keys(files).filter(function(n){return/^tests\\/.+\\.sql$/.test(n)}).sort();
+for(var name of names){try{var rows=made.length?made[0].rows(files[name],[]):server?(await ask(files[name])).rows:null;
+if(rows&&rows.length)note("The data check "+name+" found "+rows.length+" wrong rows, the first: "+JSON.stringify(rows[0]).slice(0,200))}catch(e){note("The data check "+name+" could not run: "+(e.message||e))}}}
+// Cloudflare D1 (workers-sdk) over the same SQLite, starting from schema.sql and migrations/.
+function d1(disk){var db=new Database();Object.keys(disk).filter(function(n){return n==="schema.sql"||/^migrations\\/.+\\.sql$/.test(n)}).sort().forEach(function(n){db.exec(disk[n])});
+function statement(sql,held){var meta=function(){return{changes:db.raw.getRowsModified(),last_row_id:db.raw.exec("select last_insert_rowid()")[0].values[0][0]}};
+return{bind:function(){return statement(sql,[].slice.call(arguments))},all:async function(){var results=db.rows(sql,held);return{success:true,results:results,meta:meta()}},run:async function(){return this.all()},
+first:async function(column){var row=db.rows(sql,held,true)[0];return row?column?row[column]:row:null},raw:async function(){return db.rows(sql,held).map(function(r){return Object.values(r)})}}}
+return{prepare:function(sql){return statement(sql,[])},batch:async function(list){var out=[];for(var one of list)out.push(await one.all());return out},exec:async function(sql){db.exec(sql);return{count:1}}}}
 async function databaseFor(name){
 if(name==="pg"){if(!postgres){var lib=await import(${JSON.stringify(POSTGRES)});server=lib.PGlite.create();await server;postgres={Pool:Client,Client:Client,types:{setTypeParser:function(){}}}}return postgres}
 if(name==="redis"||name==="ioredis")return redisFor(name);
