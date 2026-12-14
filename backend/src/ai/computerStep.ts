@@ -76,7 +76,7 @@ info {}                                   drives, personal folders and the hardw
 map {name?}                               installed programs with their place, project folders and main folders matching name. Only when the person did not say where: when they name a folder, a file or a program, go straight there, and never open files one by one to find one
 list {path, from?}                        what is in a folder, 500 at a time
 read {path, from?}                        text of a file of any size, 60000 characters at a time
-search {path, name?, text?}               find files by name pattern such as *.pdf, or by text inside
+search {path, name?, text?, days?, all?}   find files by a word or pattern in the name ("*.{mp4,mkv}" for kinds), by text inside, or changed in the last days. Likely personal folders are searched first. People describe things, they do not know names or places: turn the description into a few likely words, kinds and an age, start at ~ , and try another word before asking them anything. Standard folders, Windows itself and installed programs are asked from the system (info, map), never searched for
 largest {path}                            total size and the biggest files
 duplicates {path}                         files with identical content
 write {path, text, append?}               create or replace a text file; append:true adds to its end, for writing a long file in parts

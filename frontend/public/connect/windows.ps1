@@ -795,18 +795,47 @@ function Get-SearchTool([string]$tool) {
 }
 $script:noTool = @{}
 
-# Everything under the folder, hidden and ignored files too, so no result really means it is not there.
-function Find-WithTool([string]$exe, [string]$root, [string]$name, [string]$text) {
+# Folders that hold programs' own working files. A person's own things are almost never in them, and they are most of
+# the time a whole-profile search takes. A leading / means only at the top of the searched folder, so a person's own
+# folder that happens to be called Windows is still searched.
+$script:noise = 'AppData', 'node_modules', '.git', '.venv', 'venv', '__pycache__', '.cache', '.gradle', '.nuget', '.cargo', '$Recycle.Bin', '/Windows', '/Program Files', '/Program Files (x86)', '/ProgramData'
+
+# Where people's things actually are, asked from Windows so a moved or OneDrive folder is still found.
+function Get-LikelyPlaces([string]$root) {
+  $places = @([Environment]::GetFolderPath('Desktop'), (Join-Path $env:USERPROFILE 'Downloads'), [Environment]::GetFolderPath('MyDocuments'), [Environment]::GetFolderPath('MyPictures'), [Environment]::GetFolderPath('MyVideos'), [Environment]::GetFolderPath('MyMusic'), $env:OneDrive)
+  $inside = $root.TrimEnd('\') + '\'
+  @($places | Where-Object { $_ -and $_.StartsWith($inside, [StringComparison]::OrdinalIgnoreCase) -and (Test-Path -LiteralPath $_) } | Select-Object -Unique)
+}
+
+# One pass of fd or ripgrep. Hidden and ignored files are looked at too, so only the named folders are left out.
+function Find-WithTool([string]$exe, [string[]]$roots, [string]$name, [string]$text, [int]$days, [string[]]$skip) {
   $were = [Console]::OutputEncoding
   try {
     [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
     if ($text) {
-      $lines = & $exe --fixed-strings --ignore-case --hidden --no-ignore --no-messages --max-count 1 --line-number --no-heading --with-filename --max-filesize 200M --glob $name -e $text -- $root | Select-Object -First 200
+      $leave = @($skip | ForEach-Object { '--glob'; $(if ($_.StartsWith('/')) { "!$_/**" } else { "!**/$_/**" }) })
+      $lines = & $exe --fixed-strings --ignore-case --hidden --no-ignore --no-messages --max-count 1 --line-number --no-heading --with-filename --max-filesize 200M --glob $name @leave -e $text -- @roots | Select-Object -First 200
       foreach ($line in $lines) { if ($line -match '^(.+?):(\d+):') { @{ path = $Matches[1]; line = [int]$Matches[2] } } }
     } else {
-      foreach ($path in (& $exe --glob --ignore-case --hidden --no-ignore --absolute-path --max-results 200 -- $name $root)) { @{ path = $path } }
+      $more = @($skip | ForEach-Object { '--exclude'; $_ })
+      if ($days -gt 0) { $more += '--changed-within', "${days}d" }
+      foreach ($path in (& $exe --glob --ignore-case --hidden --no-ignore --absolute-path --max-results 200 @more -- $name @roots)) { @{ path = $path.TrimEnd('\') } }
     }
   } finally { [Console]::OutputEncoding = $were }
+}
+
+# The likely places first, then the rest of the folder, then everything. The first pass that finds something answers.
+function Find-Staged([string]$exe, [string]$root, [string]$name, [string]$text, [int]$days, [bool]$all) {
+  if (-not $all) {
+    $likely = @(Get-LikelyPlaces $root)
+    if ($likely.Count) {
+      $hits = @(Find-WithTool $exe $likely $name $text $days $script:noise)
+      if ($hits.Count) { return @{ hits = $hits; looked = 'the Desktop, Downloads, Documents, picture, video, music and OneDrive folders' } }
+    }
+    $hits = @(Find-WithTool $exe @($root) $name $text $days $script:noise)
+    if ($hits.Count) { return @{ hits = $hits; looked = "$root without program and cache folders" } }
+  }
+  @{ hits = @(Find-WithTool $exe @($root) $name $text $days @()); looked = '' }
 }
 
 function Find-Window([string]$title) {
@@ -1698,24 +1727,29 @@ function Invoke-Work([string]$op, $a) {
       $found = New-Object System.Collections.ArrayList
       $name = [string]$a.name
       if (-not $name) { $name = '*' }
-      if (-not $a.all -and ($name -ne '*' -or $a.text)) {
+      # A plain word means "anything with that word in its name".
+      if ($name -notmatch '[*?{\[]') { $name = "*$name*" }
+      $days = [int]$a.days
+      if (-not $a.all -and -not $days -and ($name -ne '*' -or $a.text)) {
         $hits = @(Find-Indexed $root $name ([string]$a.text))
         if ($hits.Count) {
           return @{ path = $root; matches = @($hits | ForEach-Object { Format-Entry $_ }); complete = $false; source = 'Windows index'
             note = 'Answered from the Windows index, newest first. If what you want is not here, or you need every match, search again with all: true.' }
         }
       }
-      $exe = if ($name -ne '*' -or $a.text) { Get-SearchTool $(if ($a.text) { 'rg' } else { 'fd' }) }
+      $exe = if ($name -ne '*' -or $a.text -or $days) { Get-SearchTool $(if ($a.text) { 'rg' } else { 'fd' }) }
       if ($exe) {
-        $hits = @(Find-WithTool $exe $root $name ([string]$a.text))
-        foreach ($hit in $hits) {
+        $done = Find-Staged $exe $root $name ([string]$a.text) $days ([bool]$a.all)
+        foreach ($hit in $done.hits) {
           $item = Get-Item -LiteralPath $hit.path -Force -ErrorAction SilentlyContinue
           if (-not $item) { continue }
           $entry = Format-Entry $item
           if ($hit.line) { $entry.line = $hit.line }
           $null = $found.Add($entry)
         }
-        return @{ path = $root; matches = @($found); complete = $found.Count -lt 200 }
+        $answer = @{ path = $root; matches = @($found | Sort-Object { $_.changed } -Descending); complete = -not $done.looked -and $found.Count -lt 200 }
+        if ($done.looked) { $answer.note = "Found in $($done.looked). For every match anywhere in the folder, search again with all: true." }
+        return $answer
       }
       foreach ($item in (Get-Entries $root 2000000 $name)) {
         if ($a.text) {

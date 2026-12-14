@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -20,4 +20,11 @@ Get-ComputerMap 'shop' | ConvertTo-Json -Depth 4`;
     assert.ok(found.projects.some(path => path.endsWith(join('Work', 'shop-site'))), JSON.stringify(found.projects));
     assert.ok(!found.projects.some(path => path.includes('node_modules')));
   } finally { rmSync(home, { recursive: true, force: true }); }
+});
+
+test('a personal folder called Windows is still searched', () => {
+  const source = readFileSync(fileURLToPath(new URL('../../../public/connect/windows.ps1', import.meta.url)), 'utf8');
+  const noise = /^\$script:noise = (.*)$/m.exec(source)![1]!;
+  assert.match(noise, /'\/Windows'/);
+  assert.doesNotMatch(noise, /'Windows'/);
 });
