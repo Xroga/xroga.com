@@ -732,6 +732,41 @@ function Find-Indexed([string]$root, [string]$name, [string]$text) {
   } catch { } finally { if ($link -and $link.State) { $link.Close() } }
 }
 
+# Where things are: the projects, the installed programs and the folders, gathered once in a few seconds so Xroga
+# goes straight to a place instead of searching for it (the map idea of Graphify and Tusk; no code copied).
+function Get-ComputerMap([string]$name) {
+  if (-not $script:map -or ((Get-Date) - $script:mapAt).TotalMinutes -gt 10) {
+    $marks = '.git', 'package.json', 'pyproject.toml', 'requirements.txt', 'go.mod', 'Cargo.toml', '*.sln'
+    $skip = 'node_modules|^\.|^\$|^(AppData|Windows|Program Files.*|ProgramData|dist|build|venv|System Volume Information)$'
+    $projects = New-Object System.Collections.ArrayList
+    $folders = New-Object System.Collections.ArrayList
+    $queue = New-Object System.Collections.Queue
+    $known = [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('MyDocuments'), (Join-Path $env:USERPROFILE 'Downloads'), [Environment]::GetFolderPath('MyPictures'), [Environment]::GetFolderPath('MyVideos')
+    $others = @(Get-ChildItem -LiteralPath $env:USERPROFILE -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch $skip } | ForEach-Object FullName)
+    $disks = @([IO.DriveInfo]::GetDrives() | Where-Object { $_.IsReady -and $_.DriveType -eq 'Fixed' -and $_.Name -ne "$env:SystemDrive\" } | ForEach-Object Name)
+    foreach ($r in @(@($known) + $others + $disks | Where-Object { $_ } | Select-Object -Unique)) { $queue.Enqueue(@($r, 0)) }
+    $seen = @{}
+    $until = (Get-Date).AddSeconds(6)
+    while ($queue.Count -and (Get-Date) -lt $until -and $projects.Count -lt 150) {
+      $at, $deep = $queue.Dequeue()
+      if ($seen[$at]) { continue }
+      $seen[$at] = $true
+      try { $dir = [IO.DirectoryInfo]$at; $inside = @($dir.GetDirectories()) } catch { continue }
+      $mark = foreach ($m in $marks) { if (@($dir.GetFileSystemInfos($m)).Count) { $m; break } }
+      if ($mark) { $null = $projects.Add($at); continue }
+      if ($deep -le 1) { $null = $folders.Add($at) }
+      if ($deep -lt 3) { foreach ($d in $inside) { if ($d.Name -notmatch $skip -and -not ($d.Attributes -band [IO.FileAttributes]::ReparsePoint)) { $queue.Enqueue(@($d.FullName, ($deep + 1))) } } }
+    }
+    $programs = @(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
+      Where-Object { $_.DisplayName -and -not $_.SystemComponent } | Sort-Object DisplayName -Unique | ForEach-Object { @{ name = $_.DisplayName; at = [string]$_.InstallLocation } })
+    $script:map = @{ projects = @($projects); folders = @($folders); programs = $programs }
+    $script:mapAt = Get-Date
+  }
+  if (-not $name) { return $script:map }
+  $has = { param($s) $s.IndexOf($name, [StringComparison]::OrdinalIgnoreCase) -ge 0 }
+  return @{ projects = @($script:map.projects | Where-Object { & $has $_ }); folders = @($script:map.folders | Where-Object { & $has $_ }); programs = @($script:map.programs | Where-Object { (& $has $_.name) -or (& $has $_.at) }) }
+}
+
 function Find-Window([string]$title) {
   if (-not $title) { throw 'Name the window.' }
   $all = @(Get-Windows)
@@ -1586,6 +1621,7 @@ function Invoke-Work([string]$op, $a) {
     if ($at.X -ge 0 -and $at.X -le 1 -and $at.Y -ge 0 -and $at.Y -le 1) { throw 'The mouse is in the top-left corner, which means stop. Do not use the mouse or keys again in this task; tell the person you stopped.' }
   }
   switch ($op) {
+    'map' { return Get-ComputerMap ([string]$a.name) }
     'info' {
       $drives = @([IO.DriveInfo]::GetDrives() | Where-Object IsReady | ForEach-Object { @{ name = $_.Name; freeBytes = $_.AvailableFreeSpace; totalBytes = $_.TotalSize } })
       $video = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object { @{ name = $_.Name; memoryMB = [int]($_.AdapterRAM / 1MB) } })

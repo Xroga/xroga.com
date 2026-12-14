@@ -16,7 +16,45 @@ STATE = {'mode': 'ask', 'jobs': {}, 'next': 0, 'stop': False}
 WORK = ''
 REMEMBER = os.environ.pop('XROGA_REMEMBER', '') == '1'
 ONE_AT_A_TIME = threading.Lock()   # silent spare connections must not block, but tools run one by one
-READS = ('info', 'list', 'read', 'search', 'largest', 'duplicates', 'processes', 'displays')
+READS = ('info', 'map', 'map', 'list', 'read', 'search', 'largest', 'duplicates', 'processes', 'displays')
+
+
+MAP = {}
+
+
+def computer_map(name):
+    """Where things are: projects, programs and folders, gathered in a few seconds and kept for ten minutes."""
+    if not MAP or time.time() - MAP['at'] > 600:
+        marks = {'.git', 'package.json', 'pyproject.toml', 'requirements.txt', 'go.mod', 'Cargo.toml'}
+        skip = {'node_modules', 'Library', 'dist', 'build', 'venv', 'snap'}
+        projects, folders, until = [], [], time.time() + 6
+        queue = [(HOME, 0)]
+        while queue and time.time() < until and len(projects) < 150:
+            at, deep = queue.pop(0)
+            try:
+                with os.scandir(at) as found:
+                    inside = list(found)
+            except OSError:
+                continue
+            if deep and any(e.name in marks for e in inside):
+                projects.append(at)
+                continue
+            if 0 < deep <= 2:
+                folders.append(at)
+            if deep < 4:
+                queue += [(e.path, deep + 1) for e in inside if e.is_dir(follow_symlinks=False) and not e.name.startswith('.') and e.name not in skip]
+        programs = []
+        for place in ('/Applications', os.path.join(HOME, 'Applications'), '/usr/share/applications', os.path.join(HOME, '.local/share/applications')):
+            if os.path.isdir(place):
+                programs += [{'name': os.path.splitext(n)[0], 'at': os.path.join(place, n)} for n in os.listdir(place) if n.endswith(('.app', '.desktop'))]
+        MAP.update(at=time.time(), map={'projects': projects, 'folders': folders, 'programs': sorted(programs, key=lambda p: p['name'].lower())})
+    if not name:
+        return MAP['map']
+    wanted = name.lower()
+    return {'projects': [p for p in MAP['map']['projects'] if wanted in p.lower()], 'folders': [p for p in MAP['map']['folders'] if wanted in p.lower()],
+            'programs': [p for p in MAP['map']['programs'] if wanted in p['name'].lower()]}
+
+
 
 # Credential stores are never read or changed by the file tools, in any mode.
 SECRET_PATHS = re.compile(
@@ -1580,6 +1618,10 @@ def tool(op, a):
 
 def work(op, a):
     keep_awake()
+    if op == 'map':
+        return computer_map(str(a.get('name') or ''))
+    if op == 'map':
+        return computer_map(str(a.get('name') or ''))
     if op == 'info':
         disk = shutil.disk_usage(HOME)
         names = {'desktop': 'Desktop', 'documents': 'Documents', 'pictures': 'Pictures', 'videos': 'Movies' if MAC else 'Videos', 'downloads': 'Downloads'}

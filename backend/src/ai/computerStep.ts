@@ -8,7 +8,7 @@ import type { ChatMessage } from './openaiCompat.js';
 import { withoutCredentialLines } from './safeContext.js';
 import { readingShapeRule } from './nativeOpenUiPrompt.js';
 
-export const COMPUTER_TOOLS = ['info', 'list', 'read', 'search', 'largest', 'duplicates', 'write', 'edit', 'mkdir', 'move', 'delete', 'run', 'output', 'kill', 'open', 'windows', 'screen', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'ocr', 'displays', 'selfcheck', 'build', 'save_build', 'browser', 'app', 'registry', 'copy', 'zip', 'unzip', 'document', 'processes', 'endprocess', 'clipboard', 'window', 'wait', 'input', 'record', 'table', 'undo', 'cover', 'layout', 'share', 'transfer', 'computers'] as const;
+export const COMPUTER_TOOLS = ['info', 'map', 'list', 'read', 'search', 'largest', 'duplicates', 'write', 'edit', 'mkdir', 'move', 'delete', 'run', 'output', 'kill', 'open', 'windows', 'screen', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'ocr', 'displays', 'selfcheck', 'build', 'save_build', 'browser', 'app', 'registry', 'copy', 'zip', 'unzip', 'document', 'processes', 'endprocess', 'clipboard', 'window', 'wait', 'input', 'record', 'table', 'undo', 'cover', 'layout', 'share', 'transfer', 'computers'] as const;
 
 export const computerStepSchema = z.object({
   attempt: z.string().uuid(),
@@ -73,6 +73,7 @@ Reply with ONE JSON object and nothing else:
 
 Tools (paths may start with ~ for the user folder):
 info {}                                   drives, personal folders and the hardware (CPU, RAM, graphics cards with memory)
+map {name?}                               where things are: project folders, installed programs with their place, and main folders; name narrows it. Ask this before searching for a project, program or folder
 list {path, from?}                        what is in a folder, 500 at a time
 read {path, from?}                        text of a file of any size, 60000 characters at a time
 search {path, name?, text?}               find files by name pattern such as *.pdf, or by text inside
@@ -277,7 +278,7 @@ function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?
   });
   // The other workers run beside a call, and so do looks that change nothing when the call is one too (easy-agent's
   // batching). Anything that changes the computer keeps its order, and a chat has one build at a time.
-  const looks = (name: string) => ['info', 'list', 'read', 'search', 'largest', 'duplicates', 'processes', 'displays'].includes(name);
+  const looks = (name: string) => ['info', 'map', 'list', 'read', 'search', 'largest', 'duplicates', 'processes', 'displays'].includes(name);
   const also: Call[] = [], after: Call[] = [];
   for (const call of [...calls(value.also), ...calls(innerAlso)]) {
     const beside = (looks(tool) && looks(call.tool) && !after.length) || (call.tool === 'app' || call.tool === 'build' || call.tool === 'browser') && !((call.tool === 'build' || call.tool === 'browser') && (tool === call.tool || also.some(other => other.tool === call.tool)));
