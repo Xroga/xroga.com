@@ -26,3 +26,8 @@ test('the telling part of a long line wins, and no variable is shown as a name',
   assert.equal(did('ffprobe -i clip.mp4'), 'Ran ffprobe');
   assert.equal(describeCommand('npm test').failed, 'Run the tests did not work');
 });
+
+test('a command nobody listed still reads as words', () => {
+  assert.equal(did('Get-AudioDevice -List'), 'Checked the audio device');
+  assert.equal(did('Enable-ComputerRestore -Drive C:'), 'Turned on the computer restore');
+});

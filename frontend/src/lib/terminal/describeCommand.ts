@@ -83,6 +83,25 @@ const RULES: readonly Rule[] = [
   { test: /\bgit\s+(?:status|diff|log|show)\b/i, verb: ['Reviewed', 'Reviewing', 'Review'], icon: 'git-branch', nothing: 'the changes', one: 'reviewed changes', many: 'reviewed changes' },
 ];
 
+/** A command named "Verb-Noun" already says what it does, whatever it is: "Get-AudioDevice" checks the audio device. */
+const VERBS: Readonly<Record<string, Verb>> = {
+  get: ['Checked', 'Checking', 'Check'], test: ['Tested', 'Testing', 'Test'], set: ['Changed', 'Changing', 'Change'], update: ['Updated', 'Updating', 'Update'],
+  new: ['Created', 'Creating', 'Create'], add: ['Added', 'Adding', 'Add'], remove: ['Removed', 'Removing', 'Remove'], enable: ['Turned on', 'Turning on', 'Turn on'],
+  disable: ['Turned off', 'Turning off', 'Turn off'], start: ['Started', 'Starting', 'Start'], stop: ['Stopped', 'Stopping', 'Stop'], restart: ['Restarted', 'Restarting', 'Restart'],
+  install: ['Installed', 'Installing', 'Install'], export: ['Exported', 'Exporting', 'Export'], import: ['Imported', 'Importing', 'Import'], convert: ['Converted', 'Converting', 'Convert'],
+  send: ['Sent', 'Sending', 'Send'], save: ['Saved', 'Saving', 'Save'], search: ['Searched', 'Searching', 'Search'], measure: ['Measured', 'Measuring', 'Measure'],
+  register: ['Set up', 'Setting up', 'Set up'], mount: ['Opened', 'Opening', 'Open'], dismount: ['Closed', 'Closing', 'Close'], clear: ['Cleared', 'Clearing', 'Clear'],
+};
+
+function cmdletStory(part: string): CommandStory | undefined {
+  const found = /^([A-Za-z]+)-([A-Za-z]{3,})\b/.exec(part);
+  const verb = found && VERBS[found[1]!.toLowerCase()];
+  if (!verb) return undefined;
+  const thing = found![2]!.replace(/^(?:Net|Win|Mp|Appx|Cim|Wmi)(?=[A-Z])/, '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+  const phrase = `${verb[0].toLowerCase()} the ${thing}`;
+  return story(verb, `the ${thing}`, 'terminal', phrase, phrase);
+}
+
 const story = ([did, doing, plain]: Verb, thing: string, icon: StepIconKey, one: string, many: string): CommandStory =>
   ({ did: `${did} ${thing}`, doing: `${doing} ${thing}`, failed: `${plain} ${thing} did not work`, icon, one, many });
 
@@ -101,6 +120,7 @@ export function describeCommand(command: string): CommandStory {
     const thing = (rule.after ? objectOf(part, rule.after) : undefined) ?? rule.nothing ?? 'it';
     return story(rule.verb, thing, rule.icon, rule.one, rule.many);
   }
+  for (const part of parts) { const told = cmdletStory(part); if (told) return told; }
   // Otherwise the program's own name, which still tells one step from another.
   const program = parts.map(part => named(part.match(WORDS)?.[0])).find(Boolean)?.replace(/\.(?:exe|cmd)$/i, '') ?? 'a script';
   return { did: `Ran ${program}`, doing: `Running ${program}`, failed: `${program} did not work`, icon: 'terminal', one: `ran ${program}`, many: `ran ${program}` };
