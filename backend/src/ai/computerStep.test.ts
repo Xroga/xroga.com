@@ -131,7 +131,10 @@ test('every tool the model may call has a real handler in the Windows helper and
 
 test('every PC Doctor mode and repair step a skill names exists in the script', () => {
   const doctor = helper('pcdoctor.ps1');
-  const body = COMPUTER_SKILLS.filter(skill => skill.id !== 'windows-usb').map(skill => skill.body).join('\n');
+  // The USB and second-computer skills name modes of their own scripts.
+  const second = COMPUTER_SKILLS.find(skill => skill.id === 'second-computer')!.body;
+  for (const [, mode] of second.matchAll(/-Mode ([A-Z][A-Za-z]+)/g)) assert.ok(helper('remote.ps1').includes(`'${mode}'`), mode);
+  const body = COMPUTER_SKILLS.filter(skill => skill.id !== 'windows-usb' && skill.id !== 'second-computer').map(skill => skill.body).join('\n');
   const usb = COMPUTER_SKILLS.find(skill => skill.id === 'windows-usb')!.body;
   for (const [, mode] of usb.matchAll(/-Mode ([A-Z][A-Za-z]+)/g)) assert.ok(helper('winusb.ps1').includes(`'${mode}'`), mode);
   const bad: string[] = [];

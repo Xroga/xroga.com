@@ -20,6 +20,23 @@ stick or second computer.
 | Custom WinPE with its own tools (WinPEBuilder, ArkDeploy, BitOSDT) | No: needs the Windows ADK installed |
 | Offline updates inside the image (MDT) | No: updates install at first sign-in |
 
+## Added later the same day
+
+| Capability (from) | State |
+|---|---|
+| Several images on one stick with a boot menu (Ventoy) | Yes: `-Mode Multi` fetches Ventoy's own release, checked. Download run; writing untried |
+| Fake or failing stick test (Rufus) | Yes: `-Mode TestDrive`, tested on a fake stand-in |
+| Whole stick to a file and back (Rufus) | Yes: `-Mode Backup`, untried on a real stick |
+| Windows that runs from the drive (Rufus, Windows To Go) | Yes: `-Mode ToGo`, untried |
+| Drivers for another computer by part id, for offline install (Snappy's job) | Yes: `-Mode HardwareDrivers`, run for real (Microsoft catalogue) |
+| Repair a Windows that will not start | Yes: `fix-windows.cmd` on the stick, untried in Setup |
+| Temperatures, fans, wear (LibreHardwareMonitor, smartmontools) | Yes: `-Mode Sensors`; processor and fans need administrator and often PawnIO |
+| Scheduled checks and alerts (Tactical RMM) | Yes: `-Mode Watch`, a local notice; no email or SMS |
+| Shell, files, wake on a second computer (MeshCentral, Tactical RMM) | Yes: `remote.ps1` over Windows' OpenSSH, untried with a second computer |
+| See and click a second computer's screen | No: Quick Assist or Remote Desktop do it; building our own needs a relay |
+
+These rows replace the "No" or "Part" given for the same capability further down.
+
 ## Drivers, repair and hardware
 
 | Capability | State |

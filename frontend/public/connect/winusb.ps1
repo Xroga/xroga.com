@@ -5,7 +5,7 @@
 # Write and Restore erase the drive: they need -Disk, its -Serial from List, and -Erase. Only USB drives are accepted.
 # Windows installs without a product key; a laptop's built-in licence activates it by itself. No activators.
 param(
-  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Multi', 'HardwareDrivers', 'Verify', 'Restore', 'Drivers')][string]$Mode = 'List',
+  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Multi', 'HardwareDrivers', 'TestDrive', 'Backup', 'ToGo', 'Verify', 'Restore', 'Drivers')][string]$Mode = 'List',
   [int]$Disk = -1,
   [string]$Serial = '',
   [switch]$Erase,
@@ -354,6 +354,112 @@ function Open-Disk([int]$number) {
   New-Object IO.FileStream($handle, [IO.FileAccess]::ReadWrite)
 }
 
+function Read-Full([IO.Stream]$from, [byte[]]$into, [int]$length) {
+  $n = 0
+  while ($n -lt $length) { $got = $from.Read($into, $n, $length - $n); if (-not $got) { break }; $n += $got }
+  $n
+}
+
+# Fake drives report more room than they have and silently lose what goes past it. Every block is written with its own
+# position in it and read back: returns -1 when all of it holds, otherwise where it first fails.
+function Test-Capacity([IO.Stream]$stream, [long]$size) {
+  $length = 4MB
+  $block = New-Object byte[] $length
+  (New-Object Random 7).NextBytes($block)
+  $back = New-Object byte[] $length
+  $sha = [Security.Cryptography.SHA256]::Create()
+  $sums = New-Object Collections.ArrayList
+  foreach ($pass in 'write', 'read') {
+    $stream.Position = 0
+    $index = 0
+    for ($at = [long]0; $at -lt $size; $at += $length) {
+      $n = [int][math]::Min([long]$length, $size - $at)
+      if ($pass -eq 'write') {
+        for ($o = 0; $o -lt $n; $o += 4096) { [BitConverter]::GetBytes([long]($at + $o)).CopyTo($block, $o) }
+        [void]$sums.Add([BitConverter]::ToString($sha.ComputeHash($block, 0, $n)))
+        $stream.Write($block, 0, $n)
+      } else {
+        if ((Read-Full $stream $back $n) -ne $n -or [BitConverter]::ToString($sha.ComputeHash($back, 0, $n)) -ne $sums[$index]) { return $at }
+      }
+      $index++
+    }
+    $stream.Flush()
+  }
+  -1
+}
+
+function Test-UsbDrive {
+  Need-Admin
+  $d = Get-Target
+  Say "Testing all $(Get-GB $d.Size) GB of $($d.FriendlyName). This erases it and takes a long time."
+  Clear-Target $d.Number
+  Clear-Disk -Number $d.Number -RemoveData -Confirm:$false -ErrorAction SilentlyContinue
+  $to = Open-Disk $d.Number
+  try { $bad = Test-Capacity $to ([long]$d.Size) } finally { $to.Dispose() }
+  if ($bad -ge 0) { Stop-With "this drive is bad or fake: it stops holding data at about $(Get-GB $bad) GB of the $(Get-GB $d.Size) GB it claims. Do not trust it with files." }
+  Write-Output "DONE: all $(Get-GB $d.Size) GB hold data correctly. The drive is now empty: -Mode Restore makes it usable."
+}
+
+# The whole drive into one file, so it can be put back exactly with -Mode Image. Reads only.
+function Save-DriveImage {
+  Need-Admin
+  $d = Get-UsbDisks | Where-Object { $_.Number -eq $Disk -and (Get-Serial $_) -eq $Serial.Trim() }
+  if (-not $d) { Stop-With 'give -Disk and -Serial exactly as List shows them.' }
+  if (-not $Image) { Stop-With 'give -Image: where to save the .img file.' }
+  if (Test-Path -LiteralPath $Image) { Stop-With 'that file already exists.' }
+  $full = [IO.Path]::GetFullPath($Image)
+  if ((Get-PSDrive -Name $full.Substring(0, 1)).Free -lt $d.Size + 1GB) { Stop-With "not enough room: the file will be $(Get-GB $d.Size) GB." }
+  $from = Open-Disk $d.Number
+  try {
+    $to = [IO.File]::Create($full)
+    try {
+      $block = New-Object byte[] (4MB)
+      for ($left = [long]$d.Size; $left -gt 0; $left -= $n) {
+        $n = Read-Full $from $block ([int][math]::Min([long]$block.Length, $left))
+        if (-not $n) { Stop-With 'the drive stopped answering part way.' }
+        $to.Write($block, 0, $n)
+      }
+    } finally { $to.Dispose() }
+  } finally { $from.Dispose() }
+  Write-Output "DONE: $full holds the whole drive. -Mode Image -Image puts it back on a drive at least as big."
+}
+
+# Windows that runs from the USB drive itself, on any computer it is plugged into.
+function Write-ToGo {
+  Need-Admin
+  $d = Get-Target
+  if (-not $Image -or -not (Test-Path -LiteralPath $Image)) { Stop-With 'give -Image: the Windows .esd or .iso from Download.' }
+  $Image = (Resolve-Path -LiteralPath $Image).Path
+  if ($d.Size -lt 30GB) { Stop-With 'Windows on a drive needs 32 GB or more; a USB SSD is far faster than a stick.' }
+  $mounted = $null
+  try {
+    $wim = $Image
+    if ($Image -like '*.iso') {
+      $mounted = Mount-DiskImage -ImagePath $Image -PassThru
+      $letter = ($mounted | Get-Volume).DriveLetter
+      $wim = "${letter}:\sources\install.wim"
+      if (-not (Test-Path -LiteralPath $wim)) { $wim = "${letter}:\sources\install.esd" }
+    }
+    $name = if ($Edition -in 'Home', 'Core') { 'Home' } else { 'Pro' }
+    $pick = Get-WindowsImage -ImagePath $wim | Where-Object { $_.ImageName -match "^Windows 1[01] $name$" } | Select-Object -First 1
+    if (-not $pick) { Stop-With "that file has no $name edition." }
+    $d = Get-Target
+    Say "Erasing disk $($d.Number), $($d.FriendlyName)."
+    Clear-Target $d.Number
+    $boot = New-Partition -DiskNumber $d.Number -Size 500MB -IsActive -AssignDriveLetter
+    Format-Volume -Partition $boot -FileSystem FAT32 -NewFileSystemLabel 'BOOT' -Confirm:$false | Out-Null
+    $os = New-Partition -DiskNumber $d.Number -UseMaximumSize -AssignDriveLetter
+    Format-Volume -Partition $os -FileSystem NTFS -NewFileSystemLabel 'WINDOWS' -Confirm:$false | Out-Null
+    $osLetter = (Get-Partition -DiskNumber $d.Number -PartitionNumber $os.PartitionNumber).DriveLetter
+    $bootLetter = (Get-Partition -DiskNumber $d.Number -PartitionNumber $boot.PartitionNumber).DriveLetter
+    Say "Unpacking $($pick.ImageName) onto the drive (this takes a while)."
+    Expand-WindowsImage -ImagePath $wim -Index $pick.ImageIndex -ApplyPath "${osLetter}:\" | Out-Null
+    & "$env:SystemRoot\System32\bcdboot.exe" "${osLetter}:\Windows" /s "${bootLetter}:" /f ALL | Out-Null
+    if ($LASTEXITCODE) { Stop-With 'the start files could not be written.' }
+  } finally { if ($mounted) { Dismount-DiskImage -ImagePath $Image | Out-Null } }
+  Write-Output "DONE: the drive now runs Windows. Start a computer from it (boot menu key); the first start takes several minutes and asks the usual setup questions."
+}
+
 function Write-Image {
   Need-Admin
   $d = Get-Target
@@ -585,6 +691,9 @@ switch ($Mode) {
   'Write' { Write-Installer }
   'Image' { Write-Image }
   'Multi' { Write-Multi }
+  'TestDrive' { Test-UsbDrive }
+  'Backup' { Save-DriveImage }
+  'ToGo' { Write-ToGo }
   'HardwareDrivers' { Get-HardwareDrivers }
   'Verify' { if ($Drive -notmatch '^[A-Za-z]:?$') { Stop-With 'give -Drive, the letter of the USB drive.' }; Test-Drive $Drive.Substring(0, 1) }
   'Restore' {
