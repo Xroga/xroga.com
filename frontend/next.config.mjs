@@ -37,6 +37,7 @@ const connectSources = (hostedWorkspace ? [
   'https://*.supabase.co',
   'wss://*.supabase.co',
   'https://api.github.com',
+  'https://accounts.google.com/gsi/',
   'https://api.vercel.com',
   // Published exchange rates for calculators in answers.
   'https://api.gold-api.com',
@@ -57,13 +58,13 @@ const connectSources = (hostedWorkspace ? [
 const scriptSources = [
   "'self'",
   "'unsafe-inline'",
-  ...(!hostedWorkspace ? ['https://www.googletagmanager.com', 'https://www.clarity.ms',
+  ...(!hostedWorkspace ? ['https://accounts.google.com/gsi/client', 'https://www.googletagmanager.com', 'https://www.clarity.ms',
     'https://*.clarity.ms', 'https://analytics.ahrefs.com'] : []),
   ...(process.env.NODE_ENV === 'development' ? ["'unsafe-eval'"] : []),
 ].join(' ');
 
 const csp = (frameAncestors) =>
-  `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors ${frameAncestors}; object-src 'none'; script-src ${scriptSources}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src ${connectSources}; frame-src 'self' https:; worker-src 'self' blob:`;
+  `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors ${frameAncestors}; object-src 'none'; script-src ${scriptSources}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src ${connectSources}; frame-src 'self' https:; worker-src 'self' blob:`;
 
 const baseSecurityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },

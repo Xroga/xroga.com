@@ -42,6 +42,10 @@ export function stepLogos(step: { text: string; command?: string; inApp?: boolea
   for (const [, host] of `${command} ${step.text}`.matchAll(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,24})/gi)) {
     if (!PRIVATE.test(host!)) found.push(host!.toLowerCase().replace(/^www\./, ''));
   }
+  // A site written without "https://" still has its logo. File names are not sites, so only web endings count.
+  for (const [, host] of `${command} ${step.text}`.matchAll(/(?<![\w./\\@-])((?:[a-z0-9-]+\.)+(?:com|org|net|io|ai|dev|app|co|pk|ae|uk|in|de|fr|so|us|me|tv|shop|store))(?![\w-]|\.[a-z0-9])/gi)) {
+    if (!PRIVATE.test(host!)) found.push(host!.toLowerCase().replace(/^www\./, ''));
+  }
   // An app name only counts on a step that worked in an app: a sentence merely mentioning one gets no logo.
   if (step.inApp) for (const [name, domain] of APPS) if (name.test(step.text)) found.push(domain);
   return [...new Set(found)].slice(0, 4);

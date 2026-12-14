@@ -38,6 +38,7 @@ const SYNONYMS: Record<string, string> = {
   gift: 'gift', party: 'party-popper', wedding: 'heart', love: 'heart', birthday: 'cake', holiday: 'tree-palm', festival: 'party-popper', sport: 'trophy', football: 'trophy', cricket: 'trophy', match: 'trophy', score: 'trophy',
   religion: 'book-heart', prayer: 'book-heart', quran: 'book-open', bible: 'book-open', news2: 'newspaper', politics: 'landmark', election: 'vote', government: 'landmark',
   science: 'atom', physics: 'atom', chemistry: 'flask-conical', math: 'calculator', calculate: 'calculator', calculator: 'calculator', formula: 'sigma', equation: 'sigma', unit: 'ruler', convert: 'arrow-left-right', currency: 'circle-dollar-sign', dollar: 'circle-dollar-sign', exchange: 'arrow-left-right',
+  mp4: 'film', mov: 'film', mkv: 'film', mp3: 'music', wav: 'music', png: 'image', jpg: 'image', jpeg: 'image', svg: 'image', html: 'code-xml', css: 'palette', zip: 'file-archive', iso: 'disc', docx: 'file-text', xlsx: 'table', pptx: 'presentation',
   download: 'download', upload: 'upload', export: 'file-output', import: 'file-input', print: 'printer', scan2: 'scan', qr: 'qr-code', barcode: 'scan-barcode', pdf: 'file-text', word: 'file-text', slides: 'presentation', presentation: 'presentation', powerpoint: 'presentation', document: 'file-text', docs: 'file-text', form: 'clipboard-list', survey: 'clipboard-list', checklist: 'list-checks',
   website: 'globe', webpage: 'globe', site: 'globe', page: 'file', link: 'link', links: 'link', url: 'link', domain: 'globe', dns: 'globe', hosting: 'server', browser: 'globe', tab: 'app-window', tabs: 'app-window', extension: 'puzzle', plugin: 'puzzle', plugins: 'puzzle',
 };
@@ -47,6 +48,12 @@ const WEAK = new Set(['command', 'commands', 'the', 'and', 'for', 'with', 'from'
 
 const words = (text: string): string[] => (text.toLowerCase().match(/[a-z][a-z0-9]{1,}/g) ?? []);
 const singular = (word: string): string => word.endsWith('ies') ? `${word.slice(0, -3)}y` : word.endsWith('es') && word.length > 4 ? word.slice(0, -2) : word.endsWith('s') && word.length > 3 ? word.slice(0, -1) : word;
+
+/** "designed", "translating" and "booked" mean what "design", "translate" and "booking" mean; only the table is asked. */
+const verbForms = (word: string): string[] => {
+  const stem = word.replace(/(?:ed|ing)$/, '');
+  return stem === word || stem.length < 3 ? [] : [stem, `${stem}e`, `${stem}ing`, stem.replace(/(.)\1$/, '$1')];
+};
 
 /**
  * The Lucide name for a step's words, or undefined. `known` is the set of icon names that exist. Adjacent words are
@@ -67,5 +74,7 @@ export function lucideNameForText(text: string, known: ReadonlySet<string>): str
     return known.has(base) ? base : undefined;
   };
   for (const word of list) if (!WEAK.has(word)) { const hit = pick(word); if (hit) return hit; }
+  // The thing named wins; only when nothing is does the action ("designed", "translating") choose.
+  for (const word of list) if (!WEAK.has(word)) { const hit = verbForms(word).map(form => SYNONYMS[form]).find(found => found && known.has(found)); if (hit) return hit; }
   return undefined;
 }

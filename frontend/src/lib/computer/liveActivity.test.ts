@@ -47,7 +47,7 @@ test('file changes gather under one line with accurate counts, and a failed comm
   ]), false);
   const group = groupStream(stream)[0]!;
   assert.ok(group.type === 'group');
-  assert.match(group.text, /^Edited 2 files, ran a command$/);
+  assert.match(group.text, /^Edited 2 files, ran the tests$/);
   assert.deepEqual([group.added, group.removed], [3, 1]);
   assert.equal(group.steps[2]!.detail, 'exit 1');
 });

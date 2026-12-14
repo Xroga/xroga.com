@@ -1,3 +1,4 @@
+import { describeCommand } from './describeCommand';
 import type { XrogaActivityKind, XrogaActivityPresentation } from './activityPresentation';
 import type { StepIconKey } from './stepIcons';
 import { publicActivityText } from './activityPresentation';
@@ -32,6 +33,8 @@ export interface StreamStep {
   type: 'step'; id: string; text: string; state: StreamLineState; family: TimelineFamily; kind?: XrogaActivityKind; icon?: StepIconKey; detail?: string;
   /** A step on the person's computer, so a group of them is named for what was done. */
   sort?: keyof typeof SORT;
+  /** What a command step did, for counting it in a folded group. */
+  story?: { one: string; many: string };
   /** A file this step changed, for the grouped count. */
   change?: { file: string; added: number; removed: number };
   /** Present only when the row really carries something to open. */
@@ -77,21 +80,30 @@ const SORT: Readonly<Record<string, [TimelineFamily, string, string]>> = {
 
 export function groupTitle(steps: readonly StreamStep[]): string {
   const counts = new Map<string, number>();
+  const told = new Map<string, [string, string]>();
   for (const step of steps) {
     if (step.change) continue;
     // A named app is counted under its own name: "used Supabase 3 times".
     const app = step.sort === 'app' ? /^Used (?!your apps)(.{1,40})$/.exec(step.text)?.[1] : undefined;
-    const key = app ? `app:${app}` : step.sort ?? step.family;
+    const key = app ? `app:${app}` : step.story ? `did:${step.story.one}` : step.sort ?? step.family;
+    if (step.story) told.set(key, [step.story.one, step.story.many]);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   // Changed files are counted by file, however many times each was touched.
   const files = new Set(steps.flatMap(step => (step.change ? [step.change.file] : []))).size;
   const say = ([key, count]: [string, number]) => {
     if (key.startsWith('app:')) return `used ${key.slice(4)}${count > 1 ? ` ${count} times` : ''}`;
+    const own = told.get(key);
+    if (own) return count === 1 ? own[0] : `${own[1]} ${count} times`;
     const [one, many] = SORT[key] ? [SORT[key]![1], SORT[key]![2]] : PHRASE[key as TimelineFamily];
     return count === 1 ? one : many.replace(/^(ran|read|changed) /, `$1 ${count} `);
   };
-  const text = [...(files ? [`edited ${files} ${files === 1 ? 'file' : 'files'}`] : []), ...[...counts].map(say)].join(', ');
+  // A long run is named by what it mostly did; the rest is a count, and every step is still inside.
+  const ordered = told.size ? [...counts].sort((a, b) => b[1] - a[1]) : [...counts];
+  const shown = ordered.slice(0, 4);
+  const rest = ordered.slice(4).reduce((sum, [, count]) => sum + count, 0);
+  const text = [...(files ? [`edited ${files} ${files === 1 ? 'file' : 'files'}`] : []), ...shown.map(say),
+    ...(rest ? [`${rest} more ${rest === 1 ? 'step' : 'steps'}`] : [])].join(', ');
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
@@ -228,9 +240,10 @@ export function buildProcessingStream(rows: readonly XrogaActivityPresentation[]
           : row.status === 'waiting' || row.status === 'warning' ? 'waiting'
             : row.id === liveId ? 'live' : 'reported';
     // A command line reads as the command itself, which says more than "Command finished".
-    const command = row.kind === 'command' ? clean(row.detail?.split('\n')[0], 90) : '';
-    const spoken = state === 'done' ? 'Ran a command' : state === 'live' ? 'Running a command' : state === 'failed' ? 'A command did not work' : 'Command';
-    const text = command ? spoken : state === 'done' && !isClientStep(row.id) ? pastTense(label) : label;
+    const command = row.kind === 'command' && row.detail?.trim() ? row.detail.slice(0, 1_000) : '';
+    const told = command ? describeCommand(redactTerminalText(command)) : undefined;
+    const text = told ? (state === 'done' ? told.did : state === 'failed' ? told.failed : told.doing)
+      : state === 'done' && !isClientStep(row.id) ? pastTense(label) : label;
     const previous = entries.at(-1);
     // The same line reported twice in a row adds nothing.
     // A step on the person's computer is a real action, so doing it twice is shown and counted twice.
@@ -238,7 +251,8 @@ export function buildProcessingStream(rows: readonly XrogaActivityPresentation[]
     // The request summary is long; it opens under its line instead of trailing it.
     const detail = row.kind === 'command' || row.kind === 'test' ? '' : clean(row.detail, 120);
     entries.push({
-      type: 'step', id: row.id, text, state, kind: row.kind, icon: row.icon,
+      type: 'step', id: row.id, text, state, kind: row.kind, icon: told?.icon ?? row.icon,
+      story: told ? { one: told.one, many: told.many } : undefined,
       // Web pages being read belong with the search that found them, not with project files.
       family: row.step && SORT[row.step] ? SORT[row.step]![0]
         : row.kind === 'read-source' || row.kind === 'open-source' ? 'research' : familyOf(row.kind),

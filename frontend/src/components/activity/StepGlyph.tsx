@@ -9,7 +9,7 @@ import type { XrogaActivityKind } from '@/lib/terminal/activityPresentation';
 import { stepIcon } from './stepIcon';
 
 const KNOWN: ReadonlySet<string> = new Set(iconNames);
-type Step = { text?: string; icon?: StepIconKey; kind?: XrogaActivityKind };
+type Step = { text?: string; icon?: StepIconKey; kind?: XrogaActivityKind; story?: unknown };
 
 /**
  * The picture for one step. A name the worker chose wins; otherwise the nouns in the step's own words are matched to
@@ -19,7 +19,9 @@ type Step = { text?: string; icon?: StepIconKey; kind?: XrogaActivityKind };
  */
 export const StepGlyph = memo(function StepGlyph({ step, fallback, ...rest }: { step: Step; fallback: LucideIcon } & Omit<ComponentProps<'svg'>, 'ref'>) {
   const Base = stepIcon(step, fallback);
-  const name = useMemo(() => (step.icon || !step.text ? undefined : lucideNameForText(step.text, KNOWN)), [step.icon, step.text]);
+  // A command's own words come first too: what it worked on says more than how it did it.
+  const named = Boolean(step.icon) && !step.story;
+  const name = useMemo(() => (named || !step.text ? undefined : lucideNameForText(step.text, KNOWN)), [named, step.text]);
   if (!name) return <Base {...rest} />;
   return <DynamicIcon {...rest} name={name as IconName} fallback={() => <Base {...rest} />} />;
 });

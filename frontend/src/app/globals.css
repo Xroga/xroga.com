@@ -15072,3 +15072,6 @@ section[data-xroga-build][data-xroga-build][data-xroga-build] > :not(.iui-markdo
 section[data-xroga-build][data-xroga-build][data-xroga-build] > :not(.iui-markdown) :is(ul, ol) > li { list-style: none; padding-inline-start: 0; }
 section[data-xroga-build][data-xroga-build][data-xroga-build] > :not(.iui-markdown) :is(ul, ol) > li::before { content: none; }
 section[data-xroga-build][data-xroga-build][data-xroga-build] > :not(.iui-markdown) li::marker { content: ''; }
+
+/* Every scroll bar is thin and takes the theme's own ink, so a dark screen never shows a white one. */
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--foreground, #0a0a0a) 24%, transparent) transparent; }
