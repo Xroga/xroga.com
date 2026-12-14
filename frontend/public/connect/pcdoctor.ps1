@@ -1257,6 +1257,11 @@ function Run-Sensors {
   $smart = Get-Command smartctl.exe
   if (-not $smart) { $smart = Get-Command (Join-Path $env:ProgramFiles 'smartmontools\bin\smartctl.exe') }
   if ($smart -and $isAdmin) { & $smart.Source --scan | ForEach-Object { $dev = ($_ -split ' ')[0]; Line "--- SMART $dev"; & $smart.Source -H -A $dev | Select-Object -Skip 3 } }
+  # Processor temperatures and fans are read through this signed driver; without it most computers report neither.
+  if ($Apply -and $isAdmin -and -not (Get-Service PawnIO) -and (Get-Command winget.exe)) {
+    Line 'Installing the PawnIO sensor driver.'
+    winget.exe install --id namazso.PawnIO -e --silent --accept-source-agreements --accept-package-agreements --disable-interactivity | Out-Null
+  }
   $dll = Get-SensorLibrary
   if ($dll) {
     try {
@@ -1270,11 +1275,12 @@ function Run-Sensors {
           if ("$($s.SensorType)" -in 'Temperature', 'Fan', 'Level' -and $null -ne $s.Value) { Line ('{0}: {1} {2} = {3}' -f $h.Name, $s.SensorType, $s.Name, [math]::Round($s.Value, 1)) }
         }
       }
+      if ($isAdmin -and -not ($pc.Hardware | ForEach-Object { @($_.Sensors) + @($_.SubHardware.Sensors) } | Where-Object { "$($_.SensorType)" -eq 'Fan' })) { Line 'This computer does not report its fan speed to Windows programs.' }
       $pc.Close()
     } catch { Line "The sensor reader could not run: $($_.Exception.Message)" }
   } else { Line 'For processor temperatures and fan speeds add -Apply (downloads the free LibreHardwareMonitor).' }
   if (-not $isAdmin) { Line 'As administrator there is more: disk temperature and wear, SMART tables, processor sensors.' }
-  Line 'Processor temperature and fans also need the PawnIO driver (winget install namazso.PawnIO) on many computers; some laptops report no fan speed at all.'
+  if (-not ($Apply -and $isAdmin)) { Line 'For processor temperature and fan speed run this with -Apply as administrator: it adds the sensor reader and its driver.' }
 }
 
 # ---------------------------------------------------------------- keep watch

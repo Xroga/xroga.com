@@ -24,6 +24,9 @@ param(
   [switch]$LocalAccount,
   [string]$Apps = '',
   [switch]$NoAfterInstall,
+  [switch]$SkipPrivacy,
+  [switch]$SameRegion,
+  [switch]$NoDiskEncryption,
   [switch]$Wifi,
   [ValidateSet('', 'balanced', 'performance', 'gaming', 'developer', 'lowspec', 'battery')][string]$Tune = '',
   [switch]$CheckOnly
@@ -272,18 +275,36 @@ function New-AnswerFile {
   if (-not $NoAfterInstall) { $commands += 'cmd /c (for %d in (C D E F G H I J K L M N) do @if exist %d:\xroga\after-install.ps1 xcopy /i /y /q %d:\xroga %WINDIR%\Setup\Scripts\Xroga) & exit /b 0' }
   # Windows asks for the network before anyone has signed in, so a carried Wi-Fi network is added here, not later.
   if (-not $NoAfterInstall -and $Wifi) { $commands += 'cmd /c (net start wlansvc & for %f in (%WINDIR%\Setup\Scripts\Xroga\*.xml) do @netsh wlan add profile filename="%f" user=all) & exit /b 0' }
+  # Only when asked for: Windows encrypts many new laptops by itself, and people then meet a recovery-key screen.
+  if ($NoDiskEncryption) { $commands += 'reg add HKLM\SYSTEM\CurrentControlSet\Control\BitLocker /v PreventDeviceEncryption /t REG_DWORD /d 1 /f' }
   $special = ''
   if ($commands) {
     $n = 0
     $run = foreach ($c in $commands) { $n++; "<RunSynchronousCommand wcm:action=`"add`"><Order>$n</Order><Path>$([Security.SecurityElement]::Escape($c))</Path></RunSynchronousCommand>" }
     $special = "<settings pass=`"specialize`"><component name=`"Microsoft-Windows-Deployment`" $head><RunSynchronous>$($run -join '')</RunSynchronous></component></settings>"
   }
+  $shell = ''
+  # 3 turns the optional data sharing off and skips the privacy questions; the person can change it later in Settings.
+  if ($SkipPrivacy) { $shell += '<OOBE><ProtectYourPC>3</ProtectYourPC></OOBE>' }
   if (-not $NoAfterInstall) {
     # "start" gives it its own window: Windows holds the desktop back until these commands return, and the script may
     # have to wait for the person to join Wi-Fi.
     $first = [Security.SecurityElement]::Escape('cmd /c if exist %WINDIR%\Setup\Scripts\Xroga\after-install.ps1 start "Xroga setup" powershell -NoProfile -ExecutionPolicy Bypass -File %WINDIR%\Setup\Scripts\Xroga\after-install.ps1')
-    $special += "<settings pass=`"oobeSystem`"><component name=`"Microsoft-Windows-Shell-Setup`" $head><FirstLogonCommands><SynchronousCommand wcm:action=`"add`"><Order>1</Order><CommandLine>$first</CommandLine></SynchronousCommand></FirstLogonCommands></component></settings>"
+    $shell += "<FirstLogonCommands><SynchronousCommand wcm:action=`"add`"><Order>1</Order><CommandLine>$first</CommandLine></SynchronousCommand></FirstLogonCommands>"
   }
+  $oobe = ''
+  if ($shell) { $oobe += "<component name=`"Microsoft-Windows-Shell-Setup`" $head>$shell</component>" }
+  # This computer's formats, keyboard and time zone, so the new one does not ask or come up in US settings.
+  if ($SameRegion) {
+    $culture = (Get-Culture).Name
+    $keys = (Get-WinUserLanguageList)[0].InputMethodTips[0]
+    $zone = [Security.SecurityElement]::Escape((Get-TimeZone).Id)
+    $oobe = "<component name=`"Microsoft-Windows-International-Core`" $head><InputLocale>$keys</InputLocale><SystemLocale>$culture</SystemLocale><UserLocale>$culture</UserLocale></component>" + $oobe
+    # One specialize block only: the time zone goes beside the commands already in it.
+    $time = "<component name=`"Microsoft-Windows-Shell-Setup`" $head><TimeZone>$zone</TimeZone></component>"
+    $special = if ($special) { $special.Replace('</settings>', "$time</settings>") } else { "<settings pass=`"specialize`">$time</settings>" }
+  }
+  if ($oobe) { $special += "<settings pass=`"oobeSystem`">$oobe</settings>" }
   $key = if ($Edition -ne 'Auto') { '<UserData><ProductKey><Key></Key></ProductKey></UserData>' }
   $setup = if ($key -or $pe) { "<settings pass=`"windowsPE`"><component name=`"Microsoft-Windows-Setup`" $head>$key$pe</component></settings>" }
   "<?xml version=`"1.0`" encoding=`"utf-8`"?><unattend xmlns=`"urn:schemas-microsoft-com:unattend`">$setup$special</unattend>"
