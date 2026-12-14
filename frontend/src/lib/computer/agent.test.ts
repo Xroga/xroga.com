@@ -256,3 +256,20 @@ test('a one-step press is described by what is written on the control, never by 
   assert.equal(shown('click', { window: 'Settings', name: 'Dark mode', state: 'on' }), 'Set "Dark mode" to on in Settings');
   assert.equal(shown('click', { id: 4, name: 'OK' }), 'Click "OK" (control 4)');
 });
+
+test('waiting for something slow is not paid for one short look at a time', async () => {
+  let clock = 0;
+  const timed = { ...still, now: () => clock, pause: async (ms: number) => { clock += ms; } };
+  // A program that takes 20 minutes to finish.
+  let asked = 0;
+  await runTask({ ...timed,
+    step: async () => { asked += 1; return clock >= 1_200_000 ? { done: 'ready', status: 'complete' as const } : { tool: 'wait', args: { process: 'setup', gone: true } }; },
+    tool: async () => ({ ok: true, result: { done: clock >= 1_200_000 } }) }, new AbortController().signal);
+  assert.ok(asked <= 7, `the model was asked ${asked} times`);
+  // The same command started again while it still runs is waited on longer each time, like asking for its output.
+  clock = 0; asked = 0;
+  await runTask({ ...timed,
+    step: async () => { asked += 1; return clock >= 1_200_000 ? { done: 'ready', status: 'complete' as const } : { tool: 'run', args: { command: 'long' } }; },
+    tool: async () => ({ ok: true, result: { id: 7, running: clock < 1_200_000, output: 'working' } }) }, new AbortController().signal);
+  assert.ok(asked <= 8, `the model was asked ${asked} times`);
+});
