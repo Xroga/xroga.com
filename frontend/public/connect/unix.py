@@ -1990,6 +1990,20 @@ class Handler(BaseHTTPRequestHandler):
                 STATE['mode'] = request['mode']
                 print(time.strftime('%H:%M:%S'), ' mode:', STATE['mode'], flush=True)
                 return self.reply(200, origin, {'ok': True, 'result': {'mode': STATE['mode']}})
+            if self.path == '/update':
+                # Asked by the website before a new task, never during one. Nothing running is cut off for it.
+                busy = any(job['process'].poll() is None for job in STATE['jobs'].values())
+                fresh = '' if busy or not STATE.get('source') else served()
+                updating = bool(fresh) and fresh != STATE['source']
+                if updating:
+                    try:
+                        compile(fresh, 'xroga', 'exec')
+                    except SyntaxError:
+                        updating = False
+                if updating:
+                    STATE['update'] = fresh
+                    STATE['stop'] = True
+                return self.reply(200, origin, {'ok': True, 'result': {'updating': updating}})
             if self.path == '/disconnect':
                 forget()   # first: once stop is set the program may end at any moment
                 STATE['disconnected'] = True
@@ -2055,6 +2069,25 @@ def forget():
             pass
 
 
+def served():
+    """The helper the website serves now."""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(ORIGINS[0] + '/connect/unix.py', timeout=8) as reply:
+            return reply.read().decode('utf-8')
+    except Exception:
+        return ''
+
+
+def switch_over():
+    """An updated helper takes over the same connection, in this window, with the same key and mode."""
+    handle, path = tempfile.mkstemp(prefix='xroga-helper-', suffix='.py')
+    with os.fdopen(handle, 'w', encoding='utf-8') as out:
+        out.write(STATE['update'])
+    env = dict(os.environ, XROGA_KEY=KEY, XROGA_MODE=STATE['mode'], XROGA_REMEMBER='1' if REMEMBER else '')
+    os.execve(sys.executable, [sys.executable, path], env)
+
+
 def main():
     global WORK
     if len(KEY) < 32:
@@ -2081,6 +2114,10 @@ def main():
     print('\nXroga is connected to this computer.\nEverything it does is listed below. Close this window to disconnect; a command already running goes on until it finishes.\n%s' % remembering, flush=True)
     for name in (signal.SIGHUP, signal.SIGTERM):
         signal.signal(name, lambda *_: STATE.update(stop=True))
+    if os.environ.get('XROGA_MODE') in ('ask', 'auto', 'full'):
+        STATE['mode'] = os.environ['XROGA_MODE']
+    os.environ.pop('XROGA_MODE', None)
+    STATE['source'] = served()
     try:
         while not STATE['stop']:
             server.handle_request()
@@ -2097,7 +2134,9 @@ def main():
                 left += 1
         if not left:
             shutil.rmtree(WORK, ignore_errors=True)
-        print('Disconnected.')
+        print('Updating Xroga ...' if STATE.get('update') else 'Disconnected.', flush=True)
+    if STATE.get('update'):
+        switch_over()
 
 
 main()

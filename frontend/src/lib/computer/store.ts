@@ -76,7 +76,7 @@ export async function browserBlocks(): Promise<boolean> {
   return false;
 }
 
-async function helper(path: '/tool' | '/mode' | '/disconnect', body: unknown, signal?: AbortSignal): Promise<ToolAnswer> {
+async function helper(path: '/tool' | '/mode' | '/disconnect' | '/update', body: unknown, signal?: AbortSignal): Promise<ToolAnswer> {
   const response = await fetch(`${HELPER}${path}`, {
     method: 'POST', signal, cache: 'no-store', credentials: 'omit',
     headers: { authorization: `Bearer ${pairingKey()}`, 'content-type': 'application/json' },
@@ -106,6 +106,21 @@ const apps: Apps = {
 async function saveBuiltFiles(buildId: string | undefined, args: Record<string, unknown>, approved: boolean, signal: AbortSignal): Promise<ToolAnswer> {
   const built = await buildArchive(buildId, builds);
   return saveBuild(built ? buildId! : null, args, approved, (tool, toolArgs, ok) => helper('/tool', { tool, args: toolArgs, approved: ok }, signal), { download: async () => built! });
+}
+
+/**
+ * Before a new task, the helper on the computer switches to the newest version inside the same connection, so nobody
+ * has to close a window or connect again. An older helper that cannot do this is used as it is.
+ */
+async function updateHelper(signal?: AbortSignal): Promise<void> {
+  try {
+    const answer = await helper('/update', {}, signal);
+    if (!(answer.ok && (answer.result as { updating?: boolean } | undefined)?.updating)) return;
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      try { if ((await helper('/tool', { tool: 'info', args: {} }, signal)).ok) return; } catch { /* still starting */ }
+    }
+  } catch { /* the task goes on with the helper that is there */ }
 }
 
 export const computer = {
@@ -228,6 +243,7 @@ export const computer = {
     const named = state.connected ? nameRoutine(request) : undefined;
     if (named) return named;
     const over = announce(`computer-${globalThis.crypto.randomUUID()}`, goal);
+    if (state.connected && !inFolder) await updateHelper();
     let release = () => {};
     void globalThis.navigator?.locks?.request(TASK_LOCK, { mode: 'shared' }, () => new Promise<void>(done => { release = done; }));
     try {
