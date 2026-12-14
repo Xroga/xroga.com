@@ -345,7 +345,11 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       // What follows a failure, or needs a look at a picture first, is decided again.
       if (!answer.ok || typeof image === 'string' || /"exit(?:Code)?":\s*-?[1-9]/.test(result)) queue = [];
       // Clock times and ids differ on every run; a result that differs only by them is the same result (loopstop, Pathlayer).
-      const key = JSON.stringify([name, args, result.replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d+)?)?Z?|\b\d\d:\d\d:\d\d(\.\d+)?\b|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '#')]);
+      // Reading that returns nothing is past the end or in the wrong place: the next line number along is the same
+      // mistake, so numbers are not what tells two such tries apart.
+      const empty = answer.ok && /"output":""/.test(result) && /\b(Get-Content|Select-String|findstr|grep|sed|cat|type)\b/i.test(JSON.stringify(args));
+      if (empty) result += '\n[It returned nothing: there is nothing at that place. Do not read further along; read the whole file or search it for the words you need, or go back to the task.]';
+      const key = JSON.stringify([name, empty ? JSON.stringify(args).replace(/\d+/g, '#') : args, result.replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d+)?)?Z?|\b\d\d:\d\d:\d\d(\.\d+)?\b|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '#')]);
       const times = MAY_REPEAT.includes(name) ? 1 : (seen.get(key) ?? 0) + 1;
       seen.set(key, times);
       failures = answer.ok ? 0 : failures + 1;
