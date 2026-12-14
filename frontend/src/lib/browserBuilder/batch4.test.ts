@@ -86,10 +86,10 @@ test('incremental sync asks only for what is new, in each mode, and says which f
   const pages = [[{ id: 1, at: '1', n: 'a' }], [{ id: 1, at: '2', n: 'b' }, { id: 2, at: '3', n: 'c', extra: 1 }]];
   const fetch = async (address: string) => { asked.push(address); return new Response(JSON.stringify(pages[asked.length === 1 ? 0 : 1])); };
   type Sync = { syncRows: (url: string, options: object) => Promise<{ rows: unknown[]; cursor: string; newColumns: string[] }> };
-  const run = (mode: string) => { asked.length = 0; const module = { exports: {} as Sync }; new Function('module', 'fetch', code)(module, fetch); return module.exports; };
+  const run = () => { asked.length = 0; const loaded = { exports: {} as Sync }; new Function('module', 'fetch', code)(loaded, fetch); return loaded.exports; };
   for (const [mode, count] of [['merge', 2], ['append', 3], ['replace', 2]] as const) {
     let kept: unknown;
-    const { syncRows } = run(mode);
+    const { syncRows } = run();
     const options = { cursor: 'at', mode, load: async () => kept, save: async (next: unknown) => { kept = next; } };
     await syncRows('/api/items', options);
     const second = await syncRows('/api/items', options);
