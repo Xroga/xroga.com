@@ -38,8 +38,10 @@ $ProgressPreference = 'SilentlyContinue'
 $root = Join-Path $env:USERPROFILE 'Downloads\Xroga\Windows'
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 function Need-Admin { if (-not $isAdmin) { Write-Output 'NEEDS_ADMIN: run this again with administrator rights (admin true).'; exit 3 } }
-function Stop-With([string]$why) { Write-Output "FAILED: $why"; exit 1 }
-function Say([string]$text) { Write-Output ('{0:HH:mm:ss} {1}' -f (Get-Date), $text) }
+# Messages go straight to the screen: written as output, they became part of what a function returned, so a
+# folder name turned into a list of messages and the drive could never be written.
+function Stop-With([string]$why) { [Console]::Out.WriteLine("FAILED: $why"); exit 1 }
+function Say([string]$text) { [Console]::Out.WriteLine(('{0:HH:mm:ss} {1}' -f (Get-Date), $text)) }
 function Get-GB($bytes) { [math]::Round($bytes / 1GB, 1) }
 
 function Get-UsbDisks { @(Get-Disk | Where-Object { $_.BusType -eq 'USB' }) }
@@ -152,6 +154,8 @@ function Get-Windows {
   $e = Get-CatalogEntry
   $target = Join-Path $root $e.FileName
   Say "Windows $Version $Edition $Language $Arch, $(Get-GB ([long]$e.Size)) GB, from Microsoft."
+  # The file name starts with the build; said as it is, so an older download is never passed off as the newest.
+  Say "This is build $(($e.FileName -split '\.')[0..1] -join '.'), the one Microsoft's download list offers. Windows Update can bring it newer after installing."
   if ($CheckOnly) { Write-Output "CHECK: $($e.FilePath)"; return }
   if (-not (Test-Path -LiteralPath $target) -or (Get-Item -LiteralPath $target).Length -lt [long]$e.Size) {
     $free = (Get-PSDrive -Name $root.Substring(0, 1)).Free
@@ -230,7 +234,8 @@ function Save-Pack($h) {
 }
 
 function Get-Drivers {
-  $h = Get-DriverCatalog | Where-Object { $_.id -eq $Pack } | Select-Object -First 1
+  # The id has bars in it, so a shortened copy of it still names its pack.
+  $h = Get-DriverCatalog | Where-Object { $Pack -and ($_.id -eq $Pack -or $_.id -like "$Pack|*") } | Select-Object -First 1
   if (-not $h) { Stop-With 'give -Pack, an id that FindDrivers printed.' }
   try { $dir = Save-Pack $h } catch { Stop-With $_.Exception.Message }
   Write-Output "DONE: $(@(Get-ChildItem -LiteralPath $dir -Recurse -Filter *.inf).Count) drivers in $dir. Give this to Write as -DriverFolder."

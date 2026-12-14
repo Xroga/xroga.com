@@ -5060,6 +5060,31 @@ setTimeout(processNextInQueue, 50);
 
   submitRef.current = submit;
 
+  // Work cut off by a reload, a restart or a lost connection carries on by itself once the computer answers again.
+  const carriedOn = useRef('');
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const look = () => {
+      clearTimeout(timer);
+      if (!computer.state().connected && !browserOperatorReady()) return;
+      // A moment for the chat to be back on screen first.
+      timer = setTimeout(() => void computer.interrupted().then(request => {
+        timer = undefined;
+        const mark = `${liveSessionId}:${request}`;
+        if (!request || carriedOn.current === mark || !navigator.onLine) return;
+        carriedOn.current = mark;
+        void submitRef.current(request);
+      }), 2_500);
+    };
+    const back = () => { carriedOn.current = ''; look(); };
+    look();
+    const stop = computer.subscribe(look);
+    window.addEventListener('online', back);
+    // The browser extension can connect a while after the page, without the computer changing.
+    const again = setInterval(() => { if (browserOperatorReady() && !timer) look(); }, 5_000);
+    return () => { clearTimeout(timer); clearInterval(again); stop(); window.removeEventListener('online', back); };
+  }, [liveSessionId]);
+
   useEffect(() => {
     if (chatPrefill) {
       setPrompt(chatPrefill);

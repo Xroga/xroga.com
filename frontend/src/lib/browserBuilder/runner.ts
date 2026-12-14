@@ -41,6 +41,17 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     views.set(owner + '/' + id, saved);
     return saved;
   };
+  // Marked while a build runs in some tab; a mark left behind means the page died under it.
+  const liveKey = (who: string, id: string) => `xroga_build_live:${who}:${id}`;
+  const mark = (key: string, value: string) => { try { storage().setItem(key, value); } catch { /* full or closed storage only loses the carry-on */ } };
+  /** Held for as long as a build runs, so a second tab never runs the same one. */
+  const held = async (id: string) => {
+    const locks = globalThis.navigator?.locks;
+    if (!locks) return () => {};
+    return new Promise<(() => void) | undefined>((ready) => {
+      void locks.request(`xroga-build-${id}`, { ifAvailable: true }, (lock) => (lock ? new Promise<void>((done) => ready(done)) : ready(undefined)));
+    });
+  };
   const run = async (start: BuildSession) => {
     const mine = owner;
     const controller = new AbortController();
@@ -50,6 +61,10 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     let latest = start;
     // Other devices of the same person can see that this is running.
     const over = announce(start.id, start.request);
+    const release = await held(start.id);
+    if (!release) { over(); stops.delete(start.id); show(start, false, 'This build is already running in another tab.'); return; }
+    mark(liveKey(mine, start.id), '1');
+    let cut = false;
     try {
       if (start.repo && !start.base) {
         if (!readRepository) throw new Error('The repository could not be read.');
@@ -82,15 +97,28 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       }, controller.signal);
       show(finished, false);
     } catch (error) {
+      // A lost connection is not an ending: the build carries on once it is back.
+      cut = !controller.signal.aborted && (error instanceof TypeError || globalThis.navigator?.onLine === false);
       show(latest, false, error instanceof Error ? error.message : 'The build stopped.');
     } finally {
+      if (!cut) mark(liveKey(mine, start.id), '');
+      release();
       over();
       stops.delete(start.id);
       listeners.forEach((tell) => tell());
     }
   };
+  /** Builds cut off by a reload, a restart or a lost connection start again from what was saved. */
+  const carryOn = () => {
+    if (!owner) return;
+    for (const session of loadSessions(storage(), owner)) {
+      if (session.status !== 'done' && session.status !== 'needs_reader' && session.status !== 'cancelled' && !stops.has(session.id) && storage().getItem(liveKey(owner, session.id))) void run(session);
+    }
+  };
+  globalThis.window?.addEventListener?.('online', carryOn);
   return {
     view,
+    carryOn,
     subscribe: (tell: () => void) => { listeners.add(tell); return () => { listeners.delete(tell); }; },
     /** A different account starts from its own saved builds; the last account's work is stopped. */
     setOwner: (next: string) => {
@@ -100,6 +128,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       owner = next;
       views.clear();
       listeners.forEach((tell) => tell());
+      carryOn();
     },
     /** `earlier` names the build this request changes; its files are the starting point. */
     start: (id: string, request: string, earlier?: string, repo?: Repo, with_?: Given) => {

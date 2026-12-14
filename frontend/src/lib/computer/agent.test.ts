@@ -273,3 +273,27 @@ test('waiting for something slow is not paid for one short look at a time', asyn
     tool: async () => ({ ok: true, result: { id: 7, running: clock < 1_200_000, output: 'working' } }) }, new AbortController().signal);
   assert.ok(asked <= 8, `the model was asked ${asked} times`);
 });
+
+test('reading further and further past the end of a file is noticed as going round', async () => {
+  let line = 480; const results: string[] = [];
+  await runTask({ ...still,
+    step: async turns => { if (turns.length) results.push(turns.at(-1)!.result); return line >= 486 ? { done: 'stopped', status: 'blocked' as const } : { tool: 'run', args: { command: `Get-Content a.ps1 | Select-Object -Skip ${line++}` } }; },
+    tool: async () => ({ ok: true, result: { output: '', exitCode: 0 } }) }, new AbortController().signal);
+  assert.match(results[0]!, /returned nothing/);
+  assert.ok(results.some(result => /The same call has given/.test(result)));
+});
+
+test('steps that teach nothing new are ended with the reason, however differently each is worded', async () => {
+  let ran = 0; const results: string[] = [];
+  await assert.rejects(runTask({ ...still,
+    step: async turns => { if (turns.length) results.push(turns.at(-1)!.result); return { tool: 'run', args: { command: `winget install thing --try ${ran}` } }; },
+    tool: async () => { ran += 1; return { ok: false, error: `not found (attempt ${ran})` }; } }, new AbortController().signal), /going round in circles/);
+  assert.equal(ran, 17);
+  assert.ok(results.some(result => /reach it a different way/.test(result)));
+  assert.ok(results.some(result => /finish with status "blocked"/.test(result)));
+  // Work that keeps learning is never ended, however long.
+  let n = 0;
+  const long = await runTask({ ...still, step: async () => n < 40 ? { tool: 'run', args: { command: `mkdir d${n}` } } : { done: 'made' }, tool: async () => { n += 1; return { ok: true, result: { output: '', exitCode: 0 } }; } }, new AbortController().signal);
+  assert.equal(n, 40);
+  assert.match(long!, /made/);
+});
