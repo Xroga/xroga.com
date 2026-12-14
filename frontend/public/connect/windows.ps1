@@ -1814,6 +1814,28 @@ function Invoke-Work([string]$op, $a) {
         } while ((Get-Date) -lt $until)
         return @{ done = $false; note = 'Not yet. Wait again.' }
       }
+      # Any other device: a printer, phone, camera or board. With a name, until it is there (or gone); with true, until anything changes.
+      if ($a.device) {
+        $want = if ($a.device -is [bool]) { '' } else { [string]$a.device }
+        $present = { $all = @{}; foreach ($d in Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue) { if ($d.Present -ne $false -and $d.DeviceID) { $all[$d.DeviceID] = [string]$d.Name } }; $all }
+        # Kept between calls, so a device plugged in while the model was thinking is not missed.
+        if (-not $want -and -not $state.devices) { $state.devices = & $present }
+        do {
+          $now = & $present
+          if ($want) {
+            $like = '*' + [WildcardPattern]::Escape($want) + '*'
+            $hit = @($now.GetEnumerator() | Where-Object { $_.Value -like $like -or $_.Key -like $like })
+            if (($hit.Count -gt 0) -ne [bool]$a.gone) { return @{ done = $true; devices = @($hit | ForEach-Object { '{0} [{1}]' -f $_.Value, $_.Key }) } }
+          } else {
+            $old = $state.devices
+            $changed = if ($a.gone) { @($old.Keys | Where-Object { -not $now.ContainsKey($_) } | ForEach-Object { '{0} [{1}]' -f $old[$_], $_ }) }
+              else { @($now.Keys | Where-Object { -not $old.ContainsKey($_) } | ForEach-Object { '{0} [{1}]' -f $now[$_], $_ }) }
+            if ($changed.Count) { $state.devices = $now; return @{ done = $true; devices = $changed } }
+          }
+          Start-Sleep -Seconds 1
+        } while ((Get-Date) -lt $until)
+        return @{ done = $false; note = 'Not yet. Wait again.' }
+      }
       # The internet coming back, after a restart of a router or a cable plugged in.
       if ($a.network) {
         do {

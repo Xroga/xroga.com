@@ -107,3 +107,10 @@ scripts (nothing of it is used). Not borne out: usbipd-win is GPL-3.0-only (its 
 ArkDeploy repository holds only documentation and images, so the scripts and features described for it were not there
 to check. Not inspected by anyone here: the separate MeshAgent, Tactical RMM agent, web and community-script
 repositories, and Snappy's source on SourceForge.
+
+## Added after the outside research (2026-12-14)
+
+- Whole-disk images: `windows-image.cmd disks | save-disk | restore-disk` with `.ffu` files (ArkDeploy's and MDT's
+  idea, Microsoft's DISM). Tried with stand-in diskpart and dism only; no real disk was captured or written.
+- Waiting for any device by name, or for whatever is plugged in next (`wait {device}` in `windows.ps1`), the event
+  side of USB-Inspector and USB-device-monitor. Its logic was run on this computer.
