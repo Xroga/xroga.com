@@ -16,12 +16,8 @@ export async function GET(request: NextRequest) {
 
   if (outcome.kind === 'failed') return NextResponse.redirect(`${origin}${outcome.path}`);
 
-  let path = outcome.path;
-  if (outcome.checkPhonePrompt) {
-    const { data: needsPhonePrompt, error: phonePromptError } = await supabase.rpc('needs_current_contact_phone_prompt');
-    if (!phonePromptError && needsPhonePrompt) path = `/auth/contact?next=${encodeURIComponent(outcome.path)}`;
-  }
-  const response = NextResponse.redirect(`${origin}${path}`);
+  // Straight to where they were going: no extra step after signing in.
+  const response = NextResponse.redirect(`${origin}${outcome.path}`);
   response.cookies.delete({ name: OAUTH_NEXT_COOKIE, path: '/auth/callback' });
   if (outcome.recoveryUserId) {
     // Server-set proof that this exact user just redeemed a recovery link. Never readable by page scripts.

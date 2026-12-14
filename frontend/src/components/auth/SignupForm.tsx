@@ -105,14 +105,8 @@ export function SignupForm() {
       'next'
     );
 
-  /*
-   * A brand-new account goes to setup rather than straight into the workspace.
-   *
-   * Only as the default. An explicit `next` — a shared link, a paywalled page that
-   * bounced them here — still wins, and onboarding is not lost by honouring it: the
-   * shell sends an unfinished account back to `/onboarding` on its next load.
-   */
-  const nextPath = safeAuthNextPath(requestedNext, '/onboarding');
+  // Where a new account lands: the page it was asked from, else straight into the Workspace.
+  const nextPath = safeAuthNextPath(requestedNext, '/workspace');
 
   const globalTheme =
     useThemeStore(
