@@ -504,7 +504,8 @@ export async function chatCompletionStream(
     } catch (error) {
       console.warn('[model-stream-interrupted]', { modelId, ...diagnostics.receipt(), aborted: opts.signal?.aborted === true });
       // About four characters a token, for what was sent and what arrived.
-      if (diagnostics.chunks && error instanceof Error) Object.assign(error, { xrogaStreamed: { modelId,
+      // Only a reply cut before it finished. A finished one without its receipt stays held, as before.
+      if (diagnostics.chunks && !diagnostics.finishReason && error instanceof Error) Object.assign(error, { xrogaStreamed: { modelId,
         inputTokens: Math.ceil(JSON.stringify(messages).length / 4),
         outputTokens: Math.ceil((diagnostics.answerCharacters + diagnostics.reasoningCharacters) / 4),
         requestId: diagnostics.providerRequestId } });
