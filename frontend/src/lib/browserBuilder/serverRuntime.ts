@@ -6,8 +6,13 @@
 import type { BuildFiles } from './loop';
 
 const SERVER_FILES = ['server.js', 'server.ts', 'index.js', 'index.ts', 'app.js', 'app.ts', 'src/server.js', 'src/server.ts', 'src/index.js', 'src/index.ts', 'src/app.js', 'src/app.ts', 'server/index.js', 'server/index.ts'];
+const WORKER_FILES = ['src/index.ts', 'src/index.js', 'src/worker.ts', 'src/worker.js', 'worker.ts', 'worker.js', '_worker.js', 'index.ts', 'index.js'];
+/** A Cloudflare Worker or a Hono app: its default export answers requests. */
+export const workerEntry = (files: BuildFiles): string | undefined => WORKER_FILES.find((name) => /\bexport\s+default\s*\{[\s\S]*?\bfetch\b\s*[(:,}]/.test(files[name] ?? '')
+  || /\bfrom\s+["']hono["']/.test(files[name] ?? '') && /\bexport\s+default\s+\w+/.test(files[name]!));
+
 export function serverEntry(files: BuildFiles): string | undefined {
-  return SERVER_FILES.find((name) => /\brequire\(\s*["'](?:express|(?:node:)?http)["']|\bfrom\s+["'](?:express|(?:node:)?http)["']/.test(files[name] ?? '')
+  return workerEntry(files) ?? SERVER_FILES.find((name) => /\brequire\(\s*["'](?:express|(?:node:)?http)["']|\bfrom\s+["'](?:express|(?:node:)?http)["']/.test(files[name] ?? '')
     && (/["']express["']/.test(files[name]!) || /\bcreateServer\s*\(/.test(files[name]!)));
 }
 
@@ -23,7 +28,7 @@ export function pythonServerEntry(files: BuildFiles): string | undefined {
  * and defines `serve(method, url, body, headers)`, which answers one request the way the server would.
  */
 export const SERVER_RUNTIME = `
-var routes=[],cache={},disk=Object.assign({},files);
+var routes=[],cache={},disk=Object.assign({},files),workerApp;
 function clean(p){var at=[];String(p).split("/").forEach(function(s){if(s==="..")at.pop();else if(s&&s!==".")at.push(s)});return at.join("/")}
 function match(pattern,path){if(pattern instanceof RegExp)return pattern.test(path)?{}:null;var names=[],source=String(pattern).replace(/\\/+$/,"").replace(/[.+?^\${}()|[\\]\\\\]/g,"\\\\$&").replace(/:(\\w+)/g,function(_,n){names.push(n);return"([^/]+)"}).replace(/\\*/g,".*");
 var found=new RegExp("^"+source+"/?$").exec(path);if(!found)return null;var params={};names.forEach(function(n,i){params[n]=decodeURIComponent(found[i+1])});return params}
@@ -66,7 +71,17 @@ function load(name){if(cache[name])return cache[name].exports;var module=cache[n
 var dir="/"+name.split("/").slice(0,-1).join("/");
 new Function("require","module","exports","__dirname","__filename","process","setImmediate",compiled(name))(function(spec){var bare=spec.replace(/^node:/,"");if(bare in provided)return provided[bare];if(bare in outside)return outside[bare];
 var base=clean(dir+"/"+spec),next=["",".js",".ts",".json","/index.js","/index.ts"].map(function(e){return base+e}).filter(function(n){return n in disk})[0];
-if(!next&&/\\.js$/.test(base))next=base.replace(/js$/,"ts");if(!(next in disk))throw new Error(name+" imports "+spec+", which was never written.");return load(next)},module,module.exports,dir,"/"+name,proc,setNow);return module.exports}
+if(!next&&/\\.js$/.test(base))next=base.replace(/js$/,"ts");if(!(next in disk))throw new Error(name+" imports "+spec+", which was never written.");return load(next)},module,module.exports,dir,"/"+name,proc,setNow);
+var made=module.exports&&module.exports.default;if(made&&typeof made.fetch==="function")workerApp=made;return module.exports}
+// A Cloudflare Worker (workers-sdk): its fetch handler answers, with its variables, in-memory KV and the public files.
+function workerEnv(){var env={},text=disk["wrangler.toml"]||disk["wrangler.jsonc"]||disk["wrangler.json"]||"";
+var kv=function(){var m=new Map();return{get:async function(k,o){var v=m.get(k);if(v===undefined)return null;var t=typeof o==="string"?o:o&&o.type;return t==="json"?JSON.parse(v):v},put:async function(k,v){m.set(k,String(v))},delete:async function(k){m.delete(k)},list:async function(o){return{keys:[...m.keys()].filter(function(k){return k.indexOf(o&&o.prefix||"")===0}).map(function(name){return{name:name}}),list_complete:true}}}};
+(text.match(/["']?binding["']?\\s*[:=]\\s*["'](\\w+)["']/g)||[]).forEach(function(line){env[/["'](\\w+)["']$/.exec(line)[1]]=kv()});
+var vars=/\\[vars\\]([^\\[]*)/.exec(text)||/"vars"\\s*:\\s*\\{([^}]*)\\}/.exec(text);if(vars)vars[1].replace(/["']?(\\w+)["']?\\s*[:=]\\s*["']([^"']*)["']/g,function(_,k,v){env[k]=v});
+env.ASSETS={fetch:async function(r){var k=assetAt(new URL(r.url||r,"http://app.local").pathname);return k?new Response(disk[k],{headers:{"content-type":mime(k)}}):new Response("Not found",{status:404})}};return env}
+function assetAt(p){var name=clean(p==="/"?"index.html":p);return["public/"+name,name].filter(function(n){return n in disk&&!/\\.[cm]?ts$|wrangler|package\\.json|^src\\//.test(n)})[0]}
+function mime(k){var e=/\\.(\\w+)$/.exec(k);return{html:"text/html",css:"text/css",js:"text/javascript",json:"application/json",svg:"image/svg+xml"}[e&&e[1]]||"text/plain"}
+var envHeld;
 function nodeStyle(req,res,text,sent,resolve){var on={};req.on=function(n,f){on[n]=f;if(n==="end")setTimeout(function(){if(on.data&&text)on.data(text);on.end()},0);return req};req.setEncoding=function(){};
 req[Symbol.asyncIterator]=async function*(){if(text)yield text};
 var out="";res.statusCode=200;res.writeHead=function(c,a,b){sent.status=res.statusCode=c;var h=typeof a==="object"?a:b;for(var k in h||{})res.set(k,h[k]);return res};
@@ -93,6 +108,9 @@ res.download=function(p,n){return this.attachment(n||path.basename(p)).sendFile(
 res.format=function(o){var k=Object.keys(o).filter(function(k){return k!=="default"&&req.accepts(k)})[0]||(o.default?"default":Object.keys(o)[0]);o[k](req,res,function(){});return this};
 res.get=res.getHeader=function(k){return sent.headers[String(k).toLowerCase()]};res.removeHeader=function(k){delete sent.headers[String(k).toLowerCase()]};
 res.append=function(k,v){var old=this.get(k);return this.set(k,old===undefined?v:old+", "+v)};
+if(workerApp&&!nodeApp){var fail=function(e){note("The server failed on "+method+" "+req.path+": "+(e.message||e));res.status(500).send(String(e.message||e))};
+try{var bare=method==="GET"||method==="HEAD";Promise.resolve(workerApp.fetch(new Request("http://app.local"+req.url,{method:method,headers:headers||{},body:bare?undefined:text}),envHeld||(envHeld=workerEnv()),{waitUntil:function(){},passThroughOnException:function(){}})).then(async function(out){
+var page=out.status===404&&method==="GET"&&assetAt(req.path);if(page)return res.type(page).send(disk[page]);out.headers.forEach(function(v,k){sent.headers[k]=v});res.status(out.status).send(await out.text())}).catch(fail)}catch(e){fail(e)}return}
 if(nodeApp){nodeStyle(req,res,text,sent,resolve);return}
 run(app.stack,req,res,function(error){if(error){note("The server failed on "+method+" "+req.path+": "+(error.message||error));res.status(500).json({error:String(error.message||error)})}else res.status(404).send("Cannot "+method+" "+req.path)})})}
 `;
