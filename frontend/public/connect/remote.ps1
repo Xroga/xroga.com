@@ -90,6 +90,9 @@ if not exist "%ProgramData%\ssh" mkdir "%ProgramData%\ssh"
 findstr /c:"$public" "%ProgramData%\ssh\administrators_authorized_keys" >nul 2>&1 || (echo $public>>"%ProgramData%\ssh\administrators_authorized_keys")
 icacls "%ProgramData%\ssh\administrators_authorized_keys" /inheritance:r /grant *S-1-5-32-544:F /grant *S-1-5-18:F >nul
 netsh advfirewall firewall set rule name="OpenSSH-Server-In-TCP" new profile=private >nul
+rem Also from your own Tailscale network, if you use it to reach this computer over the internet.
+netsh advfirewall firewall delete rule name="Xroga over Tailscale" >nul 2>&1
+netsh advfirewall firewall add rule name="Xroga over Tailscale" dir=in action=allow protocol=TCP localport=22 remoteip=100.64.0.0/10 >nul
 echo.
 echo DONE. Tell Xroga these:
 echo    user: %USERNAME%
@@ -102,6 +105,7 @@ $stop = @"
 @echo off
 net session >nul 2>&1 || (echo Right-click this file and choose "Run as administrator". & pause & exit /b 1)
 net stop sshd >nul 2>&1
+netsh advfirewall firewall delete rule name="Xroga over Tailscale" >nul 2>&1
 sc config sshd start= disabled >nul
 schtasks /end /tn XrogaScreen >nul 2>&1
 schtasks /delete /tn XrogaScreen /f >nul 2>&1
