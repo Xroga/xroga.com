@@ -31,6 +31,27 @@ test('redis answers both client packages, with expiry', async () => {
   assert.equal(await two.get('k'), 'v');
 });
 
+test('redis covers hashes, sets, sorted sets and consumer groups', async () => {
+  const databaseFor = new Function(SERVER_DATA + 'return databaseFor;')() as (name: string) => Promise<ReturnType<typeof JSON.parse>>;
+  const r = (await databaseFor('redis')).createClient();
+  await r.mSet(['x', '1', 'y', '2']);
+  assert.equal(await r.getDel('x'), '1');
+  assert.equal(await r.type('y'), 'string');
+  await r.hSet('h', { a: '1', b: '2' });
+  assert.deepEqual(await r.hmGet('h', ['b', 'z']), ['2', null]);
+  await r.sAdd('s1', ['a', 'b']); await r.sAdd('s2', ['b', 'c']);
+  assert.deepEqual(await r.sInter(['s1', 's2']), ['b']);
+  await r.zAdd('board', [{ score: 5, value: 'ann' }, { score: 9, value: 'bo' }]);
+  assert.equal(await r.zRevRank('board', 'bo'), 0);
+  assert.deepEqual(await r.zRangeByScore('board', '(5', '+inf'), ['bo']);
+  await r.xGroupCreate('jobs', 'g', '0', { MKSTREAM: true });
+  await r.xAdd('jobs', '*', { n: '1' });
+  const read = await r.xReadGroup('g', 'w1', { key: 'jobs', id: '>' });
+  assert.equal(read[0].messages[0].message.n, '1');
+  assert.equal(await r.xAck('jobs', 'g', read[0].messages[0].id), 1);
+  assert.equal(await r.xReadGroup('g', 'w1', { key: 'jobs', id: '>' }), null);
+});
+
 test('a worker answers with its variables, its KV and its public files', async () => {
   const files = {
     'wrangler.toml': '[vars]\nNAME = "Tea"\n[[kv_namespaces]]\nbinding = "NOTES"\n',

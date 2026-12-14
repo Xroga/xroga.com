@@ -96,6 +96,53 @@ xlen:function(k){return(live(k)||[]).length},xrange:function(k,from,to){return(l
 xread:function(s){var list=[].concat(s&&s.key?s:[]);var out=list.map(function(one){return{name:one.key,messages:(live(one.key)||[]).filter(function(e){return one.id==="0"||e.id>one.id})}}).filter(function(x){return x.messages.length});return out.length?out:null},
 publish:function(c,m){var all=channels[c]||[];all.forEach(function(f){setTimeout(function(){f(m,c)},0)});return all.length},
 ping:function(){return"PONG"}};
+// Strings, hashes, sets, lists, sorted sets and consumer groups that apps use alongside the basics above.
+var args=function(a,from){return list([].slice.call(a,from))};
+function zmap(k){return live(k)||new Map()}
+function bound(v){var s=String(v),open=s.charAt(0)==="(";if(open)s=s.slice(1);return{open:open,at:s==="-inf"?-Infinity:s==="+inf"||s==="inf"?Infinity:Number(s)}}
+function between(k,min,max){var a=bound(min),b=bound(max);return ranked(k,false).filter(function(x){return(a.open?x[1]>a.at:x[1]>=a.at)&&(b.open?x[1]<b.at:x[1]<=b.at)})}
+function sets(a){return list([].slice.call(a)).map(function(k){return[...(live(k)||[])]})}
+function popped(k,rev,n){var z=zmap(k),out=ranked(k,rev).slice(0,n===undefined?1:Number(n));out.forEach(function(x){z.delete(x[0])});return out.map(function(x){return{value:x[0],score:x[1]}})}
+var groups=new Map();
+Object.assign(commands,{
+append:function(k,v){var s=String(live(k)||"")+String(v);store.set(String(k),s);return s.length},strlen:function(k){return String(live(k)||"").length},
+getset:function(k,v){var was=commands.get(k);store.set(String(k),String(v));ends.delete(String(k));return was},
+getdel:function(k){var was=commands.get(k);commands.del(k);return was},
+getex:function(k,o){if(o&&o.EX)commands.expire(k,o.EX);if(o&&o.PX)commands.pexpire(k,o.PX);return commands.get(k)},
+psetex:function(k,ms,v){return commands.set(k,v,"PX",ms)},
+mset:function(){fields([].slice.call(arguments)).forEach(function(p){commands.set(p[0],p[1])});return"OK"},
+incrbyfloat:function(k,n){var v=Number(live(k)||0)+Number(n);store.set(String(k),String(v));return String(v)},
+persist:function(k){return live(k)!==undefined&&ends.delete(String(k))?1:0},
+expireat:function(k,at){return commands.expire(k,at-Date.now()/1000)},pttl:function(k){var t=commands.ttl(k);return t<0?t:ends.get(String(k))-Date.now()},
+type:function(k){var v=live(k);if(v===undefined)return"none";if(v instanceof Set)return"set";if(v instanceof Map)return typeof v.values().next().value==="number"?"zset":"hash";return Array.isArray(v)?(v[0]&&v[0].message?"stream":"list"):"string"},
+rename:function(a,b){var v=live(a);if(v===undefined)throw new Error("ERR no such key");store.set(String(b),v);if(ends.has(String(a)))ends.set(String(b),ends.get(String(a)));else ends.delete(String(b));store.delete(String(a));ends.delete(String(a));return"OK"},
+unlink:function(){return commands.del.apply(null,arguments)},dbsize:function(){return commands.keys("*").length},
+scan:function(cursor,a,b){var o=a&&typeof a==="object"?a:{},match=o.MATCH;if(String(a).toUpperCase()==="MATCH")match=b;return{cursor:0,keys:commands.keys(match||"*")}},
+hmget:function(k){return args(arguments,1).map(function(f){return commands.hget(k,f)})},hkeys:function(k){return[...(live(k)||new Map()).keys()]},
+hvals:function(k){return[...(live(k)||new Map()).values()]},hlen:function(k){return(live(k)||new Map()).size},
+hsetnx:function(k,f,v){if(commands.hexists(k,f))return 0;commands.hset(k,f,v);return 1},
+spop:function(k,n){var s=live(k)||new Set(),out=[...s].slice(0,n===undefined?1:Number(n));out.forEach(function(v){s.delete(v)});return n===undefined?(out.length?out[0]:null):out},
+srandmember:function(k,n){var a=[...(live(k)||[])].sort(function(){return Math.random()-.5});return n===undefined?(a.length?a[0]:null):a.slice(0,Number(n))},
+sinter:function(){var all=sets(arguments);return(all[0]||[]).filter(function(v){return all.every(function(s){return s.indexOf(v)>=0})})},
+sunion:function(){return[...new Set([].concat.apply([],sets(arguments)))]},
+sdiff:function(){var all=sets(arguments);return(all[0]||[]).filter(function(v){return!all.slice(1).some(function(s){return s.indexOf(v)>=0})})},
+lindex:function(k,i){var a=live(k)||[];i=Number(i);var v=a[i<0?a.length+i:i];return v===undefined?null:v},
+lset:function(k,i,v){var a=live(k)||[];i=Number(i);if(i<0)i+=a.length;if(i<0||i>=a.length)throw new Error("ERR index out of range");a[i]=String(v);return"OK"},
+lrem:function(k,n,v){var a=live(k)||[],limit=Math.abs(Number(n))||Infinity,done=0,back=Number(n)<0;for(var i=back?a.length-1:0;i>=0&&i<a.length&&done<limit;){if(a[i]===String(v)){a.splice(i,1);done++;if(back)i--}else i+=back?-1:1}return done},
+zrank:function(k,m){var i=ranked(k,false).findIndex(function(x){return x[0]===String(m)});return i<0?null:i},
+zrevrank:function(k,m){var i=ranked(k,true).findIndex(function(x){return x[0]===String(m)});return i<0?null:i},
+zrangebyscore:function(k,min,max){return between(k,min,max).map(function(x){return x[0]})},
+zrangebyscorewithscores:function(k,min,max){return between(k,min,max).map(function(x){return{value:x[0],score:x[1]}})},
+zcount:function(k,min,max){return between(k,min,max).length},
+zremrangebyscore:function(k,min,max){var z=zmap(k),out=between(k,min,max);out.forEach(function(x){z.delete(x[0])});return out.length},
+zpopmin:function(k,n){var out=popped(k,false,n);return n===undefined?out[0]||null:out},zpopmax:function(k,n){var out=popped(k,true,n);return n===undefined?out[0]||null:out},
+pfadd:function(k){var s=held(k,function(){return new Set()}),was=s.size;args(arguments,1).forEach(function(v){s.add(String(v))});return s.size>was?1:0},
+pfcount:function(){return commands.sunion.apply(null,arguments).length},
+xgroup:function(what,k,g,id){return commands.xgroupcreate(k,g,id)},
+xgroupcreate:function(k,g,id){var name=k+" "+g;if(groups.has(name))throw new Error("BUSYGROUP Consumer Group name already exists");var a=held(k,function(){return[]});groups.set(name,{next:id==="$"?a.length:0,pending:new Map()});return"OK"},
+xreadgroup:function(g,consumer,s){var out=[].concat(s).map(function(one){var group=groups.get(one.key+" "+g);if(!group)throw new Error("NOGROUP No such consumer group");var a=live(one.key)||[],got=one.id===">"?a.slice(group.next):a.filter(function(e){return group.pending.get(e.id)===consumer});if(one.id===">"){group.next=a.length;got.forEach(function(e){group.pending.set(e.id,consumer)})}return{name:one.key,messages:got}}).filter(function(x){return x.messages.length});return out.length?out:null},
+xack:function(k,g){var group=groups.get(k+" "+g);return group?args(arguments,2).filter(function(id){return group.pending.delete(id)}).length:0}
+});
 function redisClient(promiseAll){var on={},client;
 function run(name,args){var cb=typeof args[args.length-1]==="function"?args.pop():null;return new Promise(function(yes,no){try{var got=commands[name].apply(null,args);
 if(promiseAll&&(name==="xrange"||name==="xrevrange"))got=got.map(function(e){return[e.id,Object.entries(e.message).flat()]});yes(got)}catch(e){no(e)}}).then(function(v){if(cb)cb(null,v);return v},function(e){if(cb)cb(e);throw e})}
