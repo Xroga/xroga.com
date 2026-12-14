@@ -235,9 +235,14 @@ function New-AnswerFile {
     $pe = "<RunSynchronous>$($checks -join '')</RunSynchronous>"
   }
   $commands = @()
-  if ($LocalAccount) { $commands += 'reg add HKLM\Software\Microsoft\Windows\CurrentVersion\OOBE /v BypassNRO /t REG_DWORD /d 1 /f' }
+  # A laptop whose Wi-Fi driver is missing must not be stuck on "Let's connect you to a network": this only adds the
+  # "I don't have internet" choice.
+  $commands += 'reg add HKLM\Software\Microsoft\Windows\CurrentVersion\OOBE /v BypassNRO /t REG_DWORD /d 1 /f'
   # While the USB is still plugged in, keep the first sign-in script on the new Windows itself.
-  if (-not $NoAfterInstall) { $commands += 'cmd /c for %d in (C D E F G H I J K L M N) do @if exist %d:\xroga\after-install.ps1 xcopy /i /y /q %d:\xroga %WINDIR%\Setup\Scripts\Xroga' }
+  # "exit /b 0": a command that fails in this pass stops the whole installation.
+  if (-not $NoAfterInstall) { $commands += 'cmd /c (for %d in (C D E F G H I J K L M N) do @if exist %d:\xroga\after-install.ps1 xcopy /i /y /q %d:\xroga %WINDIR%\Setup\Scripts\Xroga) & exit /b 0' }
+  # Windows asks for the network before anyone has signed in, so a carried Wi-Fi network is added here, not later.
+  if (-not $NoAfterInstall -and $Wifi) { $commands += 'cmd /c (net start wlansvc & for %f in (%WINDIR%\Setup\Scripts\Xroga\*.xml) do @netsh wlan add profile filename="%f" user=all) & exit /b 0' }
   $special = ''
   if ($commands) {
     $n = 0
