@@ -14,7 +14,11 @@ export async function GET(request: NextRequest) {
     cookieNext: request.cookies.get(OAUTH_NEXT_COOKIE)?.value,
   }, supabase.auth);
 
-  if (outcome.kind === 'failed') return NextResponse.redirect(`${origin}${outcome.path}`);
+  if (outcome.kind === 'failed') {
+    // A spent or expired reset link says so on the reset page, signed in or not.
+    const reset = searchParams.get('next') === RECOVERY_PATH;
+    return NextResponse.redirect(`${origin}${reset ? `${RECOVERY_PATH}?expired=1` : outcome.path}`);
+  }
 
   // Straight to where they were going: no extra step after signing in.
   const response = NextResponse.redirect(`${origin}${outcome.path}`);

@@ -77,7 +77,7 @@ export function LoginForm() {
     setError,
   ] =
     useState<string | null>(
-      null
+      searchParams.get('error') === 'auth_callback_failed' ? 'That sign-in link did not work. It may have expired or already been used.' : null
     );
 
   const [
@@ -255,6 +255,10 @@ export function LoginForm() {
       </AuthSocialButton>
 
       <AuthDivider />
+
+      {searchParams.get('reset') === 'success' && !error ? (
+        <p role="status" className="mb-3 text-[13px] text-emerald-400">Password updated. Sign in with your new password.</p>
+      ) : null}
 
       <form
         onSubmit={
