@@ -22,6 +22,10 @@ echo 2 of 4: undoing an update that stopped halfway
 dism /image:%WIN%\ /cleanup-image /revertpendingactions
 echo 3 of 4: repairing Windows files
 sfc /scannow /offbootdir=%WIN%\ /offwindir=%WIN%\Windows
+if exist "%HERE%drivers" (
+  echo Adding the drivers in %HERE%drivers to that Windows
+  dism /image:%WIN%\ /add-driver /driver:"%HERE%drivers" /recurse
+)
 echo 4 of 4: rebuilding the start files
 bcdboot %WIN%\Windows
 if errorlevel 1 (
