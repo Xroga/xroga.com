@@ -152,6 +152,8 @@ function Get-Windows {
   $e = Get-CatalogEntry
   $target = Join-Path $root $e.FileName
   Say "Windows $Version $Edition $Language $Arch, $(Get-GB ([long]$e.Size)) GB, from Microsoft."
+  # The file name starts with the build; said as it is, so an older download is never passed off as the newest.
+  Say "This is build $(($e.FileName -split '\.')[0..1] -join '.'), the one Microsoft's download list offers. Windows Update can bring it newer after installing."
   if ($CheckOnly) { Write-Output "CHECK: $($e.FilePath)"; return }
   if (-not (Test-Path -LiteralPath $target) -or (Get-Item -LiteralPath $target).Length -lt [long]$e.Size) {
     $free = (Get-PSDrive -Name $root.Substring(0, 1)).Free
