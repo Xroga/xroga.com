@@ -1760,6 +1760,15 @@ function Invoke-Work([string]$op, $a) {
       $seconds = 20
       if ($a.seconds) { $seconds = [Math]::Max(1, [Math]::Min(25, [int]$a.seconds)) }
       $until = (Get-Date).AddSeconds($seconds)
+      # A USB drive being plugged in (or pulled out).
+      if ($a.usb) {
+        do {
+          $sticks = @(Get-CimInstance Win32_DiskDrive -Filter "InterfaceType='USB'" -ErrorAction SilentlyContinue | Where-Object { $_.Size })
+          if (($sticks.Count -gt 0) -ne [bool]$a.gone) { return @{ done = $true; drives = @($sticks | ForEach-Object { '{0}, {1} GB' -f $_.Model, [Math]::Round($_.Size / 1GB) }) } }
+          Start-Sleep -Seconds 1
+        } while ((Get-Date) -lt $until)
+        return @{ done = $false; note = 'Not yet. Wait again.' }
+      }
       # The internet coming back, after a restart of a router or a cable plugged in.
       if ($a.network) {
         do {

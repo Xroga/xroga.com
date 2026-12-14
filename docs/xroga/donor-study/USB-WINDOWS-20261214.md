@@ -55,3 +55,30 @@ setup media, two start-up images, `Windows 11 Home` and `Windows 11 Pro`.
   listed one broken device. It has not installed anything.
 - `Tune -Apply` was tested against a throwaway registry key, not real settings. No speed gain was measured.
 - Copying from a phone: no phone was connected.
+
+## Second pass, 2026-12-14 (source downloaded, code searched and read where it bears on Xroga)
+
+Still not line by line: these are large projects. No code was copied.
+
+| Repo | Looked at this time | Result |
+|---|---|---|
+| amidaware/rmmagent, tacticalrmm | update install, restart-needed, checks | nothing new: PC Doctor and after-install already do these |
+| openrmm | patch management design, AI tool list, guardrail headings | idea held: record each update's result (after-install already does) |
+| MeshAgent, MeshCentral, rustdesk | module lists, BitLocker volume reader, file-job interface | led to the BitLocker recovery-key notice; remote desktop needs the two-computer design |
+| rufus | answer-file generator | confirmed BypassNRO; it can also switch off device encryption, which Xroga does not do |
+| Ventoy | drive preparation and its diskpart fallback | diskpart fallback when a drive refuses to be erased |
+| OSD | Wi-Fi during setup | led to adding the carried network before first sign-in |
+| Windows-Use, win-computer-use | tool list, wait tool, safety and input lock | nothing new: blocking the user's mouse is not wanted |
+| libusb, usbipd-win, smartmontools, LibreHardwareMonitor, OpenHardwareMonitor, psutil, pyudev, PowerShell | downloaded, file lists and READMEs | nothing taken: Windows' own APIs already cover what the USB and repair tasks need; sensor reading needs a kernel driver |
+
+Not found: "USB-Inspector", "USB-device-monitor" and "Windows Diagnostic Suite" (no repository matches those names);
+Snappy Driver Installer Origin is published outside GitHub and was not downloaded.
+
+## Faults found and fixed in the second pass
+
+- The drive held Windows Pro only, so a laptop licensed for Home would not activate. It now holds Home and Pro.
+- A stick with no serial number could not be written.
+- On battery the after-restart task would not run, and the laptop could sleep halfway.
+- A missing Wi-Fi driver could leave setup stuck at the network screen; a carried network was added too late.
+- A waiting step asked the model again every 25 seconds (about 35 calls in one real task on 13 December).
+- Setup on many newer Intel laptops shows no disk without Intel's storage driver (seen in the MDT zero-touch repo). Every x64 drive now carries Dell's signed start-up driver pack (storage and network, 36 MB, checksum checked). Downloaded and unpacked here: 76 drivers including iaStorVD; not yet tried on a real laptop.

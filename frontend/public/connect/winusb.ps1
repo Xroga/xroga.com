@@ -1,18 +1,19 @@
 # Xroga Windows USB: turn a USB drive into a Windows installer from Microsoft's own files.
-# Modes: List (USB drives), Download (Windows from Microsoft, checked), Write (erase the drive and make it bootable),
+# Image (write a Linux or rescue .iso to the drive exactly as published). Modes: List (USB drives), Download (Windows from Microsoft, checked), Write (erase the drive and make it bootable),
 # FindDrivers / GetDrivers (the maker's driver pack for another computer, by its model), Verify (check a finished drive), Restore (make it an ordinary drive again), Drivers (save this PC's drivers).
 # Write and Restore erase the drive: they need -Disk, its -Serial from List, and -Erase. Only USB drives are accepted.
 # Windows installs without a product key; a laptop's built-in licence activates it by itself. No activators.
 param(
-  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Verify', 'Restore', 'Drivers')][string]$Mode = 'List',
+  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Verify', 'Restore', 'Drivers')][string]$Mode = 'List',
   [int]$Disk = -1,
   [string]$Serial = '',
   [switch]$Erase,
   [ValidateSet('11', '10')][string]$Version = '11',
-  [string]$Edition = 'Professional',
+  [string]$Edition = 'Auto',
   [string]$Language = 'en-us',
   [ValidateSet('x64', 'ARM64')][string]$Arch = 'x64',
   [string]$Image = '',
+  [string]$Sha256 = '',
   [string]$DriverFolder = '',
   [string]$Model = '',
   [string]$Pack = '',
@@ -35,6 +36,11 @@ function Say([string]$text) { Write-Output ('{0:HH:mm:ss} {1}' -f (Get-Date), $t
 function Get-GB($bytes) { [math]::Round($bytes / 1GB, 1) }
 
 function Get-UsbDisks { @(Get-Disk | Where-Object { $_.BusType -eq 'USB' }) }
+# Some cheap sticks report no serial number; Windows' own id of the drive names those.
+function Get-Serial($d) {
+  $serial = "$($d.SerialNumber)".Trim()
+  if ($serial) { $serial } else { "$($d.UniqueId)".Trim() -replace '[^\w.-]', '_' }
+}
 
 # Empties the drive and gives it one partition table. A blank drive cannot be "cleared", and a drive that was just
 # pulled from another system is sometimes not ready for a moment.
@@ -44,7 +50,14 @@ function Clear-Target([int]$number) {
       if ((Get-Disk -Number $number).PartitionStyle -ne 'RAW') { Clear-Disk -Number $number -RemoveData -RemoveOEM -Confirm:$false }
       break
     } catch {
-      if ($try -eq 3) { Stop-With "the drive could not be erased: $($_.Exception.Message)" }
+      if ($try -eq 3) {
+        # Drives that held another system can refuse Windows' storage service; diskpart, as Ventoy falls back to,
+        # still clears them. The number is the drive Get-Target has just accepted.
+        "select disk $number", 'clean' | & "$env:SystemRoot\System32\diskpart.exe" | Out-Null
+        if ($LASTEXITCODE) { Stop-With "the drive could not be erased: $($_.Exception.Message)" }
+        Update-Disk -Number $number -ErrorAction SilentlyContinue
+        break
+      }
       Start-Sleep -Seconds 5
       Update-Disk -Number $number -ErrorAction SilentlyContinue
     }
@@ -60,7 +73,7 @@ function Get-Target {
   $d = Get-UsbDisks | Where-Object { $_.Number -eq $Disk }
   if (-not $d) { Stop-With "disk $Disk is not a connected USB drive." }
   if ($d.IsBoot -or $d.IsSystem) { Stop-With 'that drive runs this computer; it is never erased.' }
-  if ("$($d.SerialNumber)".Trim() -ne $Serial.Trim()) { Stop-With 'the serial number does not match: the drives changed. Run List again.' }
+  if ((Get-Serial $d) -ne $Serial.Trim()) { Stop-With 'the serial number does not match: the drives changed. Run List again.' }
   if ($d.IsReadOnly) { Stop-With 'the drive is write-protected.' }
   $d
 }
@@ -69,7 +82,7 @@ function Show-List {
   $found = Get-UsbDisks
   if (-not $found) { Write-Output 'NO_USB: no USB drive is connected.'; return }
   foreach ($d in $found) {
-    Write-Output ("DISK {0} | {1} | {2} GB | serial {3} | {4}" -f $d.Number, $d.FriendlyName, (Get-GB $d.Size), "$($d.SerialNumber)".Trim(), $d.PartitionStyle)
+    Write-Output ("DISK {0} | {1} | {2} GB | serial {3} | {4}" -f $d.Number, $d.FriendlyName, (Get-GB $d.Size), (Get-Serial $d), $d.PartitionStyle)
     foreach ($p in @(Get-Partition -DiskNumber $d.Number -ErrorAction SilentlyContinue)) {
       $v = $p | Get-Volume -ErrorAction SilentlyContinue
       if ($v -and $v.DriveLetter) {
@@ -93,7 +106,9 @@ function Get-CatalogEntry {
   $file = Get-ChildItem -LiteralPath $out -File | Select-Object -First 1
   [xml]$xml = Get-Content -LiteralPath $file.FullName -Raw
   $all = @($xml.SelectNodes('//File') | Where-Object { $_.LanguageCode -eq $Language -and $_.Architecture -eq $Arch })
-  $hit = $all | Where-Object { $_.Edition -eq $Edition } | Select-Object -First 1
+  # Home and Pro come in the same file.
+  $wanted = if ($Edition -eq 'Auto') { 'Professional' } else { $Edition }
+  $hit = $all | Where-Object { $_.Edition -eq $wanted } | Select-Object -First 1
   if (-not $hit) {
     $have = ($all | ForEach-Object Edition | Sort-Object -Unique) -join ', '
     Stop-With "no $Edition in $Language for $Arch. Editions there: $have. Languages: $((@($xml.SelectNodes('//File') | ForEach-Object LanguageCode) | Sort-Object -Unique) -join ', ')."
@@ -121,12 +136,12 @@ function Get-Windows {
 }
 
 # Official driver packs of Dell, HP, Lenovo, Surface and Intel, as listed by the Foundry project (MIT), each with its checksum.
-function Get-DriverCatalog {
+function Get-DriverCatalog([string]$list = 'DriverPack/DriverPack_Unified.xml') {
   New-Item -ItemType Directory -Force -Path $root | Out-Null
-  $file = Join-Path $root 'driverpacks.xml'
+  $file = Join-Path $root (Split-Path -Leaf $list)
   if (-not (Test-Path -LiteralPath $file) -or (Get-Item -LiteralPath $file).LastWriteTime -lt (Get-Date).AddDays(-7)) {
-    curl.exe -sS --fail -L -o $file https://raw.githubusercontent.com/foundry-osd/catalog/refs/heads/main/Cache/DriverPack/DriverPack_Unified.xml
-    if ($LASTEXITCODE) { Stop-With 'the driver list could not be reached.' }
+    curl.exe -sS --fail -L -o $file "https://raw.githubusercontent.com/foundry-osd/catalog/refs/heads/main/Cache/$list"
+    if ($LASTEXITCODE) { throw 'the driver list could not be reached.' }
   }
   [xml]$xml = Get-Content -LiteralPath $file -Raw
   @($xml.SelectNodes('//DriverPack'))
@@ -145,42 +160,61 @@ function Find-Drivers {
   foreach ($h in $hits) { Write-Output ("PACK {0} | {1} | {2} | {3} MB | {4}" -f $h.id, $h.manufacturer, (($h.Models.Model | ForEach-Object name) -join ', '), [math]::Round([long]$h.sizeBytes / 1MB), $h.releaseDate) }
 }
 
-function Get-Drivers {
-  $h = Get-DriverCatalog | Where-Object { $_.id -eq $Pack } | Select-Object -First 1
-  if (-not $h) { Stop-With 'give -Pack, an id that FindDrivers printed.' }
+# Downloads one listed pack, checks it and unpacks it; returns the folder of drivers.
+function Save-Pack($h) {
   # Nothing from the list is trusted: only the maker's own HTTPS site, a known kind of file, its checksum and,
   # before anything is run, a valid signature in the maker's own name.
   $makers = @{ Dell = 'Dell'; HP = 'HP|Hewlett.Packard'; Lenovo = 'Lenovo'; Microsoft = 'Microsoft Corporation'; Intel = 'Intel' }
   $signer = $makers[[string]$h.manufacturer]
-  $own = '(^|\.)(dell\.com|hp\.com|lenovo\.com|microsoft\.com|intel\.com)$'
+  $own = '(^|\.)(dell\.com|hp\.com|lenovo\.com|microsoft\.com|intel\.com|windowsupdate\.com)$'
   $url = [Uri]("$($h.downloadUrl)" -replace '^http:', 'https:')
-  if (-not $signer -or $url.Scheme -ne 'https' -or $url.Host -notmatch $own) { Stop-With "that pack is not on a maker's own site: $($url.Host)." }
-  if ($h.fileName -notmatch '\.(cab|exe|msi)$') { Stop-With "unknown kind of package: $($h.fileName)." }
+  if (-not $signer -or $url.Scheme -ne 'https' -or $url.Host -notmatch $own) { throw "that pack is not on a maker's own site: $($url.Host)." }
+  if ($h.fileName -notmatch '\.(cab|exe|msi)$') { throw "unknown kind of package: $($h.fileName)." }
   $dir = Join-Path $root "drivers-$($h.id -replace '[^\w.-]', '_')"
   $pkg = Join-Path $root ($h.fileName -replace '[^\w.()-]', '_')
-  Say "Downloading $($h.fileName) from $($url.Host)."
+  Write-Host "Downloading $($h.fileName) from $($url.Host)."
   $end = curl.exe -sS --fail -g -L --proto '=https' --proto-redir '=https' -C - --retry 10 --retry-delay 5 --retry-all-errors -w '%{url_effective}' -o $pkg $url.AbsoluteUri
-  if ($LASTEXITCODE) { Stop-With 'the download stopped. Run GetDrivers again to continue it.' }
-  if (([Uri]"$end").Host -notmatch $own) { Remove-Item -LiteralPath $pkg; Stop-With "the download was sent on to another site: $(([Uri]"$end").Host)." }
+  if ($LASTEXITCODE) { throw 'the download stopped. Run GetDrivers again to continue it.' }
+  if (([Uri]"$end").Host -notmatch $own) { Remove-Item -LiteralPath $pkg; throw "the download was sent on to another site: $(([Uri]"$end").Host)." }
   if ($h.Hashes.sha256) { $got = (Get-FileHash -LiteralPath $pkg -Algorithm SHA256).Hash; $want = $h.Hashes.sha256 }
   elseif ($h.Hashes.md5) { $got = (Get-FileHash -LiteralPath $pkg -Algorithm MD5).Hash; $want = $h.Hashes.md5 }
   else { $got = ''; $want = '' }
-  if ($got -ne $want) { Remove-Item -LiteralPath $pkg; Stop-With 'the file did not match its checksum and has been removed.' }
-  if (-not $want -and $pkg -match '\.cab$') { Remove-Item -LiteralPath $pkg; Stop-With 'that pack has no checksum to check it against.' }
+  if ($got -ne $want) { Remove-Item -LiteralPath $pkg; throw 'the file did not match its checksum and has been removed.' }
+  if (-not $want -and $pkg -match '\.cab$') { Remove-Item -LiteralPath $pkg; throw 'that pack has no checksum to check it against.' }
   if ($pkg -match '\.(exe|msi)$') {
     $signed = Get-AuthenticodeSignature -LiteralPath $pkg
-    if ($signed.Status -ne 'Valid' -or $signed.SignerCertificate.Subject -notmatch "(^|, )O=`"?($signer)\b") { Remove-Item -LiteralPath $pkg; Stop-With "the package is not signed by $($h.manufacturer), so it was not run." }
+    if ($signed.Status -ne 'Valid' -or $signed.SignerCertificate.Subject -notmatch "(^|, )O=`"?($signer)\b") { Remove-Item -LiteralPath $pkg; throw "the package is not signed by $($h.manufacturer), so it was not run." }
   }
   New-Item -ItemType Directory -Force -Path $dir | Out-Null
-  Say 'Unpacking the drivers.'
+  Write-Host 'Unpacking the drivers.'
   if ($pkg -match '\.cab$') { & "$env:SystemRoot\System32\expand.exe" $pkg '-F:*' $dir | Out-Null }
   elseif ($pkg -match '\.msi$') { Start-Process msiexec.exe -ArgumentList "/a `"$pkg`" /qn TARGETDIR=`"$dir`"" -Wait }
   elseif ($h.manufacturer -eq 'HP') { Start-Process -FilePath $pkg -ArgumentList "/s /e /f `"$dir`"" -Wait }
   elseif ($h.manufacturer -eq 'Dell') { Start-Process -FilePath $pkg -ArgumentList "/s /e=`"$dir`"" -Wait }
   else { Start-Process -FilePath $pkg -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /DIR=`"$dir`"" -Wait }
   $n = @(Get-ChildItem -LiteralPath $dir -Recurse -Filter *.inf -ErrorAction SilentlyContinue).Count
-  if (-not $n) { Stop-With "nothing was unpacked from $($h.fileName)." }
-  Write-Output "DONE: $n drivers in $dir. Give this to Write as -DriverFolder."
+  if (-not $n) { throw "nothing was unpacked from $($h.fileName)." }
+  $dir
+}
+
+function Get-Drivers {
+  $h = Get-DriverCatalog | Where-Object { $_.id -eq $Pack } | Select-Object -First 1
+  if (-not $h) { Stop-With 'give -Pack, an id that FindDrivers printed.' }
+  try { $dir = Save-Pack $h } catch { Stop-With $_.Exception.Message }
+  Write-Output "DONE: $(@(Get-ChildItem -LiteralPath $dir -Recurse -Filter *.inf).Count) drivers in $dir. Give this to Write as -DriverFolder."
+}
+
+# Setup on many newer Intel laptops shows no disk at all without Intel's storage driver, and a laptop with no network
+# driver cannot finish setting up. Dell's start-up environment pack carries both, signed, and they work on any make.
+function Get-BootDrivers {
+  $h = Get-DriverCatalog 'WinPE/WinPE_Unified.xml' | Where-Object { $_.manufacturer -eq 'Dell' -and $_.OsInfo.releaseId -eq $Version -and $_.OsInfo.architecture -eq 'x64' } |
+    Sort-Object releaseDate -Descending | Select-Object -First 1
+  if (-not $h) { throw 'no start-up driver pack is listed.' }
+  Save-Pack $h
+  # Intel's Wi-Fi driver too, as Microsoft publishes it: most laptops need it before they can get the rest.
+  $wifi = Get-DriverCatalog 'WinPE/WinPE_Unified.xml' | Where-Object { $_.packageRole -eq 'WifiSupplement' -and $_.manufacturer -eq 'Intel' -and $_.OsInfo.releaseId -eq $Version } |
+    Sort-Object releaseDate -Descending | Select-Object -First 1
+  if ($wifi) { try { Save-Pack $wifi } catch { Write-Host "The Intel Wi-Fi driver could not be added: $($_.Exception.Message)" } }
 }
 
 # Builds the installer's folder from Microsoft's .esd file, or from an .iso the person already has.
@@ -204,16 +238,20 @@ function New-Media([string]$work) {
   Say 'Building the start-up image.'
   Export-WindowsImage -SourceImagePath $Image -SourceIndex 2 -DestinationImagePath (Join-Path $sources 'boot.wim') -CompressionType Max | Out-Null
   Export-WindowsImage -SourceImagePath $Image -SourceIndex 3 -DestinationImagePath (Join-Path $sources 'boot.wim') -CompressionType Max -Setbootable | Out-Null
-  $name = @{ Professional = 'Pro'; Core = 'Home'; Education = 'Education'; Enterprise = 'Enterprise' }[$Edition]
-  if (-not $name) { $name = $Edition }
-  $pick = $images | Where-Object { $_.ImageName -match "^Windows 1[01] $([regex]::Escape($name))$" } | Select-Object -First 1
-  if (-not $pick) { Stop-With "that file has no $Edition. It holds: $(($images.ImageName) -join ', ')." }
-  Say "Adding $($pick.ImageName) (this takes a while)."
-  Export-WindowsImage -SourceImagePath $Image -SourceIndex $pick.ImageIndex -DestinationImagePath (Join-Path $sources 'install.wim') -CompressionType Max | Out-Null
+  # Auto puts both Home and Pro on the drive, so Setup installs whichever the other computer's built-in licence is for.
+  $names = if ($Edition -eq 'Auto') { 'Home', 'Pro' } else { $n = @{ Professional = 'Pro'; Core = 'Home' }[$Edition]; if ($n) { $n } else { $Edition } }
+  $picks = @(foreach ($name in $names) { $images | Where-Object { $_.ImageName -match "^Windows 1[01] $([regex]::Escape($name))$" } | Select-Object -First 1 })
+  if (-not $picks) { Stop-With "that file has no $Edition. It holds: $(($images.ImageName) -join ', ')." }
+  foreach ($pick in $picks) {
+    Say "Adding $($pick.ImageName) (this takes a while)."
+    Export-WindowsImage -SourceImagePath $Image -SourceIndex $pick.ImageIndex -DestinationImagePath (Join-Path $sources 'install.wim') -CompressionType Max | Out-Null
+  }
   $media
 }
 
-# Answers only the product key question, so Setup does not stop to ask for one. The person still picks the disk and accepts Microsoft's terms.
+# The person still picks the disk and accepts Microsoft's terms. With Auto, nothing is said about the key: Setup reads
+# the laptop's built-in one and picks its edition; a computer without one offers "I don't have a product key".
+# With a chosen edition, an empty key stops Setup asking.
 function New-AnswerFile {
   $cpu = if ($Arch -eq 'ARM64') { 'arm64' } else { 'amd64' }
   $head = "processorArchitecture=`"$cpu`" publicKeyToken=`"31bf3856ad364e35`" language=`"neutral`" versionScope=`"nonSxS`" xmlns:wcm=`"http://schemas.microsoft.com/WMIConfig/2002/State`""
@@ -224,9 +262,14 @@ function New-AnswerFile {
     $pe = "<RunSynchronous>$($checks -join '')</RunSynchronous>"
   }
   $commands = @()
-  if ($LocalAccount) { $commands += 'reg add HKLM\Software\Microsoft\Windows\CurrentVersion\OOBE /v BypassNRO /t REG_DWORD /d 1 /f' }
+  # A laptop whose Wi-Fi driver is missing must not be stuck on "Let's connect you to a network": this only adds the
+  # "I don't have internet" choice.
+  $commands += 'reg add HKLM\Software\Microsoft\Windows\CurrentVersion\OOBE /v BypassNRO /t REG_DWORD /d 1 /f'
   # While the USB is still plugged in, keep the first sign-in script on the new Windows itself.
-  if (-not $NoAfterInstall) { $commands += 'cmd /c for %d in (C D E F G H I J K L M N) do @if exist %d:\xroga\after-install.ps1 xcopy /i /y /q %d:\xroga %WINDIR%\Setup\Scripts\Xroga' }
+  # "exit /b 0": a command that fails in this pass stops the whole installation.
+  if (-not $NoAfterInstall) { $commands += 'cmd /c (for %d in (C D E F G H I J K L M N) do @if exist %d:\xroga\after-install.ps1 xcopy /i /y /q %d:\xroga %WINDIR%\Setup\Scripts\Xroga) & exit /b 0' }
+  # Windows asks for the network before anyone has signed in, so a carried Wi-Fi network is added here, not later.
+  if (-not $NoAfterInstall -and $Wifi) { $commands += 'cmd /c (net start wlansvc & for %f in (%WINDIR%\Setup\Scripts\Xroga\*.xml) do @netsh wlan add profile filename="%f" user=all) & exit /b 0' }
   $special = ''
   if ($commands) {
     $n = 0
@@ -239,7 +282,9 @@ function New-AnswerFile {
     $first = [Security.SecurityElement]::Escape('cmd /c if exist %WINDIR%\Setup\Scripts\Xroga\after-install.ps1 start "Xroga setup" powershell -NoProfile -ExecutionPolicy Bypass -File %WINDIR%\Setup\Scripts\Xroga\after-install.ps1')
     $special += "<settings pass=`"oobeSystem`"><component name=`"Microsoft-Windows-Shell-Setup`" $head><FirstLogonCommands><SynchronousCommand wcm:action=`"add`"><Order>1</Order><CommandLine>$first</CommandLine></SynchronousCommand></FirstLogonCommands></component></settings>"
   }
-  "<?xml version=`"1.0`" encoding=`"utf-8`"?><unattend xmlns=`"urn:schemas-microsoft-com:unattend`"><settings pass=`"windowsPE`"><component name=`"Microsoft-Windows-Setup`" $head><UserData><ProductKey><Key></Key></ProductKey></UserData>$pe</component></settings>$special</unattend>"
+  $key = if ($Edition -ne 'Auto') { '<UserData><ProductKey><Key></Key></ProductKey></UserData>' }
+  $setup = if ($key -or $pe) { "<settings pass=`"windowsPE`"><component name=`"Microsoft-Windows-Setup`" $head>$key$pe</component></settings>" }
+  "<?xml version=`"1.0`" encoding=`"utf-8`"?><unattend xmlns=`"urn:schemas-microsoft-com:unattend`">$setup$special</unattend>"
 }
 
 function Test-Drive([string]$letter) {
@@ -251,6 +296,90 @@ function Test-Drive([string]$letter) {
   if ($missing) { Stop-With "the drive is not complete: $($missing -join ', ')." }
   $drivers = @(Get-ChildItem -LiteralPath (Join-Path $at '$WinPEDriver$') -Recurse -Filter *.inf -ErrorAction SilentlyContinue).Count
   Write-Output "BOOTABLE: $at has the UEFI start file, the setup image and $($parts.Count) Windows file(s); $drivers driver(s) added."
+}
+
+# A Linux or rescue image carries its own partition table in its first sector; a Windows .iso does not.
+function Test-Hybrid([IO.Stream]$from) {
+  $first = New-Object byte[] 512
+  $from.Position = 0
+  if ($from.Read($first, 0, 512) -lt 512) { return $false }
+  $from.Position = 0
+  $entries = $first[446..509] | Where-Object { $_ -ne 0 }
+  ($first[510] -eq 0x55) -and ($first[511] -eq 0xAA) -and [bool]$entries
+}
+
+# Writes the image sector for sector. The first block goes in last: until then Windows sees no partitions on the drive,
+# so it cannot take hold of one halfway through.
+function Copy-Image([IO.Stream]$from, [IO.Stream]$to) {
+  $size = 4MB
+  $first = New-Object byte[] $size
+  $block = New-Object byte[] $size
+  $read = { param([byte[]]$into) $n = 0; while ($n -lt $into.Length) { $got = $from.Read($into, $n, $into.Length - $n); if (-not $got) { break }; $n += $got }; $n }
+  $from.Position = 0
+  $firstLength = & $read $first
+  $to.Position = $firstLength
+  while (($n = & $read $block) -gt 0) {
+    $whole = [int]([math]::Ceiling($n / 4096) * 4096)
+    if ($whole -gt $n) { [Array]::Clear($block, $n, $whole - $n) }
+    $to.Write($block, 0, $whole)
+  }
+  $to.Flush()
+  $to.Position = 0
+  $to.Write($first, 0, [int]([math]::Ceiling($firstLength / 4096) * 4096))
+  $to.Flush()
+}
+
+function Get-StartHash([IO.Stream]$stream, [long]$length) {
+  $sha = [Security.Cryptography.SHA256]::Create()
+  $block = New-Object byte[] (4MB)
+  $stream.Position = 0
+  $left = $length
+  while ($left -gt 0) {
+    $n = $stream.Read($block, 0, $block.Length)
+    if (-not $n) { break }
+    $use = [int][math]::Min([long]$n, $left)
+    $null = $sha.TransformBlock($block, 0, $use, $null, 0)
+    $left -= $use
+  }
+  $null = $sha.TransformFinalBlock($block, 0, 0)
+  [BitConverter]::ToString($sha.Hash) -replace '-'
+}
+
+function Open-Disk([int]$number) {
+  $api = Add-Type -Name Raw -Namespace Xroga -PassThru -MemberDefinition '[DllImport("kernel32.dll", SetLastError=true, CharSet=CharSet.Unicode)] public static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFile(string name, uint access, uint share, System.IntPtr security, uint mode, uint flags, System.IntPtr template);'
+  $handle = $api::CreateFile("\\.\PhysicalDrive$number", [uint32]'0xC0000000', 3, [IntPtr]::Zero, 3, 0, [IntPtr]::Zero)
+  if ($handle.IsInvalid) { Stop-With 'the drive could not be opened for writing. Unplug it, plug it in again and retry.' }
+  New-Object IO.FileStream($handle, [IO.FileAccess]::ReadWrite)
+}
+
+function Write-Image {
+  Need-Admin
+  $d = Get-Target
+  if (-not $Image -or -not (Test-Path -LiteralPath $Image)) { Stop-With 'give -Image: the .iso file to write.' }
+  $Image = (Resolve-Path -LiteralPath $Image).Path
+  if ($Sha256) {
+    Say 'Checking the file against its checksum.'
+    if ((Get-FileHash -LiteralPath $Image).Hash -ne $Sha256.Trim()) { Stop-With 'the file does not match the checksum. Download it again.' }
+  }
+  if (Get-Partition -DiskNumber $d.Number -ErrorAction SilentlyContinue | Where-Object { $_.DriveLetter -and $Image.StartsWith("$($_.DriveLetter):") }) { Stop-With 'the image file is on the drive being erased.' }
+  $from = [IO.File]::OpenRead($Image)
+  try {
+    if (-not (Test-Hybrid $from)) { Stop-With 'this image cannot be written as it is. For Windows use -Mode Write.' }
+    if ($from.Length -gt $d.Size) { Stop-With "the drive is too small: the image needs $(Get-GB $from.Length) GB." }
+    $d = Get-Target
+    Say "Erasing disk $($d.Number), $($d.FriendlyName)."
+    if ($d.PartitionStyle -ne 'RAW') { Clear-Disk -Number $d.Number -RemoveData -RemoveOEM -Confirm:$false }
+    $to = Open-Disk $d.Number
+    try {
+      Say "Writing $(Get-GB $from.Length) GB."
+      Copy-Image $from $to
+      Say 'Reading it back.'
+      $want = Get-StartHash $from $from.Length
+      if ((Get-StartHash $to $from.Length) -ne $want) { Stop-With 'what is on the drive differs from the image. Try another drive.' }
+    } finally { $to.Dispose() }
+  } finally { $from.Dispose() }
+  Update-Disk -Number $d.Number -ErrorAction SilentlyContinue
+  Write-Output 'DONE: the drive is ready. Windows may offer to format a part of it that it cannot read: say no.'
 }
 
 # The Wi-Fi network this computer is on now, so the new Windows gets online by itself. The file holds the password.
@@ -307,12 +436,26 @@ function Write-Installer {
       New-Item -ItemType Directory -Force -Path $extra | Out-Null
       Get-Script 'after-install.ps1' $extra
       Get-Script 'pcdoctor.ps1' $extra
+      # For a broken computer: copies its owner's files off before Windows is reinstalled.
+      Get-Script 'save-my-files.cmd' $media
       if ($Tune) { Set-Content -LiteralPath (Join-Path $extra 'tune.txt') -Value $Tune }
       if ($Wifi) { Export-Wifi $extra }
       if ($Apps) { Set-Content -LiteralPath (Join-Path $extra 'apps.txt') -Value @($Apps -split '[,; ]+' | Where-Object { $_ }) }
     }
     Set-Content -LiteralPath (Join-Path $media 'autounattend.xml') -Value (New-AnswerFile) -Encoding UTF8
-    if ($DriverFolder) { Copy-Item -LiteralPath $DriverFolder -Destination (Join-Path $media '$WinPEDriver$') -Recurse }
+    $extraDrivers = @()
+    if ($Arch -eq 'x64') {
+      Say 'Adding the storage and network drivers Setup may need.'
+      try { $extraDrivers += @(Get-BootDrivers) }
+      catch { Say "They could not be added ($($_.Exception.Message)). If Setup shows no disk, run Write again." }
+    }
+    if ($DriverFolder) { $extraDrivers += (Resolve-Path -LiteralPath $DriverFolder).Path }
+    if ($extraDrivers) {
+      $to = Join-Path $media '$WinPEDriver$'
+      New-Item -ItemType Directory -Force -Path $to | Out-Null
+      $i = 0
+      foreach ($from in $extraDrivers) { $i++; Copy-Item -LiteralPath $from -Destination (Join-Path $to "$i") -Recurse }
+    }
     $d = Get-Target
     Say "Erasing disk $($d.Number), $($d.FriendlyName)."
     Clear-Target $d.Number
@@ -340,6 +483,7 @@ switch ($Mode) {
   'FindDrivers' { Find-Drivers }
   'GetDrivers' { Get-Drivers }
   'Write' { Write-Installer }
+  'Image' { Write-Image }
   'Verify' { if ($Drive -notmatch '^[A-Za-z]:?$') { Stop-With 'give -Drive, the letter of the USB drive.' }; Test-Drive $Drive.Substring(0, 1) }
   'Restore' {
     Need-Admin

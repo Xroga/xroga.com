@@ -137,7 +137,7 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'transfer') return args.send !== undefined ? `Send ${String(args.send)} over the internet to your other computers` : args.get !== undefined ? `Get ${String(args.get)} sent from your other computer` : args.remove !== undefined ? `Remove the sent file ${String(args.remove)}` : 'List the files waiting to be fetched';
   if (name === 'layout') return args.save ? `Remember where the windows are as ${String(args.save)}` : args.apply ? `Put the windows back as in ${String(args.apply)}` : args.forget ? `Forget the window layout ${String(args.forget)}` : 'List the saved window layouts';
   if (name === 'window') return `${String(args.action ?? '')} the window ${String(args.window ?? '')}`;
-  if (name === 'wait') return `Wait for ${String(args.window ?? args.process ?? args.path ?? '')}`;
+  if (name === 'wait') return `Wait for ${args.usb ? 'the USB drive' : String(args.window ?? args.process ?? args.path ?? '')}`;
   if (name === 'move') return `Move ${path} to ${String(args.to ?? '')}`;
   const verbs: Record<string, string> = { info: 'Look at this computer', list: 'Open', read: 'Read', search: 'Search', largest: 'Measure', duplicates: 'Find duplicates in', write: 'Write', edit: 'Edit', mkdir: 'Create folder', document: 'Read', delete: 'Delete (to Recycle Bin)', output: 'Check the running command', kill: 'Stop the running command' };
   return `${verbs[name] ?? name} ${path}`.trim();
@@ -201,7 +201,9 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     hear();
     if (args.find || name !== 'run' && name !== 'output') return answer;
     // A quick command is waited out before the model hears anything; a longer one is reported as still running.
-    const window = name === 'run' ? QUICK_MS : seen.wait;
+    // The same command started again while it still runs is a wait like any other.
+    const again = name === 'output' || seen.since < began;
+    const window = again ? seen.wait : QUICK_MS;
     // Waiting is done here, with the computer alone: nothing is asked of the model while there is nothing to decide.
     for (let slice = 0; job.running && !ASKS.test(seen.tail) && now() - began < window && slice < window / 1_000; slice += 1) {
       signal.throwIfAborted();
@@ -214,19 +216,28 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       hear();
     }
     if (!job.running) { jobs.delete(id); return answer; }
-    if (name === 'output') seen.wait = Math.min(seen.wait * 2, LONGEST_WAIT_MS);
+    if (again) seen.wait = Math.min(seen.wait * 2, LONGEST_WAIT_MS);
     const minutes = (from: number) => Math.round((now() - from) / 60_000);
     return { ok: true, result: { ...job, runningForMinutes: minutes(seen.since), nothingNewForMinutes: minutes(seen.spoke), note: 'Still running. Xroga waits for it without your help: ask output again only to go on waiting. If it has said nothing for far longer than this job should take, stop it with kill and do it another way, or tell the person.' } };
   };
-  /** A wait for a window, file or program, asked a second at a time. */
+  /** How long each thing was last waited for. */
+  const waits = new Map<string, number>();
+  /** A wait for a window, file or program, asked a second at a time. Asking for the same thing again doubles the wait,
+   *  up to 10 minutes: every ask that only says "not yet" costs a model call. */
   const waitOut = async (args: Record<string, unknown>, first: ToolAnswer): Promise<ToolAnswer> => {
-    const window = Math.max(1, Math.min(25, Number(args.seconds) || 20)) * 1_000;
+    const { seconds, ...what } = args;
+    const thing = JSON.stringify(what);
+    // A file or a program (a download, an installer) is rarely there within seconds.
+    const least = what.path || what.process || what.usb ? FIRST_WAIT_MS : 0;
+    const window = Math.min(LONGEST_WAIT_MS, Math.max((Number(seconds) || 20) * 1_000, least, (waits.get(thing) ?? 0) * 2));
     const began = now();
     let answer = first;
-    for (let slice = 0; answer.ok && (answer.result as { done?: boolean } | undefined)?.done === false && now() - began < window && slice < 25; slice += 1) {
+    const notYet = () => answer.ok && (answer.result as { done?: boolean } | undefined)?.done === false;
+    for (let slice = 0; notYet() && now() - began < window && slice < window / 1_000; slice += 1) {
       await (deps.pause ?? sleep)(1_000, signal);
       answer = await deps.tool('wait', unheld('wait', args), true, signal);
     }
+    if (notYet()) waits.set(thing, window); else waits.delete(thing);
     return answer;
   };
   /** Stop means stop: what this task left running on the computer is ended too. */
