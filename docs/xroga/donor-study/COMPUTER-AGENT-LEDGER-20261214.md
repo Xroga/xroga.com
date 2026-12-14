@@ -38,7 +38,7 @@ columns below are an inventory, not a proof that nothing else is inside.
 | Driver Store Explorer | GPL-2.0 | Ideas only; `pnputil` does the same |
 | LibreHardwareMonitor | MPL-2.0 | Its release is downloaded and loaded as a library |
 | smartmontools | GPL-2.0 | Install their release |
-| OpenHardwareMonitor (HardwareMonitor fork) | **no licence file in the clone** | Not used |
+| OpenHardwareMonitor (HardwareMonitor fork) | **non-commercial only** (stated in its README) unless the author permits in writing | Not used, and must not be bundled |
 | Windows Diagnostic Suite | MIT | May adapt with notice |
 
 Patents, trademarks and any distribution of GPL or AGPL programs need a lawyer's view; this table is not one.
@@ -99,3 +99,11 @@ page written from one computer, not an always-on server. The network-boot server
 tested for its offer and file transfer on one computer; no real computer has been booted from it and its start menu
 (`-Mode Prepare`) has not been run. Drivers for offline computers are collected per model and part id, not every driver
 that exists.
+
+## Checked against outside research, 2026-12-14
+
+Confirmed: OpenHardwareMonitor's fork bars commercial use; MDT Zero-Touch carries a remote-access password in its
+scripts (nothing of it is used). Not borne out: usbipd-win is GPL-3.0-only (its source header), not Apache-2.0; the
+ArkDeploy repository holds only documentation and images, so the scripts and features described for it were not there
+to check. Not inspected by anyone here: the separate MeshAgent, Tactical RMM agent, web and community-script
+repositories, and Snappy's source on SourceForge.
