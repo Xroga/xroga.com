@@ -39,7 +39,14 @@ if (-not (Test-Online)) {
 if (-not $CheckOnly) {
   $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$($MyInvocation.MyCommand.Path)`""
   $trigger = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
-  Register-ScheduledTask -TaskName $task -Action $action -Trigger $trigger -RunLevel Highest -Force | Out-Null
+  # A task is held back on battery unless told otherwise, and most of these computers are laptops.
+  $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+  Register-ScheduledTask -TaskName $task -Action $action -Trigger $trigger -Settings $settings -RunLevel Highest -Force | Out-Null
+  # The computer must not fall asleep halfway. This lasts only while this window is open.
+  try {
+    $awake = Add-Type -Name Awake -Namespace Xroga -PassThru -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags);'
+    $null = $awake::SetThreadExecutionState([uint32]'0x80000001')
+  } catch {}
 }
 
 # Windows Update, which also carries the makers' drivers. It repeats because one round often uncovers the next, and

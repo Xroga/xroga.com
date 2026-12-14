@@ -9,7 +9,7 @@ param(
   [string]$Serial = '',
   [switch]$Erase,
   [ValidateSet('11', '10')][string]$Version = '11',
-  [string]$Edition = 'Professional',
+  [string]$Edition = 'Auto',
   [string]$Language = 'en-us',
   [ValidateSet('x64', 'ARM64')][string]$Arch = 'x64',
   [string]$Image = '',
@@ -35,6 +35,11 @@ function Say([string]$text) { Write-Output ('{0:HH:mm:ss} {1}' -f (Get-Date), $t
 function Get-GB($bytes) { [math]::Round($bytes / 1GB, 1) }
 
 function Get-UsbDisks { @(Get-Disk | Where-Object { $_.BusType -eq 'USB' }) }
+# Some cheap sticks report no serial number; Windows' own id of the drive names those.
+function Get-Serial($d) {
+  $serial = "$($d.SerialNumber)".Trim()
+  if ($serial) { $serial } else { "$($d.UniqueId)".Trim() -replace '[^\w.-]', '_' }
+}
 
 # Empties the drive and gives it one partition table. A blank drive cannot be "cleared", and a drive that was just
 # pulled from another system is sometimes not ready for a moment.
@@ -60,7 +65,7 @@ function Get-Target {
   $d = Get-UsbDisks | Where-Object { $_.Number -eq $Disk }
   if (-not $d) { Stop-With "disk $Disk is not a connected USB drive." }
   if ($d.IsBoot -or $d.IsSystem) { Stop-With 'that drive runs this computer; it is never erased.' }
-  if ("$($d.SerialNumber)".Trim() -ne $Serial.Trim()) { Stop-With 'the serial number does not match: the drives changed. Run List again.' }
+  if ((Get-Serial $d) -ne $Serial.Trim()) { Stop-With 'the serial number does not match: the drives changed. Run List again.' }
   if ($d.IsReadOnly) { Stop-With 'the drive is write-protected.' }
   $d
 }
@@ -69,7 +74,7 @@ function Show-List {
   $found = Get-UsbDisks
   if (-not $found) { Write-Output 'NO_USB: no USB drive is connected.'; return }
   foreach ($d in $found) {
-    Write-Output ("DISK {0} | {1} | {2} GB | serial {3} | {4}" -f $d.Number, $d.FriendlyName, (Get-GB $d.Size), "$($d.SerialNumber)".Trim(), $d.PartitionStyle)
+    Write-Output ("DISK {0} | {1} | {2} GB | serial {3} | {4}" -f $d.Number, $d.FriendlyName, (Get-GB $d.Size), (Get-Serial $d), $d.PartitionStyle)
     foreach ($p in @(Get-Partition -DiskNumber $d.Number -ErrorAction SilentlyContinue)) {
       $v = $p | Get-Volume -ErrorAction SilentlyContinue
       if ($v -and $v.DriveLetter) {
@@ -93,7 +98,9 @@ function Get-CatalogEntry {
   $file = Get-ChildItem -LiteralPath $out -File | Select-Object -First 1
   [xml]$xml = Get-Content -LiteralPath $file.FullName -Raw
   $all = @($xml.SelectNodes('//File') | Where-Object { $_.LanguageCode -eq $Language -and $_.Architecture -eq $Arch })
-  $hit = $all | Where-Object { $_.Edition -eq $Edition } | Select-Object -First 1
+  # Home and Pro come in the same file.
+  $wanted = if ($Edition -eq 'Auto') { 'Professional' } else { $Edition }
+  $hit = $all | Where-Object { $_.Edition -eq $wanted } | Select-Object -First 1
   if (-not $hit) {
     $have = ($all | ForEach-Object Edition | Sort-Object -Unique) -join ', '
     Stop-With "no $Edition in $Language for $Arch. Editions there: $have. Languages: $((@($xml.SelectNodes('//File') | ForEach-Object LanguageCode) | Sort-Object -Unique) -join ', ')."
@@ -204,16 +211,20 @@ function New-Media([string]$work) {
   Say 'Building the start-up image.'
   Export-WindowsImage -SourceImagePath $Image -SourceIndex 2 -DestinationImagePath (Join-Path $sources 'boot.wim') -CompressionType Max | Out-Null
   Export-WindowsImage -SourceImagePath $Image -SourceIndex 3 -DestinationImagePath (Join-Path $sources 'boot.wim') -CompressionType Max -Setbootable | Out-Null
-  $name = @{ Professional = 'Pro'; Core = 'Home'; Education = 'Education'; Enterprise = 'Enterprise' }[$Edition]
-  if (-not $name) { $name = $Edition }
-  $pick = $images | Where-Object { $_.ImageName -match "^Windows 1[01] $([regex]::Escape($name))$" } | Select-Object -First 1
-  if (-not $pick) { Stop-With "that file has no $Edition. It holds: $(($images.ImageName) -join ', ')." }
-  Say "Adding $($pick.ImageName) (this takes a while)."
-  Export-WindowsImage -SourceImagePath $Image -SourceIndex $pick.ImageIndex -DestinationImagePath (Join-Path $sources 'install.wim') -CompressionType Max | Out-Null
+  # Auto puts both Home and Pro on the drive, so Setup installs whichever the other computer's built-in licence is for.
+  $names = if ($Edition -eq 'Auto') { 'Home', 'Pro' } else { $n = @{ Professional = 'Pro'; Core = 'Home' }[$Edition]; if ($n) { $n } else { $Edition } }
+  $picks = @(foreach ($name in $names) { $images | Where-Object { $_.ImageName -match "^Windows 1[01] $([regex]::Escape($name))$" } | Select-Object -First 1 })
+  if (-not $picks) { Stop-With "that file has no $Edition. It holds: $(($images.ImageName) -join ', ')." }
+  foreach ($pick in $picks) {
+    Say "Adding $($pick.ImageName) (this takes a while)."
+    Export-WindowsImage -SourceImagePath $Image -SourceIndex $pick.ImageIndex -DestinationImagePath (Join-Path $sources 'install.wim') -CompressionType Max | Out-Null
+  }
   $media
 }
 
-# Answers only the product key question, so Setup does not stop to ask for one. The person still picks the disk and accepts Microsoft's terms.
+# The person still picks the disk and accepts Microsoft's terms. With Auto, nothing is said about the key: Setup reads
+# the laptop's built-in one and picks its edition; a computer without one offers "I don't have a product key".
+# With a chosen edition, an empty key stops Setup asking.
 function New-AnswerFile {
   $cpu = if ($Arch -eq 'ARM64') { 'arm64' } else { 'amd64' }
   $head = "processorArchitecture=`"$cpu`" publicKeyToken=`"31bf3856ad364e35`" language=`"neutral`" versionScope=`"nonSxS`" xmlns:wcm=`"http://schemas.microsoft.com/WMIConfig/2002/State`""
@@ -239,7 +250,9 @@ function New-AnswerFile {
     $first = [Security.SecurityElement]::Escape('cmd /c if exist %WINDIR%\Setup\Scripts\Xroga\after-install.ps1 start "Xroga setup" powershell -NoProfile -ExecutionPolicy Bypass -File %WINDIR%\Setup\Scripts\Xroga\after-install.ps1')
     $special += "<settings pass=`"oobeSystem`"><component name=`"Microsoft-Windows-Shell-Setup`" $head><FirstLogonCommands><SynchronousCommand wcm:action=`"add`"><Order>1</Order><CommandLine>$first</CommandLine></SynchronousCommand></FirstLogonCommands></component></settings>"
   }
-  "<?xml version=`"1.0`" encoding=`"utf-8`"?><unattend xmlns=`"urn:schemas-microsoft-com:unattend`"><settings pass=`"windowsPE`"><component name=`"Microsoft-Windows-Setup`" $head><UserData><ProductKey><Key></Key></ProductKey></UserData>$pe</component></settings>$special</unattend>"
+  $key = if ($Edition -ne 'Auto') { '<UserData><ProductKey><Key></Key></ProductKey></UserData>' }
+  $setup = if ($key -or $pe) { "<settings pass=`"windowsPE`"><component name=`"Microsoft-Windows-Setup`" $head>$key$pe</component></settings>" }
+  "<?xml version=`"1.0`" encoding=`"utf-8`"?><unattend xmlns=`"urn:schemas-microsoft-com:unattend`">$setup$special</unattend>"
 }
 
 function Test-Drive([string]$letter) {
