@@ -148,7 +148,7 @@ if(/(^|\\/)App\\.(tsx|jsx)$/.test(entry)&&shown.default)outside["react-dom/clien
 setTimeout(function(){if(!problems.length&&!document.body.innerText.trim()&&!document.querySelector("canvas,svg,img,input,button"))note("The app showed nothing on the screen.");if(window.__layout&&!problems.length)__layout(note);var press=function(){return window.__press&&!problems.length?__press(note):Promise.resolve()};if(window.__runChecks&&!problems.length)__runChecks(note).then(press).then(finish,finish);else press().then(function(){done(true)},function(){done(true)})},1500)
 }catch(e){note(e&&e.message||e);done(true)}})();`;
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-    + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style></head><body>' + body + script(FORMS) + (nonce !== 'preview' ? script(STAY) + script(PRESS) + script(LAYOUT) + script(SHOT) + (files[CHECKS_FILE] ? harness(files[CHECKS_FILE]) : '') : '')
+    + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style></head><body>' + body + script(FORMS) + (nonce !== 'preview' ? script(STAY) + script(COVERED) + script(PRESS) + script(LAYOUT) + script(SHOT) + (files[CHECKS_FILE] ? harness(files[CHECKS_FILE]) : '') : '')
     + `<script src="${TYPESCRIPT}"></scr` + 'ipt>' + script(`if(!window.ts){parent.postMessage({xrogaProgram:${data(nonce)},problems:[],engine:false},"*")}else{${run}}`) + '</body></html>';
 }
 
@@ -226,7 +226,7 @@ function openApp(){return visit("GET","/").then(function(){setTimeout(function()
 /** The frame around a server app: the checks, and room for the page the server answers with. */
 function servedDocument(files: BuildFiles, nonce: string, loader: string, run: string): string {
   const preview = nonce === 'preview';
-  const tools = script(FORMS) + (preview ? '' : script(PRESS) + script(LAYOUT) + (files[CHECKS_FILE] ? harness(files[CHECKS_FILE]) : '') + script(SHOT));
+  const tools = script(FORMS) + (preview ? '' : script(COVERED) + script(PRESS) + script(LAYOUT) + (files[CHECKS_FILE] ? harness(files[CHECKS_FILE]) : '') + script(SHOT));
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
     + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style></head><body><div id="app"></div>' + tools + loader + script(run) + '</body></html>';
 }
