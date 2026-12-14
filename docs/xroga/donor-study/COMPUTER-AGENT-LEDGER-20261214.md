@@ -68,12 +68,12 @@ Patents, trademarks and any distribution of GPL or AGPL programs need a lawyer's
 | MDT Zero-Touch | OEM driver export/inject, recovery partition, first-run scripts, disk selection | Script: driver export and inject, after-install. PXE, domain-wide: No |
 | Ventoy | multi-image boot (ISO, WIM, IMG, VHD), UEFI and BIOS, Secure Boot, persistence, plugins | Script: `-Mode Multi`. Plugins and persistence: Model, by editing its files |
 | Rufus | format, partition schemes, write images, Windows setup options, bad-block test, checksums, To Go | Script: Write, Image, TestDrive, Backup, ToGo, Restore with FAT32/exFAT/NTFS, Eject |
-| WoeUSB-ng | Windows stick from Linux | Model: `usb-from-mac-linux` playbook. No script |
+| WoeUSB-ng | Windows stick from Linux | Script: `winusb.sh` (Mac and Linux) |
 | OpenDriverUpdater | hardware ids, candidates, signature and hash checks, pnputil install | Script: FindDriver, GetDriver, InstallInf, HardwareDrivers |
 | Snappy (SDIO) | offline driver packs and index | Script: `-Mode HardwareDrivers` from Microsoft's catalogue. A full offline index: No |
 | Driver Store Explorer | list, export, delete, force delete packages | Script: OldDrivers, RemoveOld; Model: `pnputil` |
 | LibreHardwareMonitor, OpenHardwareMonitor | CPU, GPU, board, fan, memory, storage, battery, PSU, network sensors | Script: `-Mode Sensors` (administrator and often PawnIO for processor and fans) |
-| smartmontools | SMART, NVMe logs, self-tests | Script: Windows counters; Model: `smartctl` |
+| smartmontools | SMART, NVMe logs, self-tests | Script: NVMe health log read by Xroga itself, Windows counters; Model: `smartctl` |
 | Windows Diagnostic Suite | crash, boot, disk, driver, events, latency, memory, registry, security, services, startup checks, PDF report | Script: Audit, Slow, Threats. PDF report: Model |
 
 ## Combinations in use
@@ -114,3 +114,8 @@ repositories, and Snappy's source on SourceForge.
   idea, Microsoft's DISM). Tried with stand-in diskpart and dism only; no real disk was captured or written.
 - Waiting for any device by name, or for whatever is plugged in next (`wait {device}` in `windows.ps1`), the event
   side of USB-Inspector and USB-device-monitor. Its logic was run on this computer.
+
+Written as Xroga's own, not copied: `winusb.sh` (what WoeUSB-ng does) and the NVMe health reader in `pcdoctor.ps1`
+(what smartmontools does for NVMe drives). The stick script was run in Ubuntu on a virtual disk: normal and split
+Windows file, refusal of a non-Windows image and of the system disk. Never run on a Mac or a real stick. The health
+reader was run on the founder's NVMe drive without administrator rights. SATA drives still need administrator tools.
