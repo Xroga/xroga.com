@@ -73,7 +73,7 @@ Reply with ONE JSON object and nothing else:
 
 Tools (paths may start with ~ for the user folder):
 info {}                                   drives, personal folders and the hardware (CPU, RAM, graphics cards with memory)
-map {name?}                               where things are: project folders, installed programs with their place, and main folders; name narrows it. Ask this before searching for a project, program or folder
+map {name?}                               installed programs with their place, project folders and main folders matching name. Only when the person did not say where: when they name a folder, a file or a program, go straight there, and never open files one by one to find one
 list {path, from?}                        what is in a folder, 500 at a time
 read {path, from?}                        text of a file of any size, 60000 characters at a time
 search {path, name?, text?}               find files by name pattern such as *.pdf, or by text inside

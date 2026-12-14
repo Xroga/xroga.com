@@ -9,7 +9,6 @@ import { forgetRoutine, nameRoutine, routineFor, saveRoutine } from './routines'
 import { beginGoal, dropTask, interruptedTask, keepTask, pauseTask, savedTask, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
 import { inParts, saveBuild } from './saveBuild';
 import { describeFiles, rememberTurns } from './files';
-import { describeMap, rememberMap } from './map';
 import { buildArchive, builtNote, runBuildTool, type BuildLink } from './buildWorker';
 import { builds } from '@/lib/browserBuilder/runner';
 import { runAppTool, type AppLink, type Apps } from './appWorker';
@@ -109,8 +108,6 @@ async function saveBuiltFiles(buildId: string | undefined, args: Record<string, 
   return saveBuild(built ? buildId! : null, args, approved, (tool, toolArgs, ok) => helper('/tool', { tool, args: toolArgs, approved: ok }, signal), { download: async () => built! });
 }
 
-let mapped = false;
-
 export const computer = {
   state: () => state,
   subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
@@ -122,8 +119,6 @@ export const computer = {
       if (!state.connected) await helper('/mode', { mode: state.mode });
       localStorage.setItem(READY_NAME, '1');
       change({ connected: true, waiting: undefined, computer: JSON.stringify(answer.result).slice(0, 3_000) });
-      // The map is gathered once in the background; an older helper without it simply has none.
-      if (!mapped) { mapped = true; void helper('/tool', { tool: 'map', args: {} }).then(map => { if (map.ok) rememberMap(map.result); else mapped = false; }).catch(() => { mapped = false; }); }
       return true;
     } catch {
       if (state.connected) change({ connected: false });
@@ -227,9 +222,8 @@ export const computer = {
     const describeHere = () => {
       const here = inFolder ? describeFolder(inFolder.name) : state.connected ? state.computer : others ? 'No computer is connected to this browser.' : noComputer();
       const files = state.connected ? describeFiles() : '';
-      const map = state.connected ? describeMap() : '';
-      const room = 3_000 - Math.min(others?.length ?? 0, 900) - Math.min(files.length, 1_100) - Math.min(map.length, 700) - 3;
-      return [here.slice(0, Math.max(room, 600)), files.slice(0, 1_100), map.slice(0, 700), others?.slice(0, 900)].filter(Boolean).join('\n').slice(0, 3_000);
+      const room = 3_000 - Math.min(others?.length ?? 0, 900) - Math.min(files.length, 1_500) - 2;
+      return [here.slice(0, Math.max(room, 600)), files.slice(0, 1_500), others?.slice(0, 900)].filter(Boolean).join('\n').slice(0, 3_000);
     };
     const named = state.connected ? nameRoutine(request) : undefined;
     if (named) return named;

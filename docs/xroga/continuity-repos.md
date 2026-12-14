@@ -17,6 +17,8 @@ Constraint: web only, so nothing below that needs an install on the person's com
 | letta-ai/letta-code | Apache-2.0 | Versioned memory files | Settings → Memory, hand-over checkpoint | Per-project memory notes |
 | langchain-ai/langgraph | MIT | Checkpoints by thread | Alternative to DBOS; not both | Nothing |
 | braincompany/sessiongrep | Apache-2.0 | Full-text search of past conversations | Recent-chat recall | Full-text search over all chats |
+| sharkdp/fd, BurntSushi/ripgrep | MIT or Apache-2.0; MIT or Unlicense | Fast file and content search | Fetched once, checksum-pinned, portable; the Windows helper uses them for search | Mac and Linux |
+| osquery, Watchman, psutil | - | System inventory, change watching | Not added: need an install or a background service; the helper already reads processes, services and programs | Nothing for now |
 | AgentMem, Tusk | not located | Memory tiers; task briefs and resume | Resume and file record | Need their links |
 
 ## State by surface

@@ -767,6 +767,48 @@ function Get-ComputerMap([string]$name) {
   return @{ projects = @($script:map.projects | Where-Object { & $has $_ }); folders = @($script:map.folders | Where-Object { & $has $_ }); programs = @($script:map.programs | Where-Object { (& $has $_.name) -or (& $has $_.at) }) }
 }
 
+# fd and ripgrep (MIT or Apache-2.0, and MIT or Unlicense) search one named folder in moments, however deep it is.
+# Each is one portable file, fetched once from its own release, pinned by checksum; nothing is installed. Without
+# them the search still works, only slower.
+function Get-SearchTool([string]$tool) {
+  $pins = @{
+    fd = @('https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip', '7EDAC75EF96B7E9A01EBB251A21EE86EA365A09ADCFB865F1EC3346A906153B6')
+    rg = @('https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip', 'F418AE83E63046A94A7B5F3A44BF3A169F66E689164856ECEE02547131C73931')
+  }
+  if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { return }
+  $url, $sha = $pins[$tool]
+  $folder = Join-Path $env:LOCALAPPDATA 'Xroga\tools'
+  $exe = Join-Path $folder "$tool.exe"
+  if (Test-Path -LiteralPath $exe) { return $exe }
+  if ($script:noTool[$tool]) { return }
+  $script:noTool[$tool] = $true
+  $work = Join-Path $env:TEMP ('xroga-' + [guid]::NewGuid().ToString('N'))
+  try {
+    New-Item -ItemType Directory -Force -Path $folder, $work | Out-Null
+    $zip = Join-Path $work "$tool.zip"
+    & "$env:SystemRoot\System32\curl.exe" -sS --fail -L --proto '=https' --max-time 30 -o $zip $url
+    if ($LASTEXITCODE -or (Get-FileHash -LiteralPath $zip).Hash -ne $sha) { return }
+    Expand-Archive -LiteralPath $zip -DestinationPath $work
+    $found = Get-ChildItem -LiteralPath $work -Recurse -Filter "$tool.exe" | Select-Object -First 1
+    if ($found) { Move-Item -LiteralPath $found.FullName -Destination $exe; $script:noTool[$tool] = $false; return $exe }
+  } catch { } finally { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
+}
+$script:noTool = @{}
+
+# Everything under the folder, hidden and ignored files too, so no result really means it is not there.
+function Find-WithTool([string]$exe, [string]$root, [string]$name, [string]$text) {
+  $were = [Console]::OutputEncoding
+  try {
+    [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
+    if ($text) {
+      $lines = & $exe --fixed-strings --ignore-case --hidden --no-ignore --no-messages --max-count 1 --line-number --no-heading --with-filename --max-filesize 200M --glob $name -e $text -- $root | Select-Object -First 200
+      foreach ($line in $lines) { if ($line -match '^(.+?):(\d+):') { @{ path = $Matches[1]; line = [int]$Matches[2] } } }
+    } else {
+      foreach ($path in (& $exe --glob --ignore-case --hidden --no-ignore --absolute-path --max-results 200 -- $name $root)) { @{ path = $path } }
+    }
+  } finally { [Console]::OutputEncoding = $were }
+}
+
 function Find-Window([string]$title) {
   if (-not $title) { throw 'Name the window.' }
   $all = @(Get-Windows)
@@ -1662,6 +1704,18 @@ function Invoke-Work([string]$op, $a) {
           return @{ path = $root; matches = @($hits | ForEach-Object { Format-Entry $_ }); complete = $false; source = 'Windows index'
             note = 'Answered from the Windows index, newest first. If what you want is not here, or you need every match, search again with all: true.' }
         }
+      }
+      $exe = if ($name -ne '*' -or $a.text) { Get-SearchTool $(if ($a.text) { 'rg' } else { 'fd' }) }
+      if ($exe) {
+        $hits = @(Find-WithTool $exe $root $name ([string]$a.text))
+        foreach ($hit in $hits) {
+          $item = Get-Item -LiteralPath $hit.path -Force -ErrorAction SilentlyContinue
+          if (-not $item) { continue }
+          $entry = Format-Entry $item
+          if ($hit.line) { $entry.line = $hit.line }
+          $null = $found.Add($entry)
+        }
+        return @{ path = $root; matches = @($found); complete = $found.Count -lt 200 }
       }
       foreach ($item in (Get-Entries $root 2000000 $name)) {
         if ($a.text) {
