@@ -3046,6 +3046,10 @@ const stopRequestedRunIdRef =
           }
           return false;
         };
+        // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
+        // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
+        // it back costs the reader no wait. A task that is carried out leaves that answer unread.
+        const connected = !incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready());
         // An ordinary answer starts while the plan is still being made. The plan decides whether it is shown.
         const earlyAnswer = canWriteWhilePlanning({
           prompt: displayPrompt,
@@ -3053,7 +3057,7 @@ const stopRequestedRunIdRef =
           hasProject: Boolean(canonicalProjectContext),
           isBuildWork: startingHeavyBuild || startingHeavyJob || isBuildUpdate || isBuildAnswer || Boolean(resumeRunId) || Boolean(priorSite),
         })
-          ? startEarlyAnswer({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt) }, controller.signal, phase1ChatWithProgress)
+          ? startEarlyAnswer({ message: displayPrompt, history, computerConnected: connected, goalContract: provisionalGoal(displayPrompt) }, controller.signal, phase1ChatWithProgress)
           : null;
         const planWith = (signal: AbortSignal) => api.phase1.plan(
           displayPrompt,
@@ -3088,10 +3092,6 @@ const stopRequestedRunIdRef =
           }
           return planWith(controller.signal);
         };
-        // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
-        // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
-        // it back costs the reader no wait. A task that is carried out leaves that answer unread.
-        const connected = !incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready());
         // Planning and the lead read the same message together. Once the plan says it is only something to build, and
         // nothing has been done on the computer, the lead is let go and the builder starts: no second decision to wait on.
         const handOver = new AbortController();
@@ -3308,7 +3308,7 @@ if (
                 if (written) setPendingReply((current) => current?.messageId === assistantId ? { messageId: assistantId, kind: 'written' } : current);
               } };
             let sentAttachments = attachments;
-            const sendAnswerRequest = () => phase1ChatWithProgress({ message: displayPrompt, history, ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers);
+            const sendAnswerRequest = () => phase1ChatWithProgress({ message: displayPrompt, history, computerConnected: connected, ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers);
             const askForAnswer = () => sendAnswerRequest().catch((answerError: unknown) => {
               if (controller.signal.aborted || !worthAskingAgain(semanticPlan, answerError)) throw answerError;
               return sendAnswerRequest();

@@ -1610,6 +1610,8 @@ router.post(
 
             reader: req.body?.reader,
 
+            computerConnected: req.body?.computerConnected === true,
+
             savedNotes: await loadMemoryBlock(requireTenantContext(req.tenantContext), 'chat', promptForChat),
 
             goalContract:
