@@ -282,3 +282,18 @@ test('reading further and further past the end of a file is noticed as going rou
   assert.match(results[0]!, /returned nothing/);
   assert.ok(results.some(result => /The same call has given/.test(result)));
 });
+
+test('steps that teach nothing new are ended with the reason, however differently each is worded', async () => {
+  let ran = 0; const results: string[] = [];
+  await assert.rejects(runTask({ ...still,
+    step: async turns => { if (turns.length) results.push(turns.at(-1)!.result); return { tool: 'run', args: { command: `winget install thing --try ${ran}` } }; },
+    tool: async () => { ran += 1; return { ok: false, error: `not found (attempt ${ran})` }; } }, new AbortController().signal), /going round in circles/);
+  assert.equal(ran, 17);
+  assert.ok(results.some(result => /reach it a different way/.test(result)));
+  assert.ok(results.some(result => /finish with status "blocked"/.test(result)));
+  // Work that keeps learning is never ended, however long.
+  let n = 0;
+  const long = await runTask({ ...still, step: async () => n < 40 ? { tool: 'run', args: { command: `mkdir d${n}` } } : { done: 'made' }, tool: async () => { n += 1; return { ok: true, result: { output: '', exitCode: 0 } }; } }, new AbortController().signal);
+  assert.equal(n, 40);
+  assert.match(long!, /made/);
+});

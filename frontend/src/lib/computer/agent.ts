@@ -42,6 +42,10 @@ const FINAL_STATUS = [400, 401, 402, 403, 404, 413, 422];
 const BADGES: Partial<Record<Outcome, string>> = { complete: '{=✓ Completed green}', partial: '{=Partly done orange}', blocked: '{=Blocked red}' };
 /** Waiting for a long command or a window gives the same answer many times without being stuck. */
 const MAY_REPEAT = ['output', 'wait'];
+/** A loop is steps that teach nothing new, however differently each is worded. Productive work never adds to this, so a
+ *  long task is not limited by it. */
+const STUCK_WARN = 6, STUCK_REPORT = 10, STUCK_END = 16;
+const LOOKS = /^(info|list|read|search|largest|duplicates|processes|displays)$/;
 /** How long a running command is waited on before the model is asked again: 1 minute, then twice as long, up to 10. */
 const FIRST_WAIT_MS = 60_000;
 const LONGEST_WAIT_MS = 600_000;
@@ -179,6 +183,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   let stepId = 0;
   let failures = 0;
   const failed = new Map<string, number>();
+  const known = new Set<string>();
+  let stale = 0;
   let challenged = false;
   // Calls may run side by side, but the person is asked about one thing at a time.
   let asking: Promise<unknown> = Promise.resolve();
@@ -352,6 +358,12 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       const key = JSON.stringify([name, empty ? JSON.stringify(args).replace(/\d+/g, '#') : args, result.replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d+)?)?Z?|\b\d\d:\d\d:\d\d(\.\d+)?\b|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '#')]);
       const times = MAY_REPEAT.includes(name) ? 1 : (seen.get(key) ?? 0) + 1;
       seen.set(key, times);
+      // A failure is the same news whatever was typed to get it, and so is a look that shows what was already seen.
+      // An action that worked counts as progress even when it prints nothing.
+      const news = !answer.ok || /"exit(?:Code)?":\s*-?[1-9]/.test(result) ? result.replace(/\d+/g, '#')
+        : empty ? 'nothing there' : LOOKS.test(name) ? result : key;
+      if (!MAY_REPEAT.includes(name)) { stale = known.has(news) ? stale + 1 : 0; known.add(news); }
+      if (stale >= STUCK_END) throw new Error('Xroga was going round in circles: many steps in a row found nothing new, so it stopped instead of using more of your time and balance. Your computer and the work done so far are as the steps left them.');
       failures = answer.ok ? 0 : failures + 1;
       const call = JSON.stringify([name, args]);
       if (!answer.ok) failed.set(call, (failed.get(call) ?? 0) + 1);
@@ -361,6 +373,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       else if (times >= 3) result += '\n[The same call has given the same result several times. Do something different.]';
       else if (!answer.ok && failed.get(call)! >= 3) result += `\n[This same action has failed ${failed.get(call)} times. Do not send it again; use a different method, or finish with status "blocked" saying why.]`;
       else if (failures >= 3) result += `\n[${failures} steps in a row have failed. Stop trying variations of the same way: use a different method or another worker, or finish with status "blocked" saying why.]`;
+      if (stale >= STUCK_REPORT) result += '\n[Many steps have found nothing new. Stop now: finish with status "blocked" or "question" and tell the person what you tried, what stops you and what would get past it.]';
+      else if (stale >= STUCK_WARN) result += '\n[The same call has given nothing new for several steps. Step back: state the goal, then reach it a different way (another tool, program, source or order of work), not another variation of this one.]';
       if (replayed) {
         // A saved action that fails, or presses something and changes nothing, ends the replay: the model takes over.
         if (!answer.ok || /"exit(?:Code)?":\s*-?[1-9]|"verified":false|"changed":\[\]|"running":true/.test(result)) {
