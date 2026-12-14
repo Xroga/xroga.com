@@ -20,18 +20,18 @@ One report per repository in this folder. No sub-agents unless the founder asks.
 | 12 | C | BaseMax/USB-device-monitor | not started | | |
 | 13 | C | pyudev/pyudev | not started | | |
 | 14 | C | giampaolo/psutil | not started | | |
-| 15 | D | OSDeploy/OSD | not started | | |
-| 16 | D | foundry-osd/foundry | not started | | |
-| 17 | D | cmartineztech/WinPEBuilder | not started | | |
-| 18 | D | ArkDeployDev/ArkDeployToolkit | not started | | |
-| 19 | D | RecastSoftware/RecastOSDCloud | not started | | |
-| 20 | D | ArthurJDurand/MDT-Zero-Touch-Deployment | not started | | |
-| 21 | E | ventoy/Ventoy | not started | | |
-| 22 | E | pbatard/rufus | not started | | |
-| 23 | E | WoeUSB/WoeUSB-ng | not started | | |
-| 24 | F | OpenDriverUpdater/OpenDriverUpdater | not started | | |
-| 25 | F | sourceforge:snappy-driver-installer-origin | not started | | |
-| 26 | F | lostindark/DriverStoreExplorer | not started | | |
+| 15 | D | OSDeploy/OSD | listed only | GPL-3.0 / 34eabca | [osd.md](osd.md) |
+| 16 | D | foundry-osd/foundry | listed only | MIT / 92cbe16 | [foundry.md](foundry.md) |
+| 17 | D | cmartineztech/WinPEBuilder | listed only | no licence: copy nothing / 3d9e3a2 | [winpebuilder.md](winpebuilder.md) |
+| 18 | D | ArkDeployDev/ArkDeployToolkit | listed only | MIT / 0e29c38 | [arkdeploytoolkit.md](arkdeploytoolkit.md) |
+| 19 | D | RecastSoftware/RecastOSDCloud | listed only | GPL-3.0 / 57d6d81 | [recastosdcloud.md](recastosdcloud.md) |
+| 20 | D | ArthurJDurand/MDT-Zero-Touch-Deployment | listed only | MIT / 6ed3a4c | [mdt-zero-touch.md](mdt-zero-touch.md) |
+| 21 | E | ventoy/Ventoy | not read | GPL-3.0 (not rechecked) / - | [ventoy.md](ventoy.md) |
+| 22 | E | pbatard/rufus | partial | GPL-3.0 / 0e4ef1b | [rufus.md](rufus.md) |
+| 23 | E | WoeUSB/WoeUSB-ng | partial | GPL-3.0 / cc52ffc | [woeusb-ng.md](woeusb-ng.md) |
+| 24 | F | OpenDriverUpdater/OpenDriverUpdater | partial | MIT / f40bde2 | [opendriverupdater.md](opendriverupdater.md) |
+| 25 | F | sourceforge:snappy-driver-installer-origin | not read | not checked / - | [snappy-driver-installer.md](snappy-driver-installer.md) |
+| 26 | F | lostindark/DriverStoreExplorer | partial | GPL-2.0 / f507cad | [driverstoreexplorer.md](driverstoreexplorer.md) |
 | 27 | G | LibreHardwareMonitor/LibreHardwareMonitor | not started | | |
 | 28 | G | smartmontools/smartmontools | not started | | |
 | 29 | G | HardwareMonitor/OpenHardwareMonitor | not started | | |
