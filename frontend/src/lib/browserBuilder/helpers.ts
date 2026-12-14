@@ -106,6 +106,117 @@ function mergeByKey(kept, incoming, key, newest) {
   });
   return Array.from(by.values());
 }
+
+function parseJsonl(text) {
+  return String(text).split(String.fromCharCode(10)).map(function (line) { return line.trim(); }).filter(Boolean).map(function (line) { return JSON.parse(line); });
+}
+
+/** Records from an address whatever it sends: JSON, JSON Lines, CSV or XML (options.tag names the record element), gzipped or not. */
+async function readRecords(url, options) {
+  var o = options || {}, response = await fetch(url, { headers: o.headers });
+  if (!response.ok) throw new Error('Reading ' + url + ' failed: ' + response.status);
+  var bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes[0] === 31 && bytes[1] === 139) bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  var text = new TextDecoder().decode(bytes).trim(), first = text.charAt(0);
+  if (first === '<') {
+    var tag = o.tag || 'item', found = [], block = new RegExp('<' + tag + '(?: [^>]*)?>([^]*?)</' + tag + '>', 'g'), match;
+    var plain = function (v) { return v.replace('<![CDATA[', '').replace(']]>', '').split('&lt;').join('<').split('&gt;').join('>').split('&quot;').join('"').split('&apos;').join("'").split('&amp;').join('&').trim(); };
+    while ((match = block.exec(text))) {
+      var row = {}, field = /<([A-Za-z_][A-Za-z0-9_.:-]*)(?: [^>]*)?>([^]*?)<[/]\\1>/g, part;
+      while ((part = field.exec(match[1]))) row[part[1]] = plain(part[2]);
+      found.push(row);
+    }
+    return found;
+  }
+  if (first === '[') return JSON.parse(text);
+  if (first === '{') { try { var body = JSON.parse(text); return Object.values(body).filter(Array.isArray)[0] || [body]; } catch (e) { return parseJsonl(text); } }
+  return parseCsv(text);
+}
+
+/** Parent-child reading: for each parent, the pages of urlFor(parent), each child marked with its parent's id. */
+async function fetchChildren(parents, urlFor, options) {
+  var o = options || {}, out = [];
+  for (var i = 0; i < parents.length; i += 4) {
+    var batch = await Promise.all(parents.slice(i, i + 4).map(async function (parent) {
+      return (await fetchAll(urlFor(parent), o)).map(function (child) { return Object.assign({ parent_id: parent[o.key || 'id'] }, child); });
+    }));
+    out = out.concat.apply(out, batch);
+  }
+  return out;
+}
+
+/** How many users reach each step in order. events: rows of { user, event, time }. */
+function funnel(events, steps, keys) {
+  var k = keys || {}, who = k.user || 'user', what = k.event || 'event', when = k.time || 'time', at = {};
+  events.slice().sort(function (a, b) { return new Date(a[when]) - new Date(b[when]); }).forEach(function (e) {
+    var id = e[who], done = at[id] || 0;
+    if (e[what] === steps[done]) at[id] = done + 1;
+  });
+  return steps.map(function (step, i) {
+    var count = Object.keys(at).filter(function (id) { return at[id] > i; }).length;
+    return { step: step, users: count };
+  }).map(function (row, i, all) { row.share = all[0].users ? row.users / all[0].users : 0; return row; });
+}
+
+/** Weekly (or period-day) cohorts by first visit, and how many came back in each later period. */
+function retention(events, keys) {
+  var k = keys || {}, who = k.user || 'user', when = k.time || 'time', size = (k.days || 7) * 86400000, first = {}, seen = {};
+  events.forEach(function (e) { var p = Math.floor(new Date(e[when]).getTime() / size); if (first[e[who]] === undefined || p < first[e[who]]) first[e[who]] = p; });
+  events.forEach(function (e) {
+    var p = Math.floor(new Date(e[when]).getTime() / size), start = first[e[who]];
+    var row = seen[start] || (seen[start] = []);
+    (row[p - start] || (row[p - start] = {}))[e[who]] = 1;
+  });
+  return Object.keys(seen).sort(function (a, b) { return a - b; }).map(function (start) {
+    var cells = Array.from(seen[start], function (cell) { return cell ? Object.keys(cell).length : 0; });
+    return { cohort: new Date(start * size).toISOString().slice(0, 10), size: cells[0], returned: cells };
+  });
+}
+
+/** Pearson correlation of two numeric columns, from -1 to 1; rows without both are left out. */
+function correlation(rows, a, b) {
+  var pairs = rows.filter(function (r) { return r[a] !== '' && r[b] !== '' && isFinite(Number(r[a])) && isFinite(Number(r[b])); }).map(function (r) { return [Number(r[a]), Number(r[b])]; });
+  if (pairs.length < 2) return null;
+  var mean = function (i) { return pairs.reduce(function (s, p) { return s + p[i]; }, 0) / pairs.length; }, mx = mean(0), my = mean(1), top = 0, xx = 0, yy = 0;
+  pairs.forEach(function (p) { top += (p[0] - mx) * (p[1] - my); xx += (p[0] - mx) * (p[0] - mx); yy += (p[1] - my) * (p[1] - my); });
+  return xx && yy ? top / Math.sqrt(xx * yy) : null;
+}
+
+function quantiles(values, points) {
+  var sorted = values.map(Number).filter(isFinite).sort(function (a, b) { return a - b; });
+  return (points || [0.5, 0.9, 0.99]).map(function (q) {
+    var at = q * (sorted.length - 1), low = Math.floor(at);
+    return sorted.length ? sorted[low] + (sorted[Math.ceil(at)] - sorted[low]) * (at - low) : null;
+  });
+}
+
+/** Fewer points for a chart that keep its peaks and dips (largest triangle, three buckets). */
+function sampleSeries(rows, x, y, limit) {
+  if (rows.length <= limit || limit < 3) return rows;
+  var out = [rows[0]], step = (rows.length - 2) / (limit - 2), last = 0;
+  var num = function (i) { var v = rows[i][x], n = Number(v); return isFinite(n) ? n : Date.parse(v); };
+  for (var b = 0; b < limit - 2; b++) {
+    var from = Math.floor(b * step) + 1, to = Math.floor((b + 1) * step) + 1, end = Math.min(Math.floor((b + 2) * step) + 1, rows.length);
+    var ax = 0, ay = 0;
+    for (var j = to; j < end; j++) { ax += num(j); ay += Number(rows[j][y]); }
+    ax /= (end - to) || 1; ay /= (end - to) || 1;
+    var best = from, area = -1;
+    for (var i = from; i < to; i++) {
+      var size = Math.abs((num(last) - ax) * (Number(rows[i][y]) - Number(rows[last][y])) - (num(last) - num(i)) * (ay - Number(rows[last][y])));
+      if (size > area) { area = size; best = i; }
+    }
+    out.push(rows[best]); last = best;
+  }
+  out.push(rows[rows.length - 1]);
+  return out;
+}
+
+/** Is the data recent enough (dbt's source freshness)? */
+function freshness(rows, column, maxHours) {
+  var newest = rows.reduce(function (most, r) { var t = Date.parse(r[column]); return isFinite(t) && t > most ? t : most; }, 0);
+  var hours = newest ? (Date.now() - newest) / 3600000 : null;
+  return { newest: newest ? new Date(newest).toISOString() : null, hoursOld: hours, fresh: hours !== null && hours <= maxHours };
+}
 `;
 
 const DUCK = 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/+esm';
@@ -184,11 +295,20 @@ const REST = `
  * db is a better-sqlite3 database or a pg pool; each table needs an id column. Only the named tables and columns are
  * reachable, and every value is passed beside the statement. scope is the row permission: it returns the columns a
  * signed-in person's rows must have (every read and change is held to them), or nothing to refuse the request.
+ * actions: { checkout: async (input, { own }) => result } become POST /actions/checkout, behind the same scope.
  */
 function restApi(express, db, tables, options) {
   var api = express.Router(); api.use(express.json());
   var scope = options && options.scope, all = sqlRunner(db);
   var TESTS = { gt: '>', gte: '>=', lt: '<', lte: '<=', ne: '<>', like: 'like' };
+  Object.keys((options && options.actions) || {}).forEach(function (name) {
+    api.post('/actions/' + name, function (req, res) {
+      Promise.resolve().then(function () { return scope ? scope(req) : {}; }).then(function (own) {
+        if (!own || Object.values(own).some(function (v) { return v === undefined || v === null; })) return res.status(401).json({ error: 'Sign in first' });
+        return Promise.resolve(options.actions[name](req.body || {}, { own: own, req: req })).then(function (out) { res.json(out === undefined ? { ok: true } : out); });
+      }).catch(function (e) { res.status(400).json({ error: String((e && e.message) || e) }); });
+    });
+  });
   Object.keys(tables).forEach(function (table) {
     var columns = tables[table], known = ['id'].concat(columns);
     [table].concat(columns).forEach(function (name) { if (!/^\\w+$/.test(name)) throw new Error('Not a table or column name: ' + name); });
@@ -360,15 +480,20 @@ const KEYS = `
  * param (send the key as this query parameter instead), methods (default GET), allow(request) to say who may use it.
  */
 async function callService(service, method, rest, query, body, type, settings) {
-  var key = settings[service.env];
+  // Several keys, separated by commas, rotate: a refused or rate-limited key hands over to the next one.
+  var keys = String(settings[service.env] || '').split(',').map(function (k) { return k.trim(); }).filter(Boolean), key = keys[0];
   if (!key) return { status: 503, type: 'application/json', body: JSON.stringify({ error: 'Set ' + service.env + ' in the app settings (.env) to use this.' }) };
   var base = service.base.replace(/\\/+$/, ''), target = new URL(base + '/' + rest.replace(/^\\/+/, ''));
   if (target.href.split('?')[0] !== base && target.href.indexOf(base + '/') !== 0) return { status: 400, type: 'application/json', body: '{"error":"Not an address of this service"}' };
   new URLSearchParams(query).forEach(function (value, name) { target.searchParams.append(name, value); });
   var headers = { accept: 'application/json' };
   if (type) headers['content-type'] = type;
-  if (service.param) target.searchParams.set(service.param, key); else headers[service.header || 'Authorization'] = (service.prefix === undefined ? 'Bearer ' : service.prefix) + key;
-  var got = await fetch(target.href, { method: method, headers: headers, body: body, redirect: 'manual' });
+  var got;
+  for (var i = 0; i < keys.length; i++) {
+    if (service.param) target.searchParams.set(service.param, keys[i]); else headers[service.header || 'Authorization'] = (service.prefix === undefined ? 'Bearer ' : service.prefix) + keys[i];
+    got = await fetch(target.href, { method: method, headers: headers, body: body, redirect: 'manual' });
+    if (got.status !== 401 && got.status !== 429) break;
+  }
   return { status: got.status || 502, type: got.headers.get('content-type') || 'application/json', body: await got.text() };
 }
 var allowed = function (service, method) { return (service.methods || ['GET']).indexOf(method) >= 0; };
@@ -469,15 +594,36 @@ async function runModels(db, fs, folder) {
   }
   return order;
 }
+
+/** Which models and seeds each model reads (dbt's lineage). */
+function lineage(fs, folder) {
+  var dir = folder || 'models', out = {};
+  fs.readdirSync(dir).filter(function (f) { return /\\.sql$/.test(f); }).sort().forEach(function (f) {
+    out[f.slice(0, -4)] = (String(fs.readFileSync(dir + '/' + f, 'utf8')).match(/ref\\(\\s*['"]\\w+['"]\\s*\\)/g) || []).map(function (r) { return /['"](\\w+)['"]/.exec(r)[1]; });
+  });
+  return out;
+}
+
+/** A metric defined once in metrics.json: [{ "name": "revenue", "model": "orders", "agg": "sum", "column": "total" }]; by groups it. */
+async function readMetric(db, fs, name, by) {
+  var one = JSON.parse(String(fs.readFileSync('metrics.json', 'utf8'))).filter(function (m) { return m.name === name; })[0];
+  if (!one) throw new Error('No metric ' + name + ' in metrics.json');
+  var safe = function (v) { if (!/^\\w+$/.test(v)) throw new Error('Not a model or column name: ' + v); return v; };
+  var how = { sum: 'sum', count: 'count', average: 'avg', avg: 'avg', min: 'min', max: 'max', count_distinct: 'count' }[one.agg];
+  if (!how) throw new Error('Unknown aggregation ' + one.agg);
+  var value = how + '(' + (one.agg === 'count_distinct' ? 'distinct ' : '') + (one.column ? safe(one.column) : '*') + ')';
+  var group = by ? safe(by) : '';
+  return sqlRunner(db)('select ' + (group ? group + ', ' : '') + value + ' as ' + safe(name) + ' from ' + safe(one.model) + (group ? ' group by ' + group + ' order by ' + group : ''), []);
+}
 `;
 
 export const HELPERS: Readonly<Record<string, { body: string; names: readonly string[]; global: string; needs?: Record<string, readonly [string, string]> }>> = {
-  'xroga-data': { body: DATA, names: ['fetchAll', 'parseCsv', 'checkRows', 'mergeByKey', 'syncRows'], global: 'xrogaData' },
+  'xroga-data': { body: DATA, names: ['fetchAll', 'parseCsv', 'checkRows', 'mergeByKey', 'syncRows', 'parseJsonl', 'readRecords', 'fetchChildren', 'funnel', 'retention', 'correlation', 'quantiles', 'sampleSeries', 'freshness'], global: 'xrogaData' },
   'xroga-sql': { body: SQL, names: ['openSql'], global: 'xrogaSql' },
   'xroga-rest': { body: CORE + REST, names: ['restApi'], global: 'xrogaRest' },
   'xroga-graphql': { body: CORE + GRAPHQL, names: ['graphqlApi'], global: 'xrogaGraphql', needs: { graphql: ['{ buildSchema, graphql }', '^16'] } },
   'xroga-keys': { body: KEYS, names: ['keyProxy', 'proxyRequest'], global: 'xrogaKeys' },
-  'xroga-models': { body: CORE + MODELS, names: ['runModels'], global: 'xrogaModels' },
+  'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },
 };
 
 /** The manifest with what a helper imports, so the downloaded app installs it. */

@@ -112,7 +112,9 @@ export async function updateSession(request: NextRequest) {
     });
   }
 
-  if (user && isAuthPage && pathname !== '/auth/contact' && pathname !== '/auth/reset-password' && pathname !== '/auth/callback') {
+  // Pages a signed-in person still needs: email links, and asking for another reset link.
+  const signedInAuthPages = ['/auth/contact', '/auth/reset-password', '/auth/forgot-password', '/auth/confirm', '/auth/callback'];
+  if (user && isAuthPage && !signedInAuthPages.includes(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = '/workspace';
     return NextResponse.redirect(url);
