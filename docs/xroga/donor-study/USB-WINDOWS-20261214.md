@@ -81,4 +81,4 @@ Snappy Driver Installer Origin is published outside GitHub and was not downloade
 - On battery the after-restart task would not run, and the laptop could sleep halfway.
 - A missing Wi-Fi driver could leave setup stuck at the network screen; a carried network was added too late.
 - A waiting step asked the model again every 25 seconds (about 35 calls in one real task on 13 December).
-
+- Setup on many newer Intel laptops shows no disk without Intel's storage driver (seen in the MDT zero-touch repo). Every x64 drive now carries Dell's signed start-up driver pack (storage and network, 36 MB, checksum checked). Downloaded and unpacked here: 76 drivers including iaStorVD; not yet tried on a real laptop.

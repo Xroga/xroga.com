@@ -135,12 +135,12 @@ function Get-Windows {
 }
 
 # Official driver packs of Dell, HP, Lenovo, Surface and Intel, as listed by the Foundry project (MIT), each with its checksum.
-function Get-DriverCatalog {
+function Get-DriverCatalog([string]$list = 'DriverPack/DriverPack_Unified.xml') {
   New-Item -ItemType Directory -Force -Path $root | Out-Null
-  $file = Join-Path $root 'driverpacks.xml'
+  $file = Join-Path $root (Split-Path -Leaf $list)
   if (-not (Test-Path -LiteralPath $file) -or (Get-Item -LiteralPath $file).LastWriteTime -lt (Get-Date).AddDays(-7)) {
-    curl.exe -sS --fail -L -o $file https://raw.githubusercontent.com/foundry-osd/catalog/refs/heads/main/Cache/DriverPack/DriverPack_Unified.xml
-    if ($LASTEXITCODE) { Stop-With 'the driver list could not be reached.' }
+    curl.exe -sS --fail -L -o $file "https://raw.githubusercontent.com/foundry-osd/catalog/refs/heads/main/Cache/$list"
+    if ($LASTEXITCODE) { throw 'the driver list could not be reached.' }
   }
   [xml]$xml = Get-Content -LiteralPath $file -Raw
   @($xml.SelectNodes('//DriverPack'))
@@ -159,42 +159,57 @@ function Find-Drivers {
   foreach ($h in $hits) { Write-Output ("PACK {0} | {1} | {2} | {3} MB | {4}" -f $h.id, $h.manufacturer, (($h.Models.Model | ForEach-Object name) -join ', '), [math]::Round([long]$h.sizeBytes / 1MB), $h.releaseDate) }
 }
 
-function Get-Drivers {
-  $h = Get-DriverCatalog | Where-Object { $_.id -eq $Pack } | Select-Object -First 1
-  if (-not $h) { Stop-With 'give -Pack, an id that FindDrivers printed.' }
+# Downloads one listed pack, checks it and unpacks it; returns the folder of drivers.
+function Save-Pack($h) {
   # Nothing from the list is trusted: only the maker's own HTTPS site, a known kind of file, its checksum and,
   # before anything is run, a valid signature in the maker's own name.
   $makers = @{ Dell = 'Dell'; HP = 'HP|Hewlett.Packard'; Lenovo = 'Lenovo'; Microsoft = 'Microsoft Corporation'; Intel = 'Intel' }
   $signer = $makers[[string]$h.manufacturer]
   $own = '(^|\.)(dell\.com|hp\.com|lenovo\.com|microsoft\.com|intel\.com)$'
   $url = [Uri]("$($h.downloadUrl)" -replace '^http:', 'https:')
-  if (-not $signer -or $url.Scheme -ne 'https' -or $url.Host -notmatch $own) { Stop-With "that pack is not on a maker's own site: $($url.Host)." }
-  if ($h.fileName -notmatch '\.(cab|exe|msi)$') { Stop-With "unknown kind of package: $($h.fileName)." }
+  if (-not $signer -or $url.Scheme -ne 'https' -or $url.Host -notmatch $own) { throw "that pack is not on a maker's own site: $($url.Host)." }
+  if ($h.fileName -notmatch '\.(cab|exe|msi)$') { throw "unknown kind of package: $($h.fileName)." }
   $dir = Join-Path $root "drivers-$($h.id -replace '[^\w.-]', '_')"
   $pkg = Join-Path $root ($h.fileName -replace '[^\w.()-]', '_')
-  Say "Downloading $($h.fileName) from $($url.Host)."
+  Write-Host "Downloading $($h.fileName) from $($url.Host)."
   $end = curl.exe -sS --fail -g -L --proto '=https' --proto-redir '=https' -C - --retry 10 --retry-delay 5 --retry-all-errors -w '%{url_effective}' -o $pkg $url.AbsoluteUri
-  if ($LASTEXITCODE) { Stop-With 'the download stopped. Run GetDrivers again to continue it.' }
-  if (([Uri]"$end").Host -notmatch $own) { Remove-Item -LiteralPath $pkg; Stop-With "the download was sent on to another site: $(([Uri]"$end").Host)." }
+  if ($LASTEXITCODE) { throw 'the download stopped. Run GetDrivers again to continue it.' }
+  if (([Uri]"$end").Host -notmatch $own) { Remove-Item -LiteralPath $pkg; throw "the download was sent on to another site: $(([Uri]"$end").Host)." }
   if ($h.Hashes.sha256) { $got = (Get-FileHash -LiteralPath $pkg -Algorithm SHA256).Hash; $want = $h.Hashes.sha256 }
   elseif ($h.Hashes.md5) { $got = (Get-FileHash -LiteralPath $pkg -Algorithm MD5).Hash; $want = $h.Hashes.md5 }
   else { $got = ''; $want = '' }
-  if ($got -ne $want) { Remove-Item -LiteralPath $pkg; Stop-With 'the file did not match its checksum and has been removed.' }
-  if (-not $want -and $pkg -match '\.cab$') { Remove-Item -LiteralPath $pkg; Stop-With 'that pack has no checksum to check it against.' }
+  if ($got -ne $want) { Remove-Item -LiteralPath $pkg; throw 'the file did not match its checksum and has been removed.' }
+  if (-not $want -and $pkg -match '\.cab$') { Remove-Item -LiteralPath $pkg; throw 'that pack has no checksum to check it against.' }
   if ($pkg -match '\.(exe|msi)$') {
     $signed = Get-AuthenticodeSignature -LiteralPath $pkg
-    if ($signed.Status -ne 'Valid' -or $signed.SignerCertificate.Subject -notmatch "(^|, )O=`"?($signer)\b") { Remove-Item -LiteralPath $pkg; Stop-With "the package is not signed by $($h.manufacturer), so it was not run." }
+    if ($signed.Status -ne 'Valid' -or $signed.SignerCertificate.Subject -notmatch "(^|, )O=`"?($signer)\b") { Remove-Item -LiteralPath $pkg; throw "the package is not signed by $($h.manufacturer), so it was not run." }
   }
   New-Item -ItemType Directory -Force -Path $dir | Out-Null
-  Say 'Unpacking the drivers.'
+  Write-Host 'Unpacking the drivers.'
   if ($pkg -match '\.cab$') { & "$env:SystemRoot\System32\expand.exe" $pkg '-F:*' $dir | Out-Null }
   elseif ($pkg -match '\.msi$') { Start-Process msiexec.exe -ArgumentList "/a `"$pkg`" /qn TARGETDIR=`"$dir`"" -Wait }
   elseif ($h.manufacturer -eq 'HP') { Start-Process -FilePath $pkg -ArgumentList "/s /e /f `"$dir`"" -Wait }
   elseif ($h.manufacturer -eq 'Dell') { Start-Process -FilePath $pkg -ArgumentList "/s /e=`"$dir`"" -Wait }
   else { Start-Process -FilePath $pkg -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /DIR=`"$dir`"" -Wait }
   $n = @(Get-ChildItem -LiteralPath $dir -Recurse -Filter *.inf -ErrorAction SilentlyContinue).Count
-  if (-not $n) { Stop-With "nothing was unpacked from $($h.fileName)." }
-  Write-Output "DONE: $n drivers in $dir. Give this to Write as -DriverFolder."
+  if (-not $n) { throw "nothing was unpacked from $($h.fileName)." }
+  $dir
+}
+
+function Get-Drivers {
+  $h = Get-DriverCatalog | Where-Object { $_.id -eq $Pack } | Select-Object -First 1
+  if (-not $h) { Stop-With 'give -Pack, an id that FindDrivers printed.' }
+  try { $dir = Save-Pack $h } catch { Stop-With $_.Exception.Message }
+  Write-Output "DONE: $(@(Get-ChildItem -LiteralPath $dir -Recurse -Filter *.inf).Count) drivers in $dir. Give this to Write as -DriverFolder."
+}
+
+# Setup on many newer Intel laptops shows no disk at all without Intel's storage driver, and a laptop with no network
+# driver cannot finish setting up. Dell's start-up environment pack carries both, signed, and they work on any make.
+function Get-BootDrivers {
+  $h = Get-DriverCatalog 'WinPE/WinPE_Unified.xml' | Where-Object { $_.manufacturer -eq 'Dell' -and $_.OsInfo.releaseId -eq $Version -and $_.OsInfo.architecture -eq 'x64' } |
+    Sort-Object releaseDate -Descending | Select-Object -First 1
+  if (-not $h) { throw 'no start-up driver pack is listed.' }
+  Save-Pack $h
 }
 
 # Builds the installer's folder from Microsoft's .esd file, or from an .iso the person already has.
@@ -337,7 +352,19 @@ function Write-Installer {
       if ($Apps) { Set-Content -LiteralPath (Join-Path $extra 'apps.txt') -Value @($Apps -split '[,; ]+' | Where-Object { $_ }) }
     }
     Set-Content -LiteralPath (Join-Path $media 'autounattend.xml') -Value (New-AnswerFile) -Encoding UTF8
-    if ($DriverFolder) { Copy-Item -LiteralPath $DriverFolder -Destination (Join-Path $media '$WinPEDriver$') -Recurse }
+    $extraDrivers = @()
+    if ($Arch -eq 'x64') {
+      Say 'Adding the storage and network drivers Setup may need.'
+      try { $extraDrivers += Get-BootDrivers | Select-Object -Last 1 }
+      catch { Say "They could not be added ($($_.Exception.Message)). If Setup shows no disk, run Write again." }
+    }
+    if ($DriverFolder) { $extraDrivers += (Resolve-Path -LiteralPath $DriverFolder).Path }
+    if ($extraDrivers) {
+      $to = Join-Path $media '$WinPEDriver$'
+      New-Item -ItemType Directory -Force -Path $to | Out-Null
+      $i = 0
+      foreach ($from in $extraDrivers) { $i++; Copy-Item -LiteralPath $from -Destination (Join-Path $to "$i") -Recurse }
+    }
     $d = Get-Target
     Say "Erasing disk $($d.Number), $($d.FriendlyName)."
     Clear-Target $d.Number
