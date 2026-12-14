@@ -9,6 +9,7 @@ import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
 import { builderStepLimits, builderStepMessages, builderStepSchema, lookInRepository, readFinished, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
+import { dependentNotes } from '../ai/codeMap.js';
 import { prepareAttachments } from '../ai/attachments.js';
 import { readPageNotes, sharedPageRead } from '../ai/pageText.js';
 import { readPageLooks } from '../ai/pageLook.js';
@@ -212,7 +213,8 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
       const snapshot = await fetchRepositoryTextFilesFromGitHub(context.userId, repo, branch ?? 'main', context);
       files = lookInRepository(snapshot, read, search);
       // Secret files were never given to the model, so they are not searched for names either.
-      symbols = symbolNotes(snapshot.filter((file) => !SECRET_FILE.test(file.path)), search);
+      const open = snapshot.filter((file) => !SECRET_FILE.test(file.path));
+      symbols = [symbolNotes(open, search), dependentNotes(open, Object.keys(files))].filter(Boolean).join('\n\n');
     }
     // Search, documentation and connected apps are asked at the same time and kept in this order.
     const searchWeb = async () => {
