@@ -67,7 +67,7 @@ test('an unsafe next path cannot send a verified user off-site', async () => {
   for (const next of ['//evil.example', 'https://evil.example', '/\\evil']) {
     const fresh = fakeAuth({ validCodes: ['c3'] });
     const outcome = await redeemAuthCallback({ ...base, code: 'c3', next }, fresh.auth);
-    assert.equal(outcome.kind === 'redirect' && outcome.path, '/dashboard');
+    assert.equal(outcome.kind === 'redirect' && outcome.path, '/workspace');
     assert.equal(outcome.kind === 'redirect' && outcome.recoveryUserId, undefined);
   }
   void auth;

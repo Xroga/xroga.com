@@ -5,7 +5,6 @@ import { AppShell } from '@/components/layout/AppShell';
 import { AppProviders } from '@/components/providers/AppProviders';
 import { UserCacheScopeBootstrap } from '@/components/bootstrap/UserCacheScopeBootstrap';
 import { WorkspaceIdentityProvider } from '@/components/layout/WorkspaceIdentityContext';
-import { normalizeOnboarding, shouldRouteToOnboarding } from '@/lib/onboarding';
 import { resolveUserDisplayName } from '@/lib/userDisplayName';
 import { SIGN_IN_FOR_WORKSPACE, visitorMustSignIn } from '@/lib/workspaceAccess';
 import { WorkspaceBrowserOperator } from '@/components/browser/WorkspaceBrowserOperator';
@@ -24,16 +23,8 @@ export default async function WorkspaceLayout({
   if (visitorMustSignIn(Boolean(user), process.env.VERCEL_ENV)) redirect(SIGN_IN_FOR_WORKSPACE);
 
   const setup = user ? await supabase.rpc('read_current_profile_setup') : { data: null, error: null };
-  if (setup.error || (setup.data && setup.data.id !== user?.id)) throw new Error('Profile setup unavailable');
-  const profile = setup.data;
-
-  if (user) {
-    const phonePrompt = await supabase.rpc('needs_current_contact_phone_prompt');
-    if (!phonePrompt.error && phonePrompt.data) redirect('/auth/contact?next=%2Fworkspace');
-    if (profile && shouldRouteToOnboarding(normalizeOnboarding(profile.onboarding))) {
-      redirect('/onboarding');
-    }
-  }
+  // Signing in opens the Workspace at once: no setup step. A profile that cannot be read only costs the display name.
+  const profile = !setup.error && setup.data?.id === user?.id ? setup.data : null;
 
   const displayName = resolveUserDisplayName(user, profile?.display_name, 'Guest');
   const status = user ? 'authenticated' : 'guest';

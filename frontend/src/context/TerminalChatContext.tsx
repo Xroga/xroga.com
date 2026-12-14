@@ -104,7 +104,7 @@ import {
   updatePendingBuildSequence,
 } from '@/lib/pendingBuildJobs';
 import { dispatchCompanionEvent, operationFromProgress } from '@/lib/companion';
-import { needsTeam, onlyBuild, requiresSoftwareExecution } from '@/lib/semanticExecution';
+import { needsTeam, onlyBuild, onlyWords, requiresSoftwareExecution } from '@/lib/semanticExecution';
 import { browserOperatorReady } from '@/lib/computer/handoff';
 import { builds, lastBuildId } from '@/lib/browserBuilder/runner';
 import { givenWithBuild } from '@/lib/browserBuilder/given';
@@ -3051,6 +3051,10 @@ const stopRequestedRunIdRef =
         // Every answer path is told what is really connected, and may hand a message to the lead that can use it.
         const devicesNow = incognito || attachments?.length || resumeRunId ? '' : [computer.state().connected && 'computer', browserOperatorReady() && 'browser'].filter(Boolean).join(' ');
         document.documentElement.dataset.xrogaDevices = devicesNow;
+        // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
+        // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
+        // it back costs the reader no wait. A task that is carried out leaves that answer unread.
+        const connected = !incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready());
         // An ordinary answer starts while the plan is still being made. The plan decides whether it is shown.
         const earlyAnswer = canWriteWhilePlanning({
           prompt: displayPrompt,
@@ -3073,6 +3077,7 @@ const stopRequestedRunIdRef =
             : null,
           { hasExistingPreview: Boolean(priorSite), isUpdate: isBuildUpdate },
           signal,
+          connected,
         );
         // The planner returns a small answer. When the first request is still unanswered after 12 seconds the model call
         // has stalled (the same message is answered in a few seconds when asked again), so it is asked once more, one
@@ -3092,10 +3097,6 @@ const stopRequestedRunIdRef =
           }
           return planWith(controller.signal);
         };
-        // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
-        // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
-        // it back costs the reader no wait. A task that is carried out leaves that answer unread.
-        const connected = !incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready());
         // Planning and the lead read the same message together. Once the plan says it is only something to build, and
         // nothing has been done on the computer, the lead is let go and the builder starts: no second decision to wait on.
         const handOver = new AbortController();
@@ -3117,7 +3118,7 @@ const stopRequestedRunIdRef =
         }
         // A plan that failed is no reason to keep waiting on the lead, which can take over a minute to give up: nothing has been
 // done on the computer, so the lead is let go and the plan is asked again below.
-plannedAlongside?.then(plan => { if (onlyBuild(plan) && !leadActed) handOver.abort(); }, () => { if (!leadActed) handOver.abort(); });
+plannedAlongside?.then(plan => { if ((onlyBuild(plan) || onlyWords(plan)) && !leadActed) handOver.abort(); }, () => { if (!leadActed) handOver.abort(); });
         if (connected && await leadHere(handOver.signal).catch((error: unknown) => { earlyAnswer?.discard(); throw error; })) {
           earlyAnswer?.discard();
           return;

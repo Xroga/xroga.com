@@ -229,8 +229,8 @@ export function buildProcessingStream(rows: readonly XrogaActivityPresentation[]
             : row.id === liveId ? 'live' : 'reported';
     // A command line reads as the command itself, which says more than "Command finished".
     const command = row.kind === 'command' ? clean(row.detail?.split('\n')[0], 90) : '';
-    const verb = state === 'done' ? 'Ran ' : state === 'live' ? 'Running ' : state === 'failed' ? 'Failed: ' : '';
-    const text = command ? `${verb}${command}` : state === 'done' && !isClientStep(row.id) ? pastTense(label) : label;
+    const spoken = state === 'done' ? 'Ran a command' : state === 'live' ? 'Running a command' : state === 'failed' ? 'A command did not work' : 'Command';
+    const text = command ? spoken : state === 'done' && !isClientStep(row.id) ? pastTense(label) : label;
     const previous = entries.at(-1);
     // The same line reported twice in a row adds nothing.
     // A step on the person's computer is a real action, so doing it twice is shown and counted twice.

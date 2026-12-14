@@ -536,6 +536,7 @@ router.post(
             message,
 
             placeRule: readerPlaceRule(req.body?.reader),
+            computerConnected: req.body?.computerConnected === true,
 
             history:
               boundedSemanticHistory(

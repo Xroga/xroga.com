@@ -154,16 +154,13 @@ export function ProcessingStream({ entries, rows }: { entries: readonly StreamEn
           const done = entry.steps.filter(step => step.planStatus === 'done').length;
           // One spinner per plan. Other steps of the same running stage breathe, so a long plan stays calm.
           const leading = entry.steps.find(step => step.planStatus === 'active')?.id;
-          // Open unless the reader folds it; its own fold, separate from every other row.
-          const folded = rows.ids.has('folded:' + entry.id);
           content = (
             <div className={styles.planCard}>
-              <button type="button" className={`${styles.planTitle} ${styles.planToggle}`} aria-expanded={!folded} onClick={() => rows.toggle('folded:' + entry.id)}>
+              <p className={styles.planTitle}>
                 <span>{entry.text}</span>
                 {tracked ? <span className={styles.planCount}>{done} of {entry.steps.length} done</span> : null}
-                <ChevronDown className={styles.lineChevron} aria-hidden="true" />
-              </button>
-              {folded ? null : <ol className={styles.planList}>
+              </p>
+              <ol className={styles.planList}>
                 {entry.steps.map((step, index) => (
                   <motion.li key={step.id} className={styles.planStep} data-status={step.planStatus}
                     initial={reduced ? false : { opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }}
@@ -173,7 +170,7 @@ export function ProcessingStream({ entries, rows }: { entries: readonly StreamEn
                     {step.planStatus ? <span className={styles.sr}>{PLAN_WORD[step.planStatus]}</span> : null}
                   </motion.li>
                 ))}
-              </ol>}
+              </ol>
             </div>
           );
         } else if (entry.type === 'note') content = <p className={styles.note} dir="auto">{entry.text}</p>;

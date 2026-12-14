@@ -31,10 +31,13 @@ test('a first repair is quick too, and only a passing build is done', async () =
   assert.ok(done.plan.every((step) => step.status === 'done'));
 });
 
-test('only a repair after a repair thinks long', async () => {
-  const { deps, calls } = world([fail('Broken'), fail('Still broken'), pass]);
-  await runBuild(newBuildSession('s1b', 'Build'), deps);
-  assert.deepEqual(calls.filter((call) => call.startsWith('repair')), ['repair:none', 'repair:high']);
+test('only a problem that a repair did not remove thinks long', async () => {
+  const same = world([fail('Broken'), fail('Broken'), pass]);
+  await runBuild(newBuildSession('s1b', 'Build'), same.deps);
+  assert.deepEqual(same.calls.filter((call) => call.startsWith('repair')), ['repair:none', 'repair:high']);
+  const other = world([fail('Broken'), fail('Something else'), pass]);
+  await runBuild(newBuildSession('s1c', 'Build'), other.deps);
+  assert.deepEqual(other.calls.filter((call) => call.startsWith('repair')), ['repair:none', 'repair:none']);
 });
 
 test('it keeps repairing while repairs change something, with no fixed number of tries', async () => {

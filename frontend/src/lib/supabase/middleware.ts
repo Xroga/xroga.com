@@ -114,7 +114,7 @@ export async function updateSession(request: NextRequest) {
 
   if (user && isAuthPage && pathname !== '/auth/contact' && pathname !== '/auth/reset-password' && pathname !== '/auth/callback') {
     const url = request.nextUrl.clone();
-    url.pathname = '/dashboard';
+    url.pathname = '/workspace';
     return NextResponse.redirect(url);
   }
 

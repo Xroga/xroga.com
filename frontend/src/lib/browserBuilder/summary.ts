@@ -38,6 +38,16 @@ export function inPlainWords(failure: string): string {
   if (lacking) return `A building block the app needs (${lacking}) could not be downloaded, so parts of the screen may stay empty.`;
   if (/^(Uncaught )?(\w*Error)\b/.test(failure)) return 'The app hit a coding error while it was opening, so some or all of the screen may be blank.';
   if (/ imports .+, which was never written/.test(failure)) return 'One part of the app points to a file that was not written yet.';
+  // Where the test stood when it failed is for the repair, not for the reader.
+  if (/^On screen when it failed:/.test(failure)) return '';
+  const check = /^The check [“"](.+?)[”"] failed/.exec(failure)?.[1];
+  if (check) return `This did not work yet: ${check}.`;
+  if (/^Opening .+ answered \d{3}/.test(failure) || /^Downloading .+ answered \d{3}/.test(failure)) return 'A link or button led to something that is not there.';
+  const dead = /^Nothing happens when [“"](.+?)[”"]/.exec(failure)?.[1];
+  if (dead) return `The “${dead}” button does nothing yet.`;
+  const broke = /^Using [“"](.+?)[”"] raised/.exec(failure)?.[1];
+  if (broke) return `Pressing “${broke}” caused an error.`;
+  if (/^Illegal |is not (a function|defined)|Cannot (read|set) propert|blob:|Unexpected token/.test(failure)) return 'The app hit a coding error.';
   return failure;
 }
 
@@ -69,7 +79,7 @@ export function buildSummary(session: BuildSession): string {
     // The model's own words already say what was made; the plan stands in when it said nothing.
     own ? '' : part('hammer blue', finished ? 'What was done' : 'Done so far', steps.filter((step) => finished || step.status === 'done').map((step) => step.title)),
     finished ? '' : part('list-todo orange', 'Not done yet', steps.filter((step) => step.status !== 'done').map((step) => step.title)),
-    checks(session.check?.checked ?? [], [...new Set(failures.map(inPlainWords))], session.check?.unchecked ?? []),
+    checks(session.check?.checked ?? [], [...new Set(failures.map(inPlainWords))].filter(Boolean), session.check?.unchecked ?? []),
     finished ? '' : `### {arrow-right-circle blue} What to do next\n${failures.length ? 'Send **fix the problems** and I will repair them in these files.' : 'Send **continue** and I will finish the remaining steps from these files.'}`,
   ].filter(Boolean).join('\n\n');
 }
