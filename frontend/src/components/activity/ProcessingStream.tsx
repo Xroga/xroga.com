@@ -9,6 +9,7 @@ import {
 import { formatElapsed, type TimelineFamily } from '@/lib/terminal/activityTimeline';
 import { groupStream, type PlanStatus, type StreamEntry, type StreamEvidence, type StreamStep } from '@/lib/terminal/processingStream';
 import { StepGlyph } from './StepGlyph';
+import { stepIcon } from './stepIcon';
 import DiffView from '@/components/code/DiffView';
 import { SourceLogo } from '@/components/terminal/SourceLogo';
 import { stepLogos } from '@/lib/terminal/stepLogos';
@@ -112,13 +113,19 @@ function StepLine({ step, rows }: { step: StreamStep; rows: OpenRows }) {
   );
 }
 
+/** Up to three different pictures for what the folded steps did. */
+function groupIcons(steps: readonly StreamStep[], families: readonly TimelineFamily[]) {
+  const own = [...new Set(steps.map(step => stepIcon(step, ICON[step.family])))];
+  return (own.length ? own : families.map(family => ICON[family])).slice(0, 3);
+}
+
 function Group({ id, title, families, steps, rows, added, removed }: { id: string; title: string; families: TimelineFamily[]; steps: StreamStep[]; rows: OpenRows; added?: number; removed?: number }) {
   const open = rows.ids.has(id);
   return (
     <div className={styles.group}>
       <button type="button" className={`${styles.lineButton} ${styles.groupButton}`} aria-expanded={open} onClick={() => rows.toggle(id)}>
         <span className={styles.groupIcons} aria-hidden="true">
-          {families.slice(0, 3).map(family => { const Icon = ICON[family]; return <Icon key={family} className={styles.lineIcon} />; })}
+          {groupIcons(steps, families).map((Icon, at) => <Icon key={at} className={styles.lineIcon} />)}
         </span>
         <span className={styles.lineText}>{title}{added === undefined ? null
           : <> <span className={styles.added}>+{added}</span> <span className={styles.removed}>−{removed}</span></>}</span>

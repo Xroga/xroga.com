@@ -63,9 +63,9 @@ test('finished steps fold into one summary; the live line stays out; evidence is
   const group = grouped[0]!;
   assert.equal(group.type, 'group');
   if (group.type !== 'group') return;
-  assert.equal(group.text, 'Searched the web, ran a command');
+  assert.equal(group.text, 'Searched the web, ran the tests');
   assert.equal(group.steps.length, 3);
-  assert.equal(group.steps[1]!.text, 'Ran a command');
+  assert.equal(group.steps[1]!.text, 'Ran the tests');
   assert.equal(group.steps[1]!.evidence?.command, 'npm test');
   assert.equal(group.steps[1]!.evidence?.output, '12 passing');
   assert.equal(group.steps[0]!.evidence?.sources?.[0]?.url, 'https://nodejs.org/');
@@ -100,7 +100,7 @@ test('the running step moves to the live line unless it has something to open', 
   const command = buildProcessingStream([{ ...row('c', 'Running a command', 'active'), kind: 'command', detail: 'npm test', body: '1 passing' }], true);
   const kept = splitLiveStep(command);
   assert.equal(kept.entries.length, 1);
-  assert.equal(kept.live?.text, 'Running a command');
+  assert.equal(kept.live?.text, 'Running the tests');
   assert.equal(splitLiveStep([]).live, undefined);
 });
 
