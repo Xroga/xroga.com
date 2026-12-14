@@ -55,5 +55,19 @@ For the computer agent session: infisical's agent-vault pattern and dbt-style ch
 | docker compose | services wait until Redis or Postgres is healthy | unit test; `docker compose up` not run |
 | infisical | a secret under a public prefix is refused; `.env` is ignored by git | unit tests |
 
-Source read for this round: workers-sdk asset-worker handler, dbt relationships test, Hasura operator names. Not a full reading of these repositories.
-Not built: database branching, a GraphQL server, secret storage with a proxy, several app services in one preview, R2.
+### Second round: the items listed as not built
+
+| From | Builder feature | Proof |
+| --- | --- | --- |
+| neon | database changes run on a throwaway Postgres or SQLite with a row in each earlier table; a failure is repaired | headless Chrome, run frame policy |
+| hasura | `xroga-graphql`: query and change each table, with row permissions | headless Chrome |
+| infisical | `xroga-keys`: the server holds the secret key, the page calls a proxy | headless Chrome (no-key answer), unit |
+| dbt-core | `xroga-models`: models with ref() built in order | headless Chrome |
+| airbyte | `syncRows`: incremental loading with a saved cursor | headless Chrome (basic load) |
+| duckdb | load uploaded files and addresses | CSV and JSON rows in headless Chrome; Parquet does not open in the preview |
+| docker compose | several services under services/ run together in the preview | headless Chrome |
+| cloudflare/workers-sdk | R2 buckets | headless Chrome |
+
+Chat and builder prompts name these. Not checked: whether the model uses them well on real requests.
+Source read: workers-sdk asset-worker handler, dbt relationships test, Hasura operator names. Not a full reading of these repositories.
+Outside an app builder, so not built: Xroga hosting databases, GraphQL engines or secret vaults as services of its own.

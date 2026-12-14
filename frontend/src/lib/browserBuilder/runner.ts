@@ -4,7 +4,7 @@
  */
 import { announce } from '../work/leases';
 import { pullMerge, switchMerge } from './gitSync';
-import { checkInBrowser, checkSyntax, NOT_RUN } from './browserCheck';
+import { checkDatabase, checkInBrowser, checkSyntax, NOT_RUN } from './browserCheck';
 import { dataWarnings, staticProblems } from './guards';
 import { projectKind } from './programs';
 import { runPlan, runWords } from './runPlan';
@@ -23,7 +23,7 @@ export interface BuildView { session?: BuildSession; running: boolean; problem?:
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type Repo = NonNullable<BuildSession['repo']>;
-type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'watch'> & { syntax?: BuilderDeps['check'] };
+type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'watch'> & { syntax?: BuilderDeps['check']; database?: typeof checkDatabase };
 
 export function createRunner(storage: () => Store, deps: (repository: boolean, given?: Given) => Promise<Deps>, readRepository?: (repo: Repo) => Promise<{ files: Record<string, string>; outline?: string }>) {
   const views = new Map<string, BuildView>();
@@ -70,6 +70,8 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
           // What cannot run in a browser is said together with how to run it on a computer.
           const plan = projectKind(files) === 'other' ? runPlan(files) : undefined;
           if (plan) ran.unchecked = [...ran.unchecked, runWords(plan)];
+          const branch = await steps.database?.(files, latest.base, signal);
+          if (branch) { ran.failures = [...ran.failures, ...branch.failures]; ran.checked = [...ran.checked, ...branch.checked]; ran.unchecked = [...ran.unchecked, ...branch.unchecked]; }
           const warnings = dataWarnings(files, latest.base);
           if (warnings.length) ran.unchecked = [...warnings, ...ran.unchecked];
           const found = staticProblems(files, latest.base);
@@ -202,6 +204,7 @@ export const builds = createRunner(
       look: (need, repo, signal) => apiFetch('/api/browser-builder/look', { method: 'POST', body: JSON.stringify({ ...need, ...(repo ? { repo: repo.name, branch: repo.branch } : {}) }), signal }),
       check: checkInBrowser,
       syntax: checkSyntax,
+      database: checkDatabase,
     };
   },
   async (repo) => {

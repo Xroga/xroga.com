@@ -11,9 +11,14 @@ const WORKER_FILES = ['src/index.ts', 'src/index.js', 'src/worker.ts', 'src/work
 export const workerEntry = (files: BuildFiles): string | undefined => WORKER_FILES.find((name) => /\bexport\s+default\s*\{[\s\S]*?\bfetch\b\s*[(:,}]/.test(files[name] ?? '')
   || /\bfrom\s+["']hono["']/.test(files[name] ?? '') && /\bexport\s+default\s+\w+/.test(files[name]!));
 
+/** The other services of a project: each folder under services/ with its own server. */
+export const serviceEntries = (files: BuildFiles): string[] => Object.keys(files).filter((name) => /^services\/[^/]+\/(?:server|index|app)\.[jt]s$/.test(name) && serves(files, name)).sort();
+
+const serves = (files: BuildFiles, name: string): boolean => /\brequire\(\s*["'](?:express|(?:node:)?http)["']|\bfrom\s+["'](?:express|(?:node:)?http)["']/.test(files[name] ?? '')
+    && (/["']express["']/.test(files[name]!) || /\bcreateServer\s*\(/.test(files[name]!));
+
 export function serverEntry(files: BuildFiles): string | undefined {
-  return workerEntry(files) ?? SERVER_FILES.find((name) => /\brequire\(\s*["'](?:express|(?:node:)?http)["']|\bfrom\s+["'](?:express|(?:node:)?http)["']/.test(files[name] ?? '')
-    && (/["']express["']/.test(files[name]!) || /\bcreateServer\s*\(/.test(files[name]!)));
+  return workerEntry(files) ?? SERVER_FILES.find((name) => serves(files, name)) ?? serviceEntries(files)[0];
 }
 
 const PYTHON_FILES = ['main.py', 'app.py', 'server.py', 'run.py', 'wsgi.py', 'src/main.py', 'src/app.py', 'app/main.py'];
@@ -37,21 +42,24 @@ r.use=function(){var a=[].slice.call(arguments),at=typeof a[0]==="string"?a.shif
 ["get","post","put","patch","delete","all"].forEach(function(m){r[m]=function(path){var fs=[].slice.call(arguments,1).flat();fs.forEach(function(f){own.push({method:m.toUpperCase(),path:path,handle:f})});return r}});
 r.route=function(path){var o={};["get","post","put","patch","delete"].forEach(function(m){o[m]=function(f){r[m](path,f);return o}});return o};
 var settings={};r.locals={};r.set=function(k,v){settings[k]=v;return r};r.enable=function(k){settings[k]=true;return r};r.disable=function(k){settings[k]=false;return r};r.engine=function(){return r};r.on=function(){return r};r.param=function(n,f){own.push({method:"USE",path:"/",handle:function(q,s,next){next()}});return r};
-var addGet=r.get;r.get=function(path){return arguments.length===1&&typeof path==="string"&&path.charAt(0)!=="/"?settings[path]:addGet.apply(r,arguments)};r.listen=function(port,a,b){var cb=typeof a==="function"?a:b;if(cb)setTimeout(cb,0);return{close:function(){},on:function(){}}};return r}
+var addGet=r.get;r.get=function(path){return arguments.length===1&&typeof path==="string"&&path.charAt(0)!=="/"?settings[path]:addGet.apply(r,arguments)};r.listen=function(port,a,b){var cb=typeof a==="function"?a:b;if(typeof port==="number"||/^\\d+$/.test(port))ports[port]=r;if(cb)setTimeout(cb,0);return{close:function(){},on:function(){}}};return r}
 function run(stack,req,res,done){var i=0;function next(error){if(res.finished)return;var layer=stack[i++];if(!layer)return done&&done(error);var path=req.path,params;
 if(layer.method==="USE"){var base=layer.path.replace(/\\/+$/,"");if(base&&path!==base&&path.indexOf(base+"/")!==0)return next(error);params={}}else{if(layer.method!=="ALL"&&layer.method!==req.method)return next(error);params=match(layer.path,path);if(!params)return next(error)}
 var isError=layer.handle.length===4;if(Boolean(error)!==isError)return next(error);
 var held=req.path;if(layer.method==="USE"&&layer.handle.stack){var cut=layer.path.replace(/\\/+$/,"");req.path=req.path.slice(cut.length)||"/"}
 var back=function(e){req.path=held;next(e)};Object.assign(req.params,params);
 try{var out=isError?layer.handle(error,req,res,back):layer.handle(req,res,back);if(out&&out.then)out.then(null,back)}catch(e){back(e)}}next()}
-var app=router();
-function express(){return app}express.Router=router;
+var ports={},app,first=true;
+// Each express() is its own app, so several services can run side by side; the first is the one the page opens.
+function express(){var made=router();if(first){first=false;made.use(function(q,s,n){n()});app=made}return made}
+app=router();express.Router=router;
 express.json=express.urlencoded=express.text=express.raw=function(){return function(q,s,n){n()}};
 express.static=function(root){var base=clean(root);return function(req,res,next){var name=clean(base+"/"+(req.path==="/"?"index.html":req.path));if(req.method==="GET"&&name in disk)return res.type(name).send(disk[name]);next()}};
 var path={join:function(){return"/"+clean([].slice.call(arguments).join("/"))},resolve:function(){return"/"+clean([].slice.call(arguments).join("/"))},dirname:function(p){return"/"+clean(p).split("/").slice(0,-1).join("/")},basename:function(p){return clean(p).split("/").pop()},extname:function(p){var m=/\\.[^./]*$/.exec(p);return m?m[0]:""}};
 function missing(p){var e=new Error("ENOENT: no such file "+p);e.code="ENOENT";return e}
 var fs={existsSync:function(p){return clean(p)in disk},readFileSync:function(p){var k=clean(p);if(!(k in disk))throw missing(p);return disk[k]},writeFileSync:function(p,d){disk[clean(p)]=String(d)},mkdirSync:function(){}};
-fs.promises={readFile:async function(p){return fs.readFileSync(p)},writeFile:async function(p,d){fs.writeFileSync(p,d)},mkdir:async function(){}};
+fs.readdirSync=function(p){var dir=clean(p)+"/",out=[];Object.keys(disk).forEach(function(n){if(n.indexOf(dir)===0){var one=n.slice(dir.length).split("/")[0];if(out.indexOf(one)<0)out.push(one)}});if(!out.length)throw missing(p);return out.sort()};
+fs.promises={readdir:async function(p){return fs.readdirSync(p)},readFile:async function(p){return fs.readFileSync(p)},writeFile:async function(p,d){fs.writeFileSync(p,d)},mkdir:async function(){}};
 function pass(){return function(q,s,n){n()}}
 function cookiesOf(header){var out={};String(header||"").split(";").forEach(function(p){var i=p.indexOf("=");if(i>0)out[p.slice(0,i).trim()]=decodeURIComponent(p.slice(i+1).trim())});return out}
 var jar={},sessions={};
@@ -74,9 +82,14 @@ var base=clean(dir+"/"+spec),next=["",".js",".ts",".json","/index.js","/index.ts
 if(!next&&/\\.js$/.test(base))next=base.replace(/js$/,"ts");if(!(next in disk))throw new Error(name+" imports "+spec+", which was never written.");return load(next)},module,module.exports,dir,"/"+name,proc,setNow);
 var made=module.exports&&module.exports.default;if(made&&typeof made.fetch==="function")workerApp=made;return module.exports}
 // A Cloudflare Worker (workers-sdk): its fetch handler answers, with its variables, in-memory KV and the public files.
+function r2(){var m=new Map();var object=function(k){var o=m.get(k);if(!o)return null;return{key:k,size:o.bytes.length,httpMetadata:o.meta,httpEtag:'"'+o.bytes.length+'"',customMetadata:o.custom,get body(){return new Response(o.bytes).body},
+text:async function(){return new TextDecoder().decode(o.bytes)},json:async function(){return JSON.parse(new TextDecoder().decode(o.bytes))},arrayBuffer:async function(){return o.bytes.slice().buffer},writeHttpMetadata:function(h){if(o.meta.contentType)h.set("content-type",o.meta.contentType)}}};
+return{put:async function(k,v,o){m.set(k,{bytes:new Uint8Array(await new Response(v).arrayBuffer()),meta:o&&o.httpMetadata||{},custom:o&&o.customMetadata||{}});return object(k)},get:async function(k){return object(k)},head:async function(k){return object(k)},
+delete:async function(k){[].concat(k).forEach(function(one){m.delete(one)})},list:async function(o){return{objects:[...m.keys()].filter(function(k){return k.indexOf(o&&o.prefix||"")===0}).sort().map(object),truncated:false}}}}
 function workerEnv(){var env={},text=disk["wrangler.toml"]||disk["wrangler.jsonc"]||disk["wrangler.json"]||"";
 var kv=function(){var m=new Map();return{get:async function(k,o){var v=m.get(k);if(v===undefined)return null;var t=typeof o==="string"?o:o&&o.type;return t==="json"?JSON.parse(v):v},put:async function(k,v){m.set(k,String(v))},delete:async function(k){m.delete(k)},list:async function(o){return{keys:[...m.keys()].filter(function(k){return k.indexOf(o&&o.prefix||"")===0}).map(function(name){return{name:name}}),list_complete:true}}}};
 (text.match(/["']?binding["']?\\s*[:=]\\s*["'](\\w+)["']/g)||[]).forEach(function(line){env[/["'](\\w+)["']$/.exec(line)[1]]=kv()});
+(text.match(/r2_buckets[\\s\\S]*?binding["']?\\s*[:=]\\s*["']\\w+["']/g)||[]).forEach(function(line){env[/["'](\\w+)["']$/.exec(line)[1]]=r2()});
 var d=/d1_databases[\\s\\S]*?binding["']?\\s*[:=]\\s*["'](\\w+)["']/.exec(text);if(d&&typeof d1==="function")env[d[1]]=d1(disk);
 var vars=/\\[vars\\]([^\\[]*)/.exec(text)||/"vars"\\s*:\\s*\\{([^}]*)\\}/.exec(text);if(vars)vars[1].replace(/["']?(\\w+)["']?\\s*[:=]\\s*["']([^"']*)["']/g,function(_,k,v){env[k]=v});
 env.ASSETS={fetch:async function(r){var k=assetAt(new URL(r.url||r,"http://app.local").pathname);return k?new Response(disk[k],{headers:{"content-type":mime(k)}}):new Response("Not found",{status:404})}};return env}
@@ -88,6 +101,7 @@ req[Symbol.asyncIterator]=async function*(){if(text)yield text};
 var out="";res.statusCode=200;res.writeHead=function(c,a,b){sent.status=res.statusCode=c;var h=typeof a==="object"?a:b;for(var k in h||{})res.set(k,h[k]);return res};
 res.write=function(c){out+=String(c);return true};res.end=function(c){if(res.finished)return res;if(c!==undefined)out+=String(c);res.finished=true;if(sent.status===200)sent.status=res.statusCode;sent.body=out;resolve(sent);return res};
 try{var r=nodeApp(req,res);if(r&&r.then)r.then(null,fail)}catch(e){fail(e)}function fail(e){note("The server failed on "+req.method+" "+req.path+": "+(e.message||e));sent.status=500;res.statusCode=500;res.end(String(e.message||e))}}
+function inside(u){var m=/^https?:\\/\\/([^\\/?#:]+):(\\d+)/.exec(u);return Boolean(m&&m[1].indexOf(".")<0&&ports[m[2]])}
 function serve(method,url,body,headers){return new Promise(function(resolve){var at=new URL(url,"http://app.local"),sent={status:200,headers:{},body:""};
 var req={method:method,url:at.pathname+at.search,originalUrl:at.pathname+at.search,path:at.pathname,params:{},query:Object.fromEntries(at.searchParams),headers:headers||{},cookies:{},get:function(n){return this.headers[String(n).toLowerCase()]}};
 var text=typeof body==="string"?body:body instanceof URLSearchParams?body.toString():"";
@@ -113,7 +127,8 @@ if(workerApp&&!nodeApp){var fail=function(e){note("The server failed on "+method
 try{var bare=method==="GET"||method==="HEAD";var first=method==="GET"&&assetAt(req.path);if(first){res.type(first).send(disk[first]);return}Promise.resolve(workerApp.fetch(new Request("http://app.local"+req.url,{method:method,headers:headers||{},body:bare?undefined:text}),envHeld||(envHeld=workerEnv()),{waitUntil:function(){},passThroughOnException:function(){}})).then(async function(out){
 if(out.status===404&&method==="GET"){var set=disk["wrangler.toml"]||disk["wrangler.jsonc"]||disk["wrangler.json"]||"",miss=/single-page-application/.test(set)?assetAt("/"):/404-page/.test(set)&&assetAt("/404.html");if(miss)return res.status(/single/.test(set)?200:404).type(miss).send(disk[miss])}out.headers.forEach(function(v,k){sent.headers[k]=v});res.status(out.status).send(await out.text())}).catch(fail)}catch(e){fail(e)}return}
 if(nodeApp){nodeStyle(req,res,text,sent,resolve);return}
-run(app.stack,req,res,function(error){if(error){note("The server failed on "+method+" "+req.path+": "+(error.message||error));res.status(500).json({error:String(error.message||error)})}else res.status(404).send("Cannot "+method+" "+req.path)})})}
+var served=ports[at.port]||(ports[3000]||app);if(!served.stack.length)served=app;
+run(served.stack,req,res,function(error){if(error){note("The server failed on "+method+" "+req.path+": "+(error.message||error));res.status(500).json({error:String(error.message||error)})}else res.status(404).send("Cannot "+method+" "+req.path)})})}
 `;
 
 /** The same job for a Flask or FastAPI app: requests are handed to it inside the page, as its test client does. */

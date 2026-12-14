@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { dataWarnings, staticProblems } from './guards';
-import { withHelpers } from './helpers';
+import { HELPERS, withHelpers } from './helpers';
 import { withDockerfile } from './runPlan';
 import { SERVER_DATA } from './serverData';
 import { SERVER_RUNTIME, serverEntry } from './serverRuntime';
@@ -63,4 +63,14 @@ test('a helper is written only when the build imports it, in the importing style
   assert.match(out['xroga-rest.js']!, /module\.exports = \{ restApi \}/);
   assert.match(out['src/xroga-sql.js']!, /export \{ openSql \}/);
   assert.equal(out['xroga-data.js'], undefined);
+});
+
+test('every library the builder writes is valid JavaScript in a page and in Node', () => {
+  for (const name of Object.keys(HELPERS)) {
+    const page = withHelpers({ 'index.html': `<script src="${name}.js"></script>` })[`${name}.js`];
+    if (!HELPERS[name]!.needs) assert.doesNotThrow(() => new Function('window', page!), name);
+    const node = withHelpers({ 'server.js': `require('./${name}.js')` })[`${name}.js`]!;
+    assert.doesNotThrow(() => new Function('require', 'module', node), name);
+    assert.doesNotThrow(() => new Function(node), name);
+  }
 });

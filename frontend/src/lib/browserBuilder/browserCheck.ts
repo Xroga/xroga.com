@@ -2,6 +2,7 @@
  * Runs a built site in the reader's browser, in the sealed check frame, and turns what happened into the loop's
  * result. Only what was really tried is listed as checked.
  */
+import { sqlBranch, sqlBranchDocument } from './sqlBranch';
 import { CHECK_SANDBOX, previewCheckOf, readPreviewCheckReport, type PreviewCheckReport } from '@/lib/previewCheck';
 import { RUN_FRAME } from '@/lib/runPreview';
 import { showTest } from './testStage';
@@ -175,6 +176,16 @@ export async function checkSyntax(files: BuildFiles, signal?: AbortSignal, page:
   const tried = { checked: [`Checked the syntax of ${count} ${count === 1 ? 'file' : 'files'}`], unchecked: [NOT_RUN] };
   const found = await runSealed(readable, syntaxDocument(readable, nonce), nonce, true, signal, page, tried);
   return found.checked.length ? found : { ...found, unchecked: [NOT_RUN, ...found.unchecked] };
+}
+
+/** The build's database changes, tried on a throwaway copy first. */
+export async function checkDatabase(files: BuildFiles, base: BuildFiles = {}, signal?: AbortSignal, page: Document = document): Promise<CheckResult | undefined> {
+  const plan = sqlBranch(files, base);
+  if (!plan) return;
+  const nonce = Math.random().toString(36).slice(2);
+  const count = plan.after.length;
+  const tried = { checked: [`Ran ${count} database ${count === 1 ? 'file' : 'files'} on a throwaway ${plan.engine === 'postgres' ? 'Postgres' : 'SQLite'} database`], unchecked: [] };
+  return runSealed(files, sqlBranchDocument(plan, nonce), nonce, true, signal, page, tried);
 }
 
 export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<CheckResult> {

@@ -83,7 +83,8 @@ const SERVES = /["'](?:express|fastify|koa|hono|next|@nestjs\/core)["']|^\s*(?:f
 /** The settings a server reads, listed with no values, and the database or cache it expects, started beside it (Docker Compose). */
 function withSettings(files: BuildFiles): BuildFiles {
   const code = Object.entries(files).filter(([name]) => /\.(?:[cm]?[jt]s|py)$/.test(name) && !/\.test\.|^(?:public|static)\//.test(name)).map(([, body]) => body).join('\n');
-  const names = [...new Set([...code.matchAll(/process\.env(?:\.|\[["'])([A-Z][A-Z0-9_]*)|os\.(?:environ(?:\.get\(|\[)|getenv\()\s*["']([A-Z][A-Z0-9_]*)/g)].map((found) => found[1] ?? found[2]!))]
+  const names = [...new Set([...code.matchAll(/process\.env(?:\.|\[["'])([A-Z][A-Z0-9_]*)|os\.(?:environ(?:\.get\(|\[)|getenv\()\s*["']([A-Z][A-Z0-9_]*)/g)].map((found) => found[1] ?? found[2]!)
+    .concat(/xroga-keys/.test(code) ? [...code.matchAll(/\benv:\s*["']([A-Z][A-Z0-9_]*)["']/g)].map((found) => found[1]!) : []))]
     .filter((name) => name !== 'NODE_ENV').sort();
   const out = { ...files };
   if (names.length && files['.env.example'] === undefined) out['.env.example'] = `# Copy to .env and fill in. Never share or commit .env.\n${names.map((name) => `${name}=`).join('\n')}\n`;

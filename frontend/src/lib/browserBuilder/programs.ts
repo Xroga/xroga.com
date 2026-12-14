@@ -6,7 +6,7 @@
 import { PYTHON_RUNTIME, previewDocument, type RunnableKind } from '@/lib/runPreview';
 import type { BuildFiles } from './loop';
 import { SERVER_DATA } from './serverData';
-import { PYTHON_SERVE, SERVER_RUNTIME, pythonServerEntry, serverEntry } from './serverRuntime';
+import { PYTHON_SERVE, SERVER_RUNTIME, pythonServerEntry, serverEntry, serviceEntries } from './serverRuntime';
 
 export type ProjectKind = 'site' | 'react' | 'server' | 'python' | 'program' | 'other';
 
@@ -196,7 +196,7 @@ worker.postMessage(${data({ files, python, main: server || syntaxOnly ? undefine
  */
 const SERVED_PAGE = `
 var real=window.fetch.bind(window),outsideAddress=function(u){return/^(https?:)?\\/\\//.test(u)&&!/^https?:\\/\\/(localhost|127\\.0\\.0\\.1)/.test(u)};
-window.fetch=async function(input,init){var url=typeof input==="string"?input:input.url||String(input);if(outsideAddress(url))return real(input,init);
+window.fetch=async function(input,init){var url=typeof input==="string"?input:input.url||String(input);if(outsideAddress(url)&&!(typeof inside==="function"&&inside(url)))return real(input,init);
 var o=init||{},headers={};new Headers(o.headers||{}).forEach(function(v,k){headers[k]=v});if(o.body instanceof URLSearchParams&&!headers["content-type"])headers["content-type"]="application/x-www-form-urlencoded";
 var got=await serve((o.method||"GET").toUpperCase(),url,o.body,headers);return new Response(got.status===204?null:got.body,{status:got.status,headers:got.headers})};
 var added=[],shown=0;
@@ -235,7 +235,7 @@ function servedDocument(files: BuildFiles, nonce: string, loader: string, run: s
 function serverDocument(files: BuildFiles, nonce: string): string {
   const run = `if(!window.ts){parent.postMessage({xrogaProgram:${data(nonce)},problems:[],engine:false},"*")}else{${report(nonce)}
 window.onerror=function(m){note(window.__pressing?"Using “"+window.__pressing+"” raised: "+m:m)};window.onunhandledrejection=function(e){note(e.reason&&e.reason.message||e.reason)};
-var files=${data(files)},entry=${data(serverEntry(files))};
+var files=${data(files)},entry=${data(serverEntry(files))},services=${data(serviceEntries(files))};
 function compiled(name){var out=ts.transpileModule(disk[name],{fileName:name,reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true,allowJs:true}});
 (out.diagnostics||[]).forEach(function(d){note(name+": "+ts.flattenDiagnosticMessageText(d.messageText," "))});return out.outputText.replace(/\\bimport\\.meta\\.url\\b/g,JSON.stringify("file:///"+name)).replace(/\\bimport\\.meta\\.dirname\\b/g,"__dirname")}
 ${SERVER_RUNTIME}
@@ -251,7 +251,7 @@ if(spec==="bcrypt")spec="bcryptjs";var got=await import(${data(MODULES)}+spec);o
 if(/d1_databases/.test(files["wrangler.toml"]||files["wrangler.jsonc"]||files["wrangler.json"]||""))await databaseFor("better-sqlite3");
 if(problems.length)return done(true);
 if(Object.keys(files).some(function(n){return/\\.[cm]?[jt]s$/.test(n)&&/\\bBuffer\\./.test(files[n])}))window.Buffer=(await import(${data(MODULES)}+"buffer")).Buffer;
-load(entry);await new Promise(function(r){setTimeout(r,50)});await dataTests(files,note);await openApp()}catch(e){note(e&&e.message||e);done(true)}})()}`;
+load(entry);services.forEach(load);await new Promise(function(r){setTimeout(r,50)});await dataTests(files,note);await openApp()}catch(e){note(e&&e.message||e);done(true)}})()}`;
   return servedDocument(files, nonce, `<script src="${TYPESCRIPT}"></scr` + 'ipt>', run);
 }
 
