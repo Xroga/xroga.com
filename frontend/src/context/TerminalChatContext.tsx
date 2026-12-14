@@ -5065,9 +5065,10 @@ setTimeout(processNextInQueue, 50);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const look = () => {
       clearTimeout(timer);
-      if (!computer.state().connected) return;
+      if (!computer.state().connected && !browserOperatorReady()) return;
       // A moment for the chat to be back on screen first.
       timer = setTimeout(() => void computer.interrupted().then(request => {
+        timer = undefined;
         const mark = `${liveSessionId}:${request}`;
         if (!request || carriedOn.current === mark || !navigator.onLine) return;
         carriedOn.current = mark;
@@ -5078,7 +5079,9 @@ setTimeout(processNextInQueue, 50);
     look();
     const stop = computer.subscribe(look);
     window.addEventListener('online', back);
-    return () => { clearTimeout(timer); stop(); window.removeEventListener('online', back); };
+    // The browser extension can connect a while after the page, without the computer changing.
+    const again = setInterval(() => { if (browserOperatorReady() && !timer) look(); }, 5_000);
+    return () => { clearTimeout(timer); clearInterval(again); stop(); window.removeEventListener('online', back); };
   }, [liveSessionId]);
 
   useEffect(() => {

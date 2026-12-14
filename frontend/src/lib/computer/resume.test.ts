@@ -10,7 +10,6 @@ test('only a task cut off while running starts again by itself', () => {
   setCheckpointOwner('a:chat1', store);
   keepTask(task);
   assert.equal(interruptedTask(), 'make the drive');
-  assert.equal(interruptedTask(Date.now() + 13 * 3_600_000), undefined, 'an old one is left alone');
   pauseTask();
   assert.equal(interruptedTask(), undefined, 'one that ended with a message waits for the person');
   assert.ok(savedTask('continue'), 'and can still be continued');

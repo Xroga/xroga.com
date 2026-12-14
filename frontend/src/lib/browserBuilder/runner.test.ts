@@ -79,3 +79,19 @@ test('an error the finished preview raises is repaired once without being asked,
   assert.equal(runner.view('a').session?.files['index.html'], '<h1>Fixed</h1>');
   assert.equal(runner.heal('a', 'x is not defined'), false);
 });
+
+test('a build whose page died carries on when the account is back, and a finished or stopped one does not', async () => {
+  const store = memory();
+  // What a page that died while writing leaves behind: the saved build and its running mark.
+  saveSession(store, 'one', { ...newBuildSession('a', 'a page'), status: 'writing', plan: [{ id: 'step-0', title: 'Write it', status: 'active' }] });
+  store.setItem('xroga_build_live:one:a', '1');
+  const back = createRunner(() => store, deps);
+  back.setOwner('one');
+  await new Promise((done) => setTimeout(done, 50));
+  assert.equal(back.view('a').session?.status, 'done');
+  let runs = 0;
+  const later = createRunner(() => store, async () => { runs += 1; return deps(); });
+  later.setOwner('one');
+  await new Promise((done) => setTimeout(done, 20));
+  assert.equal(runs, 0);
+});

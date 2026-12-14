@@ -70,10 +70,10 @@ export function keepTask(task: SavedTask): void { try { if (kept) kept.store.set
 const readTask = (): SavedTask | null => { try { return JSON.parse((kept && kept.store.getItem(taskKey())) || 'null') as SavedTask | null; } catch { return null; } };
 /** The task ended and said why: its steps stay for "continue", but it does not start again by itself. */
 export function pauseTask(): void { const task = readTask(); if (task) keepTask({ ...task, live: 0 }); }
-/** A task cut off while running (page closed or reloaded, power or connection lost) within the last half day. */
-export function interruptedTask(now = Date.now()): string | undefined {
+/** A task cut off while running (page closed or reloaded, power or connection lost). */
+export function interruptedTask(): string | undefined {
   const task = readTask();
-  return task?.live && task.turns?.length && now - task.live < 12 * 3_600_000 ? task.request : undefined;
+  return task?.live && task.turns?.length ? task.request : undefined;
 }
 /** Given a request, only that task's steps are removed: another conversation's unfinished one stays. */
 export function dropTask(request?: string): void {

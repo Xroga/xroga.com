@@ -278,8 +278,8 @@ export const computer = {
       dropTask(saved?.request ?? request);
       return answer;
     } catch (error) {
-      // Stop means the person is done with it; any other ending keeps the steps to carry on from.
-      if (signal.aborted) { dropTask(saved?.request ?? request); throw error; }
+      // Stop only stops: the steps are kept for "continue", and it does not start again by itself.
+      if (signal.aborted) { pauseTask(); throw error; }
       // A lost connection is not an ending: the task carries on by itself once it is back.
       if (!(error instanceof TypeError) && navigator.onLine !== false) pauseTask();
       if (!steps.length) return null;
