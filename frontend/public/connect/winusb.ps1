@@ -1,10 +1,11 @@
 # Xroga Windows USB: turn a USB drive into a Windows installer from Microsoft's own files.
-# Image (write a Linux or rescue .iso to the drive exactly as published). Modes: List (USB drives), Download (Windows from Microsoft, checked), Write (erase the drive and make it bootable),
+# Image (write a Linux or rescue .iso to the drive exactly as published), Multi (a boot menu stick holding several
+# .iso files, with Ventoy), HardwareDrivers (Microsoft's drivers for another computer's part ids). Modes: List (USB drives), Download (Windows from Microsoft, checked), Write (erase the drive and make it bootable),
 # FindDrivers / GetDrivers (the maker's driver pack for another computer, by its model), Verify (check a finished drive), Restore (make it an ordinary drive again), Drivers (save this PC's drivers).
 # Write and Restore erase the drive: they need -Disk, its -Serial from List, and -Erase. Only USB drives are accepted.
 # Windows installs without a product key; a laptop's built-in licence activates it by itself. No activators.
 param(
-  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Verify', 'Restore', 'Drivers')][string]$Mode = 'List',
+  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Multi', 'HardwareDrivers', 'Verify', 'Restore', 'Drivers')][string]$Mode = 'List',
   [int]$Disk = -1,
   [string]$Serial = '',
   [switch]$Erase,
@@ -14,6 +15,7 @@ param(
   [ValidateSet('x64', 'ARM64')][string]$Arch = 'x64',
   [string]$Image = '',
   [string]$Sha256 = '',
+  [string]$Ids = '',
   [string]$DriverFolder = '',
   [string]$Model = '',
   [string]$Pack = '',
@@ -382,6 +384,103 @@ function Write-Image {
   Write-Output 'DONE: the drive is ready. Windows may offer to format a part of it that it cannot read: say no.'
 }
 
+# Ventoy's own release, from its own page, checked against the checksum GitHub recorded for it.
+function Get-Ventoy {
+  $release = Invoke-RestMethod -UseBasicParsing 'https://api.github.com/repos/ventoy/Ventoy/releases/latest'
+  $asset = $release.assets | Where-Object { $_.name -match '^ventoy-[\d.]+-windows\.zip$' } | Select-Object -First 1
+  if (-not $asset -or $asset.digest -notmatch '^sha256:') { Stop-With 'Ventoy''s download could not be checked, so it was not used.' }
+  New-Item -ItemType Directory -Force -Path $root | Out-Null
+  $zip = Join-Path $root $asset.name
+  if (-not (Test-Path -LiteralPath $zip) -or (Get-FileHash -LiteralPath $zip).Hash -ne $asset.digest.Substring(7)) {
+    curl.exe -sS --fail -L --proto '=https' -o $zip $asset.browser_download_url
+    if ($LASTEXITCODE) { Stop-With 'Ventoy could not be downloaded.' }
+  }
+  if ((Get-FileHash -LiteralPath $zip).Hash -ne $asset.digest.Substring(7)) { Remove-Item -LiteralPath $zip; Stop-With 'the Ventoy download was damaged.' }
+  $to = Join-Path $root 'ventoy'
+  if (Test-Path -LiteralPath $to) { Remove-Item -LiteralPath $to -Recurse -Force }
+  Expand-Archive -LiteralPath $zip -DestinationPath $to
+  $exe = Get-ChildItem -LiteralPath $to -Recurse -Filter Ventoy2Disk.exe | Select-Object -First 1
+  if (-not $exe) { Stop-With 'Ventoy''s installer was not in the download.' }
+  $exe.FullName
+}
+
+# A stick with a boot menu: every .iso copied onto it can be started from, several systems side by side.
+function Write-Multi {
+  Need-Admin
+  $d = Get-Target
+  $isos = @($Image -split '[;|]' | ForEach-Object Trim | Where-Object { $_ })
+  foreach ($iso in $isos) { if (-not (Test-Path -LiteralPath $iso)) { Stop-With "not found: $iso" } }
+  $need = ($isos | ForEach-Object { (Get-Item -LiteralPath $_).Length } | Measure-Object -Sum).Sum
+  if ($need + 64MB -gt $d.Size) { Stop-With "the drive is too small: the images need $(Get-GB $need) GB." }
+  $exe = Get-Ventoy
+  $d = Get-Target
+  Say "Erasing disk $($d.Number) and putting the boot menu on it."
+  Clear-Target $d.Number
+  Start-Process -FilePath $exe -ArgumentList "VTOYCLI /I /PhyDrive:$($d.Number)" -WorkingDirectory (Split-Path -Parent $exe) -WindowStyle Hidden -Wait
+  $done = Join-Path (Split-Path -Parent $exe) 'cli_done.txt'
+  if (-not (Test-Path -LiteralPath $done) -or "$(Get-Content -LiteralPath $done -TotalCount 1)".Trim() -ne '0') { Stop-With 'the boot menu could not be written to the drive.' }
+  Update-Disk -Number $d.Number -ErrorAction SilentlyContinue
+  Start-Sleep -Seconds 5
+  $letter = Get-Partition -DiskNumber $d.Number | Get-Volume -ErrorAction SilentlyContinue | Where-Object { $_.FileSystemLabel -eq 'Ventoy' } | Select-Object -First 1 -ExpandProperty DriveLetter
+  if (-not $letter) { Stop-With 'the menu is written, but Windows gave the drive no letter. Unplug it, plug it in and copy the .iso files onto it.' }
+  foreach ($iso in $isos) {
+    $item = Get-Item -LiteralPath $iso
+    Say "Copying $($item.Name)."
+    Copy-Item -LiteralPath $item.FullName -Destination "${letter}:\"
+    if ((Get-Item -LiteralPath "${letter}:\$($item.Name)").Length -ne $item.Length) { Stop-With "$($item.Name) did not copy completely." }
+  }
+  Write-Output "DONE: the drive (${letter}:) starts a menu with $($isos.Count) image(s); more .iso files can be copied onto it any time. On a computer with Secure Boot the first start asks to enrol Ventoy's key."
+}
+
+# Microsoft's update catalogue by part id: for a computer that cannot go online itself. Each file is checked against
+# the catalogue's own checksum.
+function Get-CatalogDriver([string]$id) {
+  $page = Invoke-WebRequest -UseBasicParsing "https://www.catalog.update.microsoft.com/Search.aspx?q=$([Uri]::EscapeDataString($id))"
+  $rows = foreach ($row in [regex]::Matches($page.Content, '(?s)<tr[^>]*id="([0-9a-f-]{36})_R\d+"[^>]*>(.*?)</tr>')) {
+    $cells = @([regex]::Matches($row.Groups[2].Value, '(?s)<td[^>]*>(.*?)</td>') | ForEach-Object { ([Net.WebUtility]::HtmlDecode(($_.Groups[1].Value -replace '<[^>]+>', ' ')) -replace '\s+', ' ').Trim() })
+    $date = [datetime]::MinValue
+    foreach ($c in $cells) { if ([datetime]::TryParse($c, [Globalization.CultureInfo]::GetCultureInfo('en-US'), 'None', [ref]$date)) { break } }
+    $text = $cells -join ' | '
+    if ($text -match "Windows $Version|Windows 10, Vibranium and later" -and $text -notmatch 'arm64') { [pscustomobject]@{ id = $row.Groups[1].Value; title = $cells[1]; date = $date } }
+  }
+  $pick = $rows | Sort-Object date -Descending | Select-Object -First 1
+  if (-not $pick) { return }
+  $body = @{ updateIDs = "[{`"size`":0,`"languages`":`"`",`"uidInfo`":`"$($pick.id)`",`"updateID`":`"$($pick.id)`"}]" }
+  $reply = (Invoke-WebRequest -UseBasicParsing -Method Post -Body $body 'https://www.catalog.update.microsoft.com/DownloadDialog.aspx').Content
+  $url = [regex]::Match($reply, "https://[\w.-]*windowsupdate\.com/[^'`"]+\.cab").Value
+  $sha = [regex]::Match($reply, "sha256\s*=\s*'([^']+)'").Groups[1].Value
+  if (-not $url -or -not $sha) { return }
+  [pscustomobject]@{ title = $pick.title; url = $url; sha256 = ([BitConverter]::ToString([Convert]::FromBase64String($sha)) -replace '-') }
+}
+
+function Get-HardwareDrivers {
+  if (-not $Ids) { Stop-With 'give -Ids: part ids such as PCI\VEN_8086&DEV_A0F0, separated by ; , or the hardware-ids.txt file the USB wrote.' }
+  $text = if (Test-Path -LiteralPath $Ids -ErrorAction SilentlyContinue) { Get-Content -LiteralPath $Ids -Raw } else { $Ids }
+  $parts = @([regex]::Matches($text, '(PCI\\VEN_[0-9A-F]{4}&DEV_[0-9A-F]{4}|USB\\VID_[0-9A-F]{4}&PID_[0-9A-F]{4})', 'IgnoreCase') | ForEach-Object { $_.Value.ToUpper() } | Sort-Object -Unique)
+  if (-not $parts) { Stop-With 'no part ids were found in that.' }
+  $dir = Join-Path $root 'drivers-by-id'
+  New-Item -ItemType Directory -Force -Path $dir | Out-Null
+  $got = @{}
+  foreach ($part in $parts) {
+    try {
+      $hit = Get-CatalogDriver $part
+      if (-not $hit) { Say "$part : nothing listed (Windows usually has its own)."; continue }
+      if ($got[$hit.sha256]) { continue }
+      $got[$hit.sha256] = $true
+      $cab = Join-Path $dir (($hit.url -split '/')[-1])
+      curl.exe -sS --fail -L --proto '=https' -o $cab $hit.url
+      if ($LASTEXITCODE -or (Get-FileHash -LiteralPath $cab).Hash -ne $hit.sha256) { Remove-Item -LiteralPath $cab -ErrorAction SilentlyContinue; Say "$part : the download did not check out and was removed."; continue }
+      $into = Join-Path $dir ($part -replace '[^\w]', '_')
+      New-Item -ItemType Directory -Force -Path $into | Out-Null
+      & "$env:SystemRoot\System32\expand.exe" $cab '-F:*' $into | Out-Null
+      Remove-Item -LiteralPath $cab
+      Say "$part : $($hit.title)"
+    } catch { Say "$part : $($_.Exception.Message)" }
+  }
+  $n = @(Get-ChildItem -LiteralPath $dir -Recurse -Filter *.inf -ErrorAction SilentlyContinue).Count
+  Write-Output "DONE: $n drivers in $dir. Give this to Write as -DriverFolder, or install on that computer with pnputil /add-driver `"<folder>\*.inf`" /subdirs /install."
+}
+
 # The Wi-Fi network this computer is on now, so the new Windows gets online by itself. The file holds the password.
 function Export-Wifi([string]$to) {
   $line = netsh wlan show interfaces | Where-Object { $_ -match '^\s*Profile\s*:\s*(.+?)\s*$' } | Select-Object -First 1
@@ -438,6 +537,7 @@ function Write-Installer {
       Get-Script 'pcdoctor.ps1' $extra
       # For a broken computer: copies its owner's files off before Windows is reinstalled.
       Get-Script 'save-my-files.cmd' $media
+      Get-Script 'fix-windows.cmd' $media
       if ($Tune) { Set-Content -LiteralPath (Join-Path $extra 'tune.txt') -Value $Tune }
       if ($Wifi) { Export-Wifi $extra }
       if ($Apps) { Set-Content -LiteralPath (Join-Path $extra 'apps.txt') -Value @($Apps -split '[,; ]+' | Where-Object { $_ }) }
@@ -484,6 +584,8 @@ switch ($Mode) {
   'GetDrivers' { Get-Drivers }
   'Write' { Write-Installer }
   'Image' { Write-Image }
+  'Multi' { Write-Multi }
+  'HardwareDrivers' { Get-HardwareDrivers }
   'Verify' { if ($Drive -notmatch '^[A-Za-z]:?$') { Stop-With 'give -Drive, the letter of the USB drive.' }; Test-Drive $Drive.Substring(0, 1) }
   'Restore' {
     Need-Admin
