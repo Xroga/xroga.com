@@ -93,6 +93,7 @@
 .lineIcon { flex: none; width: 15px; height: 15px; margin-top: 2px; opacity: 0.75; }
 .lineText { min-width: 0; overflow-wrap: anywhere; }
 .lineDetail { opacity: 0.7; }
+.lineText[data-command='true'] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
 .lineChevron { flex: none; width: 14px; height: 14px; margin-top: 3px; opacity: 0.6; transition: transform 160ms ease; }
 .lineButton[aria-expanded='true'] .lineChevron { transform: rotate(180deg); }
 .group { min-width: 0; font-size: 13.5px; line-height: 1.5; }

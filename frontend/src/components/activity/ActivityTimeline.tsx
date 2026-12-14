@@ -15,6 +15,7 @@ import { BlackHoleIndicator } from './BlackHoleIndicator';
 import { ProcessingSurface } from './ProcessingSurface';
 import type { ProcessingView } from '@/lib/terminal/processingView';
 import { ProcessingStream, useOpenRows } from './ProcessingStream';
+import { shortStep } from '@/lib/terminal/shortStep';
 import { splitLiveStep, type StreamEntry } from '@/lib/terminal/processingStream';
 
 const FAMILY_ICON: Record<TimelineFamily, LucideIcon> = {
@@ -191,7 +192,7 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
 
   return (
     <section className={styles.timeline} aria-label="Activity" data-state={state} data-testid="activity-timeline">
-      <span className={styles.sr} role="status" aria-live="polite">{lineText}</span>
+      <span className={styles.sr} role="status" aria-live="polite">{shortStep(lineText)}</span>
       <div className={styles.working} data-waiting={waiting ? 'true' : undefined}>
         {/* One thinking line. Pressing it shows the steps beneath it. */}
         <button type="button" className={`${styles.row} ${styles.liveLine}`} data-testid="live-line"
@@ -199,7 +200,7 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
           onClick={hasDetails ? () => setLiveOpen(!liveOpen) : undefined} tabIndex={hasDetails ? 0 : -1}>
           {waiting ? <WaitingIcon className={styles.icon} aria-hidden="true" /> : <BlackHoleIndicator family={family} />}
           {waiting ? null : <span className={styles.sr}>Working</span>}
-          <span className={styles.liveText} dir="auto" title={lineText}>{lineText}</span>
+          <span className={styles.liveText} dir="auto" title={lineText}>{shortStep(lineText)}</span>
           {elapsed ? <span className={styles.meta} aria-hidden="true">{elapsed}</span> : null}
           {hasDetails ? <ChevronDown className={styles.chevron} aria-hidden="true" /> : null}
         </button>

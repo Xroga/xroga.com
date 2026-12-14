@@ -12,6 +12,7 @@ import { StepGlyph } from './StepGlyph';
 import DiffView from '@/components/code/DiffView';
 import { SourceLogo } from '@/components/terminal/SourceLogo';
 import { stepLogos } from '@/lib/terminal/stepLogos';
+import { shortStep } from '@/lib/terminal/shortStep';
 import styles from './processing.module.css';
 
 const ICON: Record<TimelineFamily, LucideIcon> = {
@@ -91,8 +92,9 @@ function StepLine({ step, rows }: { step: StreamStep; rows: OpenRows }) {
   const body = (
     <>
       <StepGlyph step={step} fallback={ICON[step.family]} className={styles.lineIcon} aria-hidden="true" />
-      <span className={styles.lineText} dir="auto">
-        {step.text}{step.detail ? <span className={styles.lineDetail}> {step.detail}</span> : null}
+      {/* A command keeps to one small line; the whole of it opens below. */}
+      <span className={styles.lineText} dir="auto" data-command={step.family === 'command' || step.evidence?.command ? 'true' : undefined}>
+        {shortStep(step.text)}{step.detail ? <span className={styles.lineDetail}> {step.detail}</span> : null}
       </span>
       {logos.length ? <span className={styles.logoStack} aria-hidden="true">{logos.map(domain => <SourceLogo key={domain} domain={domain} size={16} className={styles.logo} />)}</span> : null}
       {step.state === 'failed' ? <span className={styles.sr}>failed</span> : null}
