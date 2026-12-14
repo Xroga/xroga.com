@@ -66,7 +66,7 @@
 .spin { animation: p-spin 1s linear infinite; }
 
 /* Inline work stream. */
-.stream { list-style: none; margin: 4px 0 6px; padding: 0 9px; display: grid; gap: 9px; min-width: 0; color: var(--muted, #4a5568); }
+.stream { list-style: none; margin: 4px 0 6px; padding: 0 9px; display: grid; gap: 14px; min-width: 0; color: var(--muted, #4a5568); }
 .note { margin: 0; color: var(--foreground, #0a0a0a); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
 .planCard { min-width: 0; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--foreground, #0a0a0a) 12%, transparent); border-radius: 12px; }
 .planTitle { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 8px; color: var(--foreground, #0a0a0a); font-size: 13px; font-weight: 600; }
@@ -97,7 +97,7 @@
 .lineButton[aria-expanded='true'] .lineChevron { transform: rotate(180deg); }
 .group { min-width: 0; font-size: 13.5px; line-height: 1.5; }
 .groupIcons { display: inline-flex; flex: none; gap: 4px; }
-.groupSteps { list-style: none; margin: 5px 0 0 6px; padding: 0 0 0 14px; display: grid; gap: 5px; border-inline-start: 1px solid color-mix(in srgb, var(--foreground, #0a0a0a) 14%, transparent); }
+.groupSteps { list-style: none; margin: 5px 0 0 6px; padding: 0 0 0 14px; display: grid; gap: 9px; border-inline-start: 1px solid color-mix(in srgb, var(--foreground, #0a0a0a) 14%, transparent); }
 .evidence { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; margin: 6px 0 4px 24px; min-width: 0; }
 .shell, .noteBlock { margin: 0; min-width: 0; border: 1px solid color-mix(in srgb, var(--foreground, #0a0a0a) 12%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--foreground, #0a0a0a) 5%, transparent); color: var(--foreground, #0a0a0a); }
 .shellBar { display: flex; justify-content: space-between; gap: 8px; padding: 7px 12px 0; font-size: 12px; opacity: 0.65; }
