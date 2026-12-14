@@ -78,18 +78,23 @@ function checkRows(rows, rules) {
 
 /**
  * Loads only what is new since last time and keeps it merged by id (incremental loading with a saved cursor).
- * options: { key: 'id', cursor: 'updated_at', param: 'since', load, save } plus fetchAll's; load and save keep { rows, cursor }.
+ * options: { key: 'id', cursor: 'updated_at', param: 'since', mode: 'merge'|'append'|'replace', load, save } plus fetchAll's;
+ * load and save keep { rows, cursor }. newColumns lists fields the source did not send before.
  */
 async function syncRows(url, options) {
   var o = options || {}, state = (o.load && (await o.load())) || { rows: [], cursor: null };
   var from = url;
   if (o.cursor && state.cursor !== null) from += (url.indexOf('?') < 0 ? '?' : '&') + encodeURIComponent(o.param || 'since') + '=' + encodeURIComponent(state.cursor);
   var fresh = await fetchAll(from, o);
-  var rows = mergeByKey(state.rows, fresh, o.key || 'id', o.cursor);
+  var rows = o.mode === 'replace' ? fresh : o.mode === 'append' ? state.rows.concat(fresh) : mergeByKey(state.rows, fresh, o.key || 'id', o.cursor);
+  var known = {};
+  state.rows.forEach(function (row) { Object.keys(row).forEach(function (c) { known[c] = 1; }); });
+  var newColumns = [];
+  if (state.rows.length) fresh.forEach(function (row) { Object.keys(row).forEach(function (c) { if (!known[c] && newColumns.indexOf(c) < 0) newColumns.push(c); }); });
   var cursor = state.cursor;
   if (o.cursor) fresh.forEach(function (row) { if (row[o.cursor] !== undefined && (cursor === null || String(row[o.cursor]) > String(cursor))) cursor = row[o.cursor]; });
   if (o.save) await o.save({ rows: rows, cursor: cursor });
-  return { rows: rows, added: fresh.length, cursor: cursor };
+  return { rows: rows, added: fresh.length, cursor: cursor, newColumns: newColumns };
 }
 
 /** Updates a kept list with newer records by their id, so loading the same data again never duplicates it. */
@@ -145,7 +150,7 @@ function openSql() {
       await link.query('create or replace table "' + name + '" as select * from read_parquet(\\'' + file + '\\')');
     };
     var kindOf = function (path) { return /\\.parquet$/i.test(path) ? 'parquet' : /\\.(json|ndjson)$/i.test(path) ? 'json' : 'csv'; };
-    return { query: query, loadFile: async function (name, file) { return loadBytes(name, await file.arrayBuffer(), kindOf(file.name)); },
+    return { query: query, toCsv: async function (text) { var rows = await query(text); if (!rows.length) return ''; var names = Object.keys(rows[0]); var cell = function (v) { var t = v === null || v === undefined ? '' : String(v); return /[",\\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }; return [names.join(',')].concat(rows.map(function (r) { return names.map(function (n) { return cell(r[n]); }).join(','); })).join('\\n'); }, loadFile: async function (name, file) { return loadBytes(name, await file.arrayBuffer(), kindOf(file.name)); },
       loadUrl: async function (name, address) { var got = await fetch(address); if (!got.ok) throw new Error('Reading ' + address + ' failed: ' + got.status); return loadBytes(name, await got.arrayBuffer(), kindOf(address.split('?')[0])); }, loadCsv: function (name, text) { return load(name, text, 'csv'); }, loadRows: function (name, rows) { return load(name, JSON.stringify(rows), 'json'); } };
   })());
 }
@@ -191,6 +196,7 @@ function restApi(express, db, tables, options) {
       }).catch(function (e) { res.status(400).json({ error: String((e && e.message) || e) }); });
     }; };
     var given = function (body, own) { return columns.filter(function (c) { return !(c in own) && body && body[c] !== undefined; }); };
+    var changed = async function (kind, row) { if (options && options.onChange) await options.onChange(table, kind, row); };
     api.get('/' + table, answer(async function (req, res, at) {
       var values = [], where = [];
       Object.keys(req.query).forEach(function (key) {
@@ -214,17 +220,22 @@ function restApi(express, db, tables, options) {
       if (!names.length) return res.status(400).json({ error: 'Send at least one of: ' + columns.join(', ') });
       var set = names.concat(Object.keys(at.own));
       var rows = await all('insert into ' + table + ' (' + set.join(', ') + ') values (' + set.map(function () { return '?'; }).join(', ') + ') returning *', names.map(function (c) { return req.body[c]; }).concat(at.mine));
+      await changed('insert', rows[0]);
       res.status(201).json(rows[0]);
     }));
     api.patch('/' + table + '/:id', answer(async function (req, res, at) {
       var names = given(req.body, at.own);
       if (!(await at.one(req.params.id))) return res.status(404).json({ error: 'Not found' });
       if (names.length) await all('update ' + table + ' set ' + names.map(function (c) { return c + ' = ?'; }).join(', ') + ' where id = ?' + at.and, names.map(function (c) { return req.body[c]; }).concat([req.params.id], at.mine));
-      res.json(await at.one(req.params.id));
+      var after = await at.one(req.params.id);
+      if (names.length) await changed('update', after);
+      res.json(after);
     }));
     api.delete('/' + table + '/:id', answer(async function (req, res, at) {
-      if (!(await at.one(req.params.id))) return res.status(404).json({ error: 'Not found' });
+      var gone = await at.one(req.params.id);
+      if (!gone) return res.status(404).json({ error: 'Not found' });
       await all('delete from ' + table + ' where id = ?' + at.and, [req.params.id].concat(at.mine));
+      await changed('delete', gone);
       res.sendStatus(204);
     }));
   });
@@ -237,6 +248,9 @@ const GRAPHQL = `
  * app.use('/graphql', graphqlApi(express, db, { items: ['name', 'price', 'user_id'] }, { scope: req => ({ user_id: req.session.userId }) }))
  *   query { items(where: {price_gt: 5, name_like: "tea"}, order_by: "-price", limit: 20) { id name price }  items_by_pk(id: 1) { name } }
  *   mutation { insert_items(object: {name: "tea"}) { id }  update_items(id: 1, set: {price: 3}) { id }  delete_items(id: 1) { id } }
+ *   items_aggregate(where, column: "price") gives { count sum avg min max }
+ * options.links = { orders: { customer: { table: 'customers', from: 'customer_id' } }, customers: { orders: { table: 'orders', to: 'customer_id' } } }
+ * options.onChange(table, 'insert'|'update'|'delete', row) runs after each change.
  * Only the named tables and columns exist, values are passed beside each statement, and scope holds every row to its owner.
  */
 function graphqlApi(express, db, tables, options) {
@@ -246,7 +260,20 @@ function graphqlApi(express, db, tables, options) {
   Object.keys(tables).forEach(function (table) {
     var columns = tables[table], known = ['id'].concat(columns);
     [table].concat(columns).forEach(function (name) { if (!/^\\w+$/.test(name)) throw new Error('Not a table or column name: ' + name); });
-    types.push('type ' + table + ' { ' + known.map(function (c) { return c + ': Value'; }).join(' ') + ' }');
+    var links = (options && options.links && options.links[table]) || {};
+    types.push('type ' + table + ' { ' + known.map(function (c) { return c + ': Value'; }).concat(Object.keys(links).map(function (name) { return name + ': ' + (links[name].to ? '[' + links[name].table + '!]!' : links[name].table); })).join(' ') + ' }');
+    queries.push(table + '_aggregate(where: Value, column: String): Value');
+    var joined = function (row, req) {
+      if (row) Object.keys(links).forEach(function (name) {
+        var link = links[name];
+        row[name] = async function () {
+          if (link.to) { var where = {}; where[link.to] = row.id; return root[link.table]({ where: where }, req); }
+          return root[link.table + '_by_pk']({ id: row[link.from] }, req);
+        };
+      });
+      return row;
+    };
+    var changed = async function (kind, row) { if (row && options && options.onChange) await options.onChange(table, kind, row); };
     queries.push(table + '(where: Value, order_by: String, limit: Int, offset: Int): [' + table + '!]!', table + '_by_pk(id: Value!): ' + table);
     changes.push('insert_' + table + '(object: Value!): ' + table, 'update_' + table + '(id: Value!, set: Value!): ' + table, 'delete_' + table + '(id: Value!): ' + table);
     var held = async function (req) {
@@ -258,7 +285,7 @@ function graphqlApi(express, db, tables, options) {
     };
     var one = async function (id, at) { return (await all('select * from ' + table + ' where id = ?' + at.and, [id].concat(at.mine)))[0] || null; };
     var given = function (body, own) { return columns.filter(function (c) { return !(c in own) && body && body[c] !== undefined; }); };
-    root[table] = async function (args, req) {
+    var filtered = async function (args, req) {
       var at = await held(req), values = [], where = '';
       Object.keys(args.where || {}).forEach(function (key) {
         var found = /^(\\w+)_(gt|gte|lt|lte|ne|like)$/.exec(key), column = known.indexOf(key) >= 0 ? key : found && known.indexOf(found[1]) >= 0 ? found[1] : null;
@@ -267,27 +294,42 @@ function graphqlApi(express, db, tables, options) {
         where += test === 'like' ? ' and lower(' + column + ') like lower(?)' : ' and ' + column + ' ' + test + ' ?';
         values.push(test === 'like' ? '%' + args.where[key] + '%' : args.where[key]);
       });
+      return { sql: ' from ' + table + ' where 1 = 1' + where + at.and, values: values.concat(at.mine) };
+    };
+    root[table + '_aggregate'] = async function (args, req) {
+      var f = await filtered(args, req), c = args.column;
+      if (c && known.indexOf(c) < 0) throw new Error('No such column: ' + c);
+      var parts = 'count(*) as count' + (c ? ', sum(' + c + ') as sum, avg(' + c + ') as avg, min(' + c + ') as min, max(' + c + ') as max' : '');
+      return (await all('select ' + parts + f.sql, f.values))[0];
+    };
+    root[table] = async function (args, req) {
+      var f = await filtered(args, req);
       var sort = String(args.order_by || ''), by = sort.replace(/^-/, '');
       var order = known.indexOf(by) >= 0 ? by + (sort[0] === '-' ? ' desc' : '') : 'id';
       var limit = Math.floor(Math.min(Math.max(Number(args.limit) || 100, 1), 500)), offset = Math.floor(Math.max(Number(args.offset) || 0, 0));
-      return all('select * from ' + table + ' where 1 = 1' + where + at.and + ' order by ' + order + ' limit ' + limit + ' offset ' + offset, values.concat(at.mine));
+      return (await all('select *' + f.sql + ' order by ' + order + ' limit ' + limit + ' offset ' + offset, f.values)).map(function (row) { return joined(row, req); });
     };
-    root[table + '_by_pk'] = async function (args, req) { return one(args.id, await held(req)); };
+    root[table + '_by_pk'] = async function (args, req) { return joined(await one(args.id, await held(req)), req); };
     root['insert_' + table] = async function (args, req) {
       var at = await held(req), names = given(args.object, at.own);
       if (!names.length) throw new Error('Send at least one of: ' + columns.join(', '));
       var set = names.concat(Object.keys(at.own));
-      return (await all('insert into ' + table + ' (' + set.join(', ') + ') values (' + set.map(function () { return '?'; }).join(', ') + ') returning *', names.map(function (c) { return args.object[c]; }).concat(at.mine)))[0];
+      var row = (await all('insert into ' + table + ' (' + set.join(', ') + ') values (' + set.map(function () { return '?'; }).join(', ') + ') returning *', names.map(function (c) { return args.object[c]; }).concat(at.mine)))[0];
+      await changed('insert', row);
+      return joined(row, req);
     };
     root['update_' + table] = async function (args, req) {
       var at = await held(req), names = given(args.set, at.own);
       if (!(await one(args.id, at))) return null;
       if (names.length) await all('update ' + table + ' set ' + names.map(function (c) { return c + ' = ?'; }).join(', ') + ' where id = ?' + at.and, names.map(function (c) { return args.set[c]; }).concat([args.id], at.mine));
-      return one(args.id, at);
+      var after = await one(args.id, at);
+      if (names.length) await changed('update', after);
+      return joined(after, req);
     };
     root['delete_' + table] = async function (args, req) {
       var at = await held(req), row = await one(args.id, at);
       if (row) await all('delete from ' + table + ' where id = ?' + at.and, [args.id].concat(at.mine));
+      await changed('delete', row);
       return row;
     };
   });
@@ -353,26 +395,70 @@ async function proxyRequest(request, env, services, mount) {
 
 const MODELS = `
 /**
- * Data models as dbt writes them: each models/name.sql is one select, and {{ ref('other') }} names another model.
- * await runModels(db, require('fs'))  builds them as views, each after the ones it uses, on better-sqlite3 or pg.
+ * Data models as dbt writes them. seeds/name.csv becomes a table; each models/name.sql is one select:
+ *   {{ ref('other') }} names another model, {{ config(materialized='view'|'table'|'incremental'|'snapshot', unique_key='id') }}
+ *   chooses how it is kept; {% if is_incremental() %} where updated_at > (select max(updated_at) from {{ this }}) {% endif %}
+ *   runs only on later runs. A snapshot keeps history with xroga_from and xroga_to columns.
+ * await runModels(db, require('fs'))  on better-sqlite3 or pg; call it again to refresh.
  */
 async function runModels(db, fs, folder) {
-  var dir = folder || 'models', sql = {}, done = {}, order = [];
-  fs.readdirSync(dir).filter(function (f) { return /\\.sql$/.test(f); }).forEach(function (f) { sql[f.slice(0, -4)] = String(fs.readFileSync(dir + '/' + f, 'utf8')); });
+  var dir = folder || 'models', sql = {}, done = {}, order = [], pg = typeof db.prepare !== 'function', all = sqlRunner(db);
+  var run = async function (text) { if (pg) await db.query(text); else db.exec(text); };
+  var exists = async function (name) { return (await all(pg ? 'select 1 from information_schema.tables where table_name = ?' : 'select 1 from sqlite_master where name = ?', [name])).length > 0; };
+  var read = function (path) { return String(fs.readFileSync(path, 'utf8')); };
+  var list = function (path, kind) { try { return fs.readdirSync(path).filter(function (f) { return kind.test(f); }); } catch (e) { return []; } };
+  var safe = function (name) { if (!/^\\w+$/.test(name)) throw new Error('Not a model or column name: ' + name); return name; };
+  var seeds = list('seeds', /\\.csv$/);
+  for (var s = 0; s < seeds.length; s++) {
+    var name = safe(seeds[s].slice(0, -4)), rows = read('seeds/' + seeds[s]).trim().split(/\\r?\\n/).map(function (line) { return line.split(',').map(function (v) { return v.trim(); }); });
+    var head = rows.shift().map(safe);
+    await run('drop table if exists ' + name + (pg ? ' cascade' : ''));
+    var numeric = head.map(function (_, i) { return rows.every(function (r) { return r[i] !== '' && isFinite(Number(r[i])); }); });
+    await run('create table ' + name + ' (' + head.map(function (c, i) { return c + (numeric[i] ? ' numeric' : ' text'); }).join(', ') + ')');
+    for (var r = 0; r < rows.length; r++) await all('insert into ' + name + ' values (' + head.map(function () { return '?'; }).join(', ') + ')', head.map(function (_, i) { return numeric[i] ? Number(rows[r][i]) : rows[r][i]; }));
+  }
+  list(dir, /\\.sql$/).forEach(function (f) { sql[f.slice(0, -4)] = read(dir + '/' + f); });
+  var REF = /\\{\\{\\s*ref\\(\\s*['"](\\w+)['"]\\s*\\)\\s*\\}\\}/g;
   var visit = function (name, path) {
-    if (done[name]) return;
+    if (done[name] || seeds.indexOf(name + '.csv') >= 0) return;
     if (!sql[name]) throw new Error('No model ' + name + ', used by ' + path[path.length - 1]);
     if (path.indexOf(name) >= 0) throw new Error('Models use each other in a circle: ' + path.concat(name).join(' -> '));
-    if (!/^\\w+$/.test(name)) throw new Error('Not a model name: ' + name);
-    sql[name].replace(/\\{\\{\\s*ref\\(\\s*['"](\\w+)['"]\\s*\\)\\s*\\}\\}/g, function (_, used) { visit(used, path.concat(name)); return ''; });
+    safe(name);
+    sql[name].replace(REF, function (_, used) { visit(used, path.concat(name)); return ''; });
     done[name] = true; order.push(name);
   };
   Object.keys(sql).sort().forEach(function (name) { visit(name, []); });
-  var run = async function (text) { if (typeof db.prepare === 'function') db.exec(text); else await db.query(text); };
-  for (var i = order.length - 1; i >= 0; i--) await run('drop view if exists ' + order[i]);
   for (var j = 0; j < order.length; j++) {
-    var body = sql[order[j]].replace(/\\{\\{\\s*ref\\(\\s*['"](\\w+)['"]\\s*\\)\\s*\\}\\}/g, '$1').replace(/\\{\\{\\s*source\\(\\s*['"]\\w+['"]\\s*,\\s*['"](\\w+)['"]\\s*\\)\\s*\\}\\}/g, '$1').trim().replace(/;$/, '');
-    await run('create view ' + order[j] + ' as ' + body);
+    var model = order[j], text = sql[model];
+    var kind = (/materialized\\s*=\\s*['"](\\w+)['"]/.exec(text) || [])[1] || 'view', key = (/unique_key\\s*=\\s*['"](\\w+)['"]/.exec(text) || [])[1];
+    var had = (kind === 'incremental' || kind === 'snapshot') && await exists(model);
+    var body = text.replace(/\\{\\{\\s*config\\([\\s\\S]*?\\)\\s*\\}\\}/g, '')
+      .replace(/\\{%-?\\s*if\\s+is_incremental\\(\\)\\s*-?%\\}([\\s\\S]*?)\\{%-?\\s*endif\\s*-?%\\}/g, function (_, part) { return had && kind === 'incremental' ? part : ''; })
+      .replace(/\\{\\{\\s*this\\s*\\}\\}/g, model).replace(REF, '$1').replace(/\\{\\{\\s*source\\(\\s*['"]\\w+['"]\\s*,\\s*['"](\\w+)['"]\\s*\\)\\s*\\}\\}/g, '$1').trim().replace(/;$/, '');
+    var cascade = pg ? ' cascade' : '';
+    if (kind === 'view') { await run('drop view if exists ' + model + cascade); await run('create view ' + model + ' as ' + body); }
+    else if (kind === 'table') { await run('drop table if exists ' + model + cascade); await run('create table ' + model + ' as ' + body); }
+    else if (kind === 'incremental') {
+      if (!had) { await run('create table ' + model + ' as ' + body); continue; }
+      await run('drop table if exists xroga_new'); await run('create temporary table xroga_new as ' + body);
+      if (key) await run('delete from ' + model + ' where ' + safe(key) + ' in (select ' + key + ' from xroga_new)');
+      await run('insert into ' + model + ' select * from xroga_new'); await run('drop table xroga_new');
+    } else if (kind === 'snapshot') {
+      if (!key) throw new Error('The snapshot ' + model + ' needs a unique_key');
+      var stamp = new Date().toISOString();
+      if (!had) { await run('create table ' + model + ' as select q.*, cast(\\'' + stamp + '\\' as text) as xroga_from, cast(null as text) as xroga_to from (' + body + ') q'); continue; }
+      var now = await all('select * from (' + body + ') q'), open = await all('select * from ' + model + ' where xroga_to is null'), current = {};
+      open.forEach(function (row) { current[row[safe(key)]] = row; });
+      for (var n = 0; n < now.length; n++) {
+        var row = now[n], cols = Object.keys(row).map(safe), old = current[row[key]];
+        delete current[row[key]];
+        if (old && cols.every(function (c) { return String(old[c]) === String(row[c]); })) continue;
+        if (old) await all('update ' + model + ' set xroga_to = ? where ' + key + ' = ? and xroga_to is null', [stamp, row[key]]);
+        await all('insert into ' + model + ' (' + cols.join(', ') + ', xroga_from) values (' + cols.map(function () { return '?'; }).join(', ') + ', ?)', cols.map(function (c) { return row[c]; }).concat([stamp]));
+      }
+      var gone = Object.keys(current);
+      for (var g = 0; g < gone.length; g++) await all('update ' + model + ' set xroga_to = ? where ' + key + ' = ? and xroga_to is null', [stamp, current[gone[g]][key]]);
+    } else throw new Error('Unknown materialized kind ' + kind + ' in ' + model);
   }
   return order;
 }
@@ -384,7 +470,7 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-rest': { body: CORE + REST, names: ['restApi'], global: 'xrogaRest' },
   'xroga-graphql': { body: CORE + GRAPHQL, names: ['graphqlApi'], global: 'xrogaGraphql', needs: { graphql: ['{ buildSchema, graphql }', '^16'] } },
   'xroga-keys': { body: KEYS, names: ['keyProxy', 'proxyRequest'], global: 'xrogaKeys' },
-  'xroga-models': { body: MODELS, names: ['runModels'], global: 'xrogaModels' },
+  'xroga-models': { body: CORE + MODELS, names: ['runModels'], global: 'xrogaModels' },
 };
 
 /** The manifest with what a helper imports, so the downloaded app installs it. */

@@ -71,3 +71,14 @@ For the computer agent session: infisical's agent-vault pattern and dbt-style ch
 Chat and builder prompts name these. Not checked: whether the model uses them well on real requests.
 Source read: workers-sdk asset-worker handler, dbt relationships test, Hasura operator names. Not a full reading of these repositories.
 Outside an app builder, so not built: Xroga hosting databases, GraphQL engines or secret vaults as services of its own.
+
+### Third round, from reading the capability definitions (file maps of all ten; command, binding, metadata and macro lists)
+
+| From | Builder feature | Proof |
+| --- | --- | --- |
+| workers-sdk | Durable Objects, queues, scheduled jobs | headless Chrome |
+| redis | streams, blocking list reads | headless Chrome (stream), unit |
+| hasura | related rows, totals, change events | headless Chrome |
+| dbt | incremental models, snapshots, seeds | headless Chrome |
+| airbyte | append and replace sync, new-column report | unit syntax only |
+| duckdb | export to CSV | unit syntax only |

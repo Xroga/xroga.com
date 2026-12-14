@@ -90,10 +90,15 @@ zscore:function(k,m){var z=live(k);return z&&z.has(String(m))?z.get(String(m)):n
 zrange:function(k,f,t,o){var out=slice(ranked(k,o&&o.REV),f,t);return String(o).toUpperCase()==="WITHSCORES"?out.flatMap(function(x){return[x[0],String(x[1])]}):out.map(function(x){return x[0]})},
 zrevrange:function(k,f,t,o){var out=slice(ranked(k,true),f,t);return String(o).toUpperCase()==="WITHSCORES"?out.flatMap(function(x){return[x[0],String(x[1])]}):out.map(function(x){return x[0]})},
 zrangewithscores:function(k,f,t,o){return slice(ranked(k,o&&o.REV),f,t).map(function(x){return{value:x[0],score:x[1]}})},
+rpoplpush:function(a,b){var v=commands.rpop(a);if(v!==null)commands.lpush(b,v);return v},brpop:function(k){var v=commands.rpop(k);return v===null?null:{key:k,element:v}},blpop:function(k){var v=commands.lpop(k);return v===null?null:{key:k,element:v}},
+xadd:function(k,id){var a=held(k,function(){return[]}),rest=[].slice.call(arguments,2),message=Object.fromEntries(fields(rest).map(function(f){return[String(f[0]),String(f[1])]}));var at=id==="*"?Date.now()+"-"+a.length:String(id);a.push({id:at,message:message});return at},
+xlen:function(k){return(live(k)||[]).length},xrange:function(k,from,to){return(live(k)||[]).filter(function(e){return(from==="-"||e.id>=from)&&(to==="+"||e.id<=to)})},xrevrange:function(k,to,from){return commands.xrange(k,from,to).slice().reverse()},
+xread:function(s){var list=[].concat(s&&s.key?s:[]);var out=list.map(function(one){return{name:one.key,messages:(live(one.key)||[]).filter(function(e){return one.id==="0"||e.id>one.id})}}).filter(function(x){return x.messages.length});return out.length?out:null},
 publish:function(c,m){var all=channels[c]||[];all.forEach(function(f){setTimeout(function(){f(m,c)},0)});return all.length},
 ping:function(){return"PONG"}};
 function redisClient(promiseAll){var on={},client;
-function run(name,args){var cb=typeof args[args.length-1]==="function"?args.pop():null;return new Promise(function(yes,no){try{yes(commands[name].apply(null,args))}catch(e){no(e)}}).then(function(v){if(cb)cb(null,v);return v},function(e){if(cb)cb(e);throw e})}
+function run(name,args){var cb=typeof args[args.length-1]==="function"?args.pop():null;return new Promise(function(yes,no){try{var got=commands[name].apply(null,args);
+if(promiseAll&&(name==="xrange"||name==="xrevrange"))got=got.map(function(e){return[e.id,Object.entries(e.message).flat()]});yes(got)}catch(e){no(e)}}).then(function(v){if(cb)cb(null,v);return v},function(e){if(cb)cb(e);throw e})}
 function batch(){var queued=[],b=new Proxy({},{get:function(_,p){var n=String(p).toLowerCase();if(n==="exec"||n==="execaspipeline")return function(){return Promise.all(queued.map(function(q){return run(q[0],q[1])})).then(function(all){return promiseAll?all.map(function(v){return[null,v]}):all})};
 if(commands[n])return function(){queued.push([n,[].slice.call(arguments)]);return b}}});return b}
 var own={on:function(e,f){(on[e]=on[e]||[]).push(f);if(e==="ready"||e==="connect")setTimeout(f,0);return client},once:function(e,f){return own.on(e,f)},

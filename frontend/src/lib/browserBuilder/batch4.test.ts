@@ -11,7 +11,7 @@ const boot = (files: Record<string, string>, entry: string) => new Function('fil
   (method: string, url: string, body?: string) => Promise<{ status: number; body: string; headers: Record<string, string> }>;
 
 test('redis answers both client packages, with expiry', async () => {
-  const databaseFor = new Function(SERVER_DATA + 'return databaseFor;')() as (name: string) => Promise<any>;
+  const databaseFor = new Function(SERVER_DATA + 'return databaseFor;')() as (name: string) => Promise<ReturnType<typeof JSON.parse>>;
   const one = (await databaseFor('redis')).createClient();
   await one.connect();
   await one.set('a', '1', { EX: 100 });
@@ -73,4 +73,9 @@ test('every library the builder writes is valid JavaScript in a page and in Node
     assert.doesNotThrow(() => new Function('require', 'module', node), name);
     assert.doesNotThrow(() => new Function(node), name);
   }
+});
+
+test('the server preview code parses inside the block it runs in, so no name is declared twice', () => {
+  // In the frame it sits inside an if-block, where two declarations of one name stop every server preview.
+  assert.doesNotThrow(() => new Function('files', `if(files){${SERVER_RUNTIME}${SERVER_DATA}}`));
 });
