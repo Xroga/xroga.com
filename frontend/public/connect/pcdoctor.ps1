@@ -20,9 +20,10 @@
 #   Clean      cache and temp cleanup, preview by default, -Apply deletes only those caches; StartupOff / StartupOn switch a startup entry
 # Usage:  powershell -NoProfile -ExecutionPolicy Bypass -File pcdoctor.ps1 -Mode Audit
 param(
-  [ValidateSet('Audit', 'Backup', 'Updates', 'Install', 'OldDrivers', 'RemoveOld', 'Repair', 'Hardware', 'FindDriver', 'GetDriver', 'InstallInf', 'History', 'OtherUpdates', 'Threats', 'ScanPath', 'Quarantine', 'RestoreQuarantine', 'BlockNet', 'Slow', 'Clean', 'StartupOff', 'StartupOn', 'Tune', 'TuneUndo', 'Verify')][string]$Mode = 'Audit',
+  [ValidateSet('Audit', 'Backup', 'Updates', 'Install', 'OldDrivers', 'RemoveOld', 'Repair', 'Hardware', 'FindDriver', 'GetDriver', 'InstallInf', 'History', 'OtherUpdates', 'Threats', 'ScanPath', 'Quarantine', 'RestoreQuarantine', 'BlockNet', 'Slow', 'Clean', 'StartupOff', 'StartupOn', 'Tune', 'TuneUndo', 'Verify', 'Sensors', 'Watch')][string]$Mode = 'Audit',
   [switch]$Quick,
   [switch]$Apply,
+  [switch]$Off,
   [switch]$Dev,
   [string]$Path = '',
   [string]$HardwareId = '',
@@ -1226,7 +1227,99 @@ function Run-Verify {
   Line ("INFO | In use | {0} processes, {1} GB of {2} GB memory free" -f @(Get-Process).Count, [math]::Round($os.FreePhysicalMemory / 1MB, 1), [math]::Round($cs.TotalPhysicalMemory / 1GB, 1))
 }
 
+# ---------------------------------------------------------------- temperatures, fans and wear
+# LibreHardwareMonitor (MPL-2.0) reads what Windows does not. It is fetched from its own release only with -Apply,
+# and checked against the checksum GitHub recorded.
+function Get-SensorLibrary {
+  $tools = Join-Path $env:LOCALAPPDATA 'Xroga\Tools\LibreHardwareMonitor'
+  $dll = Join-Path $tools 'LibreHardwareMonitorLib.dll'
+  if (Test-Path -LiteralPath $dll) { return $dll }
+  if (-not $Apply) { return }
+  $asset = (Invoke-RestMethod -UseBasicParsing 'https://api.github.com/repos/LibreHardwareMonitor/LibreHardwareMonitor/releases/latest').assets | Where-Object { $_.name -eq 'LibreHardwareMonitor.zip' }
+  if (-not $asset -or $asset.digest -notmatch '^sha256:') { return }
+  $zip = Join-Path $env:TEMP 'xroga-lhm.zip'
+  curl.exe -sS --fail -L --proto '=https' -o $zip $asset.browser_download_url
+  if ((Get-FileHash -LiteralPath $zip).Hash -ne $asset.digest.Substring(7)) { Remove-Item -LiteralPath $zip; return }
+  New-Item -ItemType Directory -Force -Path $tools | Out-Null
+  Expand-Archive -LiteralPath $zip -DestinationPath $tools -Force
+  Remove-Item -LiteralPath $zip
+  Get-ChildItem -LiteralPath $tools -Filter *.dll | Unblock-File
+  if (Test-Path -LiteralPath $dll) { $dll }
+}
+
+function Run-Sensors {
+  foreach ($z in Get-CimInstance Win32_PerfFormattedData_Counters_ThermalZoneInformation) { if ($z.Temperature -gt 274) { Line ('Thermal zone {0}: {1} C' -f $z.Name, [math]::Round($z.Temperature - 273.15)) } }
+  foreach ($d in Get-PhysicalDisk | Where-Object { $_.BusType -ne 'USB' }) {
+    $r = $d | Get-StorageReliabilityCounter
+    Line ('Disk {0}: {1}{2}{3}{4}' -f $d.FriendlyName, $d.HealthStatus, $(if ($r.Temperature) { ", $($r.Temperature) C" }), $(if ($null -ne $r.Wear) { ", $($r.Wear)% worn" }), $(if ($r.PowerOnHours) { ", $($r.PowerOnHours) hours on" }))
+  }
+  if (Get-Command nvidia-smi.exe) { nvidia-smi.exe --query-gpu=name,temperature.gpu,fan.speed,utilization.gpu --format=csv,noheader | ForEach-Object { Line "Graphics: $_" } }
+  $smart = Get-Command smartctl.exe
+  if (-not $smart) { $smart = Get-Command (Join-Path $env:ProgramFiles 'smartmontools\bin\smartctl.exe') }
+  if ($smart -and $isAdmin) { & $smart.Source --scan | ForEach-Object { $dev = ($_ -split ' ')[0]; Line "--- SMART $dev"; & $smart.Source -H -A $dev | Select-Object -Skip 3 } }
+  $dll = Get-SensorLibrary
+  if ($dll) {
+    try {
+      Add-Type -Path $dll -ErrorAction Stop
+      $pc = New-Object LibreHardwareMonitor.Hardware.Computer
+      $pc.IsCpuEnabled = $true; $pc.IsGpuEnabled = $true; $pc.IsMotherboardEnabled = $true; $pc.IsStorageEnabled = $true; $pc.IsBatteryEnabled = $true; $pc.IsControllerEnabled = $true
+      $pc.Open()
+      foreach ($h in $pc.Hardware) {
+        $h.Update()
+        foreach ($s in @($h.Sensors) + @($h.SubHardware | ForEach-Object { $_.Update(); $_.Sensors })) {
+          if ("$($s.SensorType)" -in 'Temperature', 'Fan', 'Level' -and $null -ne $s.Value) { Line ('{0}: {1} {2} = {3}' -f $h.Name, $s.SensorType, $s.Name, [math]::Round($s.Value, 1)) }
+        }
+      }
+      $pc.Close()
+    } catch { Line "The sensor reader could not run: $($_.Exception.Message)" }
+  } else { Line 'For processor temperatures and fan speeds add -Apply (downloads the free LibreHardwareMonitor).' }
+  if (-not $isAdmin) { Line 'As administrator there is more: disk temperature and wear, SMART tables, processor sensors.' }
+  Line 'Processor temperature and fans also need the PawnIO driver (winget install namazso.PawnIO) on many computers; some laptops report no fan speed at all.'
+}
+
+# ---------------------------------------------------------------- keep watch
+function Get-Warnings {
+  foreach ($v in Get-Volume | Where-Object { $_.DriveType -eq 'Fixed' -and $_.DriveLetter -and $_.Size -gt 5GB }) { if ($v.SizeRemaining / $v.Size -lt 0.1) { "Drive $($v.DriveLetter): is almost full ($([math]::Round($v.SizeRemaining / 1GB)) GB left)." } }
+  foreach ($d in Get-PhysicalDisk) { if ($d.HealthStatus -ne 'Healthy') { "Disk $($d.FriendlyName) reports $($d.HealthStatus). Back up your files." } }
+  $mp = Get-MpComputerStatus
+  $av = @(Get-CimInstance -Namespace 'root/SecurityCenter2' -ClassName AntiVirusProduct)
+  if ($mp -and -not $mp.RealTimeProtectionEnabled -and $av.Count -le 1) { 'Virus protection is off.' }
+  if (@(Get-NetFirewallProfile | Where-Object { -not $_.Enabled }).Count) { 'Part of the firewall is off.' }
+  if (@(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Id = 41, 1001; ProviderName = 'Microsoft-Windows-Kernel-Power', 'Microsoft-Windows-WER-SystemErrorReporting'; StartTime = (Get-Date).AddHours(-24) }).Count) { 'The computer crashed or lost power in the last day.' }
+}
+
+function Run-Watch {
+  $name = 'Xroga health watch'
+  $home2 = Join-Path $env:LOCALAPPDATA 'Xroga\watch'
+  if ($Off) { Unregister-ScheduledTask -TaskName $name -Confirm:$false; Line 'The health watch is off.'; return }
+  if ($Apply) {
+    New-Item -ItemType Directory -Force -Path $home2 | Out-Null
+    $copy = Join-Path $home2 'pcdoctor.ps1'
+    if ($PSCommandPath -ne $copy) { Copy-Item -LiteralPath $PSCommandPath -Destination $copy -Force }
+    $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$copy`" -Mode Watch"
+    $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(5) -RepetitionInterval (New-TimeSpan -Hours 4)
+    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
+    Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null
+    Line 'The health watch is on: every 4 hours it checks disk space, disk health, protection and crashes, and shows a notice only when something is wrong. -Off turns it off.'
+  }
+  $warnings = @(Get-Warnings)
+  if (-not $warnings) { Line 'Nothing needs attention.'; return }
+  $warnings | ForEach-Object { Line $_ }
+  New-Item -ItemType Directory -Force -Path $home2 | Out-Null
+  $warnings | ForEach-Object { '{0:yyyy-MM-dd HH:mm} {1}' -f (Get-Date), $_ } | Add-Content -LiteralPath (Join-Path $home2 'watch.log')
+  try {
+    $null = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
+    $xml = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02)
+    $text = $xml.GetElementsByTagName('text')
+    $null = $text.Item(0).AppendChild($xml.CreateTextNode('Xroga: your computer needs attention'))
+    $null = $text.Item(1).AppendChild($xml.CreateTextNode(($warnings | Select-Object -First 2) -join ' '))
+    [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe').Show([Windows.UI.Notifications.ToastNotification]::new($xml))
+  } catch {}
+}
+
 switch ($Mode) {
+  'Sensors' { Run-Sensors }
+  'Watch' { Run-Watch }
   'Tune' { Run-Tune }
   'TuneUndo' { Run-TuneUndo }
   'Verify' { Run-Verify }
