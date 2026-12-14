@@ -145,7 +145,7 @@ function serve(method,url,body,headers){return new Promise(function(resolve){var
 var req={method:method,url:at.pathname+at.search,originalUrl:at.pathname+at.search,path:at.pathname,params:{},query:Object.fromEntries(at.searchParams),headers:headers||{},cookies:{},get:function(n){return this.headers[String(n).toLowerCase()]}};
 var text=typeof body==="string"?body:body instanceof URLSearchParams?body.toString():"";
 try{req.body=text?JSON.parse(text):{}}catch(e){req.body=Object.fromEntries(new URLSearchParams(text))}
-var res={finished:false,locals:{},headersSent:false,status:function(c){sent.status=c;return this},set:function(k,v){sent.headers[String(k).toLowerCase()]=v;return this},
+var res=req.res={req:req,finished:false,locals:{},headersSent:false,status:function(c){sent.status=c;return this},set:function(k,v){sent.headers[String(k).toLowerCase()]=v;return this},
 type:function(t){var m=/\\.?(html|css|js|json|svg|txt)$/.exec(t);return this.set("content-type",m?{html:"text/html",css:"text/css",js:"text/javascript",json:"application/json",svg:"image/svg+xml",txt:"text/plain"}[m[1]]:t)},
 send:function(b){if(this.finished)return this;if(b!==null&&typeof b==="object")return this.json(b);sent.body=b===undefined?"":String(b);this.finished=this.headersSent=true;resolve(sent);return this},
 json:function(b){this.set("content-type","application/json");sent.body=JSON.stringify(b);this.finished=this.headersSent=true;resolve(sent);return this},

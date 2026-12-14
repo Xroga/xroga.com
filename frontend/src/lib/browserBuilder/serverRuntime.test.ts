@@ -77,3 +77,12 @@ test('a server can use the timers module in a browser, which refuses a bare setT
   const code = "const t=require('timers');t.setTimeout(()=>{},1);const app=require('express')();app.listen(3000);";
   assert.doesNotThrow(() => new Function('files', 'compiled', 'note', 'window', 'setTimeout', SERVER_RUNTIME + 'load("server.js");')({ 'server.js': code }, () => code, () => {}, { crypto: {} }, strict));
 });
+
+test('a request and its response know each other, as in Express', async () => {
+  const code = "const app=require('express')();app.get('/limit',(req,res)=>res.status(429).json({path:res.req.path,same:req.res===res}));app.listen(3000);";
+  const serve = new Function('files', 'compiled', 'note', 'window', SERVER_RUNTIME + 'load("server.js");return serve;')({ 'server.js': code }, () => code, () => {}, { crypto: {} }) as
+    (method: string, url: string) => Promise<{ status: number; body: string }>;
+  const got = await serve('GET', '/limit');
+  assert.equal(got.status, 429);
+  assert.deepEqual(JSON.parse(got.body), { path: '/limit', same: true });
+});
