@@ -146,8 +146,15 @@ function openSql() {
       if (!/^\\w+$/.test(name)) throw new Error('A table name is letters, digits and underscores');
       if (kind !== 'parquet') return load(name, new TextDecoder().decode(bytes), kind);
       var file = name + '_' + (++files) + '.parquet';
-      await db.registerFileBuffer(file, new Uint8Array(bytes));
-      await link.query('create or replace table "' + name + '" as select * from read_parquet(\\'' + file + '\\')');
+      await db.registerFileBuffer(file, new Uint8Array(bytes.slice(0)));
+      try { await link.query('create or replace table "' + name + '" as select * from read_parquet(\\'' + file + '\\')'); }
+      catch (error) {
+        // Where DuckDB's Parquet add-on cannot be downloaded (a sealed preview), a small reader does the same job.
+        var get = new Function('address', 'return import(address)');
+        var reader = await get('https://cdn.jsdelivr.net/npm/hyparquet@1.17.1/+esm'), codecs = await get('https://cdn.jsdelivr.net/npm/hyparquet-compressors@1.1.1/+esm');
+        var rows = await reader.parquetReadObjects({ file: bytes.slice(0), compressors: codecs.compressors });
+        await load(name, JSON.stringify(rows, function (_, v) { return typeof v === 'bigint' ? Number(v) : v; }), 'json');
+      }
     };
     var kindOf = function (path) { return /\\.parquet$/i.test(path) ? 'parquet' : /\\.(json|ndjson)$/i.test(path) ? 'json' : 'csv'; };
     return { query: query, toCsv: async function (text) { var rows = await query(text); if (!rows.length) return ''; var names = Object.keys(rows[0]); var cell = function (v) { var t = v === null || v === undefined ? '' : String(v); return /[",\\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }; return [names.join(',')].concat(rows.map(function (r) { return names.map(function (n) { return cell(r[n]); }).join(','); })).join('\\n'); }, loadFile: async function (name, file) { return loadBytes(name, await file.arrayBuffer(), kindOf(file.name)); },

@@ -79,3 +79,23 @@ test('the server preview code parses inside the block it runs in, so no name is 
   // In the frame it sits inside an if-block, where two declarations of one name stop every server preview.
   assert.doesNotThrow(() => new Function('files', `if(files){${SERVER_RUNTIME}${SERVER_DATA}}`));
 });
+
+test('incremental sync asks only for what is new, in each mode, and says which fields are new', async () => {
+  const code = withHelpers({ 'server.js': "require('./xroga-data.js')" })['xroga-data.js']!;
+  const asked: string[] = [];
+  const pages = [[{ id: 1, at: '1', n: 'a' }], [{ id: 1, at: '2', n: 'b' }, { id: 2, at: '3', n: 'c', extra: 1 }]];
+  const fetch = async (address: string) => { asked.push(address); return new Response(JSON.stringify(pages[asked.length === 1 ? 0 : 1])); };
+  type Sync = { syncRows: (url: string, options: object) => Promise<{ rows: unknown[]; cursor: string; newColumns: string[] }> };
+  const run = (mode: string) => { asked.length = 0; const module = { exports: {} as Sync }; new Function('module', 'fetch', code)(module, fetch); return module.exports; };
+  for (const [mode, count] of [['merge', 2], ['append', 3], ['replace', 2]] as const) {
+    let kept: unknown;
+    const { syncRows } = run(mode);
+    const options = { cursor: 'at', mode, load: async () => kept, save: async (next: unknown) => { kept = next; } };
+    await syncRows('/api/items', options);
+    const second = await syncRows('/api/items', options);
+    assert.equal(asked[1], '/api/items?since=1');
+    assert.equal(second.rows.length, count, mode);
+    assert.equal(second.cursor, '3');
+    assert.deepEqual(second.newColumns, ['extra']);
+  }
+});
