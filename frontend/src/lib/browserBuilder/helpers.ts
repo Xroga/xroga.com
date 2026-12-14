@@ -580,6 +580,27 @@ async function runModels(db, fs, folder) {
   }
   return order;
 }
+
+/** Which models and seeds each model reads (dbt's lineage). */
+function lineage(fs, folder) {
+  var dir = folder || 'models', out = {};
+  fs.readdirSync(dir).filter(function (f) { return /\\.sql$/.test(f); }).sort().forEach(function (f) {
+    out[f.slice(0, -4)] = (String(fs.readFileSync(dir + '/' + f, 'utf8')).match(/ref\\(\\s*['"]\\w+['"]\\s*\\)/g) || []).map(function (r) { return /['"](\\w+)['"]/.exec(r)[1]; });
+  });
+  return out;
+}
+
+/** A metric defined once in metrics.json: [{ "name": "revenue", "model": "orders", "agg": "sum", "column": "total" }]; by groups it. */
+async function readMetric(db, fs, name, by) {
+  var one = JSON.parse(String(fs.readFileSync('metrics.json', 'utf8'))).filter(function (m) { return m.name === name; })[0];
+  if (!one) throw new Error('No metric ' + name + ' in metrics.json');
+  var safe = function (v) { if (!/^\\w+$/.test(v)) throw new Error('Not a model or column name: ' + v); return v; };
+  var how = { sum: 'sum', count: 'count', average: 'avg', avg: 'avg', min: 'min', max: 'max', count_distinct: 'count' }[one.agg];
+  if (!how) throw new Error('Unknown aggregation ' + one.agg);
+  var value = how + '(' + (one.agg === 'count_distinct' ? 'distinct ' : '') + (one.column ? safe(one.column) : '*') + ')';
+  var group = by ? safe(by) : '';
+  return sqlRunner(db)('select ' + (group ? group + ', ' : '') + value + ' as ' + safe(name) + ' from ' + safe(one.model) + (group ? ' group by ' + group + ' order by ' + group : ''), []);
+}
 `;
 
 export const HELPERS: Readonly<Record<string, { body: string; names: readonly string[]; global: string; needs?: Record<string, readonly [string, string]> }>> = {
@@ -588,7 +609,7 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-rest': { body: CORE + REST, names: ['restApi'], global: 'xrogaRest' },
   'xroga-graphql': { body: CORE + GRAPHQL, names: ['graphqlApi'], global: 'xrogaGraphql', needs: { graphql: ['{ buildSchema, graphql }', '^16'] } },
   'xroga-keys': { body: KEYS, names: ['keyProxy', 'proxyRequest'], global: 'xrogaKeys' },
-  'xroga-models': { body: CORE + MODELS, names: ['runModels'], global: 'xrogaModels' },
+  'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },
 };
 
 /** The manifest with what a helper imports, so the downloaded app installs it. */

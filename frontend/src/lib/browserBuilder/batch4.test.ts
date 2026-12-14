@@ -97,6 +97,15 @@ test('data helpers read other formats and answer the usual analytics questions',
   assert.equal(d.freshness([{ at: '2000-01-01' }], 'at', 24).fresh, false);
 });
 
+test('a metric is defined once and models show what they read', async () => {
+  const m = new Function(HELPERS['xroga-models']!.body + 'return { lineage, readMetric };')() as Record<string, any>;
+  const fs = { readdirSync: () => ['totals.sql'], readFileSync: (p: string) => p === 'metrics.json' ? '[{"name":"revenue","model":"totals","agg":"sum","column":"total"}]' : "select * from {{ ref('orders') }}" };
+  assert.deepEqual(m.lineage(fs), { totals: ['orders'] });
+  const asked: string[] = [];
+  await m.readMetric({ query: async (text: string) => { asked.push(text); return { rows: [] }; } }, fs, 'revenue', 'city');
+  assert.equal(asked[0], 'select city, sum(total) as revenue from totals group by city order by city');
+});
+
 test('a server download lists its settings and starts what it needs', () => {
   const out = withDockerfile({ 'package.json': '{"scripts":{"start":"node server.js"}}', 'server.js': "const e=require('express');const {Pool}=require('pg');require('redis');process.env.API_KEY;process.env['PORT']" });
   assert.match(out['.env.example']!, /API_KEY=\nPORT=\nPOSTGRES_PASSWORD=/);
