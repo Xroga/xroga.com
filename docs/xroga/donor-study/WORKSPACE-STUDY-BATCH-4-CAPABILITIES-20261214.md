@@ -36,3 +36,14 @@ Method: each repository's module and command lists, plus selected feature docume
 | workers-sdk | local run, templates, logs, rollback | have partly (preview and versions); no Workers deploy |
 
 For the computer agent session: infisical's agent-vault pattern and dbt-style checks on any file it edits.
+
+## Builder features built after the owner's correction (the extension is owned by another developer)
+
+| From | Builder feature | Proof |
+| --- | --- | --- |
+| redis | `redis` and `ioredis` apps run in the preview (in memory) | unit tests and headless Chrome |
+| cloudflare/workers-sdk | Cloudflare Worker and Hono apps run in the preview, with variables, KV and public files | unit tests and headless Chrome |
+| docker compose, infisical | server downloads add `.env.example`, and `compose.yaml` when Redis or Postgres is used (beside the existing Dockerfile) | unit tests; `docker compose up` not run |
+| infisical | leaked-key check | unit tests |
+
+Still open in the builder: analytics over large files (duckdb, ClickHouse), data tests that run (dbt), API importers (airbyte), database branching (neon), ready APIs from tables (hasura), D1 for Workers.
