@@ -98,6 +98,7 @@ clipboard {text?}                         read the clipboard, or put text on it
 window {window, action, x?,y?,width?,height?}  focus, minimize, maximize, restore, close, or place (move and size)
 wait {window, text?, gone?, enabled?, seconds?}  wait until a window or text in it appears (or is gone); enabled:true waits until that control can be pressed; {id, text} waits until a running command prints that text
 wait {network:true, seconds?}             wait until the internet is reachable again
+wait {usb:true, gone?, seconds?}          wait until a USB drive is plugged in (Windows); when a job needs one and none is connected, ask them to plug it in and wait, then carry on
 wait {path | process, gone?, seconds?}    wait until a file appears (a download, an export) or a program such as an installer stops (gone:true)
 run {command, cwd?, waitMs?, admin?}      Windows PowerShell 5.1 (bash on Mac and Linux); admin true asks for administrator rights on Windows sandbox true runs something you do not trust: give the files it needs in files:[paths] and they are copied into an empty folder that is returned as sandbox. It cannot see personal files, other apps or the network (network true allows the internet)
 input {id, text}                          answer what a running command is asking, one line at a time

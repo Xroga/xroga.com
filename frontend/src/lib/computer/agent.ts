@@ -137,7 +137,7 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   if (name === 'transfer') return args.send !== undefined ? `Send ${String(args.send)} over the internet to your other computers` : args.get !== undefined ? `Get ${String(args.get)} sent from your other computer` : args.remove !== undefined ? `Remove the sent file ${String(args.remove)}` : 'List the files waiting to be fetched';
   if (name === 'layout') return args.save ? `Remember where the windows are as ${String(args.save)}` : args.apply ? `Put the windows back as in ${String(args.apply)}` : args.forget ? `Forget the window layout ${String(args.forget)}` : 'List the saved window layouts';
   if (name === 'window') return `${String(args.action ?? '')} the window ${String(args.window ?? '')}`;
-  if (name === 'wait') return `Wait for ${String(args.window ?? args.process ?? args.path ?? '')}`;
+  if (name === 'wait') return `Wait for ${args.usb ? 'the USB drive' : String(args.window ?? args.process ?? args.path ?? '')}`;
   if (name === 'move') return `Move ${path} to ${String(args.to ?? '')}`;
   const verbs: Record<string, string> = { info: 'Look at this computer', list: 'Open', read: 'Read', search: 'Search', largest: 'Measure', duplicates: 'Find duplicates in', write: 'Write', edit: 'Edit', mkdir: 'Create folder', document: 'Read', delete: 'Delete (to Recycle Bin)', output: 'Check the running command', kill: 'Stop the running command' };
   return `${verbs[name] ?? name} ${path}`.trim();
@@ -228,7 +228,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     const { seconds, ...what } = args;
     const thing = JSON.stringify(what);
     // A file or a program (a download, an installer) is rarely there within seconds.
-    const least = what.path || what.process ? FIRST_WAIT_MS : 0;
+    const least = what.path || what.process || what.usb ? FIRST_WAIT_MS : 0;
     const window = Math.min(LONGEST_WAIT_MS, Math.max((Number(seconds) || 20) * 1_000, least, (waits.get(thing) ?? 0) * 2));
     const began = now();
     let answer = first;
