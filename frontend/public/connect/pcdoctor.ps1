@@ -425,12 +425,29 @@ function Get-CatalogUrls($updateId) {
   $r = Invoke-WebRequest -Uri 'https://www.catalog.update.microsoft.com/DownloadDialog.aspx' -Method Post -Body $body -UseBasicParsing -TimeoutSec 40
   return @([regex]::Matches($r.Content, "downloadInformation\[\d+\]\.files\[\d+\]\.url = '([^']+)'") | ForEach-Object { $_.Groups[1].Value })
 }
+# The catalog lists every version ever published, so a result can be older than what is already installed.
+function Test-CatalogOlder([string]$date, $installed) {
+  $when = [datetime]::MinValue
+  if (-not $installed -or -not [datetime]::TryParse($date, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$when)) { return $false }
+  return $when -lt ([datetime]$installed).Date.AddDays(-7)
+}
+function Get-InstallVerdict([int]$code) {
+  if ($code -eq 3010 -or $code -eq 1641) { return 'Installed. Windows needs a restart to finish.' }
+  if ($code -eq 259) { return 'Nothing changed: no device needs this package, or a newer driver is already installed.' }
+  if ($code -eq 0) { return 'Installed.' }
+  return 'Windows reported a problem. Roll back with the restore point if a device stopped working.'
+}
 function Run-FindDriver {
   if (-not $HardwareId) { Line 'FindDriver needs -HardwareId, for example PCI\VEN_8086&DEV_51F0 (see Mode Hardware).'; exit 2 }
   Line ("Searching the Microsoft Update Catalog for {0} ..." -f $HardwareId)
   $items = @(Find-CatalogDriver -Query $HardwareId)
   if (-not $items.Count) { Line 'The catalog has no driver for that id. Next: the maker support page for this exact model, found with the web.'; return }
-  foreach ($i in ($items | Select-Object -First 8)) { Line ("- {0} | {1} | {2} | {3} | {4} | id {5}" -f $i.title, $i.classification, $i.version, $i.date, $i.size, $i.updateId) }
+  $have = Get-CimInstance Win32_PnPSignedDriver | Where-Object { "$($_.HardWareID)".StartsWith($HardwareId, [StringComparison]::OrdinalIgnoreCase) -or "$($_.DeviceID)".StartsWith($HardwareId, [StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+  if ($have) { Line ("Installed now: {0} {1} {2} ({3:yyyy-MM-dd})" -f $have.DeviceName, $have.DriverProviderName, $have.DriverVersion, $have.DriverDate) }
+  foreach ($i in ($items | Select-Object -First 8)) {
+    $older = if (Test-CatalogOlder $i.date $have.DriverDate) { ' | OLDER than the installed one' } else { '' }
+    Line ("- {0} | {1} | {2} | {3} | {4} | id {5}{6}" -f $i.title, $i.classification, $i.version, $i.date, $i.size, $i.updateId, $older)
+  }
   Line 'Download one with Mode GetDriver -UpdateId <id> (saved under Downloads, never installed automatically).'
 }
 function Run-GetDriver {
@@ -459,8 +476,10 @@ function Run-InstallInf {
   Line ("{0} driver package(s), signatures valid. Installing ..." -f $infs.Count)
   $o = & pnputil.exe /add-driver (Join-Path $Folder '*.inf') /subdirs /install 2>&1
   $o | ForEach-Object { Line $_ }
+  $code = $LASTEXITCODE
   & pnputil.exe /scan-devices | Out-Null
-  Line ("pnputil exit code {0}. Run Audit to confirm the device problem is gone; roll back with the restore point if it is not." -f $LASTEXITCODE)
+  Line (Get-InstallVerdict $code)
+  Line ("pnputil exit code {0}. Run Audit to confirm the device problem is gone." -f $code)
 }
 function Run-RemoveOld {
   Need-Admin
@@ -469,7 +488,8 @@ function Run-RemoveOld {
   $dest = if ($Folder) { $Folder } else { Join-Path $desktop "Xroga-Old-Driver-Backup-$stamp" }
   $groups = $pk | Group-Object { '{0}|{1}|{2}' -f ([IO.Path]::GetFileName($_.OriginalFileName)).ToLower(), $_.ProviderName, $_.ClassName }
   $victims = @()
-  foreach ($g in $groups) { if ($g.Count -ge 2) { $o = @($g.Group | Sort-Object { [version]($_.Version -replace '[^0-9.]', '') } -Descending); $victims += @($o | Select-Object -Skip 1) } }
+  # A driver Windows needs to start is never a cleanup candidate (the rule Driver Store Explorer uses).
+  foreach ($g in $groups) { if ($g.Count -ge 2 -and -not @($g.Group | Where-Object BootCritical).Count) { $o = @($g.Group | Sort-Object { [version]($_.Version -replace '[^0-9.]', '') } -Descending); $victims += @($o | Select-Object -Skip 1) } }
   if (-not $victims.Count) { Line 'No superseded packages. Nothing removed.'; return }
   New-Item -ItemType Directory -Force -Path $dest | Out-Null
   $removed = 0
