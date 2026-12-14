@@ -86,8 +86,8 @@ import { COMPUTER_SKILLS, pickComputerSkills } from './computerSkills.js';
 const ask = (request: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request, computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
 
 test('the skills exist, with unique ids', () => {
-  assert.equal(COMPUTER_SKILLS.length, 61);
-  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 61);
+  assert.equal(COMPUTER_SKILLS.length, 66);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 66);
 });
 
 test('the right playbooks are chosen from plain requests, and plain tasks get none', () => {
@@ -138,7 +138,7 @@ test('every PC Doctor mode and repair step a skill names exists in the script', 
   const usb = COMPUTER_SKILLS.find(skill => skill.id === 'windows-usb')!.body;
   for (const [, mode] of usb.matchAll(/-Mode ([A-Z][A-Za-z]+)/g)) assert.ok(helper('winusb.ps1').includes(`'${mode}'`), mode);
   const bad: string[] = [];
-  for (const [, mode] of body.matchAll(/Mode ([A-Z][A-Za-z]+)/g)) if (!doctor.includes(`'${mode}'`)) bad.push(`mode ${mode}`);
+  for (const [, mode] of body.matchAll(/Mode ([A-Z][A-Za-z]+)/g)) if (![doctor, helper('winusb.ps1'), helper('remote.ps1'), helper('netboot.ps1')].some(script => script.includes(`'${mode}'`))) bad.push(`mode ${mode}`);
   for (const [, step] of body.matchAll(/-Step ([a-z0-9-]+)/g)) if (!doctor.includes(`'${step}'`)) bad.push(`step ${step}`);
   for (const [, list] of body.matchAll(/Repair -Step ([a-z0-9-]+(?:, [a-z0-9-]+)*)/g)) for (const step of list!.split(', ')) if (!doctor.includes(`'${step}'`)) bad.push(`step ${step}`);
   assert.deepEqual(bad, []);

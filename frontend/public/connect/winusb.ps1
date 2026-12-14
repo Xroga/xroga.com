@@ -5,7 +5,9 @@
 # Write and Restore erase the drive: they need -Disk, its -Serial from List, and -Erase. Only USB drives are accepted.
 # Windows installs without a product key; a laptop's built-in licence activates it by itself. No activators.
 param(
-  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Multi', 'HardwareDrivers', 'TestDrive', 'Backup', 'ToGo', 'Verify', 'Restore', 'Drivers')][string]$Mode = 'List',
+  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Multi', 'HardwareDrivers', 'TestDrive', 'Backup', 'ToGo', 'Verify', 'Restore', 'Drivers', 'Devices', 'Eject')][string]$Mode = 'List',
+  [ValidateSet('exFAT', 'NTFS', 'FAT32')][string]$FileSystem = 'exFAT',
+  [string]$Label = '',
   [int]$Disk = -1,
   [string]$Serial = '',
   [switch]$Erase,
@@ -81,6 +83,31 @@ function Get-Target {
   if ((Get-Serial $d) -ne $Serial.Trim()) { Stop-With 'the serial number does not match: the drives changed. Run List again.' }
   if ($d.IsReadOnly) { Stop-With 'the drive is write-protected.' }
   $d
+}
+
+# Everything plugged into USB, not only drives: what it is, who made it, its ids, its driver and whether it works.
+function Show-Devices {
+  $all = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -match '^(USB|USBSTOR|HID)\\' -and $_.InstanceId -match '^USBSTOR|VID_' })
+  if (-not $all) { Write-Output 'NO_USB: nothing is connected by USB.'; return }
+  foreach ($d in $all) {
+    $ids = if ($d.InstanceId -match 'VID_([0-9A-F]{4})&PID_([0-9A-F]{4})') { "vid $($Matches[1]) pid $($Matches[2])" } else { 'storage' }
+    $props = Get-PnpDeviceProperty -InstanceId $d.InstanceId -KeyName 'DEVPKEY_Device_DriverVersion', 'DEVPKEY_Device_DriverProvider', 'DEVPKEY_Device_Service', 'DEVPKEY_Device_BusReportedDeviceDesc' -ErrorAction SilentlyContinue
+    $value = { param($key) ($props | Where-Object KeyName -eq $key).Data }
+    $reported = & $value 'DEVPKEY_Device_BusReportedDeviceDesc'
+    Write-Output ('{0} | {1} | {2} | {3} | {4} | driver {5} {6} ({7}) | {8}' -f $d.Class, $d.FriendlyName, $(if ($reported) { $reported } else { $d.Manufacturer }), $ids, $d.Status, (& $value 'DEVPKEY_Device_DriverProvider'), (& $value 'DEVPKEY_Device_DriverVersion'), (& $value 'DEVPKEY_Device_Service'), $d.InstanceId)
+  }
+}
+
+# What "Safely remove" does, for a drive named by its letter.
+function Dismount-Stick {
+  if ($Drive -notmatch '^[A-Za-z]:?$') { Stop-With 'give -Drive, the letter of the USB drive.' }
+  $letter = $Drive.Substring(0, 1).ToUpper()
+  $number = (Get-Partition -DriveLetter $letter -ErrorAction SilentlyContinue).DiskNumber
+  if ($null -eq $number -or -not (Get-UsbDisks | Where-Object Number -eq $number)) { Stop-With "$letter is not a USB drive." }
+  (New-Object -ComObject Shell.Application).Namespace(17).ParseName("${letter}:").InvokeVerb('Eject')
+  Start-Sleep -Seconds 3
+  if (Test-Path -LiteralPath "${letter}:\") { Stop-With 'something is still using the drive. Close its files and windows, then try again.' }
+  Write-Output 'DONE: the drive can be unplugged.'
 }
 
 function Show-List {
@@ -665,6 +692,7 @@ function Write-Installer {
       # For a broken computer: copies its owner's files off before Windows is reinstalled.
       Get-Script 'save-my-files.cmd' $media
       Get-Script 'fix-windows.cmd' $media
+      Get-Script 'windows-image.cmd' $media
       if ($Tune) { Set-Content -LiteralPath (Join-Path $extra 'tune.txt') -Value $Tune }
       if ($Wifi) { Export-Wifi $extra }
       if ($Apps) { Set-Content -LiteralPath (Join-Path $extra 'apps.txt') -Value @($Apps -split '[,; ]+' | Where-Object { $_ }) }
@@ -720,11 +748,14 @@ switch ($Mode) {
   'Restore' {
     Need-Admin
     $d = Get-Target
+    if ($FileSystem -eq 'FAT32' -and $d.Size -gt 32GB) { Stop-With 'Windows only makes FAT32 up to 32 GB. Use exFAT for a bigger drive.' }
     Clear-Target $d.Number
     $part = New-Partition -DiskNumber $d.Number -UseMaximumSize -AssignDriveLetter
-    Format-Volume -Partition $part -FileSystem exFAT -NewFileSystemLabel 'USB' -Confirm:$false | Out-Null
-    Write-Output "DONE: the drive is empty and ready for ordinary files."
+    Format-Volume -Partition $part -FileSystem $FileSystem -NewFileSystemLabel $(if ($Label) { $Label } else { 'USB' }) -Confirm:$false | Out-Null
+    Write-Output "DONE: the drive is empty, formatted $FileSystem and ready for ordinary files."
   }
+  'Devices' { Show-Devices }
+  'Eject' { Dismount-Stick }
   'Drivers' {
     Need-Admin
     $to = if ($DriverFolder) { $DriverFolder } else { Join-Path $root "drivers-$env:COMPUTERNAME" }

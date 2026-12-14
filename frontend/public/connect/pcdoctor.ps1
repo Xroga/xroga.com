@@ -20,7 +20,7 @@
 #   Clean      cache and temp cleanup, preview by default, -Apply deletes only those caches; StartupOff / StartupOn switch a startup entry
 # Usage:  powershell -NoProfile -ExecutionPolicy Bypass -File pcdoctor.ps1 -Mode Audit
 param(
-  [ValidateSet('Audit', 'Backup', 'Updates', 'Install', 'OldDrivers', 'RemoveOld', 'Repair', 'Hardware', 'FindDriver', 'GetDriver', 'InstallInf', 'History', 'OtherUpdates', 'Threats', 'ScanPath', 'Quarantine', 'RestoreQuarantine', 'BlockNet', 'Slow', 'Clean', 'StartupOff', 'StartupOn', 'Tune', 'TuneUndo', 'Verify', 'Sensors', 'Watch')][string]$Mode = 'Audit',
+  [ValidateSet('Audit', 'Backup', 'Updates', 'Install', 'OldDrivers', 'RemoveOld', 'Repair', 'Hardware', 'FindDriver', 'GetDriver', 'InstallInf', 'History', 'OtherUpdates', 'Threats', 'ScanPath', 'Quarantine', 'RestoreQuarantine', 'BlockNet', 'Slow', 'Clean', 'StartupOff', 'StartupOn', 'Tune', 'TuneUndo', 'Verify', 'Sensors', 'Watch', 'Ready')][string]$Mode = 'Audit',
   [switch]$Quick,
   [switch]$Apply,
   [switch]$Off,
@@ -1196,6 +1196,32 @@ function Run-TuneUndo {
 
 # ---------------------------------------------------------------- is this computer finished?
 function Check($good, $what, $detail) { Line ('{0} | {1} | {2}' -f $(if ($good -eq $true) { 'OK' } elseif ($good -eq $false) { 'ATTENTION' } else { 'UNKNOWN' }), $what, $detail) }
+# Before a reinstall or an upgrade: what this computer can take, and what to save first. Changes nothing.
+function Run-Ready {
+  $cs = Get-CimInstance Win32_ComputerSystem
+  $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+  $os = Get-CimInstance Win32_OperatingSystem
+  Line ("COMPUTER: {0} {1} | {2} | {3} GB memory | {4}" -f $cs.Manufacturer, $cs.Model, $cpu.Name.Trim(), [math]::Round($cs.TotalPhysicalMemory / 1GB), $os.Caption)
+  $system = Get-Partition -DriveLetter $env:SystemDrive[0] -ErrorAction SilentlyContinue | Get-Disk
+  if ($system) { Line ("DISK: {0} | {1} GB | {2}" -f $system.FriendlyName, [math]::Round($system.Size / 1GB), $system.PartitionStyle) }
+  $mark = { param($ok, $name, $detail) Line ('{0}: {1} ({2})' -f $(if ($null -eq $ok) { 'UNKNOWN' } elseif ($ok) { 'OK' } else { 'NO' }), $name, $detail) }
+  $tpm = if ($isAdmin) { Get-CimInstance -Namespace 'root\cimv2\Security\MicrosoftTpm' -ClassName Win32_Tpm -ErrorAction SilentlyContinue }
+  & $mark $(if (-not $isAdmin) { $null } else { [bool]($tpm -and $tpm.SpecVersion -match '^2') }) 'Windows 11 needs TPM 2.0' $(if (-not $isAdmin) { 'run as administrator to read it' } elseif ($tpm) { "version $($tpm.SpecVersion.Split(',')[0])" } else { 'none found; it may only be turned off in the firmware' })
+  $boot = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\SecureBoot\State' -ErrorAction SilentlyContinue).UEFISecureBootEnabled
+  & $mark $(if ($null -eq $boot) { $false } else { $true }) 'Windows 11 needs UEFI with Secure Boot available' $(if ($null -eq $boot) { 'this computer started the old BIOS way' } elseif ($boot) { 'Secure Boot on' } else { 'UEFI, Secure Boot off' })
+  & $mark ($cs.TotalPhysicalMemory -ge 3.5GB) 'Windows 11 needs 4 GB memory' ("{0} GB" -f [math]::Round($cs.TotalPhysicalMemory / 1GB, 1))
+  if ($system) { & $mark ($system.Size -ge 64GB) 'Windows 11 needs a 64 GB disk' ("{0} GB" -f [math]::Round($system.Size / 1GB)) }
+  & $mark $null 'Processor on Microsoft''s supported list' ($cpu.Name.Trim() + ': check it on Microsoft''s list, this script cannot')
+  $license = Get-CimInstance SoftwareLicensingProduct -Filter "ApplicationId='55c92734-d682-4d71-983e-d6ec3f16059f' and PartialProductKey is not null" | Select-Object -First 1
+  if ($license) { Line ("LICENCE: {0} | {1} | {2}" -f $license.Name, $license.ProductKeyChannel, $(if ($license.LicenseStatus -eq 1) { 'activated' } else { 'not activated' })) }
+  if ($isAdmin) {
+    foreach ($v in @(Get-BitLockerVolume -ErrorAction SilentlyContinue | Where-Object ProtectionStatus -eq 'On')) { Line ("SAVE FIRST: {0} is locked with BitLocker; keep its recovery key (account.microsoft.com/devices/recoverykey or manage-bde -protectors -get {0})" -f $v.MountPoint) }
+  }
+  $wifi = @(netsh.exe wlan show profiles 2>$null | Select-String ':\s+(.+)$' | ForEach-Object { $_.Matches[0].Groups[1].Value.Trim() })
+  if ($wifi) { Line ("SAVE FIRST: {0} saved Wi-Fi networks: netsh wlan export profile key=clear folder=<folder on another drive> (the files hold the passwords)" -f $wifi.Count) }
+  Line 'SAVE FIRST: your files, this computer''s drivers (winusb.ps1 -Mode Drivers) and the app list (winget export -o apps.json).'
+}
+
 function Run-Verify {
   $os = Get-CimInstance Win32_OperatingSystem
   $cs = Get-CimInstance Win32_ComputerSystem
@@ -1324,6 +1350,7 @@ function Run-Watch {
 }
 
 switch ($Mode) {
+  'Ready' { Run-Ready }
   'Sensors' { Run-Sensors }
   'Watch' { Run-Watch }
   'Tune' { Run-Tune }
