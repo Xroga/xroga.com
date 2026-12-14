@@ -93,5 +93,8 @@ set-up, the Mac and Linux stick steps, any of this driven by the live model.
 
 ## Still not built
 
-An own relay for computers on different networks (RustDesk covers it); a management server with a dashboard for large
-fleets; an own PXE server; a full offline index of every driver (tens of gigabytes; drivers are fetched by part id).
+An own relay for computers on different networks (RustDesk covers it; ours waits on a decision). The fleet dashboard is a
+page written from one computer, not an always-on server. The network-boot server (`netboot.ps1`, UEFI only) has been
+tested for its offer and file transfer on one computer; no real computer has been booted from it and its start menu
+(`-Mode Prepare`) has not been run. Drivers for offline computers are collected per model and part id, not every driver
+that exists.

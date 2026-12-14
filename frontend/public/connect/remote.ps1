@@ -5,8 +5,9 @@
 # Wake     switches on a sleeping computer by its network card address (it must have Wake-on-LAN enabled).
 # Nothing here reaches a computer whose owner has not run the file on it.
 param(
-  [ValidateSet('Prepare', 'Wake')][string]$Mode = 'Prepare',
+  [ValidateSet('Prepare', 'Wake', 'Dashboard')][string]$Mode = 'Prepare',
   [string]$Out = '',
+  [string]$List = '',
   [string]$Mac = ''
 )
 $ErrorActionPreference = 'Stop'
@@ -27,6 +28,44 @@ if (-not $Out) { $Out = [Environment]::GetFolderPath('Desktop') }
 if (-not (Test-Path -LiteralPath $Out)) { Write-Output "FAILED: no such folder: $Out"; exit 1 }
 $ssh = Join-Path $env:USERPROFILE '.ssh'
 $key = Join-Path $ssh 'xroga_ed25519'
+
+# The health of every computer in a list (one user@address per line), read-only, as one page to open.
+if ($Mode -eq 'Dashboard') {
+  if (-not $List -or -not (Test-Path -LiteralPath $List)) { Write-Output 'FAILED: give -List, a text file with one user@address per line (# for comments).'; exit 1 }
+  $probe = '$o = Get-CimInstance Win32_OperatingSystem; $c = Get-CimInstance Win32_ComputerSystem; $d = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID=''$env:SystemDrive''"; $av = Get-MpComputerStatus -ErrorAction SilentlyContinue; [pscustomobject]@{ name = $env:COMPUTERNAME; model = "$($c.Manufacturer) $($c.Model)"; windows = "$($o.Caption) ($($o.BuildNumber))"; memoryGB = [math]::Round($c.TotalPhysicalMemory / 1GB); memoryUsed = [math]::Round(100 - 100 * $o.FreePhysicalMemory / $o.TotalVisibleMemorySize); diskFreeGB = [math]::Round($d.FreeSpace / 1GB); diskFree = [math]::Round(100 * $d.FreeSpace / $d.Size); upDays = [math]::Round(((Get-Date) - $o.LastBootUpTime).TotalDays); restartWaiting = [bool](Test-Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired"); protection = $(if ($av) { [string]$av.RealTimeProtectionEnabled } else { "other" }); badDevices = @(Get-PnpDevice -PresentOnly -Status Error -ErrorAction SilentlyContinue).Count } | ConvertTo-Json -Compress'
+  $rows = foreach ($target in @(Get-Content -LiteralPath $List | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -notmatch '^#' })) {
+    $user, $address = $target -split '@', 2
+    $reply = ''
+    if ($address) { $reply = @($probe | & ssh.exe -i $key -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=10 -l $user $address 'powershell -NoProfile -Command -') -join '' }
+    $facts = try { $reply.Substring($reply.IndexOf('{')) | ConvertFrom-Json } catch { $null }
+    $problems = @()
+    if (-not $facts) { $problems = @('not reachable') }
+    else {
+      if ($facts.diskFree -lt 10) { $problems += 'disk nearly full' }
+      if ($facts.memoryUsed -ge 90) { $problems += 'memory nearly full' }
+      if ($facts.restartWaiting) { $problems += 'restart waiting' }
+      if ($facts.protection -eq 'False') { $problems += 'virus protection off' }
+      if ($facts.badDevices) { $problems += "$($facts.badDevices) device(s) with errors" }
+      if ($facts.upDays -gt 30) { $problems += "not restarted for $($facts.upDays) days" }
+    }
+    [pscustomobject]@{ computer = $target; facts = $facts; problems = $problems }
+  }
+  $esc = { param($t) [Security.SecurityElement]::Escape([string]$t) }
+  $html = @('<!doctype html><meta charset="utf-8"><title>Xroga: my computers</title>',
+    '<style>body{font:14px system-ui,sans-serif;margin:24px;background:#0b0f17;color:#e6e9ef}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #222b3a}.bad{color:#ff8a80}.good{color:#7ee0a0}</style>',
+    "<h1>My computers</h1><p>$(& $esc (Get-Date -Format 'yyyy-MM-dd HH:mm'))</p><table><tr><th>Computer</th><th>Model</th><th>Windows</th><th>Memory used</th><th>Disk free</th><th>Needs attention</th></tr>")
+  foreach ($row in $rows) {
+    $f = $row.facts
+    $cells = @($(if ($f) { $f.name } else { $row.computer }), $f.model, $f.windows, $(if ($f) { "$($f.memoryUsed)% of $($f.memoryGB) GB" }), $(if ($f) { "$($f.diskFreeGB) GB ($($f.diskFree)%)" }))
+    $state = if ($row.problems.Count) { '<td class="bad">' + (& $esc ($row.problems -join ', ')) } else { '<td class="good">nothing' }
+    $html += '<tr>' + (($cells | ForEach-Object { "<td>$(& $esc $_)" }) -join '') + $state
+    Write-Output ('{0}: {1}' -f $row.computer, $(if ($row.problems.Count) { $row.problems -join ', ' } else { 'nothing needs attention' }))
+  }
+  $page = Join-Path $Out 'xroga-computers.html'
+  Set-Content -LiteralPath $page -Value ($html + '</table>') -Encoding UTF8
+  Write-Output "DONE: $page"
+  return
+}
 New-Item -ItemType Directory -Force -Path $ssh | Out-Null
 if (-not (Test-Path -LiteralPath $key)) {
   # cmd keeps the empty passphrase argument, which Windows PowerShell would drop.
