@@ -1638,8 +1638,9 @@ export async function uploadChatFile(
 }
 
 /** The browser's own language and time zone, so answers can use the reader's currency and local examples. */
-function browserReader(): { language?: string; timeZone?: string } {
-  return { language: globalThis.navigator?.language, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+function browserReader(): { language?: string; timeZone?: string; devices?: string } {
+  // What is connected to this Workspace right now, so an answer never guesses it.
+  return { language: globalThis.navigator?.language, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, devices: globalThis.document?.documentElement.dataset.xrogaDevices || undefined };
 }
 
 /**
