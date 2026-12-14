@@ -80,11 +80,36 @@ export function runWords(plan: RunPlan): string {
 const IMAGES: Record<string, (version?: string) => string> = { 'Node.js': (v) => `node:${v ?? '22'}-slim`, Python: (v) => `python:${v ?? '3.12'}-slim`, Go: (v) => `golang:${v ?? '1.23'}` };
 const SERVES = /["'](?:express|fastify|koa|hono|next|@nestjs\/core)["']|^\s*(?:from|import)\s+(?:flask|fastapi|django)\b|^(?:flask|fastapi|django)\b|"net\/http"/im;
 
+/** The settings a server reads, listed with no values, and the database or cache it expects, started beside it (Docker Compose). */
+function withSettings(files: BuildFiles): BuildFiles {
+  const code = Object.entries(files).filter(([name]) => /\.(?:[cm]?[jt]s|py)$/.test(name) && !/\.test\.|^(?:public|static)\//.test(name)).map(([, body]) => body).join('\n');
+  const names = [...new Set([...code.matchAll(/process\.env(?:\.|\[["'])([A-Z][A-Z0-9_]*)|os\.(?:environ(?:\.get\(|\[)|getenv\()\s*["']([A-Z][A-Z0-9_]*)/g)].map((found) => found[1] ?? found[2]!)
+    .concat(/xroga-keys/.test(code) ? [...code.matchAll(/\benv:\s*["']([A-Z][A-Z0-9_]*)["']/g)].map((found) => found[1]!) : []))]
+    .filter((name) => name !== 'NODE_ENV').sort();
+  const out = { ...files };
+  if (names.length && files['.env.example'] === undefined) out['.env.example'] = `# Copy to .env and fill in. Never share or commit .env.\n${names.map((name) => `${name}=`).join('\n')}\n`;
+  const redis = /["'](?:redis|ioredis)["']|^\s*(?:from|import)\s+redis\b/m.test(code);
+  const postgres = /["']pg["']|^\s*(?:from|import)\s+psycopg/m.test(code);
+  if ((redis || postgres) && !Object.keys(files).some((name) => /(^|\/)(?:docker-)?compose\.ya?ml$/.test(name))) {
+    const beside = [...(redis ? ['redis'] : []), ...(postgres ? ['db'] : [])];
+    out['compose.yaml'] = ['# docker compose up', 'services:', '  app:', '    build: .', '    ports:', '      - "3000:3000"', '    environment:',
+      ...(redis ? ['      REDIS_URL: redis://redis:6379'] : []), ...(postgres ? ['      DATABASE_URL: postgres://app:${POSTGRES_PASSWORD}@db:5432/app'] : []),
+      '    depends_on:', ...beside.flatMap((name) => [`      ${name}:`, '        condition: service_healthy']),
+      ...(redis ? ['  redis:', '    image: redis:7-alpine', '    healthcheck:', '      test: ["CMD", "redis-cli", "ping"]', '      interval: 5s', '      retries: 10'] : []),
+      ...(postgres ? ['  db:', '    image: postgres:17-alpine', '    environment:', '      POSTGRES_USER: app', '      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}', '      POSTGRES_DB: app', '    healthcheck:', '      test: ["CMD-SHELL", "pg_isready -U app"]', '      interval: 5s', '      retries: 10', '    volumes:', '      - data:/var/lib/postgresql/data', 'volumes:', '  data:'] : []), ''].join('\n');
+    if (postgres) out['.env.example'] = (out['.env.example'] ?? '# Copy to .env and fill in. Never share or commit .env.\n') + (names.includes('POSTGRES_PASSWORD') ? '' : 'POSTGRES_PASSWORD=\n');
+  }
+  if (out['.env.example'] !== undefined && files['.gitignore'] === undefined) out['.gitignore'] = 'node_modules\n.env\n';
+  return out;
+}
+
 /** A server project is downloaded with a Dockerfile (the build plan of Railpack, written out), so any host can run it. */
 export function withDockerfile(files: BuildFiles): BuildFiles {
   const plan = runPlan(files);
   const image = plan && IMAGES[plan.language];
-  if (!plan || !image || files.Dockerfile !== undefined || !Object.values(files).some((body) => SERVES.test(body))) return files;
+  if (!Object.values(files).some((body) => SERVES.test(body))) return files;
+  files = withSettings(files);
+  if (!plan || !image || files.Dockerfile !== undefined) return files;
   const version = /^\D*(\d+(?:\.\d+)*)/.exec(plan.version ?? '')?.[1];
   const lines = [`FROM ${image(version)}`, 'WORKDIR /app', 'COPY . .', plan.install ? `RUN ${plan.install}` : '', plan.build ? `RUN ${plan.build}` : '', `CMD ${plan.start}`];
   // Inside a container the server has to listen on every address, not only its own.

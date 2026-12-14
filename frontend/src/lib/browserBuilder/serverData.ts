@@ -20,7 +20,8 @@ function values(args){var list=[].slice.call(args);if(list.length===1&&Array.isA
 if(list.length===1&&list[0]&&typeof list[0]==="object"&&!(list[0]instanceof Uint8Array)){var named={};Object.keys(list[0]).forEach(function(k){var v=plain(list[0][k]);if(/^[:@$]/.test(k))named[k]=v;else named[":"+k]=named["@"+k]=named["$"+k]=v});return named}
 return list.map(plain)}
 function plain(v){return v===undefined?null:v===true?1:v===false?0:v instanceof Date?v.toISOString():v}
-function Database(){if(!(this instanceof Database))return new Database();this.raw=new sqlite.Database();this.open=true}
+var made=[];
+function Database(){if(!(this instanceof Database))return new Database();this.raw=new sqlite.Database();this.open=true;made.push(this)}
 Database.prototype.rows=function(sql,args,one){var s=this.raw.prepare(sql),out=[];try{var v=values(args);if(Array.isArray(v)?v.length:true)s.bind(v);while(s.step()){out.push(s.getAsObject());if(one)break}}finally{s.free()}return out};
 Database.prototype.change=function(sql,args){this.rows(sql,args);return{changes:this.raw.getRowsModified(),lastInsertRowid:this.raw.exec("select last_insert_rowid()")[0].values[0][0]}};
 Database.prototype.prepare=function(sql){var db=this,held=[];return{run:function(){return db.change(sql,arguments.length?arguments:held)},get:function(){return db.rows(sql,arguments.length?arguments:held,true)[0]},all:function(){return db.rows(sql,arguments.length?arguments:held)},iterate:function(){return db.rows(sql,arguments.length?arguments:held)[Symbol.iterator]()},bind:function(){held=[].slice.call(arguments);return this}}};
@@ -51,8 +52,75 @@ Client.prototype.query=function(text,params,cb){if(typeof params==="function"){c
 Client.prototype.connect=function(cb){var self=this;self.release=function(){};if(cb){setTimeout(function(){cb(null,self,self.release)},0);return}return Promise.resolve(self)};
 Client.prototype.end=Client.prototype.release=function(cb){if(typeof cb==="function")cb();return Promise.resolve()};
 function loadScript(src){return new Promise(function(yes,no){var s=document.createElement("script");s.src=src;s.onload=yes;s.onerror=function(){no(new Error("could not load "+src))};document.head.appendChild(s)})}
+// Redis in memory (the commands of redis/redis, written here), answering the redis and ioredis packages.
+var store=new Map(),ends=new Map(),channels={},redis;
+function live(k){k=String(k);if(ends.has(k)&&ends.get(k)<=Date.now()){store.delete(k);ends.delete(k)}return store.get(k)}
+function held(k,make){var v=live(k);if(v===undefined){v=make();store.set(String(k),v)}return v}
+function list(a){return a.length===1&&Array.isArray(a[0])?a[0]:a}
+function slice(a,from,to){from=Number(from);to=Number(to);if(from<0)from=Math.max(a.length+from,0);if(to<0)to=a.length+to;return a.slice(from,to+1)}
+function fields(a){if(a.length===1&&a[0]&&typeof a[0]==="object"&&!Array.isArray(a[0]))return Object.entries(a[0]);a=list(a);var out=[];for(var i=0;i<a.length;i+=2)out.push([a[i],a[i+1]]);return out}
+function ranked(k,rev){var z=live(k)||new Map(),out=[...z].sort(function(x,y){return x[1]-y[1]||(x[0]<y[0]?-1:1)});return rev?out.reverse():out}
+var commands={
+get:function(k){var v=live(k);return v===undefined?null:v},
+set:function(k,v){var o=[].slice.call(arguments,2),opt=o[0]&&typeof o[0]==="object"?o[0]:{};for(var i=0;i<o.length;i++){var w=String(o[i]).toUpperCase();if(w==="EX"||w==="PX")opt[w]=o[++i];if(w==="NX"||w==="XX")opt[w]=true}
+var there=live(k)!==undefined;if(opt.NX&&there||opt.XX&&!there)return null;store.set(String(k),String(v));ends.delete(String(k));var ms=opt.PX||opt.EX*1000;if(ms)ends.set(String(k),Date.now()+Number(ms));return"OK"},
+setex:function(k,s,v){return commands.set(k,v,"EX",s)},setnx:function(k,v){return commands.set(k,v,"NX")?1:0},
+mget:function(){return list([].slice.call(arguments)).map(commands.get)},
+del:function(){return list([].slice.call(arguments)).filter(function(k){var had=live(k)!==undefined;store.delete(String(k));ends.delete(String(k));return had}).length},
+exists:function(){return list([].slice.call(arguments)).filter(function(k){return live(k)!==undefined}).length},
+expire:function(k,s){if(live(k)===undefined)return 0;ends.set(String(k),Date.now()+s*1000);return 1},pexpire:function(k,ms){return commands.expire(k,ms/1000)},
+ttl:function(k){if(live(k)===undefined)return-2;return ends.has(String(k))?Math.ceil((ends.get(String(k))-Date.now())/1000):-1},
+incrby:function(k,n){var v=Number(live(k)||0)+Number(n);store.set(String(k),String(v));return v},incr:function(k){return commands.incrby(k,1)},decr:function(k){return commands.incrby(k,-1)},decrby:function(k,n){return commands.incrby(k,-n)},
+keys:function(p){var at=new RegExp("^"+String(p||"*").replace(/[.+^\${}()|[\\]\\\\]/g,"\\\\$&").replace(/\\*/g,".*").replace(/\\?/g,".")+"$");return[...store.keys()].filter(function(k){return live(k)!==undefined&&at.test(k)})},
+flushall:function(){store.clear();ends.clear();return"OK"},flushdb:function(){return commands.flushall()},
+hset:function(k){var h=held(k,function(){return new Map()}),n=0;fields([].slice.call(arguments,1)).forEach(function(f){if(!h.has(String(f[0])))n++;h.set(String(f[0]),String(f[1]))});return n},hmset:function(){commands.hset.apply(null,arguments);return"OK"},
+hget:function(k,f){var h=live(k);return h&&h.has(String(f))?h.get(String(f)):null},hgetall:function(k){return Object.fromEntries(live(k)||[])},
+hdel:function(k){var h=live(k);return h?list([].slice.call(arguments,1)).filter(function(f){return h.delete(String(f))}).length:0},
+hincrby:function(k,f,n){var v=Number(commands.hget(k,f)||0)+Number(n);commands.hset(k,f,v);return v},hexists:function(k,f){return commands.hget(k,f)===null?0:1},
+lpush:function(k){var a=held(k,function(){return[]});list([].slice.call(arguments,1)).forEach(function(v){a.unshift(String(v))});return a.length},
+rpush:function(k){var a=held(k,function(){return[]});list([].slice.call(arguments,1)).forEach(function(v){a.push(String(v))});return a.length},
+lpop:function(k){var a=live(k);return a&&a.length?a.shift():null},rpop:function(k){var a=live(k);return a&&a.length?a.pop():null},
+lrange:function(k,f,t){return slice(live(k)||[],f,t)},llen:function(k){return(live(k)||[]).length},ltrim:function(k,f,t){store.set(String(k),slice(live(k)||[],f,t));return"OK"},
+sadd:function(k){var s=held(k,function(){return new Set()}),was=s.size;list([].slice.call(arguments,1)).forEach(function(v){s.add(String(v))});return s.size-was},
+srem:function(k){var s=live(k);return s?list([].slice.call(arguments,1)).filter(function(v){return s.delete(String(v))}).length:0},
+smembers:function(k){return[...(live(k)||[])]},sismember:function(k,v){return(live(k)||new Set()).has(String(v))?1:0},scard:function(k){return(live(k)||new Set()).size},
+zadd:function(k){var z=held(k,function(){return new Map()}),a=[].slice.call(arguments,1),n=0,pairs=a[0]&&typeof a[0]==="object"?list(a).map(function(x){return[x.score,x.value]}):fields(a);pairs.forEach(function(p){if(!z.has(String(p[1])))n++;z.set(String(p[1]),Number(p[0]))});return n},
+zincrby:function(k,n,m){var z=held(k,function(){return new Map()}),v=(z.get(String(m))||0)+Number(n);z.set(String(m),v);return v},
+zscore:function(k,m){var z=live(k);return z&&z.has(String(m))?z.get(String(m)):null},zrem:function(k){var z=live(k);return z?list([].slice.call(arguments,1)).filter(function(m){return z.delete(String(m))}).length:0},zcard:function(k){return(live(k)||new Map()).size},
+zrange:function(k,f,t,o){var out=slice(ranked(k,o&&o.REV),f,t);return String(o).toUpperCase()==="WITHSCORES"?out.flatMap(function(x){return[x[0],String(x[1])]}):out.map(function(x){return x[0]})},
+zrevrange:function(k,f,t,o){var out=slice(ranked(k,true),f,t);return String(o).toUpperCase()==="WITHSCORES"?out.flatMap(function(x){return[x[0],String(x[1])]}):out.map(function(x){return x[0]})},
+zrangewithscores:function(k,f,t,o){return slice(ranked(k,o&&o.REV),f,t).map(function(x){return{value:x[0],score:x[1]}})},
+rpoplpush:function(a,b){var v=commands.rpop(a);if(v!==null)commands.lpush(b,v);return v},brpop:function(k){var v=commands.rpop(k);return v===null?null:{key:k,element:v}},blpop:function(k){var v=commands.lpop(k);return v===null?null:{key:k,element:v}},
+xadd:function(k,id){var a=held(k,function(){return[]}),rest=[].slice.call(arguments,2),message=Object.fromEntries(fields(rest).map(function(f){return[String(f[0]),String(f[1])]}));var at=id==="*"?Date.now()+"-"+a.length:String(id);a.push({id:at,message:message});return at},
+xlen:function(k){return(live(k)||[]).length},xrange:function(k,from,to){return(live(k)||[]).filter(function(e){return(from==="-"||e.id>=from)&&(to==="+"||e.id<=to)})},xrevrange:function(k,to,from){return commands.xrange(k,from,to).slice().reverse()},
+xread:function(s){var list=[].concat(s&&s.key?s:[]);var out=list.map(function(one){return{name:one.key,messages:(live(one.key)||[]).filter(function(e){return one.id==="0"||e.id>one.id})}}).filter(function(x){return x.messages.length});return out.length?out:null},
+publish:function(c,m){var all=channels[c]||[];all.forEach(function(f){setTimeout(function(){f(m,c)},0)});return all.length},
+ping:function(){return"PONG"}};
+function redisClient(promiseAll){var on={},client;
+function run(name,args){var cb=typeof args[args.length-1]==="function"?args.pop():null;return new Promise(function(yes,no){try{var got=commands[name].apply(null,args);
+if(promiseAll&&(name==="xrange"||name==="xrevrange"))got=got.map(function(e){return[e.id,Object.entries(e.message).flat()]});yes(got)}catch(e){no(e)}}).then(function(v){if(cb)cb(null,v);return v},function(e){if(cb)cb(e);throw e})}
+function batch(){var queued=[],b=new Proxy({},{get:function(_,p){var n=String(p).toLowerCase();if(n==="exec"||n==="execaspipeline")return function(){return Promise.all(queued.map(function(q){return run(q[0],q[1])})).then(function(all){return promiseAll?all.map(function(v){return[null,v]}):all})};
+if(commands[n])return function(){queued.push([n,[].slice.call(arguments)]);return b}}});return b}
+var own={on:function(e,f){(on[e]=on[e]||[]).push(f);if(e==="ready"||e==="connect")setTimeout(f,0);return client},once:function(e,f){return own.on(e,f)},
+connect:function(){return Promise.resolve(client)},quit:function(){return Promise.resolve("OK")},disconnect:function(){return Promise.resolve()},
+subscribe:function(c,f){(channels[c]=channels[c]||[]).push(f||function(m){(on.message||[]).forEach(function(g){g(c,m)})});return Promise.resolve(1)},
+duplicate:function(){return redisClient(promiseAll)},multi:batch,pipeline:batch,isopen:true,isready:true,status:"ready"};
+client=new Proxy({},{get:function(_,p){var n=String(p).toLowerCase();if(own[n]!==undefined)return own[n];if(commands[n])return function(){return run(n,[].slice.call(arguments))}}});return client}
+function redisFor(name){if(name==="redis")return{createClient:function(){return redisClient(false)}};
+var Redis=function(){return redisClient(true)};Redis.default=Redis;Redis.Redis=Redis;return Redis}
+// Data tests, as dbt writes them: each tests/*.sql is a query that returns the rows that are wrong.
+async function dataTests(files,note){var names=Object.keys(files).filter(function(n){return/^tests\\/.+\\.sql$/.test(n)}).sort();
+for(var name of names){try{var rows=made.length?made[0].rows(files[name],[]):server?(await ask(files[name])).rows:null;
+if(rows&&rows.length)note("The data check "+name+" found "+rows.length+" wrong rows, the first: "+JSON.stringify(rows[0]).slice(0,200))}catch(e){note("The data check "+name+" could not run: "+(e.message||e))}}}
+// Cloudflare D1 (workers-sdk) over the same SQLite, starting from schema.sql and migrations/.
+function d1(disk){var db=new Database();Object.keys(disk).filter(function(n){return n==="schema.sql"||/^migrations\\/.+\\.sql$/.test(n)}).sort().forEach(function(n){db.exec(disk[n])});
+function statement(sql,held){var meta=function(){return{changes:db.raw.getRowsModified(),last_row_id:db.raw.exec("select last_insert_rowid()")[0].values[0][0]}};
+return{bind:function(){return statement(sql,[].slice.call(arguments))},all:async function(){var results=db.rows(sql,held);return{success:true,results:results,meta:meta()}},run:async function(){return this.all()},
+first:async function(column){var row=db.rows(sql,held,true)[0];return row?column?row[column]:row:null},raw:async function(){return db.rows(sql,held).map(function(r){return Object.values(r)})}}}
+return{prepare:function(sql){return statement(sql,[])},batch:async function(list){var out=[];for(var one of list)out.push(await one.all());return out},exec:async function(sql){db.exec(sql);return{count:1}}}}
 async function databaseFor(name){
 if(name==="pg"){if(!postgres){var lib=await import(${JSON.stringify(POSTGRES)});server=lib.PGlite.create();await server;postgres={Pool:Client,Client:Client,types:{setTypeParser:function(){}}}}return postgres}
+if(name==="redis"||name==="ioredis")return redisFor(name);
 if(name!=="better-sqlite3"&&name!=="sqlite3"&&name!=="sqlite")return;
 if(!sqlite){await loadScript(${JSON.stringify(SQLITE_HOME + 'sql-wasm.js')});sqlite=await window.initSqlJs({locateFile:function(f){return ${JSON.stringify(SQLITE_HOME)}+f}})}
 return name==="sqlite3"?callbacks():name==="sqlite"?{DatabaseSync:Database}:Database}

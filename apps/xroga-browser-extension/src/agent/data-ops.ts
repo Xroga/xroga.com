@@ -7,7 +7,7 @@ import { didYouMean } from './suggest';
 export type Row = Record<string, string | number | boolean | null>;
 
 export interface DataStep {
-  op: 'dedupe' | 'filter' | 'sort' | 'pick' | 'template' | 'group' | 'limit' | 'validate' | 'csv' | 'pay' | 'reconcile' | 'join' | 'check' | 'profile';
+  op: 'dedupe' | 'filter' | 'sort' | 'pick' | 'template' | 'group' | 'limit' | 'validate' | 'csv' | 'pay' | 'reconcile' | 'join' | 'check' | 'profile' | 'derive' | 'window' | 'pivot' | 'append';
   /** dedupe / sort / group: the field or fields to look at. */
   /** reconcile / join: the other list. */
   with?: Row[];
@@ -28,7 +28,7 @@ export interface DataStep {
   /** limit */
   n?: number;
   /** validate: what the field must look like, and whether the rows that fail are removed (default: only reported). */
-  kind?: 'email' | 'url' | 'phone' | 'number' | 'notempty';
+  kind?: 'email' | 'url' | 'phone' | 'number' | 'notempty' | 'add' | 'subtract' | 'multiply' | 'divide' | 'percent' | 'running' | 'rank' | 'share' | 'change';
   drop?: boolean;
   /** check: the values a field may hold. */
   values?: Array<string | number>;
@@ -36,9 +36,9 @@ export interface DataStep {
 
 export const MAX_ROWS = 1_000_000;
 const MAX_STEPS = 200;
-const OPS = new Set(['dedupe', 'filter', 'sort', 'pick', 'template', 'group', 'limit', 'validate', 'csv', 'pay', 'reconcile', 'join', 'check', 'profile']);
+const OPS = new Set(['dedupe', 'filter', 'sort', 'pick', 'template', 'group', 'limit', 'validate', 'csv', 'pay', 'reconcile', 'join', 'check', 'profile', 'derive', 'window', 'pivot', 'append']);
 
-const SHAPES: Record<NonNullable<DataStep['kind']>, (v: string) => boolean> = {
+const SHAPES: Partial<Record<NonNullable<DataStep['kind']>, (v: string) => boolean>> = {
   email: v => /^[^\s@<>()]+@[^\s@<>()]+\.[A-Za-z]{2,}$/.test(v),
   url: v => {
     try {
@@ -66,6 +66,7 @@ export function toCsv(rows: Row[], fields?: string[]): string {
 
 const keysOf = (by: unknown): string[] => (Array.isArray(by) ? by : typeof by === 'string' ? [by] : []).map(String).filter(Boolean);
 const text = (v: unknown) => (v === null || v === undefined ? '' : String(v));
+const round = (n: number) => Math.round(n * 1e6) / 1e6;
 
 /** The comparison form of a value: trimmed, lower case, spaces collapsed; loose also drops protocol, www., punctuation, a trailing slash and an email's +tag. */
 export function normalise(v: unknown, loose: boolean): string {
@@ -123,7 +124,7 @@ export function runDataOps(input: Row[], steps: DataStep[]): DataResult {
     if (!s || !OPS.has(s.op)) throw new Error(`${at}: op is one of ${[...OPS].join(', ')}`);
     const before = rows.length;
     // A misspelled column used to empty the list or sort nothing without a word: say so, with the nearest real name.
-    if (['dedupe', 'filter', 'sort', 'pick', 'group', 'validate', 'pay', 'check'].includes(s.op) && rows.length) {
+    if (['dedupe', 'filter', 'sort', 'pick', 'group', 'validate', 'pay', 'check', 'derive', 'window', 'pivot', 'limit'].includes(s.op) && rows.length) {
       const columns = new Set(rows.flatMap(r => Object.keys(r)));
       for (const f of [...keysOf(s.by), ...keysOf(s.fields), ...(s.field ? [s.field] : [])]) {
         if (!columns.has(f)) throw new Error(`${at}: the rows have no column "${f}".${didYouMean(f, columns) || ` Columns: ${[...columns].slice(0, 30).join(', ')}`}`);
@@ -182,12 +183,11 @@ export function runDataOps(input: Row[], steps: DataStep[]): DataResult {
       }
       // Numbers in the named fields are totalled per group, so no sum is ever added up by the model.
       const totals = keysOf(s.fields);
-      const round = (n: number) => Math.round(n * 1e6) / 1e6;
       for (const g of counts.values()) {
         const members = totals.length ? rows.filter(r => by.every(f => text(r[f]) === text((g.key as Row)[f]))) : [];
         for (const f of totals) {
-          const ns = members.map(r => num(r[f])).filter(Number.isFinite);
-          Object.assign(g.key, ns.length ? { [`${f}_sum`]: round(ns.reduce((a, b) => a + b, 0)), [`${f}_avg`]: round(ns.reduce((a, b) => a + b, 0) / ns.length), [`${f}_min`]: Math.min(...ns), [`${f}_max`]: Math.max(...ns) } : {});
+          const ns = members.filter(r => text(r[f]).trim() !== '').map(r => num(r[f])).filter(Number.isFinite).sort((a, b) => a - b);
+          Object.assign(g.key, ns.length ? { [`${f}_sum`]: round(ns.reduce((a, b) => a + b, 0)), [`${f}_avg`]: round(ns.reduce((a, b) => a + b, 0) / ns.length), [`${f}_median`]: round((ns[(ns.length - 1) >> 1]! + ns[ns.length >> 1]!) / 2), [`${f}_min`]: ns[0]!, [`${f}_max`]: ns[ns.length - 1]! } : {});
         }
       }
       groups = [...counts.values()].sort((a, b) => b.n - a.n).map(g => ({ ...(g.key as Record<string, string | number>), count: g.n }));
@@ -197,7 +197,7 @@ export function runDataOps(input: Row[], steps: DataStep[]): DataResult {
       if (!fields.length || !s.kind || !SHAPES[s.kind]) throw new Error(`${at}: field (or fields) and kind (email, url, phone, number or notempty) are required`);
       const bad: string[] = [];
       const ok = rows.filter((r, k) => {
-        const failing = fields.filter(f => !SHAPES[s.kind!](text(r[f]).trim()));
+        const failing = fields.filter(f => !SHAPES[s.kind!]!(text(r[f]).trim()));
         if (failing.length) bad.push(`row ${k + 1} ${failing.map(f => `${f}=${JSON.stringify(text(r[f]).slice(0, 40))}`).join(', ')}`);
         return !failing.length;
       });
@@ -239,7 +239,7 @@ export function runDataOps(input: Row[], steps: DataStep[]): DataResult {
           : all(v => /^[+-]?\d[\d,]*\.?\d*$/.test(v)) ? 'number'
           : all(v => /^\d{4}-\d{2}-\d{2}/.test(v)) ? 'date'
           : all(v => /^\d{1,2}[/.]\d{1,2}[/.]\d{2,4}$/.test(v)) ? (values.some(v => Number(v.split(/[/.]/)[0]) > 12) ? 'date, day first' : values.some(v => Number(v.split(/[/.]/)[1]) > 12) ? 'date, month first' : 'date, day/month order unclear (ask before comparing)')
-          : all(SHAPES.email) ? 'email' : 'text';
+          : all(SHAPES.email!) ? 'email' : 'text';
         const numbers = /number/.test(type) ? values.map(num).filter(Number.isFinite) : [];
         const range = numbers.length ? `, ${Math.min(...numbers)} to ${Math.max(...numbers)}` : '';
         notes.push(`${at}: ${c}: ${type}, ${rows.length - values.length} empty, ${new Set(values).size} different${range}`);
@@ -302,11 +302,73 @@ export function runDataOps(input: Row[], steps: DataStep[]): DataResult {
         return { ...r, [`${p}_min`]: x?.min ?? null, [`${p}_max`]: x?.max ?? null, [`${p}_interval`]: x?.interval ?? null, [`${p}_currency`]: x?.currency ?? null, [`${p}_year_min`]: x?.yearlyMin ?? null, [`${p}_year_max`]: x?.yearlyMax ?? null, [`${p}_guessed`]: x ? x.guessed : null, [`${p}_year`]: x ? Math.round(((x.yearlyMin ?? x.yearlyMax!) + (x.yearlyMax ?? x.yearlyMin!)) / 2) : null };
       });
       notes.push(`${at}: read the pay of ${read} of ${rows.length} rows from ${s.field} into ${p}_min, ${p}_max, ${p}_interval, ${p}_currency and the yearly ${p}_year_min/${p}_year_max and ${p}_year (one comparable figure: the middle of the range)${read < rows.length ? ` (${rows.length - read} had no amount and are empty)` : ''}`);
+    } else if (s.op === 'derive') {
+      const f = keysOf(s.fields);
+      const run: Record<string, (a: number, b: number) => number> = { add: (a, b) => a + b, subtract: (a, b) => a - b, multiply: (a, b) => a * b, divide: (a, b) => a / b, percent: (a, b) => (a / b) * 100 };
+      const calc = run[s.kind ?? ''];
+      if (!s.as || !calc || f.length < 2) throw new Error(`${at}: as (the new column), kind (add, subtract, multiply, divide or percent) and fields (two or more) are required`);
+      let blank = 0;
+      rows = rows.map(r => {
+        const ns = f.map(k => (text(r[k]).trim() === '' ? NaN : num(r[k])));
+        const out = ns.slice(1).reduce(calc, ns[0]!);
+        if (!Number.isFinite(out)) blank++;
+        return { ...r, [s.as!]: Number.isFinite(out) ? round(out) : null };
+      });
+      notes.push(`${at}: column ${s.as} = ${f.join(` ${s.kind} `)}${blank ? ` (${blank} left empty: a value missing or divided by zero)` : ''}`);
+    } else if (s.op === 'window') {
+      // A figure worked over the rows in their order, restarting for each `by` group (the window functions of DuckDB and ClickHouse).
+      const field = s.field, kind = s.kind;
+      if (!field || !(kind === 'running' || kind === 'rank' || kind === 'share' || kind === 'change')) throw new Error(`${at}: field and kind (running, rank, share or change) are required; sort first for running and change`);
+      const as = s.as || `${field}_${kind}`;
+      const groupOf = (r: Row) => keysOf(s.by).map(k => text(r[k])).join('\u0001');
+      const value = (r: Row) => (text(r[field]).trim() === '' ? NaN : num(r[field]));
+      const members = new Map<string, number[]>();
+      for (const r of rows) if (Number.isFinite(value(r))) members.set(groupOf(r), [...(members.get(groupOf(r)) ?? []), value(r)]);
+      const total = new Map([...members].map(([k, ns]) => [k, ns.reduce((x, y) => x + y, 0)]));
+      const ranks = new Map([...members].map(([k, ns]) => [k, [...ns].sort((x, y) => y - x)]));
+      const sum = new Map<string, number>(), last = new Map<string, number>();
+      rows = rows.map(r => {
+        const g = groupOf(r), v = value(r);
+        if (!Number.isFinite(v)) return { ...r, [as]: null };
+        let out: number | null = null;
+        if (kind === 'running') { sum.set(g, (sum.get(g) ?? 0) + v); out = sum.get(g)!; }
+        else if (kind === 'rank') out = ranks.get(g)!.indexOf(v) + 1;
+        else if (kind === 'share') out = total.get(g) ? (v / total.get(g)!) * 100 : null;
+        else { out = last.has(g) ? v - last.get(g)! : null; last.set(g, v); }
+        return { ...r, [as]: out === null ? null : round(out) };
+      });
+      notes.push(`${at}: column ${as} (${kind}${kind === 'rank' ? ', 1 is the largest' : kind === 'share' ? ', percent of the group total' : ''})`);
+    } else if (s.op === 'pivot') {
+      // One row per `by`, one column per value of `field`, totalling `fields` (or counting): DuckDB's PIVOT.
+      const by = keysOf(s.by), across = s.field, of = keysOf(s.fields)[0];
+      if (!by.length || !across) throw new Error(`${at}: by names the row key, field the column whose values become columns, fields (optional) the number to total`);
+      const heads = [...new Set(rows.map(r => text(r[across]).trim() || '(blank)'))];
+      if (heads.length > 50) throw new Error(`${at}: ${across} has ${heads.length} different values, too many to be columns; group instead`);
+      const out = new Map<string, Row>();
+      for (const r of rows) {
+        const key = by.map(f => text(r[f])).join('\u0001');
+        const row = out.get(key) ?? (Object.fromEntries([...by.map(f => [f, r[f] ?? '']), ...heads.map(h => [h, 0])]) as Row);
+        const head = text(r[across]).trim() || '(blank)';
+        const add = of ? num(r[of]) : 1;
+        row[head] = round(Number(row[head]) + (Number.isFinite(add) ? add : 0));
+        out.set(key, row);
+      }
+      rows = [...out.values()];
+      notes.push(`${at}: ${rows.length} rows by ${by.join('+')}, a column for each ${across} (${of ? `total of ${of}` : 'count'})`);
+    } else if (s.op === 'append') {
+      if (!Array.isArray(s.with)) throw new Error(`${at}: with is the list of rows to add`);
+      rows = [...rows, ...s.with.map(r => ({ ...r }))];
+      notes.push(`${at}: added ${s.with.length}, now ${rows.length} rows`);
     } else if (s.op === 'limit') {
       const n = Math.floor(Number(s.n));
       if (!(n >= 0)) throw new Error(`${at}: n is a number of rows to keep`);
-      rows = rows.slice(0, n);
-      notes.push(`${at}: first ${rows.length} of ${before}`);
+      const by = keysOf(s.by);
+      if (by.length) {
+        // The first n of each group (ClickHouse's LIMIT BY): the best one per company after a sort.
+        const kept = new Map<string, number>();
+        rows = rows.filter(r => { const g = by.map(f => normalise(r[f], !!s.loose)).join('\u0001'); kept.set(g, (kept.get(g) ?? 0) + 1); return kept.get(g)! <= n; });
+      } else rows = rows.slice(0, n);
+      notes.push(`${at}: first ${n}${by.length ? ` of each ${by.join('+')}` : ''}: ${rows.length} of ${before}`);
     }
   }
   return { rows, notes, ...(groups ? { groups } : {}), ...(csv !== undefined ? { csv } : {}) };
@@ -317,7 +379,7 @@ export const DATA_OPS_TOOL = {
   source: 'agent' as const,
   group: 'working' as const,
   description:
-    'Exact list work on rows you collected: dedupe, filter, sort, pick, template, group, limit, validate (field, kind email|url|phone|number|notempty, optional drop), check (field: empties and repeats; values: the accepted ones; with and by: every value must exist in the other list), profile (each column type, empties, distinct values and range: run it first on data you have not seen), pay (field: the pay text of a job or price list becomes pay_min, pay_max, pay_interval, pay_currency and the yearly equivalents; as: column prefix); filter tests include in (value list) and between ([low, high]), and dates written year first compare as dates; group (by, optional fields to total) counts and gives sum, avg, min and max; join (by: key, with: the other rows) adds their columns; reconcile (by: key, with: the other rows, optional fields) marks each row match, differs, only_here, only_other or ambiguous; it reports every row it drops. steps run in order, e.g. [{"op":"dedupe","by":"email","loose":true},{"op":"filter","field":"country","test":"eq","value":"UK"},{"op":"sort","by":"score","order":"desc"}]; template needs as and text with {field}; csv (optional fields) ends the steps with the rows as CSV text to paste in your answer or save_file.',
+    'Exact list work on rows you collected: dedupe, filter, sort, pick, template, group, limit, validate (field, kind email|url|phone|number|notempty, optional drop), check (field: empties and repeats; values: the accepted ones; with and by: every value must exist in the other list), profile (each column type, empties, distinct values and range: run it first on data you have not seen), pay (field: the pay text of a job or price list becomes pay_min, pay_max, pay_interval, pay_currency and the yearly equivalents; as: column prefix); filter tests include in (value list) and between ([low, high]), and dates written year first compare as dates; group (by, optional fields to total) counts and gives sum, avg, median, min and max; derive (as, kind add|subtract|multiply|divide|percent, fields) makes a computed column; window (field, kind running|rank|share|change, optional by) works over the sorted rows; pivot (by, field: becomes columns, fields: number to total); append (with: more rows); limit n with by keeps n per group; join (by: key, with: the other rows) adds their columns; reconcile (by: key, with: the other rows, optional fields) marks each row match, differs, only_here, only_other or ambiguous; it reports every row it drops. steps run in order, e.g. [{"op":"dedupe","by":"email","loose":true},{"op":"filter","field":"country","test":"eq","value":"UK"},{"op":"sort","by":"score","order":"desc"}]; template needs as and text with {field}; csv (optional fields) ends the steps with the rows as CSV text to paste in your answer or save_file.',
   parameters: {
     type: 'object',
     properties: {

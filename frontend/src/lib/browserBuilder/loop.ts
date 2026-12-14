@@ -3,6 +3,7 @@
  * running of the site and the saving are given to it, so each can be the reader's browser or the server as the design
  * requires.
  */
+import { withHelpers } from './helpers';
 export type Effort = 'none' | 'high';
 export type StepStatus = 'pending' | 'active' | 'done' | 'failed';
 export interface PlanStep { id: string; title: string; status: StepStatus }
@@ -186,6 +187,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
   const keep = async (change: Partial<BuildSession>) => {
     const was = (name: string) => session.files[name] ?? session.base?.[name];
     const held = (session.locked ?? []).filter((name) => was(name) !== undefined);
+    if (change.files) change = { ...change, files: withHelpers(change.files) };
     if (change.files && held.length) change = { ...change, files: { ...change.files, ...Object.fromEntries(held.map((name) => [name, was(name)!])) } };
     session = { ...session, ...(change.status ? { writing: undefined } : {}), ...change };
     await deps.save(session);

@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { dataWarnings, staticProblems } from './guards';
+import { HELPERS, withHelpers } from './helpers';
+import { withDockerfile } from './runPlan';
+import { SERVER_DATA } from './serverData';
+import { SERVER_RUNTIME, serverEntry } from './serverRuntime';
+
+const boot = (files: Record<string, string>, entry: string) => new Function('files', 'compiled', 'note', 'window', SERVER_RUNTIME + `load(${JSON.stringify(entry)});return serve;`)(
+  files, (name: string) => files[name]!.replace('export default', 'module.exports.default ='), () => {}, { crypto: {} }) as
+  (method: string, url: string, body?: string) => Promise<{ status: number; body: string; headers: Record<string, string> }>;
+
+test('redis answers both client packages, with expiry', async () => {
+  const databaseFor = new Function(SERVER_DATA + 'return databaseFor;')() as (name: string) => Promise<ReturnType<typeof JSON.parse>>;
+  const one = (await databaseFor('redis')).createClient();
+  await one.connect();
+  await one.set('a', '1', { EX: 100 });
+  assert.equal(await one.incr('a'), 2);
+  assert.ok((await one.ttl('a')) > 0);
+  await one.hSet('u', { name: 'tea' });
+  assert.deepEqual(await one.hGetAll('u'), { name: 'tea' });
+  await one.zAdd('z', [{ score: 2, value: 'b' }, { score: 1, value: 'a' }]);
+  assert.deepEqual(await one.zRange('z', 0, -1), ['a', 'b']);
+  assert.deepEqual(await one.multi().set('k', 'v').get('k').exec(), ['OK', 'v']);
+  const Redis = await databaseFor('ioredis');
+  const two = new Redis();
+  assert.equal(await two.set('n', 'x', 'PX', 1, 'NX'), 'OK');
+  await new Promise((done) => setTimeout(done, 5));
+  assert.equal(await two.get('n'), null);
+  assert.equal(await two.get('k'), 'v');
+});
+
+test('a worker answers with its variables, its KV and its public files', async () => {
+  const files = {
+    'wrangler.toml': '[vars]\nNAME = "Tea"\n[[kv_namespaces]]\nbinding = "NOTES"\n',
+    'src/index.js': 'export default { async fetch(req, env) { const u = new URL(req.url); if (u.pathname === "/api") { if (req.method === "POST") await env.NOTES.put("n", await req.text()); return Response.json({ name: env.NAME, note: await env.NOTES.get("n") }); } return new Response("no", { status: 404 }); } };',
+    'public/index.html': '<h1>Hi</h1>',
+  };
+  assert.equal(serverEntry(files), 'src/index.js');
+  const serve = boot(files, 'src/index.js');
+  assert.equal((await serve('GET', '/')).body, '<h1>Hi</h1>');
+  assert.equal((await serve('POST', '/api', 'milk')).body, '{"name":"Tea","note":"milk"}');
+  assert.equal((await serve('GET', '/zzz')).status, 404);
+});
+
+test('a server download lists its settings and starts what it needs', () => {
+  const out = withDockerfile({ 'package.json': '{"scripts":{"start":"node server.js"}}', 'server.js': "const e=require('express');const {Pool}=require('pg');require('redis');process.env.API_KEY;process.env['PORT']" });
+  assert.match(out['.env.example']!, /API_KEY=\nPORT=\nPOSTGRES_PASSWORD=/);
+  assert.match(out['compose.yaml']!, /image: redis:7-alpine[\s\S]*image: postgres:17-alpine/);
+  assert.ok(out.Dockerfile);
+});
+
+test('database changes are checked, and a secret with a public name is refused', () => {
+  const base = { 'migrations/1.sql': 'create table t(id int);' };
+  assert.deepEqual(dataWarnings({ ...base, 'migrations/2.sql': 'alter table t drop column a; delete from t where id = 1;' }, base), ['migrations/2.sql removes a column. Back up the data before running it.']);
+  assert.match(staticProblems({ 'migrations/2.sql': 'alter table t add column n text not null;' }, base).join(), /no default/);
+  assert.equal(staticProblems({ 'migrations/2.sql': "alter table t add column n text not null default '';" }, base).length, 0);
+  assert.match(staticProblems({ 'src/a.ts': 'const k = import.meta.env.VITE_SECRET_KEY;' }).join(), /anyone can read/);
+});
+
+test('a helper is written only when the build imports it, in the importing style', () => {
+  const out = withHelpers({ 'server.js': "const { restApi } = require('./xroga-rest.js');", 'src/App.tsx': "import { openSql } from './xroga-sql';" });
+  assert.match(out['xroga-rest.js']!, /module\.exports = \{ restApi \}/);
+  assert.match(out['src/xroga-sql.js']!, /export \{ openSql \}/);
+  assert.equal(out['xroga-data.js'], undefined);
+});
+
+test('every library the builder writes is valid JavaScript in a page and in Node', () => {
+  for (const name of Object.keys(HELPERS)) {
+    const page = withHelpers({ 'index.html': `<script src="${name}.js"></script>` })[`${name}.js`];
+    if (!HELPERS[name]!.needs) assert.doesNotThrow(() => new Function('window', page!), name);
+    const node = withHelpers({ 'server.js': `require('./${name}.js')` })[`${name}.js`]!;
+    assert.doesNotThrow(() => new Function('require', 'module', node), name);
+    assert.doesNotThrow(() => new Function(node), name);
+  }
+});
+
+test('the server preview code parses inside the block it runs in, so no name is declared twice', () => {
+  // In the frame it sits inside an if-block, where two declarations of one name stop every server preview.
+  assert.doesNotThrow(() => new Function('files', `if(files){${SERVER_RUNTIME}${SERVER_DATA}}`));
+});
+
+test('incremental sync asks only for what is new, in each mode, and says which fields are new', async () => {
+  const code = withHelpers({ 'server.js': "require('./xroga-data.js')" })['xroga-data.js']!;
+  const asked: string[] = [];
+  const pages = [[{ id: 1, at: '1', n: 'a' }], [{ id: 1, at: '2', n: 'b' }, { id: 2, at: '3', n: 'c', extra: 1 }]];
+  const fetch = async (address: string) => { asked.push(address); return new Response(JSON.stringify(pages[asked.length === 1 ? 0 : 1])); };
+  type Sync = { syncRows: (url: string, options: object) => Promise<{ rows: unknown[]; cursor: string; newColumns: string[] }> };
+  const run = () => { asked.length = 0; const loaded = { exports: {} as Sync }; new Function('module', 'fetch', code)(loaded, fetch); return loaded.exports; };
+  for (const [mode, count] of [['merge', 2], ['append', 3], ['replace', 2]] as const) {
+    let kept: unknown;
+    const { syncRows } = run();
+    const options = { cursor: 'at', mode, load: async () => kept, save: async (next: unknown) => { kept = next; } };
+    await syncRows('/api/items', options);
+    const second = await syncRows('/api/items', options);
+    assert.equal(asked[1], '/api/items?since=1');
+    assert.equal(second.rows.length, count, mode);
+    assert.equal(second.cursor, '3');
+    assert.deepEqual(second.newColumns, ['extra']);
+  }
+});

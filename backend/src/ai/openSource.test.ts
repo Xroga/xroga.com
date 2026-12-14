@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readOpenSource } from './openSource.js';
+import { readOpenSource, repoMap } from './openSource.js';
 
 const asked: string[] = [];
 const get = (async (address: string) => {
   asked.push(address);
-  if (address.includes('/search/')) return Response.json({ items: [{ full_name: 'a/tool', stargazers_count: 5, description: 'does it', license: { spdx_id: 'MIT' } }] });
+  if (address.includes('/search/')) return Response.json({ items: [{ full_name: 'a/tool', stargazers_count: 5, description: 'does it', license: { spdx_id: 'MIT' }, pushed_at: '2025-02-03T00:00:00Z', archived: true }] });
   if (address.endsWith('/a/tool/HEAD/SKILL.md')) return new Response('How to do it');
   if (address.endsWith('/git/trees/HEAD?recursive=1')) return Response.json({ tree: [{ path: 'src/run.ts', type: 'blob' }] });
   if (address === 'https://api.github.com/repos/a/tool') return Response.json({ license: { spdx_id: 'MIT' } });
@@ -14,7 +14,7 @@ const get = (async (address: string) => {
 
 test('a capability is searched for and the best repository guide is read', async () => {
   const notes = await readOpenSource(['turn a video into captions'], get);
-  assert.match(notes, /a\/tool \(5 stars, licence MIT\)/);
+  assert.match(notes, /a\/tool \(5 stars, licence MIT, last change 2025-02, ARCHIVED/);
   assert.match(notes, /How to do it/);
 });
 
@@ -31,4 +31,16 @@ test('a directory is searched by entry and by its heading', async () => {
   const notes = await readOpenSource(['api weather'], list);
   assert.match(notes, /Sky/);
   assert.doesNotMatch(notes, /Meow/);
+});
+
+test('a large repository is shown as folders, and a folder can be opened', async () => {
+  const many = [...Array.from({ length: 300 }, (_, i) => `packages/core/src/f${i}.ts`), 'packages/core/package.json', 'README.md'];
+  const map = repoMap(many);
+  assert.match(map, /^302 files/);
+  assert.match(map, /packages\/core\/src\/ \(300 files\)|packages\/core\/ \(301 files: packages\/core\/package\.json\)/);
+  assert.match(map, /README\.md/);
+  assert.ok(map.split('\n').length <= 201);
+  const notes = await readOpenSource(['a/tool/src'], get);
+  assert.match(notes, /The folder src/);
+  assert.match(notes, /run\.ts/);
 });

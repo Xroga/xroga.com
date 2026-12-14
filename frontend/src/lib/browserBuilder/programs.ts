@@ -6,7 +6,7 @@
 import { PYTHON_RUNTIME, previewDocument, type RunnableKind } from '@/lib/runPreview';
 import type { BuildFiles } from './loop';
 import { SERVER_DATA } from './serverData';
-import { PYTHON_SERVE, SERVER_RUNTIME, pythonServerEntry, serverEntry } from './serverRuntime';
+import { PYTHON_SERVE, SERVER_RUNTIME, pythonServerEntry, serverEntry, serviceEntries } from './serverRuntime';
 
 export type ProjectKind = 'site' | 'react' | 'server' | 'python' | 'program' | 'other';
 
@@ -148,7 +148,7 @@ if(/(^|\\/)App\\.(tsx|jsx)$/.test(entry)&&shown.default)outside["react-dom/clien
 setTimeout(function(){if(!problems.length&&!document.body.innerText.trim()&&!document.querySelector("canvas,svg,img,input,button"))note("The app showed nothing on the screen.");if(window.__layout&&!problems.length)__layout(note);var press=function(){return window.__press&&!problems.length?__press(note):Promise.resolve()};if(window.__runChecks&&!problems.length)__runChecks(note).then(press).then(finish,finish);else press().then(function(){done(true)},function(){done(true)})},1500)
 }catch(e){note(e&&e.message||e);done(true)}})();`;
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-    + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style></head><body>' + body + script(FORMS) + (nonce !== 'preview' ? script(STAY) + script(PRESS) + script(LAYOUT) + script(SHOT) + (files[CHECKS_FILE] ? harness(files[CHECKS_FILE]) : '') : '')
+    + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style></head><body>' + body + script(FORMS) + (nonce !== 'preview' ? script(STAY) + script(COVERED) + script(PRESS) + script(LAYOUT) + script(SHOT) + (files[CHECKS_FILE] ? harness(files[CHECKS_FILE]) : '') : '')
     + `<script src="${TYPESCRIPT}"></scr` + 'ipt>' + script(`if(!window.ts){parent.postMessage({xrogaProgram:${data(nonce)},problems:[],engine:false},"*")}else{${run}}`) + '</body></html>';
 }
 
@@ -196,7 +196,7 @@ worker.postMessage(${data({ files, python, main: server || syntaxOnly ? undefine
  */
 const SERVED_PAGE = `
 var real=window.fetch.bind(window),outsideAddress=function(u){return/^(https?:)?\\/\\//.test(u)&&!/^https?:\\/\\/(localhost|127\\.0\\.0\\.1)/.test(u)};
-window.fetch=async function(input,init){var url=typeof input==="string"?input:input.url||String(input);if(outsideAddress(url))return real(input,init);
+window.fetch=async function(input,init){var url=typeof input==="string"?input:input.url||String(input);if(outsideAddress(url)&&!(typeof inside==="function"&&inside(url)))return real(input,init);
 var o=init||{},headers={};new Headers(o.headers||{}).forEach(function(v,k){headers[k]=v});if(o.body instanceof URLSearchParams&&!headers["content-type"])headers["content-type"]="application/x-www-form-urlencoded";
 var got=await serve((o.method||"GET").toUpperCase(),url,o.body,headers);return new Response(got.status===204?null:got.body,{status:got.status,headers:got.headers})};
 var added=[],shown=0;
@@ -226,7 +226,7 @@ function openApp(){return visit("GET","/").then(function(){setTimeout(function()
 /** The frame around a server app: the checks, and room for the page the server answers with. */
 function servedDocument(files: BuildFiles, nonce: string, loader: string, run: string): string {
   const preview = nonce === 'preview';
-  const tools = script(FORMS) + (preview ? '' : script(PRESS) + script(LAYOUT) + (files[CHECKS_FILE] ? harness(files[CHECKS_FILE]) : '') + script(SHOT));
+  const tools = script(FORMS) + (preview ? '' : script(COVERED) + script(PRESS) + script(LAYOUT) + (files[CHECKS_FILE] ? harness(files[CHECKS_FILE]) : '') + script(SHOT));
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
     + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style></head><body><div id="app"></div>' + tools + loader + script(run) + '</body></html>';
 }
@@ -235,7 +235,7 @@ function servedDocument(files: BuildFiles, nonce: string, loader: string, run: s
 function serverDocument(files: BuildFiles, nonce: string): string {
   const run = `if(!window.ts){parent.postMessage({xrogaProgram:${data(nonce)},problems:[],engine:false},"*")}else{${report(nonce)}
 window.onerror=function(m){note(window.__pressing?"Using “"+window.__pressing+"” raised: "+m:m)};window.onunhandledrejection=function(e){note(e.reason&&e.reason.message||e.reason)};
-var files=${data(files)},entry=${data(serverEntry(files))};
+var files=${data(files)},entry=${data(serverEntry(files))},services=${data(serviceEntries(files))};
 function compiled(name){var out=ts.transpileModule(disk[name],{fileName:name,reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true,allowJs:true}});
 (out.diagnostics||[]).forEach(function(d){note(name+": "+ts.flattenDiagnosticMessageText(d.messageText," "))});return out.outputText.replace(/\\bimport\\.meta\\.url\\b/g,JSON.stringify("file:///"+name)).replace(/\\bimport\\.meta\\.dirname\\b/g,"__dirname")}
 ${SERVER_RUNTIME}
@@ -248,9 +248,10 @@ for(var name of Object.keys(files).filter(function(n){return/\\.[cm]?[jt]s$/.tes
 for(var one of found){var spec=one.slice(9,-2).replace(/^node:/,"");if(spec in provided||spec in outside)continue;
 try{var db=await databaseFor(spec);if(db){outside[spec]=db;continue}
 if(spec==="bcrypt")spec="bcryptjs";var got=await import(${data(MODULES)}+spec);outside[one.slice(9,-2).replace(/^node:/,"")]=got.default&&Object.keys(got).length===1?got.default:Object.assign({__esModule:true},got)}catch(e){note("The package "+spec+" cannot run in the preview.")}}}
+if(/d1_databases/.test(files["wrangler.toml"]||files["wrangler.jsonc"]||files["wrangler.json"]||""))await databaseFor("better-sqlite3");
 if(problems.length)return done(true);
 if(Object.keys(files).some(function(n){return/\\.[cm]?[jt]s$/.test(n)&&/\\bBuffer\\./.test(files[n])}))window.Buffer=(await import(${data(MODULES)}+"buffer")).Buffer;
-load(entry);await openApp()}catch(e){note(e&&e.message||e);done(true)}})()}`;
+load(entry);services.forEach(load);await new Promise(function(r){setTimeout(r,50)});await dataTests(files,note);await openApp()}catch(e){note(e&&e.message||e);done(true)}})()}`;
   return servedDocument(files, nonce, `<script src="${TYPESCRIPT}"></scr` + 'ipt>', run);
 }
 
