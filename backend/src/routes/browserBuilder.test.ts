@@ -79,3 +79,15 @@ test('a write or repair cut off at the output limit keeps its complete files; ot
   assert.equal(readFinished('write', `${fence}js path=a.js\non`, 'length'), undefined);
   assert.equal(readFinished('write', text, 'content_filter'), undefined);
 });
+
+test('a reply cut off or without its receipt is asked again, and a refused request is not', async () => {
+  const { replyWasCutOff } = await import('./browserBuilder.js');
+  const after = Object.assign(new Error('x'), { code: 'MODEL_DESTINATION_DENIED', status: 400, type: 'xroga_model_redirect_denied_after_dispatch' });
+  assert.equal(replyWasCutOff(after), true);
+  assert.equal(replyWasCutOff(new TypeError('terminated')), true);
+  assert.equal(replyWasCutOff(Object.assign(new Error('Connection error.'), { name: 'APIConnectionError' })), true);
+  assert.equal(replyWasCutOff(Object.assign(new Error('x'), { cause: { code: 'ECONNRESET' } })), true);
+  assert.equal(replyWasCutOff(Object.assign(new Error('x'), { code: 'MODEL_DESTINATION_DENIED', status: 400 })), false);
+  assert.equal(replyWasCutOff(Object.assign(new Error('x'), { code: 'PROVIDER_BUDGET_EXHAUSTED' })), false);
+  assert.equal(replyWasCutOff(new Error('Build cancelled')), false);
+});
