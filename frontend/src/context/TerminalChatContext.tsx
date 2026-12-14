@@ -2977,6 +2977,7 @@ const stopRequestedRunIdRef =
         startThinking();
         // The lead (RFC-003): it carries a message out on the computer, or shares one job among the specialists.
         // Says true when the turn is finished here; false when the ordinary answer should carry on.
+        let handedBack = false;
         const leadHere = async (handedOver?: AbortSignal): Promise<boolean> => {
           // The header says what is happening now; each step keeps one short line of its own, like a colleague narrating.
           let steps = 0;
@@ -3008,6 +3009,7 @@ const stopRequestedRunIdRef =
             ));
           };
           const stop = handedOver ? AbortSignal.any([controller.signal, handedOver]) : controller.signal;
+          if (handedBack) earlier.push('Fact: the ordinary chat could not answer the latest message because it needs their computer or browser, which only you can use.');
           const reply = await computer.run(displayPrompt, earlier, stop, () => undefined, displayPrompt, event => {
             if (event.phase === 'plan') { plan = event.items; planAt = Math.max(1, planAt); showPlan(planAt); }
             else if (event.phase === 'planStep') { planAt = event.index; showPlan(planAt); }
@@ -3046,6 +3048,9 @@ const stopRequestedRunIdRef =
           }
           return false;
         };
+        // Every answer path is told what is really connected, and may hand a message to the lead that can use it.
+        const devicesNow = incognito || attachments?.length || resumeRunId ? '' : [computer.state().connected && 'computer', browserOperatorReady() && 'browser'].filter(Boolean).join(' ');
+        document.documentElement.dataset.xrogaDevices = devicesNow;
         // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
         // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
         // it back costs the reader no wait. A task that is carried out leaves that answer unread.
@@ -3057,7 +3062,7 @@ const stopRequestedRunIdRef =
           hasProject: Boolean(canonicalProjectContext),
           isBuildWork: startingHeavyBuild || startingHeavyJob || isBuildUpdate || isBuildAnswer || Boolean(resumeRunId) || Boolean(priorSite),
         })
-          ? startEarlyAnswer({ message: displayPrompt, history, computerConnected: connected, goalContract: provisionalGoal(displayPrompt) }, controller.signal, phase1ChatWithProgress)
+          ? startEarlyAnswer({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt) }, controller.signal, phase1ChatWithProgress)
           : null;
         const planWith = (signal: AbortSignal) => api.phase1.plan(
           displayPrompt,
@@ -3303,12 +3308,14 @@ if (
                 if (runSwarmBuild || looksAtVideo || controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
                 const shown = text;
                 if (shown.trimStart().startsWith('{')) return;
+                // The hand-over mark is for Xroga, not for the reader.
+                if (devicesNow && '[[use-device]]'.startsWith(shown.trim().slice(0, 14))) return;
                 setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, content: shown } : message)));
                 // The whole answer is on screen: the waiting line goes now, not after photos and links.
                 if (written) setPendingReply((current) => current?.messageId === assistantId ? { messageId: assistantId, kind: 'written' } : current);
               } };
             let sentAttachments = attachments;
-            const sendAnswerRequest = () => phase1ChatWithProgress({ message: displayPrompt, history, computerConnected: connected, ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers);
+            const sendAnswerRequest = () => phase1ChatWithProgress({ message: displayPrompt, history, ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers);
             const askForAnswer = () => sendAnswerRequest().catch((answerError: unknown) => {
               if (controller.signal.aborted || !worthAskingAgain(semanticPlan, answerError)) throw answerError;
               return sendAnswerRequest();
@@ -3341,6 +3348,12 @@ if (
             finishThinking(result.webSources);
             const rawReply = (result.response || '').trim();
             fullReply = rawReply;
+            if (devicesNow && rawReply.includes('[[use-device]]')) {
+              handedBack = true;
+              setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, content: '' } : message)));
+              if (await leadHere()) return;
+              fullReply = 'I could not reach your computer or browser for this. Please send it again.';
+            }
             // Empty Phase 1 must never leave a blank bubble or silently change execution paths.
             if (!fullReply) {
               fullReply =

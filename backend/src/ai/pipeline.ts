@@ -1018,8 +1018,6 @@ export async function runChatPipeline(opts: {
   reader?: unknown;
   /** The person's own saved notes, framed as data; read by the route beside the request. */
   savedNotes?: string;
-  /** A computer or browser extension is connected to this chat. */
-  computerConnected?: boolean;
   /** Receives the words read from the attached files, for the same reader's follow-up questions. */
   onFilesRead?: (files: Array<{ name: string; text: string }>) => void;
   /** Private server continuation, populated only by the exact native research adapter. */
@@ -1354,7 +1352,7 @@ export async function runChatPipeline(opts: {
   const pageNotes = await pageNotesReady;
   // A question about building software gets the same working rules the builder follows.
   const workingRules = native && !directPublicLookup && opts.workspaceSearch?.prompt ? answerSkillGuidance(opts.workspaceSearch.prompt) : '';
-  const system = currentPublicProductTruth(truthAuthorities, opts.computerConnected) + '\n\n' + instructions
+  const system = currentPublicProductTruth(truthAuthorities) + '\n\n' + instructions
     + (mayKeepLook ? '\n\n' + STANDING_LOOK_RULE : '') + (savedLook ? '\n\n' + savedLookRule(savedLook) : '')
     + (native ? downloadInstruction : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + withoutCredentialLines(pictureText))
     + (pageNotes && '\n\n' + withoutCredentialLines(pageNotes))

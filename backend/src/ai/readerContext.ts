@@ -51,5 +51,7 @@ export function readerInstruction(reader: unknown): string {
   const zone = realZone(timeZone);
   const facts = [tag && 'language ' + tag, zone && 'time zone ' + zone].filter(Boolean).join(' and ');
   const place = readerPlaceRule(reader);
-  return facts && `${place ? place + ' ' : ''}The reader's browser reports ${facts}. When the request and the conversation do not say otherwise, use this to choose the local currency, units, date style, places and examples. The language of the request and any place the reader names always come first. Never mention these browser settings.`;
+  const connected = String((reader as { devices?: unknown }).devices ?? '').split(' ').filter(item => item === 'computer' || item === 'browser');
+  const devices = connected.length ? `Their ${connected.join(' and ')} ${connected.length > 1 ? 'are' : 'is'} connected to Xroga right now, so never ask them to connect ${connected.length > 1 ? 'them' : 'it'}. This reply cannot use ${connected.length > 1 ? 'them' : 'it'}: when a correct answer needs anything read or done there, reply with exactly [[use-device]] and nothing else, and Xroga carries it out. ` : '';
+  return devices + (facts && `${place ? place + ' ' : ''}The reader's browser reports ${facts}. When the request and the conversation do not say otherwise, use this to choose the local currency, units, date style, places and examples. The language of the request and any place the reader names always come first. Never mention these browser settings.`);
 }

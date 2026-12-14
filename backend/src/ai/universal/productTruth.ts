@@ -97,15 +97,8 @@ export const OWN_DEVICE_TRUTH = [
   '- Only when it needs doing something on a website in their browser: say to open the Xroga extension in Chrome and connect it to this Workspace from its side panel. It is not in the Chrome Web Store yet, so never give or promise a store link.',
 ].join('\n');
 
-/** The same truth when something is connected: the reply must never say it is not. */
-const CONNECTED_DEVICE_TRUTH = [
-  ...OWN_DEVICE_TRUTH.split('\n').slice(0, 2),
-  '- Their computer or browser is connected to this chat now. Never say it is not, that the connection is not working, or ask them to connect or install anything. If they want something done there, say in one line that you can do it and what to ask for.',
-].join('\n');
-
 export function currentPublicProductTruth(
   authorities: ReadonlySet<string> = new Set(['model:execute', 'sandbox:execute']),
-  computerConnected = false,
 ): string {
   const readiness = new Map(
     universalCapabilityRegistry.snapshot(authorities).map((item) => [item.id, item]),
@@ -124,7 +117,7 @@ export function currentPublicProductTruth(
   return [
     'CURRENT XROGA PRODUCT TRUTH:',
     ...lines,
-    computerConnected ? CONNECTED_DEVICE_TRUTH : OWN_DEVICE_TRUTH,
+    OWN_DEVICE_TRUTH,
     '- Preview is separate from deployment. Repository changes and deployment require the exact authorization needed for that action.',
     '- Current public-web answers use verified public sources when available. X/Twitter retrieval is separate and limited to X.',
     '- The public web is searched automatically when a question needs current facts, with nothing to connect. If asked whether you can search the web, answer yes and invite the question.',
