@@ -61,6 +61,7 @@ export function stepLabel(tool: string, args: Record<string, unknown>, say?: str
   const target = base(args.path ?? args.target);
   let label: StepLabel;
   switch (tool) {
+    case 'computers': label = { doing: 'Checking your computers', did: 'Checked your computers', kind: 'read', icon: 'hard-drive' }; break;
     case 'list': label = { doing: `Opening ${target}`, did: `Looked in ${target}`, kind: 'read', icon: 'folder-open' }; break;
     case 'read': label = { doing: `Reading ${target}`, did: `Read ${target}`, kind: 'read', icon: iconForFile(String(args.path ?? '')) }; break;
     case 'search': label = { doing: `Searching ${target}`, did: `Searched ${target}`, kind: 'read', icon: 'file-search' }; break;

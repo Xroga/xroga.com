@@ -10,6 +10,9 @@ import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, computerStepSchema, computerStepCorrection, readComputerStep } from '../ai/computerStep.js';
 
 import { transfer, transferSchema, TransferRefused } from '../ai/computerTransfer.js';
+import { supabaseDeviceStore } from '../ai/computerDeviceStore.js';
+import { computerRoutes, ownerRoutes } from './computerDevices.js';
+import { getGlobalSupabaseAdmin, getTenantSupabaseAdmin } from '../security/serviceRoleGuard.js';
 import { R2ObjectStore, r2ConfigFromEnv } from '../storage/r2ObjectStore.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
@@ -98,5 +101,12 @@ router.post('/transfer', authMiddleware, async (req: AuthRequest, res) => {
     return res.status(502).json({ error: 'The file store did not answer. Try it again.' });
   }
 });
+
+const offline = (_req: unknown, res: { status(code: number): { json(body: unknown): unknown } }, next: () => void) => {
+  if (closed()) res.status(404).json({ error: 'Computer connection is unavailable.' }); else next();
+};
+// Reaching your own computers over the internet: the signed-in person on one side, each computer's own key on the other.
+router.use('/devices', offline, authMiddleware, ownerRoutes(req => supabaseDeviceStore(getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)))));
+router.use('/agent', offline, computerRoutes(() => supabaseDeviceStore(getGlobalSupabaseAdmin('computer_device_agent'))));
 
 export default router;

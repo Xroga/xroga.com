@@ -1583,7 +1583,11 @@ def work(op, a):
     if op == 'info':
         disk = shutil.disk_usage(HOME)
         names = {'desktop': 'Desktop', 'documents': 'Documents', 'pictures': 'Pictures', 'videos': 'Movies' if MAC else 'Videos', 'downloads': 'Downloads'}
-        return {'system': 'macOS' if MAC else 'Linux', 'version': platform.release(), 'user': os.environ.get('USER', ''), 'home': HOME,
+        try:
+            release = 'macOS ' + platform.mac_ver()[0] if MAC else platform.freedesktop_os_release().get('PRETTY_NAME', '')
+        except (OSError, AttributeError):
+            release = ''
+        return {'system': 'macOS' if MAC else 'Linux', 'release': release, 'version': platform.release(), 'user': os.environ.get('USER', ''), 'home': HOME,
                 'mode': STATE['mode'], 'shell': 'bash', 'drives': [{'name': '/', 'freeBytes': disk.free, 'totalBytes': disk.total}],
                 'folders': {k: os.path.join(HOME, v) for k, v in names.items()},
                 'hardware': hardware(), 'note': 'Screen picture, window list, click and type work when the system tools named by selfcheck are present; recording is not available here.'}

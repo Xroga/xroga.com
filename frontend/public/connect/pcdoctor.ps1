@@ -1273,11 +1273,46 @@ function Get-SensorLibrary {
   if (Test-Path -LiteralPath $dll) { $dll }
 }
 
+# The drive's own health log, read straight from it through Windows. No other program, and no administrator needed.
+function Get-NvmeHealth([int]$Number) {
+  if (-not ('Xroga.Nvme' -as [type])) {
+    Add-Type -Namespace Xroga -Name Nvme -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+public static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFile(string name, uint access, uint share, System.IntPtr security, uint disposition, uint flags, System.IntPtr template);
+[System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+public static extern bool DeviceIoControl(Microsoft.Win32.SafeHandles.SafeFileHandle device, uint code, byte[] input, int inputSize, byte[] output, int outputSize, out int returned, System.IntPtr overlapped);
+'@
+  }
+  $handle = [Xroga.Nvme]::CreateFile("\\.\PhysicalDrive$Number", 0, 3, [IntPtr]::Zero, 3, 0, [IntPtr]::Zero)
+  if ($handle.IsInvalid) { return $null }
+  try {
+    # StorageDeviceProtocolSpecificProperty (50): protocol NVMe (3), a log page (2), page 2 = health, 512 bytes after the 40-byte request.
+    $buffer = New-Object byte[] 560
+    $fields = 50, 0, 3, 2, 2, 0, 40, 512
+    for ($i = 0; $i -lt $fields.Count; $i++) { [BitConverter]::GetBytes([int]$fields[$i]).CopyTo($buffer, 4 * $i) }
+    $returned = 0
+    if (-not [Xroga.Nvme]::DeviceIoControl($handle, 0x002D1400, $buffer, $buffer.Length, $buffer, $buffer.Length, [ref]$returned, [IntPtr]::Zero) -or $returned -lt 560) { return $null }
+    $at = 48
+    $count = { param($offset) [BitConverter]::ToUInt64($buffer, $at + $offset) }
+    [pscustomobject]@{
+      warning = [int]$buffer[$at]; celsius = [BitConverter]::ToUInt16($buffer, $at + 1) - 273
+      spare = [int]$buffer[$at + 3]; spareFloor = [int]$buffer[$at + 4]; used = [int]$buffer[$at + 5]
+      writtenTB = [math]::Round((& $count 48) * 512000 / 1e12, 1); hours = & $count 128
+      unsafeShutdowns = & $count 144; mediaErrors = & $count 160
+    }
+  } finally { $handle.Dispose() }
+}
+
 function Run-Sensors {
   foreach ($z in Get-CimInstance Win32_PerfFormattedData_Counters_ThermalZoneInformation) { if ($z.Temperature -gt 274) { Line ('Thermal zone {0}: {1} C' -f $z.Name, [math]::Round($z.Temperature - 273.15)) } }
   foreach ($d in Get-PhysicalDisk | Where-Object { $_.BusType -ne 'USB' }) {
     $r = $d | Get-StorageReliabilityCounter
     Line ('Disk {0}: {1}{2}{3}{4}' -f $d.FriendlyName, $d.HealthStatus, $(if ($r.Temperature) { ", $($r.Temperature) C" }), $(if ($null -ne $r.Wear) { ", $($r.Wear)% worn" }), $(if ($r.PowerOnHours) { ", $($r.PowerOnHours) hours on" }))
+  }
+  foreach ($d in Get-PhysicalDisk | Where-Object { $_.BusType -eq 'NVMe' }) {
+    $h = Get-NvmeHealth ([int]$d.DeviceId)
+    if (-not $h) { continue }
+    Line ('Drive {0} own log: {1} C, {2}% of its rated life used, spare {3}% (fails under {4}%), {5} TB written, {6} hours on, {7} sudden power cuts, {8} data errors{9}' -f $d.FriendlyName, $h.celsius, $h.used, $h.spare, $h.spareFloor, $h.writtenTB, $h.hours, $h.unsafeShutdowns, $h.mediaErrors, $(if ($h.warning) { ". THE DRIVE REPORTS A WARNING (code $($h.warning)): back up now" }))
   }
   if (Get-Command nvidia-smi.exe) { nvidia-smi.exe --query-gpu=name,temperature.gpu,fan.speed,utilization.gpu --format=csv,noheader | ForEach-Object { Line "Graphics: $_" } }
   $smart = Get-Command smartctl.exe

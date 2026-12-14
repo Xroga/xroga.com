@@ -1,0 +1,59 @@
+import { Router, type Request, type RequestHandler, type Response } from 'express';
+import { z } from 'zod';
+import * as devices from '../ai/computerDevices.js';
+import type { DeviceStore } from '../ai/computerDevices.js';
+import { COMPUTER_TOOLS } from '../ai/computerStep.js';
+import type { AuthRequest } from '../middleware/auth.js';
+import { requireTenantContext } from '../security/tenantContext.js';
+
+const id = z.string().uuid();
+const named = z.object({ name: z.string().min(1).max(200), system: z.enum(['Windows', 'Mac', 'Linux']) }).strict();
+const step = z.object({ tool: z.enum(COMPUTER_TOOLS), args: z.record(z.unknown()), approved: z.boolean() }).strict();
+const answer = z.object({ id, result: z.object({ ok: z.boolean(), result: z.unknown(), error: z.string().max(8_000).optional(), needsApproval: z.boolean().optional() }).strict() }).strict();
+
+const failed = (res: Response, error: unknown) => error instanceof devices.DeviceRefused
+  ? res.status(error.status).json({ error: error.message })
+  : res.status(502).json({ error: 'Your computers could not be reached. Try it again.' });
+
+/** What the person does, signed in. The owner always comes from the verified server identity. */
+export function ownerRoutes(store: (req: AuthRequest) => DeviceStore): Router {
+  const router = Router();
+  const handle = (work: (store: DeviceStore, userId: string, req: AuthRequest) => Promise<unknown>): RequestHandler => async (req: AuthRequest, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const { userId } = requireTenantContext(req.tenantContext);
+      res.json(await work(store(req), userId, req) ?? { ok: true });
+    } catch (error) {
+      if (error instanceof z.ZodError) res.status(400).json({ error: 'This request is not valid.' });
+      else failed(res, error);
+    }
+  };
+  router.get('/', handle(async (db, userId) => ({ devices: await devices.listDevices(db, userId) })));
+  router.post('/', handle(async (db, userId, req) => { const body = named.parse(req.body); return devices.addDevice(db, userId, body.name, body.system); }));
+  router.delete('/:device', handle(async (db, userId, req) => devices.removeDevice(db, userId, id.parse(req.params.device))));
+  router.post('/:device/jobs', handle(async (db, userId, req) => ({ id: await devices.sendJob(db, userId, id.parse(req.params.device), step.parse(req.body) as never) })));
+  router.get('/jobs/:job', handle(async (db, userId, req) => devices.readJob(db, userId, id.parse(req.params.job))));
+  router.delete('/jobs/:job', handle(async (db, userId, req) => devices.cancelJob(db, userId, id.parse(req.params.job))));
+  return router;
+}
+
+/** What a connected computer does, with its own key and no user session. */
+export function computerRoutes(store: () => DeviceStore): Router {
+  const router = Router();
+  const token = (req: Request) => /^Bearer (xrc_[A-Za-z0-9_-]{43})$/.exec(String(req.headers.authorization ?? ''))?.[1] ?? '';
+  router.post('/poll', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!token(req)) return res.status(401).json({ error: 'This computer was removed from Xroga.' });
+    try { return res.json(await devices.poll(store(), token(req))); }
+    catch (error) { return failed(res, error); }
+  });
+  router.post('/result', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!token(req)) return res.status(401).json({ error: 'This computer was removed from Xroga.' });
+    const body = answer.safeParse(req.body);
+    if (!body.success) return res.status(400).json({ error: 'This result is not valid.' });
+    try { await devices.finishJob(store(), token(req), body.data.id, body.data.result); return res.json({ ok: true }); }
+    catch (error) { return failed(res, error); }
+  });
+  return router;
+}
