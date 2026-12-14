@@ -37,6 +37,23 @@ stick or second computer.
 
 These rows replace the "No" or "Part" given for the same capability further down.
 
+## Surface read of every listed repository, 2026-12-14
+
+30 repositories cloned, 11,548 source files. What was read: every command, function, module or setting name the code
+defines, listed by script; full source only for the parts Xroga copies. Not every line of every file.
+
+| Found in the code | In Xroga |
+|---|---|
+| Remote shell, files, services, processes, event log, registry, software, updates, power, wake (Tactical RMM, rmmagent, MeshCentral, MeshAgent) | This computer: commands. Second computer: `remote.ps1` over OpenSSH |
+| Screen sharing, audio, chat, relay server, 2FA, accounts (RustDesk, MeshCentral, OpenRMM) | No: that is a remote-desktop product with its own server |
+| App catalogue, app removal, DNS presets, tweaks, preferences (winutil, Sophia, Winhance) | Through commands and winget; a small reversible set in `-Mode Tune` |
+| Maker catalogues, firmware, driver packs, pre-OOBE steps (OSD, Foundry, RecastOSDCloud) | Driver packs, catalogue drivers, after-install; firmware through Windows Update |
+| Domain join, Autopilot, network deployment (Foundry, OSD) | No: company tenant features, not asked for |
+| Skip privacy questions, same region, no automatic encryption (Rufus) | Added: `-SkipPrivacy -SameRegion -NoDiskEncryption` |
+| Persistence, unattended and themed boot menu (Ventoy plugins) | No: the menu is written without plugins |
+| Image matching, click record and replay (win-computer-use) | No: the model looks at the screen; repeat work is a script |
+| SMART tests (smartmontools) | Through commands |
+
 ## Drivers, repair and hardware
 
 | Capability | State |
