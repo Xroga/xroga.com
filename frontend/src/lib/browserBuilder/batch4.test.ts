@@ -76,6 +76,27 @@ test('a worker gets workflows, rate limits, vectors and a named service', async 
   assert.match(sent.ai, /published/);
 });
 
+test('data helpers read other formats and answer the usual analytics questions', async () => {
+  const d = new Function(HELPERS['xroga-data']!.body + `return { ${HELPERS['xroga-data']!.names.join(', ')} };`)() as Record<string, any>;
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (url: string) => new Response(url === 'x' ? '<r><item><name>Tea &amp; co</name></item></r>' : url === 'j' ? '{"a":1}\n{"a":2}\n' : new Blob(['a,b\n1,2\n']).stream().pipeThrough(new CompressionStream('gzip')))) as typeof fetch;
+  try {
+    assert.deepEqual(await d.readRecords('x'), [{ name: 'Tea & co' }]);
+    assert.deepEqual(await d.readRecords('j'), [{ a: 1 }, { a: 2 }]);
+    assert.deepEqual(await d.readRecords('g'), [{ a: '1', b: '2' }]);
+  } finally { globalThis.fetch = real; }
+  const events = [{ user: 'a', event: 'view', time: '2026-01-01' }, { user: 'a', event: 'buy', time: '2026-01-09' }, { user: 'b', event: 'view', time: '2026-01-01' }];
+  assert.deepEqual(d.funnel(events, ['view', 'buy']).map((r: { users: number }) => r.users), [2, 1]);
+  assert.deepEqual(d.retention(events)[0].returned, [2, 1]);
+  assert.equal(d.correlation([{ x: 1, y: 2 }, { x: 2, y: 4 }, { x: 3, y: 6 }], 'x', 'y'), 1);
+  assert.deepEqual(d.quantiles([1, 2, 3, 4, 5], [0.5]), [3]);
+  const series = Array.from({ length: 100 }, (_, x) => ({ x, y: x === 50 ? 99 : 0 }));
+  const few = d.sampleSeries(series, 'x', 'y', 10);
+  assert.equal(few.length, 10);
+  assert.ok(few.some((r: { y: number }) => r.y === 99));
+  assert.equal(d.freshness([{ at: '2000-01-01' }], 'at', 24).fresh, false);
+});
+
 test('a server download lists its settings and starts what it needs', () => {
   const out = withDockerfile({ 'package.json': '{"scripts":{"start":"node server.js"}}', 'server.js': "const e=require('express');const {Pool}=require('pg');require('redis');process.env.API_KEY;process.env['PORT']" });
   assert.match(out['.env.example']!, /API_KEY=\nPORT=\nPOSTGRES_PASSWORD=/);
