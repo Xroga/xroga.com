@@ -64,7 +64,7 @@ For the computer agent session: infisical's agent-vault pattern and dbt-style ch
 | infisical | `xroga-keys`: the server holds the secret key, the page calls a proxy | headless Chrome (no-key answer), unit |
 | dbt-core | `xroga-models`: models with ref() built in order | headless Chrome |
 | airbyte | `syncRows`: incremental loading with a saved cursor | headless Chrome (basic load) |
-| duckdb | load uploaded files and addresses | CSV and JSON rows in headless Chrome; Parquet does not open in the preview |
+| duckdb | load uploaded files and addresses | CSV, JSON and Parquet rows in headless Chrome (Parquet through hyparquet) |
 | docker compose | several services under services/ run together in the preview | headless Chrome |
 | cloudflare/workers-sdk | R2 buckets | headless Chrome |
 
@@ -80,5 +80,7 @@ Outside an app builder, so not built: Xroga hosting databases, GraphQL engines o
 | redis | streams, blocking list reads | headless Chrome (stream), unit |
 | hasura | related rows, totals, change events | headless Chrome |
 | dbt | incremental models, snapshots, seeds | headless Chrome |
-| airbyte | append and replace sync, new-column report | unit syntax only |
-| duckdb | export to CSV | unit syntax only |
+| airbyte | append and replace sync, new-column report | Node test |
+| duckdb | export to CSV | headless Chrome |
+
+Released 2026-12-14 as `54188ded`. No signed-in real build has been run on it.
