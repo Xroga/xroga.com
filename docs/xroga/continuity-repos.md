@@ -10,7 +10,7 @@ Constraint: web only, so nothing below that needs an install on the person's com
 | dbos-inc/dbos-transact-ts | MIT | Workflow step checkpoints in Postgres | Computer steps saved in the browser; builds saved | Server-side checkpoints, so another browser or device can resume |
 | Aider-AI/aider | Apache-2.0 | Ranked repository map | Repository outline for builds | Definition/reference ranking in Builder |
 | oraios/serena | not a standard licence id: read before copying | Symbol lookup and edits | None | Read licence; own symbol search in Builder |
-| yjid/kensaku | MIT | Local file and content index | File record; system search index is asked first | Content search guidance |
+| yjid/kensaku | MIT | Local file and content index | File record; the search tool asks the Windows index first (idea only, no code copied) | Content search guidance |
 | mustafaahci/goz | MIT | NTFS filename index (needs an elevated service) | Not added (install, elevated) | Nothing |
 | Graphify-Labs/graphify | Apache-2.0 | Code graph, affected files | None | Dependency graph in Builder |
 | getzep/graphiti | Apache-2.0 | Temporal knowledge graph | None (needs a graph database) | Nothing for now |

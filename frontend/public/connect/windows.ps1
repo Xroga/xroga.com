@@ -702,6 +702,36 @@ function Wait-Quiet {
   } catch {}
 }
 
+# Windows keeps an index of names and contents. Asking it takes seconds where walking a profile takes minutes, but it
+# does not cover everything, so it only ever answers when it finds something (idea: kensaku, goz; nothing to install).
+function Find-Indexed([string]$root, [string]$name, [string]$text) {
+  $quote = { param($s) $s -replace "'", "''" }
+  $where = "SCOPE='file:$(& $quote $root)'"
+  # A whole extension is its own column and answers at once; a pattern that starts with anything does not.
+  if ($name -match '^\*(\.\w+)$') { $where += " AND System.FileExtension = '$($Matches[1])'" }
+  elseif ($name -ne '*') {
+    # An underscore matching any one character only finds more; a bracket has no quick, safe spelling here.
+    if ($name.Contains('[')) { return }
+    $like = (& $quote $name) -replace '%', '[%]' -replace '\*', '%' -replace '\?', '_'
+    $where += " AND System.FileName LIKE '$like'"
+  }
+  if ($text) { $where += " AND CONTAINS(*, '""$((& $quote $text) -replace '"', ' ')""')" }
+  $link = $null
+  try {
+    $link = New-Object -ComObject ADODB.Connection
+    # Never longer than the walk it saves.
+    $link.CommandTimeout = 6
+    $link.Open("Provider=Search.CollatorDSO;Extended Properties='Application=Windows';")
+    $rows = $link.Execute("SELECT TOP 200 System.ItemPathDisplay FROM SystemIndex WHERE $where")
+    while (-not $rows.EOF) {
+      $path = [string]$rows.Fields.Item(0).Value
+      $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+      if ($item) { $item }
+      $rows.MoveNext()
+    }
+  } catch { } finally { if ($link -and $link.State) { $link.Close() } }
+}
+
 function Find-Window([string]$title) {
   if (-not $title) { throw 'Name the window.' }
   $all = @(Get-Windows)
@@ -1590,6 +1620,13 @@ function Invoke-Work([string]$op, $a) {
       $found = New-Object System.Collections.ArrayList
       $name = [string]$a.name
       if (-not $name) { $name = '*' }
+      if (-not $a.all -and ($name -ne '*' -or $a.text)) {
+        $hits = @(Find-Indexed $root $name ([string]$a.text))
+        if ($hits.Count) {
+          return @{ path = $root; matches = @($hits | ForEach-Object { Format-Entry $_ }); complete = $false; source = 'Windows index'
+            note = 'Answered from the Windows index, newest first. If what you want is not here, or you need every match, search again with all: true.' }
+        }
+      }
       foreach ($item in (Get-Entries $root 2000000 $name)) {
         if ($a.text) {
           if (($item.Attributes -band [IO.FileAttributes]::Directory) -or $item.Length -gt 200MB) { continue }
