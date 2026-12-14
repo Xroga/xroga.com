@@ -112,6 +112,9 @@ if ((Test-Path -LiteralPath $tuneFile) -and (Test-Path -LiteralPath $doctor)) {
 if (Test-Path -LiteralPath $doctor) { Say 'Final check:'; Ask-Doctor @('-Mode', 'Verify') }
 $broken = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.Status -ne 'OK' })
 if ($broken) { $broken | ForEach-Object { Say "Needs a driver or attention: $($_.FriendlyName) [$($_.InstanceId)]" } }
+# Windows often encrypts a new laptop by itself. Without the recovery key the files can be lost after a repair.
+$locked = try { "$((Get-BitLockerVolume -MountPoint $env:SystemDrive).ProtectionStatus)" -eq 'On' } catch { $false }
+if ($locked) { Say "Drive $env:SystemDrive is encrypted (BitLocker). Keep its recovery key: aka.ms/myrecoverykey if you signed in with a Microsoft account, or Control Panel, BitLocker, 'Back up your recovery key'." }
 if (-not $CheckOnly) {
   Unregister-ScheduledTask -TaskName $task -Confirm:$false -ErrorAction SilentlyContinue
   Say 'Finished.'
