@@ -122,7 +122,7 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
   const open = chosenOpen ?? acted;
   // Every file the work changed, gathered once at the end, each still opening on its own.
   const changedFiles = stream.flatMap(entry => (entry.type === 'step' && entry.change && entry.state === 'done' ? [{ ...entry, loose: false, id: 'total:' + entry.id }] : []));
-  // The plan is its own card: folding the thinking or the history never takes it away.
+  // The plan is its own card while the work goes on: folding the thinking never takes it away. It is gone once the run ends.
   const plan = stream.filter(entry => entry.type === 'note' && entry.plan);
   const history = plan.length ? stream.filter(entry => !plan.includes(entry)) : stream;
   const openRows = useOpenRows(key);
@@ -161,7 +161,6 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
         </button>
         {open && history.length ? <ProcessingStream entries={repeatsHeader ? history.filter(entry => entry !== thought) : history} rows={openRows} /> : null}
         {new Set(changedFiles.map(step => step.change!.file)).size > 1 ? <ProcessingStream entries={changedFiles} rows={openRows} /> : null}
-        {plan.length ? <ProcessingStream entries={plan} rows={openRows} /> : null}
         {open && !stream.length ? <>
           <ol className={styles.list}>{settled.slice(0, historyCount).map(item => <SettledItem key={item.id} item={item} />)}</ol>
           {settled.length > historyCount ? (
@@ -226,7 +225,8 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
         {note ? <p className={styles.note}>{note}</p> : null}
       </div>
       {liveOpen && work.entries.length ? <ProcessingStream entries={work.entries} rows={openRows} /> : null}
-      {plan.length ? <ProcessingStream entries={plan} rows={openRows} /> : null}
+      {/* The plan stays under the newest work while the run goes on, and leaves once every step is done. */}
+      {plan.some(entry => entry.type === 'note' && entry.planStatus !== 'done') ? <ProcessingStream entries={plan} rows={openRows} /> : null}
     </section>
   );
 }
