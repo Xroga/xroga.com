@@ -6,7 +6,7 @@ import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect
 import { runTask, trimHistory, describeCall, type Reply, type ToolAnswer } from './agent';
 import { rememberRun } from './learned';
 import { forgetRoutine, nameRoutine, routineFor, saveRoutine } from './routines';
-import { beginGoal, dropTask, keepTask, savedTask, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
+import { beginGoal, dropTask, interruptedTask, keepTask, pauseTask, savedTask, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
 import { inParts, saveBuild } from './saveBuild';
 import { buildArchive, builtNote, runBuildTool, type BuildLink } from './buildWorker';
 import { builds } from '@/lib/browserBuilder/runner';
@@ -65,6 +65,7 @@ export const connectCommand = (key: string, site: string) => `curl -fsSL ${site}
 export const systemOf = (agent: string): 'windows' | 'unix' | 'phone' =>
   /Android|iPhone|iPad|iPod/i.test(agent) ? 'phone' : /Mac OS X|Macintosh|Linux|X11/.test(agent) ? 'unix' : 'windows';
 const READY_NAME = 'xroga-computer-ready';
+const TASK_LOCK = 'xroga-computer-task';
 
 /** Chrome and Edge ask before a website may reach this device. A refusal looks like a silent helper, so it is read here. */
 export async function browserBlocks(): Promise<boolean> {
@@ -198,6 +199,12 @@ export const computer = {
     folder = undefined;
     change({ connected: false, folder: '', waiting: undefined });
   },
+  /** A request that was cut off and is running nowhere now, so it can be carried on. Another open tab holds the lock. */
+  async interrupted(): Promise<string | undefined> {
+    const request = interruptedTask();
+    if (!request || !navigator.locks) return undefined;
+    return navigator.locks.request(TASK_LOCK, { ifAvailable: true }, async lock => (lock ? request : undefined));
+  },
   /**
    * Carries out one message on the computer, reporting each step. Gives null when the ordinary Workspace should answer
    * instead: the message is not about the computer, or nothing could be started.
@@ -218,6 +225,8 @@ export const computer = {
     const named = state.connected ? nameRoutine(request) : undefined;
     if (named) return named;
     const over = announce(`computer-${globalThis.crypto.randomUUID()}`, goal);
+    let release = () => {};
+    void globalThis.navigator?.locks?.request(TASK_LOCK, { mode: 'shared' }, () => new Promise<void>(done => { release = done; }));
     try {
       const answer = await runTask({
         resume: saved?.turns,
@@ -271,10 +280,13 @@ export const computer = {
     } catch (error) {
       // Stop means the person is done with it; any other ending keeps the steps to carry on from.
       if (signal.aborted) { dropTask(saved?.request ?? request); throw error; }
+      // A lost connection is not an ending: the task carries on by itself once it is back.
+      if (!(error instanceof TypeError) && navigator.onLine !== false) pauseTask();
       if (!steps.length) return null;
       const done = steps.slice(-8).map(step => `- ${step}`).join('\n');
       return `{=Stopped before finishing red}\n\n${error instanceof Error ? error.message : 'Unknown reason.'}\n\nLast steps tried:\n${done}\n\nSay "continue" and Xroga will pick up from here.`;
     } finally {
+      release();
       over();
       if (state.pending) change({ pending: undefined });
     }
