@@ -146,12 +146,12 @@ export async function callTool(server: McpServer, tool: string, args: Record<str
   return { text: flattenContent(result), isError: (result as { isError?: boolean } | undefined)?.isError === true };
 }
 
-export interface SchemaNode { type?: string; description?: string; properties?: Record<string, SchemaNode>; required?: string[]; enum?: unknown[]; items?: SchemaNode; anyOf?: SchemaNode[]; oneOf?: SchemaNode[]; $ref?: string; $defs?: Record<string, SchemaNode> }
+export interface SchemaNode { type?: string; description?: string; properties?: Record<string, SchemaNode>; required?: string[]; enum?: unknown[]; items?: SchemaNode; anyOf?: SchemaNode[]; oneOf?: SchemaNode[]; $ref?: string; $defs?: Record<string, SchemaNode>; definitions?: Record<string, SchemaNode> }
 
 /** A short readable type: the accepted words of an enum, the fields of an object or list, so a call is right the first time (FastMCP's compact rendering, Apache-2.0). */
 function shape(node: SchemaNode | undefined, defs: Record<string, SchemaNode>, depth = 0): string {
   if (!node) return '';
-  if (node.$ref) return depth < 3 ? shape(defs[node.$ref.replace('#/$defs/', '')], defs, depth + 1) : 'object';
+  if (node.$ref) return depth < 3 ? shape(defs[node.$ref.replace(/^#\/(\$defs|definitions)\//, '')], defs, depth + 1) : 'object';
   if (node.enum?.length) return node.enum.slice(0, 12).map(v => JSON.stringify(v)).join('|');
   const union = node.anyOf ?? node.oneOf;
   if (union) return [...new Set(union.map(b => shape(b, defs, depth + 1)).filter(Boolean))].join('|');
@@ -163,11 +163,35 @@ function shape(node: SchemaNode | undefined, defs: Record<string, SchemaNode>, d
   return node.type ?? '';
 }
 
+const defsOf = (schema: SchemaNode | undefined) => ({ ...schema?.definitions, ...schema?.$defs });
+
 export function describeTool(t: McpTool): string {
   const props = t.inputSchema?.properties ?? {};
   const req = new Set(t.inputSchema?.required ?? []);
-  const params = Object.entries(props).map(([k, v]) => `${k}${req.has(k) ? '*' : ''}${shape(v, t.inputSchema?.$defs ?? {}) ? `:${shape(v, t.inputSchema?.$defs ?? {})}` : ''}${v.description ? ` (${v.description.replace(/\s+/g, ' ').slice(0, 80)})` : ''}`);
+  const defs = defsOf(t.inputSchema);
+  const params = Object.entries(props).map(([k, v]) => {
+    const type = shape(v, defs);
+    return `${k}${req.has(k) ? '*' : ''}${type ? `:${type}` : ''}${v.description ? ` (${v.description.replace(/\s+/g, ' ').slice(0, 80)})` : ''}`;
+  });
   return visibleText(`- ${t.name}(${params.join(', ')}): ${(t.description ?? '').replace(/\s+/g, ' ').slice(0, 300)}`);
+}
+
+/** Words as a person would say them: createIssue and create_issues both hold "create" and "issue". */
+function words(text: string): string[] {
+  return (text.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
+    .filter(w => w.length > 1)
+    .map(w => (w.length > 4 && w.endsWith('ies') ? `${w.slice(0, -3)}y` : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w));
+}
+
+/** The tools that match the task, best first, searched by name, description and what they accept (Executor's tool search terms, MIT, written here). A word in the name counts twice. */
+export function findTools(all: McpTool[], query: string): McpTool[] {
+  const wanted = [...new Set(words(query))];
+  const score = (t: McpTool) => {
+    const name = new Set(words(t.name));
+    const rest = new Set(words(`${t.description ?? ''} ${Object.entries(t.inputSchema?.properties ?? {}).map(([k, v]) => `${k} ${v.description ?? ''}`).join(' ')}`));
+    return wanted.reduce((n, w) => n + (name.has(w) ? 2 : rest.has(w) ? 1 : 0), 0);
+  };
+  return all.map(t => ({ t, n: score(t) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 25).map(x => x.t);
 }
 
 export const MCP_TOOL = {
@@ -211,18 +235,21 @@ export async function runMcp(args: Record<string, unknown>, f: McpFetch): Promis
   try {
     if (action === 'tools') {
       const all = await listTools(server, f);
-      // A large server's list costs the model more than the task: keep the tools whose name or description share the most words with it.
-      const words = String(args.query ?? '').toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
-      const score = (t: McpTool) => words.filter(w => `${t.name} ${t.description ?? ''}`.toLowerCase().includes(w)).length;
-      const matched = words.length ? all.filter(t => score(t) > 0).sort((a, b) => score(b) - score(a)) : [];
-      const tools = matched.length ? matched.slice(0, 25) : all;
+      // A large server's list costs the model more than the task: keep the tools that match it.
+      const matched = findTools(all, String(args.query ?? ''));
+      const tools = matched.length ? matched : all;
       return { text: tools.length ? `${tools.length} tools of ${server.name} (parameters marked * are required):\n${tools.map(describeTool).join('\n')}` : `${server.name} offers no tools.`, isError: false };
     }
     const tool = String(args.tool ?? '').trim();
     if (!tool) return fail('call needs the tool name (action tools lists them)');
     const argv = args.arguments && typeof args.arguments === 'object' && !Array.isArray(args.arguments) ? (args.arguments as Record<string, unknown>) : {};
     const r = await callTool(server, tool, argv, f);
-    if (r.isError && /unknown tool|not found|no such tool/i.test(r.text)) r.text += didYouMean(tool, (await listTools(server, f)).map(t => t.name));
+    // A failed call carries what the tool accepts, so the next one is right without listing the server again.
+    if (r.isError) {
+      const all = await listTools(server, f).catch(() => [] as McpTool[]);
+      const used = all.find(t => t.name === tool);
+      r.text += used ? `\nThe tool accepts (* required):\n${describeTool(used)}` : didYouMean(tool, all.map(t => t.name));
+    }
     return { text: r.text, isError: r.isError };
   } catch (e) {
     return fail(e instanceof Error ? e.message : String(e));
