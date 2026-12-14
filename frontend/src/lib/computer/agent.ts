@@ -98,6 +98,9 @@ const HISTORY_CHARS = 160_000;
 
 export function describeCall(name: string, args: Record<string, unknown>): string {
   const path = String(args.path ?? '');
+  if (name === 'computers') return args.action === 'remove' ? `Stop reaching "${String(args.name ?? '')}" over the internet` : `Let your Xroga account reach this computer over the internet as "${String(args.name ?? '')}"`;
+  // Which computer it happens on is part of what is approved.
+  if (typeof args.on === 'string' && args.on) { const { on, ...rest } = args; return `On ${on}: ${describeCall(name, rest)}`; }
   // What is approved must be everything that will run: a program's arguments are part of it.
   if (name === 'open') return `Open: ${String(args.target ?? '')}${args.args ? ` with arguments: ${String(args.args)}` : ''}`;
   if (name === 'run') return `${args.admin === true ? 'Run as administrator' : 'Run'}: ${String(args.command ?? '')}`;
@@ -187,7 +190,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   let said = '';
   const now = deps.now ?? Date.now;
   /** Commands still running on the computer: when each was first seen, last spoke, and how long to wait next. */
-  const jobs = new Map<number, { since: number; spoke: number; tail: string; wait: number }>();
+  const jobs = new Map<number, { since: number; spoke: number; tail: string; wait: number; on?: unknown }>();
   const follow = async (name: string, args: Record<string, unknown>, first: ToolAnswer): Promise<ToolAnswer> => {
     let answer = first;
     let job = (answer.result ?? {}) as Job;
@@ -200,6 +203,9 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     const hear = () => { const tail = String(job.output ?? '').slice(-600); if (tail !== seen.tail) { seen.tail = tail; seen.spoke = now(); } };
     hear();
     if (args.find || name !== 'run' && name !== 'output') return answer;
+    // A command on another computer is watched and stopped there.
+    const there: { on?: unknown } = args.on ? { on: args.on } : {};
+    if (args.on) jobs.set(id, Object.assign(seen, { on: args.on }));
     // A quick command is waited out before the model hears anything; a longer one is reported as still running.
     // The same command started again while it still runs is a wait like any other.
     const again = name === 'output' || seen.since < began;
@@ -209,7 +215,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       signal.throwIfAborted();
       // The connection answers one call at a time, so it is never held open here: other conversations and Stop get through.
       await (deps.pause ?? sleep)(now() - began < 10_000 ? 1_000 : 5_000, signal);
-      const next = await deps.tool('output', { id }, true, signal);
+      const next = await deps.tool('output', { id, ...there }, true, signal);
       if (!next.ok) return next;
       answer = next;
       job = (next.result ?? {}) as Job;
@@ -241,7 +247,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     return answer;
   };
   /** Stop means stop: what this task left running on the computer is ended too. */
-  const endJobs = () => { for (const id of jobs.keys()) void deps.tool('kill', { id }, true, new AbortController().signal).catch(() => undefined); };
+  const endJobs = () => { for (const [id, job] of jobs) void deps.tool('kill', { id, ...(job.on ? { on: job.on } : {}) }, true, new AbortController().signal).catch(() => undefined); };
   signal.addEventListener('abort', endJobs, { once: true });
   /** A long command keeps one row: every later look at it updates that row instead of adding another. */
   const commands = new Map<unknown, { id: number; label: StepLabel; command?: string }>();

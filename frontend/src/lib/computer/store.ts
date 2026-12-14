@@ -1,5 +1,6 @@
 /** The connection to the reader's computer. Tasks on it run inside the ordinary Workspace chat. Only this browser holds the pairing key. */
-import { apiFetch } from '@/lib/api';
+import { apiFetch, API_URL } from '@/lib/api';
+import { computersTool, describeDevices, devices, overInternet, runOn, type DeviceDeps } from './devices';
 import { announce } from '../work/leases';
 import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect';
 import { runTask, trimHistory, describeCall, type Reply, type ToolAnswer } from './agent';
@@ -83,6 +84,16 @@ async function helper(path: '/tool' | '/mode' | '/disconnect', body: unknown, si
   return response.json() as Promise<ToolAnswer>;
 }
 
+/** What reaching the person's other computers over the internet needs. */
+const reach = (signal: AbortSignal, local: boolean): DeviceDeps => ({
+  api: apiFetch,
+  local: local ? (tool, args, approved) => helper('/tool', { tool, args, approved }, signal) : undefined,
+  pairingKey,
+  site: window.location.origin,
+  server: API_URL,
+  here: state.computer,
+});
+
 /** The same planner and chat route an ordinary message uses, so apps keep their own approvals and billing. */
 const apps: Apps = {
   plan: (message, history, signal) => api.phase1.plan(message, history, undefined, undefined, undefined, signal),
@@ -154,7 +165,8 @@ export const computer = {
   paired: () => Boolean(localStorage.getItem(KEY_NAME)),
   /** Whether a message can be tried on the computer or the shared folder right now. */
   async ready(): Promise<boolean> {
-    return Boolean(state.folder) || (computer.paired() && await computer.check());
+    // A computer added for internet access can be worked on from here, with nothing connected to this browser.
+    return Boolean(state.folder) || (computer.paired() && await computer.check()) || (await devices(apiFetch)).some(device => device.online);
   },
   /** Reads the saved choice, so it is the same on every visit. */
   async loadMode() {
@@ -198,6 +210,11 @@ export const computer = {
     beginGoal(saved?.request ?? goal);
     link.asked ??= goal;
     let about = '';
+    const others = describeDevices(await devices(apiFetch));
+    const describeHere = () => {
+      const here = inFolder ? describeFolder(inFolder.name) : state.connected ? state.computer : others ? 'No computer is connected to this browser.' : noComputer();
+      return others ? `${here.slice(0, 3_000 - Math.min(others.length, 900) - 1)}\n${others.slice(0, 900)}` : here;
+    };
     const named = state.connected ? nameRoutine(request) : undefined;
     if (named) return named;
     const over = announce(`computer-${globalThis.crypto.randomUUID()}`, goal);
@@ -205,13 +222,17 @@ export const computer = {
       const answer = await runTask({
         resume: saved?.turns,
         keep: turns => keepTask({ request: saved?.request ?? request, turns: trimHistory(turns) }),
-        step: async (turns, stepSignal, picture) => { const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 100_000), computer: inFolder ? describeFolder(inFolder.name) : state.connected ? state.computer : noComputer(), earlier: shapeEarlier([...renderCheckpoint(), ...builtNote(link.buildId, builds)], [], earlier), turns, picture, ...(about ? { about } : {}) }) }); if (reply.about) about = reply.about; return reply; },
+        step: async (turns, stepSignal, picture) => { const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 100_000), computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(), ...builtNote(link.buildId, builds)], [], earlier), turns, picture, ...(about ? { about } : {}) }) }); if (reply.about) about = reply.about; return reply; },
         tool: async (name, args, approved, toolSignal) => name === 'browser'
           ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved })
           : name === 'app'
           ? runAppTool(args, link, toolSignal, apps)
           : name === 'build'
           ? runBuildTool(args, link, toolSignal, builds)
+          : name === 'computers'
+          ? computersTool(args, approved, toolSignal, reach(toolSignal, state.connected))
+          : overInternet(args)
+          ? runOn(args, name, approved, toolSignal, reach(toolSignal, state.connected))
           : !state.connected && !inFolder
           ? { ok: false, error: 'No computer is connected, so this cannot be done here.' }
           : name === 'save_build'

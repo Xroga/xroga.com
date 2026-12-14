@@ -8,7 +8,7 @@ import type { ChatMessage } from './openaiCompat.js';
 import { withoutCredentialLines } from './safeContext.js';
 import { readingShapeRule } from './nativeOpenUiPrompt.js';
 
-export const COMPUTER_TOOLS = ['info', 'list', 'read', 'search', 'largest', 'duplicates', 'write', 'edit', 'mkdir', 'move', 'delete', 'run', 'output', 'kill', 'open', 'windows', 'screen', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'ocr', 'displays', 'selfcheck', 'build', 'save_build', 'browser', 'app', 'registry', 'copy', 'zip', 'unzip', 'document', 'processes', 'endprocess', 'clipboard', 'window', 'wait', 'input', 'record', 'table', 'undo', 'cover', 'layout', 'share', 'transfer'] as const;
+export const COMPUTER_TOOLS = ['info', 'list', 'read', 'search', 'largest', 'duplicates', 'write', 'edit', 'mkdir', 'move', 'delete', 'run', 'output', 'kill', 'open', 'windows', 'screen', 'click', 'type', 'keys', 'mouse', 'look', 'see', 'ocr', 'displays', 'selfcheck', 'build', 'save_build', 'browser', 'app', 'registry', 'copy', 'zip', 'unzip', 'document', 'processes', 'endprocess', 'clipboard', 'window', 'wait', 'input', 'record', 'table', 'undo', 'cover', 'layout', 'share', 'transfer', 'computers'] as const;
 
 export const computerStepSchema = z.object({
   attempt: z.string().uuid(),
@@ -86,6 +86,7 @@ delete {path, permanent?}                 to the Recycle Bin. A USB stick, memor
 undo {count?, list?}                      put back the last file changes, newest first (write, edit, move, copy, delete, new folders); list shows them; clicks, typing and commands cannot be undone
 cover {window | x,y,width,height, seconds?, off?}   a black sheet over private things on screen (screen sharing, someone nearby): a window, a place, or with neither the whole screen; off:true removes all
 share {path, minutes?, off?}             offer a file or folder to the person's other computer or phone on the same network: give them the url to open there (or, when that computer is the one connected, download it with run). For "send/move this to my laptop or phone"; closes by itself
+computers {action:"list" | "add" | "remove", name?}  the person's own computers reachable from anywhere over the internet, whatever network each is on. add lets Xroga reach THIS connected computer later from another one (name: what they call it, such as "Home PC"; it starts a small visible window that connects out, and starts with the computer); remove ends it. To work on one of them, add on:"its name" to any tool; its screen, files and commands work the same. Prefer this to installing Tailscale or opening ports
 transfer {send | list | get, to? | remove}  move a file between the person's own computers over the internet, wherever they are: send is a file path on this computer (zip a folder first); it waits 24 hours, up to 5 GB; on the other computer get is the file's name (list shows what waits) and it lands in Downloads or "to". Use share only for a device on the same network
 layout {save | apply | forget}            remember where the windows are under a name and put them back later; with nothing, lists the names
 copy {path, to}                           a file or a whole folder; never overwrites
