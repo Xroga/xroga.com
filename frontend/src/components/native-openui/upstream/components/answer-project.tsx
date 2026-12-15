@@ -22,7 +22,7 @@ export function AnswerProject({ files }: { files: AnswerFiles }) {
       </div>
       {page && open ? <div className="xv-project-run">
         <PreviewProblem key={page} />
-        <iframe title="The project running" sandbox={PREVIEW_SANDBOX} referrerPolicy="no-referrer" src={RUN_FRAME}
+        <iframe allow="clipboard-write" title="The project running" sandbox={PREVIEW_SANDBOX} referrerPolicy="no-referrer" src={RUN_FRAME}
           onLoad={event => event.currentTarget.contentWindow?.postMessage({ xrogaRun: page }, "*")} />
       </div> : null}
     </div>
