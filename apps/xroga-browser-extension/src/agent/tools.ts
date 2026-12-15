@@ -256,6 +256,8 @@ export function kindOf(tool: string, args: Record<string, unknown>): ToolKind {
   if (tool === 'knowledge') return args.action === 'remove' ? 'mutate' : 'read';
   // the address book: looking up and opening an entry read; adding or removing one changes what the agent will trust later, so they ask
   if (tool === 'known_sites') return args.action === 'add' || args.action === 'remove' ? 'mutate' : 'read';
+  // looking at a page again and keeping its text on this computer changes nothing on any site
+  if (tool === 'page_changes') return 'read';
   if (tool === 'mcp') return args.action === 'servers' || args.action === 'tools' ? 'read' : 'mutate';
   // making a document writes a file in Downloads, after the person agrees
   if (tool === 'make_document' || tool === 'edit_xlsx' || tool === 'convert_image') return 'state';

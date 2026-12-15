@@ -39,6 +39,7 @@ import { describeMcpHit, searchMcpCatalog } from './mcp-catalog';
 import { describeExtraHit, extraCandidate, extraFiles, searchExtra } from './extra-pool';
 import { runExportWorkflow } from './export-workflow-tool';
 import { runMcp } from './mcp-client';
+import { checkPage, forgetPage, renderChange } from './page-changes';
 import { runKnownSites } from './known-sites';
 import { loadKnowledge, runKnowledge, saveKnowledge } from './knowledge-store';
 import { describeHarnessHit, guidesForUrl, harnessCandidate, searchHarness } from './harness-skills';
@@ -3138,6 +3139,20 @@ ${renderSkill(top)}`);
     return { call, kind, text: res.text, isError: !res.ok };
   }
 
+  /** What changed on the open page since it was last checked here. The page text and its address are the person's data on their own computer; nothing is sent anywhere. */
+  async #pageChanges(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
+    const tabs = await this.options.layer.tabs().catch(() => undefined);
+    const tab = tabs?.tabs.find(t => t.tabId === (this.#boundTab ?? tabs.activeTabId));
+    if (!tab || !/^https?:\/\//i.test(tab.url)) return { call, kind, isError: true, text: 'error: open the page first; page_changes compares the page in the task tab.' };
+    if (args.action === 'forget') return { call, kind, isError: false, text: `Forgot ${await forgetPage(tab.url)} kept page(s) for this address.` };
+    const read = await this.options.layer.call('read', { tabId: tab.tabId }, this.options.signal);
+    if (!read.ok) return { call, kind, isError: true, text: `error: the page could not be read (${read.text.slice(0, 160)})` };
+    const keep = args.keep !== false;
+    const result = await checkPage(tab.url, read.text, keep);
+    const text = renderChange(tab.url, result, keep);
+    return { call, kind, isError: false, text: result.status === 'changed' ? this.options.layer.wrap(text, { site: new URL(tab.url).host }) : text };
+  }
+
   /** One fixed-phase program run in an app console. Every layer call still goes through the gate, the journal and the guards. */
   async #runScriptConsole(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
     const { emit, signal, layer } = this.options;
@@ -3655,6 +3670,8 @@ If the file was not found, tell the person you could not find it: they did not a
       } catch (error) {
         outcome = { call, kind, isError: true, text: 'error: the repository could not be read or kept (' + (error instanceof Error ? error.message : String(error)).slice(0, 200) + ')' };
       }
+    } else if (call.toolName === 'page_changes') {
+      outcome = await this.#pageChanges(call, kind, args);
     } else if (call.toolName === 'known_sites') {
       const r = await runKnownSites(args);
       outcome = { call, kind, isError: r.isError, text: r.text };

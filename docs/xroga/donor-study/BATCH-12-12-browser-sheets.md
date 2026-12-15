@@ -86,3 +86,15 @@ Looked at by file listing only, nothing built from them: dream-num/univer (a spr
 - After fixes 10/10, 477 s in total for the ten tasks. typed-over passed but ran to the turn limit re-checking.
 - With the audit naming the fix, typed-over alone took 7 turns, 65 s (before 13 turns, 133 s).
 - One run each, so not a stable rate, and not a real Google or Excel page.
+
+### 2026-12-15: Univer, SheetJS, Firecrawl (extension session)
+
+Read from the clones in `C:\xr-donors\d15`; no code copied (Firecrawl is AGPL; Univer and SheetJS are Apache, their ideas were rewritten here).
+
+| Repo | Idea taken | Built in | Verified |
+|---|---|---|---|
+| SheetJS (SSF number formats) and Univer (number formatter) | A cell shows what its number format says (25%, $1,200.00, 1.5M); a saved workbook is read the way the sheet shows it, with the stored number beside it when different | `src/agent/numfmt.ts`, used in `office-read.ts`; the audit reads the stored number | unit tests and a generated xlsx read back; not a workbook made by real Excel |
+| Firecrawl change tracking | New / same / changed against the last check, as lines added and removed | `src/agent/page-changes.ts`, tool `page_changes` | unit tests; not run on a live site |
+| NocoDB (earlier) | filter operators in/between and date comparisons | `data-ops.ts` | unit tests |
+
+Not taken, with the reason: SheetJS formats with fractions, scientific notation or elapsed time keep the raw number (not guessed). Univer's formula engine and collaborative editing are not needed: the live sheet computes its own formulas. Firecrawl's hosted crawl queue and LLM extraction duplicate `site_map`, `site_scan` and the model itself.
