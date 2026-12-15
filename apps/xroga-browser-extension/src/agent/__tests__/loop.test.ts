@@ -253,6 +253,14 @@ describe('the loop', () => {
     expect(end).toMatchObject({ status: 'done', outcome: 'success', turns: 2 });
   });
 
+  it('holds back the same submitted form once, and sends it when asked again', async () => {
+    const form = (id: string) => call('fill_form', { fields: [{ target: { ref: 'a1' }, value: 'Grace' }, { target: { ref: 'a2' }, value: 'g@example.test' }], submit: { ref: 'a3' } }, id);
+    const { c, loop, layer } = await setup([{ toolCalls: [form('a')] }, { toolCalls: [form('b')] }, { toolCalls: [form('c')] }, done()]);
+    await loop.run();
+    expect(layer.calls).toHaveLength(2);
+    expect((await results(c.id)).b).toMatch(/already submitted/);
+  });
+
   it('refuses a switched-off tool and an unknown one at dispatch', async () => {
     const { c, loop, layer } = await setup([
       { toolCalls: [call('hover', { target: { ref: 'a1' } }, 'a')] },

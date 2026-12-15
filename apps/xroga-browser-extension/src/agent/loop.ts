@@ -3218,6 +3218,19 @@ ${renderSkill(top)}`);
     return this.#time(`tool:${call.toolName}`, () => this.#executeCall(call));
   }
 
+  /** Forms this run has submitted: page and values. `true` once the model was told, so asking again sends it. */
+  #submitted = new Map<string, boolean>();
+
+  /** The page and values of a form that would be submitted, or null for a call that submits nothing. */
+  async #submission(call: ToolCallRequest): Promise<string | null> {
+    const args = (call.input ?? {}) as { submit?: unknown; fields?: Array<{ value?: unknown }> };
+    if (call.toolName !== 'fill_form' || args.submit === undefined || !Array.isArray(args.fields) || args.fields.length < 2) return null;
+    const now = await this.options.layer.tabs().catch(() => null);
+    let page = '';
+    try { const u = new URL(now?.tabs.find(t => t.tabId === now.activeTabId)?.url ?? ''); page = u.origin + u.pathname; } catch { /* no address */ }
+    return JSON.stringify([page, args.fields.map(f => String(f?.value)).sort()]);
+  }
+
   async #executeCall(call: ToolCallRequest): Promise<CallOutcome> {
     const { emit, signal } = this.options;
     const args = (call.input ?? {}) as Record<string, unknown>;
@@ -3225,6 +3238,13 @@ ${renderSkill(top)}`);
     emit({ type: 'tool_execution_start', messageId: this.#replyId, row: this.#row(call, 'running') });
     const refused = await this.#time('tool.gate', () => this.beforeToolCall(call));
     if (refused) return this.#time('tool.after', () => this.afterToolCall(refused));
+    // A reloaded page shows an empty form, and filling it again sends the same thing twice. Held back once, never refused.
+    const submission = await this.#submission(call);
+    if (submission && this.#submitted.get(submission) === false) {
+      this.#submitted.set(submission, true);
+      const held: CallOutcome = { call, kind, isError: true, text: 'not sent: this form was already submitted with these values on this page earlier in this run, and that submission happened even if the page now shows an empty form. If the person asked for it to be sent again, make the same call once more.' };
+      return this.#time('tool.after', () => this.afterToolCall(held));
+    }
     // The intent record is on disk before anything is dispatched.
     await this.#time('tool.journal', () => this.writer.intent(call.toolCallId, call.toolName, args));
     let outcome: CallOutcome;
@@ -3770,6 +3790,7 @@ Note: for judging ${host} open it in the browser (navigate): a server read is ra
         }
       }
     }
+    if (submission && !outcome.isError && outcome.result?.ok) this.#submitted.set(submission, false);
     return this.#time('tool.after', () => this.afterToolCall(outcome));
   }
 }
