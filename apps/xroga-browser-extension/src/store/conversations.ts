@@ -2,6 +2,7 @@
 // Each write is awaited until its transaction completes, so an entry the caller was told about is on disk (the intent
 // record before a mutation relies on this).
 import { db } from './db';
+import { searchConversations } from './conversation-search';
 import type { Conversation, Entry, EntryBody, PermissionMode, RunRecord, StoredBlob } from './types';
 
 export const TITLE_LENGTH = 60;
@@ -58,9 +59,9 @@ export async function getConversation(id: string): Promise<Conversation | undefi
 
 /** Newest first. A query matches the title, case-insensitively. */
 export async function listConversations(query?: string): Promise<Conversation[]> {
-  const all = await (await db()).getAllFromIndex('conversations', 'updatedAt');
-  const q = query?.trim().toLowerCase();
-  return all.reverse().filter(c => !q || c.title.toLowerCase().includes(q));
+  const all = (await (await db()).getAllFromIndex('conversations', 'updatedAt')).reverse();
+  // Words of the title and of what was said, ranked; a query with no letters or digits keeps the newest-first list.
+  return query?.trim() ? searchConversations(all, query, getEntries as never) : all;
 }
 
 export async function updateConversation(
