@@ -13,7 +13,7 @@ import { snapshot } from './observe';
 import { sessionTabs } from './tabs';
 import { quote } from '../text';
 
-/** DOMContentLoaded plus network idle, capped at 5 s. */
+/** DOMContentLoaded plus a network idle or almost idle, capped at 5 s. */
 const NAVIGATION_BUDGET_MS = 5_000;
 const NAVIGATION_TIMEOUT_MS = 60_000;
 /** Failures before any request reached a server, worth one more try after a short pause. */
@@ -80,7 +80,7 @@ export function networkFailure(message: string): { code: string; message: string
 const NOT_ALLOWED_HINT =
   ' Do not ask the user to open it. Tell the user this address is not available to Xroga and continue with what you can do, or finish.';
 
-/** Waits for Chrome's networkIdle lifecycle event of the main frame's next document, or the budget. */
+/** Waits for Chrome's network idle lifecycle event of the main frame's next document, or the budget. */
 function trackReadiness(cdp: CdpPort, mainFrameId: () => string, start: number) {
   let idle = false;
   let wake: (() => void) | null = null;
@@ -90,7 +90,8 @@ function trackReadiness(cdp: CdpPort, mainFrameId: () => string, start: number) 
       const p = params as { frameId: string; name: string };
       if (p.frameId !== mainFrameId()) return;
       if (p.name === 'init') idle = false;
-      if (p.name === 'networkIdle') {
+      // Almost idle (two requests or fewer for 500 ms) counts too: many sites poll or stream for ever, so full silence never comes.
+      if (p.name === 'networkIdle' || p.name === 'networkAlmostIdle') {
         idle = true;
         wake?.();
       }
