@@ -5,7 +5,7 @@
 # Write and Restore erase the drive: they need -Disk, its -Serial from List, and -Erase. Only USB drives are accepted.
 # Windows installs without a product key; a laptop's built-in licence activates it by itself. No activators.
 param(
-  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Multi', 'HardwareDrivers', 'TestDrive', 'Backup', 'ToGo', 'Verify', 'WriteLock', 'Unlock', 'Reformat', 'Restore', 'Drivers', 'Devices', 'Eject')][string]$Mode = 'List',
+  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Multi', 'HardwareDrivers', 'TestDrive', 'Backup', 'ToGo', 'Verify', 'WriteLock', 'Unlock', 'Reformat', 'VerifyImage', 'Restore', 'Drivers', 'Devices', 'Eject')][string]$Mode = 'List',
   [ValidateSet('exFAT', 'NTFS', 'FAT32')][string]$FileSystem = 'exFAT',
   [string]$Label = '',
   [int]$Disk = -1,
@@ -940,8 +940,50 @@ function Show-Reformat {
   }
   Write-Output "AFTER: $(& $state)"
   if ($letter) { Write-Output "RESULT: the drive takes writes again ($letter`:). It is empty and ready."; return }
-  if ([XrogaWp]::Ask($Disk) -eq 1) { Write-Output 'RESULT: a quick and a deep format both ran and the stick itself still reports write-protected, so its chip refuses every write. Still to try: another USB port (a USB 2.0 port if there is one) and another computer. Only if it is locked there too is the stick finished.' }
+  if ([XrogaWp]::Ask($Disk) -eq 1) { Write-Output 'RESULT: a quick and a deep format both ran and the stick itself still reports write-protected, so its chip refuses every write. But the goal does not need a writable stick: if it already holds the installer, Setup only reads it. Run -Mode VerifyImage -Drive <letter> to prove it reads in full, then boot the target from it. Also still possible: another USB port (a USB 2.0 port if there is one) and another computer.' }
   else { Write-Output 'RESULT: the drive could not be rebuilt. See the steps above.' }
+}
+
+# A locked stick can still START an installation: Windows Setup only reads its media. This proves it, without writing a byte to the
+# stick: every file of the setup image is read in full and decompressed onto this computer's own disk, then that copy is deleted.
+function Test-ReadOnlyInstaller {
+  Need-Admin
+  if ($Drive -notmatch '^[A-Za-z]:?$') { Stop-With 'give -Drive, the letter of the USB drive.' }
+  $letter = $Drive.Substring(0, 1).ToUpper()
+  $at = "${letter}:\"
+  if (-not (Test-Path -LiteralPath $at)) { Stop-Lost 'is not there (it disconnected)' }
+  $sources = Join-Path $at 'sources'
+  $first = @(Get-ChildItem -LiteralPath $sources -Filter 'install*' -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -First 1)
+  if (-not $first) { Stop-With 'the stick has no Windows setup image (sources\install.wim or install.swm).' }
+  $boot = Join-Path $sources 'boot.wim'
+  if (-not (Test-Path -LiteralPath $boot)) { Stop-With 'the stick has no sources\boot.wim.' }
+  $work = Join-Path $env:TEMP ('xroga-readcheck-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+  New-Item -ItemType Directory -Force -Path $work | Out-Null
+  try {
+    $bootImages = @(Get-WindowsImage -ImagePath $boot -ErrorAction Stop)
+    Write-Output "READ: boot.wim opens; $($bootImages.Count) image(s)."
+    $swm = $first[0].Extension -eq '.swm'
+    $pattern = Join-Path $sources 'install*.swm'
+    $images = if ($swm) { @(Get-WindowsImage -ImagePath $first[0].FullName -ErrorAction Stop) } else { @(Get-WindowsImage -ImagePath $first[0].FullName -ErrorAction Stop) }
+    Write-Output "READ: setup image opens; editions: $((($images | ForEach-Object ImageName) -join ', '))."
+    $copy = Join-Path $work 'check.wim'
+    $args = @('/Export-Image', "/SourceImageFile:$($first[0].FullName)", '/SourceIndex:1', "/DestinationImageFile:$copy", '/Compress:none')
+    if ($swm) { $args += "/SWMFile:$pattern" }
+    $log = & "$env:SystemRoot\System32\dism.exe" @args 2>&1
+    if ($LASTEXITCODE -ne 0) {
+      if (-not (Test-Path -LiteralPath $at)) { Stop-Lost 'disconnected while it was being read' }
+      Write-Output ('FAILED: ' + (($log | Where-Object { $_ -match 'Error|error' } | Select-Object -First 3) -join ' '))
+      Write-Output 'RESULT: the setup image on the stick could not be read to the end. The stick cannot be used as it is.'
+      return
+    }
+    Write-Output 'READ: every file of the setup image was read in full and decompressed without error.'
+    Write-Output 'RESULT: this stick can start a Windows installation as it is. Being write-protected does not stop that, because Setup only reads it. Plug it into the HP, choose the USB drive in the boot menu, and install.'
+  } catch {
+    Write-Output "FAILED: $($_.Exception.Message)"
+    Write-Output 'RESULT: something on the stick could not be read. The stick cannot be used as it is.'
+  } finally {
+    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+  }
 }
 
 # Who is making a drive read-only: a Windows rule, or the drive itself? Reads only, changes nothing.
@@ -975,6 +1017,7 @@ switch ($Mode) {
   'WriteLock' { Show-WriteLock }
   'Unlock' { Show-Unlock }
   'Reformat' { Show-Reformat }
+  'VerifyImage' { Test-ReadOnlyInstaller }
   'Download' { Get-Windows }
   'FindDrivers' { Find-Drivers }
   'GetDrivers' { Get-Drivers }

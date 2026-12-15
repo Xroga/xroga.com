@@ -28,7 +28,7 @@ test('a read-only drive can be traced to Windows or to the stick itself, without
 });
 
 test('Unlock only lifts settings, asks the drive after each step and never erases', () => {
-  const unlock = script.slice(script.indexOf('function Show-Unlock'), script.indexOf('# Wipes the partition table'));
+  const unlock = script.slice(script.indexOf('function Show-Unlock'), script.indexOf('# Wipes the drive and rebuilds it'));
   assert.match(unlock, /if \(\$Fix\)/);
   assert.match(unlock, /pnputil/);
   assert.match(unlock, /AFTER RESTARTING THE DEVICE/);
@@ -65,4 +65,12 @@ test('Reformat tries a quick pass and then a deep pass before blaming the stick'
   assert.match(body, /& \$pass \$false/);
   assert.match(body, /& \$pass \$true/);
   assert.match(body, /another USB port/);
+});
+
+test('a locked stick is proven usable for installing by reading only, never writing to it', () => {
+  const body = script.slice(script.indexOf('function Test-ReadOnlyInstaller'), script.indexOf('# Who is making a drive read-only'));
+  assert.match(body, /Export-Image/);
+  assert.match(body, /DestinationImageFile:\$copy/);
+  assert.doesNotMatch(body, /Set-Content|Out-File|Add-Content|Clear-Disk|Format-Volume|\/Apply-Image|Copy-Item/);
+  assert.match(script, /'VerifyImage' \{ Test-ReadOnlyInstaller \}/);
 });
