@@ -28,10 +28,20 @@ test('a read-only drive can be traced to Windows or to the stick itself, without
 });
 
 test('Unlock only lifts settings, asks the drive after each step and never erases', () => {
-  const unlock = script.slice(script.indexOf('function Show-Unlock'), script.indexOf('# Who is making a drive read-only'));
+  const unlock = script.slice(script.indexOf('function Show-Unlock'), script.indexOf('# Wipes the partition table'));
   assert.match(unlock, /if \(\$Fix\)/);
   assert.match(unlock, /pnputil/);
   assert.match(unlock, /AFTER RESTARTING THE DEVICE/);
   assert.doesNotMatch(unlock, /Clear-Disk|Format-Volume|Remove-Item|'clean'|\bclean\b/);
   assert.match(script, /'Unlock' \{ Show-Unlock \}/);
+});
+
+test('Reformat is gated like any erase, tries wipe and rebuild, and tests writing afterwards', () => {
+  const body = script.slice(script.indexOf('function Show-Reformat'), script.indexOf('# Who is making a drive read-only'));
+  assert.match(body, /Get-Target -AllowLocked/);
+  assert.match(body, /Clear-Disk/);
+  assert.match(body, /xroga-write-test\.txt/);
+  assert.match(script, /'Reformat' \{ Show-Reformat \}/);
+  assert.match(script, /if \(-not \$Erase\) \{ Stop-With/);
+  assert.match(script, /\$d\.IsBoot -or \$d\.IsSystem/);
 });
