@@ -28,8 +28,8 @@ export const READ_STREAK_NUDGE = 3;
  * Polling (`wait`, `parallel_task_status`) and any call whose outcome was `changed` are not cycles.
  */
 export const CYCLE_NUDGE = 4;
-/** Reads of a sheet since its last change before the loop is named (the first read is the look; the third is a check of what was already seen). */
-const SHEET_READ_NUDGE = 3;
+/** Reads of a sheet since its last change before the loop is named (the first read is the look; the second is already a check of what was seen). */
+const SHEET_READ_NUDGE = 2;
 const ACTING_TOOLS = new Set(['click', 'type', 'press', 'canvas', 'set', 'drag']);
 const ACTING_NUDGE = 2;
 export const CYCLE_STOP = 16;
@@ -221,7 +221,7 @@ export class Guards {
     // each cell, an audit and another read, is turns spent confirming what is already on the screen. Only said, never stopped: a reader who needs one more look still takes it.
     if (tool === 'read_sheet') {
       s.sheetReads = isError ? (s.sheetReads ?? 0) : (s.sheetReads ?? 0) + 1;
-      if (!isError && (s.sheetReads ?? 0) >= SHEET_READ_NUDGE && ((s.sheetReads ?? 0) - SHEET_READ_NUDGE) % 3 === 0) {
+      if (!isError && (s.sheetReads ?? 0) >= SHEET_READ_NUDGE && ((s.sheetReads ?? 0) - SHEET_READ_NUDGE) % 2 === 0) {
         return { nudge: `you have read this sheet ${s.sheetReads} times since you last changed it, and every read showed the same cells. The last read is the sheet as it is now. If it matches what the task asked, call done now with what you saw; trace one more cell only if a value is still unexplained, not to check the rest.` };
       }
     } else if (tool !== 'wait' && tool !== 'read' && tool !== 'find' && tool !== 'snapshot' && tool !== 'screenshot') s.sheetReads = 0;
