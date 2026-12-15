@@ -145,7 +145,7 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal: Abo
     const wanted = missing();
     const asked = wanted.flatMap((share, index) => (share.length ? [index] : []));
     if (!asked.length || signal?.aborted) break;
-    const settled = await Promise.allSettled(asked.map((index) => deps.write(session.request, titles, 'none', signal, undefined, {
+    const settled = await atMost(AT_ONCE, asked, (index) => deps.write(session.request, titles, 'none', signal, undefined, {
       ...more(session),
       part: { files: wanted[index]!, others: parts.flat().filter((path) => !wanted[index]!.includes(path)), agreement: session.agreement ?? '', first: index === 0 },
     }).then(async (value) => {
@@ -154,7 +154,7 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal: Abo
       const here = Object.fromEntries(wanted[index]!.flatMap((path) => (own[path] === undefined ? [] : [[path, own[path]!]])));
       if (Object.keys(here).length && !signal?.aborted) await arrived(here);
       return value;
-    })));
+    }));
     settled.forEach((result, at) => {
       if (result.status === 'rejected') { fault = result.reason; return; }
       const reply = read(result.value);
@@ -169,6 +169,22 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal: Abo
   // Nothing at all came back: the refusal or fault is the reader's to see.
   if (!Object.keys(files).length && fault) throw fault;
   return { files, report, whole: missing().every((share) => !share.length) };
+}
+
+/** One account has this many model calls in flight at once; a third would wait its turn on the server and then be refused. */
+const AT_ONCE = 2;
+
+/** Like Promise.allSettled, but only so many run at a time and each next one starts as soon as one ends. */
+async function atMost<T, R>(limit: number, items: readonly T[], run: (item: T) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
+  const results: PromiseSettledResult<R>[] = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const at = next++;
+      try { results[at] = { status: 'fulfilled', value: await run(items[at]!) }; } catch (reason) { results[at] = { status: 'rejected', reason }; }
+    }
+  }));
+  return results;
 }
 
 /**
