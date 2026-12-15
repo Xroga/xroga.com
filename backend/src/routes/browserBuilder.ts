@@ -76,6 +76,7 @@ router.post('/step', (req, res, next) => {
   const quiet = stallGuard(controller.signal, live ? 25_000 : undefined);
   const startedAt = Date.now();
   let firstAt = 0;
+  let received = '';
   const said = (writing: string) => {
     if (res.destroyed) return;
     if (!res.headersSent) res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
@@ -120,7 +121,7 @@ router.post('/step', (req, res, next) => {
         beforeDispatch: dispatch.beforeDispatch, onDispatch: () => quiet.alive(),
         onActivity: () => { firstAt ||= Date.now(); quiet.alive(); }, signal: quiet.signal,
         credentialOverride: dispatch.credentialOverride,
-        ...(live ? { onDelta: tell } : {}),
+        onDelta: (piece: string) => { received += piece; if (live) tell(piece); },
       }).finally(() => quiet.done()),
     }));
     // Sizes and times only, so a slow step can be traced to the model or to us; no request or reply text.
@@ -134,6 +135,14 @@ router.post('/step', (req, res, next) => {
     return answer(200, read);
   } catch (error) {
     if (controller.signal.aborted || res.destroyed) return;
+    // A reply stopped by the time or quiet limit keeps the files it finished; only the rest is asked for again.
+    if (received && (quiet.stalled || (error as { name?: unknown }).name === 'TimeoutError')) {
+      const kept = readFinished(body.data.step, received, 'length', 'files' in body.data ? body.data.files : undefined, 'outline' in body.data ? body.data.outline : undefined);
+      if (kept) {
+        console.warn('[builder-step-kept]', { step: body.data.step, characters: received.length, ms: Date.now() - startedAt });
+        return answer(200, kept);
+      }
+    }
     if (quiet.stalled) return answer(504, { error: 'The model stopped answering. Asking again.' });
     const failure = publicRuntimeFailure(error);
     // Without this line a failed step leaves no trace of why. Neither the request nor any credential is written.
