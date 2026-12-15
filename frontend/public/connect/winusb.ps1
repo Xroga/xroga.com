@@ -5,7 +5,7 @@
 # Write and Restore erase the drive: they need -Disk, its -Serial from List, and -Erase. Only USB drives are accepted.
 # Windows installs without a product key; a laptop's built-in licence activates it by itself. No activators.
 param(
-  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Multi', 'HardwareDrivers', 'TestDrive', 'Backup', 'ToGo', 'Verify', 'WriteLock', 'Unlock', 'Reformat', 'VerifyImage', 'Restore', 'Drivers', 'Devices', 'Eject')][string]$Mode = 'List',
+  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Multi', 'HardwareDrivers', 'TestDrive', 'Backup', 'ToGo', 'Verify', 'WriteLock', 'Unlock', 'Reformat', 'VerifyImage', 'BootTest', 'Restore', 'Drivers', 'Devices', 'Eject')][string]$Mode = 'List',
   [ValidateSet('exFAT', 'NTFS', 'FAT32')][string]$FileSystem = 'exFAT',
   [string]$Label = '',
   [int]$Disk = -1,
@@ -991,6 +991,96 @@ function Test-ReadOnlyInstaller {
   }
 }
 
+# Second way to boot the stick virtually: QEMU (open source, GPL) with UEFI firmware. The stick is opened read-only. QEMU is not part of
+# Windows: when it is missing, say how to get it so the agent can install it after the person's plain yes.
+function Test-BootWithQemu {
+  $exe = @("$env:ProgramFiles\qemu\qemu-system-x86_64.exe", "${env:ProgramFiles(x86)}\qemu\qemu-system-x86_64.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+  if (-not $exe) { $cmd = Get-Command qemu-system-x86_64.exe -ErrorAction SilentlyContinue; if ($cmd) { $exe = $cmd.Source } }
+  if (-not $exe) {
+    Write-Output 'RESULT: this PC has neither Hyper-V switched on nor QEMU. QEMU is free open source software that can boot the stick virtually: install it (winget install --id SoftwareFreedomConservancy.QEMU) after the person says yes, then run -Mode BootTest again. Turning Hyper-V on is the other way (needs a restart).'
+    return
+  }
+  $share = Join-Path (Split-Path $exe) 'share'
+  $code = Join-Path $share 'edk2-x86_64-code.fd'
+  $vars = Join-Path $share 'edk2-i386-vars.fd'
+  if (-not (Test-Path -LiteralPath $code) -or -not (Test-Path -LiteralPath $vars)) { Write-Output 'RESULT: QEMU is here but its UEFI firmware files are missing, so it cannot boot like a modern computer.'; return }
+  $work = Join-Path $env:TEMP ('xroga-qemu-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+  New-Item -ItemType Directory -Force -Path $work | Out-Null
+  Copy-Item -LiteralPath $vars -Destination (Join-Path $work 'vars.fd')
+  $argv = @('-machine', 'q35', '-m', '3072', '-display', 'none', '-serial', 'none', '-no-reboot',
+    '-drive', "if=pflash,format=raw,readonly=on,file=$code", '-drive', "if=pflash,format=raw,file=$(Join-Path $work 'vars.fd')",
+    '-drive', "if=none,id=stick,format=raw,readonly=on,file=\\.\PhysicalDrive$Disk", '-device', 'qemu-xhci', '-device', 'usb-storage,drive=stick,bootindex=0')
+  $p = $null
+  try {
+    Set-Disk -Number $Disk -IsOffline $true -ErrorAction SilentlyContinue
+    $p = Start-Process -FilePath $exe -ArgumentList $argv -PassThru -WindowStyle Hidden
+    Write-Output 'BOOT: QEMU started the stick as a UEFI computer (read only). Watching whether Windows Setup loads from it (software emulation can take a few minutes) ...'
+    $read = 0L
+    for ($s = 0; $s -lt 120; $s++) {
+      Start-Sleep -Seconds 5
+      if ($p.HasExited) { break }
+      $sample = (Get-Counter '\PhysicalDisk(*)\Disk Read Bytes/sec' -ErrorAction SilentlyContinue).CounterSamples | Where-Object { $_.InstanceName -match "^$Disk\b" }
+      if ($sample) { $read += [long]($sample | Measure-Object CookedValue -Sum).Sum * 5 }
+      if ($read -gt 450MB) { break }
+    }
+    $mb = [math]::Round($read / 1MB)
+    if ($read -gt 450MB) { Write-Output "RESULT: the stick booted as a UEFI computer and Windows Setup loaded from it (about $mb MB read, the setup image is 570 MB). This stick can install Windows on the HP as it is." }
+    elseif ($read -gt 20MB) { Write-Output "RESULT: the virtual computer started from the stick and read about $mb MB, but did not reach the setup image in 10 minutes. Software emulation is slow: run it again to wait longer." }
+    else { Write-Output "RESULT: the virtual computer did not boot from the stick (read about $mb MB). The start file may be missing or damaged." }
+  } catch {
+    Write-Output "FAILED: $($_.Exception.Message)"
+  } finally {
+    if ($p -and -not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+    Set-Disk -Number $Disk -IsOffline $false -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+    Write-Output 'CLEANUP: the virtual computer was stopped and the stick is back online for Windows.'
+  }
+}
+
+# Boots the stick inside a virtual computer on this PC (Windows' own Hyper-V), as a UEFI computer would, and watches whether Windows Setup
+# loads from it. The stick is only read: it is taken offline for Windows meanwhile and put back, and the virtual computer is deleted after.
+function Test-BootInVirtualComputer {
+  Need-Admin
+  $d = Get-Target -AllowLocked
+  if (-not (Get-Command New-VM -ErrorAction SilentlyContinue)) {
+    Test-BootWithQemu
+    return
+  }
+  $name = 'xroga-boot-test-' + [guid]::NewGuid().ToString('N').Substring(0, 6)
+  $lines = 'disk' + $Disk
+  $before = 0
+  try {
+    Set-Disk -Number $Disk -IsOffline $true -ErrorAction Stop
+    $vm = New-VM -Name $name -Generation 2 -MemoryStartupBytes 3GB -NoVHD -ErrorAction Stop
+    Set-VMProcessor -VM $vm -Count 2
+    Set-VMFirmware -VM $vm -EnableSecureBoot Off
+    $drive = Add-VMHardDiskDrive -VM $vm -DiskNumber $Disk -Passthru -ErrorAction Stop
+    Set-VMFirmware -VM $vm -FirstBootDevice $drive
+    $counter = "\PhysicalDisk(*)\Disk Read Bytes/sec"
+    $read = 0L
+    Start-VM -VM $vm -ErrorAction Stop
+    Write-Output "BOOT: the virtual computer is starting from the stick (read only) ..."
+    for ($s = 0; $s -lt 40; $s++) {
+      Start-Sleep -Seconds 5
+      $sample = (Get-Counter $counter -ErrorAction SilentlyContinue).CounterSamples | Where-Object { $_.InstanceName -match "^$Disk\b" }
+      if ($sample) { $read += [long]($sample | Measure-Object CookedValue -Sum).Sum * 5 }
+      if ((Get-VM -Name $name).State -ne 'Running') { break }
+      if ($read -gt 450MB) { break }
+    }
+    $mb = [math]::Round($read / 1MB)
+    if ($read -gt 450MB) { Write-Output "RESULT: the stick booted as a UEFI computer and Windows Setup loaded from it (about $mb MB read, the setup image is 570 MB). This stick can install Windows on the HP as it is." }
+    elseif ($read -gt 20MB) { Write-Output "RESULT: the virtual computer started from the stick and read about $mb MB, but did not reach the setup image in 3 minutes. Try again or check the image." }
+    else { Write-Output "RESULT: the virtual computer did not boot from the stick (read about $mb MB). The start file may be missing or damaged." }
+  } catch {
+    Write-Output "FAILED: $($_.Exception.Message)"
+  } finally {
+    try { Stop-VM -Name $name -TurnOff -Force -ErrorAction SilentlyContinue } catch { }
+    try { Remove-VM -Name $name -Force -ErrorAction SilentlyContinue } catch { }
+    try { Set-Disk -Number $Disk -IsOffline $false -ErrorAction SilentlyContinue } catch { }
+    Write-Output 'CLEANUP: the virtual computer was deleted and the stick is back online for Windows.'
+  }
+}
+
 # Who is making a drive read-only: a Windows rule, or the drive itself? Reads only, changes nothing.
 function Show-WriteLock {
   Need-Admin
@@ -1023,6 +1113,7 @@ switch ($Mode) {
   'Unlock' { Show-Unlock }
   'Reformat' { Show-Reformat }
   'VerifyImage' { Test-ReadOnlyInstaller }
+  'BootTest' { Test-BootInVirtualComputer }
   'Download' { Get-Windows }
   'FindDrivers' { Find-Drivers }
   'GetDrivers' { Get-Drivers }

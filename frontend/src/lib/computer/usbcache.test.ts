@@ -68,7 +68,7 @@ test('Reformat tries a quick pass and then a deep pass before blaming the stick'
 });
 
 test('a locked stick is proven usable for installing by reading only, never writing to it', () => {
-  const body = script.slice(script.indexOf('function Test-ReadOnlyInstaller'), script.indexOf('# Who is making a drive read-only'));
+  const body = script.slice(script.indexOf('function Test-ReadOnlyInstaller'), script.indexOf('# Second way to boot the stick virtually'));
   assert.match(body, /Export-Image/);
   assert.match(body, /DestinationImageFile:\$copy/);
   assert.doesNotMatch(body, /Set-Content|Out-File|Add-Content|Clear-Disk|Format-Volume|\/Apply-Image|Copy-Item/);
@@ -79,4 +79,14 @@ test('a stick that stays locked after Reformat is checked for installing by read
   const body = script.slice(script.indexOf('function Show-Reformat'), script.indexOf('# Who is making a drive read-only'));
   assert.match(body, /Test-ReadOnlyInstaller/);
   assert.match(body, /sources\\boot\.wim/);
+});
+
+test('BootTest boots the stick in a virtual computer, read only, and cleans up', () => {
+  const body = script.slice(script.indexOf('function Test-BootWithQemu'), script.indexOf('# Who is making a drive read-only'));
+  assert.match(body, /readonly=on/);
+  assert.match(body, /New-VM/);
+  assert.match(body, /Remove-VM/);
+  assert.match(body, /IsOffline \$false/);
+  assert.match(script, /'BootTest' \{ Test-BootInVirtualComputer \}/);
+  assert.doesNotMatch(body, /Clear-Disk|Format-Volume|Set-Content|\/Apply-Image/);
 });
