@@ -25,3 +25,12 @@ test('a read-only drive can be traced to Windows or to the stick itself, without
   assert.match(lock, /MODE SENSE|0x1A/);
   assert.doesNotMatch(lock, /Set-Disk|Clear-Disk|Format-Volume|Remove-Item|0x2A/);
 });
+
+test('Unlock only lifts settings, asks the drive after each step and never erases', () => {
+  const unlock = script.slice(script.indexOf('function Show-Unlock'), script.indexOf('# Who is making a drive read-only'));
+  assert.match(unlock, /if \(\$Fix\)/);
+  assert.match(unlock, /pnputil/);
+  assert.match(unlock, /AFTER RESTARTING THE DEVICE/);
+  assert.doesNotMatch(unlock, /Clear-Disk|Format-Volume|Remove-Item|'clean'|\bclean\b/);
+  assert.match(script, /'Unlock' \{ Show-Unlock \}/);
+});

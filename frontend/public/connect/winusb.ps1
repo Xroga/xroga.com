@@ -5,12 +5,13 @@
 # Write and Restore erase the drive: they need -Disk, its -Serial from List, and -Erase. Only USB drives are accepted.
 # Windows installs without a product key; a laptop's built-in licence activates it by itself. No activators.
 param(
-  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Multi', 'HardwareDrivers', 'TestDrive', 'Backup', 'ToGo', 'Verify', 'WriteLock', 'Restore', 'Drivers', 'Devices', 'Eject')][string]$Mode = 'List',
+  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Multi', 'HardwareDrivers', 'TestDrive', 'Backup', 'ToGo', 'Verify', 'WriteLock', 'Unlock', 'Restore', 'Drivers', 'Devices', 'Eject')][string]$Mode = 'List',
   [ValidateSet('exFAT', 'NTFS', 'FAT32')][string]$FileSystem = 'exFAT',
   [string]$Label = '',
   [int]$Disk = -1,
   [string]$Serial = '',
   [switch]$Erase,
+  [switch]$Fix,
   [ValidateSet('11', '10')][string]$Version = '11',
   [string]$Edition = 'Auto',
   [string]$Language = 'en-us',
@@ -148,7 +149,7 @@ function Show-List {
   $found = Get-UsbDisks
   if (-not $found) { Write-Output 'NO_USB: no USB drive is connected.'; return }
   foreach ($d in $found) {
-    Write-Output ("DISK {0} | {1} | {2} GB | serial {3} | {4}" -f $d.Number, $d.FriendlyName, (Get-GB $d.Size), (Get-Serial $d), $d.PartitionStyle) + $(if ($d.IsReadOnly) { ' | LOCKED: this stick has set itself to read-only (its controller does this when it is failing). No setting can undo it: use another stick.' } else { '' })
+    Write-Output (("DISK {0} | {1} | {2} GB | serial {3} | {4}" -f $d.Number, $d.FriendlyName, (Get-GB $d.Size), (Get-Serial $d), $d.PartitionStyle) + $(if ($d.IsReadOnly) { ' | LOCKED: Windows reports this drive as read-only. Run -Mode WriteLock to see whether Windows or the stick itself causes it, and -Mode Unlock to try every software step.' } else { '' }))
     foreach ($p in @(Get-Partition -DiskNumber $d.Number -ErrorAction SilentlyContinue)) {
       $v = $p | Get-Volume -ErrorAction SilentlyContinue
       if ($v -and $v.DriveLetter) {
@@ -830,18 +831,9 @@ function Write-Installer {
   } finally { if ((Test-Path -LiteralPath $work) -and ($finished -or $Wifi)) { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue } }
 }
 
-# Who is making a drive read-only: a Windows rule, or the drive itself? Reads only, changes nothing.
-function Show-WriteLock {
-  Need-Admin
-  if ($Disk -lt 0) { Stop-With 'give -Disk exactly as List shows it.' }
-  $found = @()
-  foreach ($k in 'HKLM:\SYSTEM\CurrentControlSet\Control\StorageDevicePolicies', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\RemovableStorageDevices', 'HKLM:\SOFTWARE\Policies\Microsoft\FVE', 'HKCU:\SOFTWARE\Policies\Microsoft\Windows\RemovableStorageDevices') {
-    if (Test-Path -LiteralPath $k) { $found += $k }
-  }
-  Write-Output $(if ($found) { "RULES: Windows has rules that can block writing: $($found -join '; ')." } else { 'RULES: no Windows setting or policy blocks writing to USB drives.' })
-  $d = Get-Disk -Number $Disk -ErrorAction SilentlyContinue
-  if (-not $d) { Stop-With "disk $Disk is not connected." }
-  Write-Output "WINDOWS: marks the drive read-only: $($d.IsReadOnly)."
+# Asks the drive itself (SCSI MODE SENSE, read only) whether it is write-protected: 1 yes, 0 no, -1/-2 no answer.
+function Initialize-Wp {
+  if ('XrogaWp' -as [type]) { return }
   Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices; using Microsoft.Win32.SafeHandles;
 public static class XrogaWp {
@@ -863,6 +855,52 @@ public static class XrogaWp {
   }
 }
 '@
+}
+
+# Lifts every lock that is only a setting, one step at a time, asking the drive after each. A lock inside the stick
+# itself is reported, never faked. Nothing is erased. -Fix is the person's yes to change their own Windows settings.
+function Show-Unlock {
+  Need-Admin
+  if ($Disk -lt 0) { Stop-With 'give -Disk exactly as List shows it.' }
+  Initialize-Wp
+  $state = { $x = Get-Disk -Number $Disk -ErrorAction SilentlyContinue; if (-not $x) { 'not connected' } else { "Windows read-only: $($x.IsReadOnly); the stick says: $(switch ([XrogaWp]::Ask($Disk)) { 1 { 'write-protected' } 0 { 'writable' } default { 'no answer' } })" } }
+  Write-Output "BEFORE: $(& $state)"
+  $key = 'HKLM:\SYSTEM\CurrentControlSet\Control\StorageDevicePolicies'
+  $rule = if (Test-Path -LiteralPath $key) { (Get-ItemProperty -LiteralPath $key).WriteProtect } else { $null }
+  if ($rule -eq 1) {
+    if ($Fix) { Set-ItemProperty -LiteralPath $key -Name WriteProtect -Value 0; Write-Output 'STEP: the Windows setting that write-protects USB drives was on; it is now off.' }
+    else { Write-Output 'STEP: a Windows setting write-protects USB drives. Add -Fix (the person agrees) to turn it off.' }
+  }
+  try { Set-Disk -Number $Disk -IsReadOnly $false -ErrorAction Stop; Write-Output 'STEP: cleared the read-only mark Windows keeps on the drive.' } catch { Write-Output "STEP: Windows would not clear its read-only mark ($($_.Exception.Message.Trim()))." }
+  "select disk $Disk", 'attributes disk clear readonly', 'online disk noerr' | & "$env:SystemRoot\System32\diskpart.exe" | Out-Null
+  Update-Disk -Number $Disk -ErrorAction SilentlyContinue
+  Write-Output "AFTER CLEARING: $(& $state)"
+  $pnp = (Get-CimInstance Win32_DiskDrive | Where-Object Index -eq $Disk).PNPDeviceID
+  if ($pnp) {
+    & "$env:SystemRoot\System32\pnputil.exe" /restart-device "$pnp" | Out-Null
+    Start-Sleep -Seconds 6
+    Update-Disk -Number $Disk -ErrorAction SilentlyContinue
+    Write-Output "AFTER RESTARTING THE DEVICE: $(& $state)"
+  }
+  $after = [XrogaWp]::Ask($Disk)
+  if ($after -eq 1) { Write-Output 'RESULT: still locked by the stick itself. Every software step is done. Next: try it on another computer; if it is locked there too, the stick must be replaced.' }
+  elseif ((Get-Disk -Number $Disk).IsReadOnly) { Write-Output 'RESULT: the stick says writable but Windows still marks it read-only: unplug it, wait 10 seconds, plug it in, and run this again.' }
+  else { Write-Output 'RESULT: the drive is writable now.' }
+}
+
+# Who is making a drive read-only: a Windows rule, or the drive itself? Reads only, changes nothing.
+function Show-WriteLock {
+  Need-Admin
+  if ($Disk -lt 0) { Stop-With 'give -Disk exactly as List shows it.' }
+  $found = @()
+  foreach ($k in 'HKLM:\SYSTEM\CurrentControlSet\Control\StorageDevicePolicies', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\RemovableStorageDevices', 'HKLM:\SOFTWARE\Policies\Microsoft\FVE', 'HKCU:\SOFTWARE\Policies\Microsoft\Windows\RemovableStorageDevices') {
+    if (Test-Path -LiteralPath $k) { $found += $k }
+  }
+  Write-Output $(if ($found) { "RULES: Windows has rules that can block writing: $($found -join '; ')." } else { 'RULES: no Windows setting or policy blocks writing to USB drives.' })
+  $d = Get-Disk -Number $Disk -ErrorAction SilentlyContinue
+  if (-not $d) { Stop-With "disk $Disk is not connected." }
+  Write-Output "WINDOWS: marks the drive read-only: $($d.IsReadOnly)."
+  Initialize-Wp
   $asked = [XrogaWp]::Ask($Disk)
   if ($asked -eq 1) { Write-Output 'DRIVE: the stick itself reports "write-protected". It is locked by its own controller (usually a failing stick). No Windows setting causes or can undo this. Try another computer; if it is locked there too, use another stick.' }
   elseif ($asked -eq 0 -and $d.IsReadOnly) { Write-Output 'DRIVE: the stick reports writable, but Windows marks it read-only. This is a Windows state: unplug the stick, wait 10 seconds, plug it in again.' }
@@ -873,6 +911,7 @@ public static class XrogaWp {
 switch ($Mode) {
   'List' { Show-List }
   'WriteLock' { Show-WriteLock }
+  'Unlock' { Show-Unlock }
   'Download' { Get-Windows }
   'FindDrivers' { Find-Drivers }
   'GetDrivers' { Get-Drivers }
