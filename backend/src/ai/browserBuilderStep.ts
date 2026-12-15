@@ -14,27 +14,27 @@ const path = z.string().min(1).max(200);
 const files = z.record(path, z.string().max(400_000)).refine(value => Object.keys(value).length <= 300);
 const request = z.string().trim().min(1).max(100_000);
 const attempt = z.string().uuid();
-const outline = z.string().max(24_000).optional();
+const outline = z.string().optional();
 
 /** The requests that led here, oldest first. */
-const history = z.array(z.string().max(2_000)).max(12).optional();
+const history = z.array(z.string()).optional();
 const skills = z.array(z.string().max(60)).max(4).optional();
-const plan = z.array(z.string().max(300)).max(60);
+const plan = z.array(z.string());
 /** One share of a large build, written at the same time as the others. */
-const part = z.object({ files: z.array(path).min(1).max(40), others: z.array(path).max(120), agreement: z.string().max(6_000), first: z.boolean() }).strict();
+const part = z.object({ files: z.array(path).min(1).max(40), others: z.array(path).max(120), agreement: z.string(), first: z.boolean() }).strict();
 /** What the person gave with the request: files they attached (as data, never an address to fetch) and the chat before it. */
 const given = {
   attachments: z.array(z.object({ url: z.string().startsWith('data:').max(8_000_000), name: z.string().max(200).optional(), mimeType: z.string().max(100).optional() }).strict()).max(8).optional(),
-  material: z.string().max(40_000).optional(),
+  material: z.string().optional(),
 };
 /** How the page looked on a phone screen, drawn by the reader's own browser. */
 const picture = z.string().regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/).max(900_000).optional();
-const extra = { repository: z.boolean().optional(), outline, history, skills, notes: z.string().max(12_000).optional() };
+const extra = { repository: z.boolean().optional(), outline, history, skills, notes: z.string().optional() };
 
 export const builderStepSchema = z.discriminatedUnion('step', [
   z.object({ step: z.literal('plan'), attempt, request, history, ...given }).strict(),
   z.object({ step: z.literal('write'), attempt, request, plan, files: files.optional(), written: z.array(path).max(100).optional(), part: part.optional(), ...extra, ...given }).strict(),
-  z.object({ step: z.literal('repair'), attempt, request, files, failures: z.array(z.string().max(1_000)).min(1).max(40), effort: z.enum(['none', 'high']).optional(), ...extra }).strict(),
+  z.object({ step: z.literal('repair'), attempt, request, files, failures: z.array(z.string()).min(1), effort: z.enum(['none', 'high']).optional(), ...extra }).strict(),
   z.object({ step: z.literal('review'), attempt, request, files, history, picture, ...given }).strict(),
 ]);
 export type BuilderStep = z.infer<typeof builderStepSchema>;
@@ -160,7 +160,7 @@ export type BuilderReply =
   | { files: Record<string, string>; unapplied?: string[]; report?: string };
 
 const json = (text: string, shape: RegExp): unknown => { try { return JSON.parse(shape.exec(text)?.[0] ?? ''); } catch { return; } };
-const lines = (max: number) => z.array(z.string().trim().min(1).max(max));
+const lines = (max: number) => z.array(z.string().trim().min(1));
 
 /** The shares of a large build, kept only when no file is in two of them. */
 function shares(whole: { parts?: unknown; agreement?: unknown } | undefined): { parts?: string[][]; agreement?: string } {
@@ -170,7 +170,7 @@ function shares(whole: { parts?: unknown; agreement?: unknown } | undefined): { 
   if (!parts.success || !agreement.trim()) return {};
   const named = parts.data.flatMap((item) => item.files);
   if (new Set(named).size !== named.length || !named.every(safePath)) return {};
-  return { parts: parts.data.map((item) => item.files), agreement: agreement.slice(0, 6_000) };
+  return { parts: parts.data.map((item) => item.files), agreement: agreement };
 }
 
 /** What the model asked to see before writing. */
@@ -190,7 +190,7 @@ export function readBuilderStep(step: BuilderStep['step'], text: string, current
     const written = typeof whole?.steps === 'string' ? whole.steps.split(/(?<=[.!?])\s+/).map((item) => item.trim().slice(0, 300)).filter(Boolean) : whole?.steps;
     const split = shares(whole as { parts?: unknown; agreement?: unknown } | undefined);
     // A plan that gave its shares and no steps still says what the work is.
-    const steps = lines(300).min(1).max(60).safeParse((Array.isArray(written) && !written.length ? undefined : written) ?? split.parts?.map((files) => `Write ${files.join(', ')}`.slice(0, 300)) ?? json(text, /\[[\s\S]*\]/));
+    const steps = lines(300).min(1).safeParse((Array.isArray(written) && !written.length ? undefined : written) ?? split.parts?.map((files) => `Write ${files.join(', ')}`.slice(0, 300)) ?? json(text, /\[[\s\S]*\]/));
     if (!steps.success) return;
     const picked = lines(60).safeParse(whole?.skills);
     return { plan: steps.data, ...(picked.success && picked.data.length ? { skills: picked.data.slice(0, 3) } : {}), ...split };
