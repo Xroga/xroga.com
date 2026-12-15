@@ -58,8 +58,10 @@ test('local Chrome shares canonical ownership, turn fencing, cancellation and re
     assert.equal(request.modelId, 'deepseek_v4_1_flash_1017');
     // The default browser turn reasons at `high` and gets the high policy's output room and spend ceiling; a picture probe stays at `none`.
     const effort = (request.body.thinking as { type?: string } | undefined)?.type === 'disabled' ? 'none' : request.body.reasoning_effort;
-    const expected = effort === 'none' ? { ceiling: 3_000, maxTokens: [2_048, 512] } : effort === 'high' ? { ceiling: 120_000, maxTokens: [64_000] } : { ceiling: 150_000, maxTokens: [96_000] };
-    assert.equal(request.platformCostCeiling, expected.ceiling);
+    const expected = effort === 'none' ? { ceiling: null, maxTokens: [16_384, 2_048, 512] } : effort === 'high' ? { ceiling: 120_000, maxTokens: [64_000] } : { ceiling: 150_000, maxTokens: [96_000] };
+    // A turn without reasoning is held at its own reservation (the room it may write), never below the floor or above the high ceiling.
+    if (expected.ceiling === null) assert.ok(request.platformCostCeiling! >= 3_000 && request.platformCostCeiling! <= 120_000, String(request.platformCostCeiling));
+    else assert.equal(request.platformCostCeiling, expected.ceiling);
     assert.ok(expected.maxTokens.includes(request.body.max_tokens as number), `max_tokens ${String(request.body.max_tokens)} for ${String(request.body.reasoning_effort)}`);
     assert.equal(request.body.stream, false);
     received.push({ runId: request.job.runId, idempotency: request.idempotencyKey, messages: request.body.messages });

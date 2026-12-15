@@ -542,7 +542,8 @@ function relayRequest(op: Operation, value: unknown, signal?: AbortSignal): Prom
   if (!port) return Promise.reject(new Error('Connect the Xroga Workspace first.'));
   return new Promise((resolve, reject) => {
     const id = crypto.randomUUID();
-    const timer = setTimeout(() => stop(), 85_000);
+    // A model turn may write a long reply (a whole table or document): the server allows it five minutes.
+    const timer = setTimeout(() => stop(), op === 'turn' ? 320_000 : 85_000);
     const cleanup = () => {
       clearTimeout(timer);
       pending.delete(id);
