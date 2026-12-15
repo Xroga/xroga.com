@@ -18,3 +18,10 @@ test('a built installer is kept after a failed write and reused, never when it h
 test('the big image is packed lightly only when the stick has room', () => {
   assert.match(write, /\$d\.Size -ge 14GB\) \{ 'Fast' \} else \{ 'Max' \}/);
 });
+
+test('a read-only drive can be traced to Windows or to the stick itself, without changing anything', () => {
+  assert.match(script, /'WriteLock' \{ Show-WriteLock \}/);
+  const lock = script.slice(script.indexOf('function Show-WriteLock'), script.indexOf("switch ($Mode)"));
+  assert.match(lock, /MODE SENSE|0x1A/);
+  assert.doesNotMatch(lock, /Set-Disk|Clear-Disk|Format-Volume|Remove-Item|0x2A/);
+});

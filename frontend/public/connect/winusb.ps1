@@ -5,7 +5,7 @@
 # Write and Restore erase the drive: they need -Disk, its -Serial from List, and -Erase. Only USB drives are accepted.
 # Windows installs without a product key; a laptop's built-in licence activates it by itself. No activators.
 param(
-  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Multi', 'HardwareDrivers', 'TestDrive', 'Backup', 'ToGo', 'Verify', 'Restore', 'Drivers', 'Devices', 'Eject')][string]$Mode = 'List',
+  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Multi', 'HardwareDrivers', 'TestDrive', 'Backup', 'ToGo', 'Verify', 'WriteLock', 'Restore', 'Drivers', 'Devices', 'Eject')][string]$Mode = 'List',
   [ValidateSet('exFAT', 'NTFS', 'FAT32')][string]$FileSystem = 'exFAT',
   [string]$Label = '',
   [int]$Disk = -1,
@@ -830,8 +830,49 @@ function Write-Installer {
   } finally { if ((Test-Path -LiteralPath $work) -and ($finished -or $Wifi)) { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue } }
 }
 
+# Who is making a drive read-only: a Windows rule, or the drive itself? Reads only, changes nothing.
+function Show-WriteLock {
+  Need-Admin
+  if ($Disk -lt 0) { Stop-With 'give -Disk exactly as List shows it.' }
+  $found = @()
+  foreach ($k in 'HKLM:\SYSTEM\CurrentControlSet\Control\StorageDevicePolicies', 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\RemovableStorageDevices', 'HKLM:\SOFTWARE\Policies\Microsoft\FVE', 'HKCU:\SOFTWARE\Policies\Microsoft\Windows\RemovableStorageDevices') {
+    if (Test-Path -LiteralPath $k) { $found += $k }
+  }
+  Write-Output $(if ($found) { "RULES: Windows has rules that can block writing: $($found -join '; ')." } else { 'RULES: no Windows setting or policy blocks writing to USB drives.' })
+  $d = Get-Disk -Number $Disk -ErrorAction SilentlyContinue
+  if (-not $d) { Stop-With "disk $Disk is not connected." }
+  Write-Output "WINDOWS: marks the drive read-only: $($d.IsReadOnly)."
+  Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices; using Microsoft.Win32.SafeHandles;
+public static class XrogaWp {
+  [DllImport("kernel32.dll", SetLastError=true, CharSet=CharSet.Unicode)] static extern SafeFileHandle CreateFile(string n, uint a, uint s, IntPtr sec, uint d, uint f, IntPtr t);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern bool DeviceIoControl(SafeFileHandle h, uint c, IntPtr i, uint il, IntPtr o, uint ol, out uint r, IntPtr ov);
+  [StructLayout(LayoutKind.Sequential)] struct SPT { public ushort Length; public byte ScsiStatus, PathId, TargetId, Lun, CdbLength, SenseInfoLength, DataIn; public uint DataTransferLength, TimeOutValue; public IntPtr DataBuffer; public uint SenseInfoOffset; [MarshalAs(UnmanagedType.ByValArray, SizeConst=16)] public byte[] Cdb; }
+  public static int Ask(int n) {
+    var h = CreateFile("\\\\.\\PhysicalDrive" + n, 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+    if (h.IsInvalid) return -1;
+    int sz = Marshal.SizeOf(typeof(SPT)); IntPtr buf = Marshal.AllocHGlobal(4096); IntPtr data = Marshal.AllocHGlobal(256);
+    for (int i = 0; i < 4096; i++) Marshal.WriteByte(buf, i, 0);
+    var s = new SPT { Length = (ushort)sz, CdbLength = 6, SenseInfoLength = 24, DataIn = 1, DataTransferLength = 192, TimeOutValue = 5, DataBuffer = data, SenseInfoOffset = (uint)sz, Cdb = new byte[16] };
+    s.Cdb[0] = 0x1A; s.Cdb[2] = 0x3F; s.Cdb[4] = 192;
+    Marshal.StructureToPtr(s, buf, false);
+    uint r; bool ok = DeviceIoControl(h, 0x4D014, buf, 4096, buf, 4096, out r, IntPtr.Zero);
+    var back = (SPT)Marshal.PtrToStructure(buf, typeof(SPT));
+    if (!ok || back.ScsiStatus != 0) return -2;
+    return (Marshal.ReadByte(data, 2) & 0x80) != 0 ? 1 : 0;
+  }
+}
+'@
+  $asked = [XrogaWp]::Ask($Disk)
+  if ($asked -eq 1) { Write-Output 'DRIVE: the stick itself reports "write-protected". It is locked by its own controller (usually a failing stick). No Windows setting causes or can undo this. Try another computer; if it is locked there too, use another stick.' }
+  elseif ($asked -eq 0 -and $d.IsReadOnly) { Write-Output 'DRIVE: the stick reports writable, but Windows marks it read-only. This is a Windows state: unplug the stick, wait 10 seconds, plug it in again.' }
+  elseif ($asked -eq 0) { Write-Output 'DRIVE: the stick reports writable and so does Windows.' }
+  else { Write-Output 'DRIVE: the stick did not answer the question (it may be disconnected or failing).' }
+}
+
 switch ($Mode) {
   'List' { Show-List }
+  'WriteLock' { Show-WriteLock }
   'Download' { Get-Windows }
   'FindDrivers' { Find-Drivers }
   'GetDrivers' { Get-Drivers }
