@@ -67,7 +67,9 @@
 
 /* Inline work stream. */
 .stream { list-style: none; margin: 4px 0 6px; padding: 0 9px; display: grid; gap: 14px; min-width: 0; color: var(--muted, #4a5568); }
-.note { margin: 0; color: var(--foreground, #0a0a0a); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.note { margin: 0; color: color-mix(in srgb, var(--foreground, #0a0a0a) 62%, transparent); font-size: 13.5px; line-height: 1.6; overflow-wrap: anywhere; }
+/* Working notes are the thinking: quieter and plainer than the answer, which keeps the reading font. */
+.stream .note { font-family: var(--font-inter), system-ui, sans-serif !important; font-weight: 400 !important; }
 .planCard { min-width: 0; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--foreground, #0a0a0a) 12%, transparent); border-radius: 12px; }
 .planTitle { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 8px; color: var(--foreground, #0a0a0a); font-size: 13px; font-weight: 600; }
 .planCount { font-weight: 400; font-variant-numeric: tabular-nums; opacity: 0.6; }
