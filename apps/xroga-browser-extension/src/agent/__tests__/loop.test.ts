@@ -232,6 +232,18 @@ describe('the loop', () => {
     expect((await results(c.id)).a).toMatch(/cut off by the output limit/);
   });
 
+  it('runs the complete calls of a cut reply and fails only the last one', async () => {
+    const { c, loop, layer } = await setup([
+      { toolCalls: [call('click', { target: { ref: 'a1' } }, 'a'), call('click', { target: { ref: 'a2' } }, 'b')], finish: 'length' },
+      done(),
+    ]);
+    await loop.run();
+    expect(layer.calls).toHaveLength(1);
+    const r = await results(c.id);
+    expect(r.a).not.toMatch(/cut off/);
+    expect(r.b).toMatch(/cut off by the output limit/);
+  });
+
   it('refuses a switched-off tool and an unknown one at dispatch', async () => {
     const { c, loop, layer } = await setup([
       { toolCalls: [call('hover', { target: { ref: 'a1' } }, 'a')] },

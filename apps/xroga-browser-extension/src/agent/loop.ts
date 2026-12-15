@@ -2196,13 +2196,12 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
         await this.#record(o);
       }
     };
-    if (reply.finish === 'length') {
-      await skipRest(0, CUT_REPLY);
-      return outcomes;
-    }
+    // A cut reply was cut in its last call: the ones before it are complete and run, and only the last is asked again.
+    const cut = reply.finish === 'length';
+    const whole = cut ? calls.slice(0, -1) : calls;
     // A control call ends a reply: what follows it is skipped.
-    const controlAt = calls.findIndex(c => c.toolName === 'done' || c.toolName === 'ask_user');
-    const runnable = controlAt >= 0 ? calls.slice(0, controlAt + 1) : calls;
+    const controlAt = whole.findIndex(c => c.toolName === 'done' || c.toolName === 'ask_user');
+    const runnable = controlAt >= 0 ? whole.slice(0, controlAt + 1) : whole;
     let removed = new Set<string>();
     let i = 0;
     while (i < runnable.length) {
@@ -2253,6 +2252,7 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
       }
     }
     if (controlAt >= 0 && controlAt < calls.length - 1) await skipRest(controlAt + 1, SKIP_CONTROL);
+    else if (cut && calls.length) await skipRest(calls.length - 1, CUT_REPLY);
     return outcomes;
   }
 
