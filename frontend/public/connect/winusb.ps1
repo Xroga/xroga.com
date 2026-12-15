@@ -800,7 +800,8 @@ function Write-Installer {
       Set-Content -LiteralPath "${letter}:\xroga-resume.txt" -Value $key
     }
     Say "Copying to ${letter}:."
-    $result = Copy-Watched $media "${letter}:\" $here
+    # A short pause between blocks lets a weak stick's controller breathe; its own speed is far below this cap.
+    $result = Copy-Watched $media "${letter}:\" $here 180 @('/IPG:6')
     if ($result -eq 'gone') { Stop-Lost 'disconnected while it was being written' }
     if ($result -eq 'stalled') { Stop-Lost 'stopped answering while it was being written' }
     if ($result -eq 'failed') { Stop-With 'copying to the drive failed. The drive may be faulty.' }
