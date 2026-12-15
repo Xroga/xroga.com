@@ -214,3 +214,7 @@ Not applicable: the browser extension (these are web app boilerplates). Normal c
 All ten cloned (no checkout; files read from git). Read: compose wait, up and dependencies; dbt freshness; DuckDB type and header detection; Hasura actions, column presets, permissions and event triggers; Infisical secret scanning, references, rotation and approvals; Airbyte cursor, retry, resumability and heartbeats; Neon core notes; Wrangler error handling and validators. Redis and ClickHouse code was not re-read. Engine source mostly has nothing a browser builder can run.
 
 Taken: at-least-once and out-of-order delivery, resumable stable paging, heartbeats, batched log cleanup, server-set columns, CSV type confirmation, secret rotation overlap; a save-time secret check (Infisical).
+
+## Batch 4 close-out (2026-12-15)
+
+First real signed-in builds on https://xroga.com/workspace found and fixed three faults that unit tests had missed (engine pages blocked by the preview policy, SQL result shape, checks blind to an error the page printed), added GraphQL remote-schema fields, and re-tested a real SQL build end to end (all checks passed; 5 rows and a chart shown). Details, proof and the remaining honest gaps: `WORKSPACE-STUDY-BATCH-4-CLOSEOUT-20261215.md`.
