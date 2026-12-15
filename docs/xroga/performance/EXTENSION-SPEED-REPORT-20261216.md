@@ -10,6 +10,10 @@ Model unchanged: `deepseek-v4.1-flash-1017` on Zurelay. NanoBrowser unchanged as
 | Opening a page waited for total network silence, or 5 s | `src/browser-control/core/tools/navigate.ts` | Amazon 5.0 s, YouTube 5.4 s, Booking 5.8 s, GitHub 5.1 s | 2.9 s, 2.8 s, 3.4 s, 4.1 s | In the extension |
 | A short task on a web page made an extra model call first | `src/agent/loop.ts` `#chatFirst` | +2.0 to 2.6 s per task | none on web pages | In the extension |
 | A cut-off reply threw away all its tool calls | `src/agent/loop.ts` `#runBatch` | every call asked again | only the last one | In the extension |
+| A long reply with no visible text (reasoning, a big tool call) was aborted as hung after 240 s, then asked again and aborted again | `src/agent/loop.ts` stall timer, `src/llm/stream.ts` | cut at 240 s | resets on any data | In the extension |
+| A text answer cut by the output limit ended the run as a success | `src/agent/loop.ts` `finishTurn` | reported complete | asked to continue | In the extension |
+| Stop did not cancel an MCP request in flight | `src/agent/loop.ts`, `mcp_server` | waited for its timeout | cancelled | In the extension |
+| A page that keeps requesting after `load` held navigation for 5 s | `navigate.ts` `AFTER_LOAD_MS` | up to 5 s | 1.5 s after load | In the extension |
 | Tool definitions repeated the same target schema | `src/llm/lean-schema.ts` | 44 KB a request | 39 KB | In the extension |
 
 A three-step loop (A, B, C, A, B, C) is now named to the model (`src/agent/guards.ts`). Before, only one- and two-call loops were.
@@ -35,12 +39,15 @@ Ten spreadsheet tasks, real model, five trials each (the sheet is simulated, so 
 
 There is no five-trial run from before today's changes, so these are not a before/after comparison.
 
-| Level | Time |
-|---|---|
-| Tiny request straight to Zurelay | about 2 s |
-| Full extension request (90 KB, 31 tools), greeting | 3.2 to 4.3 s |
-| Same, in the benchmark's cached runs | 2.9 s median |
-| Whole task | 13.0 s median |
+Model call only, same model and settings, three prompts, seven trials each (21 per row), streamed:
+
+| Level | First token median / p95 | Complete median / p95 |
+|---|---|---|
+| 1. DeepSeek through Zurelay, prompt only | 2.2 / 2.9 s | 2.4 / 3.7 s |
+| 2. With Xroga's instructions (35 KB) | 3.1 / 3.3 s | 3.4 / 4.1 s |
+| 3. With instructions and 31 tools (48 KB) | 3.5 / 4.3 s | 3.9 / 4.8 s |
+
+Xroga's payload costs about 1.5 s per model call. It was not trimmed: the instructions carry the working playbooks, and removing them risks answer quality.
 
 Not measured: DeepSeek's own website (it needs your sign-in), and the signed-in server path in your Chrome.
 
@@ -54,7 +61,7 @@ Not measured: DeepSeek's own website (it needs your sign-in), and the signed-in 
 | Tools per request (`src/agent/loop.ts:158`) | 128 (31 sent) | Kept |
 | Tool result size (`loop.ts:123`, `:161`) | 250,000 and 45,000 characters | Kept |
 | Recent messages before compaction (`src/agent/compaction.ts:360`) | 60 | Kept |
-| Model stall before a retry (`loop.ts:367`) | 240 s | Kept |
+| Model stall before a retry (`loop.ts:367`) | 240 s of silence | Fixed: it counted silence of visible text only |
 | Transport retries (`src/llm/stream.ts:82`) | 3 | Kept |
 | Keyword tool gating (`src/agent/tool-selection.ts:53`) | off | Already removed |
 | Loop guards (`src/agent/guards.ts`) | notes to the model; a run is ended only when the server refuses the same write twice, or finishes after three ignored revisit warnings | Kept |
@@ -76,19 +83,20 @@ Nothing was installed. The extension already had its own version of most of what
 | sindresorhus/p-queue | MIT | file list | Not needed; `src/llm/limiter.ts` covers the model slot |
 | serversideup/webext-bridge | MIT | file list | Not needed; `side-panel/client.ts` reconnects its port |
 | open-telemetry/opentelemetry-js | Apache-2.0 | licence only | Not added; `src/agent/timing.ts` already times each stage on the device |
-| modelcontextprotocol/typescript-sdk | custom | licence only | `src/agent/mcp-client.ts` already covers the client side |
-| openai/openai-node | Apache-2.0 | licence only | Not read in depth |
-| ChromeDevTools/chrome-devtools-mcp | BSD-3 | licence only | Not used; raw timing was measured with the extension's own checks |
-| ServiceNow/BrowserGym | custom | licence only | Not run; it is a Python evaluation environment |
+| modelcontextprotocol/typescript-sdk | custom | `shared/protocol.ts` cancellation and timeouts | Idea: Stop cancels the request |
+| openai/openai-node | Apache-2.0 | `lib/ChatCompletionStream.ts` | Idea: a `length` finish is not a finished reply |
+| ChromeDevTools/chrome-devtools-mcp | BSD-3 | `utils/WaitForHelper.ts` | Idea: do not wait for a page that never goes quiet |
+| ServiceNow/BrowserGym | custom | `experiments/loop.py` step statistics | Not run; it is a Python environment. The extension's own scenario suite is the regression test |
 | comet-ml/opik | Apache-2.0 | licence only | Not added; needs its own server |
-| langchain-ai/langgraphjs | MIT | licence only | Not added; would be a second orchestrator |
+| langchain-ai/langgraphjs | MIT | `prebuilt/tool_node.ts` (tools in parallel, errors returned to the model) | Already how the loop works; not added |
 | mastra-ai/mastra | custom | licence only | Not added; same reason |
 
 "Licence only" means the source was not studied. The earlier 89-repository ledger is in `EXTENSION-REPO-WIRING-20261216.md`.
 
 ## Still open
 
-1. Inspecting very large pages (6 s, repeated).
+1. Inspecting very large pages (6 s, repeated). Chrome's own work; reusing an old view risks acting on a stale page.
+1a. On the signed-in server path a turn is not streamed and is limited to 300 s (`backend/src/routes/localBrowser.ts`), so nothing shows until the reply is complete and a reply above roughly 11,000 tokens would fail. Changing it touches billed turns.
 2. BBC and CNN navigation still takes the full 5 s budget.
 3. A comparison with DeepSeek's website, and timings from your own signed-in Chrome.
 4. Per-repository checks of runtime use, overhead and duplication across the 89.
