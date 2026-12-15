@@ -12,3 +12,17 @@ export function liveFiles(say: (path: string) => void): (delta: string) => void 
     }
   };
 }
+
+/**
+ * The same, for a listener that is given the whole text so far each time (the early-text channel does that), so a
+ * file's name is said while it is being written and not once at the end.
+ */
+export function liveFilesFromWhole(say: (path: string) => void): (whole: string) => void {
+  const feed = liveFiles(say);
+  let seen = 0;
+  return (whole) => {
+    if (whole.length < seen) seen = 0;
+    feed(whole.slice(seen));
+    seen = whole.length;
+  };
+}
