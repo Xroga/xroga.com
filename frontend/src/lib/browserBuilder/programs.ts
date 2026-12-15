@@ -76,7 +76,7 @@ const COVERED = 'window.__covered=function(note){var list=document.querySelector
 
 /** Every button shown is pressed once, so a page or action that breaks when used is found, not only one that breaks on opening. */
 const PRESS = 'window.__press=async function(note){if(window.__covered)__covered(note);var seen={},count=0,all=function(){return[].filter.call(document.querySelectorAll("button,[role=button],nav a"),function(e){var k=(e.getAttribute("aria-label")||e.textContent||"").trim().slice(0,60);return e.isConnected&&!e.disabled&&e.getClientRects().length&&!seen[k]})};'
-  + 'for(var next=all()[0];next&&count<30&&!window.__broke;next=all()[0]){var name=(next.getAttribute("aria-label")||next.textContent||"").trim().slice(0,60);seen[name]=1;count++;window.__pressing=name;var moved=0,place=scrollY+location.href,rests=next.matches("[aria-pressed=true],[aria-selected=true],[aria-current],.active,.current,.selected,[type=submit],[type=reset]")||!!document.querySelector("canvas"),watch=new MutationObserver(function(m){moved+=m.length});watch.observe(document.documentElement,{subtree:true,childList:true,attributes:true,characterData:true});window.__left="";window.__saved=0;try{next.click()}catch(e){note("Using \\u201c"+name+"\\u201d raised: "+(e&&e.message||e))}await new Promise(function(r){setTimeout(r,120)});if(!moved&&!rests)await new Promise(function(r){setTimeout(r,400)});watch.disconnect();if(!moved&&!rests&&!window.__left&&!window.__saved&&place===scrollY+location.href&&!window.__broke)note("Nothing happens when \\u201c"+name+"\\u201d is used. Make it do what its label says, or remove it.")}window.__pressing=""};'
+  + 'for(var next=all()[0];next&&count<30&&!window.__broke;next=all()[0]){var name=(next.getAttribute("aria-label")||next.textContent||"").trim().slice(0,60);seen[name]=1;count++;window.__pressing=name;window.__beat&&__beat();var moved=0,place=scrollY+location.href,rests=next.matches("[aria-pressed=true],[aria-selected=true],[aria-current],.active,.current,.selected,[type=submit],[type=reset]")||!!document.querySelector("canvas"),watch=new MutationObserver(function(m){moved+=m.length});watch.observe(document.documentElement,{subtree:true,childList:true,attributes:true,characterData:true});window.__left="";window.__saved=0;try{next.click()}catch(e){note("Using \\u201c"+name+"\\u201d raised: "+(e&&e.message||e))}await new Promise(function(r){setTimeout(r,120)});if(!moved&&!rests)await new Promise(function(r){setTimeout(r,400)});watch.disconnect();if(!moved&&!rests&&!window.__left&&!window.__saved&&place===scrollY+location.href&&!window.__broke)note("Nothing happens when \\u201c"+name+"\\u201d is used. Make it do what its label says, or remove it.")}window.__pressing=""};'
   // Saving a file changes nothing on the page, but the button did its work.
   + 'var __click=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.hasAttribute("download"))window.__saved=1;return __click.apply(this,arguments)};';
 
@@ -103,7 +103,7 @@ window.addEventListener("load",function(){setTimeout(go,300)});setTimeout(go,500
 }
 
 /** Reports once: problems found, and whether the engine itself could be loaded. */
-const report = (nonce: string) => `var problems=[],sent=false,shot="";function finish(){if(!window.__shot)return done(true);window.__shot().then(function(s){if(s.indexOf("data:image/jpeg")===0)shot=s;done(true)},function(){done(true)})}function note(t){t=String(t).slice(0,600);if(problems.indexOf(t)<0&&problems.length<12)problems.push(t)}
+const report = (nonce: string) => `var problems=[],sent=false,shot="";function finish(){if(!window.__shot)return done(true);window.__shot().then(function(s){if(s.indexOf("data:image/jpeg")===0)shot=s;done(true)},function(){done(true)})}window.__beat=function(){parent.postMessage({xrogaProgram:${data(nonce)},beat:1},"*")};function note(t){t=String(t).slice(0,600);if(problems.indexOf(t)<0&&problems.length<12)problems.push(t)}
 function done(engine){problems=problems.filter(function(t){return!/Failed to fetch|NetworkError|__SUPABASE|Invalid supabaseUrl/i.test(t)});if(sent)return;sent=true;parent.postMessage({xrogaProgram:${data(nonce)},problems:problems,engine:engine,shot:shot},"*")}`;
 
 function reactDocument(files: BuildFiles, nonce: string): string {
@@ -224,7 +224,7 @@ document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&
 if(a.hasAttribute("download")){serve("GET",to,undefined,{}).then(function(got){if(got.status>=400)note("Downloading "+to+" answered "+got.status+".")});return}visit("GET",to)});
 document.addEventListener("submit",function(e){var f=e.target;if(e.defaultPrevented||!f.getAttribute)return;e.preventDefault();var method=(f.getAttribute("method")||"GET").toUpperCase(),to=f.getAttribute("action")||"/",sent=new URLSearchParams(new FormData(f)).toString();
 if(method==="GET")visit("GET",to.split("?")[0]+"?"+sent);else visit(method,to,sent)});
-function openApp(){return visit("GET","/").then(function(){setTimeout(function(){if(window.__layout&&!problems.length)__layout(note);var press=function(){return window.__press&&!problems.length?__press(note):Promise.resolve()};if(window.__runChecks&&!problems.length)__runChecks(note).then(press).then(finish,finish);else press().then(finish,finish)},1500)})}
+function openApp(){window.__beat&&__beat();return visit("GET","/").then(function(){setTimeout(function(){if(window.__layout&&!problems.length)__layout(note);var press=function(){return window.__press&&!problems.length?__press(note):Promise.resolve()};if(window.__runChecks&&!problems.length)__runChecks(note).then(press).then(finish,finish);else press().then(finish,finish)},1500)})}
 `;
 
 /** The frame around a server app: the checks, and room for the page the server answers with. */
@@ -249,13 +249,13 @@ ${SERVED_PAGE}
 (async function(){try{
 // Every other package the server names is fetched before its code runs, since require cannot wait.
 for(var name of Object.keys(files).filter(function(n){return/\\.[cm]?[jt]s$/.test(n)&&!/^(public|static)\\//.test(n)&&!/\\.test\\./.test(n)})){var found=compiled(name).match(/require\\(["'][^"'.\\/][^"']*["']\\)/g)||[];
-for(var one of found){var spec=one.slice(9,-2).replace(/^node:/,"");if(spec in provided||spec in outside)continue;
+for(var one of found){var spec=one.slice(9,-2).replace(/^node:/,"");if(spec in provided||spec in outside)continue;__beat();
 try{var db=await databaseFor(spec);if(db){outside[spec]=db;continue}
 if(spec==="bcrypt")spec="bcryptjs";var got=await import(${data(MODULES)}+spec);outside[one.slice(9,-2).replace(/^node:/,"")]=got.default&&Object.keys(got).length===1?got.default:Object.assign({__esModule:true},got)}catch(e){note("The package "+spec+" cannot run in the preview.")}}}
 if(/d1_databases/.test(files["wrangler.toml"]||files["wrangler.jsonc"]||files["wrangler.json"]||""))await databaseFor("better-sqlite3");
 if(problems.length)return done(true);
 if(Object.keys(files).some(function(n){return/\\.[cm]?[jt]s$/.test(n)&&/\\bBuffer\\./.test(files[n])}))window.Buffer=(await import(${data(MODULES)}+"buffer")).Buffer;
-load(entry);services.forEach(load);await new Promise(function(r){setTimeout(r,50)});await dataTests(files,note);await openApp()}catch(e){note(e&&e.message||e);done(true)}})()}`;
+__beat();load(entry);services.forEach(load);await new Promise(function(r){setTimeout(r,50)});await dataTests(files,note);await openApp()}catch(e){note(e&&e.message||e);done(true)}})()}`;
   return servedDocument(files, nonce, `<script src="${TYPESCRIPT}"></scr` + 'ipt>', run);
 }
 

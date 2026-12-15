@@ -26,6 +26,19 @@ import { readPackageDocs } from '../ai/packageDocs.js';
 
 const router = Router();
 
+/**
+ * A model reply that was cut on the way, or arrived without the receipt that settles it, is a passing fault: the builder
+ * asks again. It was answered as an internal error, which is never retried, so one dropped stream ended a whole build.
+ * A request refused before it was sent is not one of these.
+ */
+export function replyWasCutOff(error: unknown): boolean {
+  const fault = error as { name?: unknown; code?: unknown; message?: unknown; type?: unknown; cause?: { code?: unknown } } | null;
+  if (!fault || typeof fault !== 'object') return false;
+  if (fault.type === 'xroga_model_redirect_denied_after_dispatch') return true;
+  return fault.name === 'APIConnectionError' || fault.message === 'terminated'
+    || [fault.code, fault.cause?.code].some((code) => code === 'ECONNRESET' || code === 'UND_ERR_SOCKET');
+}
+
 /** Reads what the request points at: the attached files, and the pages whose addresses the person wrote. */
 async function seenBy(step: BuilderStep, signal: AbortSignal): Promise<BuilderSeen> {
   if (step.step === 'repair') return {};
@@ -118,6 +131,7 @@ router.post('/step', (req, res, next) => {
       const cause = error as { name?: unknown; code?: unknown; message?: unknown };
       console.warn('[builder-step-failed]', { step: body.data.step, name: String(cause?.name), code: String(cause?.code ?? ''), message: String(cause?.message ?? '').slice(0, 200) });
     }
+    if (replyWasCutOff(error)) return answer(502, { error: 'The model’s answer was cut off before it finished. Asking again.' });
     return answer(failure.status, failure.body);
   } finally {
     quiet.done();

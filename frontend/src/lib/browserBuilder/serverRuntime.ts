@@ -141,17 +141,22 @@ var out="";res.statusCode=200;res.writeHead=function(c,a,b){sent.status=res.stat
 res.write=function(c){out+=String(c);return true};res.end=function(c){if(res.finished)return res;if(c!==undefined)out+=String(c);res.finished=true;if(sent.status===200)sent.status=res.statusCode;sent.body=out;resolve(sent);return res};
 try{var r=nodeApp(req,res);if(r&&r.then)r.then(null,fail)}catch(e){fail(e)}function fail(e){note("The server failed on "+req.method+" "+req.path+": "+(e.message||e));sent.status=500;res.statusCode=500;res.end(String(e.message||e))}}
 function inside(u){var m=/^https?:\\/\\/([^\\/?#:]+):(\\d+)/.exec(u);return Boolean(m&&m[1].indexOf(".")<0&&ports[m[2]])}
-function serve(method,url,body,headers){return new Promise(function(resolve){var at=new URL(url,"http://app.local"),sent={status:200,headers:{},body:""};
+function serve(method,url,body,headers){return new Promise(function(resolve){var at=new URL(url,"http://app.local"),sent={status:200,headers:{},body:""},fire=function(){res.emit("finish");res.emit("close")};
 var req={method:method,url:at.pathname+at.search,originalUrl:at.pathname+at.search,path:at.pathname,params:{},query:Object.fromEntries(at.searchParams),headers:headers||{},cookies:{},get:function(n){return this.headers[String(n).toLowerCase()]}};
 var text=typeof body==="string"?body:body instanceof URLSearchParams?body.toString():"";
 try{req.body=text?JSON.parse(text):{}}catch(e){req.body=Object.fromEntries(new URLSearchParams(text))}
-var res={finished:false,locals:{},headersSent:false,status:function(c){sent.status=c;return this},set:function(k,v){sent.headers[String(k).toLowerCase()]=v;return this},
+var res=req.res={req:req,finished:false,locals:{},headersSent:false,status:function(c){sent.status=c;return this},set:function(k,v){sent.headers[String(k).toLowerCase()]=v;return this},
 type:function(t){var m=/\\.?(html|css|js|json|svg|txt)$/.exec(t);return this.set("content-type",m?{html:"text/html",css:"text/css",js:"text/javascript",json:"application/json",svg:"image/svg+xml",txt:"text/plain"}[m[1]]:t)},
-send:function(b){if(this.finished)return this;if(b!==null&&typeof b==="object")return this.json(b);sent.body=b===undefined?"":String(b);this.finished=this.headersSent=true;resolve(sent);return this},
-json:function(b){this.set("content-type","application/json");sent.body=JSON.stringify(b);this.finished=this.headersSent=true;resolve(sent);return this},
+send:function(b){if(this.finished)return this;if(b!==null&&typeof b==="object")return this.json(b);sent.body=b===undefined?"":String(b);this.finished=this.headersSent=true;fire();resolve(sent);return this},
+json:function(b){this.set("content-type","application/json");sent.body=JSON.stringify(b);this.finished=this.headersSent=true;fire();resolve(sent);return this},
 sendStatus:function(c){return this.status(c).send(String(c))},end:function(b){return this.send(b)},redirect:function(a,b){sent.status=b?a:302;return this.set("location",b||a).send("")},
 sendFile:function(p){var k=clean(p);return k in disk?this.type(k).send(disk[k]):this.status(404).send("Not found")}};
 res.setHeader=res.header=res.set;
+// Listeners as in Node, so an app can time or log each reply when it finishes.
+var heard={};res.on=res.once=res.addListener=function(e,f){(heard[e]=heard[e]||[]).push(f);return res};res.off=res.removeListener=function(e,f){heard[e]=(heard[e]||[]).filter(function(g){return g!==f});return res};res.emit=function(e){var a=[].slice.call(arguments,1);(heard[e]||[]).slice().forEach(function(f){try{f.apply(res,a)}catch(x){}});return true};
+Object.defineProperty(res,"statusCode",{get:function(){return sent.status},set:function(v){sent.status=v}});Object.defineProperty(res,"writableEnded",{get:function(){return res.finished}});
+res.writeHead=function(c,h){sent.status=c;if(h&&typeof h==="object")Object.keys(h).forEach(function(k){res.set(k,h[k])});return res};
+req.on=req.once=req.addListener=function(){return req};req.res=res;
 req.header=req.get;req.ip="127.0.0.1";req.ips=[];req.hostname="app.local";req.protocol="http";req.secure=false;req.baseUrl="";req.xhr=String((headers||{})["x-requested-with"]||"").toLowerCase()==="xmlhttprequest";
 req.is=function(t){var c=String(req.headers["content-type"]||"");return c.indexOf(t.indexOf("/")<0?t:t.replace("*",""))>=0?t:false};
 req.accepts=function(){var want=[].slice.call(arguments).flat(),a=String(req.headers.accept||"*/*");return want.filter(function(t){return a.indexOf("*/*")>=0||a.indexOf(t)>=0})[0]||false};

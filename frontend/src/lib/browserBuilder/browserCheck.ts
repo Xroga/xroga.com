@@ -122,6 +122,21 @@ export function checkFromReport(report: PreviewCheckReport | undefined): CheckRe
   };
 }
 
+/**
+ * Gives up only after this much time with the tab in view and nothing heard. A browser slows a hidden tab's timers to as
+ * little as one a minute, so a plain time limit ended a test that was only waiting its turn, and the build was then
+ * finished without ever having been seen to run.
+ */
+export function patience(view: Window, page: Document, ms: number, gaveUp: () => void): { heard: () => void; stop: () => void } {
+  let waited = 0, timer = 0;
+  const tick = () => {
+    if (page.visibilityState !== 'hidden') waited += 1_000;
+    if (waited >= ms) gaveUp(); else timer = view.setTimeout(tick, 1_000);
+  };
+  timer = view.setTimeout(tick, 1_000);
+  return { heard: () => { waited = 0; }, stop: () => view.clearTimeout(timer) };
+}
+
 /** A first run downloads the runtime, so it is given longer than a plain page. */
 const PROGRAM_MS = 90_000;
 
@@ -134,13 +149,14 @@ async function runSealed(files: BuildFiles, document: string, nonce: string, run
   const view = page.defaultView!;
   const hide = showTest(frame, 390, 780, view);
   const notRun: CheckResult = { failures: [], checked: [], unchecked: ['The runtime could not be loaded, so it was not run. Check the connection and try again.'] };
-  let timer = 0;
+  let clock: ReturnType<typeof patience> | undefined;
   let heard: (event: MessageEvent) => void = () => {};
   let stop = () => {};
   try {
     return await new Promise<CheckResult>((resolve, reject) => {
       heard = (event) => {
         if (event.source !== frame.contentWindow || event.data?.xrogaProgram !== nonce) return;
+        if (event.data.beat) return void clock?.heard();
         const problems = Array.isArray(event.data.problems) ? event.data.problems.filter((item: unknown): item is string => typeof item === 'string').slice(0, 12) : [];
         const shot = typeof event.data.shot === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(event.data.shot) && event.data.shot.length < 900_000 ? event.data.shot : undefined;
         resolve(!event.data.engine ? notRun : { failures: problems, ...tried, ...(shot ? { picture: shot } : {}) });
@@ -149,7 +165,7 @@ async function runSealed(files: BuildFiles, document: string, nonce: string, run
       if (signal?.aborted) return stop();
       signal?.addEventListener('abort', stop, { once: true });
       view.addEventListener('message', heard);
-      timer = view.setTimeout(() => resolve({ failures: [], checked: [], unchecked: ['It was still running after 90 seconds, so the result was not seen.'] }), PROGRAM_MS);
+      clock = patience(view, page, PROGRAM_MS, () => resolve({ failures: [], checked: [], unchecked: ['It stopped responding during the test, so the result was not seen.'] }));
       if (runFrame) {
         frame.addEventListener('load', () => frame.contentWindow?.postMessage({ xrogaRun: document }, '*'), { once: true });
         frame.src = RUN_FRAME;
@@ -157,7 +173,7 @@ async function runSealed(files: BuildFiles, document: string, nonce: string, run
       page.body.appendChild(frame);
     });
   } finally {
-    view.clearTimeout(timer);
+    clock?.stop();
     view.removeEventListener('message', heard);
     signal?.removeEventListener('abort', stop);
     hide();
@@ -269,29 +285,28 @@ async function tryPage(document: string, signal: AbortSignal | undefined, page: 
   frame.tabIndex = -1;
   const view = page.defaultView!;
   const hide = showTest(frame, width, height, view);
-  let timer = 0;
+  let clock: ReturnType<typeof patience> | undefined;
   let heard: (event: MessageEvent) => void = () => {};
   let stop = () => {};
   try {
     return await new Promise<PreviewCheckReport | undefined>((resolve, reject) => {
       let steps = 0;
-      const wait = () => { view.clearTimeout(timer); timer = view.setTimeout(() => resolve(undefined), SILENCE_MS); };
       heard = (event) => {
         if (event.source !== frame.contentWindow || event.data?.xrogaCheck !== nonce) return;
         const report = readPreviewCheckReport(event.data.report);
         if (report) resolve(report);
-        else if (typeof event.data.step === 'number' && event.data.step > steps && event.data.step <= 40) { steps = event.data.step; wait(); }
+        else if (typeof event.data.step === 'number' && event.data.step > steps && event.data.step <= 40) { steps = event.data.step; clock?.heard(); }
       };
       stop = () => reject(new Error('Cancelled'));
       if (signal?.aborted) return stop();
       signal?.addEventListener('abort', stop, { once: true });
       view.addEventListener('message', heard);
-      wait();
+      clock = patience(view, page, SILENCE_MS, () => resolve(undefined));
       frame.srcdoc = previewCheckOf(document, nonce);
       page.body.appendChild(frame);
     });
   } finally {
-    view.clearTimeout(timer);
+    clock?.stop();
     view.removeEventListener('message', heard);
     signal?.removeEventListener('abort', stop);
     hide();

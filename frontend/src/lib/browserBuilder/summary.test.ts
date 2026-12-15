@@ -24,3 +24,10 @@ test('any company the files link to is listed as a link, so its logo is drawn', 
   const text = buildSummary({ ...done, files: { 'index.html': '<a href="https://www.opentable.com/x">Book</a><script src="https://unpkg.com/a"></script>' } });
   assert.match(text, /Links to \[opentable\.com\]\(https:\/\/opentable\.com\)\n/);
 });
+
+test('a Worker with plain SQL is named for what it is, never as Supabase', () => {
+  const worker = { ...done, files: { 'wrangler.toml': 'name="x"', 'src/index.ts': "import { Hono } from 'hono';", 'schema.sql': 'create table t(id int);' } };
+  const text = buildSummary(worker);
+  assert.doesNotMatch(text, /Supabase/);
+  for (const name of ['Cloudflare Workers', 'Hono', 'SQL', 'TypeScript']) assert.match(text, new RegExp(name));
+});

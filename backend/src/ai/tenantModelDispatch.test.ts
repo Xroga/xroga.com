@@ -285,7 +285,7 @@ test('actual pipeline, completion and SoftwareAgent calls bind tenant, account r
     budget:{...DEFAULT_BUILDER_BUDGET,maxOutputChars:4},onDelta:text=>{limitedOutput+=text;}}),{code:'BUILDER_OUTPUT_LIMIT'});
   assert.equal(effects,beforeLimit+1);assert.equal(limitedOutput,'','Buffering public output must preserve the existing active provider output limit');
 
-  for(const failure of ['missingUsage','wrongModel','droppedStream']){
+  for(const failure of ['missingUsage','wrongModel']){
     reset(failure);resetModelRuntimeHealth();const before:number=effects,heldBefore:number=releases.length,receiptsBefore:number=atomicReceipts;let published='';
     await assert.rejects(withTenantModelReservation({scope,modelId:'deepseek_v4_1_flash_1017',payload:{messages},estimatedInputTokens:10,maximumOutputTokens:64,
       execute:d=>chatCompletionStream('deepseek_v4_1_flash_1017',d.payload.messages as ChatMessage[],{maxTokens:64,credentialOverride:d.credentialOverride,
@@ -294,6 +294,14 @@ test('actual pipeline, completion and SoftwareAgent calls bind tenant, account r
     assert.equal(published,'');assert.equal(atomicReceipts,receiptsBefore);
     assert.equal(releases.length,heldBefore+1);assert.equal(releases.at(-1)?.p_pending_reconciliation,true,'Unknown post-dispatch cost stays held');
   }
+
+  // A reply cut before it finished is charged an estimate (owner decision 2026-12-15), never the whole hold, and never retried.
+  reset('droppedStream');resetModelRuntimeHealth();const beforeCut:number=effects,releasedBefore:number=releases.length;let cutPublished='';
+  await assert.rejects(withTenantModelReservation({scope,modelId:'deepseek_v4_1_flash_1017',payload:{messages},estimatedInputTokens:10,maximumOutputTokens:64,
+    execute:d=>chatCompletionStream('deepseek_v4_1_flash_1017',d.payload.messages as ChatMessage[],{maxTokens:64,credentialOverride:d.credentialOverride,
+      beforeDispatch:d.beforeDispatch,onDelta:delta=>cutPublished+=delta})}));
+  assert.equal(effects,beforeCut+1);assert.equal(cutPublished,'');
+  assert.ok(releases.length===releasedBefore||releases.at(-1)?.p_pending_reconciliation===true,'Settled from the estimate, or held when that is not possible');
 
   reset();const imageReservations=reservations.size,imageEffects=effects;
   await assert.rejects(withTenantModelReservation({scope,modelId:'deepseek_v4_1_flash_1017',payload:{messages:[{role:'user',content:[{type:'image_url',image_url:{url:'data:image/png;base64,AA'}}]}]},

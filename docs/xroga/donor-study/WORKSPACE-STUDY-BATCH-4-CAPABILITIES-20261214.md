@@ -84,3 +84,19 @@ Outside an app builder, so not built: Xroga hosting databases, GraphQL engines o
 | duckdb | export to CSV | headless Chrome |
 
 Released 2026-12-14 as `54188ded`. No signed-in real build has been run on it.
+
+### Fourth round (2026-12-15): the remaining items, released as `9e980209`
+
+| From | Builder feature | Proof |
+| --- | --- | --- |
+| redis | strings, hashes, sets, lists, sorted-set ranges, consumer groups, places (geo), bits, vector sets, pattern messages | unit tests |
+| cloudflare/workers-sdk | Workflows, service bindings, rate limits, Vectorize, Analytics Engine, Hyperdrive, email, version metadata bindings; Workers AI says it runs only after publishing | unit test |
+| airbyte | JSON Lines, XML and gzip reading; parent-child reads | unit test |
+| ClickHouse | funnels, retention, correlation, quantiles, peak-keeping chart sampling | unit test |
+| dbt-core | source freshness, metrics defined once, model lineage | unit tests |
+| hasura | guarded custom actions on the data API | unit test |
+| infisical | several keys per service that rotate on refusal | unit test |
+
+These replace the earlier "not built" rows for those items. Still not built, and why: Hasura remote schemas, Neon restore-to-a-time
+and read replicas, Docker image features, and Infisical's hosted vault are features of a running database or secrets
+service that Xroga does not host; airbyte's OAuth per source is covered by connected apps.
