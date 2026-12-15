@@ -29,7 +29,7 @@ const given = {
 };
 /** How the page looked on a phone screen, drawn by the reader's own browser. */
 const picture = z.string().regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/).max(900_000).optional();
-const extra = { repository: z.boolean().optional(), outline, history, skills, notes: z.string().max(12_000).optional() };
+const extra = { repository: z.boolean().optional(), outline, history, skills, notes: z.string().max(80_000).optional() };
 
 export const builderStepSchema = z.discriminatedUnion('step', [
   z.object({ step: z.literal('plan'), attempt, request, history, ...given }).strict(),
