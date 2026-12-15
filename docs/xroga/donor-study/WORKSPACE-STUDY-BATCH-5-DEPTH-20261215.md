@@ -13,3 +13,8 @@ Read from the repositories' own files through the GitHub API, not from READMEs o
 | github-mcp-server, fastmcp, nango, supabase-mcp | earlier passes (12 and 14 December) | see earlier files | see earlier files |
 
 Still not read: the other ~95 provider folders and the rest of the inspector client (chat, tools tab, layout). Not verified: no real MCP server or connector was run in this pass; the changes are guidance given to the builder and are checked by the existing skill tests only.
+
+
+## Addendum (2026-12-15, evening)
+
+Read, mcp-use inspector client (MIT): `chat/chat-auth-retry.ts` (a half-finished chat turn is kept in session storage per server and session through a full-page sign-in redirect, 15-minute expiry, validated on read), `chat/McpReconnectBanner.tsx` (named reconnect action when credentials are rejected), `chat/ToolLimitWarningBanner.tsx` (warn when a server offers more tools than the model supports). Built: one lesson added to the `mcp-servers` skill. Also found live and fixed this day: step length limits that refused MCP builds, MCP servers planned for stdio (not checkable in the preview), note and plan-card fonts overridden by the answer's rules, preview frames without clipboard permission. Verified live: MCP notes-server build completed with 0 repairs, 5 files. Still unread: other ~95 open-connector provider folders; inspector tools tab, layout and chat message rendering.
