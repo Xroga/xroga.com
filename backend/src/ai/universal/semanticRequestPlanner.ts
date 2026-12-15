@@ -1325,9 +1325,9 @@ export async function planSemanticRequest(
     return {goalContract,dispatch:'chat',capabilityIds:['conversation.respond'],rationale:'Prepared a separate exact model spending review without inference.',blockers:[],
       usage:usageToTokenUsage(await getUsage(actor.userId)),directResponse};
   }
-  // Where the wait before an answer goes: our own work, the queue for a model slot, or the model itself.
+  // Where the wait before an answer goes: our own work, reserving the budget, or the model (with its slot).
   const enteredAt = Date.now();
-  const stages = { beforeModelMs: 0, queuedMs: 0, modelMs: 0, calls: 0, outputTokens: 0, promptChars: 0 };
+  const stages = { beforeModelMs: 0, reserveMs: 0, modelMs: 0, calls: 0, outputTokens: 0, promptChars: 0 };
   const social =
     await planProtocolSocialTurn(
       input,
@@ -1619,7 +1619,7 @@ export async function planSemanticRequest(
                         },
                       );
 
-                    stages.queuedMs += (sentAt || askedAt) - askedAt;
+                    stages.reserveMs += (sentAt || askedAt) - askedAt;
                     stages.modelMs += Date.now() - (sentAt || askedAt);
                     stages.outputTokens += completion.outputTokens;
                     console.info('[planner-stages]', JSON.stringify(stages));
