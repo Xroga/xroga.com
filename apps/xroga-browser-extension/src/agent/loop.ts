@@ -2035,8 +2035,8 @@ ${ledger}` : ''),
       reasoning,
       noneRetry,
       signal: callSignal,
+      onActivity: () => touch(),
       onTextDelta: delta => {
-        touch();
         text += delta;
         emit({ type: 'message_update', id, text });
       },
@@ -2054,6 +2054,7 @@ ${ledger}` : ''),
     let reply = await guarded();
     if (reply.finish === 'aborted' && !signal.aborted) { text = ''; reply = await guarded(); }
     learnFrom(model, reply);
+    if (reply.firstTokenMs !== undefined) this.options.timings?.add('model.first', reply.firstTokenMs);
     if (reply.reasoningDropped) await this.#noteDropped();
     if (reply.imagesDropped) await this.#noteOnce('images', IMAGES_DROPPED);
     const sent = reply.noneRefused ? noneRetry : reasoning;

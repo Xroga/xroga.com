@@ -57,6 +57,8 @@ export interface TurnResult {
     network?: boolean;
   };
   durationMs: number;
+  /** From sending the request to the first piece of the reply: text, reasoning or a tool call. */
+  firstTokenMs?: number;
   attempts: number;
   /**
    * The server refused the reasoning option with a 400 that names it, and the request was sent again without it. The
@@ -97,6 +99,8 @@ export interface TurnRequest {
   fallback?: false;
   signal?: AbortSignal;
   onTextDelta?: (delta: string) => void;
+  /** Called for everything that arrives (text, reasoning, a tool call being written), so a caller can tell a working stream from a hung one. */
+  onActivity?: () => void;
   retry?: RetryPolicy;
   /** For tests: how a retry waits. */
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
@@ -228,6 +232,7 @@ async function streamTurnNow(request: TurnRequest): Promise<TurnResult> {
     let finish: TurnFinish = 'other';
     let usage: TokenUsage | null = null;
     let failure: unknown;
+    let firstTokenMs: number | undefined;
     try {
       const result = streamText({
         model: request.chat.model,
@@ -244,6 +249,8 @@ async function streamTurnNow(request: TurnRequest): Promise<TurnResult> {
         onError: () => undefined,
       });
       for await (const part of result.fullStream) {
+        if (/^(text|reasoning|tool)-/.test(part.type)) firstTokenMs ??= Date.now() - start;
+        request.onActivity?.();
         switch (part.type) {
           case 'text-delta':
             started = true;
@@ -308,6 +315,7 @@ async function streamTurnNow(request: TurnRequest): Promise<TurnResult> {
         finish,
         usage,
         durationMs: Date.now() - start,
+        ...(firstTokenMs !== undefined ? { firstTokenMs } : {}),
         attempts: attempt,
         ...(reasoningDropped ? { reasoningDropped } : {}),
         ...(noneRefused && !reasoningDropped ? { noneRefused } : {}),

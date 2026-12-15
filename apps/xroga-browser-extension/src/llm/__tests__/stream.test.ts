@@ -43,6 +43,20 @@ describe('streamTurn', () => {
     expect(scripted.calls[0].tools.map(t => t.name)).toEqual(['click']);
   });
 
+  it('counts a tool call with no text as activity, so it is not taken for a hung stream', async () => {
+    const scripted = new ScriptedModel([{ toolCalls: [{ name: 'click', input: { ref: 'e1' } }] }]);
+    let activity = 0;
+    const result = await streamTurn({
+      chat: scripted.chat(),
+      system: '',
+      messages: [{ role: 'user', content: 'x' }],
+      tools,
+      onActivity: () => activity++,
+    });
+    expect(activity).toBeGreaterThan(0);
+    expect(result.firstTokenMs).toBeGreaterThanOrEqual(0);
+  });
+
   it('reports the output limit, so the loop can fail the calls of a cut reply', async () => {
     const scripted = new ScriptedModel([{ toolCalls: [{ name: 'click', input: { ref: 'e1' } }], finish: 'length' }]);
     const result = await streamTurn({

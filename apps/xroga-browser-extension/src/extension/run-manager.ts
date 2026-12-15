@@ -2104,7 +2104,7 @@ export class RunManager {
         askedRequest = askedText;
         const remembered = await memoryForRun(conversationId).catch(() => '');
         const playbooks = [skillsSection(askedText), capabilityNote(askedText, tools), hints.text, remembered].filter(Boolean).join('\n\n');
-        const timings = new RunTimings();
+        const timings = new RunTimings(undefined, runId);
         // The connected-app tools this run's searches found, by name, so a call to one reaches the guarded routes.
         const appTools = new Map<string, AppToolInfo>();
         // What this task's searches already asked and listed, so a repeated search or a made-up tool name is answered here, at once,
