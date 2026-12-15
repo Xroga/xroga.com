@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const script = readFileSync(fileURLToPath(new URL('../../../public/connect/winusb.ps1', import.meta.url)), 'utf8');
+const write = script.slice(script.indexOf('function Write-Installer'), script.indexOf("switch ($Mode)"));
+const at = (text: string) => { const i = write.indexOf(text); assert.ok(i >= 0, text); return i; };
+
+test('a built installer is kept after a failed write and reused, never when it holds Wi-Fi passwords', () => {
+  const mark = at('Set-Content -LiteralPath (Join-Path $work '); assert.ok(mark > at('Copy-Item -LiteralPath $from'), 'the marker comes only after everything is built');
+  assert.ok(mark < at('Erasing disk'), 'and before the stick is touched');
+  assert.match(write, /\$cached = \(-not \$Wifi\)/);
+  assert.match(write, /\(\$finished -or \$Wifi\)/);
+  assert.ok(at('$finished = $true') > at('Test-Drive $letter'));
+});
+
+test('the big image is packed lightly only when the stick has room', () => {
+  assert.match(write, /\$d\.Size -ge 14GB\) \{ 'Fast' \} else \{ 'Max' \}/);
+});
