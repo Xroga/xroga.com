@@ -32,8 +32,9 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
     for (let tried = 1; ; tried++) {
       // A repair that thinks for a long time and has not answered in four minutes gets nothing back later either (a
       // fifteen minute one failed the whole build). It is asked again as a plain patch, which answers in seconds.
-      // The first try of any repair is capped the same way: a patch that has not come back in four minutes is stuck, and asking again answers.
-      const thinking = body.step === 'repair' && (body.effort === 'high' || tried === 1);
+      // A plain repair has no such limit: the model writes about 30 tokens a second (measured 2026-12-16), so a
+      // four minute limit cut off replies that were still being written and started them again from nothing.
+      const thinking = body.step === 'repair' && body.effort === 'high';
       const own = new AbortController();
       const stop = () => own.abort();
       signal?.addEventListener('abort', stop, { once: true });

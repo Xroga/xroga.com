@@ -74,6 +74,8 @@ router.post('/step', (req, res, next) => {
   // again is quick (a failed request is not charged); waiting out the full minute and a quarter made a one-line edit take
   // a minute and a half when the first call stalled and the second answered in twelve seconds.
   const quiet = stallGuard(controller.signal, live ? 25_000 : undefined);
+  const startedAt = Date.now();
+  let firstAt = 0;
   const said = (writing: string) => {
     if (res.destroyed) return;
     if (!res.headersSent) res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
@@ -116,11 +118,13 @@ router.post('/step', (req, res, next) => {
         // it is being written, so no quiet limit applies to it. Waiting for a turn in the queue is not counted.
         // The guard itself is what was admitted: wrapping it makes every call refused. The timer starts beside it.
         beforeDispatch: dispatch.beforeDispatch, onDispatch: () => quiet.alive(),
-        onActivity: () => quiet.alive(), signal: quiet.signal,
+        onActivity: () => { firstAt ||= Date.now(); quiet.alive(); }, signal: quiet.signal,
         credentialOverride: dispatch.credentialOverride,
         ...(live ? { onDelta: tell } : {}),
       }).finally(() => quiet.done()),
     }));
+    // Sizes and times only, so a slow step can be traced to the model or to us; no request or reply text.
+    console.log('[builder-step]', JSON.stringify({ step: body.data.step, thinking: limits.reasoningMode, ms: Date.now() - startedAt, firstMs: firstAt ? firstAt - startedAt : null, characters: result.text.length, finish: String(result.finishReason), usage: (result as { usage?: unknown }).usage ?? null }));
     const read = readFinished(body.data.step, result.text, result.finishReason, 'files' in body.data ? body.data.files : undefined, 'outline' in body.data ? body.data.outline : undefined);
     if (!read) {
       // How the reply ended and how long it was say which fault this is; its text is not written.
