@@ -796,6 +796,10 @@ export class AgentLoop {
     if (!text || text.length > CHAT_FIRST_MAX_CHARS || /https?:\/\/|www\./i.test(text)) return;
     if (asked.message.parts.some(p => p.type !== 'text')) return;
     if (isAppsFirstRequest(text) || isResearchRequest(text) || directRead(text)) return;
+    // On a web page a short message is usually a task, where this call only adds about 2 s before the real one (measured
+    // 2026-12-16: it saves about 1.4 s on a greeting, costs 2.2 s on a task). From a new or blank tab it is usually talk.
+    const tabs = await this.options.layer.tabs().catch(() => null);
+    if (/^https?:/i.test(tabs?.tabs.find(t => t.tabId === tabs.activeTabId)?.url ?? '')) return;
     const { model, signal, emit } = this.options;
     const history: Array<{ role: 'user' | 'assistant'; content: Array<{ type: 'text'; text: string }> }> = [];
     for (const e of branch as EntryOf<'message'>[]) {

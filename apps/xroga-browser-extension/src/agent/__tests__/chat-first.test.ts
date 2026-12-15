@@ -13,7 +13,7 @@ afterEach(async () => {
   globalThis.indexedDB = new IDBFactory();
 });
 
-async function run(request: string, replies: Array<{ text?: string; toolCalls?: Array<{ name: string; input: unknown; id: string }> }>, chatFirst = true) {
+async function run(request: string, replies: Array<{ text?: string; toolCalls?: Array<{ name: string; input: unknown; id: string }> }>, chatFirst = true, url = 'chrome://newtab/') {
   const c = await createConversation({ mode: 'ask' });
   await appendEntry(c.id, { type: 'message', message: { role: 'user', parts: [{ type: 'text', text: request }] } });
   const scripted = new ScriptedModel(replies as never);
@@ -23,7 +23,7 @@ async function run(request: string, replies: Array<{ text?: string; toolCalls?: 
     model: { ref: { providerId: 'p', model: 'm' }, chat: scripted.chat(), profile: resolveProfile({ kind: 'openai-compatible', modelName: 'm' }), reasoning: 'none' },
     system: 'sys',
     tools: toolsForRun({ vision: false }),
-    layer: new FakeLayer({}),
+    layer: Object.assign(new FakeLayer({}), { tabs: async () => ({ activeTabId: 1, tabs: [{ tabId: 1, url }] }) }) as never,
     host: new FakeHost(),
     signal: new AbortController().signal,
     emit: () => undefined,
@@ -54,6 +54,12 @@ describe('a conversational first message is answered from a small request', () =
     ]);
     expect(r.end).toMatchObject({ status: 'done', turns: 1 });
     expect(r.end.summary).toBe('ok');
+  });
+
+  it('is not tried on a web page, where a short message is usually a task', async () => {
+    const r = await run('open the pricing page', [{ toolCalls: [{ name: 'done', input: { outcome: 'success', summary: 'normal' }, id: 'd' }] }], true, 'https://example.com/');
+    expect(r.end.summary).toBe('normal');
+    expect((r.scripted as unknown as { calls: unknown[] }).calls.length).toBe(1);
   });
 
   it('is not tried for a long message or when switched off', async () => {
