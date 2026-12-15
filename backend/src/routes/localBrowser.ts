@@ -55,7 +55,9 @@ const MAX_TURN_REQUEST_BYTES = 8_000_000;
 export type BrowserEffort = 'none' | 'high' | 'max';
 const EFFORTS: readonly BrowserEffort[] = ['none', 'high', 'max'];
 const TURN_POLICY: Record<BrowserEffort, { maxTokens: number; ceilingMicros: number; timeoutMs: number }> = {
-  none: { maxTokens: 2_048, ceilingMicros: TURN_CEILING_MICROS, timeoutMs: 80_000 },
+  // The same output room the extension asks for. It was 2,048, so any longer action (a table, a document, a long batch) was cut off, its calls were dropped and the model
+  // had to try again: slow turns, loops and failed tasks. A turn is charged what it wrote, not this ceiling.
+  none: { maxTokens: 16_384, ceilingMicros: TURN_CEILING_MICROS, timeoutMs: 300_000 },
   // The model reads a million tokens at about three cents per million (cached input far less), so a turn is bounded by room to think and a cost ceiling that a
   // 200,000-token request fits under, not by a small window. A long task (many pages read, many items handled) must not stop for a limit the model does not have.
   high: { maxTokens: 64_000, ceilingMicros: 120_000, timeoutMs: 600_000 },

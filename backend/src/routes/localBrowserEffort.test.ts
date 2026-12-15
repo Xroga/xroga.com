@@ -22,7 +22,8 @@ test('more reasoning gets more output room, more spend ceiling and more time', (
   assert.ok(none.maxTokens < high.maxTokens && high.maxTokens < max.maxTokens);
   assert.ok(none.ceilingMicros < high.ceilingMicros && high.ceilingMicros < max.ceilingMicros);
   assert.ok(none.timeoutMs < high.timeoutMs && high.timeoutMs < max.timeoutMs);
-  assert.equal(none.maxTokens, 2_048);
+  // Not below what the extension asks for on an ordinary turn (outputRoom('none')): a smaller number here cuts replies off.
+  assert.equal(none.maxTokens, 16_384);
 });
 
 test('a long conversation is never refused for the small ceiling of a turn without reasoning', async () => {
