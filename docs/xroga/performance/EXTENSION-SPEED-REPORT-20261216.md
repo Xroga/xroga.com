@@ -13,7 +13,7 @@ Model unchanged: `deepseek-v4.1-flash-1017` on Zurelay. NanoBrowser unchanged as
 | A long reply with no visible text (reasoning, a big tool call) was aborted as hung after 240 s, then asked again and aborted again | `src/agent/loop.ts` stall timer, `src/llm/stream.ts` | cut at 240 s | resets on any data | In the extension |
 | A text answer cut by the output limit ended the run as a success | `src/agent/loop.ts` `finishTurn` | reported complete | asked to continue | In the extension |
 | Stop did not cancel an MCP request in flight | `src/agent/loop.ts`, `mcp_server` | waited for its timeout | cancelled | In the extension |
-| A page that keeps requesting after `load` held navigation for 5 s | `navigate.ts` `AFTER_LOAD_MS` | Forbes 3.9 to 4.4 s, GitHub 4.8 to 5.1 s | Forbes 2.0 to 2.1 s, GitHub 4.0 to 4.8 s (BBC and CNN unchanged) | In the extension |
+| A page that keeps requesting after `load` held navigation for 5 s | `navigate.ts` `AFTER_LOAD_MS` | Three rounds: Forbes 4.4, 3.9, 1.9 s; GitHub 4.8, 5.1, 5.1 s | Forbes 2.0, 2.1, 2.0 s; GitHub 4.0, 4.0, 4.8 s (BBC and CNN unchanged) | In the extension |
 | Tool definitions repeated the same target schema | `src/llm/lean-schema.ts` | 44 KB a request | 39 KB | In the extension |
 
 A three-step loop (A, B, C, A, B, C) is now named to the model (`src/agent/guards.ts`). Before, only one- and two-call loops were.
