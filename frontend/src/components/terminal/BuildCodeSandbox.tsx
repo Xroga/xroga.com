@@ -143,7 +143,7 @@ export function BuildCodeSandbox({
               (use Exit preview in the header).
             </p>
             <div className="flex justify-center">
-              <iframe
+              <iframe allow="clipboard-write"
                 key={refreshKey}
                 srcDoc={mergedPreview}
                 title="Merged site preview"

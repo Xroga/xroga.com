@@ -217,7 +217,7 @@ function PreviewPane({
     return (
       <div ref={stage} className={cn('relative mx-auto h-full w-full bg-white', width)}>
         <PreviewProblem key={`problem:${nonce}:${program}`} />
-        <iframe key={`${nonce}:${program}`} title="The build running" sandbox="allow-scripts" src={RUN_FRAME} className="h-full w-full border-0"
+        <iframe allow="clipboard-write" key={`${nonce}:${program}`} title="The build running" sandbox="allow-scripts" src={RUN_FRAME} className="h-full w-full border-0"
           onLoad={(event) => { event.currentTarget.contentWindow?.postMessage({ xrogaRun: withSaver(program) }, '*') }} />
       </div>
     );

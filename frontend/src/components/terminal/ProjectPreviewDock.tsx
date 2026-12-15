@@ -99,7 +99,7 @@ export function ProjectPreviewDock() {
         </div>
       </div>
       {useLiveDomain ? (
-        <iframe
+        <iframe allow="clipboard-write"
           key={`live-${deployUrl}-${lastUpdateAt ?? 0}`}
           title="Vercel live preview"
           src={deployUrl!}
@@ -107,7 +107,7 @@ export function ProjectPreviewDock() {
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
         />
       ) : (
-        <iframe
+        <iframe allow="clipboard-write"
           key={lastUpdateAt ?? 'preview'}
           title="Xroga project preview"
           srcDoc={sandboxDoc}
