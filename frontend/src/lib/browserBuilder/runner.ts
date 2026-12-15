@@ -9,7 +9,7 @@ import { dataWarnings, staticProblems } from './guards';
 import { projectKind } from './programs';
 import { runPlan, runWords } from './runPlan';
 import { newBuildSession, runBuild, type BuildSession, type BuilderDeps, type Given } from './loop';
-import { loadSessions, saveSession } from './sessionStore';
+import { adoptRemote, loadSessions, saveSession, setSessionSink } from './sessionStore';
 
 /** The newest build named in a chat, if there is one. */
 export function lastBuildId(messages: ReadonlyArray<{ role: string; content: string }>): string | undefined {
@@ -218,10 +218,12 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     /** The next request changes this build instead of the newest one. */
     pick: (id: string, about?: string) => { picked = id; note = about; listeners.forEach((tell) => tell()); },
     picked: () => picked,
+    /** Builds that arrived from the account are looked up again; nothing running is disturbed. */
+    refresh: () => { for (const [name, held] of views) if (!held.running && !held.session) views.delete(name); listeners.forEach((tell) => tell()); },
   };
 }
 
-export const builds = createRunner(
+const ownRunner = createRunner(
   () => window.localStorage,
   async (repository, given) => {
     const [{ apiFetch, apiFetchLines }, { modelSteps }] = await Promise.all([import('@/lib/api'), import('./modelSteps')]);
@@ -241,3 +243,19 @@ export const builds = createRunner(
     return apiFetch<{ files: Record<string, string>; outline?: string }>('/api/browser-builder/repository?' + new URLSearchParams({ repo: repo.name, branch: repo.branch }));
   },
 );
+
+/** The runner the page uses: the same builds, also kept in the signed-in account so another device shows them. */
+if (typeof window !== 'undefined') {
+  setSessionSink((owner, session) => { void import('./sessionSync').then((sync) => sync.pushSession(owner, session)); });
+}
+export const builds = {
+  ...ownRunner,
+  setOwner: (next: string) => {
+    ownRunner.setOwner(next);
+    if (!next || typeof window === 'undefined') return;
+    void import('./sessionSync').then(async (sync) => {
+      const remote = await sync.pullSessions(next);
+      if (remote.length && adoptRemote(window.localStorage, next, remote)) ownRunner.refresh();
+    });
+  },
+};
