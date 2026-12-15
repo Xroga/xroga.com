@@ -39,3 +39,11 @@ Cause of the third fix (found by this re-test): the checks the builder writes fo
 ## Process note
 
 The session's write guard allows writing only inside its own worktree, so this work continues on branch `claude/workspace-batch4-20261215`, cut from `claude/workspace-batch2-20261213` at `9322f8531`. Three commits made from the other worktree (`95d8a5827`, the helper fix, `9322f8531`) are on both branches.
+
+## Addendum, evening of 2026-12-15 (API fa495d4ff, web 36)
+
+- Progress no longer shows failure text while a build repairs itself; only a problem still present at the end is listed.
+- The page check now also uses keys and the pointer on the screen, flags an empty screen, and the "no screenshot" caveat is gone.
+- Builder prompt: a game shows a Start button and one line on how to play. A 3D game built live rendered at once and moved with the arrow keys (4m35s, no repair).
+- Live SQL build found a real hang: a first repair with no time cap ran to the 15-minute server limit and the build failed after 19m56s. Fixed in web 36: the first try of any repair is asked again after four minutes. Retest result is in the tracker.
+- Still open: docker compose up, Worker asset fallbacks live, Neon PITR, hosted vault.
