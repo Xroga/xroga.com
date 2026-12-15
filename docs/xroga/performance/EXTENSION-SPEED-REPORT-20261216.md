@@ -13,7 +13,7 @@ Model unchanged: `deepseek-v4.1-flash-1017` on Zurelay. NanoBrowser unchanged as
 | A long reply with no visible text (reasoning, a big tool call) was aborted as hung after 240 s, then asked again and aborted again | `src/agent/loop.ts` stall timer, `src/llm/stream.ts` | cut at 240 s | resets on any data | In the extension |
 | A text answer cut by the output limit ended the run as a success | `src/agent/loop.ts` `finishTurn` | reported complete | asked to continue | In the extension |
 | Stop did not cancel an MCP request in flight | `src/agent/loop.ts`, `mcp_server` | waited for its timeout | cancelled | In the extension |
-| A page that keeps requesting after `load` held navigation for 5 s | `navigate.ts` `AFTER_LOAD_MS` | up to 5 s | 1.5 s after load | In the extension |
+| A page that keeps requesting after `load` held navigation for 5 s | `navigate.ts` `AFTER_LOAD_MS` | Forbes 3.9 to 4.4 s, GitHub 4.8 to 5.1 s | Forbes 2.0 to 2.1 s, GitHub 4.0 to 4.8 s (BBC and CNN unchanged) | In the extension |
 | Tool definitions repeated the same target schema | `src/llm/lean-schema.ts` | 44 KB a request | 39 KB | In the extension |
 
 A three-step loop (A, B, C, A, B, C) is now named to the model (`src/agent/guards.ts`). Before, only one- and two-call loops were.
@@ -97,7 +97,8 @@ Nothing was installed. The extension already had its own version of most of what
 
 1. Inspecting very large pages (6 s, repeated). Chrome's own work; reusing an old view risks acting on a stale page.
 1a. On the signed-in server path a turn is not streamed and is limited to 300 s (`backend/src/routes/localBrowser.ts`), so nothing shows until the reply is complete and a reply above roughly 11,000 tokens would fail. Changing it touches billed turns.
-2. BBC and CNN navigation still takes the full 5 s budget.
+2. BBC and CNN navigation still takes 5 s or more; their `load` event is itself late.
+2a. The server session found `MODEL_DESTINATION_DENIED` cutting about 1 reply in 10 in production over two days; its release adds the reason to the logs. Not diagnosed here.
 3. A comparison with DeepSeek's website, and timings from your own signed-in Chrome.
 4. Per-repository checks of runtime use, overhead and duplication across the 89.
 5. `backend/src/ai/universal/safeApi.ts` is used only by its test.
