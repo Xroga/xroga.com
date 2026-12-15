@@ -14,6 +14,7 @@ Model unchanged: `deepseek-v4.1-flash-1017` on Zurelay. NanoBrowser unchanged as
 | A text answer cut by the output limit ended the run as a success | `src/agent/loop.ts` `finishTurn` | reported complete | asked to continue | In the extension |
 | Stop did not cancel an MCP request in flight | `src/agent/loop.ts`, `mcp_server` | waited for its timeout | cancelled | In the extension |
 | A page that keeps requesting after `load` held navigation for 5 s | `navigate.ts` `AFTER_LOAD_MS` | Three rounds: Forbes 4.4, 3.9, 1.9 s; GitHub 4.8, 5.1, 5.1 s | Forbes 2.0, 2.1, 2.0 s; GitHub 4.0, 4.0, 4.8 s (BBC and CNN unchanged) | In the extension |
+| A confirmed form was submitted again after a reload | `src/agent/loop.ts`, `prompt.ts` | sent twice | held back once | In the extension |
 | Tool definitions repeated the same target schema | `src/llm/lean-schema.ts` | 44 KB a request | 39 KB | In the extension |
 
 A three-step loop (A, B, C, A, B, C) is now named to the model (`src/agent/guards.ts`). Before, only one- and two-call loops were.
@@ -48,6 +49,17 @@ Model call only, same model and settings, three prompts, seven trials each (21 p
 | 3. With instructions and 31 tools (48 KB) | 3.5 / 4.3 s | 3.9 / 4.8 s |
 
 Xroga's payload costs about 1.5 s per model call. It was not trimmed: the instructions carry the working playbooks, and removing them risks answer quality.
+
+End to end: the real loop, real Chromium and the real model (reasoning low), 12 tasks (page questions, search, forms, mail reply, multi-page jobs, a slow page), three trials each:
+
+| | Result |
+|---|---|
+| Succeeded | 35 of 36 |
+| Task time | median 13.9 s, p95 68.5 s |
+| Model turns / tool calls per task | median 3 / 2.5 |
+| Where a turn's time goes | almost all model (first trial's first task: 3.9 s model, under 0.1 s for everything else) |
+
+The one failure saved a form a second time after reloading the page. Fixed: an identical form already submitted on that page is now held back once (`src/agent/loop.ts`). Before these trials, `search-leads` failed at its 25-turn limit (158 s); the cause was the test fixture's result links, not the product, and it now passes in 5 to 8 turns.
 
 Not measured: DeepSeek's own website (it needs your sign-in), and the signed-in server path in your Chrome.
 
