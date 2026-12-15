@@ -23,6 +23,7 @@ const LONGEST_STEP_MS = 900_000;
 import { liveFiles, liveFilesFromWhole } from '../ai/liveFiles.js';
 import { withPartialSink } from '../ai/progressChannel.js';
 import { readOpenSource } from '../ai/openSource.js';
+import { withoutHiddenText } from '../ai/hiddenText.js';
 import { readPackageDocs } from '../ai/packageDocs.js';
 
 const router = Router();
@@ -230,7 +231,7 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
         .map((source) => `${source.title} (${source.url})\n${source.snippet.slice(0, 1_200)}`).join('\n\n').slice(0, 9_000) : '';
     };
     const notes = (await Promise.all([symbols, searchWeb(), docs.length ? readPackageDocs(docs) : '', app.length ? readConnectedApps(context, app) : '', readOpenSource(repositories)])).filter(Boolean).join('\n\n');
-    return res.json({ files, notes });
+    return res.json({ files, notes: withoutHiddenText(notes) });
   } catch {
     return res.status(502).json({ error: 'The lookup could not be completed.' });
   }
