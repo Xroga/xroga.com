@@ -21,9 +21,10 @@ test('the big image is packed lightly only when the stick has room', () => {
 
 test('a read-only drive can be traced to Windows or to the stick itself, without changing anything', () => {
   assert.match(script, /'WriteLock' \{ Show-WriteLock \}/);
+  const helper = script.slice(script.indexOf('function Initialize-Wp'), script.indexOf('# Lifts every lock'));
   const lock = script.slice(script.indexOf('function Show-WriteLock'), script.indexOf("switch ($Mode)"));
-  assert.match(lock, /MODE SENSE|0x1A/);
-  assert.doesNotMatch(lock, /Set-Disk|Clear-Disk|Format-Volume|Remove-Item|0x2A/);
+  assert.match(helper, /MODE SENSE|0x1A/);
+  assert.doesNotMatch(helper + lock, /Set-Disk|Clear-Disk|Format-Volume|Remove-Item|0x2A/);
 });
 
 test('Unlock only lifts settings, asks the drive after each step and never erases', () => {
