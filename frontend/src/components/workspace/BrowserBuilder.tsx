@@ -25,7 +25,6 @@ import { MarkdownBlocks } from '@/components/native-openui/upstream/components/m
 
 // The renderer every chat answer uses. Loaded when first drawn: it brings its own styles and imports this file back.
 const BuildThinking = dynamic(() => import('./BuildThinking'));
-const BuildPlan = dynamic(() => import('./BuildPlan'));
 const BuildFileChange = dynamic(() => import('./BuildFileChange'));
 
 const NONE: BuildView = { running: false };
@@ -152,14 +151,13 @@ export function BrowserBuild({ id }: { id: string }) {
   return <section aria-live="polite" data-xroga-build="" className="xroga-native-openui" dir="auto" style={{ display: 'grid', gap: 14 }}>
     <BuildThinking session={session} running={running} />
     {running && session.status === 'checking' ? <LiveTest /> : null}
-    <BuildPlan session={session} running={running} />
     {session.question ? <div className="iui-markdown"><MarkdownBlocks text={withoutLongDashes(/internal runtime error/i.test(session.question) ? '{triangle-alert orange} Something went wrong on Xroga’s side while it was working. Your files are saved. Send **continue** to carry on from them.' : session.question)} /></div> : null}
     {problem ? <p role="alert">{problem}</p> : null}
     {summary && !running ? <div className="iui-markdown"><MarkdownBlocks text={withoutLongDashes(summary)} /></div> : null}
     {previewOpen && (chosen || (ready && (preview || program))) ? <BuildPreviewPanel title={chosen ?? (program ? 'Preview' : page)} onClose={closePreview}>
-      {chosen && session.files[chosen] !== undefined ? <BuildFileChange name={chosen} before={session.base?.[chosen]} now={session.files[chosen]!} /> : program ? <iframe key={program} title="The build running" sandbox="allow-scripts" src={RUN_FRAME}
+      {chosen && session.files[chosen] !== undefined ? <BuildFileChange name={chosen} before={session.base?.[chosen]} now={session.files[chosen]!} /> : program ? <iframe key={program} allow="clipboard-write" title="The build running" sandbox="allow-scripts" src={RUN_FRAME}
         onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} />
-        : <iframe ref={frame} title="Preview of the build" sandbox="allow-scripts allow-forms allow-modals" srcDoc={preview} />}
+        : <iframe ref={frame} allow="clipboard-write" title="Preview of the build" sandbox="allow-scripts allow-forms allow-modals" srcDoc={preview} />}
       {!chosen && !program && !running ? <div className="flex flex-wrap items-center gap-2 text-sm">
         <button type="button" className={button} onClick={() => downloadPage(session.request, sitePage(files, page) ?? '')}>Download as one page</button>
         <button type="button" className={button} onClick={() => frame.current?.contentWindow?.postMessage({ xrogaPrint: nonce }, '*')}>Save as PDF</button>

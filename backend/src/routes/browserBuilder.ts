@@ -20,7 +20,8 @@ const modelId = 'deepseek_v4_1_flash_1017';
 /** Kept under the browser's own wait for a step. */
 const LONGEST_STEP_MS = 900_000;
 
-import { liveFiles } from '../ai/liveFiles.js';
+import { liveFiles, liveFilesFromWhole } from '../ai/liveFiles.js';
+import { withPartialSink } from '../ai/progressChannel.js';
 import { readOpenSource } from '../ai/openSource.js';
 import { readPackageDocs } from '../ai/packageDocs.js';
 
@@ -72,11 +73,15 @@ router.post('/step', (req, res, next) => {
   // again is quick (a failed request is not charged); waiting out the full minute and a quarter made a one-line edit take
   // a minute and a half when the first call stalled and the second answered in twelve seconds.
   const quiet = stallGuard(controller.signal, live ? 25_000 : undefined);
-  const tell = liveFiles((writing) => {
+  const said = (writing: string) => {
     if (res.destroyed) return;
     if (!res.headersSent) res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
     res.write(JSON.stringify({ writing }) + '\n');
-  });
+  };
+  const tell = liveFiles(said);
+  // The early-text channel hands over the whole text so far while it is written, so a file is named as it is started.
+  const early = liveFilesFromWhole(said);
+  const whileWriting = <T,>(run: () => Promise<T>): Promise<T> => (live ? withPartialSink(early, run) : run());
   const answer = (status: number, reply: object) => (res.headersSent
     ? res.end(JSON.stringify(status === 200 ? { result: reply } : { ...reply, status }) + '\n')
     : res.status(status).json(reply));
@@ -89,7 +94,7 @@ router.post('/step', (req, res, next) => {
     const messages: ChatMessage[] = builderStepMessages(body.data, remembered ? { ...seen, text: [remembered, seen.text].filter(Boolean).join('\n\n') } : seen);
     const limits = builderStepLimits(body.data);
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
-    const result = await withTenantModelReservation({
+    const result = await whileWriting(async () => await withTenantModelReservation({
       scope: {
         context, userId: context.userId, connectedAccountId: 'platform',
         revalidateBeforeDispatch: async () => {
@@ -114,7 +119,7 @@ router.post('/step', (req, res, next) => {
         credentialOverride: dispatch.credentialOverride,
         ...(live ? { onDelta: tell } : {}),
       }).finally(() => quiet.done()),
-    });
+    }));
     const read = readFinished(body.data.step, result.text, result.finishReason, 'files' in body.data ? body.data.files : undefined, 'outline' in body.data ? body.data.outline : undefined);
     if (!read) {
       // How the reply ended and how long it was say which fault this is; its text is not written.

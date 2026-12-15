@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityTimeline } from '@/components/activity/ActivityTimeline';
 import type { ActivityTimelineModel } from '@/lib/terminal/activityTimeline';
 import type { StreamEntry } from '@/lib/terminal/processingStream';
+import { withoutLongDashes } from '@/lib/longDashes';
 import { inPlainWords } from '@/lib/browserBuilder/summary';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { asAdded } from '@/components/code/DiffView';
@@ -50,6 +51,10 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   }, [running]);
 
   const stream: StreamEntry[] = [];
+  // The plan is the same card the computer agent shows: numbered steps, each ticked as the work reaches it.
+  const planned = session.plan.filter((step) => step.title);
+  if (planned.length > 1) planned.forEach((step, index) => stream.push({ type: 'note', id: 'plan:' + step.id, text: withoutLongDashes(step.title), plan: true, planNumber: index + 1,
+    planStatus: step.status === 'done' ? 'done' : step.status === 'failed' ? 'failed' : step.status === 'active' ? 'active' : 'pending' }));
   // Short updates between the rows, saying what the rows under each one are for.
   const say = (id: string, text: string) => stream.push({ type: 'note', id: 'say:' + id, text });
   // The updates stay in the order they happened, so the whole story can be read back.
