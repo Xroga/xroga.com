@@ -278,6 +278,7 @@ function PreviewPane({
           key={`runtime-${runtimeUrl}-${runtimePreview?.updatedAt ?? ''}-${nonce}`}
           title="Xroga runtime Preview"
           src={runtimeUrl}
+          allow="clipboard-write"
           className="h-full w-full min-h-[320px] border-0"
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
         />
@@ -286,6 +287,7 @@ function PreviewPane({
           key={`${lastUpdateAt ?? 'preview'}-${nonce}`}
           title="Sandbox preview"
           srcDoc={withSaver(withMemoryStorage(sandboxDoc))}
+          allow="clipboard-write"
           className="h-full w-full min-h-[320px] border-0"
           sandbox={PREVIEW_FRAME_SANDBOX}
         />
@@ -294,6 +296,7 @@ function PreviewPane({
           key={`deploy-${deployUrl}-${nonce}`}
           title="Deployed product"
           src={deployUrl!}
+          allow="clipboard-write"
           className="h-full w-full min-h-[320px] border-0"
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
         />
