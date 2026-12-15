@@ -896,8 +896,9 @@ function Show-Unlock {
   else { Write-Output 'RESULT: the drive is writable now.' }
 }
 
-# Wipes the partition table and rebuilds the drive, the way a person is told to "format it" when it will not take writes.
-# Erases everything, so it needs the same -Disk, -Serial and -Erase as any erase. Each way is tried, then writing is tested.
+# Wipes the drive and rebuilds it, the way a person is told to "format it" when it will not take writes: a quick pass first,
+# then a deep one that overwrites every sector and formats in full. Erases everything, so it needs the same -Disk, -Serial and
+# -Erase as any erase. Writing is tested after each pass. Only when both passes fail is the stick itself blamed.
 function Show-Reformat {
   Need-Admin
   $d = Get-Target -AllowLocked
@@ -905,30 +906,41 @@ function Show-Reformat {
   Initialize-Wp
   $state = { $x = Get-Disk -Number $Disk -ErrorAction SilentlyContinue; if (-not $x) { 'not connected' } else { "Windows read-only: $($x.IsReadOnly); the stick says: $(switch ([XrogaWp]::Ask($Disk)) { 1 { 'write-protected' } 0 { 'writable' } default { 'no answer' } })" } }
   Write-Output "BEFORE: $(& $state)"
-  try { Set-Disk -Number $Disk -IsReadOnly $false -ErrorAction Stop } catch { }
-  "select disk $Disk", 'attributes disk clear readonly', 'online disk noerr' | & "$env:SystemRoot\System32\diskpart.exe" | Out-Null
-  try { Clear-Disk -Number $Disk -RemoveData -RemoveOEM -Confirm:$false -ErrorAction Stop; Write-Output 'STEP: wiped the partition table (Windows).' } catch { Write-Output "STEP: Windows could not wipe the partition table: $($_.Exception.Message)" }
-  $out = "select disk $Disk", 'clean' | & "$env:SystemRoot\System32\diskpart.exe"
-  Write-Output ('STEP: diskpart clean: ' + (($out | Where-Object { $_ -match 'succeeded|error|protected|fail' } | Select-Object -First 2) -join ' '))
-  Update-Disk -Number $Disk -ErrorAction SilentlyContinue
-  $x = Get-Disk -Number $Disk
-  try {
-    if ($x.PartitionStyle -eq 'RAW') { Initialize-Disk -Number $Disk -PartitionStyle MBR -ErrorAction Stop }
-    $part = New-Partition -DiskNumber $Disk -UseMaximumSize -AssignDriveLetter -ErrorAction Stop
-    Format-Volume -Partition $part -FileSystem $FileSystem -NewFileSystemLabel $(if ($Label) { $Label } else { 'USB' }) -Confirm:$false -ErrorAction Stop | Out-Null
-    Write-Output "STEP: rebuilt the drive and formatted it $FileSystem."
-    $letter = (Get-Partition -DiskNumber $Disk | Where-Object DriveLetter | Select-Object -First 1).DriveLetter
-    $probe = "${letter}:\xroga-write-test.txt"
-    Set-Content -LiteralPath $probe -Value 'xroga' -ErrorAction Stop
-    $back = Get-Content -LiteralPath $probe -ErrorAction Stop
-    Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue
-    if ("$back" -eq 'xroga') { Write-Output "AFTER: $(& $state)"; Write-Output "RESULT: the drive takes writes again ($letter`:). It is empty and ready." ; return }
-    Write-Output 'RESULT: the file did not read back the same: the stick is not storing data reliably. Replace it.'
-  } catch {
-    Write-Output "STEP: rebuilding failed: $($_.Exception.Message)"
+  $pass = {
+    param([bool]$deep)
+    try { Set-Disk -Number $Disk -IsReadOnly $false -ErrorAction Stop } catch { }
+    "select disk $Disk", 'attributes disk clear readonly', 'online disk noerr' | & "$env:SystemRoot\System32\diskpart.exe" | Out-Null
+    try { Clear-Disk -Number $Disk -RemoveData -RemoveOEM -Confirm:$false -ErrorAction Stop; Write-Output 'STEP: wiped the partition table (Windows).' } catch { Write-Output "STEP: Windows could not wipe the partition table: $($_.Exception.Message)" }
+    $out = "select disk $Disk", $(if ($deep) { 'clean all' } else { 'clean' }) | & "$env:SystemRoot\System32\diskpart.exe"
+    Write-Output ('STEP: diskpart ' + $(if ($deep) { 'clean all (every sector overwritten)' } else { 'clean' }) + ': ' + (($out | Where-Object { $_ -match 'succeeded|error|protected|fail' } | Select-Object -First 2) -join ' '))
+    Update-Disk -Number $Disk -ErrorAction SilentlyContinue
+    try {
+      if ((Get-Disk -Number $Disk).PartitionStyle -eq 'RAW') { Initialize-Disk -Number $Disk -PartitionStyle MBR -ErrorAction Stop }
+      $part = New-Partition -DiskNumber $Disk -UseMaximumSize -AssignDriveLetter -ErrorAction Stop
+      $name = $(if ($Label) { $Label } else { 'USB' })
+      if ($deep) { Format-Volume -Partition $part -FileSystem $FileSystem -NewFileSystemLabel $name -Full -Confirm:$false -ErrorAction Stop | Out-Null }
+      else { Format-Volume -Partition $part -FileSystem $FileSystem -NewFileSystemLabel $name -Confirm:$false -ErrorAction Stop | Out-Null }
+      Write-Output "STEP: rebuilt the drive and formatted it $FileSystem$(if ($deep) { ' in full' })."
+      $letter = (Get-Partition -DiskNumber $Disk | Where-Object DriveLetter | Select-Object -First 1).DriveLetter
+      $probe = "${letter}:\xroga-write-test.txt"
+      Set-Content -LiteralPath $probe -Value 'xroga' -ErrorAction Stop
+      $back = Get-Content -LiteralPath $probe -ErrorAction Stop
+      Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue
+      if ("$back" -eq 'xroga') { return $letter }
+      Write-Output 'STEP: the test file did not read back the same.'
+    } catch {
+      Write-Output "STEP: rebuilding failed: $($_.Exception.Message)"
+    }
+    $null
+  }
+  $letter = & $pass $false
+  if (-not $letter) {
+    Write-Output 'NEXT: the quick pass did not make the drive writable. Starting the deep pass: it overwrites every sector and formats in full, and can take a while on a large stick.'
+    $letter = & $pass $true
   }
   Write-Output "AFTER: $(& $state)"
-  if ([XrogaWp]::Ask($Disk) -eq 1) { Write-Output 'RESULT: wiping and formatting did not help: the stick itself still reports write-protected, so its chip refuses every write. Next: try it on another computer; if it is the same there, the stick must be replaced.' }
+  if ($letter) { Write-Output "RESULT: the drive takes writes again ($letter`:). It is empty and ready."; return }
+  if ([XrogaWp]::Ask($Disk) -eq 1) { Write-Output 'RESULT: a quick and a deep format both ran and the stick itself still reports write-protected, so its chip refuses every write. Still to try: another USB port (a USB 2.0 port if there is one) and another computer. Only if it is locked there too is the stick finished.' }
   else { Write-Output 'RESULT: the drive could not be rebuilt. See the steps above.' }
 }
 

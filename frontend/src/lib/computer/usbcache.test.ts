@@ -57,3 +57,12 @@ test('nothing in the tool ever turns write protection on', () => {
   assert.doesNotMatch(script, /attributes disk set readonly/i);
   assert.doesNotMatch(script, /WriteProtect -Value 1/);
 });
+
+test('Reformat tries a quick pass and then a deep pass before blaming the stick', () => {
+  const body = script.slice(script.indexOf('function Show-Reformat'), script.indexOf('# Who is making a drive read-only'));
+  assert.match(body, /clean all/);
+  assert.match(body, /-Full/);
+  assert.match(body, /& \$pass \$false/);
+  assert.match(body, /& \$pass \$true/);
+  assert.match(body, /another USB port/);
+});
