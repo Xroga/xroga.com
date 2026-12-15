@@ -30,6 +30,7 @@ export const READ_STREAK_NUDGE = 3;
 export const CYCLE_NUDGE = 4;
 /** Reads of a sheet since its last change before the loop is named (the first read is the look; the second is already a check of what was seen). */
 const SHEET_READ_NUDGE = 2;
+const WAIT_NUDGE = 4;
 const ACTING_TOOLS = new Set(['click', 'type', 'press', 'canvas', 'set', 'drag']);
 const ACTING_NUDGE = 2;
 export const CYCLE_STOP = 16;
@@ -214,6 +215,12 @@ export class Guards {
     // model already knew; it is told once in a while to send the next ones together.
     if (ACTING_TOOLS.has(tool)) s.acting = (s.acting ?? 0) + 1;
     else if (tool !== 'wait') s.acting = 0;
+    // Waits with nothing done between them (page-agent, MIT, tells the model how long it has waited): polls are not cycles, so no other guard sees this loop.
+    if (tool === 'wait') s.waits = (s.waits ?? 0) + 1;
+    else if (ACTING_TOOLS.has(tool)) s.waits = 0;
+    if (tool === 'wait' && s.waits! % WAIT_NUDGE === 0) {
+      return { nudge: `you have waited ${s.waits} times since you last did anything on the page. If what you are waiting for has not appeared by now it may never: look at the page once, then act on what is there, try another way, or call done and say what did not happen.` };
+    }
     if (ACTING_TOOLS.has(tool) && !isError && result?.receipt?.effect.verdict !== 'none' && (s.acting ?? 0) >= ACTING_NUDGE && ((s.acting ?? 0) - ACTING_NUDGE) % 4 === 0) {
       return { nudge: `you have done ${s.acting} actions in a row, one per turn. Steps you already know (select the tool, drag, type, press Escape; fill the next fields) go in ONE batch call, or as several tool calls in the same turn, with a single look (screenshot or snapshot) at the end. Do that for the next steps.` };
     }

@@ -201,6 +201,7 @@ export interface GuardState {
   acting?: number;
   /** Reads of a sheet since it was last changed. */
   sheetReads?: number;
+  waits?: number;
   /** Plain-text endings after a mutation, and refusals of done(success) in a row. */
   plainEndings: number;
   doneRefusals: number;
