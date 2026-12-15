@@ -24,7 +24,7 @@ export const STILL_FINAL = 16;
 export const READ_STREAK_NUDGE = 3;
 /**
  * A run that keeps making only the same one or two calls with no change to the page (A, A, A... or A, B, A, B...) is going in circles. The window
- * of recent calls has to be full, hold at most two distinct calls and none that changed anything; this many calls later in that state the run stops.
+ * of recent calls has to be full, hold at most two distinct calls (or the same three twice) and none that changed anything; this many calls later in that state the run stops.
  * Polling (`wait`, `parallel_task_status`) and any call whose outcome was `changed` are not cycles.
  */
 export const CYCLE_NUDGE = 4;
@@ -271,7 +271,8 @@ export class Guards {
     }
     const cycling =
       s.recent.length >= REPEAT_WINDOW &&
-      new Set(s.recent).size <= 2 &&
+      // Two calls taking turns, or three going round (A B C A B C).
+      (new Set(s.recent).size <= 2 || s.recent.slice(0, 3).join('\n') === s.recent.slice(3).join('\n')) &&
       !s.recent.some(r => r.endsWith('→ changed') || POLLING_TOOLS.has(r.split(' ')[0]));
     s.cycle = cycling ? (s.cycle ?? 0) + 1 : 0;
     if (s.cycle >= CYCLE_NUDGE && s.cycle % 2 === 0) {
