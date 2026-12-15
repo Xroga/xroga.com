@@ -47,3 +47,12 @@ The session's write guard allows writing only inside its own worktree, so this w
 - Builder prompt: a game shows a Start button and one line on how to play. A 3D game built live rendered at once and moved with the arrow keys (4m35s, no repair).
 - Live SQL build found a real hang: a first repair with no time cap ran to the 15-minute server limit and the build failed after 19m56s. Fixed in web 36: the first try of any repair is asked again after four minutes. Retest result is in the tracker.
 - Still open: docker compose up, Worker asset fallbacks live, Neon PITR, hosted vault.
+
+## Final live results, 2026-12-16 (API 66b72257, web 37)
+
+- Owner direction applied: no rules that limit the model. The file-length rule was removed from the write and repair prompts. What stays is wiring only: skills, checks, retry of a stuck call.
+- A React project now keeps the stylesheet its index.html links to (the SQL preview had been left unstyled).
+- SQL app (200 orders, in-browser SQL, table and chart): 5m53s, 1 repair, styled, all checks passed.
+- REST app (Express to-do API and page): 6m05s, no repair, server run in a stand-in, all checks passed.
+- 3D game: 4m35s, renders at once, moves with the arrow keys.
+- Batch 4 is closed on the Workspace side. Open and not run: docker compose up, Worker asset fallbacks live, Neon PITR, hosted vault.
