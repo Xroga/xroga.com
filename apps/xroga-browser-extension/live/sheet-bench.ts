@@ -80,7 +80,7 @@ export function virtualSheet(start: string[][]) {
   const exportCsv: typeof fetch = async input => {
     if (new URL(String(input)).searchParams.get('format') === 'xlsx') {
       const rows = cells.map(row => row.map(v => (v !== '' && !v.startsWith('=') && Number.isFinite(Number(v)) ? Number(v) : v)));
-      return new Response((await xlsxBytes([{ name: 'Sheet1', rows, formulas: true }])) as BodyInit);
+      return new Response((await xlsxBytes([{ name: 'Sheet1', rows, formulas: true, cached: shown() }])) as BodyInit);
     }
     const range = new URL(String(input)).searchParams.get('range');
     let rows = shown();
@@ -135,7 +135,8 @@ export async function runTask(task: SheetTask, model: RunModel, turnCap = 12): P
   const began = Date.now();
   const loop = new AgentLoop({
     conversationId: c.id, runId: `bench-${task.id}`, model, system, tools, fullTools: full, layer, host: new FakeHost(), turnCap, signal: AbortSignal.timeout(600_000),
-    emit: (event: { type: string; row?: { tool: string; status: string; summary?: string } }) => {
+    emit: (event: { type: string; row?: { tool: string; status: string; summary?: string } }, entry?: unknown) => {
+      if (process.env.XROGA_BENCH_RESULTS && event.type === 'tool_execution_end') process.stdout.write(`  [result] ${event.row?.tool} ${event.row?.status}: ${JSON.stringify(entry ?? '').slice(0, 700)}\n`);
       if (event.type === 'message_start') turns++;
       if (event.type === 'tool_execution_end' && event.row) trajectory.push({ name: event.row.tool, status: event.row.status, summary: String(event.row.summary ?? '').slice(0, 160) });
     },

@@ -24,6 +24,8 @@ export interface SheetSpec {
   formats?: Record<number, string>;
   /** Strings starting with = are formulas (default false: the text is kept as text). */
   formulas?: boolean;
+  /** What a formula shows, by row and column of `rows`: written beside the formula the way Excel and Google Sheets save it, so a reader sees the value without calculating. */
+  cached?: Array<Array<string | number | undefined>>;
   freeze?: boolean;
   filter?: boolean;
   /** A live Excel chart beside the data: the first column is the categories, every other column of numbers a series (a pie takes the first only). */
@@ -120,7 +122,7 @@ function sheetXml(sheet: SheetSpec, customFormats: string[], withDrawing = false
       } else {
         const text = String(v);
         if (!isHeader && sheet.formulas && text.startsWith('=')) {
-          cells.push(`<c r="${ref}"${styleFor(fmt, customFormats) ? ` s="${styleFor(fmt, customFormats)}"` : ''}><f>${xmlEscape(text.slice(1))}</f></c>`);
+          cells.push(`<c r="${ref}"${styleFor(fmt, customFormats) ? ` s="${styleFor(fmt, customFormats)}"` : ''}><f>${xmlEscape(text.slice(1))}</f>${cachedValue(sheet.cached?.[ri - header.length]?.[ci])}</c>`);
           return;
         }
         const serial = !isHeader && (fmt === 'date' || fmt === 'datetime' || /^\d{4}-\d{2}-\d{2}/.test(text)) ? excelSerial(text) : null;
@@ -157,6 +159,11 @@ function stylesXml(custom: string[]): string {
     ...custom.map((_, i) => xf(200 + i)),
   ];
   return `${XML}<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="${builtIn.length + numFmts.length}">${builtIn.join('')}${numFmts.join('')}</numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE7EEF7"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${cellXfs.length}">${cellXfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+}
+
+function cachedValue(v: string | number | undefined): string {
+  if (v === undefined || v === '') return '';
+  return typeof v === 'number' || (/^-?\d+(\.\d+)?$/.test(v)) ? `<v>${v}</v>` : '';
 }
 
 export async function xlsxBytes(sheetsIn: readonly SheetSpec[], options: { title?: string } = {}): Promise<Uint8Array> {
