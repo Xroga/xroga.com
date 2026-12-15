@@ -31,4 +31,4 @@ export function withMemoryStorage(page: string): string {
  * cannot run in a plain preview frame: that frame follows Xroga's own strict policy. Such a page is shown in the run frame instead,
  * which allows only the pinned engine and package sources and has no origin of its own.
  */
-export const needsEngineFrame = (page: string): boolean => /https:\/\/(?:cdn\.jsdelivr\.net|esm\.sh)\/|new\s+Function\s*\(|\beval\s*\(/.test(page);
+export const needsEngineFrame = (page: string): boolean => /https:\/\/(?:cdn\.jsdelivr\.net|esm\.sh|unpkg\.com|cdnjs\.cloudflare\.com)\/|new\s+Function\s*\(|\beval\s*\(/.test(page);

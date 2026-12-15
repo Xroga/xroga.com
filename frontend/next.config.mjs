@@ -114,7 +114,7 @@ const framableSecurityHeaders = [
  * The page that runs a reader's own code in their browser. The sandbox directive gives it no origin even if it is
  * opened directly; it may load code engines and packages from public package sources and can reach nothing else.
  */
-const ENGINES = 'https://cdn.jsdelivr.net';
+const ENGINES = 'https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com';
 const MODULES = 'https://esm.sh';
 // A Python server's own libraries, such as Flask and FastAPI.
 const PYTHON_PACKAGES = 'https://pypi.org https://files.pythonhosted.org';

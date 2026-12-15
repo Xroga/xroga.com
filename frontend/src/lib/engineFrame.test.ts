@@ -12,3 +12,8 @@ test('a plain page stays in the ordinary preview frame', () => {
   assert.equal(needsEngineFrame('<h1>Hello</h1><script>document.title = "x"</script>'), false);
   assert.equal(needsEngineFrame(''), false);
 });
+
+test('a page that loads its engine from unpkg or cdnjs also opens in the run frame', () => {
+  assert.equal(needsEngineFrame('<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>'), true);
+  assert.equal(needsEngineFrame('<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>'), true);
+});
