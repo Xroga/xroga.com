@@ -98,7 +98,7 @@ Nothing was installed. The extension already had its own version of most of what
 1. Inspecting very large pages (6 s, repeated). Chrome's own work; reusing an old view risks acting on a stale page.
 1a. On the signed-in server path a turn is not streamed and is limited to 300 s (`backend/src/routes/localBrowser.ts`), so nothing shows until the reply is complete and a reply above roughly 11,000 tokens would fail. Changing it touches billed turns.
 2. BBC and CNN navigation still takes 5 s or more; their `load` event is itself late.
-2a. The server session found `MODEL_DESTINATION_DENIED` cutting about 1 reply in 10 in production over two days; its release adds the reason to the logs. Not diagnosed here.
+2a. Fixed by the server session, not by this audit: about 1 reply in 10 was cut in production (`MODEL_DESTINATION_DENIED`) because Zurelay sends the usage chunk twice. Live in `0ee573bf`; their retest showed no rejections.
 3. A comparison with DeepSeek's website, and timings from your own signed-in Chrome.
 4. Per-repository checks of runtime use, overhead and duplication across the 89.
 5. `backend/src/ai/universal/safeApi.ts` is used only by its test.
