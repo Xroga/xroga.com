@@ -9,3 +9,19 @@ test('builder steps leave the browser only through the signed-in Xroga API call 
   assert.match(screen, /modelSteps\(\(body, signal\) => apiFetchLines\('\/api\/browser-builder\/step', body, signal,/);
   assert.doesNotMatch(screen + steps, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|https?:\/\//);
 });
+
+test('a repair that thinks hard and does not answer in four minutes is asked again as a plain patch', async () => {
+  const efforts: unknown[] = [];
+  let calls = 0;
+  const send = (body: Record<string, unknown>, signal?: AbortSignal) => new Promise<unknown>((resolve, reject) => {
+    efforts.push(body.effort);
+    if (++calls === 1) { signal?.addEventListener('abort', () => reject(new Error('aborted'))); return; }
+    resolve({ files: { 'a.js': 'x' } });
+  });
+  const { modelSteps } = await import('./modelSteps');
+  const asked = modelSteps(send, () => 'id', false, async () => undefined, {}, 20);
+  // The limit here is 20 ms, below the four minutes, so the first call is given up on at the limit and asked again plainly.
+  const out = await asked.repair('r', { 'a.js': 'y' }, ['f'], 'high');
+  assert.deepEqual(efforts, ['high', 'none']);
+  assert.deepEqual(out, { 'a.js': 'x' });
+});

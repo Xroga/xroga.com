@@ -21,21 +21,27 @@ const PASSING = new Set([429, 502, 503, 504]);
 // Longer than the server's own limit, so a large file still being written is never thrown away here; the server
 // gives up on a silent call itself, after 75 seconds.
 const STEP_MS = 930_000;
+/** How long a repair that thinks hard is waited for before it is asked again without that. */
+const THINKING_MS = 240_000;
 const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 export function modelSteps(send: SendStep, newAttempt: () => string = () => crypto.randomUUID(), repository = false, wait = pause, given: Given = {}, limit = STEP_MS): Pick<BuilderDeps, 'plan' | 'write' | 'repair'> {
   const kind = repository ? { repository: true } : {};
-  const ask = async (body: Record<string, unknown>, signal?: AbortSignal) => {
+  const ask = async (first: Record<string, unknown>, signal?: AbortSignal) => {
+    let body = first;
     for (let tried = 1; ; tried++) {
+      // A repair that thinks for a long time and has not answered in four minutes gets nothing back later either (a
+      // fifteen minute one failed the whole build). It is asked again as a plain patch, which answers in seconds.
+      const thinking = body.step === 'repair' && body.effort === 'high';
       const own = new AbortController();
       const stop = () => own.abort();
       signal?.addEventListener('abort', stop, { once: true });
       let late = false;
-      const timer = setTimeout(() => { late = true; own.abort(); }, limit);
+      const timer = setTimeout(() => { late = true; own.abort(); }, thinking ? Math.min(limit, THINKING_MS) : limit);
       try {
         return (await send({ ...body, attempt: newAttempt() }, own.signal)) as Reply;
       } catch (error) {
-        if (late && !signal?.aborted) error = Object.assign(new Error('The builder took too long to answer.'), { status: 504 });
+        if (late && !signal?.aborted) { error = Object.assign(new Error('The builder took too long to answer.'), { status: 504 }); if (thinking) body = { ...body, effort: 'none' }; }
         if (tried >= 3 || signal?.aborted || !PASSING.has((error as { status?: number }).status ?? 0)) throw error;
         await wait(1_000 * 2 ** (tried - 1) * (0.75 + Math.random() * 0.5));
       } finally {
