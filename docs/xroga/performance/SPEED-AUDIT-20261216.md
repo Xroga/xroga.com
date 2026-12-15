@@ -38,5 +38,11 @@ Computer agent runs a batch of commands in parallel. Builder repairs ask for lin
 chat prompt and tool sizes, repeated-action loops,
 time to first token in production, p95 per task type, before/after comparison, extension (other session).
 
-## Needs the owner
-Comparing DeepSeek's official API (1214) needs a key allowed for model calls, and switching provider is the owner's decision.
+## One real build, 41 minutes (2026-12-15, from request logs)
+- Two write steps ran the full 900 s limit. One had written 100,492 characters; all of it was discarded.
+  Fixed (API 4a45196e): files finished before the limit are kept and only the rest is asked for.
+- Three parts were sent at once and the third was refused after 90 s (429). The two-at-a-time fix came later the same day.
+- About 30 tokens a second throughout, so a site of this size stays slow on this provider.
+
+## Owner decision
+Zurelay only (2026-12-16). The DeepSeek official API is not being tested.
