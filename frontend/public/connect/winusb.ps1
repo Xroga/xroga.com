@@ -900,6 +900,12 @@ function Show-WriteLock {
   $d = Get-Disk -Number $Disk -ErrorAction SilentlyContinue
   if (-not $d) { Stop-With "disk $Disk is not connected." }
   Write-Output "WINDOWS: marks the drive read-only: $($d.IsReadOnly)."
+  $dd = Get-CimInstance Win32_DiskDrive | Where-Object Index -eq $Disk
+  $tail = (("$($dd.PNPDeviceID)" -split '\\')[-1]) -replace '&\d+$', ''
+  $usb = if ($tail) { Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like "USB\VID_*$tail*" } | Select-Object -First 1 }
+  $ids = if ($usb -and $usb.InstanceId -match 'VID_([0-9A-F]{4})&PID_([0-9A-F]{4})') { "usb id $($Matches[1]):$($Matches[2])" } else { 'usb id unknown' }
+  Write-Output "DEVICE: $($dd.Model), firmware $($dd.FirmwareRevision), $ids."
+  if ("$($dd.Model) $($dd.PNPDeviceID)" -match 'PRAM|_ROM|ROM_MODE') { Write-Output 'DEVICE: it is running from its built-in rescue code: its own firmware did not load, which a failing or worn stick does.' }
   Initialize-Wp
   $asked = [XrogaWp]::Ask($Disk)
   if ($asked -eq 1) { Write-Output 'DRIVE: the stick itself reports "write-protected". It is locked by its own controller (usually a failing stick). No Windows setting causes or can undo this. Try another computer; if it is locked there too, use another stick.' }
