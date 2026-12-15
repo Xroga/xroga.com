@@ -60,7 +60,8 @@ const DIRECTORIES = { api: ['public-apis/public-apis', 'README.md'], mcp: ['punk
 /** Exact machine-readable descriptions (OpenAPI) of published APIs, from APIs-guru/openapi-directory (CC0), found by the provider's domain. */
 async function specs(get: typeof fetch, words: readonly string[]): Promise<string> {
   const response = await ask(get, 'https://api.github.com/repos/APIs-guru/openapi-directory/git/trees/HEAD:APIs');
-  const names = response ? ((await response.json()) as { tree?: Array<{ path: string }> }).tree?.map((item) => item.path) ?? [] : [];
+  const body = response ? await response.json().catch(() => undefined) as { tree?: Array<{ path: string }> } | undefined : undefined;
+  const names = body?.tree?.map((item) => item.path) ?? [];
   const held = names.filter((name) => words.some((word) => word.length > 2 && name.toLowerCase().includes(word))).slice(0, 8);
   return held.length ? `OpenAPI descriptions with exact paths and fields (open one with "open: <address>"):\n${held.map((name) => `APIs-guru/openapi-directory/APIs/${name}`).join('\n')}` : '';
 }
