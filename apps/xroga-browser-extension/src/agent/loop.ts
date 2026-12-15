@@ -229,6 +229,8 @@ export interface LoopOptions {
   tools: AgentTool[];
   /** The full tool list, when the run started with a smaller one; `enable_actions` switches to it. */
   fullTools?: AgentTool[];
+  /** The rules for painted (canvas) pages, kept out of the system prompt: sent once with the first result that meets a painted page. */
+  canvasRules?: string;
   /** Product runs only: answer a short conversational first message from a small request (see #chatFirst). Off in tests, which script every model reply. */
   chatFirst?: boolean;
   layer: LayerPort;
@@ -374,6 +376,14 @@ const CHAT_FIRST_SYSTEM = [
   'When unsure, call begin_task.',
 ].join('\n');
 const CHAT_FIRST_TOOL = 'Start the real task: opens the full browser tools. Call it, with no text, when the message needs the browser, a page, an app, live data or any action.';
+
+/** Whether a result is the run's first meeting with a painted (canvas) interface: the canvas tool itself, a screenshot with marks, or a result that says the interface is painted. */
+export function meetsCanvas(tool: string, input: Record<string, unknown>, text: string): boolean {
+  if (tool === 'canvas') return true;
+  if (tool === 'screenshot' && input.marks) return true;
+  // A spreadsheet's "canvas grid" note is not this: sheets are read with read_sheet, and the rules come with a canvas call if the model drives one with the mouse.
+  return /\bpainted (?:text|interface|words)\b|\bpaints? (?:its|the) (?:interface|controls)\b/i.test(text);
+}
 
 export class AgentLoop {
   readonly writer: RunWriter;
@@ -1221,6 +1231,10 @@ ${ledger}` : ''),
         outcome.isError,
       );
       if (verdict.nudge) notes.push(note(verdict.nudge));
+      if (this.options.canvasRules && !this.#canvasRulesSent && meetsCanvas(outcome.call.toolName, (outcome.call.input ?? {}) as Record<string, unknown>, outcome.text ?? '')) {
+        this.#canvasRulesSent = true;
+        notes.push(note(`Rules for painted (canvas) pages, which apply from now on:\n${this.options.canvasRules}`));
+      }
       // The same short sequence done three times for different items: say once that the rest can go in one batch call (repeat-detector.ts).
       if (this.#toolNames.has('batch')) {
         const again = this.#repeats.record(outcome.call.toolName, (outcome.call.input ?? {}) as Record<string, unknown>, outcome.text ?? '', outcome.isError);
@@ -2274,6 +2288,7 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
   /** Canvas pointer calls in the reply being run: more than one is already a batch. */
   #turnCanvas = 0;
   #nudgeBatch = false;
+  #canvasRulesSent = false;
   /** Points that were clicked on an unchanged painted page and did nothing (dead-spots.ts). */
   readonly #deadSpots = new DeadSpots();
   readonly #ledger = new PointerLedger();

@@ -8,7 +8,7 @@ import { checkFormulas, type CellValue } from '@src/agent/formula-check';
 import { xlsxBytes } from '@src/agent/office-write';
 import { sameShown, WRITE_GRID_TOOL, type GridCall } from '@src/agent/grid-write';
 import { AgentLoop } from '@src/agent/loop';
-import { agentSystemPrompt } from '@src/agent/prompt';
+import { agentSystemPrompt, canvasRules, LAZY_CANVAS_RULES } from '@src/agent/prompt';
 import { READ_SHEET_TOOL, readSheet } from '@src/agent/sheet-read';
 import { skillsSection } from '@src/agent/skills';
 import { FakeHost, FakeLayer } from '@src/agent/testing/fake-layer';
@@ -127,14 +127,14 @@ export async function runTask(task: SheetTask, model: RunModel, turnCap = 12): P
   layer.tabsData = { tabs: [{ tabId: 1, url, title: 'Benchmark', active: true }], activeTabId: 1 } as never;
   const { tools, full } = startingTools(toolsForRun({ pointAt: true, vision: false, agentTools: [WRITE_GRID_TOOL, READ_SHEET_TOOL, DATA_OPS_TOOL as unknown as AgentTool] }), request);
   const playbooks = skillsSection(request);
-  const system = agentSystemPrompt({ tools: tools.map(t => t.name) }) + (playbooks ? `\n\n${playbooks}` : '');
+  const system = agentSystemPrompt({ tools: tools.map(t => t.name), lazyCanvas: LAZY_CANVAS_RULES }) + (playbooks ? `\n\n${playbooks}` : '');
   const c = await createConversation({ mode: 'ask' });
   await appendEntry(c.id, { type: 'message', message: { role: 'user', parts: [{ type: 'text', text: request }] } });
   const trajectory: RunResult['trajectory'] = [];
   let turns = 0;
   const began = Date.now();
   const loop = new AgentLoop({
-    conversationId: c.id, runId: `bench-${task.id}`, model, system, tools, fullTools: full, layer, host: new FakeHost(), turnCap, signal: AbortSignal.timeout(600_000),
+    conversationId: c.id, runId: `bench-${task.id}`, model, system, tools, fullTools: full, layer, host: new FakeHost(), turnCap, signal: AbortSignal.timeout(600_000), canvasRules: LAZY_CANVAS_RULES ? canvasRules(tools.map(t => t.name)) : undefined,
     emit: (event: { type: string; row?: { tool: string; status: string; summary?: string } }, entry?: unknown) => {
       if (process.env.XROGA_BENCH_RESULTS && event.type === 'tool_execution_end') process.stdout.write(`  [result] ${event.row?.tool} ${event.row?.status}: ${JSON.stringify(entry ?? '').slice(0, 700)}\n`);
       if (event.type === 'message_start') turns++;

@@ -49,7 +49,7 @@ import { AgentLoop, REASONING_DROPPED, STOPPED_BY_USER, STOPPED_NOTE } from '@sr
 import type { LoopEnd } from '@src/agent/loop';
 import type { HostPort } from '@src/agent/ports';
 import type { Session, UserStepDetails } from '@src/browser-control';
-import { agentSystemPrompt } from '@src/agent/prompt';
+import { agentSystemPrompt, canvasRules, LAZY_CANVAS_RULES } from '@src/agent/prompt';
 import { toolsForRun } from '@src/agent/tools';
 import { skillFetch } from '@src/xroga/skill-fetch';
 import { DELEGATE_TOOL, parseJobs, runSubagents } from '@src/agent/subagents';
@@ -2123,11 +2123,13 @@ export class RunManager {
           tables: tablePersistence(conversationId),
           embed: embedOnDevice,
           model,
+          canvasRules: LAZY_CANVAS_RULES ? canvasRules(tools.map(t => t.name)) : undefined,
           system:
             agentSystemPrompt({
               responseLanguage: settings.responseLanguage,
               tools: tools.map(t => t.name),
               customInstructions: settings.customInstructions,
+              lazyCanvas: LAZY_CANVAS_RULES,
             }) +
             (playbooks ? `\n\n${playbooks}` : '') +
             (canonical
