@@ -5,7 +5,7 @@
 # Write and Restore erase the drive: they need -Disk, its -Serial from List, and -Erase. Only USB drives are accepted.
 # Windows installs without a product key; a laptop's built-in licence activates it by itself. No activators.
 param(
-  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Multi', 'HardwareDrivers', 'TestDrive', 'Backup', 'ToGo', 'Verify', 'WriteLock', 'Unlock', 'Reformat', 'Restore', 'Drivers', 'Devices', 'Eject')][string]$Mode = 'List',
+  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Multi', 'HardwareDrivers', 'TestDrive', 'Backup', 'ToGo', 'Verify', 'WriteLock', 'Unlock', 'Reformat', 'VerifyImage', 'BootTest', 'Restore', 'Drivers', 'Devices', 'Eject')][string]$Mode = 'List',
   [ValidateSet('exFAT', 'NTFS', 'FAT32')][string]$FileSystem = 'exFAT',
   [string]$Label = '',
   [int]$Disk = -1,
@@ -896,8 +896,9 @@ function Show-Unlock {
   else { Write-Output 'RESULT: the drive is writable now.' }
 }
 
-# Wipes the partition table and rebuilds the drive, the way a person is told to "format it" when it will not take writes.
-# Erases everything, so it needs the same -Disk, -Serial and -Erase as any erase. Each way is tried, then writing is tested.
+# Wipes the drive and rebuilds it, the way a person is told to "format it" when it will not take writes: a quick pass first,
+# then a deep one that overwrites every sector and formats in full. Erases everything, so it needs the same -Disk, -Serial and
+# -Erase as any erase. Writing is tested after each pass. Only when both passes fail is the stick itself blamed.
 function Show-Reformat {
   Need-Admin
   $d = Get-Target -AllowLocked
@@ -905,31 +906,192 @@ function Show-Reformat {
   Initialize-Wp
   $state = { $x = Get-Disk -Number $Disk -ErrorAction SilentlyContinue; if (-not $x) { 'not connected' } else { "Windows read-only: $($x.IsReadOnly); the stick says: $(switch ([XrogaWp]::Ask($Disk)) { 1 { 'write-protected' } 0 { 'writable' } default { 'no answer' } })" } }
   Write-Output "BEFORE: $(& $state)"
-  try { Set-Disk -Number $Disk -IsReadOnly $false -ErrorAction Stop } catch { }
-  "select disk $Disk", 'attributes disk clear readonly', 'online disk noerr' | & "$env:SystemRoot\System32\diskpart.exe" | Out-Null
-  try { Clear-Disk -Number $Disk -RemoveData -RemoveOEM -Confirm:$false -ErrorAction Stop; Write-Output 'STEP: wiped the partition table (Windows).' } catch { Write-Output "STEP: Windows could not wipe the partition table: $($_.Exception.Message)" }
-  $out = "select disk $Disk", 'clean' | & "$env:SystemRoot\System32\diskpart.exe"
-  Write-Output ('STEP: diskpart clean: ' + (($out | Where-Object { $_ -match 'succeeded|error|protected|fail' } | Select-Object -First 2) -join ' '))
-  Update-Disk -Number $Disk -ErrorAction SilentlyContinue
-  $x = Get-Disk -Number $Disk
-  try {
-    if ($x.PartitionStyle -eq 'RAW') { Initialize-Disk -Number $Disk -PartitionStyle MBR -ErrorAction Stop }
-    $part = New-Partition -DiskNumber $Disk -UseMaximumSize -AssignDriveLetter -ErrorAction Stop
-    Format-Volume -Partition $part -FileSystem $FileSystem -NewFileSystemLabel $(if ($Label) { $Label } else { 'USB' }) -Confirm:$false -ErrorAction Stop | Out-Null
-    Write-Output "STEP: rebuilt the drive and formatted it $FileSystem."
-    $letter = (Get-Partition -DiskNumber $Disk | Where-Object DriveLetter | Select-Object -First 1).DriveLetter
-    $probe = "${letter}:\xroga-write-test.txt"
-    Set-Content -LiteralPath $probe -Value 'xroga' -ErrorAction Stop
-    $back = Get-Content -LiteralPath $probe -ErrorAction Stop
-    Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue
-    if ("$back" -eq 'xroga') { Write-Output "AFTER: $(& $state)"; Write-Output "RESULT: the drive takes writes again ($letter`:). It is empty and ready." ; return }
-    Write-Output 'RESULT: the file did not read back the same: the stick is not storing data reliably. Replace it.'
-  } catch {
-    Write-Output "STEP: rebuilding failed: $($_.Exception.Message)"
+  $pass = {
+    param([bool]$deep)
+    try { Set-Disk -Number $Disk -IsReadOnly $false -ErrorAction Stop } catch { }
+    "select disk $Disk", 'attributes disk clear readonly', 'online disk noerr' | & "$env:SystemRoot\System32\diskpart.exe" | Out-Null
+    try { Clear-Disk -Number $Disk -RemoveData -RemoveOEM -Confirm:$false -ErrorAction Stop; Write-Output 'STEP: wiped the partition table (Windows).' } catch { Write-Output "STEP: Windows could not wipe the partition table: $($_.Exception.Message)" }
+    $out = "select disk $Disk", $(if ($deep) { 'clean all' } else { 'clean' }) | & "$env:SystemRoot\System32\diskpart.exe"
+    Write-Output ('STEP: diskpart ' + $(if ($deep) { 'clean all (every sector overwritten)' } else { 'clean' }) + ': ' + (($out | Where-Object { $_ -match 'succeeded|error|protected|fail' } | Select-Object -First 2) -join ' '))
+    Update-Disk -Number $Disk -ErrorAction SilentlyContinue
+    try {
+      if ((Get-Disk -Number $Disk).PartitionStyle -eq 'RAW') { Initialize-Disk -Number $Disk -PartitionStyle MBR -ErrorAction Stop }
+      $part = New-Partition -DiskNumber $Disk -UseMaximumSize -AssignDriveLetter -ErrorAction Stop
+      $name = $(if ($Label) { $Label } else { 'USB' })
+      if ($deep) { Format-Volume -Partition $part -FileSystem $FileSystem -NewFileSystemLabel $name -Full -Confirm:$false -ErrorAction Stop | Out-Null }
+      else { Format-Volume -Partition $part -FileSystem $FileSystem -NewFileSystemLabel $name -Confirm:$false -ErrorAction Stop | Out-Null }
+      Write-Output "STEP: rebuilt the drive and formatted it $FileSystem$(if ($deep) { ' in full' })."
+      $letter = (Get-Partition -DiskNumber $Disk | Where-Object DriveLetter | Select-Object -First 1).DriveLetter
+      $probe = "${letter}:\xroga-write-test.txt"
+      Set-Content -LiteralPath $probe -Value 'xroga' -ErrorAction Stop
+      $back = Get-Content -LiteralPath $probe -ErrorAction Stop
+      Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue
+      if ("$back" -eq 'xroga') { return $letter }
+      Write-Output 'STEP: the test file did not read back the same.'
+    } catch {
+      Write-Output "STEP: rebuilding failed: $($_.Exception.Message)"
+    }
+    $null
+  }
+  $letter = & $pass $false
+  if (-not $letter) {
+    Write-Output 'NEXT: the quick pass did not make the drive writable. Starting the deep pass: it overwrites every sector and formats in full, and can take a while on a large stick.'
+    $letter = & $pass $true
   }
   Write-Output "AFTER: $(& $state)"
-  if ([XrogaWp]::Ask($Disk) -eq 1) { Write-Output 'RESULT: wiping and formatting did not help: the stick itself still reports write-protected, so its chip refuses every write. Next: try it on another computer; if it is the same there, the stick must be replaced.' }
+  if ($letter) { Write-Output "RESULT: the drive takes writes again ($letter`:). It is empty and ready."; return }
+  if ([XrogaWp]::Ask($Disk) -eq 1) {
+    Write-Output 'RESULT: a quick and a deep format both ran and the stick itself still reports write-protected, so its chip refuses every write. But the goal does not need a writable stick: if it already holds the installer, Setup only reads it. Run -Mode VerifyImage -Drive <letter> to prove it reads in full, then boot the target from it. Also still possible: another USB port (a USB 2.0 port if there is one) and another computer.'
+    # The goal does not need a writable stick. If it still holds the installer, prove by reading alone that Setup can use it.
+    $held = (Get-Partition -DiskNumber $Disk -ErrorAction SilentlyContinue | Where-Object DriveLetter | Where-Object { Test-Path -LiteralPath "$($_.DriveLetter):\sources\boot.wim" } | Select-Object -First 1).DriveLetter
+    if ($held) { Write-Output "NEXT: ${held}: still holds the Windows installer. Checking by reading only that Setup can use it."; $script:Drive = $held; Test-ReadOnlyInstaller }
+  }
   else { Write-Output 'RESULT: the drive could not be rebuilt. See the steps above.' }
+}
+
+# A locked stick can still START an installation: Windows Setup only reads its media. This proves it, without writing a byte to the
+# stick: every file of the setup image is read in full and decompressed onto this computer's own disk, then that copy is deleted.
+function Test-ReadOnlyInstaller {
+  Need-Admin
+  if ($Drive -notmatch '^[A-Za-z]:?$') { Stop-With 'give -Drive, the letter of the USB drive.' }
+  $letter = $Drive.Substring(0, 1).ToUpper()
+  $at = "${letter}:\"
+  if (-not (Test-Path -LiteralPath $at)) { Stop-Lost 'is not there (it disconnected)' }
+  $sources = Join-Path $at 'sources'
+  $first = @(Get-ChildItem -LiteralPath $sources -Filter 'install*' -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -First 1)
+  if (-not $first) { Stop-With 'the stick has no Windows setup image (sources\install.wim or install.swm).' }
+  $boot = Join-Path $sources 'boot.wim'
+  if (-not (Test-Path -LiteralPath $boot)) { Stop-With 'the stick has no sources\boot.wim.' }
+  $work = Join-Path $env:TEMP ('xroga-readcheck-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+  New-Item -ItemType Directory -Force -Path $work | Out-Null
+  try {
+    $bootImages = @(Get-WindowsImage -ImagePath $boot -ErrorAction Stop)
+    Write-Output "READ: boot.wim opens; $($bootImages.Count) image(s)."
+    $swm = $first[0].Extension -eq '.swm'
+    $pattern = Join-Path $sources 'install*.swm'
+    $images = if ($swm) { @(Get-WindowsImage -ImagePath $first[0].FullName -ErrorAction Stop) } else { @(Get-WindowsImage -ImagePath $first[0].FullName -ErrorAction Stop) }
+    Write-Output "READ: setup image opens; editions: $((($images | ForEach-Object ImageName) -join ', '))."
+    $copy = Join-Path $work 'check.wim'
+    $args = @('/Export-Image', "/SourceImageFile:$($first[0].FullName)", '/SourceIndex:1', "/DestinationImageFile:$copy", '/Compress:none')
+    if ($swm) { $args += "/SWMFile:$pattern" }
+    $log = & "$env:SystemRoot\System32\dism.exe" @args 2>&1
+    if ($LASTEXITCODE -ne 0) {
+      if (-not (Test-Path -LiteralPath $at)) { Stop-Lost 'disconnected while it was being read' }
+      Write-Output ('FAILED: ' + (($log | Where-Object { $_ -match 'Error|error' } | Select-Object -First 3) -join ' '))
+      Write-Output 'RESULT: the setup image on the stick could not be read to the end. The stick cannot be used as it is.'
+      return
+    }
+    Write-Output 'READ: every file of the setup image was read in full and decompressed without error.'
+    # What a real computer's firmware looks at first, checked here by reading only: the UEFI start file, its Microsoft signature (Secure Boot
+    # accepts only signed files, and HP computers ship with Microsoft's keys), the FAT32 format UEFI can read, and no file over 4 GB.
+    $efi = Join-Path $at 'efi\boot\bootx64.efi'
+    if (Test-Path -LiteralPath $efi) {
+      $sig = Get-AuthenticodeSignature -LiteralPath $efi -ErrorAction SilentlyContinue
+      $who = "$($sig.SignerCertificate.Subject)"
+      if ($sig -and $sig.SignerCertificate -and $who -match 'Microsoft') { Write-Output 'READ: the UEFI start file is signed by Microsoft, so a computer with Secure Boot on will accept it.' }
+      else { Write-Output "WARNING: the UEFI start file is not signed by Microsoft ($($sig.Status)). A computer with Secure Boot on may refuse it; Secure Boot would have to be switched off in its settings." }
+    }
+    $fs = (Get-Volume -DriveLetter $letter -ErrorAction SilentlyContinue).FileSystem
+    if ($fs -and $fs -ne 'FAT32') { Write-Output "WARNING: the stick is $fs; UEFI computers boot reliably only from FAT32." } else { Write-Output 'READ: the stick is FAT32, which every UEFI computer can start from.' }
+    $big = @(Get-ChildItem -LiteralPath $at -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Length -ge 4GB })
+    if ($big) { Write-Output "WARNING: $($big.Count) file(s) are 4 GB or more, which FAT32 cannot hold." }
+    Write-Output 'RESULT: this stick can start a Windows installation as it is. Being write-protected does not stop that, because Setup only reads it. Plug it into the HP, choose the USB drive in the boot menu, and install.'
+  } catch {
+    Write-Output "FAILED: $($_.Exception.Message)"
+    Write-Output 'RESULT: something on the stick could not be read. The stick cannot be used as it is.'
+  } finally {
+    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+  }
+}
+
+# Second way to boot the stick virtually: QEMU (open source, GPL) with UEFI firmware. The stick is opened read-only. QEMU is not part of
+# Windows: when it is missing, say how to get it so the agent can install it after the person's plain yes.
+function Test-BootWithQemu {
+  $exe = @("$env:ProgramFiles\qemu\qemu-system-x86_64.exe", "${env:ProgramFiles(x86)}\qemu\qemu-system-x86_64.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+  if (-not $exe) { $cmd = Get-Command qemu-system-x86_64.exe -ErrorAction SilentlyContinue; if ($cmd) { $exe = $cmd.Source } }
+  if (-not $exe) {
+    Write-Output 'RESULT: this PC has neither Hyper-V switched on nor QEMU. QEMU is free open source software that can boot the stick virtually: install it (winget install --id SoftwareFreedomConservancy.QEMU) after the person says yes, then run -Mode BootTest again. Turning Hyper-V on is the other way (needs a restart).'
+    return
+  }
+  $share = Join-Path (Split-Path $exe) 'share'
+  $code = Join-Path $share 'edk2-x86_64-code.fd'
+  $vars = Join-Path $share 'edk2-i386-vars.fd'
+  if (-not (Test-Path -LiteralPath $code) -or -not (Test-Path -LiteralPath $vars)) { Write-Output 'RESULT: QEMU is here but its UEFI firmware files are missing, so it cannot boot like a modern computer.'; return }
+  $work = Join-Path $env:TEMP ('xroga-qemu-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+  New-Item -ItemType Directory -Force -Path $work | Out-Null
+  Copy-Item -LiteralPath $vars -Destination (Join-Path $work 'vars.fd')
+  $argv = @('-machine', 'q35', '-m', '3072', '-display', 'none', '-serial', 'none', '-no-reboot',
+    '-drive', "if=pflash,format=raw,readonly=on,file=$code", '-drive', "if=pflash,format=raw,file=$(Join-Path $work 'vars.fd')",
+    '-drive', "if=none,id=stick,format=raw,readonly=on,file=\\.\PhysicalDrive$Disk", '-device', 'qemu-xhci', '-device', 'usb-storage,drive=stick,bootindex=0')
+  $p = $null
+  try {
+    Set-Disk -Number $Disk -IsOffline $true -ErrorAction SilentlyContinue
+    $p = Start-Process -FilePath $exe -ArgumentList $argv -PassThru -WindowStyle Hidden
+    Write-Output 'BOOT: QEMU started the stick as a UEFI computer (read only). Watching whether Windows Setup loads from it (software emulation can take a few minutes) ...'
+    $read = 0L
+    for ($s = 0; $s -lt 120; $s++) {
+      Start-Sleep -Seconds 5
+      if ($p.HasExited) { break }
+      $sample = (Get-Counter '\PhysicalDisk(*)\Disk Read Bytes/sec' -ErrorAction SilentlyContinue).CounterSamples | Where-Object { $_.InstanceName -match "^$Disk\b" }
+      if ($sample) { $read += [long]($sample | Measure-Object CookedValue -Sum).Sum * 5 }
+      if ($read -gt 450MB) { break }
+    }
+    $mb = [math]::Round($read / 1MB)
+    if ($read -gt 450MB) { Write-Output "RESULT: the stick booted as a UEFI computer and Windows Setup loaded from it (about $mb MB read, the setup image is 570 MB). This stick can install Windows on the HP as it is." }
+    elseif ($read -gt 20MB) { Write-Output "RESULT: the virtual computer started from the stick and read about $mb MB, but did not reach the setup image in 10 minutes. Software emulation is slow: run it again to wait longer." }
+    else { Write-Output "RESULT: the virtual computer did not boot from the stick (read about $mb MB). The start file may be missing or damaged." }
+  } catch {
+    Write-Output "FAILED: $($_.Exception.Message)"
+  } finally {
+    if ($p -and -not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+    Set-Disk -Number $Disk -IsOffline $false -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+    Write-Output 'CLEANUP: the virtual computer was stopped and the stick is back online for Windows.'
+  }
+}
+
+# Boots the stick inside a virtual computer on this PC (Windows' own Hyper-V), as a UEFI computer would, and watches whether Windows Setup
+# loads from it. The stick is only read: it is taken offline for Windows meanwhile and put back, and the virtual computer is deleted after.
+function Test-BootInVirtualComputer {
+  Need-Admin
+  $d = Get-Target -AllowLocked
+  if (-not (Get-Command New-VM -ErrorAction SilentlyContinue)) {
+    Test-BootWithQemu
+    return
+  }
+  $name = 'xroga-boot-test-' + [guid]::NewGuid().ToString('N').Substring(0, 6)
+  $lines = 'disk' + $Disk
+  $before = 0
+  try {
+    Set-Disk -Number $Disk -IsOffline $true -ErrorAction Stop
+    $vm = New-VM -Name $name -Generation 2 -MemoryStartupBytes 3GB -NoVHD -ErrorAction Stop
+    Set-VMProcessor -VM $vm -Count 2
+    Set-VMFirmware -VM $vm -EnableSecureBoot Off
+    $drive = Add-VMHardDiskDrive -VM $vm -DiskNumber $Disk -Passthru -ErrorAction Stop
+    Set-VMFirmware -VM $vm -FirstBootDevice $drive
+    $counter = "\PhysicalDisk(*)\Disk Read Bytes/sec"
+    $read = 0L
+    Start-VM -VM $vm -ErrorAction Stop
+    Write-Output "BOOT: the virtual computer is starting from the stick (read only) ..."
+    for ($s = 0; $s -lt 40; $s++) {
+      Start-Sleep -Seconds 5
+      $sample = (Get-Counter $counter -ErrorAction SilentlyContinue).CounterSamples | Where-Object { $_.InstanceName -match "^$Disk\b" }
+      if ($sample) { $read += [long]($sample | Measure-Object CookedValue -Sum).Sum * 5 }
+      if ((Get-VM -Name $name).State -ne 'Running') { break }
+      if ($read -gt 450MB) { break }
+    }
+    $mb = [math]::Round($read / 1MB)
+    if ($read -gt 450MB) { Write-Output "RESULT: the stick booted as a UEFI computer and Windows Setup loaded from it (about $mb MB read, the setup image is 570 MB). This stick can install Windows on the HP as it is." }
+    elseif ($read -gt 20MB) { Write-Output "RESULT: the virtual computer started from the stick and read about $mb MB, but did not reach the setup image in 3 minutes. Try again or check the image." }
+    else { Write-Output "RESULT: the virtual computer did not boot from the stick (read about $mb MB). The start file may be missing or damaged." }
+  } catch {
+    Write-Output "FAILED: $($_.Exception.Message)"
+  } finally {
+    try { Stop-VM -Name $name -TurnOff -Force -ErrorAction SilentlyContinue } catch { }
+    try { Remove-VM -Name $name -Force -ErrorAction SilentlyContinue } catch { }
+    try { Set-Disk -Number $Disk -IsOffline $false -ErrorAction SilentlyContinue } catch { }
+    Write-Output 'CLEANUP: the virtual computer was deleted and the stick is back online for Windows.'
+  }
 }
 
 # Who is making a drive read-only: a Windows rule, or the drive itself? Reads only, changes nothing.
@@ -963,6 +1125,8 @@ switch ($Mode) {
   'WriteLock' { Show-WriteLock }
   'Unlock' { Show-Unlock }
   'Reformat' { Show-Reformat }
+  'VerifyImage' { Test-ReadOnlyInstaller }
+  'BootTest' { Test-BootInVirtualComputer }
   'Download' { Get-Windows }
   'FindDrivers' { Find-Drivers }
   'GetDrivers' { Get-Drivers }

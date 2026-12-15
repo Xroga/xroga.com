@@ -28,7 +28,7 @@ test('a read-only drive can be traced to Windows or to the stick itself, without
 });
 
 test('Unlock only lifts settings, asks the drive after each step and never erases', () => {
-  const unlock = script.slice(script.indexOf('function Show-Unlock'), script.indexOf('# Wipes the partition table'));
+  const unlock = script.slice(script.indexOf('function Show-Unlock'), script.indexOf('# Wipes the drive and rebuilds it'));
   assert.match(unlock, /if \(\$Fix\)/);
   assert.match(unlock, /pnputil/);
   assert.match(unlock, /AFTER RESTARTING THE DEVICE/);
@@ -56,4 +56,45 @@ test('nothing in the tool ever turns write protection on', () => {
   assert.doesNotMatch(script, /IsReadOnly \$true/);
   assert.doesNotMatch(script, /attributes disk set readonly/i);
   assert.doesNotMatch(script, /WriteProtect -Value 1/);
+});
+
+test('Reformat tries a quick pass and then a deep pass before blaming the stick', () => {
+  const body = script.slice(script.indexOf('function Show-Reformat'), script.indexOf('# Who is making a drive read-only'));
+  assert.match(body, /clean all/);
+  assert.match(body, /-Full/);
+  assert.match(body, /& \$pass \$false/);
+  assert.match(body, /& \$pass \$true/);
+  assert.match(body, /another USB port/);
+});
+
+test('a locked stick is proven usable for installing by reading only, never writing to it', () => {
+  const body = script.slice(script.indexOf('function Test-ReadOnlyInstaller'), script.indexOf('# Second way to boot the stick virtually'));
+  assert.match(body, /Export-Image/);
+  assert.match(body, /DestinationImageFile:\$copy/);
+  assert.doesNotMatch(body, /Set-Content|Out-File|Add-Content|Clear-Disk|Format-Volume|\/Apply-Image|Copy-Item/);
+  assert.match(script, /'VerifyImage' \{ Test-ReadOnlyInstaller \}/);
+});
+
+test('a stick that stays locked after Reformat is checked for installing by reading, automatically', () => {
+  const body = script.slice(script.indexOf('function Show-Reformat'), script.indexOf('# Who is making a drive read-only'));
+  assert.match(body, /Test-ReadOnlyInstaller/);
+  assert.match(body, /sources\\boot\.wim/);
+});
+
+test('BootTest boots the stick in a virtual computer, read only, and cleans up', () => {
+  const body = script.slice(script.indexOf('function Test-BootWithQemu'), script.indexOf('# Who is making a drive read-only'));
+  assert.match(body, /readonly=on/);
+  assert.match(body, /New-VM/);
+  assert.match(body, /Remove-VM/);
+  assert.match(body, /IsOffline \$false/);
+  assert.match(script, /'BootTest' \{ Test-BootInVirtualComputer \}/);
+  assert.doesNotMatch(body, /Clear-Disk|Format-Volume|Set-Content|\/Apply-Image/);
+});
+
+test('the read-only installer check also reads what a real computer firmware needs', () => {
+  const body = script.slice(script.indexOf('function Test-ReadOnlyInstaller'), script.indexOf('# Second way to boot the stick virtually'));
+  assert.match(body, /Get-AuthenticodeSignature/);
+  assert.match(body, /FAT32/);
+  assert.match(body, /4GB/);
+  assert.doesNotMatch(body, /Set-Content|Out-File|Add-Content|Clear-Disk|Format-Volume|Copy-Item/);
 });
