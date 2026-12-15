@@ -11,3 +11,9 @@ test('the page check, with its keyboard and pointer phase, is valid script', () 
   assert.ok(html.includes("send('keydown'"));
   assert.ok(html.includes('The screen is empty after opening'));
 });
+
+test('cards that show a pointer are among what is tried', () => {
+  const html = previewCheckOf('<!doctype html><html><head></head><body><div style="cursor:pointer">x</div></body></html>', 'n2');
+  assert.ok(html.includes("cursor==='pointer'"));
+  for (const [, code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) assert.doesNotThrow(() => new Function(code!));
+});

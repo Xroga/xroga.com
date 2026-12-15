@@ -44,7 +44,10 @@ var name=function(el){return String(el.getAttribute('aria-label')||el.innerText|
 var sample={number:'5',email:'test@example.com',tel:'5550100',date:'2030-01-15',time:'12:00',url:'https://example.com',password:'Test-1234'};
 document.querySelectorAll('input:not([type]),input[type="text"],input[type="search"],input[type="number"],input[type="email"],input[type="tel"],input[type="date"],input[type="time"],input[type="url"],input[type="password"],textarea').forEach(function(el){if(!el.value){el.value=sample[el.type]||'Test';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}});
 await wait();
-var list=Array.prototype.slice.call(document.querySelectorAll(${JSON.stringify(CONTROLS)})).slice(0,40);
+var list=Array.prototype.slice.call(document.querySelectorAll(${JSON.stringify(CONTROLS)}));
+// A card or row that shows a pointer is pressed by people too.
+Array.prototype.forEach.call(document.body.querySelectorAll('div,li,article,section,span,tr'),function(e){if(getComputedStyle(e).cursor==='pointer'&&getComputedStyle(e.parentElement).cursor!=='pointer'&&!e.closest('button,a,label,[role="button"]')&&!e.querySelector('button,a,input,select'))list.push(e)});
+list=list.slice(0,40);
 // The pointer goes to each control before it is used, so whoever is watching sees what is being tried.
 var pointer=document.createElement('div');pointer.setAttribute('aria-hidden','true');
 pointer.style.cssText='position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-4px 0 0 -4px;z-index:2147483647;pointer-events:none;transition:left .14s ease,top .14s ease';
