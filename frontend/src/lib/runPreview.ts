@@ -1,3 +1,4 @@
+import { withMemoryStorage } from './isolatedPreview';
 /**
  * "Run" on a code block: the page the reader sees when they choose to run web code from an answer.
  *
@@ -255,5 +256,5 @@ export function previewDocument(code: string, kind: RunnableKind): string {
       `<h2>Sample heading</h2><p>Sample text with a <a href="#">link</a>.</p><p><button>Sample button</button></p>${samples}`);
   }
   // The policy goes first, before anything the code itself loads.
-  return shell('', code.replace(/<!doctype[^>]*>/gi, '').replace(/<\/?(?:html|head|body)(?:\s[^>]*)?>/gi, ''));
+  return withMemoryStorage(shell('', code.replace(/<!doctype[^>]*>/gi, '').replace(/<\/?(?:html|head|body)(?:\s[^>]*)?>/gi, '')));
 }
