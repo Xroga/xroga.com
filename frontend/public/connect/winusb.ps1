@@ -42,6 +42,29 @@ function Need-Admin { if (-not $isAdmin) { Write-Output 'NEEDS_ADMIN: run this a
 # folder name turned into a list of messages and the drive could never be written.
 function Stop-With([string]$why) { [Console]::Out.WriteLine("FAILED: $why"); exit 1 }
 function Say([string]$text) { [Console]::Out.WriteLine(('{0:HH:mm:ss} {1}' -f (Get-Date), $text)) }
+# A drive that drops out (loose port, failing stick) must stop the work at once with one plain instruction, never loop.
+function Stop-Lost([string]$what) {
+  Stop-With "the USB stick $what. Nothing else is wrong and the installer built so far is saved. Unplug it, plug it into a different USB port (a blue USB 3 port on the laptop itself, not a hub), wait 10 seconds and run the same command again: it carries on from here without erasing or rebuilding. If it happens again, the stick itself is failing: use another one."
+}
+function Test-Here([int]$number) {
+  $x = Get-Disk -Number $number -ErrorAction SilentlyContinue
+  [bool]($x -and $x.OperationalStatus -eq 'Online' -and $x.Size -gt 0)
+}
+# Copies while watching the drive: if it vanishes, or nothing is written for a while, the copy is stopped and reported.
+function Copy-Watched([string]$from, [string]$to, [scriptblock]$here, [int]$quiet = 180, [string[]]$more = @()) {
+  $p = Start-Process -FilePath robocopy.exe -ArgumentList (@("`"$from`"", "`"$to`"", '/E', '/XO', '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/R:2', '/W:2') + $more) -PassThru -WindowStyle Hidden
+  $null = $p.Handle
+  $last = -1; $since = Get-Date
+  while (-not $p.HasExited) {
+    Start-Sleep -Seconds 3
+    if (-not (& $here)) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; return 'gone' }
+    try { $free = ([IO.DriveInfo]::new($to.Substring(0, 1))).AvailableFreeSpace } catch { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; return 'gone' }
+    if ($free -ne $last) { $last = $free; $since = Get-Date }
+    elseif (((Get-Date) - $since).TotalSeconds -gt $quiet) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; return 'stalled' }
+  }
+  if ($p.ExitCode -ge 8) { return 'failed' }
+  'ok'
+}
 function Get-GB($bytes) { [math]::Round($bytes / 1GB, 1) }
 
 function Get-UsbDisks { @(Get-Disk | Where-Object { $_.BusType -eq 'USB' }) }
@@ -352,8 +375,25 @@ function New-AnswerFile {
   "<?xml version=`"1.0`" encoding=`"utf-8`"?><unattend xmlns=`"urn:schemas-microsoft-com:unattend`">$setup$special</unattend>"
 }
 
-function Test-Drive([string]$letter) {
+function Test-Drive([string]$letter, [switch]$Deep) {
   $at = "${letter}:\"
+  if (-not (Test-Path -LiteralPath $at)) { Stop-Lost 'is not there (it disconnected)' }
+  $list = Join-Path $at 'xroga-manifest.txt'
+  if (Test-Path -LiteralPath $list) {
+    $wrong = @()
+    foreach ($line in Get-Content -LiteralPath $list) {
+      $part = $line -split '\|'
+      $file = Join-Path $at $part[0]
+      if (-not (Test-Path -LiteralPath $file)) { $wrong += "missing $($part[0])"; continue }
+      if ((Get-Item -LiteralPath $file -Force).Length -ne [int64]$part[1]) { $wrong += "wrong size $($part[0])"; continue }
+      if ($Deep -and $part[2]) {
+        $got = try { (Get-FileHash -LiteralPath $file).Hash } catch { '' }
+        if (-not (Test-Path -LiteralPath $at)) { Stop-Lost 'disconnected while it was being checked' }
+        if ($got -ne $part[2]) { $wrong += "damaged $($part[0])" }
+      }
+    }
+    if ($wrong) { Stop-With "the drive is not complete or is damaged: $(($wrong | Select-Object -First 8) -join '; ')$(if ($wrong.Count -gt 8) { " and $($wrong.Count - 8) more" }). Run the same Write command again: it repairs it without erasing." }
+  } else { Write-Output 'NOTE: this stick has no file list (made by an older version), so completeness is checked by presence only.' }
   $boot = if ($Arch -eq 'ARM64') { 'efi\boot\bootaa64.efi' } else { 'efi\boot\bootx64.efi' }
   $missing = @(foreach ($p in $boot, 'sources\boot.wim') { if (-not (Test-Path -LiteralPath (Join-Path $at $p))) { $p } })
   $parts = @(Get-ChildItem -LiteralPath (Join-Path $at 'sources') -Filter 'install*' -ErrorAction SilentlyContinue)
@@ -739,21 +779,50 @@ function Write-Installer {
     Set-Content -LiteralPath (Join-Path $work 'ready') -Value (Get-Date -Format o)
     }
     $d = Get-Target
-    Say "Erasing disk $($d.Number), $($d.FriendlyName)."
-    Clear-Target $d.Number
-    $size = [math]::Min((Get-Disk -Number $d.Number).LargestFreeExtent - 4MB, 32GB - 4MB)
-    $part = New-Partition -DiskNumber $d.Number -Size $size -IsActive -AssignDriveLetter
-    Format-Volume -Partition $part -FileSystem FAT32 -NewFileSystemLabel "WIN$Version" -Confirm:$false | Out-Null
-    $letter = (Get-Partition -DiskNumber $d.Number -PartitionNumber $part.PartitionNumber).DriveLetter
+    $number = $d.Number
+    $here = { Test-Here $number }
+    $key = Split-Path $work -Leaf
+    $letter = $null
+    if ($cached) {
+      foreach ($pt in @(Get-Partition -DiskNumber $number -ErrorAction SilentlyContinue | Where-Object DriveLetter)) {
+        $mark = "$($pt.DriveLetter):\xroga-resume.txt"
+        if ((Test-Path -LiteralPath $mark) -and ((Get-Content -LiteralPath $mark -Raw).Trim() -eq $key)) { $letter = $pt.DriveLetter }
+      }
+    }
+    if ($letter) { Say "This stick holds an unfinished copy of the same installer: carrying on at ${letter}:, nothing is erased." }
+    else {
+      Say "Erasing disk $($d.Number), $($d.FriendlyName)."
+      Clear-Target $d.Number
+      $size = [math]::Min((Get-Disk -Number $d.Number).LargestFreeExtent - 4MB, 32GB - 4MB)
+      $part = New-Partition -DiskNumber $d.Number -Size $size -IsActive -AssignDriveLetter
+      Format-Volume -Partition $part -FileSystem FAT32 -NewFileSystemLabel "WIN$Version" -Confirm:$false | Out-Null
+      $letter = (Get-Partition -DiskNumber $d.Number -PartitionNumber $part.PartitionNumber).DriveLetter
+      Set-Content -LiteralPath "${letter}:\xroga-resume.txt" -Value $key
+    }
     Say "Copying to ${letter}:."
-    robocopy.exe $media "${letter}:\" /E /NFL /NDL /NJH /NJS /NP /R:2 /W:2 | Out-Null
-    if ($LASTEXITCODE -ge 8) { Stop-With 'copying to the drive failed. The drive may be faulty.' }
+    $result = Copy-Watched $media "${letter}:\" $here
+    if ($result -eq 'gone') { Stop-Lost 'disconnected while it was being written' }
+    if ($result -eq 'stalled') { Stop-Lost 'stopped answering while it was being written' }
+    if ($result -eq 'failed') { Stop-With 'copying to the drive failed. The drive may be faulty.' }
     $bootsect = Join-Path $media 'boot\bootsect.exe'
     if ((Test-Path -LiteralPath $bootsect) -and $Arch -eq 'x64') { & $bootsect /nt60 "${letter}:" /mbr | Out-Null }
     Say 'Reading the large files back from the drive.'
-    foreach ($f in Get-ChildItem -LiteralPath (Join-Path $media 'sources') -File | Where-Object { $_.Name -like '*.wim' -or $_.Name -like '*.swm' }) {
-      if ((Get-FileHash -LiteralPath $f.FullName).Hash -ne (Get-FileHash -LiteralPath "${letter}:\sources\$($f.Name)").Hash) { Stop-With "$($f.Name) did not copy correctly. Try another drive." }
+    $lines = New-Object System.Collections.ArrayList
+    foreach ($f in Get-ChildItem -LiteralPath $media -Recurse -File -Force) {
+      $rel = $f.FullName.Substring($media.Length + 1)
+      $big = $rel -like 'sources\*' -and ($f.Name -like '*.wim' -or $f.Name -like '*.swm')
+      $hash = ''
+      if ($big) {
+        $hash = (Get-FileHash -LiteralPath $f.FullName).Hash
+        if (-not (& $here)) { Stop-Lost 'disconnected while it was being checked' }
+        $back = try { (Get-FileHash -LiteralPath "${letter}:\$rel").Hash } catch { '' }
+        if (-not (& $here)) { Stop-Lost 'disconnected while it was being checked' }
+        if ($back -ne $hash) { Stop-With "$($f.Name) did not copy correctly. Run the same command again: it copies it once more without erasing." }
+      }
+      [void]$lines.Add("$rel|$($f.Length)|$hash")
     }
+    Set-Content -LiteralPath "${letter}:\xroga-manifest.txt" -Value $lines
+    Remove-Item -LiteralPath "${letter}:\xroga-resume.txt" -Force -ErrorAction SilentlyContinue
     Test-Drive $letter
     $finished = $true
     Write-Output "DONE: the drive is ready. On the other computer: plug it in, turn it on, press the boot menu key (HP F9, Dell F12, Lenovo F12, Asus Esc) and choose the USB drive."
@@ -772,7 +841,7 @@ switch ($Mode) {
   'Backup' { Save-DriveImage }
   'ToGo' { Write-ToGo }
   'HardwareDrivers' { Get-HardwareDrivers }
-  'Verify' { if ($Drive -notmatch '^[A-Za-z]:?$') { Stop-With 'give -Drive, the letter of the USB drive.' }; Test-Drive $Drive.Substring(0, 1) }
+  'Verify' { if ($Drive -notmatch '^[A-Za-z]:?$') { Stop-With 'give -Drive, the letter of the USB drive.' }; Test-Drive $Drive.Substring(0, 1) -Deep }
   'Restore' {
     Need-Admin
     $d = Get-Target
