@@ -264,7 +264,8 @@ function Get-BootDrivers {
 }
 
 # Builds the installer's folder from Microsoft's .esd file, or from an .iso the person already has.
-function New-Media([string]$work) {
+# The big image is packed lightly when the drive has room: the same Windows, built in about a third of the time.
+function New-Media([string]$work, [string]$pack = 'Max') {
   $media = Join-Path $work 'media'
   New-Item -ItemType Directory -Force -Path $media | Out-Null
   if ($Image -like '*.iso') {
@@ -290,7 +291,7 @@ function New-Media([string]$work) {
   if (-not $picks) { Stop-With "that file has no $Edition. It holds: $(($images.ImageName) -join ', ')." }
   foreach ($pick in $picks) {
     Say "Adding $($pick.ImageName) (this takes a while)."
-    Export-WindowsImage -SourceImagePath $Image -SourceIndex $pick.ImageIndex -DestinationImagePath (Join-Path $sources 'install.wim') -CompressionType Max | Out-Null
+    Export-WindowsImage -SourceImagePath $Image -SourceIndex $pick.ImageIndex -DestinationImagePath (Join-Path $sources 'install.wim') -CompressionType $pack | Out-Null
   }
   $media
 }
@@ -682,7 +683,7 @@ function Write-Installer {
   if ((Get-PSDrive -Name $work.Substring(0, 1)).Free -lt 15GB) { Stop-With 'about 15 GB of free space is needed on this computer while the drive is made.' }
   try {
     # Everything is prepared before the drive is touched, so a failure leaves it as it was.
-    $media = New-Media $work
+    $media = New-Media $work $(if ($d.Size -ge 14GB) { 'Fast' } else { 'Max' })
     $wim = Join-Path $media 'sources\install.wim'
     $esd = Join-Path $media 'sources\install.esd'
     # A large install.esd (some ISOs) cannot be split: turn it into a .wim first.

@@ -29,6 +29,7 @@ export type ComputerReply = (Call & { say: string; next?: Call[]; also?: Call[];
 export const NO_COMPUTER = 'No computer is connected.';
 
 const handover = (example: string) => `- Hand over, do not supervise: give each worker only its part, with what is already done that it needs (the folder, the web address, the names, the values). What it returns is its receipt: the builder has already run and checked its work. Never list, read, open, rebuild or ask again just to check a worker's work; do that only when the person asked for it or the receipt says something failed or was not checked and the next step depends on it. Pass the receipt on to the next worker and move.
+- What a tool printed is known: when its output already names a file, folder or address, use exactly that. Never list, search or look in folders again for it, and never print a whole folder tree; read only the one piece the next step needs.
 - Keep it flowing: when you already know the step that follows, send it with this one, such as ${example}. Parts that do not need each other's results run at the same time: add "also":[{"tool":"app","args":{...}}] beside the first call (app, build and browser can run beside another call). A part that needs another's result goes in "next" or in the following reply; anything that sends, posts, invites or tells someone about another part, such as that it is ready, always goes in "next" after that part, never in "also".`;
 
 /** The lead with no computer: it only shares a job among the specialists, so its instructions stay short and quick. */
