@@ -679,10 +679,20 @@ function Write-Installer {
   if ($d.Size -lt 7.5GB) { Stop-With 'the drive needs at least 8 GB.' }
   if ($DriverFolder -and -not (Test-Path -LiteralPath $DriverFolder)) { Stop-With 'the driver folder was not found.' }
   if (Get-Partition -DiskNumber $d.Number -ErrorAction SilentlyContinue | Where-Object { $_.DriveLetter -and $Image.StartsWith("$($_.DriveLetter):") }) { Stop-With 'the Windows file is on the drive being erased.' }
-  $work = Join-Path $env:TEMP "xroga-winusb-$PID"
+  # The built installer is kept for a day when the write fails (a stick that drops out), so a retry only copies it.
+  # Never kept when it holds Wi-Fi passwords.
+  Get-ChildItem -LiteralPath $env:TEMP -Directory -Filter 'xroga-winusb-*' -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddHours(-24) } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+  $recipe = "$Image|$((Get-Item -LiteralPath $Image).Length)|$Edition|$Version|$Arch|$DriverFolder|$Tune|$Apps|$NoAfterInstall|$($d.Size -ge 14GB)"
+  $sha = [Security.Cryptography.SHA256]::Create()
+  $work = Join-Path $env:TEMP ('xroga-winusb-' + ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($recipe))) -replace '-', '').Substring(0, 12))
+  $cached = (-not $Wifi) -and (Test-Path -LiteralPath (Join-Path $work 'ready'))
+  $finished = $false
   if ((Get-PSDrive -Name $work.Substring(0, 1)).Free -lt 15GB) { Stop-With 'about 15 GB of free space is needed on this computer while the drive is made.' }
   try {
     # Everything is prepared before the drive is touched, so a failure leaves it as it was.
+    if ($cached) { Say 'Using the installer built earlier: only copying it now.'; $media = Join-Path $work 'media' }
+    if (-not $cached) {
+    if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
     $media = New-Media $work $(if ($d.Size -ge 14GB) { 'Fast' } else { 'Max' })
     $wim = Join-Path $media 'sources\install.wim'
     $esd = Join-Path $media 'sources\install.esd'
@@ -726,6 +736,8 @@ function Write-Installer {
       $i = 0
       foreach ($from in $extraDrivers) { $i++; Copy-Item -LiteralPath $from -Destination (Join-Path $to "$i") -Recurse }
     }
+    Set-Content -LiteralPath (Join-Path $work 'ready') -Value (Get-Date -Format o)
+    }
     $d = Get-Target
     Say "Erasing disk $($d.Number), $($d.FriendlyName)."
     Clear-Target $d.Number
@@ -743,8 +755,9 @@ function Write-Installer {
       if ((Get-FileHash -LiteralPath $f.FullName).Hash -ne (Get-FileHash -LiteralPath "${letter}:\sources\$($f.Name)").Hash) { Stop-With "$($f.Name) did not copy correctly. Try another drive." }
     }
     Test-Drive $letter
+    $finished = $true
     Write-Output "DONE: the drive is ready. On the other computer: plug it in, turn it on, press the boot menu key (HP F9, Dell F12, Lenovo F12, Asus Esc) and choose the USB drive."
-  } finally { if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue } }
+  } finally { if ((Test-Path -LiteralPath $work) -and ($finished -or $Wifi)) { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue } }
 }
 
 switch ($Mode) {
