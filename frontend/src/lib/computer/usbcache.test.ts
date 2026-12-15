@@ -8,8 +8,8 @@ const write = script.slice(script.indexOf('function Write-Installer'), script.in
 const at = (text: string) => { const i = write.indexOf(text); assert.ok(i >= 0, text); return i; };
 
 test('a built installer is kept after a failed write and reused, never when it holds Wi-Fi passwords', () => {
-  assert.ok(at("'ready'") > at('Copy-Item -LiteralPath $from'), 'the marker comes only after everything is built');
-  assert.ok(at("'ready'") < at('Erasing disk'), 'and before the stick is touched');
+  const mark = at('Set-Content -LiteralPath (Join-Path $work '); assert.ok(mark > at('Copy-Item -LiteralPath $from'), 'the marker comes only after everything is built');
+  assert.ok(mark < at('Erasing disk'), 'and before the stick is touched');
   assert.match(write, /\$cached = \(-not \$Wifi\)/);
   assert.match(write, /\(\$finished -or \$Wifi\)/);
   assert.ok(at('$finished = $true') > at('Test-Drive $letter'));
