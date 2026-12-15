@@ -51,13 +51,17 @@ parent.postMessage({xrogaCheck:${JSON.stringify(nonce)},step:i+1},'*');await new
 // Using what is already chosen, or a form the browser itself holds back, rightly changes nothing.
 var rests=el.matches('[aria-pressed="true"],[aria-selected="true"],[aria-current],.active,.current,.selected,input[type="radio"]:checked,input[type="reset"]')||(el.form&&el.type==='submit'&&!el.form.checkValidity())||!!document.querySelector('canvas');
 var before=errors.length,moved=0,place=scrollY+location.hash,state=String(el.checked)+el.value;window.__xrogaSaid=false;
+var alertsNow=function(){return Array.prototype.filter.call(document.querySelectorAll('[role="alert"]'),function(a){return shown(a)&&a.innerText.trim()}).map(function(a){return a.innerText.replace(/\\s+/g,' ').trim().slice(0,160)})};
+var alertsBefore=alertsNow();
 var watch=new MutationObserver(function(m){moved+=m.length});watch.observe(document.documentElement,{subtree:true,childList:true,attributes:true,characterData:true});
 try{if(el.tagName==='SELECT'){if(el.options.length>1){el.selectedIndex=(el.selectedIndex+1)%el.options.length;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}}else el.click()}catch(error){errors.push(String(error&&error.message||error))}
 await wait();
 // What answers a little later is given that moment before it is called silent.
 if(!moved&&!window.__xrogaSaid&&place===scrollY+location.hash)await new Promise(function(r){setTimeout(r,400)});
 watch.disconnect();pressed++;
+var answered=el.type==='submit'?[]:alertsNow().filter(function(t){return alertsBefore.indexOf(t)<0});
 if(errors.length>before)failed.push({name:name(el),error:String(errors[before]).slice(0,160)});
+else if(answered.length)failed.push({name:name(el),error:'The page showed an error message: '+answered[0]});
 else if(!rests&&!moved&&place===scrollY+location.hash&&state===String(el.checked)+el.value&&!window.__xrogaSaid)quiet.push(name(el));}
 pointer.remove();
 parent.postMessage({xrogaCheck:${JSON.stringify(nonce)},report:{pressed:pressed,failed:failed,quiet:quiet,loadErrors:loadErrors}},'*');
