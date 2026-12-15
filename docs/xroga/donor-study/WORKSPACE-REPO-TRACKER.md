@@ -56,14 +56,14 @@ Source: the owner's repository list as recorded in memory (18 batches, 173 entri
 | 5 | tarunjandra/agent-tools-mcp-hub | Read: README, registry shape (one folder per tool). Nothing taken beyond catalogue idea. |
 | 6 | punkpeye/awesome-mcp-servers | Wired 12-13: searched live ("open: mcp <topic>"). Its format and licence (MIT) checked; entries not read one by one. |
 | 6 | Wellux/awesome-mcp-connectors | Cloned 12-13; CC0 list. Not wired (awesome-mcp-servers covers it). |
-| 6 | APIs-guru/openapi-directory | Not read: the clone brought no files. Retry. |
+| 6 | APIs-guru/openapi-directory | Read 12-16 (CC0). Wired: "open: api <words>" also lists matching OpenAPI spec folders. |
 | 6 | public-apis/public-apis | Wired 12-13: searched live ("open: api <topic>"). |
 | 6 | yamadashy/repomix | Read (batch 2 study). |
-| 6 | maxgfr/codeindex | Cloned 12-13; code not read yet. |
+| 6 | maxgfr/codeindex | Read 12-16 (MIT): ranked search, edit-span, dead-code and onboard modules. Taken: BM25 ranking for builder project search. Its dead-code and symbol-edit tools not built. |
 | 6 | AbinashBalaraman/repo-to-skill | Read SKILL.md (12-13): extract, review, convert. Idea built: open-source lookup plus writing-skills-and-agents skill. Its Python CLI not adopted. |
-| 6 | javiermorron/repo-radar-mcp | Cloned 12-13; idea (find repositories by capability) built as "open:". Code not read in depth. |
-| 6 | joshrotenberg/skillet | Cloned 12-13; not read yet. |
-| 6 | Context7/context7 | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
+| 6 | javiermorron/repo-radar-mcp | Read 12-16 (MIT): scoring rules. Stale and archived flags and licence already shown by "open:"; its 0-100 score not adopted. |
+| 6 | joshrotenberg/skillet | Read 12-16 (MIT/Apache): search and suggest-graph design. Nothing built: Xroga already reads SKILL.md from any repository; its server is not used. |
+| 6 | Context7/context7 | Read 12-16 (MIT): skills and rules layout (find library, then query its docs). The builder "docs:" need already does this. |
 | 7 | ast-grep/ast-grep | Read (batch 2 study). |
 | 7 | serena-ai/serena | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
 | 7 | langchain-ai/open-deep-research | Not read yet. |
