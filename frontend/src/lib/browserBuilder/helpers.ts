@@ -238,7 +238,11 @@ function openSql() {
       var table;
       if (values && values.length) { var statement = await link.prepare(text); table = await statement.query.apply(statement, values); await statement.close(); }
       else table = await link.query(text);
-      return table.toArray().map(function (row) { return Object.fromEntries(Object.entries(row.toJSON()).map(function (e) { return [e[0], plain(e[1])]; })); });
+      var found = table.toArray().map(function (row) { return Object.fromEntries(Object.entries(row.toJSON()).map(function (e) { return [e[0], plain(e[1])]; })); });
+      // The answer is the list of rows. It also answers to .rows and .columns, which pages written for other database tools often read.
+      Object.defineProperty(found, 'rows', { value: found });
+      Object.defineProperty(found, 'columns', { value: table.schema.fields.map(function (field) { return field.name; }) });
+      return found;
     };
     var load = async function (name, text, kind) {
       if (!/^\\w+$/.test(name)) throw new Error('A table name is letters, digits and underscores');
