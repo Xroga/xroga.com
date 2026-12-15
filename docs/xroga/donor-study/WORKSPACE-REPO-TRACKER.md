@@ -113,9 +113,9 @@ Source: the owner's repository list as recorded in memory (18 batches, 173 entri
 | 11 | pmndrs/react-three-fiber | Not read yet. |
 | 11 | pmndrs/drei | Not read yet. |
 | 11 | donmccurdy/glTF-Transform | Not read yet. |
-| 11 | greensock/GSAP | Not read yet. |
+| 11 | greensock/GSAP | Read 12-16 (early, for the animated towing site): README; free to use from the CDN under its own licence. Taken: ScrollTrigger scrub and pin, matchMedia, in the animated-sites skill. Source depth not read yet. |
 | 12 | theatre-js/theatre | Not read yet. |
-| 12 | darkroomengineering/lenis | Not read yet. |
+| 12 | darkroomengineering/lenis | Read 12-16 (early): README, MIT. Taken: Lenis with ScrollTrigger wiring and autoRaf setup, in the animated-sites skill. |
 | 12 | blender/blender | Not read yet. |
 | 12 | promptfoo/promptfoo | Not read yet. |
 | 12 | langfuse/langfuse | Not read yet. |
