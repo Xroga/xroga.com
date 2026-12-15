@@ -5,14 +5,14 @@ const bullets = (items: readonly string[]) => items.map((item) => `- ${item.repl
 const part = (mark: string, title: string, items: readonly string[]) => (items.length ? `### {${mark}} ${title}\n${bullets(items)}` : '');
 
 /** What a project is made with, read from its files. Names are written plainly so their logos are drawn. */
-const MADE_WITH: ReadonlyArray<[RegExp, string]> = [[/\.(tsx|jsx)$/i, 'React'], [/\.tsx?$/i, 'TypeScript'], [/\.(m?js|jsx)$/i, 'JavaScript'], [/\.py$/i, 'Python'], [/\.html?$/i, 'HTML'], [/\.css$/i, 'CSS'], [/\.sql$/i, 'Supabase'], [/\.php$/i, 'PHP']];
+const MADE_WITH: ReadonlyArray<[RegExp, string]> = [[/\.(tsx|jsx)$/i, 'React'], [/\.tsx?$/i, 'TypeScript'], [/\.(m?js|jsx)$/i, 'JavaScript'], [/\.py$/i, 'Python'], [/\.html?$/i, 'HTML'], [/\.css$/i, 'CSS'], [/\.sql$/i, 'SQL'], [/(^|\/)wrangler\.(toml|jsonc?)$/i, 'Cloudflare Workers'], [/\.php$/i, 'PHP']];
 
-const USES: ReadonlyArray<[RegExp, string]> = ([['react-router(?:-dom)?', 'React Router'], ['@supabase/supabase-js', 'Supabase'], ['tailwindcss', 'Tailwind CSS'], ['express', 'Express'], ['flask', 'Flask'], ['fastapi', 'FastAPI'], ['firebase(?:/\\w+)?', 'Firebase'], ['(?:@stripe/)?stripe(?:-js)?', 'Stripe'], ['framer-motion', 'Framer']] as const)
+const USES: ReadonlyArray<[RegExp, string]> = ([['react-router(?:-dom)?', 'React Router'], ['@supabase/supabase-js', 'Supabase'], ['tailwindcss', 'Tailwind CSS'], ['express', 'Express'], ['hono(?:/[\\w-]+)?', 'Hono'], ['(?:io)?redis', 'Redis'], ['flask', 'Flask'], ['fastapi', 'FastAPI'], ['firebase(?:/\\w+)?', 'Firebase'], ['(?:@stripe/)?stripe(?:-js)?', 'Stripe'], ['framer-motion', 'Framer']] as const)
   .map(([name, shown]) => [new RegExp(`(?:from\\s+|require\\(\\s*)["']${name}["']|^from ${name} import|^import ${name}\\b`, 'm'), shown]);
 
 /** Each technology's own site, so its logo is drawn beside its name. */
 const HOME: Record<string, string> = { React: 'react.dev', TypeScript: 'www.typescriptlang.org', JavaScript: 'www.javascript.com',
-  Python: 'www.python.org', HTML: 'html.spec.whatwg.org', CSS: 'www.w3.org', 'React Router': 'reactrouter.com', Supabase: 'supabase.com',
+  Python: 'www.python.org', HTML: 'html.spec.whatwg.org', CSS: 'www.w3.org', 'React Router': 'reactrouter.com', Supabase: 'supabase.com', Hono: 'hono.dev', Redis: 'redis.io', 'Cloudflare Workers': 'workers.cloudflare.com',
   'Tailwind CSS': 'tailwindcss.com', Express: 'expressjs.com', Flask: 'flask.palletsprojects.com', FastAPI: 'fastapi.tiangolo.com' };
 const logoed = (name: string) => (HOME[name] ? `[${name}](https://${HOME[name]})` : name);
 
