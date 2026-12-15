@@ -74,3 +74,9 @@ test('a locked stick is proven usable for installing by reading only, never writ
   assert.doesNotMatch(body, /Set-Content|Out-File|Add-Content|Clear-Disk|Format-Volume|\/Apply-Image|Copy-Item/);
   assert.match(script, /'VerifyImage' \{ Test-ReadOnlyInstaller \}/);
 });
+
+test('a stick that stays locked after Reformat is checked for installing by reading, automatically', () => {
+  const body = script.slice(script.indexOf('function Show-Reformat'), script.indexOf('# Who is making a drive read-only'));
+  assert.match(body, /Test-ReadOnlyInstaller/);
+  assert.match(body, /sources\\boot\.wim/);
+});

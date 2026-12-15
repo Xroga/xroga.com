@@ -940,7 +940,12 @@ function Show-Reformat {
   }
   Write-Output "AFTER: $(& $state)"
   if ($letter) { Write-Output "RESULT: the drive takes writes again ($letter`:). It is empty and ready."; return }
-  if ([XrogaWp]::Ask($Disk) -eq 1) { Write-Output 'RESULT: a quick and a deep format both ran and the stick itself still reports write-protected, so its chip refuses every write. But the goal does not need a writable stick: if it already holds the installer, Setup only reads it. Run -Mode VerifyImage -Drive <letter> to prove it reads in full, then boot the target from it. Also still possible: another USB port (a USB 2.0 port if there is one) and another computer.' }
+  if ([XrogaWp]::Ask($Disk) -eq 1) {
+    Write-Output 'RESULT: a quick and a deep format both ran and the stick itself still reports write-protected, so its chip refuses every write. But the goal does not need a writable stick: if it already holds the installer, Setup only reads it. Run -Mode VerifyImage -Drive <letter> to prove it reads in full, then boot the target from it. Also still possible: another USB port (a USB 2.0 port if there is one) and another computer.'
+    # The goal does not need a writable stick. If it still holds the installer, prove by reading alone that Setup can use it.
+    $held = (Get-Partition -DiskNumber $Disk -ErrorAction SilentlyContinue | Where-Object DriveLetter | Where-Object { Test-Path -LiteralPath "$($_.DriveLetter):\sources\boot.wim" } | Select-Object -First 1).DriveLetter
+    if ($held) { Write-Output "NEXT: ${held}: still holds the Windows installer. Checking by reading only that Setup can use it."; $script:Drive = $held; Test-ReadOnlyInstaller }
+  }
   else { Write-Output 'RESULT: the drive could not be rebuilt. See the steps above.' }
 }
 
