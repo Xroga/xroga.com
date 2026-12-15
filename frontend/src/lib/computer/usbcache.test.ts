@@ -28,7 +28,7 @@ test('a read-only drive can be traced to Windows or to the stick itself, without
 });
 
 test('Unlock only lifts settings, asks the drive after each step and never erases', () => {
-  const unlock = script.slice(script.indexOf('function Show-Unlock'), script.indexOf('# Who is making a drive read-only'));
+  const unlock = script.slice(script.indexOf('function Show-Unlock'), script.indexOf('# Wipes the partition table'));
   assert.match(unlock, /if \(\$Fix\)/);
   assert.match(unlock, /pnputil/);
   assert.match(unlock, /AFTER RESTARTING THE DEVICE/);
