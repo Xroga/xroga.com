@@ -27,8 +27,9 @@ const languageLabels: Record<string, string> = {
 export function CodePanel(written: { code: string; language?: string; file?: string; inProject?: boolean }) {
   const { code, language } = drawnFence(written.code, written.language);
   const [copied, setCopied] = useState(false);
-  const [running, setRunning] = useState(false);
   const key = language?.toLowerCase() ?? "";
+  // A whole web page opens as the page itself; its code is one click away.
+  const [running, setRunning] = useState(() => key === "html" && /^\s*(?:<!doctype html|<html)/i.test(code));
   // Several lines of plain writing, such as a message to send, read as writing rather than code.
   const sendable = key === "writing" || key === "prompt";
   // Ordinary words in a text fence, even one short line such as a title, are writing the reader will paste, never code.
