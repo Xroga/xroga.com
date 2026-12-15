@@ -222,7 +222,7 @@ export function createModel(spec: ModelSpec, options: CreateModelOptions = {}): 
           ? { headers: { 'HTTP-Referer': 'https://nanobrowser.ai', 'X-Title': 'Nanobrowser' } }
           : {}),
         // OpenRouter reports a request's cost in its usage when asked.
-        fetch: thinkingOffFetch(openAICompatibleBaseUrl(kind, spec.baseUrl), accounting?.fetch ?? fetch),
+        fetch: accounting?.fetch ?? fetch,
       });
       return {
         spec,
@@ -232,21 +232,6 @@ export function createModel(spec: ModelSpec, options: CreateModelOptions = {}): 
       };
     }
   }
-}
-
-/**
- * Zurelay holds a request carrying `reasoning_effort: 'none'` for 40 to 120 seconds (measured 2026-12-16; the same request
- * with `thinking: {type: 'disabled'}` answers in 2 seconds, also with no reasoning). Same meaning, so that is what is sent.
- */
-export function thinkingOffFetch(baseUrl: string | undefined, base?: typeof fetch): typeof fetch | undefined {
-  if (!/^https:\/\/api\.zurelay\.com(\/|$)/i.test(baseUrl ?? '')) return base;
-  return (input, init) => {
-    if (typeof init?.body === 'string' && init.body.includes('"reasoning_effort"')) {
-      const { reasoning_effort: effort, ...body } = JSON.parse(init.body) as Record<string, unknown>;
-      if (effort === 'none') init = { ...init, body: JSON.stringify({ ...body, thinking: { type: 'disabled' } }) };
-    }
-    return (base ?? globalThis.fetch)(input, init);
-  };
 }
 
 /**
