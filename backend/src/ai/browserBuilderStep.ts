@@ -281,6 +281,31 @@ function outlineOf(files: ReadonlyArray<{ path: string; content: string }>, limi
   return outline.trimEnd();
 }
 
+/**
+ * Files that hold the searched words, best first (the BM25 ranking used by code search tools): a word rare in the
+ * project counts for more, repeats count for less each time, and a long file does not win by length. The exact phrase
+ * outranks the words scattered.
+ */
+function rankedByWords<F extends { path: string; content: string }>(files: readonly F[], query: string): F[] {
+  const phrase = query.toLowerCase().trim();
+  const words = [...new Set(phrase.split(/[^\p{L}\p{N}_]+/u).filter((word) => word.length > 1))];
+  const bodies = files.map((file) => `${file.path}\n${file.content}`.toLowerCase());
+  const average = bodies.reduce((sum, body) => sum + body.length, 0) / Math.max(1, bodies.length);
+  const rarity = words.map((word) => {
+    const holding = bodies.filter((body) => body.includes(word)).length;
+    return Math.log(1 + (bodies.length - holding + 0.5) / (holding + 0.5));
+  });
+  return files.map((file, at) => {
+    const body = bodies[at]!;
+    let score = body.includes(phrase) && phrase ? 1_000 : 0;
+    words.forEach((word, index) => {
+      const times = body.split(word).length - 1;
+      if (times) score += rarity[index]! * (times * 2.2) / (times + 1.2 * (0.25 + 0.75 * body.length / Math.max(1, average)));
+    });
+    return { file, score };
+  }).filter((item) => item.score > 0).sort((a, b) => b.score - a.score).map((item) => item.file);
+}
+
 /** The named files, and the files containing the searched text, from a repository snapshot; secrets are never given. */
 export function lookInRepository(snapshot: ReadonlyArray<{ path: string; content: string }>, read: readonly string[], search: readonly string[], budget = 150_000): Record<string, string> {
   const open = snapshot.filter((file) => !SECRET_FILE.test(file.path) && safePath(file.path));
@@ -289,7 +314,7 @@ export function lookInRepository(snapshot: ReadonlyArray<{ path: string; content
     // A name is found by what defines it first, then by what uses it; other text is found where it appears.
     ...search.flatMap((text) => {
       const ranked = rankedBySymbol(open, text).map((path) => open.find((file) => file.path === path)).filter((file): file is { path: string; content: string } => file !== undefined && !GENERATED.test(file.path));
-      return (ranked.length ? ranked : open.filter((file) => !GENERATED.test(file.path) && file.content.toLowerCase().includes(text.toLowerCase()))).slice(0, 5);
+      return (ranked.length ? ranked : rankedByWords(open.filter((file) => !GENERATED.test(file.path)), text)).slice(0, 5);
     }),
   ];
   const files: Record<string, string> = {};
