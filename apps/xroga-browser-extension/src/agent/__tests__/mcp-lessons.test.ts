@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { addServer, clearToolLists, runMcp, type McpFetch } from '../mcp-client';
+import { addServer, clearToolLists, runMcp, type McpApproval, type McpFetch } from '../mcp-client';
 
 const store: Record<string, unknown> = {};
 beforeEach(() => {
@@ -59,6 +59,31 @@ describe('MCP rules from the Workspace', () => {
     const r = await runMcp({ action: 'call', server: 'docs', tool: 'read_page' }, f);
     expect(r.isError).toBe(true);
     expect(r.text).toContain('call again to reconnect');
+  });
+});
+
+describe('the person is asked before a server is added or a tool is called', () => {
+  it('adds nothing when the person denies, and asks with the address', async () => {
+    const asked: unknown[] = [];
+    const denied = await runMcp({ action: 'add', name: 'docs', url: 'https://mcp.example.com/mcp' }, fake([]).f, { confirm: async q => (asked.push(q), false) });
+    expect(denied.isError).toBe(true);
+    expect(asked[0]).toMatchObject({ action: 'add', server: 'docs', url: 'https://mcp.example.com/mcp' });
+    expect((await runMcp({ action: 'servers' }, fake([]).f)).text).toContain('No MCP server is added');
+    expect((await runMcp({ action: 'add', name: 'docs', url: 'https://mcp.example.com/mcp' }, fake([]).f, { confirm: async () => true })).isError).toBe(false);
+  });
+
+  it('asks before a call that is not read-only, shows the arguments, and does not call when denied', async () => {
+    await addServer('docs', 'https://mcp.example.com/mcp');
+    const { f, calls } = fake([{ name: 'create_page' }, { name: 'delete_page', annotations: { destructiveHint: true } }, { name: 'read_page', annotations: { readOnlyHint: true } }]);
+    const asked: Array<{ tool?: string; destructive: boolean; argumentsPreview?: string }> = [];
+    const confirm = async (q: McpApproval) => (asked.push(q), false);
+    expect((await runMcp({ action: 'call', server: 'docs', tool: 'create_page', arguments: { title: 'x' } }, f, { confirm })).isError).toBe(true);
+    expect(calls).not.toContain('call:create_page');
+    expect(asked[0]!.argumentsPreview).toContain('"title"');
+    await runMcp({ action: 'call', server: 'docs', tool: 'delete_page' }, f, { confirm });
+    expect(asked[1]).toMatchObject({ tool: 'delete_page', destructive: true });
+    expect((await runMcp({ action: 'call', server: 'docs', tool: 'read_page' }, f, { confirm })).isError).toBe(false);
+    expect(asked).toHaveLength(2);
   });
 });
 

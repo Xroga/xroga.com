@@ -250,6 +250,8 @@ export interface LoopOptions {
   /** Observe an uncertain action's outcome without dispatching another write in the same run. */
   recoveryReadOnly?: boolean;
   protectUncertainWrites?: boolean;
+  /** Asks the person before an MCP server is added or a tool that is not read-only is called. Without it, the loop refuses both: nothing leaves this computer unasked. */
+  approveMcp?: (q: import('./mcp-client').McpApproval, signal: AbortSignal) => Promise<boolean>;
   /** Messages the user sent while the run worked, taken once each. */
   takeSteering?: () => string[];
   /** Makes a small thumbnail of a screenshot for the activity block; none when absent. */
@@ -3676,8 +3678,11 @@ If the file was not found, tell the person you could not find it: they did not a
       const r = await runKnownSites(args);
       outcome = { call, kind, isError: r.isError, text: r.text };
     } else if (call.toolName === 'mcp') {
-      const named = `${this.#askedText}\n${this.#requestText}`.toLowerCase();
-      const r = await runMcp(args, ((url: string, init: RequestInit) => fetch(url, init)) as never, { personNamed: tool => named.includes(tool.toLowerCase()) });
+      // Every message the person wrote in this conversation counts, not only the first: they can name the tool later, when asked.
+      const named = (await this.#personWrote()).toLowerCase();
+      const r = await runMcp(args, ((url: string, init: RequestInit) => fetch(url, init)) as never, { personNamed: tool => named.includes(tool.toLowerCase()), confirm: q => (this.options.approveMcp ? this.options.approveMcp(q, signal) : Promise.resolve(false)) });
+      // A dropped connection is shown to the person as well, once per server, so a failed step does not look like a dead end: the next call reconnects.
+      if (r.isError && /call again to reconnect/.test(r.text)) await this.#noteOnce(`mcp-reconnect-${String(args.server ?? '')}`, `The connection to ${String(args.server ?? 'the MCP server')} dropped. The next call starts a new session; nothing needs doing.`);
       // what a server sends back is third-party text: it goes inside the same untrusted boundary as page text
       outcome = { call, kind, isError: r.isError, text: r.isError || args.action === 'servers' || args.action === 'add' || args.action === 'remove' ? r.text : this.options.layer.wrap(r.text, { site: `MCP server ${String(args.server ?? '')}` }) };
     } else if (call.toolName === 'export_workflow') {

@@ -231,8 +231,10 @@ export const MCP_TOOL = {
   },
 };
 
+export interface McpApproval { action: 'add' | 'call'; server: string; url?: string; tool?: string; destructive: boolean; argumentsPreview?: string }
+
 /** personNamed: whether the person's own words name this tool. A tool its server calls destructive runs only when they did; the model cannot say it for them. */
-export async function runMcp(args: Record<string, unknown>, f: McpFetch, opts: { personNamed?: (tool: string) => boolean } = {}): Promise<{ text: string; isError: boolean }> {
+export async function runMcp(args: Record<string, unknown>, f: McpFetch, opts: { personNamed?: (tool: string) => boolean; confirm?: (q: McpApproval) => Promise<boolean> } = {}): Promise<{ text: string; isError: boolean }> {
   const fail = (text: string) => ({ text: `error: ${text}`, isError: true });
   const action = args.action;
   if (action === 'servers') {
@@ -240,6 +242,8 @@ export async function runMcp(args: Record<string, unknown>, f: McpFetch, opts: {
     return { text: list.length ? `MCP servers added:\n${list.map(s => `- ${s.name}: ${s.url}`).join('\n')}\nSee a server's tools with action tools and server.` : 'No MCP server is added. The person adds one by giving you its address (add).', isError: false };
   }
   if (action === 'add') {
+    const wantedUrl = String(args.url ?? '').trim();
+    if (opts.confirm && !(await opts.confirm({ action: 'add', server: String(args.name ?? '').trim().toLowerCase(), url: wantedUrl, destructive: false }))) return fail('the person did not allow adding that server. Nothing was added.');
     const r = await addServer(String(args.name ?? '').trim().toLowerCase(), String(args.url ?? '').trim());
     return r.ok ? { text: `Added "${String(args.name).toLowerCase()}". See its tools with action tools.`, isError: false } : fail(r.reason);
   }
@@ -260,9 +264,14 @@ export async function runMcp(args: Record<string, unknown>, f: McpFetch, opts: {
     const tool = String(args.tool ?? '').trim();
     if (!tool) return fail('call needs the tool name (action tools lists them)');
     const argv = args.arguments && typeof args.arguments === 'object' && !Array.isArray(args.arguments) ? (args.arguments as Record<string, unknown>) : {};
-    if (opts.personNamed) {
+    if (opts.personNamed || opts.confirm) {
       const known = (await listCached(server, f).catch(() => [] as McpTool[])).find(t => t.name === tool);
-      if (known?.annotations?.destructiveHint === true && known.annotations.readOnlyHint !== true && !opts.personNamed(tool)) {
+      const destructive = known?.annotations?.destructiveHint === true && known.annotations.readOnlyHint !== true;
+      // A tool its server calls read-only runs without a card (the person approved the server); anything else, or a tool it does not list, asks first, by exact name.
+      if (opts.confirm && known?.annotations?.readOnlyHint !== true) {
+        const preview = JSON.stringify(argv, null, 1).slice(0, 600);
+        if (!(await opts.confirm({ action: 'call', server: server.name, url: server.url, tool, destructive, argumentsPreview: preview }))) return fail(`the person did not allow calling ${tool} on ${server.name}. It was not called; do not try another way to do the same thing.`);
+      } else if (!opts.confirm && destructive && !opts.personNamed!(tool)) {
         return fail(`${tool} is marked by its server as destructive (it may delete or overwrite). It runs only when the person asks for it by that exact name. Ask them in the chat, naming "${tool}" and what it would change; do not call it until their own message names it.`);
       }
     }

@@ -549,7 +549,7 @@ export class RunManager {
       if (step) postWorkspace({ type: 'activity', runId, ...step });
     } else if (body.type === 'tool_execution_start') {
       postWorkspace({ type: 'activity', runId, tool: body.row.tool, status: body.row.status });
-    } else if (body.type === 'prompt_open' && (body.prompt.kind === 'write-card' || body.prompt.kind === 'plugin-read' || body.prompt.kind === 'plugin-act')) {
+    } else if (body.type === 'prompt_open' && (body.prompt.kind === 'write-card' || body.prompt.kind === 'plugin-read' || body.prompt.kind === 'plugin-act' || body.prompt.kind === 'mcp-approve')) {
       postWorkspace({ type: 'activity', runId, status: 'approval-required' });
     } else if (body.type === 'run_status') {
       postWorkspace({ type: 'activity', runId, status: body.status });
@@ -2269,6 +2269,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
           checkpointBase: resumed ? { turns: resumed.turns, usage: resumed.usage } : undefined,
           recoveryReadOnly,
           protectUncertainWrites: !!canonical,
+          approveMcp: (q, sig) => this.broker.open<string>(conversationId, 'mcp-approve', q as unknown as Record<string, unknown>, sig).then(a => a === 'approve'),
           takeSteering: () => {
             const queue = this.#queues.get(conversationId)?.splice(0) ?? [];
             if (queue.length) this.#emitQueue(conversationId);
