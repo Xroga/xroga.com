@@ -18,3 +18,20 @@ test('a built installer is kept after a failed write and reused, never when it h
 test('the big image is packed lightly only when the stick has room', () => {
   assert.match(write, /\$d\.Size -ge 14GB\) \{ 'Fast' \} else \{ 'Max' \}/);
 });
+
+test('a read-only drive can be traced to Windows or to the stick itself, without changing anything', () => {
+  assert.match(script, /'WriteLock' \{ Show-WriteLock \}/);
+  const helper = script.slice(script.indexOf('function Initialize-Wp'), script.indexOf('# Lifts every lock'));
+  const lock = script.slice(script.indexOf('function Show-WriteLock'), script.indexOf("switch ($Mode)"));
+  assert.match(helper, /MODE SENSE|0x1A/);
+  assert.doesNotMatch(helper + lock, /Set-Disk|Clear-Disk|Format-Volume|Remove-Item|0x2A/);
+});
+
+test('Unlock only lifts settings, asks the drive after each step and never erases', () => {
+  const unlock = script.slice(script.indexOf('function Show-Unlock'), script.indexOf('# Who is making a drive read-only'));
+  assert.match(unlock, /if \(\$Fix\)/);
+  assert.match(unlock, /pnputil/);
+  assert.match(unlock, /AFTER RESTARTING THE DEVICE/);
+  assert.doesNotMatch(unlock, /Clear-Disk|Format-Volume|Remove-Item|'clean'|\bclean\b/);
+  assert.match(script, /'Unlock' \{ Show-Unlock \}/);
+});
