@@ -1325,6 +1325,9 @@ export async function planSemanticRequest(
     return {goalContract,dispatch:'chat',capabilityIds:['conversation.respond'],rationale:'Prepared a separate exact model spending review without inference.',blockers:[],
       usage:usageToTokenUsage(await getUsage(actor.userId)),directResponse};
   }
+  // Where the wait before an answer goes: our own work, the queue for a model slot, or the model itself.
+  const enteredAt = Date.now();
+  const stages = { beforeModelMs: 0, queuedMs: 0, modelMs: 0, calls: 0, outputTokens: 0, promptChars: 0 };
   const social =
     await planProtocolSocialTurn(
       input,
@@ -1579,6 +1582,11 @@ export async function planSemanticRequest(
                           ]
                         : messages;
 
+                    const askedAt = Date.now();
+                    let sentAt = 0;
+                    stages.beforeModelMs ||= askedAt - enteredAt;
+                    stages.calls += 1;
+                    stages.promptChars = attemptMessages.reduce((sum, item) => sum + (typeof item.content === 'string' ? item.content.length : 0), 0);
                     const completion =
                       await withTenantModelReservation(
                         {
@@ -1601,16 +1609,20 @@ export async function planSemanticRequest(
 
                           execute:
                             dispatch =>
-                              chatCompletion(
+                              (sentAt = Date.now(), chatCompletion(
                                 modelId,
 
                                 dispatch.payload.messages as ChatMessage[],
 
                                 { ...semanticPlannerCompletionOptions(signal), beforeDispatch: dispatch.beforeDispatch },
-                              ),
+                              )),
                         },
                       );
 
+                    stages.queuedMs += (sentAt || askedAt) - askedAt;
+                    stages.modelMs += Date.now() - (sentAt || askedAt);
+                    stages.outputTokens += completion.outputTokens;
+                    console.info('[planner-stages]', JSON.stringify(stages));
                     finalModelId =
                       completion.modelId;
                     completionShape = {
