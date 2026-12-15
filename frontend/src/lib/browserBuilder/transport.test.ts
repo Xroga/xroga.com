@@ -25,3 +25,15 @@ test('a repair that thinks hard and does not answer in four minutes is asked aga
   assert.deepEqual(efforts, ['high', 'none']);
   assert.deepEqual(out, { 'a.js': 'x' });
 });
+
+test('a plain repair that has not answered in time is asked again, and the second try is not cut short', async () => {
+  let calls = 0;
+  const send = (_body: Record<string, unknown>, signal?: AbortSignal) => new Promise<unknown>((resolve, reject) => {
+    if (++calls === 1) { signal?.addEventListener('abort', () => reject(new Error('aborted'))); return; }
+    resolve({ files: { 'a.js': 'z' } });
+  });
+  const { modelSteps } = await import('./modelSteps');
+  const out = await modelSteps(send, () => 'id', false, async () => undefined, {}, 20).repair('r', { 'a.js': 'y' }, ['f'], 'none');
+  assert.equal(calls, 2);
+  assert.deepEqual(out, { 'a.js': 'z' });
+});

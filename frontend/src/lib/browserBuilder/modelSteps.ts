@@ -32,7 +32,8 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
     for (let tried = 1; ; tried++) {
       // A repair that thinks for a long time and has not answered in four minutes gets nothing back later either (a
       // fifteen minute one failed the whole build). It is asked again as a plain patch, which answers in seconds.
-      const thinking = body.step === 'repair' && body.effort === 'high';
+      // The first try of any repair is capped the same way: a patch that has not come back in four minutes is stuck, and asking again answers.
+      const thinking = body.step === 'repair' && (body.effort === 'high' || tried === 1);
       const own = new AbortController();
       const stop = () => own.abort();
       signal?.addEventListener('abort', stop, { once: true });
@@ -41,7 +42,7 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
       try {
         return (await send({ ...body, attempt: newAttempt() }, own.signal)) as Reply;
       } catch (error) {
-        if (late && !signal?.aborted) { error = Object.assign(new Error('The builder took too long to answer.'), { status: 504 }); if (thinking) body = { ...body, effort: 'none' }; }
+        if (late && !signal?.aborted) { error = Object.assign(new Error('The builder took too long to answer.'), { status: 504 }); if (thinking && body.effort === 'high') body = { ...body, effort: 'none' }; }
         if (tried >= 3 || signal?.aborted || !PASSING.has((error as { status?: number }).status ?? 0)) throw error;
         await wait(1_000 * 2 ** (tried - 1) * (0.75 + Math.random() * 0.5));
       } finally {
