@@ -21,6 +21,20 @@ describe('lean tool schemas', () => {
     console.log('catalogue schema bytes', full, '->', lean);
     expect(lean).toBeLessThan(full * 0.75);
   });
+  it('says an element target once, keeping every field and its type', () => {
+    const scroll = TOOL_SPECS.find(s => s.name === 'scroll')!;
+    const lean = leanSchema(argsJsonSchema(scroll)) as { properties: { target: { type: string; properties: Record<string, { type: string }>; description: string; anyOf?: unknown } } };
+    const target = lean.properties.target;
+    expect(target.anyOf).toBeUndefined();
+    expect(Object.keys(target.properties)).toEqual(['ref', 'role', 'name', 'nth', 'within', 'selector', 'x', 'y']);
+    expect(target.properties.nth!.type).toBe('integer');
+    expect(target.description).toContain('{ref} or {role, name, nth, within}');
+    expect(JSON.stringify(target).length).toBeLessThan(600);
+  });
+  it('leaves any other choice as it is', () => {
+    const other = { anyOf: [{ type: 'object', properties: { ref: { type: 'string' } } }, { type: 'object', properties: { url: { type: 'string' } } }] };
+    expect(leanSchema(other)).toEqual(other);
+  });
   it('does not touch a user field that is called expect outside a properties list', () => {
     expect(leanSchema({ type: 'object', required: ['expect'], properties: { name: { type: 'string' } } })).toEqual({ type: 'object', required: ['expect'], properties: { name: { type: 'string' } } });
   });

@@ -16,6 +16,25 @@ function fieldsLine(node: Node, depth = 0): string {
 /** A postcondition object is the same in every acting tool (about 1.7 KB each, sent every turn): it is described once per tool in a line instead of as a nested schema. The extension still validates it exactly. */
 const COLLAPSED = new Set(['expect']);
 
+/** The ways of naming an element. Every tool that takes one (click, type, scroll, drag from/to, each fill_form field) spelled all of them out, about 20 times a request. */
+const TARGET_KEYS = new Set(['ref', 'role', 'name', 'nth', 'within', 'selector', 'x', 'y']);
+
+/** A choice between those forms becomes one object with every field still named and typed, and the forms said in a line. Null when it is any other kind of choice. */
+function flatTarget(node: Record<string, unknown>): Record<string, unknown> | null {
+  const any = node.anyOf as Array<{ type?: string; properties?: Record<string, Node & { type?: string }> }> | undefined;
+  if (!any || any.length < 2 || !any.every(m => m.type === 'object' && m.properties && Object.keys(m.properties).every(k => TARGET_KEYS.has(k)))) return null;
+  const properties: Record<string, unknown> = {};
+  for (const m of any) for (const [k, v] of Object.entries(m.properties!)) properties[k] = { type: v.type };
+  const forms = any.map(m => `{${Object.keys(m.properties!).join(', ')}}`).join(' or ');
+  const says = typeof node.description === 'string' ? `${node.description}. ` : '';
+  return {
+    type: 'object',
+    description: `${says}Give ONE of ${forms}: ref is from the latest observation; role and name must match one element (nth counts matches from 0, within is a ref or \`dialog "Name"\`)${'x' in properties ? '; x, y are CSS pixels of the last screenshot' : ''}.`,
+    properties,
+    additionalProperties: false,
+  };
+}
+
 export function leanSchema<T>(schema: T): T {
   if (Array.isArray(schema)) return schema.map(leanSchema) as unknown as T;
   if (!schema || typeof schema !== 'object') return schema;
@@ -33,5 +52,5 @@ export function leanSchema<T>(schema: T): T {
       if (n?.type === 'object' && n.properties) props[name] = { type: 'object', description: `${n.description ?? name}. Fields: ${fieldsLine(n)}` } as Node;
     }
   }
-  return out as T;
+  return (flatTarget(out) ?? out) as T;
 }
