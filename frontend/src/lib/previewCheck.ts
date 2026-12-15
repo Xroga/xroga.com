@@ -17,6 +17,10 @@ export interface PreviewCheckReport {
   quiet: string[];
   /** Errors raised while the page was opening. */
   loadErrors: string[];
+  /** Whether keys and a pointer on the screen changed anything that could be seen. */
+  responded?: boolean;
+  /** Whether the page draws on a canvas, which a test cannot always read. */
+  canvas?: boolean;
 }
 
 const CONTROLS = 'button,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],input[type="checkbox"],input[type="radio"],select,summary,a[href^="#"]';
@@ -65,7 +69,26 @@ if(errors.length>before)failed.push({name:name(el),error:String(errors[before]).
 else if(answered.length)failed.push({name:name(el),error:'The page showed an error message: '+answered[0]});
 else if(!rests&&!moved&&place===scrollY+location.hash&&state===String(el.checked)+el.value&&!window.__xrogaSaid)quiet.push(name(el));}
 pointer.remove();
-parent.postMessage({xrogaCheck:${JSON.stringify(nonce)},report:{pressed:pressed,failed:failed,quiet:quiet,loadErrors:loadErrors}},'*');
+// The page is then used as a person would: keys and a pointer on the screen, and whether anything answered is told truthfully.
+var responded=false,canvas=!!document.querySelector('canvas');
+try{
+var fp=function(){var s=String(document.body.innerText.length)+'|'+document.body.innerText.slice(0,400)+'|'+document.querySelectorAll('*').length;
+Array.prototype.forEach.call(document.querySelectorAll('canvas'),function(c){try{var u=c.toDataURL();s+='|'+u.length+u.slice(-40)}catch(e){}});
+Array.prototype.slice.call(document.querySelectorAll('[style]'),0,80).forEach(function(e){s+=e.getAttribute('style')});return s};
+var first=fp(),errorsBefore=errors.length;
+var area=document.querySelector('canvas')||document.querySelector('main')||document.body;var box=area.getBoundingClientRect();var cx=box.left+box.width/2,cy=box.top+box.height/2;
+var mouse=function(type,x,y){var down=type!=='mouseup'?1:0;try{area.dispatchEvent(new MouseEvent(type,{clientX:x,clientY:y,bubbles:true,cancelable:true,buttons:down}))}catch(e){}try{area.dispatchEvent(new PointerEvent(type.replace('mouse','pointer'),{clientX:x,clientY:y,bubbles:true,cancelable:true,pointerId:1,buttons:down}))}catch(e){}};
+mouse('mousedown',cx,cy);mouse('mousemove',cx+40,cy+10);await wait();mouse('mousemove',cx+80,cy+20);mouse('mouseup',cx+80,cy+20);try{area.click()}catch(e){}
+var send=function(type,key,code,kc){[document,window,document.activeElement,document.querySelector('canvas')].forEach(function(t){if(!t||!t.dispatchEvent)return;try{t.dispatchEvent(new KeyboardEvent(type,{key:key,code:code,keyCode:kc,which:kc,bubbles:true,cancelable:true}))}catch(e){}})};
+var keys=[['Enter','Enter',13],[' ','Space',32],['ArrowRight','ArrowRight',39],['ArrowUp','ArrowUp',38],['ArrowLeft','ArrowLeft',37],['ArrowDown','ArrowDown',40],['d','KeyD',68],['w','KeyW',87]];
+for(var k=0;k<keys.length;k++){send('keydown',keys[k][0],keys[k][1],keys[k][2]);await new Promise(function(r){setTimeout(r,180)});send('keyup',keys[k][0],keys[k][1],keys[k][2])}
+await new Promise(function(r){setTimeout(r,300)});
+responded=fp()!==first;
+if(errors.length>errorsBefore)failed.push({name:'the keyboard and the pointer',error:String(errors[errorsBefore]).slice(0,160)});
+}catch(error){}
+var visible=Array.prototype.some.call(document.body.querySelectorAll('*'),function(e){return shown(e)&&((e.innerText&&e.innerText.trim())||/^(CANVAS|IMG|SVG|VIDEO|IFRAME|PICTURE)$/i.test(e.tagName))});
+if(!visible)loadErrors.push('The screen is empty after opening: nothing is shown.');
+parent.postMessage({xrogaCheck:${JSON.stringify(nonce)},report:{pressed:pressed,failed:failed,quiet:quiet,loadErrors:loadErrors,responded:responded,canvas:canvas}},'*');
 },300)});</script>`;
 
 export function previewCheckDocument(html: string, css: string, js: string, nonce: string): string {
@@ -93,6 +116,8 @@ export function readPreviewCheckReport(value: unknown): PreviewCheckReport | und
     failed: report.failed.slice(0, 10).map(item => ({ name: text(item?.name), error: text(item?.error) })),
     quiet: report.quiet.slice(0, 10).map(text),
     loadErrors: report.loadErrors.slice(0, 5).map(text),
+    responded: report.responded === true,
+    canvas: report.canvas === true,
   };
 }
 

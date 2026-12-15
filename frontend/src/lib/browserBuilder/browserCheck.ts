@@ -12,7 +12,7 @@ import type { BuildFiles, CheckResult } from './loop';
 import { CHECKS_FILE, checksDocument, programDocument, projectKind, syntaxDocument, syntaxFiles, triedFor } from './programs';
 
 const SILENCE_MS = 20_000;
-const NOT_TRIED = ['How it looks (no screenshot is taken yet)', 'Outside services, sign-in and saved data on a server'];
+const NOT_TRIED = ['Outside services, sign-in and saved data on a server'];
 
 /** The pages of a site, the home page first. */
 export function sitePages(files: BuildFiles): string[] {
@@ -118,8 +118,8 @@ export function checkFromReport(report: PreviewCheckReport | undefined): CheckRe
       ...report.failed.map((item) => `Using “${item.name}” raised: ${item.error}`),
       ...report.quiet.map((name) => `Nothing happens when “${name}” is used. Make it do what its label says, or remove it.`),
     ],
-    checked: ['Opened the page', `Tried ${report.pressed} ${report.pressed === 1 ? 'control' : 'controls'}`],
-    unchecked: NOT_TRIED,
+    checked: ['Opened the page', `Tried ${report.pressed} ${report.pressed === 1 ? 'control' : 'controls'}`, ...(report.responded ? ['Used the keyboard and the pointer on the screen, and it responded'] : [])],
+    unchecked: [...(!report.responded && report.canvas ? ['Used the keyboard and the pointer on the screen, but a drawing on a canvas cannot be read, so its response was not seen'] : []), ...NOT_TRIED],
   };
 }
 
@@ -256,12 +256,14 @@ async function checkSite(files: BuildFiles, signal: AbortSignal | undefined, pag
   if (missing.length) return { failures: missing, checked: ['Looked for every file the pages point to'], unchecked: NOT_TRIED };
   const pages = sitePages(files);
   if (!pages.length || files['index.html'] === undefined && !sitePage(files)) return { failures: ['There is no page to open: index.html is missing.'], checked: [], unchecked: NOT_TRIED };
-  const all: PreviewCheckReport = { pressed: 0, failed: [], quiet: [], loadErrors: [] };
+  const all: PreviewCheckReport = { pressed: 0, failed: [], quiet: [], loadErrors: [], responded: false, canvas: false };
   for (const name of pages.slice(0, PAGES)) {
     const report = await tryPage(sitePage(files, name)!, signal, page);
     const on = pages.length > 1 ? `${name}: ` : '';
     if (!report) return checkFromReport(undefined);
     all.pressed += report.pressed;
+    all.responded = all.responded || report.responded === true;
+    all.canvas = all.canvas || report.canvas === true;
     all.failed.push(...report.failed.map((item) => ({ ...item, name: on + item.name })));
     all.quiet.push(...report.quiet.map((item) => on + item));
     all.loadErrors.push(...report.loadErrors.map((error) => on + error));
