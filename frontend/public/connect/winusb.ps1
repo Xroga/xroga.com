@@ -5,7 +5,7 @@
 # Write and Restore erase the drive: they need -Disk, its -Serial from List, and -Erase. Only USB drives are accepted.
 # Windows installs without a product key; a laptop's built-in licence activates it by itself. No activators.
 param(
-  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Multi', 'HardwareDrivers', 'TestDrive', 'Backup', 'ToGo', 'Verify', 'WriteLock', 'Unlock', 'Restore', 'Drivers', 'Devices', 'Eject')][string]$Mode = 'List',
+  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Multi', 'HardwareDrivers', 'TestDrive', 'Backup', 'ToGo', 'Verify', 'WriteLock', 'Unlock', 'Reformat', 'Restore', 'Drivers', 'Devices', 'Eject')][string]$Mode = 'List',
   [ValidateSet('exFAT', 'NTFS', 'FAT32')][string]$FileSystem = 'exFAT',
   [string]$Label = '',
   [int]$Disk = -1,
@@ -100,14 +100,14 @@ function Clear-Target([int]$number) {
 }
 
 # The one gate before anything is erased.
-function Get-Target {
+function Get-Target([switch]$AllowLocked) {
   if ($Disk -lt 0 -or -not $Serial) { Stop-With 'give -Disk and -Serial exactly as List shows them.' }
   if (-not $Erase) { Stop-With 'this erases the whole drive. Ask the person, then add -Erase.' }
   $d = Get-UsbDisks | Where-Object { $_.Number -eq $Disk }
   if (-not $d) { Stop-With "disk $Disk is not a connected USB drive." }
   if ($d.IsBoot -or $d.IsSystem) { Stop-With 'that drive runs this computer; it is never erased.' }
   if ((Get-Serial $d) -ne $Serial.Trim()) { Stop-With 'the serial number does not match: the drives changed. Run List again.' }
-  if ($d.IsReadOnly) { Stop-With 'the drive is write-protected.' }
+  if ($d.IsReadOnly -and -not $AllowLocked) { Stop-With 'the drive is write-protected. Run -Mode Reformat, which tries to clear that by wiping and rebuilding the drive.' }
   $d
 }
 
@@ -888,6 +888,42 @@ function Show-Unlock {
   else { Write-Output 'RESULT: the drive is writable now.' }
 }
 
+# Wipes the partition table and rebuilds the drive, the way a person is told to "format it" when it will not take writes.
+# Erases everything, so it needs the same -Disk, -Serial and -Erase as any erase. Each way is tried, then writing is tested.
+function Show-Reformat {
+  Need-Admin
+  $d = Get-Target -AllowLocked
+  if ($FileSystem -eq 'FAT32' -and $d.Size -gt 32GB) { Stop-With 'Windows only makes FAT32 up to 32 GB. Use exFAT for a bigger drive.' }
+  Initialize-Wp
+  $state = { $x = Get-Disk -Number $Disk -ErrorAction SilentlyContinue; if (-not $x) { 'not connected' } else { "Windows read-only: $($x.IsReadOnly); the stick says: $(switch ([XrogaWp]::Ask($Disk)) { 1 { 'write-protected' } 0 { 'writable' } default { 'no answer' } })" } }
+  Write-Output "BEFORE: $(& $state)"
+  try { Set-Disk -Number $Disk -IsReadOnly $false -ErrorAction Stop } catch { }
+  "select disk $Disk", 'attributes disk clear readonly', 'online disk noerr' | & "$env:SystemRoot\System32\diskpart.exe" | Out-Null
+  try { Clear-Disk -Number $Disk -RemoveData -RemoveOEM -Confirm:$false -ErrorAction Stop; Write-Output 'STEP: wiped the partition table (Windows).' } catch { Write-Output "STEP: Windows could not wipe the partition table: $($_.Exception.Message)" }
+  $out = "select disk $Disk", 'clean' | & "$env:SystemRoot\System32\diskpart.exe"
+  Write-Output ('STEP: diskpart clean: ' + (($out | Where-Object { $_ -match 'succeeded|error|protected|fail' } | Select-Object -First 2) -join ' '))
+  Update-Disk -Number $Disk -ErrorAction SilentlyContinue
+  $x = Get-Disk -Number $Disk
+  try {
+    if ($x.PartitionStyle -eq 'RAW') { Initialize-Disk -Number $Disk -PartitionStyle MBR -ErrorAction Stop }
+    $part = New-Partition -DiskNumber $Disk -UseMaximumSize -AssignDriveLetter -ErrorAction Stop
+    Format-Volume -Partition $part -FileSystem $FileSystem -NewFileSystemLabel $(if ($Label) { $Label } else { 'USB' }) -Confirm:$false -ErrorAction Stop | Out-Null
+    Write-Output "STEP: rebuilt the drive and formatted it $FileSystem."
+    $letter = (Get-Partition -DiskNumber $Disk | Where-Object DriveLetter | Select-Object -First 1).DriveLetter
+    $probe = "${letter}:\xroga-write-test.txt"
+    Set-Content -LiteralPath $probe -Value 'xroga' -ErrorAction Stop
+    $back = Get-Content -LiteralPath $probe -ErrorAction Stop
+    Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue
+    if ("$back" -eq 'xroga') { Write-Output "AFTER: $(& $state)"; Write-Output "RESULT: the drive takes writes again ($letter`:). It is empty and ready." ; return }
+    Write-Output 'RESULT: the file did not read back the same: the stick is not storing data reliably. Replace it.'
+  } catch {
+    Write-Output "STEP: rebuilding failed: $($_.Exception.Message)"
+  }
+  Write-Output "AFTER: $(& $state)"
+  if ([XrogaWp]::Ask($Disk) -eq 1) { Write-Output 'RESULT: wiping and formatting did not help: the stick itself still reports write-protected, so its chip refuses every write. Next: try it on another computer; if it is the same there, the stick must be replaced.' }
+  else { Write-Output 'RESULT: the drive could not be rebuilt. See the steps above.' }
+}
+
 # Who is making a drive read-only: a Windows rule, or the drive itself? Reads only, changes nothing.
 function Show-WriteLock {
   Need-Admin
@@ -918,6 +954,7 @@ switch ($Mode) {
   'List' { Show-List }
   'WriteLock' { Show-WriteLock }
   'Unlock' { Show-Unlock }
+  'Reformat' { Show-Reformat }
   'Download' { Get-Windows }
   'FindDrivers' { Find-Drivers }
   'GetDrivers' { Get-Drivers }
