@@ -28,8 +28,14 @@ The Zurelay key is limited to that id (403 for others). The newer 1214 build was
 ## Checked, no problem found
 Computer agent runs a batch of commands in parallel. Builder repairs ask for line edits, not whole files.
 
+## Prompt sizes and reasoning_content (measured in code, 2026-12-16)
+- Builder step: system 6,989 characters plus 2,500 to 6,500 for the request and skills (small app); not a cause.
+- Computer agent: system about 3,700 characters plus the whole turn history, resent each round; it grows with long jobs.
+- Computer agent rounds are sent as ordinary messages, not API tool calls, so `reasoning_content` does not have to be passed back.
+- Zurelay only (owner decision): DeepSeek's official API is not being tested.
+
 ## Not checked yet
-`reasoning_content` across computer-agent rounds, prompt and tool-definition sizes, repeated-action loops,
+chat prompt and tool sizes, repeated-action loops,
 time to first token in production, p95 per task type, before/after comparison, extension (other session).
 
 ## Needs the owner
