@@ -90,3 +90,11 @@ test('BootTest boots the stick in a virtual computer, read only, and cleans up',
   assert.match(script, /'BootTest' \{ Test-BootInVirtualComputer \}/);
   assert.doesNotMatch(body, /Clear-Disk|Format-Volume|Set-Content|\/Apply-Image/);
 });
+
+test('the read-only installer check also reads what a real computer firmware needs', () => {
+  const body = script.slice(script.indexOf('function Test-ReadOnlyInstaller'), script.indexOf('# Second way to boot the stick virtually'));
+  assert.match(body, /Get-AuthenticodeSignature/);
+  assert.match(body, /FAT32/);
+  assert.match(body, /4GB/);
+  assert.doesNotMatch(body, /Set-Content|Out-File|Add-Content|Clear-Disk|Format-Volume|Copy-Item/);
+});

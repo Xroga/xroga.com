@@ -982,6 +982,19 @@ function Test-ReadOnlyInstaller {
       return
     }
     Write-Output 'READ: every file of the setup image was read in full and decompressed without error.'
+    # What a real computer's firmware looks at first, checked here by reading only: the UEFI start file, its Microsoft signature (Secure Boot
+    # accepts only signed files, and HP computers ship with Microsoft's keys), the FAT32 format UEFI can read, and no file over 4 GB.
+    $efi = Join-Path $at 'efi\boot\bootx64.efi'
+    if (Test-Path -LiteralPath $efi) {
+      $sig = Get-AuthenticodeSignature -LiteralPath $efi -ErrorAction SilentlyContinue
+      $who = "$($sig.SignerCertificate.Subject)"
+      if ($sig -and $sig.SignerCertificate -and $who -match 'Microsoft') { Write-Output 'READ: the UEFI start file is signed by Microsoft, so a computer with Secure Boot on will accept it.' }
+      else { Write-Output "WARNING: the UEFI start file is not signed by Microsoft ($($sig.Status)). A computer with Secure Boot on may refuse it; Secure Boot would have to be switched off in its settings." }
+    }
+    $fs = (Get-Volume -DriveLetter $letter -ErrorAction SilentlyContinue).FileSystem
+    if ($fs -and $fs -ne 'FAT32') { Write-Output "WARNING: the stick is $fs; UEFI computers boot reliably only from FAT32." } else { Write-Output 'READ: the stick is FAT32, which every UEFI computer can start from.' }
+    $big = @(Get-ChildItem -LiteralPath $at -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Length -ge 4GB })
+    if ($big) { Write-Output "WARNING: $($big.Count) file(s) are 4 GB or more, which FAT32 cannot hold." }
     Write-Output 'RESULT: this stick can start a Windows installation as it is. Being write-protected does not stop that, because Setup only reads it. Plug it into the HP, choose the USB drive in the boot menu, and install.'
   } catch {
     Write-Output "FAILED: $($_.Exception.Message)"
