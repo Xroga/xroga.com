@@ -112,7 +112,8 @@ async function runPublicGetNow(runId: string, input: unknown, signal: AbortSigna
       value = await workspaceRequest('public-get', { runId, body: serverInput }, signal) as Got;
       // A busy service is asked once more after a moment, as wrangler and Airbyte's loaders do: never at once on a 429.
       if (BUSY.has(value.status ?? 0) && !signal.aborted) {
-        await new Promise(done => setTimeout(done, busyWaitMs));
+        // Up to a quarter more, so many runs hitting one busy service do not all come back in the same moment.
+        await new Promise(done => setTimeout(done, busyWaitMs + Math.floor(Math.random() * busyWaitMs * 0.25)));
         if (!signal.aborted) value = await workspaceRequest('public-get', { runId, body: serverInput }, signal) as Got;
       }
       if (typeof value.status === 'number' && value.status < 400) {
