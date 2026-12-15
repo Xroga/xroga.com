@@ -75,6 +75,7 @@ export async function verifyZurelayResponse(response: Response, apiModel: string
   }
   if (!response.body) denied(true);
   let buffer = '', usageSeen = false, done = false, finishSeen = false;
+  let counted: { prompt_tokens: number; completion_tokens: number } | undefined;
   const decoder = new TextDecoder();
   const consume = (line: string) => {
     if (!line.startsWith('data:')) return;
@@ -90,8 +91,13 @@ export async function verifyZurelayResponse(response: Response, apiModel: string
     if(!Array.isArray(choices)||choices.length>1||choices.some(c=>c.index!==undefined&&c.index!==0))denied(true, 'choices');
     if(finishSeen&&choices.some(c=>c.finish_reason||c.delta?.content||c.delta?.tool_calls))denied(true, 'data-after-finish');
     if (chunk.usage) {
-      if(usageSeen||(!finishSeen&&!choices.some(c=>c.finish_reason)))denied(true, usageSeen ? 'usage-twice' : 'usage-before-finish');
-      validateZurelayUsage(chunk.usage); usageSeen = true;
+      if(!finishSeen&&!choices.some(c=>c.finish_reason))denied(true, 'usage-before-finish');
+      validateZurelayUsage(chunk.usage);
+      // Zurelay repeats the count in a second chunk (seen 2026-12-16, cutting finished answers). A repeat for the same
+      // input that never goes down is the same receipt; the last one is what gets charged.
+      const count = chunk.usage as { prompt_tokens: number; completion_tokens: number };
+      if (counted && (count.prompt_tokens !== counted.prompt_tokens || count.completion_tokens < counted.completion_tokens)) denied(true, 'usage-changed');
+      counted = count; usageSeen = true;
     }
     for (const choice of chunk.choices ?? []) if (choice.finish_reason) {
       finishSeen = true;
