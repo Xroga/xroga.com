@@ -148,7 +148,7 @@ function Show-List {
   $found = Get-UsbDisks
   if (-not $found) { Write-Output 'NO_USB: no USB drive is connected.'; return }
   foreach ($d in $found) {
-    Write-Output ("DISK {0} | {1} | {2} GB | serial {3} | {4}" -f $d.Number, $d.FriendlyName, (Get-GB $d.Size), (Get-Serial $d), $d.PartitionStyle)
+    Write-Output ("DISK {0} | {1} | {2} GB | serial {3} | {4}" -f $d.Number, $d.FriendlyName, (Get-GB $d.Size), (Get-Serial $d), $d.PartitionStyle) + $(if ($d.IsReadOnly) { ' | LOCKED: this stick has set itself to read-only (its controller does this when it is failing). No setting can undo it: use another stick.' } else { '' })
     foreach ($p in @(Get-Partition -DiskNumber $d.Number -ErrorAction SilentlyContinue)) {
       $v = $p | Get-Volume -ErrorAction SilentlyContinue
       if ($v -and $v.DriveLetter) {
