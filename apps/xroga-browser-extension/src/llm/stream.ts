@@ -11,6 +11,7 @@ import { errorText, getApiCallStatusCode, isRetryable, retryAfterMs, unwrapError
 import { MIN_OUTPUT_LIMIT, OUTPUT_LIMIT_NAMES } from './catalogue';
 import { isContextOverflow, statedContextLimit } from './overflow';
 import { withSlot } from './limiter';
+import { leanSchema } from './lean-schema';
 
 export interface TokenUsage {
   input: number;
@@ -105,7 +106,7 @@ export function toToolSet(tools: Record<string, ToolDefinition>): ToolSet {
   return Object.fromEntries(
     Object.entries(tools).map(([name, t]) => [
       name,
-      tool({ description: t.description, inputSchema: jsonSchema(t.parameters as JSONSchema7) }),
+      tool({ description: t.description, inputSchema: jsonSchema(leanSchema(t.parameters) as JSONSchema7) }),
     ]),
   );
 }
