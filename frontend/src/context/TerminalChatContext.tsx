@@ -6,6 +6,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -108,6 +109,8 @@ import { dispatchCompanionEvent, operationFromProgress } from '@/lib/companion';
 import { needsTeam, onlyBuild, onlyWords, requiresSoftwareExecution } from '@/lib/semanticExecution';
 import { browserOperatorReady } from '@/lib/computer/handoff';
 import { builds, lastBuildId } from '@/lib/browserBuilder/runner';
+import { registerBuildNote, FINISHED_BUILD } from '@/lib/browserBuilder/buildNotes';
+import { buildSummary } from '@/lib/browserBuilder/summary';
 import { givenWithBuild } from '@/lib/browserBuilder/given';
 
 /** One line on an earlier build in this chat: what was asked for and which files it made. */
@@ -494,6 +497,8 @@ export interface ChatMessage {
   id: string;
   role: MessageRole;
   content: string;
+  /** Words (never files) a finished build said about itself, so another device's chat still tells what was made. */
+  buildNote?: { id: string; text: string };
   /** Names and kinds of the files sent with this message, shown above it. File contents are not kept. */
   attachedFiles?: AttachmentCard[];
   agent?: string;
@@ -690,6 +695,8 @@ export function TerminalChatProvider({
   const lightAbortRef = useRef<AbortController | null>(null);
   const [outOfActionsOpen, setOutOfActionsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  // Notes finished builds left in this chat are known before the cards draw, so a chat from another device explains them.
+  useMemo(() => { for (const message of messages) if (message.buildNote) registerBuildNote(message.buildNote.id, message.buildNote.text); }, [messages]);
   // The send path reads the chat as it is now, not as it was when the callback was made.
   const buildChatRef = useRef(messages);
   buildChatRef.current = messages;
@@ -3203,6 +3210,16 @@ const startBrowserBuild = () => {
   setMessages((current) => current.map((message) =>
     message.id === assistantId ? { ...message, content: fullReply, agent: 'Xroga AI' } : message
   ));
+  // When the build settles, its own words go into this message so the chat explains it on any device. No files are kept.
+  const stopWatching = builds.subscribe(() => {
+    const now = builds.view(buildId);
+    if (!now.session || now.running || !(FINISHED_BUILD as readonly string[]).includes(now.session.status)) return;
+    stopWatching();
+    const text = buildSummary(now.session);
+    if (!text) return;
+    registerBuildNote(buildId, text);
+    setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, buildNote: { id: buildId, text } } : message));
+  });
 };
 if (explicitResume || semanticSoftwareExecution) startBrowserBuild();
 

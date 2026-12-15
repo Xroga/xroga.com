@@ -45,3 +45,15 @@ test('Reformat is gated like any erase, tries wipe and rebuild, and tests writin
   assert.match(script, /if \(-not \$Erase\) \{ Stop-With/);
   assert.match(script, /\$d\.IsBoot -or \$d\.IsSystem/);
 });
+
+test('a write stops at once, and says so, when the stick locks itself mid-job', () => {
+  const watched = script.slice(script.indexOf('function Copy-Watched'), script.indexOf('function Get-GB'));
+  assert.match(watched, /IsReadOnly/);
+  assert.match(watched, /return 'locked'/);
+  assert.match(script, /\$result -eq 'locked'/);
+});
+test('nothing in the tool ever turns write protection on', () => {
+  assert.doesNotMatch(script, /IsReadOnly \$true/);
+  assert.doesNotMatch(script, /attributes disk set readonly/i);
+  assert.doesNotMatch(script, /WriteProtect -Value 1/);
+});

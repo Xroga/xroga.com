@@ -3,6 +3,7 @@
 import { withoutLongDashes } from '@/lib/longDashes';
 import LiveTest from './LiveTest';
 import { buildSummary } from '@/lib/browserBuilder/summary';
+import { buildNoteFor } from '@/lib/browserBuilder/buildNotes';
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
@@ -140,7 +141,13 @@ export function BrowserBuild({ id }: { id: string }) {
     previewWaits.set(false);
     panelBuild.set(undefined);
   }, [id]);
-  if (!session) return <p>This build was made in another browser, so its files are not here.</p>;
+  if (!session) {
+    const note = buildNoteFor(id);
+    return <section data-xroga-build="" className="xroga-native-openui" dir="auto" style={{ display: 'grid', gap: 14 }}>
+      <p>This build was made on another device, and its files stay there or in the place it was saved to (GitHub, GitLab or your host).{note ? ' What it said:' : ''}</p>
+      {note ? <div className="iui-markdown"><MarkdownBlocks text={withoutLongDashes(note)} /></div> : null}
+    </section>;
+  }
   const page = shown && session.files[shown] !== undefined ? shown : 'index.html';
   const names = Object.keys(session.files).sort();
   const summary = buildSummary(session);

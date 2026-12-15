@@ -55,9 +55,16 @@ function Test-Here([int]$number) {
 function Copy-Watched([string]$from, [string]$to, [scriptblock]$here, [int]$quiet = 180, [string[]]$more = @()) {
   $p = Start-Process -FilePath robocopy.exe -ArgumentList (@("`"$from`"", "`"$to`"", '/E', '/XO', '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/R:2', '/W:2') + $more) -PassThru -WindowStyle Hidden
   $null = $p.Handle
-  $last = -1; $since = Get-Date
+  $last = -1; $since = Get-Date; $looked = Get-Date
   while (-not $p.HasExited) {
     Start-Sleep -Seconds 3
+    # A stick can lock itself against writing in the middle of a job. Say so at once, with what was running, instead of grinding on.
+    if (((Get-Date) - $looked).TotalSeconds -ge 15) {
+      $looked = Get-Date
+      $letterNow = $to.Substring(0, 1)
+      $diskNow = (Get-Partition -DriveLetter $letterNow -ErrorAction SilentlyContinue | Select-Object -First 1).DiskNumber
+      if ($null -ne $diskNow -and (Get-Disk -Number $diskNow -ErrorAction SilentlyContinue).IsReadOnly) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; return 'locked' }
+    }
     if (-not (& $here)) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; return 'gone' }
     try { $free = ([IO.DriveInfo]::new($to.Substring(0, 1))).AvailableFreeSpace } catch { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; return 'gone' }
     if ($free -ne $last) { $last = $free; $since = Get-Date }
@@ -805,6 +812,7 @@ function Write-Installer {
     $result = Copy-Watched $media "${letter}:\" $here 180 @('/IPG:6')
     if ($result -eq 'gone') { Stop-Lost 'disconnected while it was being written' }
     if ($result -eq 'stalled') { Stop-Lost 'stopped answering while it was being written' }
+    if ($result -eq 'locked') { Stop-Lost 'turned itself read-only while it was being written (the stick locked itself; nothing in this tool sets that). Unplug it, plug it in, and run -Mode WriteLock to see whether it recovers' }
     if ($result -eq 'failed') { Stop-With 'copying to the drive failed. The drive may be faulty.' }
     $bootsect = Join-Path $media 'boot\bootsect.exe'
     if ((Test-Path -LiteralPath $bootsect) -and $Arch -eq 'x64') { & $bootsect /nt60 "${letter}:" /mbr | Out-Null }
