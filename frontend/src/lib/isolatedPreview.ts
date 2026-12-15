@@ -25,3 +25,10 @@ export function withMemoryStorage(page: string): string {
   const head = /<head[^>]*>/i.exec(page);
   return head ? page.slice(0, head.index + head[0].length) + MEMORY_STORAGE + CLIPBOARD_FALLBACK + SECTION_LINKS + page.slice(head.index + head[0].length) : MEMORY_STORAGE + CLIPBOARD_FALLBACK + SECTION_LINKS + page;
 }
+
+/**
+ * A built page that loads a code engine (a database, a chart library, a package) from a public source, or builds code at run time,
+ * cannot run in a plain preview frame: that frame follows Xroga's own strict policy. Such a page is shown in the run frame instead,
+ * which allows only the pinned engine and package sources and has no origin of its own.
+ */
+export const needsEngineFrame = (page: string): boolean => /https:\/\/(?:cdn\.jsdelivr\.net|esm\.sh)\/|new\s+Function\s*\(|\beval\s*\(/.test(page);

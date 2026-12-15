@@ -12,7 +12,7 @@ import { AppWindow, PanelRight, Redo2, Undo2 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { panelBuild, previewWaits } from '@/lib/browserBuilder/panelBuild';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
-import { withMemoryStorage } from '@/lib/isolatedPreview';
+import { needsEngineFrame, withMemoryStorage } from '@/lib/isolatedPreview';
 import { localName, sitePage } from '@/lib/browserBuilder/browserCheck';
 import { programDocument } from '@/lib/browserBuilder/programs';
 import { RUN_FRAME } from '@/lib/runPreview';
@@ -164,7 +164,10 @@ export function BrowserBuild({ id }: { id: string }) {
     {previewOpen && (chosen || (ready && (preview || program))) ? <BuildPreviewPanel title={chosen ?? (program ? 'Preview' : page)} onClose={closePreview}>
       {chosen && session.files[chosen] !== undefined ? <BuildFileChange name={chosen} before={session.base?.[chosen]} now={session.files[chosen]!} /> : program ? <iframe key={program} allow="clipboard-write" title="The build running" sandbox="allow-scripts" src={RUN_FRAME}
         onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} />
-        : <iframe ref={frame} allow="clipboard-write" title="Preview of the build" sandbox="allow-scripts allow-forms allow-modals" srcDoc={preview} />}
+        : needsEngineFrame(preview)
+          ? <iframe key={`engine-${nonce}-${preview.length}`} ref={frame} allow="clipboard-write" title="Preview of the build" sandbox="allow-scripts allow-forms allow-modals" src={RUN_FRAME}
+            onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: preview }, '*')} />
+          : <iframe ref={frame} allow="clipboard-write" title="Preview of the build" sandbox="allow-scripts allow-forms allow-modals" srcDoc={preview} />}
       {!chosen && !program && !running ? <div className="flex flex-wrap items-center gap-2 text-sm">
         <button type="button" className={button} onClick={() => downloadPage(session.request, sitePage(files, page) ?? '')}>Download as one page</button>
         <button type="button" className={button} onClick={() => frame.current?.contentWindow?.postMessage({ xrogaPrint: nonce }, '*')}>Save as PDF</button>

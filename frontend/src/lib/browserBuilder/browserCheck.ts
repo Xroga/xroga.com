@@ -5,6 +5,7 @@
 import { sqlBranch, sqlBranchDocument } from './sqlBranch';
 import { CHECK_SANDBOX, previewCheckOf, readPreviewCheckReport, type PreviewCheckReport } from '@/lib/previewCheck';
 import { RUN_FRAME } from '@/lib/runPreview';
+import { needsEngineFrame } from '@/lib/isolatedPreview';
 import { showTest } from './testStage';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
 import type { BuildFiles, CheckResult } from './loop';
@@ -302,7 +303,11 @@ async function tryPage(document: string, signal: AbortSignal | undefined, page: 
       signal?.addEventListener('abort', stop, { once: true });
       view.addEventListener('message', heard);
       clock = patience(view, page, SILENCE_MS, () => resolve(undefined));
-      frame.srcdoc = previewCheckOf(document, nonce);
+      // A page that loads an engine is tried in the run frame, the same place the reader sees it.
+      if (needsEngineFrame(document)) {
+        frame.addEventListener('load', () => frame.contentWindow?.postMessage({ xrogaRun: previewCheckOf(document, nonce) }, '*'), { once: true });
+        frame.src = RUN_FRAME;
+      } else frame.srcdoc = previewCheckOf(document, nonce);
       page.body.appendChild(frame);
     });
   } finally {

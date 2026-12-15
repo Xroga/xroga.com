@@ -33,7 +33,7 @@ import {
   useRuntimePreviewHydration,
 } from '@/hooks/useRuntimePreviewHydration';
 import { buildInlinePreviewDocument } from '@/lib/landingPreview';
-import { PREVIEW_FRAME_SANDBOX, withMemoryStorage } from '@/lib/isolatedPreview';
+import { PREVIEW_FRAME_SANDBOX, needsEngineFrame, withMemoryStorage } from '@/lib/isolatedPreview';
 import { downloadProject } from '@/lib/projectZip';
 import { staticPreview } from '@/lib/localBuild';
 import { savedPicture, withSaver } from '@/lib/browserBuilder/picker';
@@ -281,6 +281,16 @@ function PreviewPane({
           allow="clipboard-write"
           className="h-full w-full min-h-[320px] border-0"
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+        />
+      ) : sandboxDoc && needsEngineFrame(sandboxDoc) ? (
+        <iframe
+          key={`engine-${lastUpdateAt ?? 'preview'}-${nonce}`}
+          title="Sandbox preview"
+          src={RUN_FRAME}
+          onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: withSaver(withMemoryStorage(sandboxDoc)) }, '*')}
+          allow="clipboard-write"
+          className="h-full w-full min-h-[320px] border-0"
+          sandbox={PREVIEW_FRAME_SANDBOX}
         />
       ) : sandboxDoc ? (
         <iframe
