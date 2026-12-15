@@ -2,11 +2,7 @@
 
 Source: `docs/xroga/oss-capability-ledger.json` (89 repositories, written 2026-11-20). Status and licence are as that ledger records them; only the file column was re-checked today.
 
-Today's wiring check covered the 126 product files named in `docs/xroga/donor-study/`: 123 are imported by product code or an entry point. Three are only used by their own tests, so they do nothing for a user:
-
-- `apps/xroga-browser-extension/src/agent/pdf-structure.ts`
-- `apps/xroga-browser-extension/src/agent/layout-assemble.ts`
-- `backend/src/ai/universal/safeApi.ts`
+Today's wiring check covered the 126 product files named in `docs/xroga/donor-study/`: 125 are used by product code (two of them from `entrypoints/offscreen`, the PDF reader). One is only used by its own test and does nothing for a user: `backend/src/ai/universal/safeApi.ts`, on the server side.
 
 Not checked per repository: runtime invocation, performance overhead, duplication.
 
