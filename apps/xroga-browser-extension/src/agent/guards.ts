@@ -28,6 +28,8 @@ export const READ_STREAK_NUDGE = 3;
  * Polling (`wait`, `parallel_task_status`) and any call whose outcome was `changed` are not cycles.
  */
 export const CYCLE_NUDGE = 4;
+/** Reads of a sheet since its last change before the loop is named (the first read is the look; the third is a check of what was already seen). */
+const SHEET_READ_NUDGE = 3;
 const ACTING_TOOLS = new Set(['click', 'type', 'press', 'canvas', 'set', 'drag']);
 const ACTING_NUDGE = 2;
 export const CYCLE_STOP = 16;
@@ -215,6 +217,14 @@ export class Guards {
     if (ACTING_TOOLS.has(tool) && !isError && result?.receipt?.effect.verdict !== 'none' && (s.acting ?? 0) >= ACTING_NUDGE && ((s.acting ?? 0) - ACTING_NUDGE) % 4 === 0) {
       return { nudge: `you have done ${s.acting} actions in a row, one per turn. Steps you already know (select the tool, drag, type, press Escape; fill the next fields) go in ONE batch call, or as several tool calls in the same turn, with a single look (screenshot or snapshot) at the end. Do that for the next steps.` };
     }
+    // Reading a sheet again and again with nothing changed between the reads: the first read already showed its current state. A read after the last change, then a trace of
+    // each cell, an audit and another read, is turns spent confirming what is already on the screen. Only said, never stopped: a reader who needs one more look still takes it.
+    if (tool === 'read_sheet') {
+      s.sheetReads = isError ? (s.sheetReads ?? 0) : (s.sheetReads ?? 0) + 1;
+      if (!isError && (s.sheetReads ?? 0) >= SHEET_READ_NUDGE && ((s.sheetReads ?? 0) - SHEET_READ_NUDGE) % 3 === 0) {
+        return { nudge: `you have read this sheet ${s.sheetReads} times since you last changed it, and every read showed the same cells. The last read is the sheet as it is now. If it matches what the task asked, call done now with what you saw; trace one more cell only if a value is still unexplained, not to check the rest.` };
+      }
+    } else if (tool !== 'wait' && tool !== 'read' && tool !== 'find' && tool !== 'snapshot' && tool !== 'screenshot') s.sheetReads = 0;
     if (s.errorsInRow >= ERROR_STOP && s.errorsInRow % ERROR_STOP === 0) return { nudge: `${s.errorsInRow} calls in a row failed. Nothing stops you; use a completely different route to the goal, or finish with what you have and say what blocked you.`, reobserve: true };
     if (s.errorsInRow >= ERROR_NUDGE && s.errorsInRow % ERROR_NUDGE === 0) {
       return { nudge: `${s.errorsInRow} calls in a row failed. Read the exact error of the last one, say what it means, and switch to a materially different method (a different tool, the screenshot and a pointer action, a keyboard shortcut, the application's own command or script console, a connected API). Keep the work already done.`, reobserve: true };

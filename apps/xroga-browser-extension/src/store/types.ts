@@ -199,6 +199,8 @@ export interface GuardState {
   revisitWarnings?: number;
   /** Acting calls (click, type, press, canvas, set, drag) in a row with no look and no batch between them: one model turn each is slow when the steps are known. Absent in older records. */
   acting?: number;
+  /** Reads of a sheet since it was last changed. */
+  sheetReads?: number;
   /** Plain-text endings after a mutation, and refusals of done(success) in a row. */
   plainEndings: number;
   doneRefusals: number;
