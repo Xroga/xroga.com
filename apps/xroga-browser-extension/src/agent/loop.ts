@@ -1753,6 +1753,8 @@ ${ledger}` : ''),
 
   /** After a turn: whether the run ends. */
   #planNudges = 0;
+  /** Text answers cut off by the output limit that were asked to go on. */
+  #continuations = 0;
 
   async finishTurn(reply: TurnResult, outcomes: CallOutcome[]): Promise<LoopEnd | null> {
     const base = this.options.checkpointBase;
@@ -1794,6 +1796,14 @@ ${ledger}` : ''),
     if (!reply.toolCalls.length) {
       // Planning without executing: a first reply that only announces what it will do ("I'll create the sheet...") and calls nothing
       // would end the run as a finished answer. One note sends it back to do the first step; progress already made is kept.
+      // An answer cut off by the output limit is not a finished answer: it is asked to go on from where it stopped.
+      if (reply.finish === 'length' && reply.text) {
+        if (this.#continuations++ < 3) {
+          await this.writer.appNote('your reply was cut off by the output limit. Continue exactly where it stopped, without repeating what was already said.');
+          return null;
+        }
+        return { status: 'done', outcome: 'partial', usage: this.#usage, turns: this.#turns };
+      }
       if (!this.#mutated && this.#planNudges < 1 && this.guards.state.recent.length < 2 && PLAN_ONLY.test(reply.text ?? '') && !/\?\s*$/.test((reply.text ?? '').trim())) {
         this.#planNudges++;
         await this.writer.appNote('your reply described what you will do but called no tool. Do the first step now with a tool call, or finish with `done` if nothing is needed. Do not end with a plan.');
@@ -3699,7 +3709,7 @@ If the file was not found, tell the person you could not find it: they did not a
     } else if (call.toolName === 'mcp') {
       // Every message the person wrote in this conversation counts, not only the first: they can name the tool later, when asked.
       const named = (await this.#personWrote()).toLowerCase();
-      const r = await runMcp(args, ((url: string, init: RequestInit) => fetch(url, init)) as never, { personNamed: tool => named.includes(tool.toLowerCase()), confirm: q => (this.options.approveMcp ? this.options.approveMcp(q, signal) : Promise.resolve(false)) });
+      const r = await runMcp(args, ((url: string, init: RequestInit) => fetch(url, { ...init, signal: AbortSignal.any([this.options.signal, ...(init.signal ? [init.signal] : [])]) })) as never, { personNamed: tool => named.includes(tool.toLowerCase()), confirm: q => (this.options.approveMcp ? this.options.approveMcp(q, signal) : Promise.resolve(false)) });
       // A dropped connection is shown to the person as well, once per server, so a failed step does not look like a dead end: the next call reconnects.
       if (r.isError && /call again to reconnect/.test(r.text)) await this.#noteOnce(`mcp-reconnect-${String(args.server ?? '')}`, `The connection to ${String(args.server ?? 'the MCP server')} dropped. The next call starts a new session; nothing needs doing.`);
       // what a server sends back is third-party text: it goes inside the same untrusted boundary as page text

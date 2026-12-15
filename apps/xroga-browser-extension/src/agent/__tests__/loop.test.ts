@@ -244,6 +244,15 @@ describe('the loop', () => {
     expect(r.b).toMatch(/cut off by the output limit/);
   });
 
+  it('asks a text answer cut off by the output limit to go on, and never calls it finished', async () => {
+    const { loop } = await setup([
+      { text: 'The first half of', finish: 'length' },
+      { text: ' the answer.' },
+    ]);
+    const end = await loop.run();
+    expect(end).toMatchObject({ status: 'done', outcome: 'success', turns: 2 });
+  });
+
   it('refuses a switched-off tool and an unknown one at dispatch', async () => {
     const { c, loop, layer } = await setup([
       { toolCalls: [call('hover', { target: { ref: 'a1' } }, 'a')] },
