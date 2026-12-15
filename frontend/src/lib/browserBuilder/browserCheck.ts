@@ -227,7 +227,7 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
   let picture: string | undefined;
   for (const name of checkedPages) {
     const nonce = Math.random().toString(36).slice(2);
-    const tried = await runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name)!), tests, nonce, name), nonce, false, signal, page);
+    const tried = await runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name)!), tests, nonce, name), nonce, needsEngineFrame(sitePage(files, name)!), signal, page);
     // Checks that never reported are said to have not run, never passed over.
     if (!tried.checked.length) return { ...opened, unchecked: [...(tests ? ['The checks written for it did not finish, so they are not counted'] : []), ...opened.unchecked] };
     // Checks share one page, so what one leaves behind (a saved booking) can fail the next. A failed check is tried
@@ -237,7 +237,7 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
       const only = /^The check “([\s\S]*?)” failed: /.exec(failure)?.[1];
       if (!only) { real.push(failure); continue; }
       const again = Math.random().toString(36).slice(2);
-      const alone = await runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name)!), tests, again, name, only), again, false, signal, page);
+      const alone = await runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name)!), tests, again, name, only), again, needsEngineFrame(sitePage(files, name)!), signal, page);
       if (!alone.checked.length) real.push(failure);
       else real.push(...alone.failures.filter((other) => other.startsWith(`The check “${only}” failed: `)));
     }
