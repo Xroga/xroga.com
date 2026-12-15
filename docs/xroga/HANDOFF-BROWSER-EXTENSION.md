@@ -100,3 +100,11 @@ Finished and verified (unit tests 2,393 pass, `tsc` clean; targeted Chromium sce
 - Verified: HN five-story task ran twice, both complete and honest. Not yet tested: sub-agents on long runs, restart halfway, Google Sheets skill (Google refuses sign-in in the automated Chromium).
 - Push: only the `Xroga` account has write access; the others are read-only.
 - 2026-12-03 staging: backend with the User-Agent fix (and the dispatch-log commit f41173e75) built as `xroga-api-release:useragent-1203`, deployed as revision `xroga-api-universal-staging-00158-7mv`; the `browser-op-1110` tag now points to it (rollback: move that tag back to `xroga-api-universal-staging-dispatchlog-1202`). Verified: `api.github.com/repos/microsoft/playwright` through `http_get` now returns HTTP 200 (was 403). Production untouched.
+
+## 2026-12-15 MCP rules from the Workspace (extension session)
+
+- A tool its server marks `destructiveHint: true` runs only when the person's own message names it exactly; the model's text cannot grant it (`mcp-client.ts`, `personNamed`).
+- The tool list is kept 5 minutes per server (one list for the hint, not one per call); a server with more than 40 tools says to narrow with `query`.
+- A dropped connection or ended session says to call again; every call starts a fresh session, and requests are never batched. Authenticated servers remain deliberately unsupported.
+- Verified: unit tests plus a real http server on this computer (session id and protocol-version headers). Not verified: a real third-party server, or the approval card wording in the side panel.
+- Also: busy public reads wait up to 25% longer at random before the one retry; `fixtures/panel-width.mjs` checks the side panel at a given width headless (400 and 320 px: no overflow).

@@ -3659,7 +3659,8 @@ If the file was not found, tell the person you could not find it: they did not a
       const r = await runKnownSites(args);
       outcome = { call, kind, isError: r.isError, text: r.text };
     } else if (call.toolName === 'mcp') {
-      const r = await runMcp(args, ((url: string, init: RequestInit) => fetch(url, init)) as never);
+      const named = `${this.#askedText}\n${this.#requestText}`.toLowerCase();
+      const r = await runMcp(args, ((url: string, init: RequestInit) => fetch(url, init)) as never, { personNamed: tool => named.includes(tool.toLowerCase()) });
       // what a server sends back is third-party text: it goes inside the same untrusted boundary as page text
       outcome = { call, kind, isError: r.isError, text: r.isError || args.action === 'servers' || args.action === 'add' || args.action === 'remove' ? r.text : this.options.layer.wrap(r.text, { site: `MCP server ${String(args.server ?? '')}` }) };
     } else if (call.toolName === 'export_workflow') {
