@@ -452,7 +452,8 @@
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart ul[data-legend="donut"] { grid-template-columns: minmax(0, 1fr); max-width: 24rem; margin-inline: auto; }
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart ul[data-legend="donut"] li { flex-wrap: nowrap; }
 :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart ul[data-legend="donut"] li > span { min-width: 0; }
-:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart ul[data-legend="bar"] { grid-auto-columns: minmax(2.4rem, 1fr); gap: .25rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart ul[data-legend="bar"] { grid-auto-columns: minmax(min-content, 1fr); gap: .25rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart ul[data-legend="bar"] li b { white-space: nowrap; }
 @media (max-width: 639px) {
   :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart ul[data-legend="bar"] > li { font-size: .72rem; }
 }
