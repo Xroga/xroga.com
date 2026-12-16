@@ -3,7 +3,7 @@
 import { diagnosticKindsDescription } from './diagnostic-kinds';
 import { z } from 'zod';
 
-const ref = z.string().min(1).max(64).describe('A ref from the latest observation, such as "e12"');
+const ref = z.string().min(1).max(64).describe('A ref copied exactly from the latest observation, such as "a12"');
 
 export const RefTargetSchema = z.strictObject({ ref });
 export const SemanticTargetSchema = z.strictObject({
