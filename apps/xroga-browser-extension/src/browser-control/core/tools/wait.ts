@@ -8,9 +8,7 @@ import { resolveTarget } from '../interaction/resolve';
 import { withPageState } from './navigate';
 import { quote } from '../text';
 import { unmetReading } from '../reading';
-import { observeTab, screenshot } from './observe';
-import type { ONode } from '../perception/outline';
-import { cleanText } from '../perception/ax';
+import { containerText, observeTab, screenshot } from './observe';
 
 const POLL_MS = 100;
 const DEFAULT_TIMEOUT_MS = 5_000;
@@ -118,27 +116,6 @@ async function unmet(ctx: ToolContext, args: WaitArgs, previous: { reading?: str
       );
   }
   return out;
-}
-
-/** The words of the nth node with this role and name, ref or not; undefined when there is none. */
-export function containerText(roots: ONode[], target: { role: string; name?: string; nth?: number }): string | undefined {
-  const role = target.role.toLowerCase();
-  const name = target.name === undefined ? undefined : cleanText(target.name);
-  const found: ONode[] = [];
-  const find = (n: ONode) => {
-    if (!n.ref && (n.role.toLowerCase() === role || n.rawRole.toLowerCase() === role) && (name === undefined || n.name === name)) found.push(n);
-    n.children.forEach(find);
-  };
-  roots.forEach(find);
-  const node = found[target.nth ?? 0];
-  if (!node) return undefined;
-  const words: string[] = [];
-  const read = (n: ONode) => {
-    if (!n.children.length) words.push(n.name);
-    n.children.forEach(read);
-  };
-  read(node);
-  return cleanText(words.join(' '));
 }
 
 async function waitCore(ctx: ToolContext, args: WaitArgs): Promise<ToolOutcome> {

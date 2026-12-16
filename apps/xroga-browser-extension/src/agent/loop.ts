@@ -1002,10 +1002,12 @@ ${ledger}` : ''),
       this.#multiStepNoted = true;
       await this.writer.appNote('This request has several steps. Plan them from what the page shows now and send the steps you can already see as ONE batch call (or several tool calls in the same turn), with one look at the end. One step per model turn is slow; after each batch, look once and continue.');
     }
+    // A page that shows a table or list has its rows held at once, with their exact number: counting, merging and ranking are done by data_ops, not by eye.
+    const held = /(^|\n)\s*(table|grid)\b/i.test(result.text) ? await this.#holdRows() : '';
     // Kept within budget: a share of the window, at 4 characters a token.
     const budget = Math.max(2_000, Math.min(400_000, this.options.model.profile.contextWindow * 4 * 0.2));
     // Said once, in words the model acts on: this outline is the page as it is now, so a snapshot before the first action only costs a turn.
-    const outline = `[Current outline of the page, already captured for you. Act on it directly; do not take a snapshot first.]\n` +
+    const outline = `[Current outline of the page, already captured for you. Act on it directly; do not take a snapshot first.]\n${held}` +
       cutText(result.text, budget, '… the outline was cut; take a snapshot to see more.');
     const user = [...(await activeBranch(this.options.conversationId))]
       .reverse()
@@ -2460,6 +2462,17 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
    * a task that audits sites gets audit_page for each page it opens, a research or lead task gets the tables and result lists of each page as held rows (extract_rows,
    * for data_ops). Each page once; a page with nothing to report adds nothing; a failure adds nothing.
    */
+  async #holdRows(): Promise<string> {
+    if (!this.#available('data_ops')) return '';
+    const rows = await this.options.layer.call('extract_rows', {}, this.options.signal).catch(() => undefined);
+    const tables = rows?.ok ? (rows.data as { tables?: ExtractedTable[] } | undefined)?.tables : undefined;
+    if (!Array.isArray(tables) || !tables.some(t => (t.rows?.length ?? 0) >= 4)) return '';
+    this.#extracted = tables.map(tableToObjects);
+    this.#workingRows = undefined;
+    this.#load(['data_ops']);
+    return `[Rows already held for data_ops: ${this.#extracted.map((t, i) => `table ${i + 1} has ${t.length} rows (${Object.keys(t[0] ?? {}).join(', ')})`).join('; ')}. To count, merge duplicates, sort or rank them, run data_ops on these rows; never count by eye.]\n`;
+  }
+
   async #autoHelp(result: { ok?: boolean; page?: { url?: string } }, args: Record<string, unknown>): Promise<string> {
     const url = await this.#pageUrl(result, args);
     if (!result.ok || !url || !/^https?:\/\//i.test(url)) return '';

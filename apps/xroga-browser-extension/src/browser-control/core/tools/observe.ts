@@ -218,6 +218,27 @@ async function elementsByQuery(ctx: ToolContext, query: { xpath?: string; css?: 
   return { ids, count };
 }
 
+/** The words of the nth node with this role and name, ref or not; undefined when there is none. */
+export function containerText(roots: ONode[], target: { role: string; name?: string; nth?: number }): string | undefined {
+  const role = target.role.toLowerCase();
+  const name = target.name === undefined ? undefined : cleanText(target.name);
+  const found: ONode[] = [];
+  const find = (n: ONode) => {
+    if (!n.ref && (n.role.toLowerCase() === role || n.rawRole.toLowerCase() === role) && (name === undefined || n.name === name)) found.push(n);
+    n.children.forEach(find);
+  };
+  roots.forEach(find);
+  const node = found[target.nth ?? 0];
+  if (!node) return undefined;
+  const words: string[] = [];
+  const read = (n: ONode) => {
+    if (!n.children.length) words.push(n.name);
+    n.children.forEach(read);
+  };
+  read(node);
+  return cleanText(words.join(' '));
+}
+
 export async function find(ctx: ToolContext, args: FindArgs): Promise<ToolOutcome<FindMatch[]>> {
   if (!args.role && !args.name && !args.text && !args.xpath && !args.css) {
     throw new LayerError('INVALID_ARGUMENT', 'find needs at least one of role, name, text, xpath or css');
@@ -262,6 +283,9 @@ export async function find(ctx: ToolContext, args: FindArgs): Promise<ToolOutcom
         .slice(0, 10);
   const notices =
     matches.length > limit ? [`… ${matches.length - limit} more matches; raise limit or narrow the query.`] : [];
+  // A list, table or region is not a control, so it is never a match: when one was asked for by its role, give its words rather than "0 matches".
+  const container = !matches.length && !passive.length && role && !text ? containerText(observation.tree, { role, ...(args.name ? { name: args.name } : {}) }) : undefined;
+  if (container !== undefined) notices.push(`The ${role}${args.name ? ` «${args.name}»` : ''} is on the page. It is not a control, so it has no ref; it reads: ${container.slice(0, 2000) || '(nothing yet)'}`);
   if (byQuery && !matches.length) {
     notices.push(`The query matched ${byQuery.count} element${byQuery.count === 1 ? '' : 's'} in the top document${byQuery.count ? ', but none is a control with a ref (a wrapper, a text node or a hidden element): query the button, link or field itself, or find by name' : ''}.`);
   }
