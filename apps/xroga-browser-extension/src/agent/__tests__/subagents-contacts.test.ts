@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shorten } from '../subagents';
+import { resultLinks, shorten } from '../subagents';
 
 const wrap = (body: string) => `read · tab 1\n<<<page-content site="a.test">\n${body}\n<<<end-page-content>>>`;
 
@@ -13,5 +13,12 @@ describe('a page cut to its share', () => {
   });
   it('leaves a short page without emails as it was', () => {
     expect(shorten(wrap('logo@2x.png only'), 1_000)).toBe(wrap('logo@2x.png only'));
+  });
+});
+
+describe('links taken from a search page', () => {
+  it('skips the engine\'s own footer links and follows its redirects', () => {
+    const page = `[Privacy statement](https://go.microsoft.com/fwlink/?LinkId=521839) [Privacy](https://privacy.microsoft.com/privacystatement) [Acme Dental](https://duckduckgo.com/l/?uddg=${encodeURIComponent('https://acme.test/contact')})`;
+    expect(resultLinks(page, 5)).toEqual([{ url: 'https://acme.test/contact', title: 'Acme Dental' }]);
   });
 });

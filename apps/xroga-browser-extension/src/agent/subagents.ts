@@ -95,7 +95,7 @@ export function addressOf(job: SubagentJob): string {
   return `https://www.google.com/search?q=${encodeURIComponent(job.query ?? '')}${where}`;
 }
 
-const SEARCH_HOSTS = /(^|\.)(google|googleusercontent|gstatic|bing|duckduckgo|yahoo|baidu|youtube|facebook|instagram|twitter|x|tiktok|pinterest|linkedin|reddit)\.[a-z.]+$|^(webcache|translate|accounts|support|maps|policies)\./i;
+const SEARCH_HOSTS = /(^|\.)(google|googleusercontent|gstatic|bing|duckduckgo|yahoo|baidu|youtube|facebook|instagram|twitter|x|tiktok|pinterest|linkedin|reddit|microsoft|msn|bingapis|microsofttranslator)\.[a-z.]+$|^(webcache|translate|accounts|support|maps|policies)\./i;
 
 /** The other engines a search moves to when one asks for a human check or gives no links. A check is never worked around. */
 export function otherAddresses(job: SubagentJob): string[] {
