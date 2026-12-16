@@ -870,7 +870,7 @@ export class AgentLoop {
     let shown = '';
     try {
       const reply = await streamTurn({
-        onTextDelta: delta => {
+        onTextDelta: (delta: string) => {
           if (!shown) emit({ type: 'message_start', id });
           shown += delta;
           emit({ type: 'message_update', id, text: shown });
@@ -2105,7 +2105,7 @@ ${ledger}` : ''),
       noneRetry,
       signal: callSignal,
       onActivity: () => touch(),
-      onTextDelta: delta => {
+      onTextDelta: (delta: string) => {
         text += delta;
         emit({ type: 'message_update', id, text });
       },
