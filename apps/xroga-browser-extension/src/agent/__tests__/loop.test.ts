@@ -8,6 +8,7 @@ import { closeDb } from '@src/store/db';
 import type { EntryOf } from '@src/store/types';
 import { AgentLoop } from '../loop';
 import type { LoopOptions } from '../loop';
+import { MEMORY_TOOL } from '../memory';
 import { toolsForRun } from '../tools';
 import { FakeHost, FakeLayer, failed, ok, receipt } from '../testing/fake-layer';
 
@@ -272,6 +273,26 @@ describe('the loop', () => {
     const end = await loop.run();
     expect(end.status).not.toBe('done');
   }, 4000);
+
+  it('runs reads together, but one at a time those that build on what the last one kept', async () => {
+    for (const [name, together] of [['read', 2], ['memory', 1]] as const) {
+      const layer = new FakeLayer();
+      let running = 0;
+      let most = 0;
+      const host = new FakeHost();
+      const track = async () => {
+        most = Math.max(most, ++running);
+        await new Promise(r => setTimeout(r, 20));
+        running--;
+      };
+      layer.call = async () => (await track(), { ok: true, text: 'ok' });
+      const agentTool = async () => (await track(), { text: 'ok', isError: false });
+      const input = name === 'memory' ? { action: 'list' } : {};
+      const { loop } = await setup([{ toolCalls: [call(name, input, 'a'), call(name, input, 'b')] }, done()], layer, { host, agentTool, tools: toolsForRun({ disabled: [], vision: false, agentTools: [MEMORY_TOOL] }) } as Partial<LoopOptions>);
+      await loop.run();
+      expect([name, most]).toEqual([name, together]);
+    }
+  });
 
   it('refuses a switched-off tool and an unknown one at dispatch', async () => {
     const { c, loop, layer } = await setup([

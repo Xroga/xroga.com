@@ -147,6 +147,8 @@ function stoppable(layer: LayerPort, run: AbortSignal): LayerPort {
   };
 }
 const STOP_GRACE_MS = 2_000;
+/** These change no page, but each call builds on what the one before it kept: run together, one result overwrites the other. */
+const KEEPS_STATE = new Set(['python_repl', 'memory', 'run_repository', 'change_repository', 'knowledge', 'known_sites', 'table', 'page_changes', 'plan']);
 
 export const RESULT_CAP = 250_000;
 /** A request with more messages than this is compacted first; the server takes 2,000. */
@@ -2257,14 +2259,11 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
       }
       const call = runnable[i];
       const kind = kindOf(call.toolName, (call.input ?? {}) as Record<string, unknown>);
-      if (kind === 'read') {
+      const together = (c: ToolCallRequest) => !KEEPS_STATE.has(c.toolName) && kindOf(c.toolName, (c.input ?? {}) as Record<string, unknown>) === 'read';
+      if (together(call)) {
         // Consecutive reads run in parallel.
         let j = i;
-        while (
-          j < runnable.length &&
-          kindOf(runnable[j].toolName, (runnable[j].input ?? {}) as Record<string, unknown>) === 'read'
-        )
-          j++;
+        while (j < runnable.length && together(runnable[j]!)) j++;
         const group = runnable.slice(i, j);
         const results = await Promise.all(group.map(c => this.#execute(c)));
         for (const o of results) {
