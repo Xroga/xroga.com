@@ -156,10 +156,3 @@ test('a problem that stays is told to the next repair as a possible limit of the
   assert.doesNotMatch(asked[0]!.join(' '), /preview/);
   assert.match(asked[1]!.join(' '), /preview may be unable to run that call/);
 });
-
-test('a problem that three repairs cannot remove is told, not repaired for ever', async () => {
-  const { deps, calls } = world(Array.from({ length: 20 }, () => fail('The button does nothing at all')));
-  const stopped = await runBuild(newBuildSession('s9', 'Build a timer'), deps);
-  assert.equal(stopped.status, 'needs_reader');
-  assert.equal(calls.filter((call) => call.startsWith('repair')).length, 3);
-});

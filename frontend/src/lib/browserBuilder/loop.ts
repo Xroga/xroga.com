@@ -281,13 +281,6 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
             question: 'The same problem is still there and the last repair changed nothing: ' + check.failures[0] });
           return session;
         }
-        // Repairs that change the files and leave the same problem are not progress: after three, it is told, not tried again.
-        const same = met.slice(0, met.indexOf('|') + 1);
-        if (session.seen.filter((item) => item.startsWith(same)).length >= 3) {
-          await keep({ status: 'needs_reader', check, plan: mark(session.plan, 'failed', (step) => step.id === CHECK_STEP),
-            question: 'Three repairs have not removed this problem: ' + check.failures[0] + ' Say how it should behave, or ask for a different approach.' });
-          return session;
-        }
         await keep({ status: 'repairing', check, seen: [...session.seen, met] });
       } else {
         const failures = session.check?.failures ?? [];
