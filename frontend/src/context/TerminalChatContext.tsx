@@ -3059,10 +3059,6 @@ const stopRequestedRunIdRef =
         // Every answer path is told what is really connected, and may hand a message to the lead that can use it.
         const devicesNow = incognito || attachments?.length || resumeRunId ? '' : [computer.state().connected && 'computer', browserOperatorReady() && 'browser'].filter(Boolean).join(' ');
         document.documentElement.dataset.xrogaDevices = devicesNow;
-        // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
-        // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
-        // it back costs the reader no wait. A task that is carried out leaves that answer unread.
-        const connected = !incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready());
         // An ordinary answer starts while the plan is still being made. The plan decides whether it is shown.
         const earlyAnswer = canWriteWhilePlanning({
           prompt: displayPrompt,
@@ -3072,6 +3068,11 @@ const stopRequestedRunIdRef =
         })
           ? startEarlyAnswer({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt) }, controller.signal, phase1ChatWithProgress)
           : null;
+        // Looking for a computer takes about a second, so the answer is already on its way before it starts.
+        // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
+        // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
+        // it back costs the reader no wait. A task that is carried out leaves that answer unread.
+        const connected = !incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready());
         const planWith = (signal: AbortSignal) => api.phase1.plan(
           displayPrompt,
           history,
