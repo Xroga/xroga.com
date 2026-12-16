@@ -24,7 +24,7 @@ import { cardsFor, type AttachmentCard } from '@/lib/video/cards';
 import { rememberPictures, savedPictures } from '@/lib/offeredPictures';
 import { continueInspection } from '@/lib/video/continuation';
 import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
-import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, buildPlan, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
+import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
 import {attachModelResult,markModelUnavailable,pendingModelConfirmation,type ModelHandoff} from '@/lib/modelHandoff';
@@ -3064,7 +3064,7 @@ const stopRequestedRunIdRef =
           prompt: displayPrompt,
           hasAttachments: Boolean(attachments?.length),
           hasProject: Boolean(canonicalProjectContext),
-          isBuildWork: startingHeavyBuild || startingHeavyJob || isBuildUpdate || isBuildAnswer || Boolean(resumeRunId) || Boolean(priorSite),
+          isBuildWork: startingHeavyBuild || startingHeavyJob || isBuildAnswer || Boolean(resumeRunId),
         })
           ? startEarlyAnswer({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt) }, controller.signal, phase1ChatWithProgress)
           : null;
@@ -3073,6 +3073,7 @@ const stopRequestedRunIdRef =
         // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
         // it back costs the reader no wait. A task that is carried out leaves that answer unread.
         const connected = !incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready());
+        const buildInChat = !incognito && !attachments?.length && !resumeRunId && Boolean(lastBuildId(buildChatRef.current));
         const planWith = (signal: AbortSignal) => api.phase1.plan(
           displayPrompt,
           history,
@@ -3084,18 +3085,16 @@ const stopRequestedRunIdRef =
                 projectRoot: canonicalProjectContext.projectRoot || '/',
               }
             : null,
-          { hasExistingPreview: Boolean(priorSite), isUpdate: isBuildUpdate },
+          { hasExistingPreview: Boolean(priorSite) || buildInChat },
           AbortSignal.any([signal, planStop.signal]),
           connected,
         );
         // Words that are the whole answer are shown as they arrive: the plan and the computer check are no longer wanted.
         const planStop = new AbortController();
-        let wordsWon = false;
         void earlyAnswer?.words.then((words) => { if (!words) earlyAnswer.discard(); });
         const wordsOrPlan = (plan: ReturnType<typeof planWith>): ReturnType<typeof planWith> => (earlyAnswer ? Promise.race([plan,
           earlyAnswer.words.then((words) => {
             if (!words || controller.signal.aborted) return plan;
-            wordsWon = true;
             planStop.abort();
             return writtenAnswerPlan(displayPrompt);
           })]) : plan);
@@ -3121,14 +3120,8 @@ const stopRequestedRunIdRef =
         // nothing has been done on the computer, the lead is let go and the builder starts: no second decision to wait on.
         const handOver = new AbortController();
         let leadActed = false;
-        // When this chat already holds a build, a message that the planner has not read within a few seconds is taken as a
-        // change to that build. Waiting minutes for a model to say so made a one-word edit slower than the edit itself.
-        const buildInChat = !incognito && !attachments?.length && !resumeRunId && Boolean(lastBuildId(buildChatRef.current));
-        const sooner = (plan: ReturnType<typeof requestPlan>): ReturnType<typeof requestPlan> => (buildInChat ? new Promise((resolve, reject) => {
-          const timer = setTimeout(() => { if (wordsWon) return; earlyAnswer?.discard(); resolve(buildPlan(displayPrompt)); }, 5_000);
-          plan.then(value => { clearTimeout(timer); resolve(value); }, (error: unknown) => { clearTimeout(timer); reject(error); });
-        }) : plan);
-        const plannedAlongside = connected ? wordsOrPlan(sooner(requestPlan())) : undefined;
+        // A chat that holds a build is still a chat: only the words or the plan say what this message is.
+        const plannedAlongside = connected ? wordsOrPlan(requestPlan()) : undefined;
         // A plan that failed is no reason to keep waiting on the lead, which can take over a minute to give up: nothing has been
 // done on the computer, so the lead is let go and the plan is asked again below.
 plannedAlongside?.then(plan => { if ((onlyBuild(plan) || onlyWords(plan)) && !leadActed) handOver.abort(); }, () => { if (!leadActed) handOver.abort(); });
@@ -3136,7 +3129,7 @@ plannedAlongside?.then(plan => { if ((onlyBuild(plan) || onlyWords(plan)) && !le
           earlyAnswer?.discard();
           return;
         }
-        const semanticPlan = await (plannedAlongside ?? wordsOrPlan(sooner(requestPlan()))).catch(async (planError: unknown) => {
+        const semanticPlan = await (plannedAlongside ?? wordsOrPlan(requestPlan())).catch(async (planError: unknown) => {
           if (planningUnavailable(planError) && !controller.signal.aborted) {
             // Planned once more, since only the plan can tell something to build from something to answer: a written answer
             // in its place would print an app's code at someone who asked for the app. It is shown when planning fails twice.
