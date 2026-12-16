@@ -23,6 +23,7 @@ import { stallRace } from '../workers/stallRace.js';
 import { isTerminalRunStatus, PostgresBrowserRunStore, type BrowserRunRecord, type BrowserRunStore } from '../workers/browserRunStore.js';
 import { PostgresLeaseStore } from '../workers/postgresLeaseStore.js';
 import { DocumentError, readBrowserDocument } from './browserDocuments.js';
+import { defaultBrowserSearch, type BrowserSearch } from './localBrowserSearch.js';
 import { createLocalBrowserPluginCatalog } from './localBrowserPlugins.js';
 import { canUserAccessComposioToolkit, createComposioConnectionLink, executeComposioReadTool, getComposioToolDetails, listPinnedCustomReadTools, listPinnedCustomWriteTools, isComposioConfigured, searchComposioActionTools, searchComposioTools } from '../services/integrations/composioClient.js';
 import type { XrogaConnectSearchResult } from '../services/integrations/composioClient.js';
@@ -534,7 +535,8 @@ type PluginAdapter = Omit<typeof defaultPlugins, ActionMembers> & Partial<Pick<t
 /** How long a repository change check may run before it answers with what it has (the extension's call limit is 85 s). */
 const REPO_CHANGE_BUDGET_MS = 70_000;
 
-export function createLocalBrowserRouter(resolve = configured, dispatch = dispatchBrowserModel, plugins: PluginAdapter = defaultPlugins) {
+export function createLocalBrowserRouter(resolve = configured, dispatch = dispatchBrowserModel, plugins: PluginAdapter = defaultPlugins,
+  search: BrowserSearch = defaultBrowserSearch) {
   const actionPlugins = () => {
     if (!plugins.discoverActions || !plugins.prepareAction || !plugins.createActionConfirmation) {
       throw new BrowserRequestError(403, 'BROWSER_PLUGIN_ACTIONS_NOT_AVAILABLE');
@@ -648,6 +650,18 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     }
     return requireTenantContext(req.tenantContext);
   };
+
+  // Public web search for the browser agent through Xroga's own search service: no robot checks, no pages to load. Each search is
+  // reserved and settled against the owner's ledger like a Workspace search. It changes nothing in the run, so it takes no lease and
+  // several searches can run at once.
+  router.post('/runs/:runId/web-search', route(async (req, res, { runs }) => {
+    const ctx = requireTenantContext(req.tenantContext);
+    active(localRecord(await runs.load(ctx.userId, id.parse(req.params.runId)), ctx.userId));
+    if (!req.revalidateBrowserDevice || !await req.revalidateBrowserDevice()) throw new BrowserRequestError(403, 'BROWSER_DEVICE_REVOKED');
+    const { query } = z.object({ query: z.string().trim().min(2).max(1_000) }).strict().parse(req.body);
+    checkData(query);
+    return res.json({ results: await search(ctx, query) });
+  }));
 
   // A direct read of a public web address (an official free API, a documentation page, a data file) for the browser agent. Credential-free:
   // nothing of the user's is attached, the address must be public HTTPS (no private network, no ports, no embedded logins), the answer is
