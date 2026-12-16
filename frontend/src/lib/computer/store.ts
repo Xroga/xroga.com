@@ -32,6 +32,8 @@ export interface ComputerState {
   /** Set from the click on "Connect my computer" until the computer answers. */
   waiting?: { how: 'file' | 'open' | 'terminal'; command?: string; blocked?: boolean };
   computer: string;
+  /** Why a computer that should be there is not answering, in words for the reader. */
+  problem?: string;
   /** The name of the folder picked in the browser, which needs nothing installed. */
   folder: string;
 }
@@ -139,11 +141,17 @@ export const computer = {
       const first = !state.connected;
       if (first) await helper('/mode', { mode: state.mode });
       localStorage.setItem(READY_NAME, '1');
-      change({ connected: true, waiting: undefined, computer: JSON.stringify(answer.result).slice(0, 3_000) });
+      change({ connected: true, waiting: undefined, problem: undefined, computer: JSON.stringify(answer.result).slice(0, 3_000) });
       if (first) updateHelper();
       return true;
-    } catch {
+    } catch (error) {
       if (state.connected) change({ connected: false });
+      // A helper that answers with a refusal, or a browser that will not let the page reach it, looks from here like
+      // no computer at all. Either is said, or the person sees their helper running and nothing happening.
+      const problem = (error as { final?: boolean }).final ? (error as Error).message
+        : localStorage.getItem(READY_NAME) && await browserBlocks() ? 'Your browser is blocking Xroga from reaching your computer. Click the icon left of the web address, allow access to this device, then reload.'
+        : undefined;
+      if (state.problem !== problem) change({ problem });
       if (state.waiting) {
         const blocked = await browserBlocks();
         if (state.waiting && state.waiting.blocked !== blocked) change({ waiting: { ...state.waiting, blocked } });
