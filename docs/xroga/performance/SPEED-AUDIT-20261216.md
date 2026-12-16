@@ -46,3 +46,43 @@ time to first token in production, p95 per task type, before/after comparison, e
 
 ## Owner decision
 Zurelay only (2026-12-16). The DeepSeek official API is not being tested.
+
+## Overnight follow-up (2026-12-16)
+
+### Faults found in production and fixed
+
+| Fault | Evidence | Fix |
+| --- | --- | --- |
+| Finished answers cut off with "Run failed" | `MODEL_DESTINATION_DENIED` 10 times in 2 days; reason log showed `usage-twice`: Zurelay sends the token count twice | An identical or growing repeat is one receipt; a shrinking or different count is still refused (`ai/zurelayWire.ts`). The computer agent 500s of 12-15 were the same fault. |
+| Chart figures broken over two lines | Seen on the live chart | Columns size to their number (`styles/answerExperience.css`) |
+| Large repository: files past the 20,000 character map vanished and could be written over | Code reading of `outlineOf` | Every name is listed; definitions fill the room left (`ai/browserBuilderStep.ts`) |
+| Edits failing when already applied, or using `...` | Edit cases from OpenCode (MIT) and Aider (Apache-2.0), ideas only | `ai/builderEdits.ts` |
+
+### Measured on the live site
+
+- Plain question: planning 5.3 to 7.3 s, first words 4.5 to 5.8 s into the answer call, written at about 10 s after that.
+- Builder: a habit tracker (4 files, 985 lines) took 1 minute; adding and ticking a habit worked in the preview.
+- Kept-open database connections: about 110 ms down to 40 ms per call from a test PC after a pause, but **no measurable
+  change in production planning time** (5.9 to 6.6 s before, 5.3 to 7.3 s after, very few samples).
+
+### What still costs time, not changed
+
+- The planning call reads about 20,000 characters before any answer. It also picks the presentation format, so
+  replacing it risks the five formats. The app already starts an answer alongside it and retries it after 12 s.
+- 11 planning timeouts (28 s) on 2026-12-15, on a day the model was slow overall.
+- The API runs in us-east4 and the database in Tokyo. Moving either is an infrastructure change and needs the owner.
+
+### Checked and left alone
+
+- Computer agent: calls already run together only when they are reads (same rule as Codex `supports_parallel`).
+- Installed but never imported: `winston` (backend), `@huggingface/transformers` (frontend). No runtime cost.
+- Five tests fail with and without tonight's changes (productionBridge, qaBoundary, privateR2 reachability,
+  universalEntrypoint); 5,985 of 6,015 backend tests pass.
+
+### Not done
+
+- The A to L benchmark matrix with median and p95.
+- Source study of the named repositories beyond mini-swe-agent, Codex tool scheduling, OpenCode and Aider edits.
+  No new library was added from them. The per-repository record stays in `donor-study/WORKSPACE-REPO-TRACKER.md`.
+- Live checks of all five formats: the rich native answer (text, table, chart) and builder output were seen on the live
+  site; the others are covered by `presentationFormats.test.ts` and their own tests only.
