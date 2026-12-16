@@ -32,9 +32,9 @@ test('a first repair is quick too, and only a passing build is done', async () =
 });
 
 test('only a problem that a repair did not remove thinks long', async () => {
-  const same = world([fail('Broken'), fail('Broken'), pass]);
+  const same = world([fail('Broken'), fail('Broken'), fail('Broken'), pass]);
   await runBuild(newBuildSession('s1b', 'Build'), same.deps);
-  assert.deepEqual(same.calls.filter((call) => call.startsWith('repair')), ['repair:none', 'repair:high']);
+  assert.deepEqual(same.calls.filter((call) => call.startsWith('repair')), ['repair:none', 'repair:none', 'repair:high']);
   const other = world([fail('Broken'), fail('Something else'), pass]);
   await runBuild(newBuildSession('s1c', 'Build'), other.deps);
   assert.deepEqual(other.calls.filter((call) => call.startsWith('repair')), ['repair:none', 'repair:none']);

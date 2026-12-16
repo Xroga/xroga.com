@@ -232,15 +232,14 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
     if (!tried.checked.length) return { ...opened, unchecked: [...(tests ? ['The checks written for it did not finish, so they are not counted'] : []), ...opened.unchecked] };
     // Checks share one page, so what one leaves behind (a saved booking) can fail the next. A failed check is tried
     // again alone on a fresh page, and only what fails there too is a fault of the app.
-    const real: string[] = [];
-    for (const failure of tried.failures) {
+    // The reruns are independent fresh pages, so they are run side by side.
+    const real = (await Promise.all(tried.failures.map(async (failure) => {
       const only = /^The check “([\s\S]*?)” failed: /.exec(failure)?.[1];
-      if (!only) { real.push(failure); continue; }
+      if (!only) return [failure];
       const again = Math.random().toString(36).slice(2);
       const alone = await runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name)!), tests, again, name, only), again, needsEngineFrame(sitePage(files, name)!), signal, page);
-      if (!alone.checked.length) real.push(failure);
-      else real.push(...alone.failures.filter((other) => other.startsWith(`The check “${only}” failed: `)));
-    }
+      return alone.checked.length ? alone.failures.filter((other) => other.startsWith(`The check “${only}” failed: `)) : [failure];
+    }))).flat();
     failures.push(...real.map((failure) => (checkedPages.length > 1 ? `${name}: ${failure}` : failure)));
     picture ??= tried.picture;
   }
