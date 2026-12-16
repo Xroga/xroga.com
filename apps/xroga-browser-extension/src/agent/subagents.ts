@@ -241,6 +241,8 @@ async function readPageNow(deps: SubagentDeps, url: string, maxChars: number): P
       if (again?.ok && pageBody(again.text).length > pageBody(page.text).length) page = again;
     }
     if (!page.ok) return { ok: false, text: `could not read the page: ${page.text.split('\n')[0]}` };
+    // The browser's own error page is not the site's content: say the site was not reached.
+    if (/^<<<page-content \S+ site=chromewebdata>>>/m.test(page.text)) return { ok: false, text: `could not reach the site: ${url} did not load in the browser` };
     // A page that is a bot check or a refusal is reported as one, not as content.
     const challenge = detectChallenge({ title: /«([^»]{0,120})»/.exec(page.text)?.[1], text: pageBody(page.text) });
     if (challenge) return { ok: false, text: `${challengeNote(challenge)} (${url})` };

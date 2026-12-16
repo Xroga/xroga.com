@@ -55,3 +55,17 @@ describe('server search', () => {
     expect(out.text).toContain('info@smile.example');
   });
 });
+
+describe('delegate', () => {
+  it("names a site the browser could not reach instead of returning the browser's error page", async () => {
+    const { layer } = fakeLayer();
+    const call = layer.call;
+    layer.call = async (tool, args, signal) =>
+      tool === 'read'
+        ? { ok: true, text: '<<<page-content abc site=chromewebdata>>>\n# This site can’t be reached\n<<<end-page-content abc>>>' }
+        : call(tool, args, signal);
+    const out = await runSubagents({ layer, signal: new AbortController().signal }, [{ url: 'https://gone.example/' }]);
+    expect(out.text).toContain('could not reach the site');
+    expect(out.text).not.toContain('can’t be reached');
+  });
+});

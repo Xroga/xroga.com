@@ -83,7 +83,7 @@ defineScenario({
     const hits = [
       { title: 'Readable page', url: `${FIXTURE_ORIGIN}/c-text.html`, snippet: 'Email hello@readable.example' },
       { title: 'Checked page', url: `${FIXTURE_ORIGIN.replace('localhost', '127.0.0.1')}/c-search-blocked.html`, snippet: 'behind a check' },
-      { title: 'Dead page', url: 'http://127.0.0.1:1/gone', snippet: 'gone' },
+      { title: 'Dead page', url: 'http://gone.invalid/page', snippet: 'gone' },
     ];
     const read = await runSubagents({ layer, signal, search: async () => hits }, parseJobs({ jobs: [{ query: 'anything', follow: 3 }] }).jobs);
     const down = withServerSearch(layer, async () => undefined);
@@ -94,7 +94,7 @@ defineScenario({
       const blocked = await down.call('web_search', { query: 'blocked search', engine: 'bing' });
       const after = await tabsOf(ctx);
       const snippetKept = read.text.includes('hello@readable.example') && read.text.includes('Text and form controls');
-      const named = /this page needs a person|refused the visit/i.test(read.text.split('Checked page').pop() ?? '') && /Dead page[\s\S]*(could not|stopped)/.test(read.text);
+      const named = /this page needs a person|refused the visit/i.test(read.text.split('Checked page').pop() ?? '') && /Dead page[\s\S]*could not reach the site/.test(read.text);
       const fellBack = fallback.ok && /3 results/.test(fallback.text);
       const reported = /asked for a human check/.test(blocked.text);
       const clean = after.tabs.length === before.tabs.length && after.activeTabId === main;
