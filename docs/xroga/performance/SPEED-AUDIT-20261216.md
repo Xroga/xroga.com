@@ -86,3 +86,32 @@ Zurelay only (2026-12-16). The DeepSeek official API is not being tested.
   No new library was added from them. The per-repository record stays in `donor-study/WORKSPACE-REPO-TRACKER.md`.
 - Live checks of all five formats: the rich native answer (text, table, chart) and builder output were seen on the live
   site; the others are covered by `presentationFormats.test.ts` and their own tests only.
+
+## Direct model against live Xroga (2026-12-16, afternoon)
+
+Direct: `scripts/xroga/bench-direct.mjs`, Zurelay `deepseek-v4.1-flash-1017`, thinking off, 5 trials, 60/60 passed.
+"Worst" is the slowest of 5, too few trials to call a true p95.
+
+| Task | Direct median s | Direct worst s | Live Xroga s (one run) |
+|---|---|---|---|
+| A simple question | 3.5 | 4.4 | not run |
+| B reasoning | 2.8 | 3.2 | 10.9 |
+| C long answer | 7.5 | 9.0 | 12.0 |
+| D document | 8.7 | 9.2 | 15.4 |
+| E data transform | 5.2 | 8.2 | 9.0 |
+| F coding | 4.7 | 8.5 | 7.4 |
+| G modify an app | 4.9 | 8.2 | build change: plan 4.8, write 11.7, about 60 with the browser test |
+| H multi-file app | 14.5 | 19.9 | habit tracker about 60 (earlier run) |
+| I one tool | 9.3 | 11.4 | not run separately |
+| J three tools at once | 9.8 (3 parallel) | 11.0 | weather for three cities: about 30 to the searched answer, 8 to 38 more for pictures and links |
+| K dependent tools | 14.6 | 17.4 | not run (mock tools only) |
+| L error recovery | 14.6 | 16.4 | not run (mock tools only) |
+
+Live seconds are the server's `written` time from `[answer-timing]`. One run each, so no live median or p95.
+Planning took 5.7 to 9.3 s in these runs and first text 4.6 to 8.6 s; this is the largest difference from the direct model.
+
+### Repository reading
+Read at source level for one mechanism each: vercel/ai (tool call parse and repair), pydantic-ai (unknown-tool retry,
+deferred tools and tool search), langgraphjs (retry policy). Xroga already corrects an unusable reply once and retries.
+Fetched but not read in depth: repomix, ast-grep, xstate, dbos-transact-ts, Effect, restatedev/ai-examples, promptfoo.
+Nothing from them was wired.
