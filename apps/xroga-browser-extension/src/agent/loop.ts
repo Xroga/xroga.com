@@ -57,7 +57,7 @@ import { contextChars, elideStaleObservations, toModelMessages } from './context
 import { directNavigation, type DirectNavigation } from './direct-url';
 import { namedTabCandidates, withoutQuoted } from './tab-intent';
 import { answerDirect, directRead } from './direct-read';
-import { APPS_FIRST_NOTE, APPS_FIRST_SEARCHED_NOTE, RESEARCH_FIRST_NOTE, appActionQuery, appSearchQuery, isAppsFirstRequest, isChangeRequest, isResearchRequest, needsReadTools, researchPlan } from './routing';
+import { APPS_FIRST_NOTE, APPS_FIRST_SEARCHED_NOTE, RESEARCH_FIRST_NOTE, appActionQuery, appSearchQuery, isAppsFirstRequest, namesApps, isChangeRequest, isResearchRequest, needsReadTools, researchPlan } from './routing';
 import { runSubagents } from './subagents';
 import { BlockedQueue, challengeNote, detectChallenge } from './challenge';
 import { BATCH_TOOLS, readableStep, runPlan, withTarget, type Condition, type Step } from './batch-plan';
@@ -847,7 +847,7 @@ export class AgentLoop {
       const role = e.message.role;
       if (role !== 'user' && role !== 'assistant') continue;
       const body = e.message.parts.map(p => (p.type === 'text' ? p.text : '')).join('\n').trim();
-      if (body) history.push({ role, content: [{ type: 'text', text: body.slice(0, 1500) }] });
+      if (body) history.push({ role, content: [{ type: 'text', text: body }] });
     }
     const messages = history.slice(-7);
     if (!messages.length || messages[messages.length - 1].role !== 'user') return;
@@ -916,7 +916,10 @@ ${ledger}` : ''),
     }
     // A request about the user's connected apps starts with the app tools: no page is opened or read for it, and the debugger is not
     // attached until a browser tool is actually used. The browser tools stay in the list for when no app tool fits.
-    if (asked && this.options.tools.some(t => t.name === 'plugin_search') && isAppsFirstRequest(userText(asked))) {
+    // Words alone never outrank the page in front of the person: on a web page, "my inbox" or "research this" means what is there unless apps or the API are named.
+    const opening = await this.options.layer.tabs().catch(() => null);
+    const onPage = /^https?:/i.test(opening?.tabs.find(t => t.tabId === opening.activeTabId)?.url ?? '');
+    if (asked && this.options.tools.some(t => t.name === 'plugin_search') && isAppsFirstRequest(userText(asked)) && (!onPage || namesApps(userText(asked)))) {
       // The search itself is deterministic: it is run here, so the model's first turn can already call the tool it found instead of
       // spending a whole turn (seconds at the provider) on asking for the search. A failed search leaves the model to do it.
       // A request that creates or changes data needs the change tools (plugin_action_search); the read tools join when it also reads back.
@@ -939,7 +942,7 @@ ${ledger}` : ''),
     }
     // A request for information on the web starts with the search and its top pages already read, in parallel and without a model
     // call, so the first model turn already has the material. The browser tools stay in the list for when it is not enough.
-    if (asked && !earlierResults && this.options.tools.some(t => t.name === 'delegate') && isResearchRequest(userText(asked))) {
+    if (asked && !earlierResults && this.options.tools.some(t => t.name === 'delegate') && isResearchRequest(userText(asked)) && !(onPage && /\b(?:this|these|here)\b/i.test(userText(asked)))) {
       this.options.timings?.mark('kind:research');
       const plan = researchPlan(userText(asked));
       const read = await runSubagents({ layer: this.options.layer, signal: this.options.signal }, [{ query: plan.query, follow: plan.follow }]).catch(() => null);

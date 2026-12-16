@@ -150,7 +150,8 @@ async function waitCore(ctx: ToolContext, args: WaitArgs): Promise<ToolOutcome> 
       ]
         .filter(Boolean)
         .join(', ');
-      return withPageState(ctx, args.observe, {
+      // What changed comes back with a met wait (as refs to act on), so the next call is the action, not a snapshot.
+      return withPageState(ctx, args.observe ?? 'diff', {
         data: { met: what, ms: elapsed },
         lines: [`wait · met: ${what} after ${elapsed} ms`],
       });

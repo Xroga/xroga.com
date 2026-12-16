@@ -174,6 +174,9 @@ async function downloadedSince(startedAt: string | number | undefined): Promise<
   }
 }
 
+/** The longest task accepted: the server takes the same (localBrowser.ts MAX_GOAL). */
+const MAX_TASK_CHARS = 200_000;
+
 export class RunManager {
   readonly journal = new Journal();
   readonly permissions = new Permissions();
@@ -1077,11 +1080,11 @@ export class RunManager {
     const text = command.text.trim();
     if (
       XROGA_PRODUCT &&
-      (!workspacePaired() || !text || text.length > 16_000 || command.attachments.length > 5 || command.context.length)
+      (!workspacePaired() || !text || text.length > MAX_TASK_CHARS || command.attachments.length > 5 || command.context.length)
     ) {
       this.journal.direct(command.conversationId, connection.sink, {
         type: 'error',
-        message: 'Connect Workspace and enter a task of up to 16,000 characters with up to five files.',
+        message: 'Connect Workspace and enter a task of up to 200,000 characters with up to five files.',
       });
       return;
     }
