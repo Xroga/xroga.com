@@ -7,10 +7,18 @@ export const panelBuild = {
   subscribe: (listen: () => void) => { listeners.add(listen); return () => { listeners.delete(listen); }; },
 };
 
-/** A build that has not passed its check has files to read but nothing to open yet, so no preview is offered. */
+/** Until the code is written there is nothing to open. Once it is, the preview shows while testing goes on. */
 let waiting = false;
 export const previewWaits = {
   get: () => waiting,
   set: (value: boolean) => { if (waiting === value) return; waiting = value; listeners.forEach((listen) => listen()); },
+  subscribe: panelBuild.subscribe,
+};
+
+/** A build still being tested or repaired; its files are not yet for rearranging by hand. */
+let working = false;
+export const buildWorking = {
+  get: () => working,
+  set: (value: boolean) => { if (working === value) return; working = value; listeners.forEach((listen) => listen()); },
   subscribe: panelBuild.subscribe,
 };

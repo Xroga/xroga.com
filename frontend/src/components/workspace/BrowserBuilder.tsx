@@ -10,7 +10,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { AppWindow, PanelRight, Redo2, Undo2 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
-import { panelBuild, previewWaits } from '@/lib/browserBuilder/panelBuild';
+import { buildWorking, panelBuild, previewWaits } from '@/lib/browserBuilder/panelBuild';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { needsEngineFrame, withMemoryStorage } from '@/lib/isolatedPreview';
 import { localName, sitePage } from '@/lib/browserBuilder/browserCheck';
@@ -47,6 +47,9 @@ const showPreview = (id: string | undefined, file?: string) => {
 };
 /** Builds seen working in this tab, so the preview opens once when one of them finishes. */
 const seenWorking = new Set<string>();
+/** The code exists and can be opened, whether or not testing has finished. */
+const canShow = (session?: { status: string; files: Record<string, string> }) =>
+  Boolean(session && ['checking', 'repairing', 'done'].includes(session.status) && Object.keys(session.files).length);
 const watchPreview = (listen: () => void) => { previewListeners.add(listen); return () => { previewListeners.delete(listen); }; };
 
 /** One build inside the chat answer. It is run and checked in the reader's own browser (RFC-001). */
@@ -72,11 +75,15 @@ export function BrowserBuild({ id }: { id: string }) {
     store.setActiveTab(tab);
     store.setWorkspaceOpen(true);
   }, [id]);
-  // A build that finishes while the reader is watching opens its preview beside the chat.
+  // The preview opens beside the chat as soon as the code is written, once, while testing carries on.
+  const opened = useRef(false);
   useEffect(() => {
     if (running) seenWorking.add(id);
     // On a phone or tablet the panel covers the chat, so it waits to be asked.
-    else if (session?.status === 'done' && seenWorking.delete(id) && window.matchMedia('(min-width: 1024px)').matches) openInPanel('preview');
+    if (!opened.current && canShow(session) && seenWorking.has(id) && window.matchMedia('(min-width: 1024px)').matches) {
+      opened.current = true;
+      openInPanel('preview');
+    }
   }, [id, running, session?.status]);
   useEffect(() => {
     const heard = (event: MessageEvent) => {
@@ -113,7 +120,7 @@ export function BrowserBuild({ id }: { id: string }) {
   const feedPanel = (asked: boolean) => {
     const store = useProjectWorkspaceStore.getState();
     const paths = Object.keys(files).sort();
-    if (running || !paths.length || store.repo || (store.activeProjectContext && !asked)) return;
+    if ((running && !canShow(session)) || !paths.length || store.repo || (store.activeProjectContext && !asked)) return;
     const shownFiles = paths.map((path) => ({ path, content: files[path]!, flag: 'generated' as const }));
     const trail = paths.filter((path) => session?.base?.[path] !== files[path]).map((path) => {
       const before = session?.base?.[path] ?? '';
@@ -128,7 +135,8 @@ export function BrowserBuild({ id }: { id: string }) {
     useProjectWorkspaceStore.setState({ projectFiles: shownFiles, lastFileTrail: trail, lastChanges: trail.map((file) => `${file.before ? 'Edited' : 'Created'} ${file.path}`),
       terminalLog: session?.check ? ['$ xroga verify ' + main, ...session.check.checked.map((text) => '✓ ' + text), ...session.check.failures.map((text) => '✗ ' + text), ...session.check.unchecked.map((text) => '– ' + text),
         '', `${session.check.checked.length} passed, ${session.check.failures.length} failed, ${session.check.unchecked.length} not checked`] : [] });
-    previewWaits.set(session?.status !== 'done');
+    previewWaits.set(!canShow(session));
+    buildWorking.set(running);
     panelBuild.set(id);
   };
   feedRef.current = feedPanel;
@@ -139,6 +147,7 @@ export function BrowserBuild({ id }: { id: string }) {
     const store = useProjectWorkspaceStore.getState();
     if (!store.repo && !store.activeProjectContext) useProjectWorkspaceStore.setState({ projectFiles: [], lastFileTrail: [], lastChanges: [], terminalLog: [], openFilePath: null, openFilePaths: [] });
     previewWaits.set(false);
+    buildWorking.set(false);
     panelBuild.set(undefined);
   }, [id]);
   if (!session) {

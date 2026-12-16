@@ -55,7 +55,7 @@ import BuildDelivery from '@/components/workspace/BuildDelivery';
 import DiffView, { asAdded } from '@/components/code/DiffView';
 import codeStyles from '@/components/code/code.module.css';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
-import { panelBuild, previewWaits } from '@/lib/browserBuilder/panelBuild';
+import { buildWorking, panelBuild, previewWaits } from '@/lib/browserBuilder/panelBuild';
 import ComputerTerminal from './ComputerTerminal';
 import { BuildCodeSave, editBuild } from './BuildCodeSave';
 import { ArrangeSections, editableSections } from './ArrangeSections';
@@ -359,7 +359,8 @@ export function DevWorkspacePanel({
   const buildId = useSyncExternalStore(panelBuild.subscribe, panelBuild.get, () => undefined);
   // Only a build that passed its check can have its sections rearranged.
   const unfinished = useSyncExternalStore(previewWaits.subscribe, previewWaits.get, () => false);
-  const arrangeable = buildId && !unfinished ? editableSections(projectFiles) : undefined;
+  const working = useSyncExternalStore(buildWorking.subscribe, buildWorking.get, () => false);
+  const arrangeable = buildId && !unfinished && !working ? editableSections(projectFiles) : undefined;
   const lastFileTrail = useProjectWorkspaceStore((s) => s.lastFileTrail);
   const terminalLog = useProjectWorkspaceStore((s) => s.terminalLog);
   const deployUrl = useProjectWorkspaceStore((s) => s.deployUrl);
