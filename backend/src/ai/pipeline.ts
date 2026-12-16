@@ -1007,7 +1007,7 @@ function finalizeBuildTodos(
  * The model decides, in the call that writes the answer, whether words are the whole job. When they are, the reader sees
  * them at once instead of after the plan; when they are not, it says only the marker and the plan decides as before.
  */
-export const HAND_ON_RULE = 'Before anything else decide whether words written from your own knowledge are the whole job. They are NOT, and you reply with exactly [[more]] and nothing else, when: the message asks about or for any particular real place, landmark, person, organisation, product, business, price, rate, rule or event, or anything current (these are checked on the web and shown with pictures, even when you know the answer); something must be built or changed (app, website, page, tool, game, project); it needs their apps, accounts, computer, browser or files; it asks you to draw or show a chart, graph, diagram, map, calculator, image or downloadable file; or it changes something an earlier turn built. Otherwise (greetings, what you can do, translating, rewriting or summarising given text, creative writing, maths, writing or explaining code, general concepts that name no particular thing, personal matters) just answer directly.';
+export const HAND_ON_RULE = 'Before anything else decide whether words written from your own knowledge are the whole job. They are NOT, and you reply with exactly [[more]] and nothing else, when: the message asks about or for any particular real place, landmark, person, organisation, product, business, price, rate, rule or event, or anything current (these are checked on the web and shown with pictures, even when you know the answer); something must be built or changed (app, website, page, tool, game, project); it needs their apps, accounts, computer, browser or files; it asks for a map, a photo or picture of something real, or a downloadable file; or it changes something an earlier turn built. Otherwise (greetings, what you can do, translating, rewriting or summarising given text, creative writing, maths, calculators, charts, graphs and diagrams of figures the person gave or of pure maths, writing or explaining code, general concepts that name no particular thing, personal matters) just answer directly, drawing any calculator, chart or diagram yourself. The cases above come first: a calculator or chart that needs a real price or rate is one of them, and so is an app, website or game to be built, even a small one.';
 
 export async function runChatPipeline(opts: {
   userId: string;
@@ -1364,15 +1364,17 @@ export async function runChatPipeline(opts: {
     + (mayKeepLook ? '\n\n' + STANDING_LOOK_RULE : '') + (savedLook ? '\n\n' + savedLookRule(savedLook) : '')
     + (native ? downloadInstruction : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + withoutCredentialLines(pictureText))
     + (pageNotes && '\n\n' + withoutCredentialLines(pageNotes))
-    + (workingRules && '\n\n' + workingRules)
-    + (opts.mayHandOn && !publicWebRetrieved ? '\n\n' + HAND_ON_RULE : '');
+    + (workingRules && '\n\n' + workingRules);
+  // Beside the message, not at the end of the long instructions: there it was ignored for builds, searches and computer tasks.
+  const askedContent: typeof userContent = opts.mayHandOn && !publicWebRetrieved && typeof userContent === 'string'
+    ? `${userContent}\n\n[Xroga note, not from the person: ${HAND_ON_RULE}]` : userContent;
   const nativeAnswerBudget = directPublicLookup
     ? Math.max(NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentedAnswerMaxTokens(answerContract.plan))
     : nativePresentedAnswerMaxTokens(answerContract.plan);
   timing.writing = Date.now() - startedAt;
   const result = await observePartial(text => { timing.firstText ??= Date.now() - startedAt; if (mayShowPictures && process.env.NODE_ENV !== 'test') { prefetch.follow(text); videos.follow(text); } }, () => callBuilderStream(
     route.builder,
-    [{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: userContent }],
+    [{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: askedContent }],
     {
       userId: opts.userId,
       // Detailed Workspace answers need room for both reasoning and finished content.
