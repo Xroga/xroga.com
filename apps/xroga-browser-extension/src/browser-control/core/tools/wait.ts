@@ -119,7 +119,11 @@ async function unmet(ctx: ToolContext, args: WaitArgs, previous: { reading?: str
 }
 
 async function waitCore(ctx: ToolContext, args: WaitArgs): Promise<ToolOutcome> {
-  if (args.reading && !args.target) throw new LayerError('INVALID_ARGUMENT', 'wait with reading needs a target');
+  // "Wait until the page reads this" with no element named means the text on the page: waited for, not refused at the price of a turn.
+  if (args.reading && !args.target) {
+    if (typeof args.reading.contains !== 'string') throw new LayerError('INVALID_ARGUMENT', 'wait with reading needs a target');
+    args = { ...args, text: args.text ?? args.reading.contains, reading: undefined };
+  }
   const conditions = [args.text, args.textGone, args.url, args.target, args.networkIdle ? true : undefined].filter(c => c !== undefined).length;
   const previous: { reading?: string } = {};
   const start = performance.now();
