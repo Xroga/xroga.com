@@ -15,7 +15,7 @@ import { challengeNote, detectChallenge } from './challenge';
 
 export const MAX_JOBS = 100;
 export const MAX_FOLLOW = 100;
-const PAGE_TIMEOUT_MS = 40_000;
+const PAGE_TIMEOUT_MS = 20_000;
 /**
  * Pages loading in background tabs at the same moment. Chrome loads and renders only so many background tabs at once; opening dozens
  * together left most of them on about:blank and the rest "empty". More pages than this wait their turn in a queue, so every tab that is
@@ -97,6 +97,31 @@ export function addressOf(job: SubagentJob): string {
 
 const SEARCH_HOSTS = /(^|\.)(google|googleusercontent|gstatic|bing|duckduckgo|yahoo|baidu|youtube|facebook|instagram|twitter|x|tiktok|pinterest|linkedin|reddit)\.[a-z.]+$|^(webcache|translate|accounts|support|maps|policies)\./i;
 
+/** The other engines a search moves to when one asks for a human check or gives no links. A check is never worked around. */
+export function otherAddresses(job: SubagentJob): string[] {
+  if (job.url) return [];
+  const q = encodeURIComponent(job.query ?? '');
+  return [`https://www.bing.com/search?q=${q}&setlang=en${job.region ? `&cc=${job.region}` : ''}`, `https://html.duckduckgo.com/html/?q=${q}`];
+}
+
+/** The address behind an engine's own redirect link (DuckDuckGo `uddg`, Bing `u=a1<base64>`, Google `/url`). */
+function behindRedirect(u: URL): URL | null {
+  const host = u.hostname.replace(/^www\./, '');
+  if (/^google\.[a-z.]+$/i.test(host) && u.pathname === '/url') {
+    const real = u.searchParams.get('q') ?? u.searchParams.get('url');
+    return real ? new URL(real) : null;
+  }
+  if (host === 'duckduckgo.com' && u.pathname.startsWith('/l/')) {
+    const real = u.searchParams.get('uddg');
+    return real ? new URL(real) : null;
+  }
+  if (host === 'bing.com' && u.pathname.startsWith('/ck/')) {
+    const real = u.searchParams.get('u');
+    return real?.startsWith('a1') ? new URL(atob(real.slice(2).replace(/-/g, '+').replace(/_/g, '/'))) : null;
+  }
+  return u;
+}
+
 /**
  * The links of a search page's top results: one per site, in order, with the search engine's own links, redirects, anchors,
  * social sites and video pages left out. Reads Markdown links, which is what `read` returns.
@@ -109,12 +134,9 @@ export function resultLinks(markdown: string, n: number): Array<{ url: string; t
     let target = m[2];
     try {
       let u = new URL(target);
-      // A search engine's redirect carries the real address.
-      if (/(^|\.)google\.[a-z.]+$/i.test(u.hostname) && u.pathname === '/url') {
-        const real = u.searchParams.get('q') ?? u.searchParams.get('url');
-        if (!real) continue;
-        u = new URL(real);
-      }
+      const real = behindRedirect(u);
+      if (!real) continue;
+      u = real;
       if (SEARCH_HOSTS.test(u.hostname.replace(/^www\./, '')) || !/^https?:$/.test(u.protocol)) continue;
       if (u.pathname === '/' && !u.search && out.length) continue; // a bare home page tells little
       const site = u.hostname.replace(/^www\./, '');
@@ -177,9 +199,9 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}
  * Cuts a page to its share of the result, inside its untrusted-content markers, after listing the email addresses of the whole page
  * first, so reading many pages at once does not lose the ones at the foot.
  */
-export function shorten(text: string, max: number): string {
+export function shorten(text: string, max: number, found = ''): string {
   const body = pageBody(text);
-  const emails = [...new Set(body.match(EMAIL) ?? [])].filter(e => !/\.(?:png|jpe?g|gif|svg|webp)$/i.test(e)).slice(0, 20);
+  const emails = [...new Set(`${found}\n${body}`.match(EMAIL) ?? [])].filter(e => !/\.(?:png|jpe?g|gif|svg|webp)$/i.test(e)).slice(0, 20);
   if (body.length <= max && !emails.length) return text;
   const head = emails.length ? `Emails on this page: ${emails.join(', ')}\n` : '';
   return text.replace(body, () => head + clip(body, max));
@@ -210,7 +232,11 @@ async function readPageNow(deps: SubagentDeps, url: string, maxChars: number): P
     if (!page.ok) return { ok: false, text: `could not read the page: ${page.text.split('\n')[0]}` };
     // A page that is a bot check or a refusal is reported as one, not as content.
     const challenge = detectChallenge({ title: /«([^»]{0,120})»/.exec(page.text)?.[1], text: pageBody(page.text) });
-    return challenge ? { ok: false, text: `${challengeNote(challenge)} (${url})` } : { ok: true, text: shorten(page.text, maxChars) };
+    if (challenge) return { ok: false, text: `${challengeNote(challenge)} (${url})` };
+    // The page's own contact data: mailto links and protected addresses that the visible text does not spell out.
+    const data = await deps.layer.call('read', { tabId, format: 'data', maxChars: 4_000 }, controller.signal).catch(() => undefined);
+    const contacts = data?.ok ? /Email addresses: .*/.exec(data.text)?.[0] : undefined;
+    return { ok: true, text: shorten(page.text, maxChars, contacts) };
   } catch (error) {
     return { ok: false, text: `stopped: ${controller.signal.aborted ? 'out of time' : error instanceof Error ? error.message : 'failed'}` };
   } finally {
@@ -235,9 +261,18 @@ interface Section {
 
 async function runJob(deps: SubagentDeps, job: SubagentJob, budget: number): Promise<Section[]> {
   const url = addressOf(job);
-  const first = await readPage(deps, url, job.follow ? 8_000 : budget);
+  const wanted = job.follow ?? 5;
+  const read = (address: string) => readPage(deps, address, job.follow ? 8_000 : budget);
+  let first = await read(url);
+  let found = first.ok ? resultLinks(pageBody(first.text), wanted) : [];
+  for (const other of otherAddresses(job)) {
+    if (found.length || deps.signal.aborted) break;
+    const next = await read(other);
+    const links = next.ok ? resultLinks(pageBody(next.text), wanted) : [];
+    if (links.length) [first, found] = [next, links];
+  }
   if (!job.follow) return [{ heading: job.url ? url : `search: ${job.query}`, text: first.text }];
-  const links = first.ok ? resultLinks(pageBody(first.text), job.follow) : [];
+  const links = found;
   if (!links.length) {
     // Nothing to follow (a blocked or unusual results page): the search page itself goes back, and the agent decides.
     return [{ heading: `search: ${job.query} (no result links could be taken)`, text: first.text }];

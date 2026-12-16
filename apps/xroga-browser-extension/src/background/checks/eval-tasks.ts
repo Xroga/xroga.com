@@ -128,6 +128,13 @@ export const TASKS: EvalTask[] = [
     grade: f => /\b12\b/.test(f.answer) && /cobalt gym/i.test(f.answer) && /vega tools/i.test(f.answer) && /pine cafe/i.test(f.answer),
   },
   {
+    // Bulk work on the live web: many records with contact details, saved as a file. Graded on the rows actually claimed with an email.
+    id: 'bulk-leads',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'Find 30 dental clinics in England with their website and email address and save them to a spreadsheet file with columns Name, Website, Email, City.',
+    grade: f => /\b(?:3\d|[4-9]\d)\b/.test(f.answer),
+  },
+  {
     // Client research starts with a search: one web_search call returns title, address and snippet, instead of driving a results page by clicks.
     id: 'search-leads',
     url: `${FIXTURE_ORIGIN}/c-effects.html`,
