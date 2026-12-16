@@ -116,3 +116,13 @@ Nothing was installed. The extension already had its own version of most of what
 5. `backend/src/ai/universal/safeApi.ts` is used only by its test.
 
 ## Tests and release
+
+| Check | Result |
+|---|---|
+| Unit tests (agent) | 1,418 passed |
+| Unit tests (agent, llm, extension, browser-control; before the last two agent changes) | 2,416 passed, 6 skipped |
+| Type check | clean |
+| Full real-Chromium scenario suite on the final build | passed (55 minutes) |
+| Real-model end to end | 35 of 36, then one fix; see Benchmarks |
+
+Lint was not run. The extension changes are on branch `claude/extension-finish-20261215`; they reach a person's browser only when their local copy is updated and reloaded. Nothing here is published to the Chrome store. No server change from this audit is waiting for release.
