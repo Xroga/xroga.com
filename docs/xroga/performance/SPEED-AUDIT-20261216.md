@@ -115,3 +115,18 @@ Read at source level for one mechanism each: vercel/ai (tool call parse and repa
 deferred tools and tool search), langgraphjs (retry policy). Xroga already corrects an unusable reply once and retries.
 Fetched but not read in depth: repomix, ast-grep, xstate, dbos-transact-ts, Effect, restatedev/ai-examples, promptfoo.
 Nothing from them was wired.
+
+## Where the planning time goes (2026-12-16)
+
+`[planner-stages]` on the live API: the plan is 39 to 168 output tokens; budget reservation 0.23 to 0.69 s; model call
+including settlement 3.4 to 8.2 s; about 0.8 to 1.3 s more outside those two (memory and usage reads are part of it;
+not broken down further). The API is in us-east4 and the database in Tokyo, so each database round trip is long.
+
+Direct probe, 10 trials each, median time to first token: 256-token prompt 2.9 s; 4,450-token planner-sized prompt,
+cached 3.3 s; uncached 4.2 s; JSON mode off 3.3 s; output limit 600 instead of 8,192 2.8 s. The model's start time is
+the floor; shortening the prompt would gain little. No change was shipped.
+
+Remaining options, both needing the owner's decision:
+1. Show the early answer before the plan lands, and replace it when the plan asks for search or a build. In five live
+   runs this would have saved 0 to 3.5 s on plain answers; the cost is visible replacement on other turns.
+2. Run the API nearer the database (infrastructure move).
