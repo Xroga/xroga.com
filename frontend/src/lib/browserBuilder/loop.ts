@@ -235,18 +235,11 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
     while (true) {
       if (stopped()) { await keep({ status: 'cancelled' }); return session; }
       if (session.status === 'planning') {
-        // A change to files that are already there needs no plan: it is one step, and the write step reads the files. Asking
-        // the model for a plan first cost a whole round trip, often a minute, before a one-word change could begin.
-        const changing = Boolean(session.base && Object.keys(session.base).length) && !session.repo;
-        const planned = changing ? ['Make the change you asked for'] : await deps.plan(session.request, 'none', signal, session.history);
-        const { plan: steps, skills, question, parts, agreement } = Array.isArray(planned) ? { plan: planned, skills: undefined, question: undefined, parts: undefined, agreement: undefined } : planned;
-        // Shares are for something new: a change or a repository is written in one piece, from what is there.
-        const shared = parts && !session.base && !session.repo ? { parts, agreement } : {};
-        if (question) { await keep({ status: 'needs_reader', question }); return session; }
-        const titles = steps.map((title) => title.trim()).filter(Boolean);
-        if (!titles.length) { await keep({ status: 'needs_reader', question: 'No plan could be made from this request. Describe what should be built.' }); return session; }
-        const plan: PlanStep[] = titles.map((title, index) => ({ id: 'step-' + index, title, status: index ? 'pending' : 'active' }));
-        await keep({ status: 'writing', skills, ...shared, plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
+        // No call is spent on a plan: the first reply writes the work, or asks its one question when the request names
+        // nothing to make. A planning call held every build back before its first line of code.
+        const changing = Boolean(session.base && Object.keys(session.base).length);
+        const plan: PlanStep[] = [{ id: 'step-0', title: changing ? 'Make the change you asked for' : 'Write the code', status: 'active' }];
+        await keep({ status: 'writing', plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
       } else if (session.status === 'writing' && session.parts) {
         const { files, report, whole, need } = await writeShares(session, deps, signal, (share) => keep({ files: { ...session.files, ...share } }));
         if (stopped()) continue;

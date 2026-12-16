@@ -24,7 +24,7 @@ test('a first repair is quick too, and only a passing build is done', async () =
   const { deps, calls } = world([fail('The button does nothing'), pass]);
   const done = await runBuild(newBuildSession('s1', 'Build a timer'), deps);
   assert.equal(done.status, 'done');
-  assert.deepEqual(calls, ['plan:none', 'write:none', 'check', 'repair:none', 'check']);
+  assert.deepEqual(calls, ['write:none', 'check', 'repair:none', 'check']);
   assert.equal(done.repairs, 1);
   assert.equal(done.files['script.js'], 'fixed 1');
   assert.equal(done.files['index.html'], '<p>v0</p>');
@@ -76,8 +76,8 @@ test('cancelling stops before the next step and nothing unchecked is called done
   assert.ok(!calls.includes('check'));
 });
 
-test('an empty plan or no files is a question, never a finished build', async () => {
-  assert.equal((await runBuild(newBuildSession('s6', ''), world([], { plan: async () => [] }).deps)).status, 'needs_reader');
+test('no files is a question, never a finished build', async () => {
+  
   assert.equal((await runBuild(newBuildSession('s7', 'Build'), world([], { write: async () => ({}) }).deps)).status, 'needs_reader');
 });
 
@@ -104,6 +104,8 @@ test('a problem that survives a repair asks for a different fix', async () => {
   assert.match(asked[1]![0]!, /different way/);
 });
 
+/** A saved build whose shares are still to be written. */
+const split = (id: string) => ({ ...newBuildSession(id, 'a big app'), status: 'writing' as const, plan: [{ id: 'step-0', title: 'Make it', status: 'active' as const }], parts: [['index.html'], ['script.js']], agreement: 'ids' });
 const sharedDeps = (write: BuilderDeps['write']): BuilderDeps => ({
   plan: async () => ({ plan: ['Make it'], parts: [['index.html'], ['script.js']], agreement: 'ids' }),
   write, repair: async () => ({}),
@@ -113,7 +115,7 @@ const sharedDeps = (write: BuilderDeps['write']): BuilderDeps => ({
 
 test('shares of a large build are written at the same time and each keeps only its own files', async () => {
   let running = 0, most = 0;
-  const done = await runBuild(newBuildSession('s1', 'a big app'), sharedDeps(async (_request, _plan, _effort, _signal, _base, more) => {
+  const done = await runBuild(split('s1'), sharedDeps(async (_request, _plan, _effort, _signal, _base, more) => {
     most = Math.max(most, ++running);
     await new Promise((resolve) => setTimeout(resolve, 5));
     running--;
@@ -126,7 +128,7 @@ test('shares of a large build are written at the same time and each keeps only i
 
 test('a share that fails is finished by the ordinary writing step', async () => {
   const asked: Array<string[] | undefined> = [];
-  const done = await runBuild(newBuildSession('s2', 'a big app'), sharedDeps(async (_request, _plan, _effort, _signal, base, more) => {
+  const done = await runBuild(split('s2'), sharedDeps(async (_request, _plan, _effort, _signal, base, more) => {
     if (more?.part && !more.part.first) throw new Error('no answer');
     if (more?.part) return { 'index.html': 'page' };
     asked.push(more?.written);

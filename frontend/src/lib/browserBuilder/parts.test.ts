@@ -74,7 +74,7 @@ test('a page that points to a file nobody wrote fails, while outside and inline 
 test('shares are written again once the data one of them asked for has been read', async () => {
   let looked = 0;
   const writes: Array<string | undefined> = [];
-  const done = await runBuild(newBuildSession('shop from my sheet', 'r'), {
+  const done = await runBuild({ ...newBuildSession('shop from my sheet', 'r'), status: 'writing', plan: [{ id: 'step-0', title: 'write', status: 'active' }], parts: [['a.js'], ['index.html']], agreement: 'x' }, {
     save: async () => {}, check: async () => ({ failures: [], checked: [], unchecked: [] }), repair: async () => ({}),
     plan: async () => ({ plan: ['write'], parts: [['a.js'], ['index.html']], agreement: 'x' }),
     look: async () => { looked++; return { files: {}, notes: 'Mug, Cap' }; },
