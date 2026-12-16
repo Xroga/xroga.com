@@ -8,7 +8,7 @@ import type { AgentTool } from './tools';
 /** On every turn: seeing, acting, searching, finishing, and the small tools the loop itself leans on. */
 export const CORE_TOOLS: ReadonlySet<string> = new Set([
   'tabs', 'navigate', 'snapshot', 'read', 'find', 'click', 'set', 'type', 'press', 'fill_form', 'form_model', 'scroll', 'wait', 'handle_dialog', 'upload', 'batch',
-  'done', 'ask_user', 'plan', 'web_search', 'http_get', 'extract_rows', 'calculate', 'find_skill', 'read_skill',
+  'done', 'ask_user', 'plan', 'web_search', 'http_get', 'extract_rows', 'calculate', 'delegate', 'find_skill', 'read_skill',
   'plugin_search',
 ]);
 

@@ -41,7 +41,8 @@ export const DELEGATE_TOOL: AgentTool = {
     'Read several web pages at the same time, in background tabs, and get all their text in one result. Instant and read-only: nothing is clicked or changed. ' +
     'Use it FIRST for research, comparisons, "open N sites", or whenever the answer is on pages you do not have open. ' +
     'Each job is a url to read, or a query to search the web. Add follow:N to a query to also read the top N result pages (different sites) in the same call: ' +
-    'one call with {query, follow:5} replaces searching, choosing and opening five sites yourself. Up to 10 jobs. ' +
+    'one call with {query, follow:5} replaces searching, choosing and opening five sites yourself. As many jobs as the task needs (up to 100), all read at once: for a list of many companies or items, send them all in one call. ' +
+    'Email addresses found anywhere on a page are listed with it. ' +
     'Answer from the text you get back; open a page yourself only if a fact you need is missing.',
   parameters: {
     type: 'object',
@@ -72,7 +73,7 @@ export function parseJobs(input: unknown): { jobs: SubagentJob[]; problems: stri
   const raw = (input as { jobs?: unknown } | null)?.jobs;
   const problems: string[] = [];
   const jobs: SubagentJob[] = [];
-  if (!Array.isArray(raw) || !raw.length) return { jobs, problems: ['jobs must be a list of 1 to 10 reads'] };
+  if (!Array.isArray(raw) || !raw.length) return { jobs, problems: ['jobs must be a list of reads'] };
   raw.slice(0, MAX_JOBS).forEach((item, i) => {
     const j = (item ?? {}) as Record<string, unknown>;
     const url = typeof j.url === 'string' ? j.url.trim() : '';
@@ -168,6 +169,22 @@ function pageBody(text: string): string {
   return text.slice(from, end > from ? end : undefined).trim();
 }
 
+/** How much of a page is read before it is cut to its share: contact details usually sit at the foot. */
+const READ_CHARS = 30_000;
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+
+/**
+ * Cuts a page to its share of the result, inside its untrusted-content markers, after listing the email addresses of the whole page
+ * first, so reading many pages at once does not lose the ones at the foot.
+ */
+export function shorten(text: string, max: number): string {
+  const body = pageBody(text);
+  const emails = [...new Set(body.match(EMAIL) ?? [])].filter(e => !/\.(?:png|jpe?g|gif|svg|webp)$/i.test(e)).slice(0, 20);
+  if (body.length <= max && !emails.length) return text;
+  const head = emails.length ? `Emails on this page: ${emails.join(', ')}\n` : '';
+  return text.replace(body, () => head + clip(body, max));
+}
+
 /** Opens one page in its own tab, reads it, and closes the tab. A failure is text, never a throw. */
 async function readPage(deps: SubagentDeps, url: string, maxChars: number): Promise<{ ok: boolean; text: string }> {
   return deps.gate ? deps.gate(() => readPageNow(deps, url, maxChars)) : readPageNow(deps, url, maxChars);
@@ -183,17 +200,17 @@ async function readPageNow(deps: SubagentDeps, url: string, maxChars: number): P
     const opened = await deps.layer.call('tabs', { action: 'open', url }, controller.signal);
     tabId = (opened.data as { opened?: number } | undefined)?.opened;
     if (!opened.ok || tabId === undefined) return { ok: false, text: `could not open the page: ${opened.text.split('\n')[0] || 'refused'}` };
-    let page = await deps.layer.call('read', { tabId, format: 'markdown', maxChars }, controller.signal);
+    let page = await deps.layer.call('read', { tabId, format: 'markdown', maxChars: Math.max(maxChars, READ_CHARS) }, controller.signal);
     // A page that rendered nothing yet (a script-built page in a background tab) is read once more after a short wait.
     if (page.ok && page.text.includes('<<<page-content') && pageBody(page.text).length < 20 && !controller.signal.aborted) {
       await new Promise(resolve => setTimeout(resolve, 2_500));
-      const again = await deps.layer.call('read', { tabId, format: 'markdown', maxChars }, controller.signal).catch(() => undefined);
+      const again = await deps.layer.call('read', { tabId, format: 'markdown', maxChars: Math.max(maxChars, READ_CHARS) }, controller.signal).catch(() => undefined);
       if (again?.ok && pageBody(again.text).length > pageBody(page.text).length) page = again;
     }
     if (!page.ok) return { ok: false, text: `could not read the page: ${page.text.split('\n')[0]}` };
     // A page that is a bot check or a refusal is reported as one, not as content.
     const challenge = detectChallenge({ title: /«([^»]{0,120})»/.exec(page.text)?.[1], text: pageBody(page.text) });
-    return challenge ? { ok: false, text: `${challengeNote(challenge)} (${url})` } : { ok: true, text: page.text };
+    return challenge ? { ok: false, text: `${challengeNote(challenge)} (${url})` } : { ok: true, text: shorten(page.text, maxChars) };
   } catch (error) {
     return { ok: false, text: `stopped: ${controller.signal.aborted ? 'out of time' : error instanceof Error ? error.message : 'failed'}` };
   } finally {
@@ -256,7 +273,7 @@ export async function runSubagents(
       await deps.layer.call('tabs', { action: 'select', tabId: back }).catch(() => undefined);
     }
   }
-  const sections = groups.flat().map((s, i) => `## Page ${i + 1} · ${s.heading}\n${clip(s.text, budget + 600)}`);
+  const sections = groups.flat().map((s, i) => `## Page ${i + 1} · ${s.heading}\n${clip(s.text, budget + 1_800)}`);
   const notes = problems.length ? `\nNote: ${problems.join('; ')}.` : '';
   const footer = '\nThese are the pages as they were just read. Answer from them. Open a page yourself only if a fact you need is missing.';
   return { text: `${sections.join('\n\n')}${notes}${footer}`, isError: false };
