@@ -57,7 +57,7 @@ const EFFORTS: readonly BrowserEffort[] = ['none', 'high', 'max'];
 const TURN_POLICY: Record<BrowserEffort, { maxTokens: number; ceilingMicros: number; timeoutMs: number }> = {
   // The same output room the extension asks for. It was 2,048, so any longer action (a table, a document, a long batch) was cut off, its calls were dropped and the model
   // had to try again: slow turns, loops and failed tasks. A turn is charged what it wrote, not this ceiling.
-  none: { maxTokens: 16_384, ceilingMicros: TURN_CEILING_MICROS, timeoutMs: 300_000 },
+  none: { maxTokens: 48_000, ceilingMicros: 10_000, timeoutMs: 300_000 },
   // The model reads a million tokens at about three cents per million (cached input far less), so a turn is bounded by room to think and a cost ceiling that a
   // 200,000-token request fits under, not by a small window. A long task (many pages read, many items handled) must not stop for a limit the model does not have.
   high: { maxTokens: 64_000, ceilingMicros: 120_000, timeoutMs: 600_000 },
@@ -900,7 +900,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       const { confirmation: done, execution } = finished;
       const receipt = done.receipt;
       if (execution.toolSlug !== action.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
-      return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, 12_000) });
+      return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
     }
     return res.json({ approval: { id: confirmation.id, summary: confirmation.summary, account: confirmation.approval.accountReference,
       argumentsPreview: confirmation.argumentsPreview, risk: outcome.plan.risk } });
@@ -923,7 +923,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const { confirmation, execution } = await plugins.confirm(actor, approvalId, { toolkit: action.toolkit.toLowerCase(), toolSlug: action.slug });
     const receipt = confirmation.receipt;
     if (execution.toolSlug !== action.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
-    return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, 12_000) });
+    return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
   }));
 
   router.post('/runs/:runId/plugin-read', withLease(async (req, res, { runs }, row, lease) => {
@@ -973,7 +973,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       await assertPluginRun(req, localRecord(await runs.load(actor.userId, row.runId), actor.userId));
       const receipt = confirmation.receipt;
       if (execution.toolSlug !== read.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
-      return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, 12_000) });
+      return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
     }
     return res.json({ approval: { id: approval.id, summary: approval.summary,
       account: approval.approval.accountReference, argumentsPreview: approval.argumentsPreview } });
@@ -997,7 +997,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     await assertPluginRun(req, localRecord(await runs.load(actor.userId, row.runId), actor.userId));
     const receipt = confirmation.receipt;
     if (execution.toolSlug !== read.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
-    return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, 12_000) });
+    return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
   }));
 
   router.post('/runs/:runId/turn', withLease(async (req, res, rt, row, lease) => {
