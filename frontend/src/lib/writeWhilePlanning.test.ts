@@ -147,10 +147,10 @@ test('the marker never reaches the screen, however early the answer is adopted',
 test('a reply that says the job is a build starts it without a plan, and is never shown as words', async () => {
   const early = startEarlyAnswer({}, new AbortController().signal, async (_body, options) => {
     options.onPartial?.('[[more:', false);
-    options.onPartial?.('[[more:build]]', true);
-    return { response: '[[more:build]]' } as never;
+    options.onPartial?.('[[more:build game-design, testing]]', true);
+    return { response: '[[more:build game-design, testing]]' } as never;
   });
   assert.equal(await early.words, false);
-  assert.equal(await early.build, true);
+  assert.deepEqual(await early.build, ['game-design', 'testing']);
   assert.equal(requiresSoftwareExecution(writtenBuildPlan('a snake game')), true);
 });

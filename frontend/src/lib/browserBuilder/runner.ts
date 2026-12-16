@@ -131,7 +131,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       carryOn();
     },
     /** `earlier` names the build this request changes; its files are the starting point. */
-    start: (id: string, request: string, earlier?: string, repo?: Repo, with_?: Given) => {
+    start: (id: string, request: string, earlier?: string, repo?: Repo, with_?: Given, skills?: string[]) => {
       const chosen = picked ?? earlier;
       const locked = (chosen ? view(chosen).session?.locked : undefined) ?? [];
       const rule = locked.length ? `The person locked these files. Do not change them: ${locked.join(', ')}` : '';
@@ -141,7 +141,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       const from = chosen ? view(chosen).session : undefined;
       const base = from && Object.keys(from.files).length ? from.files : undefined;
       const same = from && from.repo?.name === repo?.name;
-      const session = { ...newBuildSession(id, request, same ? base : undefined), ...(same && locked.length ? { locked } : {}) };
+      const session = { ...newBuildSession(id, request, same ? base : undefined), ...(same && locked.length ? { locked } : {}), ...(skills?.length ? { skills } : {}) };
       // Files carried over keep the map of the files that were never read.
       // The first request and the most recent ones are kept, as the ends matter most.
       const asked = from && same !== false ? [...(from.history ?? []), from.request + (from.question ? ` (you asked: ${from.question})` : '')].map((item) => item.slice(0, 2_000)) : [];

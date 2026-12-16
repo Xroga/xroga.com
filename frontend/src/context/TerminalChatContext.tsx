@@ -3093,12 +3093,15 @@ const stopRequestedRunIdRef =
         // Words that are the whole answer are shown as they arrive: the plan and the computer check are no longer wanted.
         const planStop = new AbortController();
         void earlyAnswer?.words.then(async (words) => { if (!words) { await earlyAnswer.build; earlyAnswer.discard(); } });
+        let builderSkillNames: string[] | undefined;
         const wordsOrPlan = (plan: ReturnType<typeof planWith>): ReturnType<typeof planWith> => (earlyAnswer ? Promise.race([plan,
           earlyAnswer.words.then(async (words) => {
             if (controller.signal.aborted) return plan;
             // A build with nothing else to it starts now; the planner would only hold it back.
             if (!words) {
-              if (!(await earlyAnswer.build)) return plan;
+              const chosen = await earlyAnswer.build;
+              if (!chosen) return plan;
+              builderSkillNames = chosen;
               planStop.abort();
               return writtenBuildPlan(displayPrompt);
             }
@@ -3211,7 +3214,7 @@ const startBrowserBuild = () => {
   // A later request in the same chat changes the build before it rather than starting over.
   void builds.start(buildId, displayPrompt, lastBuildId(buildChatRef.current),
     stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined,
-    givenWithBuild(history, attachments, describeBuild));
+    givenWithBuild(history, attachments, describeBuild), builderSkillNames);
   setMessages((current) => current.map((message) =>
     message.id === assistantId ? { ...message, content: fullReply, agent: 'Xroga AI' } : message
   ));

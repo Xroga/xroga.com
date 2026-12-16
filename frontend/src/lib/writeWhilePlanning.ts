@@ -105,12 +105,12 @@ export type EarlyAnswer = {
   settled: Promise<void>;
   /** True once words arrive that are the whole answer; false when the model asked for more, or it failed. */
   words: Promise<boolean>;
-  /** True when the model said the whole job is building something, so no plan is needed to start. */
-  build: Promise<boolean>;
+  /** Set when the model said the whole job is building something, so no plan is needed to start: the ways of working it chose. */
+  build: Promise<string[] | false>;
 };
 
 const HAND_ON = '[[more]]';
-const BUILD = '[[more:build]]';
+const BUILD = /^\[\[more:build\b([^\]]*)\]\]/;
 /** Undefined while the first characters could still turn out to be the marker. */
 export function wordsAreTheAnswer(text: string): boolean | undefined {
   const start = text.trimStart();
@@ -129,13 +129,14 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
   const progress: Record<string, unknown>[] = [];
   let decide: (value: boolean) => void = () => undefined;
   const words = new Promise<boolean>((resolve) => { decide = resolve; });
-  let decideBuild: (value: boolean) => void = () => undefined;
-  const build = new Promise<boolean>((resolve) => { decideBuild = resolve; });
+  let decideBuild: (value: string[] | false) => void = () => undefined;
+  const build = new Promise<string[] | false>((resolve) => { decideBuild = resolve; });
   const read = (text: string) => {
     const said = wordsAreTheAnswer(text);
     if (said !== undefined) decide(said);
     if (said) decideBuild(false);
-    else if (text.trimStart().startsWith(BUILD)) decideBuild(true);
+    const marker = BUILD.exec(text.trimStart());
+    if (marker) decideBuild(marker[1]!.split(/[\s,:]+/).filter(Boolean).slice(0, 3));
   };
   const answer = Promise.resolve().then(() => run({ ...body, mayHandOn: true }, {
     signal: controller.signal,
