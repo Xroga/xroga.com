@@ -140,9 +140,11 @@ export function patience(view: Window, page: Document, ms: number, gaveUp: () =>
 
 /** A first run downloads the runtime, so it is given longer than a plain page. */
 const PROGRAM_MS = 90_000;
+/** A page is already loaded and each of its checks reports in and is over within seconds, so silence means it hung. */
+const PAGE_CHECKS_MS = 15_000;
 
 /** Runs a document that reports for itself, in a sealed frame: a program in the run frame, or a page's own checks. */
-async function runSealed(files: BuildFiles, document: string, nonce: string, runFrame: boolean, signal: AbortSignal | undefined, page: Document, tried = triedFor(files)): Promise<CheckResult> {
+async function runSealed(files: BuildFiles, document: string, nonce: string, runFrame: boolean, signal: AbortSignal | undefined, page: Document, tried = triedFor(files), silence = PROGRAM_MS): Promise<CheckResult> {
   const frame = page.createElement('iframe');
   frame.setAttribute('sandbox', 'allow-scripts');
   frame.setAttribute('aria-hidden', 'true');
@@ -166,7 +168,7 @@ async function runSealed(files: BuildFiles, document: string, nonce: string, run
       if (signal?.aborted) return stop();
       signal?.addEventListener('abort', stop, { once: true });
       view.addEventListener('message', heard);
-      clock = patience(view, page, PROGRAM_MS, () => resolve({ failures: [], checked: [], unchecked: ['It stopped responding during the test, so the result was not seen.'] }));
+      clock = patience(view, page, silence, () => resolve({ failures: [], checked: [], unchecked: ['It stopped responding during the test, so the result was not seen.'] }));
       if (runFrame) {
         frame.addEventListener('load', () => frame.contentWindow?.postMessage({ xrogaRun: document }, '*'), { once: true });
         frame.src = RUN_FRAME;
@@ -227,7 +229,7 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
   let picture: string | undefined;
   for (const name of checkedPages) {
     const nonce = Math.random().toString(36).slice(2);
-    const tried = await runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name)!), tests, nonce, name), nonce, needsEngineFrame(sitePage(files, name)!), signal, page);
+    const tried = await runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name)!), tests, nonce, name), nonce, needsEngineFrame(sitePage(files, name)!), signal, page, undefined, needsEngineFrame(sitePage(files, name)!) ? PROGRAM_MS : PAGE_CHECKS_MS);
     // Checks that never reported are said to have not run, never passed over.
     if (!tried.checked.length) return { ...opened, unchecked: [...(tests ? ['The checks written for it did not finish, so they are not counted'] : []), ...opened.unchecked] };
     // Checks share one page, so what one leaves behind (a saved booking) can fail the next. A failed check is tried
@@ -237,7 +239,7 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
       const only = /^The check “([\s\S]*?)” failed: /.exec(failure)?.[1];
       if (!only) return [failure];
       const again = Math.random().toString(36).slice(2);
-      const alone = await runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name)!), tests, again, name, only), again, needsEngineFrame(sitePage(files, name)!), signal, page);
+      const alone = await runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name)!), tests, again, name, only), again, needsEngineFrame(sitePage(files, name)!), signal, page, undefined, needsEngineFrame(sitePage(files, name)!) ? PROGRAM_MS : PAGE_CHECKS_MS);
       return alone.checked.length ? alone.failures.filter((other) => other.startsWith(`The check “${only}” failed: `)) : [failure];
     }))).flat();
     failures.push(...real.map((failure) => (checkedPages.length > 1 ? `${name}: ${failure}` : failure)));
