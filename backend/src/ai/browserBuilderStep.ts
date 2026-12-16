@@ -90,7 +90,7 @@ function asked(step: BuilderStep): ChatMessage[] {
   // Every new page or app gets the design and motion skills; the rest are the ones named for this request.
   const fresh = step.step === 'write' && !step.files && !step.repository;
   const named = [...(fresh ? ['interface-design', 'animated-sites'] : []), ...(step.skills ?? [])];
-  const guidance = [skillGuidance(named), step.step === 'write' && !step.skills?.length ? answerSkillGuidance(step.request, 3) : '']
+  const guidance = [skillGuidance(named), step.step === 'write' && !step.skills?.length ? answerSkillGuidance(step.request, 3, true) : '']
     .filter(Boolean).join('\n\n');
   const rest = (guidance ? `\n\nGuidance for this kind of work:\n${guidance}` : '')
     + (step.outline ? `\n\nThe repository also holds these files, which you have not been shown. Only their names and some definitions follow. You may use what they define; never write or edit them.\n${step.outline}` : '')

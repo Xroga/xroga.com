@@ -86,14 +86,14 @@ const words = (text: string): string[] => [...new Set((text.toLowerCase().match(
   .map((word) => word.length > 3 ? word.replace(/s$/, '') : word).filter((word) => word.length > 2 && !COMMON.has(word)))];
 
 /** Engineering guidance for a chat question, chosen by how rare the words it shares with a skill are. One shared word is never enough. */
-export function answerSkillGuidance(question: string, limit = 2): string {
+export function answerSkillGuidance(question: string, limit = 2, building = false): string {
   const asked = words(question.slice(0, 4_000));
   const docs = BUILDER_SKILLS.map((skill) => new Set(words(`${skill.name.replace(/-/g, ' ')} ${skill.description}`)));
   const rarity = (word: string) => Math.log(1 + docs.length / (1 + docs.filter((doc) => doc.has(word)).length));
   const chosen = BUILDER_SKILLS.map((skill, index) => {
     const shared = asked.filter((word) => docs[index]!.has(word));
     return { skill, shared: shared.length, score: shared.reduce((sum, word) => sum + rarity(word), 0) };
-  }).filter((item) => item.shared >= 2 && item.score >= 4).sort((a, b) => b.score - a.score).slice(0, limit);
+  }).filter((item) => building ? item.shared >= 1 && item.score >= 2.4 : item.shared >= 2 && item.score >= 4).sort((a, b) => b.score - a.score).slice(0, limit);
   return chosen.length ? 'Working rules that may bear on this question. Use them only where they help answer it, never list them or mention them:\n'
     + skillGuidance(chosen.map((item) => item.skill.name)) : '';
 }
