@@ -60,11 +60,11 @@ export function pairingKey(): string {
 /** The small file the reader opens once. It is plain text and does only what it says. */
 export const connectFile = (key: string, site: string) => [
   '@echo off', 'title Xroga computer connection',
-  `set "XROGA_KEY=${key}"`, 'set "XROGA_REMEMBER=1"',
+  `set "XROGA_KEY=${key}"`, 'set "XROGA_REMEMBER=1"', `set "XROGA_ORIGIN=${site}"`,
   `powershell.exe -NoProfile -Command "irm ${site}/connect/windows.ps1 | iex"`, '',
 ].join('\r\n');
 /** Mac and Linux do not run a downloaded script on a double click, so there it is one line for Terminal. */
-export const connectCommand = (key: string, site: string) => `curl -fsSL ${site}/connect/unix.py | XROGA_KEY=${key} XROGA_REMEMBER=1 python3`;
+export const connectCommand = (key: string, site: string) => `curl -fsSL ${site}/connect/unix.py | XROGA_KEY=${key} XROGA_REMEMBER=1 XROGA_ORIGIN=${site} python3`;
 export const systemOf = (agent: string): 'windows' | 'unix' | 'phone' =>
   /Android|iPhone|iPad|iPod/i.test(agent) ? 'phone' : /Mac OS X|Macintosh|Linux|X11/.test(agent) ? 'unix' : 'windows';
 const READY_NAME = 'xroga-computer-ready';

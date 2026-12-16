@@ -9,7 +9,7 @@ from xml.etree import ElementTree
 
 KEY = os.environ.pop('XROGA_KEY', '')   # Commands started later must not be able to read the pairing key.
 PORT = int(os.environ.get('XROGA_PORT') or 47820)
-ORIGINS = [os.environ['XROGA_ORIGIN']] if os.environ.get('XROGA_ORIGIN') else ['https://xroga.com', 'https://www.xroga.com']
+ORIGINS = ([os.environ['XROGA_ORIGIN']] if os.environ.get('XROGA_ORIGIN') else []) + ['https://xroga.com', 'https://www.xroga.com', 'https://xrogaai.com', 'https://www.xrogaai.com']
 HOME = os.path.realpath(os.path.expanduser('~'))
 MAC = sys.platform == 'darwin'
 STATE = {'mode': 'ask', 'jobs': {}, 'next': 0, 'stop': False}
