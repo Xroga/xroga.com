@@ -156,3 +156,15 @@ test('a problem that stays is told to the next repair as a possible limit of the
   assert.doesNotMatch(asked[0]!.join(' '), /preview/);
   assert.match(asked[1]!.join(' '), /preview may be unable to run that call/);
 });
+
+test('a problem that survives repairs is tried a different way each time, and the build still finishes', async () => {
+  const told: string[] = [];
+  let version = 0;
+  const { deps } = world(Array.from({ length: 6 }, () => fail('Still wrong')).concat(pass), {
+    repair: async (_r, _f, failures) => { told.push(failures[0]!); return { 'script.js': 'try ' + ++version }; },
+  });
+  const done = await runBuild(newBuildSession('s9', 'Build'), deps);
+  assert.equal(done.status, 'done');
+  assert.equal(told[0], 'Still wrong');
+  assert.equal(new Set(told.slice(1)).size, 5);
+});

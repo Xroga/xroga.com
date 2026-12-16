@@ -123,6 +123,16 @@ const without = (outline: string | undefined, files: BuildFiles) =>
   outline?.split(/\n(?=- )/).filter((entry) => !(entry.slice(2).split('\n')[0]! in files)).join('\n');
 
 const AGAIN = 'This problem was still there after the last repair. Find its real cause and fix it a different way. If the code is right for the real platform, the preview may be unable to run that call: write it another way that behaves the same.';
+/** A problem that outlives two repairs gets a different method each time. The build is never given up. */
+const METHODS = [
+  'Throw away the part that fails and write it again from scratch with a simpler design. Return the whole file, not edits.',
+  'Do it with a different technique altogether: another API, another library or plain platform code, and drop what has been failing.',
+  'Before writing, look up current documentation or a working example for exactly this problem with a need block, then follow what it shows.',
+  'Assume the earlier diagnosis was wrong. Read every file from the start, trace how the failing behaviour is reached, and fix the first place it goes wrong, even outside the reported spot.',
+];
+/** What a repair is told about the times the same problem has already been met. */
+export const approach = (met: number): string[] => (met < 1 ? [] : met === 1 ? [AGAIN]
+  : [`${met} repairs have left this problem in place. ${METHODS[(met - 2) % METHODS.length]}`]);
 
 function mark(plan: PlanStep[], status: StepStatus, only?: (step: PlanStep) => boolean): PlanStep[] {
   return plan.map((step) => (!only || only(step) ? { ...step, status } : step));
@@ -285,8 +295,8 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
       } else {
         const failures = session.check?.failures ?? [];
         // The same problem met on different files: the earlier fix did not work.
-        const before = session.seen.slice(0, -1).some((met) => met.startsWith(fingerprint([...failures].sort()) + '|'));
-        const { files: changed, unapplied, need, question } = read(await deps.repair(session.request, session.files, before ? [AGAIN, ...failures] : failures, before ? 'high' : 'none', signal, more(session)));
+        const before = session.seen.slice(0, -1).filter((met) => met.startsWith(fingerprint([...failures].sort()) + '|')).length;
+        const { files: changed, unapplied, need, question } = read(await deps.repair(session.request, session.files, [...approach(before), ...failures], before ? 'high' : 'none', signal, more(session)));
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
         if (need) { if (await lookUp(need)) continue; return session; }
         // The same check runs again on whatever came back; unchanged files are caught there.
