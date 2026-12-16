@@ -125,3 +125,10 @@ test('a plan with shares and no steps is read, one step for each share', () => {
 test('a build can ask to read the person’s own connected app', () => {
   assert.deepEqual(readBuilderStep('write', '```need\napp: list my products from Google Sheets\n```'), { need: { read: [], search: [], web: [], app: ['list my products from Google Sheets'] } });
 });
+
+test('every new build gets the design and motion skills; a change to one does not', () => {
+  const base = { step: 'write' as const, request: 'make me a todo list app', plan: ['Write the code'], effort: 'none' as const };
+  const text = (step: object) => String(builderStepMessages(step as never).at(-1)!.content);
+  assert.match(text(base), /## interface-design[\s\S]*## animated-sites/);
+  assert.doesNotMatch(text({ ...base, files: { 'index.html': '<p></p>' } }), /## animated-sites/);
+});
