@@ -26,6 +26,8 @@ export interface RawPageData {
   jsonld: unknown[];
   microdata: Array<{ type: string; props: Record<string, unknown> }>;
   emails: string[];
+  /** Platforms and tags seen in the page's own markup. */
+  tech?: string[];
   phones: string[];
   social: Record<string, string[]>;
   feeds: string[];
@@ -157,8 +159,13 @@ Array.prototype.forEach.call(document.querySelectorAll('a[href^="mailto:"]'),fun
 Array.prototype.forEach.call(document.querySelectorAll('a[href^="tel:"]'),function(a){ var v=decodeURIComponent(a.getAttribute('href').slice(4)).trim(); if(v) ph[v]=1; });
 var body=(document.body&&document.body.innerText||'').slice(0,300000);
 (deob(body).match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}/g)||[]).forEach(function(e){ if(!junkEmail(e)) em[e.toLowerCase()]=1; });
-(body.match(/(?:\\+|\\b)\\d[\\d\\s().\\-]{7,18}\\d/g)||[]).forEach(function(p){ var d=p.replace(/\\D/g,''); if(d.length>=8&&d.length<=15&&!/^(19|20)\\d{2}[\\s.\\-]/.test(p.trim())) ph[p.trim()]=1; });
+(body.match(/(?:\\+|\\b)\\d[\\d\\s().\\-]{7,18}\\d/g)||[]).forEach(function(p){ var d=p.replace(/\\D/g,''); if(d.length>=8&&d.length<=15&&!/(19|20)\\d\\d-\\d\\d-\\d\\d/.test(p)&&!/^(19|20)\\d{2}[\\s.\\-]/.test(p.trim())) ph[p.trim()]=1; });
 o.emails=Object.keys(em).slice(0,40); o.phones=Object.keys(ph).slice(0,40);
+var src=Array.prototype.map.call(document.querySelectorAll('script[src],link[href],iframe[src],img[src]'),function(e){ return e.getAttribute('src')||e.getAttribute('href')||''; }).join(' ');
+var inline=Array.prototype.map.call(document.querySelectorAll('script:not([src])'),function(e){ return (e.textContent||'').slice(0,4000); }).join(' ').slice(0,200000);
+var gen=((document.querySelector('meta[name="generator"]')||{}).content||'');
+var mark=src+' '+gen+' '+inline;
+o.tech=[['WordPress',/wp-content|wp-includes|WordPress/i],['WooCommerce',/woocommerce/i],['Elementor',/elementor/i],['Shopify',/cdn\\.shopify\\.com|Shopify\\.theme/i],['Wix',/wixstatic\\.com|Wix\\.com/i],['Squarespace',/squarespace\\.com|Squarespace/],['Webflow',/webflow/i],['GoDaddy builder',/img1\\.wsimg\\.com|GoDaddy Website Builder/i],['Weebly',/weebly/i],['Joomla',/Joomla/],['Drupal',/Drupal|\\/sites\\/default\\/files/],['Magento',/Magento|\\/static\\/version\\d+\\//],['Next.js',/\\/_next\\/static/],['Google Analytics',/google-analytics\\.com|gtag\\/js\\?id=(G|UA)-/i],['Google Tag Manager',/googletagmanager\\.com\\/gtm\\.js|GTM-[A-Z0-9]{4,}/],['Google Ads tag',/googleadservices\\.com|gtag\\/js\\?id=AW-|AW-\\d{6,}/],['Meta pixel',/connect\\.facebook\\.net[^ ]*fbevents|fbq\\(/],['TikTok pixel',/analytics\\.tiktok\\.com/i],['HubSpot',/js\\.hs-scripts\\.com|hsforms/i],['Mailchimp',/chimpstatic|list-manage\\.com/i],['Klaviyo',/klaviyo/i],['Intercom',/widget\\.intercom\\.io/i],['Tawk.to',/embed\\.tawk\\.to/i],['Calendly',/calendly\\.com/i],['Stripe',/js\\.stripe\\.com/i],['PayPal',/paypal\\.com\\/sdk/i],['Hotjar',/static\\.hotjar\\.com/i],['Cloudflare',/cdnjs\\.cloudflare\\.com|\\/cdn-cgi\\//i]].filter(function(s){ return s[1].test(mark); }).map(function(s){ return s[0]; });
 var nets={'twitter.com':'x','x.com':'x','facebook.com':'facebook','instagram.com':'instagram','linkedin.com':'linkedin','youtube.com':'youtube','tiktok.com':'tiktok','github.com':'github','pinterest.com':'pinterest','t.me':'telegram','wa.me':'whatsapp','threads.net':'threads','discord.gg':'discord','reddit.com':'reddit','medium.com':'medium','gitlab.com':'gitlab'};
 Array.prototype.forEach.call(document.querySelectorAll('a[href]'),function(a){
   var u; try{ u=new URL(a.href); }catch(e){ return; }
@@ -234,6 +241,7 @@ export function formatPageData(raw: RawPageData): string {
   }
   if (raw.emails.length) out.push('', `Email addresses: ${raw.emails.join(', ')}`);
   if (raw.phones.length) out.push(`Phone numbers: ${raw.phones.join(', ')}`);
+  if (raw.tech?.length) out.push(`Built with: ${raw.tech.join(', ')}`);
   const nets = Object.keys(raw.social);
   if (nets.length) {
     out.push('', 'Social profiles:');

@@ -135,6 +135,13 @@ export const TASKS: EvalTask[] = [
     grade: f => /\b(?:3\d|[4-9]\d)\b/.test(f.answer),
   },
   {
+    // Contacts of real sites, read in the person's browser.
+    id: 'contact-find',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'Get me the contact email addresses, phone numbers and social profiles for these organisations: fsf.org, eff.org, archive.org, debian.org, sqlite.org, apache.org',
+    grade: f => (f.answer.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/g)?.length ?? 0) >= 4,
+  },
+  {
     // Client hunting on the live web: people asking for the service, each with where they asked.
     id: 'client-hunt',
     url: `${FIXTURE_ORIGIN}/c-effects.html`,
