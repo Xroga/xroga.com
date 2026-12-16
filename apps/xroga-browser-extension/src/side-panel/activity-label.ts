@@ -48,6 +48,7 @@ const LABELS: Record<string, MessageKey> = {
   web_search: 'act.webSearch',
   find_opportunities: 'act.webSearch',
   find_contacts: 'act.webSearch',
+  leads: 'act.table',
   delegate: 'act.delegate',
   http_get: 'act.httpGet',
   find_skill: 'act.skill',
@@ -236,7 +237,7 @@ export function familyOfTool(tool: string | undefined): 'research' | 'browser' |
       return 'write';
     case 'page_changes':
       return 'research';
-    case 'calculate': case 'data_ops': case 'sheets_requests': case 'sheet_guard': case 'write_grid': case 'table': case 'extract_rows':
+    case 'calculate': case 'data_ops': case 'sheets_requests': case 'sheet_guard': case 'write_grid': case 'table': case 'extract_rows': case 'leads':
       return 'data';
     case 'plugin_read': case 'plugin_act': case 'plugin_search': case 'plugin_connect': case 'mcp':
       return 'connected';

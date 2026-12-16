@@ -149,6 +149,12 @@ export const TASKS: EvalTask[] = [
     grade: f => (f.answer.match(/https?:\/\//g)?.length ?? 0) >= 15,
   },
   {
+    id: 'lead-book',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'Add these to my leads: Ann Lee of Northwind, ann@northwind.example, wants a new website; Bo Chan of Tailspin, bo@tailspin.example, asked for a quote. I emailed Ann today, so remind me about Ann tomorrow. Bo told me never to contact them again. Then show me my leads.',
+    grade: f => /northwind/i.test(f.answer) && /tailspin|bo chan/i.test(f.answer),
+  },
+  {
     // Client research starts with a search: one web_search call returns title, address and snippet, instead of driving a results page by clicks.
     id: 'search-leads',
     url: `${FIXTURE_ORIGIN}/c-effects.html`,
