@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { ActivityTimeline } from '@/components/activity/ActivityTimeline';
 import type { ActivityTimelineModel } from '@/lib/terminal/activityTimeline';
 import type { StreamEntry } from '@/lib/terminal/processingStream';
@@ -26,12 +26,13 @@ function found(check: string, session: BuildSession): string {
 }
 
 /** When a build's work began and ended, kept on this device so the finished line can say how long it took. */
-function timing(id: string, running: boolean): { start: number; end?: number } | undefined {
+function timing(id: string, running: boolean, sawItRun: boolean): { start: number; end?: number } | undefined {
   try {
-    const key = 'xroga-build-time:' + id;
+    const key = 'xroga-build-time2:' + id;
     let time = JSON.parse(localStorage.getItem(key) ?? 'null') as { start: number; end?: number } | null;
     if (running && (!time || time.end)) time = { start: time?.start ?? Date.now() };
-    else if (!running && time && !time.end) time = { ...time, end: Date.now() };
+    // Only the moment the work is seen to finish is its end. Opened later, the length is unknown and not named.
+    else if (!running && sawItRun && time && !time.end) time = { ...time, end: Date.now() };
     if (time) localStorage.setItem(key, JSON.stringify(time));
     return time ?? undefined;
   } catch { return undefined; }
@@ -41,7 +42,11 @@ function timing(id: string, running: boolean): { start: number; end?: number } |
 export default function BuildThinking({ session, running }: { session: BuildSession; running: boolean }) {
   const [mounted] = useState(() => Date.now());
   const [time, setTime] = useState<{ start: number; end?: number }>();
-  useEffect(() => { setTime(timing(session.id, running)); }, [session.id, running]);
+  const ran = useRef('');
+  useEffect(() => {
+    if (running) ran.current = session.id;
+    setTime(timing(session.id, running, ran.current === session.id));
+  }, [session.id, running]);
   const startedAt = time?.start ?? mounted;
   const [now, setNow] = useState(mounted);
   useEffect(() => {
