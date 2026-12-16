@@ -25,7 +25,7 @@ import { rememberPictures, savedPictures } from '@/lib/offeredPictures';
 import { continueInspection } from '@/lib/video/continuation';
 import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
 import { closeUnanswered } from '@/lib/closeUnanswered';
-import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
+import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan, writtenBuildPlan } from '@/lib/writeWhilePlanning';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
 import {attachModelResult,markModelUnavailable,pendingModelConfirmation,type ModelHandoff} from '@/lib/modelHandoff';
@@ -3092,10 +3092,16 @@ const stopRequestedRunIdRef =
         );
         // Words that are the whole answer are shown as they arrive: the plan and the computer check are no longer wanted.
         const planStop = new AbortController();
-        void earlyAnswer?.words.then((words) => { if (!words) earlyAnswer.discard(); });
+        void earlyAnswer?.words.then(async (words) => { if (!words) { await earlyAnswer.build; earlyAnswer.discard(); } });
         const wordsOrPlan = (plan: ReturnType<typeof planWith>): ReturnType<typeof planWith> => (earlyAnswer ? Promise.race([plan,
-          earlyAnswer.words.then((words) => {
-            if (!words || controller.signal.aborted) return plan;
+          earlyAnswer.words.then(async (words) => {
+            if (controller.signal.aborted) return plan;
+            // A build with nothing else to it starts now; the planner would only hold it back.
+            if (!words) {
+              if (!(await earlyAnswer.build)) return plan;
+              planStop.abort();
+              return writtenBuildPlan(displayPrompt);
+            }
             planStop.abort();
             return writtenAnswerPlan(displayPrompt);
           })]) : plan);

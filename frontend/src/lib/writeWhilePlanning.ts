@@ -72,6 +72,14 @@ export function writtenAnswerPlan(prompt: string): SemanticRequestPlan {
   } as unknown as SemanticRequestPlan;
 }
 
+/** Stands in for the plan when the model said the job is a build and nothing else. */
+export function writtenBuildPlan(prompt: string): SemanticRequestPlan {
+  return {
+    goalContract: { ...provisionalGoal(prompt), semanticIntent: 'BUILD', desiredOutcome: 'The thing asked for, built and working.', requiredCapabilities: ['software.implement'], previewRequirement: 'REQUIRED' },
+    dispatch: 'build', capabilityIds: ['software.implement'], rationale: '', blockers: [],
+  } as unknown as SemanticRequestPlan;
+}
+
 /** Shapes an answer writes directly. Calculators and relationship diagrams are written again with the plan's outline. */
 const WRITTEN: ReadonlySet<string> = new Set(['prose', 'table', 'steps']);
 
@@ -97,9 +105,12 @@ export type EarlyAnswer = {
   settled: Promise<void>;
   /** True once words arrive that are the whole answer; false when the model asked for more, or it failed. */
   words: Promise<boolean>;
+  /** True when the model said the whole job is building something, so no plan is needed to start. */
+  build: Promise<boolean>;
 };
 
 const HAND_ON = '[[more]]';
+const BUILD = '[[more:build]]';
 /** Undefined while the first characters could still turn out to be the marker. */
 export function wordsAreTheAnswer(text: string): boolean | undefined {
   const start = text.trimStart();
@@ -118,7 +129,14 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
   const progress: Record<string, unknown>[] = [];
   let decide: (value: boolean) => void = () => undefined;
   const words = new Promise<boolean>((resolve) => { decide = resolve; });
-  const read = (text: string) => { const said = wordsAreTheAnswer(text); if (said !== undefined) decide(said); };
+  let decideBuild: (value: boolean) => void = () => undefined;
+  const build = new Promise<boolean>((resolve) => { decideBuild = resolve; });
+  const read = (text: string) => {
+    const said = wordsAreTheAnswer(text);
+    if (said !== undefined) decide(said);
+    if (said) decideBuild(false);
+    else if (text.trimStart().startsWith(BUILD)) decideBuild(true);
+  };
   const answer = Promise.resolve().then(() => run({ ...body, mayHandOn: true }, {
     signal: controller.signal,
     onPartial: (text, done) => {
@@ -132,7 +150,7 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
       else progress.push(frame);
     },
   }));
-  const settled = answer.then((result) => { decide(wordsAreTheAnswer(result?.response ?? '') === true); }, () => { decide(false); })
+  const settled = answer.then((result) => { read(result?.response ?? ''); decide(wordsAreTheAnswer(result?.response ?? '') === true); decideBuild(false); }, () => { decide(false); decideBuild(false); })
     .finally(() => signal.removeEventListener('abort', stop));
   return {
     adopt: (handlers) => {
@@ -144,6 +162,7 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
     discard: stop,
     settled,
     words,
+    build,
   };
 }
 

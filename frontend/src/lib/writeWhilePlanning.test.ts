@@ -1,3 +1,5 @@
+import { requiresSoftwareExecution } from './semanticExecution';
+import { writtenBuildPlan } from './writeWhilePlanning';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { goalContractSchema } from '../../../backend/src/ai/universal/goalContract';
@@ -140,4 +142,15 @@ test('the marker never reaches the screen, however early the answer is adopted',
   await early.adopt({ onPartial: text => { shown.push(text); } });
   assert.deepEqual(shown, []);
   assert.equal(await early.words, false);
+});
+
+test('a reply that says the job is a build starts it without a plan, and is never shown as words', async () => {
+  const early = startEarlyAnswer({}, new AbortController().signal, async (_body, options) => {
+    options.onPartial?.('[[more:', false);
+    options.onPartial?.('[[more:build]]', true);
+    return { response: '[[more:build]]' } as never;
+  });
+  assert.equal(await early.words, false);
+  assert.equal(await early.build, true);
+  assert.equal(requiresSoftwareExecution(writtenBuildPlan('a snake game')), true);
 });
