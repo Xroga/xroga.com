@@ -23,7 +23,7 @@ interface WorkspaceMessage {
 }
 
 type Operation = 'start' | 'resume' | 'extend' | 'turn' | 'finish' | 'document' | 'voice' | 'authorize-device'
-  | 'plugin-search' | 'plugin-read' | 'plugin-review' | 'plugin-action-search' | 'plugin-act' | 'plugin-act-review' | 'public-get' | 'plugin-connect' | 'repo-run' | 'repo-change';
+  | 'plugin-search' | 'plugin-read' | 'plugin-review' | 'plugin-action-search' | 'plugin-act' | 'plugin-act-review' | 'public-get' | 'web-search' | 'plugin-connect' | 'repo-run' | 'repo-change';
 type Pending = { succeed: (value: unknown) => void; fail: (error: Error) => void };
 type PairFailure = 'sign-in' | 'unavailable' | 'extension-id' | 'account' | 'failed';
 let pairing: { nonce: string; tabId: number; expires: number; started: number } | undefined;
@@ -528,12 +528,16 @@ export async function workspaceRequest(op: Operation, value: unknown, signal?: A
       const path = op === 'start' ? '/runs' : op === 'document' ? '/documents' : '/runs/' + runId + '/' + op;
       if (op !== 'start' && op !== 'document' && (!runId || !UUID.test(runId))) throw new Error('Invalid Xroga run.');
       if (op === 'start' || op === 'document' || !runId) return deviceRequest(device, path, 'POST', op === 'start' ? value : body, signal);
+      // A search takes no lease on the server, so several run at once.
+      if (op === 'web-search') return deviceRequest(device, path, 'POST', body, signal);
       return inRunQueue(runId, signal, () => deviceRequest(device, path, 'POST', body, signal));
     }
   }
   if (op === 'plugin-search' || op === 'plugin-read' || op === 'plugin-review' || op === 'plugin-action-search' || op === 'plugin-act' || op === 'plugin-act-review') {
     throw new Error('Sign in to the Xroga extension to use connected apps.');
   }
+  // Only the signed-in extension has the search route; a Workspace tab relaying for it does not.
+  if (op === 'web-search') throw new Error('Sign in to the Xroga extension to use Xroga search.');
   return relayRequest(op, value, signal);
 }
 

@@ -11,6 +11,7 @@
 // task is one model turn of planning and one of answering.
 import type { LayerPort } from './ports';
 import type { AgentTool } from './tools';
+import type { Search } from './server-search';
 import { challengeNote, detectChallenge } from './challenge';
 
 export const MAX_JOBS = 100;
@@ -123,22 +124,22 @@ function behindRedirect(u: URL): URL | null {
 }
 
 /**
- * The links of a search page's top results: one per site, in order, with the search engine's own links, redirects, anchors,
- * social sites and video pages left out. Reads Markdown links, which is what `read` returns.
+ * The top results: one per site, in order, with the search engine's own links, redirects, anchors, social sites and video
+ * pages left out.
  */
-export function resultLinks(markdown: string, n: number): Array<{ url: string; title: string }> {
+export function pickSites(found: Iterable<{ url: string; title: string }>, n: number, homePages = false): Array<{ url: string; title: string }> {
   const seen = new Set<string>();
   const out: Array<{ url: string; title: string }> = [];
-  const link = /\[([^\]\n]{3,200})\]\((https?:\/\/[^)\s]+)\)/g;
-  for (let m = link.exec(markdown); m && out.length < n; m = link.exec(markdown)) {
-    let target = m[2];
+  for (const item of found) {
+    if (out.length >= n) break;
+    let target = item.url;
     try {
       let u = new URL(target);
       const real = behindRedirect(u);
       if (!real) continue;
       u = real;
       if (SEARCH_HOSTS.test(u.hostname.replace(/^www\./, '')) || !/^https?:$/.test(u.protocol)) continue;
-      if (u.pathname === '/' && !u.search && out.length) continue; // a bare home page tells little
+      if (!homePages && u.pathname === '/' && !u.search && out.length) continue; // a bare home page tells little
       const site = u.hostname.replace(/^www\./, '');
       if (seen.has(site)) continue;
       seen.add(site);
@@ -146,14 +147,24 @@ export function resultLinks(markdown: string, n: number): Array<{ url: string; t
     } catch {
       continue;
     }
-    out.push({ url: target, title: m[1].replace(/\s+/g, ' ').trim() });
+    out.push({ url: target, title: item.title.replace(/\s+/g, ' ').trim() });
   }
   return out;
+}
+
+/** The links of a search page read as Markdown, which is what `read` returns. */
+export function resultLinks(markdown: string, n: number): Array<{ url: string; title: string }> {
+  const links = [...markdown.matchAll(/\[([^\]\n]{3,200})\]\((https?:\/\/[^)\s]+)\)/g)];
+  return pickSites(links.map(m => ({ title: m[1], url: m[2] })), n);
 }
 
 export interface SubagentDeps {
   layer: LayerPort;
   signal: AbortSignal;
+  /** A search service for query jobs; without it, or when it has no answer, the search is read from a results page. */
+  search?: Search;
+  /** Admits a search when a slot is free (set by runSubagents). */
+  searchGate?: <T>(work: () => Promise<T>) => Promise<T>;
   /** Admits a read when a slot is free (set by runSubagents). */
   gate?: <T>(work: () => Promise<T>) => Promise<T>;
 }
@@ -259,7 +270,36 @@ interface Section {
   text: string;
 }
 
+/** The query with the country it is about spelled out: the search service takes words, not a region setting. */
+function placed(job: SubagentJob): string {
+  const query = job.query ?? '';
+  if (!job.region) return query;
+  const country = new Intl.DisplayNames(['en'], { type: 'region' }).of(job.region.toUpperCase());
+  return country && !query.toLowerCase().includes(country.toLowerCase()) ? `${query} ${country}` : query;
+}
+
+/** A query job answered by the search service: its results (and the pages behind them), or nothing when it had no answer. */
+async function searched(deps: SubagentDeps, job: SubagentJob, budget: number): Promise<Section[] | undefined> {
+  const { search, searchGate } = deps;
+  if (job.url || !job.query || !search) return undefined;
+  const run = () => search(placed(job), deps.signal);
+  const hits = await (searchGate ? searchGate(run) : run());
+  if (!hits?.length) return undefined;
+  const listed = (items: typeof hits) =>
+    deps.layer.wrap(items.map((h, i) => `${i + 1}. ${h.title}\n   ${h.url}${h.snippet ? `\n   ${h.snippet}` : ''}`).join('\n'), { site: 'web search' });
+  // A firm's home page is a real result here; on a results page read as links it is mostly the engine's own furniture.
+  const links = job.follow ? pickSites(hits, job.follow, true) : [];
+  // Snippets often carry the address or number asked for, so the results themselves always come back.
+  const results = { heading: `search: ${job.query}`, text: listed(hits.slice(0, job.follow ? Math.min(hits.length, job.follow) : 10)) };
+  if (!links.length) return [results];
+  const each = Math.max(2_500, Math.min(12_000, Math.floor(budget / links.length)));
+  const pages = await Promise.all(links.map(link => readPage(deps, link.url, each)));
+  return [results, ...links.map((link, i) => ({ heading: `${link.title} · ${link.url}`, text: pages[i].text }))];
+}
+
 async function runJob(deps: SubagentDeps, job: SubagentJob, budget: number): Promise<Section[]> {
+  const answered = await searched(deps, job, budget);
+  if (answered) return answered;
   const url = addressOf(job);
   const wanted = job.follow ?? 5;
   const read = (address: string) => readPage(deps, address, job.follow ? 8_000 : budget);
@@ -288,7 +328,7 @@ export async function runSubagents(
   jobs: SubagentJob[],
   problems: string[] = [],
 ): Promise<{ text: string; isError: boolean }> {
-  deps = { ...deps, gate: deps.gate ?? createGate(READ_CONCURRENCY) };
+  deps = { ...deps, gate: deps.gate ?? createGate(READ_CONCURRENCY), searchGate: deps.searchGate ?? createGate(READ_CONCURRENCY) };
   const before = await deps.layer.tabs().catch(() => null);
   const pagesWanted = jobs.reduce((n, j) => n + (j.follow ?? 1), 0);
   const budget = Math.max(2_500, Math.min(12_000, Math.floor(TOTAL_CHARS / Math.max(1, pagesWanted))));

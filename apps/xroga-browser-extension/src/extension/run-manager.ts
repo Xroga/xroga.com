@@ -53,6 +53,8 @@ import { agentSystemPrompt, canvasRules, LAZY_CANVAS_RULES } from '@src/agent/pr
 import { toolsForRun } from '@src/agent/tools';
 import { skillFetch } from '@src/xroga/skill-fetch';
 import { DELEGATE_TOOL, parseJobs, runSubagents } from '@src/agent/subagents';
+import { withServerSearch } from '@src/agent/server-search';
+import { serverSearch } from '@src/xroga/web-search';
 import { ParallelWorkers, PARALLEL_TOOLS, workersFor, type WorkerJob } from './parallel-workers';
 import { BATCH_TOOL } from '@src/agent/batch-plan';
 import { FIND_SKILL_TOOL, READ_SKILL_TOOL } from '@src/agent/skill-catalog';
@@ -2141,7 +2143,9 @@ export class RunManager {
           tools,
           fullTools,
           mode: () => this.#modes.get(conversationId) ?? conversation.mode,
-          layer: layerPort(session, this.border),
+          layer: canonical
+            ? withServerSearch(layerPort(session, this.border), (query, stop) => serverSearch(canonical!.runId, query, stop))
+            : layerPort(session, this.border),
           host: this.#host(conversationId, session),
           signal: controller.signal,
           emit: (event, entry) => this.emit(conversationId, event, entry),
@@ -2171,7 +2175,8 @@ export class RunManager {
               // Read-only helpers, each in its own tab, run together; they never act, so nothing here needs an approval.
               const { jobs, problems } = parseJobs(call.input);
               if (!jobs.length) return { text: `error INVALID_ARGUMENT (nothing started)\n${problems.join('\n')}`, isError: true };
-              return runSubagents({ layer: layerPort(session, this.border), signal }, jobs, problems);
+              const search = canonical ? (query: string, stop?: AbortSignal) => serverSearch(canonical!.runId, query, stop) : undefined;
+              return runSubagents({ layer: layerPort(session, this.border), signal, search }, jobs, problems);
             }
             const wrapApp = (text: string, source: string) => session.wrap(text, { connectedApp: source });
             const ask = (change: boolean) => (approval: Parameters<Parameters<typeof runPluginTool>[4]>[0]) =>
