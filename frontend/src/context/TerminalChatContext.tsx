@@ -24,6 +24,7 @@ import { cardsFor, type AttachmentCard } from '@/lib/video/cards';
 import { rememberPictures, savedPictures } from '@/lib/offeredPictures';
 import { continueInspection } from '@/lib/video/continuation';
 import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
+import { closeUnanswered } from '@/lib/closeUnanswered';
 import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
@@ -1411,7 +1412,7 @@ const stopRequestedRunIdRef =
 
       setSessionId(opts.sessionId);
       const { rehydratePersistedMessages } = await import('@/lib/rehydratePersistedMessages');
-      const hydrated = await rehydratePersistedMessages(opts.messages, opts.githubRepoName);
+      const hydrated = closeUnanswered(await rehydratePersistedMessages(opts.messages, opts.githubRepoName));
       setMessages(hydrated);
       await restoreProjectWorkspaceFromMessages(hydrated, opts.githubRepoName);
       setPrompt(composerDraft);
