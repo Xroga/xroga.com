@@ -133,6 +133,7 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
     signal: controller.signal,
     onPartial: (text, done) => {
       read(text);
+      if (wordsAreTheAnswer(text) !== true) return;
       if (live) live.onPartial?.(text, done);
       else { latest = text; written = done; }
     },

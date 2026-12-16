@@ -137,3 +137,15 @@ test('the early answer says whether its words are the whole answer', async () =>
   assert.equal(wordsAreTheAnswer('[['), undefined);
   assert.equal(await startEarlyAnswer({}, new AbortController().signal, async () => { throw new Error('down'); }).words, false);
 });
+
+test('the marker never reaches the screen, however early the answer is adopted', async () => {
+  const shown: string[] = [];
+  const early = startEarlyAnswer({}, new AbortController().signal, async (_body, handlers) => {
+    await Promise.resolve();
+    for (const text of ['[[', '[[mor', '[[more]]']) handlers.onPartial?.(text);
+    return { response: '[[more]]' } as never;
+  });
+  await early.adopt({ onPartial: text => { shown.push(text); } });
+  assert.deepEqual(shown, []);
+  assert.equal(await early.words, false);
+});

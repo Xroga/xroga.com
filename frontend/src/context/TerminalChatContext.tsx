@@ -3091,8 +3091,7 @@ const stopRequestedRunIdRef =
         // Words that are the whole answer are shown as they arrive: the plan and the computer check are no longer wanted.
         const planStop = new AbortController();
         let wordsWon = false;
-        let wordsRefused = false;
-        void earlyAnswer?.words.then((words) => { if (!words) { wordsRefused = true; earlyAnswer.discard(); } });
+        void earlyAnswer?.words.then((words) => { if (!words) earlyAnswer.discard(); });
         const wordsOrPlan = (plan: ReturnType<typeof planWith>): ReturnType<typeof planWith> => (earlyAnswer ? Promise.race([plan,
           earlyAnswer.words.then((words) => {
             if (!words || controller.signal.aborted) return plan;
@@ -3196,9 +3195,10 @@ const usePhase1Engine =
 // Nothing is sent to the earlier build engine.
 const runSwarmBuild: boolean = false;
 
-const showEarlyAnswer = Boolean(earlyAnswer) && !wordsRefused && usePhase1Engine && plannedAsPlainAnswer(semanticPlan);
+// The plan can arrive before the first words. They are waited for, since they may only say that more is needed.
+const showEarlyAnswer = Boolean(earlyAnswer) && usePhase1Engine && plannedAsPlainAnswer(semanticPlan) && await earlyAnswer!.words;
 // An action Xroga cannot run yet still gets the written help, such as the draft of a message.
-const helpDespiteBlock = !explicitResume && semanticPlan.dispatch === 'blocked' && !wordsRefused ? earlyAnswer : null;
+const helpDespiteBlock = !explicitResume && semanticPlan.dispatch === 'blocked' && earlyAnswer && await earlyAnswer.words ? earlyAnswer : null;
 if (!showEarlyAnswer && !helpDespiteBlock) earlyAnswer?.discard();
 
 // Every build, change and resumed build is made by the browser builder, inside this answer; a selected repository is
