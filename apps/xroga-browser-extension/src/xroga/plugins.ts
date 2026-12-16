@@ -592,7 +592,7 @@ export async function runPluginChain(steps: unknown, deps: ChainDeps): Promise<{
     const r = await deps.call(call.name, call.body);
     results.push(r.text);
     if (!r.isError && r.result) last = r.result;
-    lines.push(`Step ${n} (${tool}) ${r.isError ? 'FAILED' : 'ok'}:\n${r.text.slice(0, 3500)}`);
+    lines.push(`Step ${n} (${tool}) ${r.isError ? 'FAILED' : 'ok'}:\n${r.text.slice(0, 12_000)}`);
     if (r.isError) return { text: lines.join('\n') + CHAIN_STOP, isError: true, result: last };
   }
   return { text: lines.join('\n'), isError: false, result: last };

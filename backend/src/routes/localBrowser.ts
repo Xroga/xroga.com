@@ -1049,10 +1049,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
 
     const job = parseBrowserJob({ version: 1, userId: ctx.userId, tenantId: ctx.tenantId, projectId: row.projectKey,
       runId: row.runId, taskId: task.id, attempt: 1, startUrl: row.spec.startUrl, allowedOrigins: row.spec.allowedOrigins, limits });
-    // The three checks run side by side: the database is far from this server, and a turn repeats them many times (before
-    // and after each model call, and once a second while it waits). A check that is already running, or finished less than
-    // 400 ms ago, is shared instead of repeated; a failure is never kept, so a revoked device or lost lease still stops the
-    // turn at once. The wait is far shorter than the second the timer already allowed.
+    // The three checks run side by side: the database is far from this server.
     const checkOnce = async () => {
       await Promise.all([
         (async () => {
@@ -1064,26 +1061,27 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         rt.runs.load(ctx.userId, row.runId).then(record => active(localRecord(record, ctx.userId))),
       ]);
     };
-    // "Finished less than 400 ms ago" is counted from when the check FINISHED: with a far database one check can take longer than the window, and counting
-    // from its start made every one of a turn's back-to-back checks run in full again.
+    // The timer below re-checks every second for as long as the turn lasts, so the turn's own back-to-back checks reuse a pass
+    // that finished less than 1.5 s ago instead of each waiting on the far database again (measured: 2-10 s per turn).
+    // A failed check is never reused.
     const checks = { count: 0, ms: 0 };
-    let sharedCheck: { finishedAt?: number; done: Promise<void> } | undefined;
-    const revalidate = (): Promise<void> => {
-      if (sharedCheck && (sharedCheck.finishedAt === undefined || performance.now() - sharedCheck.finishedAt < 400)) return sharedCheck.done;
+    let running: Promise<void> | undefined;
+    let passedAt = -Infinity;
+    const check = (): Promise<void> => {
+      if (running) return running;
       const startedAt = performance.now();
-      const entry: { finishedAt?: number; done: Promise<void> } = { done: checkOnce() };
-      sharedCheck = entry;
       checks.count++;
-      entry.done.then(
-        () => { entry.finishedAt = performance.now(); checks.ms += Math.round(entry.finishedAt - startedAt); },
-        () => { if (sharedCheck === entry) sharedCheck = undefined; },
-      );
-      return entry.done;
+      running = checkOnce().then(
+        () => { passedAt = performance.now(); checks.ms += Math.round(passedAt - startedAt); },
+        error => { passedAt = -Infinity; throw error; },
+      ).finally(() => { running = undefined; });
+      return running;
     };
+    const revalidate = (): Promise<void> => (performance.now() - passedAt < 1_500 ? Promise.resolve() : check());
     const abort = new AbortController();
     const disconnect = () => { if (!res.writableFinished) abort.abort(); };
     res.once('close', disconnect);
-    const timer = setInterval(() => void revalidate().catch(() => abort.abort()), 1_000);
+    const timer = setInterval(() => void check().catch(() => abort.abort()), 1_000);
     const digest = createHash('sha256').update(`local-browser:${row.runId}:${turn}`).digest('hex');
     const started = performance.now();
     const timings: Record<string, number> = {};
