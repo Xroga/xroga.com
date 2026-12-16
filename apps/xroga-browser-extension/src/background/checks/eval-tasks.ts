@@ -135,6 +135,13 @@ export const TASKS: EvalTask[] = [
     grade: f => /\b(?:3\d|[4-9]\d)\b/.test(f.answer),
   },
   {
+    // Client hunting on the live web: people asking for the service, each with where they asked.
+    id: 'client-hunt',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'I build websites. Find 15 people or companies who are asking for a web designer or web developer right now, and give me each one with its link and any email.',
+    grade: f => (f.answer.match(/https?:\/\//g)?.length ?? 0) >= 15,
+  },
+  {
     // Client research starts with a search: one web_search call returns title, address and snippet, instead of driving a results page by clicks.
     id: 'search-leads',
     url: `${FIXTURE_ORIGIN}/c-effects.html`,

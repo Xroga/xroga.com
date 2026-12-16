@@ -53,6 +53,7 @@ import { agentSystemPrompt, canvasRules, LAZY_CANVAS_RULES } from '@src/agent/pr
 import { toolsForRun } from '@src/agent/tools';
 import { skillFetch } from '@src/xroga/skill-fetch';
 import { DELEGATE_TOOL, parseJobs, runSubagents } from '@src/agent/subagents';
+import { OPPORTUNITIES_TOOL, findOpportunities } from '@src/agent/opportunities';
 import { withServerSearch } from '@src/agent/server-search';
 import { serverSearch } from '@src/xroga/web-search';
 import { ParallelWorkers, PARALLEL_TOOLS, workersFor, type WorkerJob } from './parallel-workers';
@@ -2090,8 +2091,8 @@ export class RunManager {
           pointAt,
           vision: model.profile.vision, localScreenshots: !!canonical,
           agentTools: isWorker
-            ? [DELEGATE_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL] : [])]
-            : [DELEGATE_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, SITE_SCAN_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PYTHON_REPL_TOOL] : []), ...(canonical?.plugins ? [...PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, PLUGIN_CONNECT_TOOL] : []), ...PARALLEL_TOOLS],
+            ? [DELEGATE_TOOL, OPPORTUNITIES_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL] : [])]
+            : [DELEGATE_TOOL, OPPORTUNITIES_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, SITE_SCAN_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PYTHON_REPL_TOOL] : []), ...(canonical?.plugins ? [...PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, PLUGIN_CONNECT_TOOL] : []), ...PARALLEL_TOOLS],
         });
         const baseToolList = noSkills ? allTools.filter(t => !skillTool.has(t.name)) : allTools;
         // The picture tools (ocr, find_image, find_color, parse_screen) are in every run: any request may turn out to need them, and nothing should have to guess that first.
@@ -2119,6 +2120,8 @@ export class RunManager {
         // wrapApp and ask are defined below with the tool dispatch; the caller reads them lazily.
         let pluginRun: (name: PluginToolName, body: unknown) => ReturnType<typeof runPluginTool> = () => Promise.reject(new Error('Connected apps are not ready.'));
         const pluginCaller = repairingPluginCaller((name, body) => pluginRun(name, body), slug => [...appTools.values()].some(info => info.slug === slug && info.kind === 'write'));
+        // Posts this run has already been shown, so a repeat search brings only new ones.
+        const opportunitiesShown = new Set<string>();
         const loop = new AgentLoop({
           effort,
           timings,
@@ -2177,6 +2180,14 @@ export class RunManager {
               if (!jobs.length) return { text: `error INVALID_ARGUMENT (nothing started)\n${problems.join('\n')}`, isError: true };
               const search = canonical ? (query: string, stop?: AbortSignal) => serverSearch(canonical!.runId, query, stop) : undefined;
               return runSubagents({ layer: layerPort(session, this.border), signal, search }, jobs, problems);
+            }
+            if (call.toolName === 'find_opportunities') {
+              return findOpportunities(call.input, {
+                signal,
+                shown: opportunitiesShown,
+                allowed: url => !isBlockedSite(url, this.permissions.blockedSites()),
+                wrap: text => session.wrap(text, { site: 'public posts and job boards' }),
+              });
             }
             const wrapApp = (text: string, source: string) => session.wrap(text, { connectedApp: source });
             const ask = (change: boolean) => (approval: Parameters<Parameters<typeof runPluginTool>[4]>[0]) =>

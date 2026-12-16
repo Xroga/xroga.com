@@ -85,7 +85,7 @@ export default defineConfig({
           externally_connectable: { matches: [`${workspaceOrigin}/workspace*`], ids: [] },
           content_security_policy: {
             extension_pages:
-              `script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; img-src 'self' data: https://logos.composio.dev ${workspaceOrigin}; connect-src 'self' blob: https://raw.githubusercontent.com https://api.github.com https://huggingface.co https://*.hf.co https://api.gold-api.com https://api.frankfurter.dev https://cdn.jsdelivr.net https://latest.currency-api.pages.dev${apiOrigin ? ' ' + apiOrigin : ''}; base-uri 'none'; form-action 'none'`,
+              `script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; img-src 'self' data: https://logos.composio.dev ${workspaceOrigin}; connect-src 'self' blob: https://raw.githubusercontent.com https://api.github.com https://huggingface.co https://*.hf.co https://api.gold-api.com https://api.frankfurter.dev https://cdn.jsdelivr.net https://latest.currency-api.pages.dev https://www.freelancer.com https://hn.algolia.com https://api.bsky.app https://mastodon.social https://lemmy.world https://api.stackexchange.com https://remotive.com https://remoteok.com https://jobicy.com https://www.arbeitnow.com${apiOrigin ? ' ' + apiOrigin : ''}; base-uri 'none'; form-action 'none'`,
           },
         }),
     incognito: 'not_allowed',

@@ -46,6 +46,7 @@ const LABELS: Record<string, MessageKey> = {
   save_file: 'act.saveFile',
   confirm_download: 'act.confirmDownload',
   web_search: 'act.webSearch',
+  find_opportunities: 'act.webSearch',
   delegate: 'act.delegate',
   http_get: 'act.httpGet',
   find_skill: 'act.skill',
@@ -83,6 +84,7 @@ const LIVE_TOOL_LABELS = new Map<string, MessageKey>([
   ['save_file', 'activity.saving'],
   ['wait', 'activity.pageWait'],
   ['web_search', 'activity.webSearch'],
+  ['find_opportunities', 'activity.webSearch'],
   ['delegate', 'activity.delegate'],
   ['http_get', 'activity.httpGet'],
   ['find_skill', 'activity.skill'],
@@ -198,7 +200,7 @@ export function activityLine(row: ToolRow): ActivityLine {
 
 const GROUPS: Record<string, string> = {
   navigate: 'opened', tabs: 'opened', snapshot: 'looked', read: 'looked', find: 'looked', screenshot: 'looked', opened: 'looked',
-  web_search: 'searched', click: 'clicked', type: 'typed', set: 'typed', press: 'typed', fill_form: 'typed', save_file: 'saved',
+  web_search: 'searched', find_opportunities: 'searched', click: 'clicked', type: 'typed', set: 'typed', press: 'typed', fill_form: 'typed', save_file: 'saved',
 };
 
 /** The steps under one update, counted by what they did, the way the Workspace names a group. */
@@ -220,7 +222,7 @@ export function groupLabel(rows: ToolRow[]): string {
 export function familyOfTool(tool: string | undefined): 'research' | 'browser' | 'command' | 'verify' | 'write' | 'data' | 'connected' | 'other' {
   switch (tool) {
     case 'snapshot': case 'find': case 'read': case 'screenshot': case 'wait': case 'scroll': case 'hover': case 'http_get': case 'find_skill': case 'read_skill':
-    case 'read_file': case 'read_pdf': case 'site_scan': case 'knowledge': case 'site_map':
+    case 'read_file': case 'read_pdf': case 'site_scan': case 'knowledge': case 'site_map': case 'find_opportunities':
       return 'research';
     case 'click': case 'set': case 'type': case 'press': case 'navigate': case 'tabs': case 'fill_form': case 'drag': case 'canvas': case 'upload': case 'handle_dialog': case 'menu_path':
       return 'browser';

@@ -48,6 +48,7 @@ const GROUPS: Record<string, AgentTool['group']> = {
   extract_rows: 'reading',
   // One call for what navigating to a search engine and reading its page took many turns to do.
   web_search: 'reading',
+  find_opportunities: 'reading',
 };
 
 /** Parameters the wrapper sets or the session decides, removed from what the model sees. */
