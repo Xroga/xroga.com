@@ -41,6 +41,7 @@ test('local Chrome shares canonical ownership, turn fencing, cancellation and re
   app.use(express.json());
   app.use(authMiddleware);
   let pluginRevoked = false;
+  const searched: string[] = [];
   let busy = false;
   let exhausted = false;
   let pluginConfirmations = 0;
@@ -98,6 +99,10 @@ test('local Chrome shares canonical ownership, turn fencing, cancellation and re
       } } as Awaited<ReturnType<typeof import('../services/integrations/businessActionConfirmations.js').confirmBusinessAction>>;
     },
     cancel: async () => { throw new Error('Unexpected cancellation'); },
+  }, async (context, query) => {
+    assert.equal(context.userId, owner);
+    searched.push(query);
+    return [{ title: 'Result', url: 'https://example.com/r', snippet: `about ${query}` }];
   }));
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -121,6 +126,16 @@ test('local Chrome shares canonical ownership, turn fencing, cancellation and re
     const request = { turn: 1, messages: [{ role: 'user', content: 'Read the catalog.' }] };
     assert.equal((await send(path, 'GET', undefined, true)).status, 404);
     assert.equal((await send(`${path}/turn`, 'POST', request, true)).status, 404);
+    // Server search: only for the run's owner on a paired device, and several at once (no run lease).
+    const webSearch = (query: string, device = true, crossTenant = false) => send(`${path}/web-search`, 'POST', { query }, crossTenant, device);
+    assert.equal((await webSearch('dentists in Leeds', false)).status, 403);
+    assert.equal((await webSearch('dentists in Leeds', true, true)).status, 404);
+    assert.equal((await webSearch('Bearer example-secret-token')).status, 400);
+    assert.deepEqual(searched, []);
+    const answers = await Promise.all(['dentists in Leeds', 'dentists in York', 'dentists in Hull'].map(query => webSearch(query)));
+    assert.deepEqual(answers.map(answer => answer.status), [200, 200, 200]);
+    assert.deepEqual(await answers[0]!.json(), { results: [{ title: 'Result', url: 'https://example.com/r', snippet: 'about dentists in Leeds' }] });
+    assert.equal(searched.length, 3);
     assert.equal((await send('/plugins/catalog')).status, 403);
     const pluginSearch = (device = true) => send(`${path}/plugin-search`, 'POST', { query: 'List spreadsheet rows' }, false, device);
     const pluginRead = (slug: string) => send(`${path}/plugin-read`, 'POST', { slug, arguments: {} }, false, true);
