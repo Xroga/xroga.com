@@ -257,8 +257,14 @@ async function checkSite(files: BuildFiles, signal: AbortSignal | undefined, pag
   const pages = sitePages(files);
   if (!pages.length || files['index.html'] === undefined && !sitePage(files)) return { failures: ['There is no page to open: index.html is missing.'], checked: [], unchecked: NOT_TRIED };
   const all: PreviewCheckReport = { pressed: 0, failed: [], quiet: [], loadErrors: [], responded: false, canvas: false };
-  for (const name of pages.slice(0, PAGES)) {
-    const report = await tryPage(sitePage(files, name)!, signal, page);
+  // Desktop, further pages and the phone width are independent, so they are tried side by side.
+  const [reports, phone] = await Promise.all([
+    Promise.all(pages.slice(0, PAGES).map((name) => tryPage(sitePage(files, name)!, signal, page))),
+    // The home page is used again at phone width, where a menu button is what the reader taps.
+    tryPage(sitePage(files)!, signal, page, 390, 780),
+  ]);
+  for (const [index, name] of pages.slice(0, PAGES).entries()) {
+    const report = reports[index];
     const on = pages.length > 1 ? `${name}: ` : '';
     if (!report) return checkFromReport(undefined);
     all.pressed += report.pressed;
@@ -268,8 +274,6 @@ async function checkSite(files: BuildFiles, signal: AbortSignal | undefined, pag
     all.quiet.push(...report.quiet.map((item) => on + item));
     all.loadErrors.push(...report.loadErrors.map((error) => on + error));
   }
-  // The home page is used again at phone width, where a menu button is what the reader taps.
-  const phone = await tryPage(sitePage(files)!, signal, page, 390, 780);
   if (phone) {
     all.failed.push(...phone.failed.filter((item) => !all.failed.some((met) => met.name.endsWith(item.name))).map((item) => ({ ...item, name: `${item.name} (on a phone)` })));
     all.quiet.push(...phone.quiet.filter((item) => !all.quiet.some((met) => met.endsWith(item))).map((item) => `${item} (on a phone)`));

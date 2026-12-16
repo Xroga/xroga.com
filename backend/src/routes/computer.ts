@@ -1,3 +1,4 @@
+import { WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS } from '../ai/responsePresentation.js';
 import { Router } from 'express';
 import { authMiddleware, type AuthRequest } from '../middleware/auth.js';
 import { requireTenantContext } from '../security/tenantContext.js';
@@ -16,7 +17,8 @@ import { getGlobalSupabaseAdmin, getTenantSupabaseAdmin } from '../security/serv
 import { R2ObjectStore, r2ConfigFromEnv } from '../storage/r2ObjectStore.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
-const MAX_TOKENS = 12_000;
+// No step cap of its own: a step may write a whole large file, and the account pays only for what is used.
+const MAX_TOKENS = WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS;
 const router = Router();
 /** `XROGA_COMPUTER_CONNECT=off` closes it. */
 const closed = () => process.env.XROGA_COMPUTER_CONNECT?.trim().toLowerCase() === 'off';
@@ -39,7 +41,7 @@ router.post('/step', (_req, res, next) => {
     const messages: ChatMessage[] = computerStepMessages(body.data, notes);
     const effort = computerStepEffort(body.data);
     // Thinking is billed as output, so a hard step gets room for it.
-    const maxTokens = effort === 'high' ? MAX_TOKENS * 2 : MAX_TOKENS;
+    const maxTokens = MAX_TOKENS;
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
     const ask = (turn: ChatMessage[], key: string) => withTenantModelReservation({
       scope: {
