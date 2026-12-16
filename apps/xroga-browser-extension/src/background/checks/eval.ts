@@ -251,6 +251,8 @@ async function runOne(
     // A run that never reports leaves these lines behind, so where it stopped is known.
     emit: e => { if (e.type === 'tool_execution_start') console.info('[eval-step]', task.id, Date.now() - stepsFrom, JSON.stringify(e.row).slice(0, 160)); },
     turnCap: args.turnCap ?? 25,
+    // As in the product: a short message may be answered without the page or the tool list.
+    chatFirst: true,
     ...(adaptive ? { effort: adaptive } : {}),
     mode: () => mode,
   });

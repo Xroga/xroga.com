@@ -42,10 +42,11 @@ export function MathExpression({ tex, inline = false }: { tex: string; inline?: 
 }
 
 export function inline(text: string, key = "i", renderCitation?: RenderEvidenceCitation, cluster = new Set<string>()): ReactNode {
-  // Badges first; code spans are left as written, also when a badge shares the line with one.
+  // Badges first; code spans are left as written, also when a badge shares the line with one. Bold words are kept whole
+  // here and read their own badges, so a badge inside them does not leave the two ** showing.
   const parts: ReturnType<typeof splitBadges> = [];
-  if (text.includes("{=")) for (const piece of text.split(/(`[^`\n]+`)/)) {
-    for (const part of piece.startsWith("`") ? [piece] : splitBadges(piece)) {
+  if (text.includes("{=")) for (const piece of text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/)) {
+    for (const part of piece.startsWith("`") || piece.startsWith("**") ? [piece] : splitBadges(piece)) {
       const last = parts.length - 1;
       if (typeof part === "string" && typeof parts[last] === "string") parts[last] += part;
       else parts.push(part);

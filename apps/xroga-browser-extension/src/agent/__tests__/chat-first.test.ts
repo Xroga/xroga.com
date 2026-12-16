@@ -56,8 +56,14 @@ describe('a conversational first message is answered from a small request', () =
     expect(r.end.summary).toBe('ok');
   });
 
-  it('is not tried on a web page, where a short message is usually a task', async () => {
-    const r = await run('open the pricing page', [{ toolCalls: [{ name: 'done', input: { outcome: 'success', summary: 'normal' }, id: 'd' }] }], true, 'https://example.com/');
+  it('answers a short question on a web page without reading the page or sending the tools', async () => {
+    const r = await run('what you can do', [{ text: "I work in your tabs. Tell me the task and I'll do it here." }], true, 'https://www.google.com/');
+    expect(r.end).toMatchObject({ status: 'done', turns: 0 });
+    expect((r.scripted as unknown as { calls: unknown[] }).calls.length).toBe(1);
+  });
+
+  it('is not tried for a longer message on a web page, which is nearly always a task', async () => {
+    const r = await run('open the pricing page, compare the three plans and tell me which one includes single sign-on', [{ toolCalls: [{ name: 'done', input: { outcome: 'success', summary: 'normal' }, id: 'd' }] }], true, 'https://example.com/');
     expect(r.end.summary).toBe('normal');
     expect((r.scripted as unknown as { calls: unknown[] }).calls.length).toBe(1);
   });

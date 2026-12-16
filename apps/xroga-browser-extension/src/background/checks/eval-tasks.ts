@@ -108,6 +108,13 @@ const mailPeople10 = () => MAIL10.map((first, i) => ({ first, to: `${first.toLow
 
 export const TASKS: EvalTask[] = [
   {
+    // A question about the assistant itself, asked on a web page: one short answer, no page work.
+    id: 'what-can-you-do',
+    url: `${FIXTURE_ORIGIN}/e-shop.html`,
+    task: 'what you can do',
+    grade: f => f.answer.length > 80,
+  },
+  {
     id: 'read-price',
     url: `${FIXTURE_ORIGIN}/e-shop.html`,
     task: 'How much does the blue kettle cost?',

@@ -187,7 +187,13 @@ export function looksMultiStep(request: string): boolean {
 
 /** The most tools one model request may list: the Xroga server's turn schema allows 64 and refuses the request beyond that. */
 export const MAX_TOOLS_PER_REQUEST = 128;
-const PLAN_ONLY = /\b(?:i['’]ll|i will|i['’]m going to|let me|first,? i(?:['’]ll| will)?|here(?:['’]s| is) (?:my|the) plan|my plan)\b/i;
+/** A reply that is only an announcement: short, with a sentence that begins by saying what will be done. An answer that merely says "tell me the task and I'll do it" is not one. */
+const PLAN_ONLY = /(?:^|[.!?:\n]\s*)(?:(?:sure|okay|ok|alright|great|got it)\W+)?(?:i['’]ll|i will|i['’]m going to|let me(?! know)|first,? i(?:['’]ll| will)?|here(?:['’]s| is) (?:my|the) plan|my plan)\b/i;
+const PLAN_ONLY_MAX_CHARS = 400;
+export const announcesOnly = (reply: string): boolean => {
+  const text = reply.trim();
+  return text.length <= PLAN_ONLY_MAX_CHARS && !/\?$/.test(text) && PLAN_ONLY.test(text);
+};
 /** The readers' combined result: a little over their own total (subagents.ts TOTAL_CHARS plus headings). */
 export const DELEGATE_RESULT_CAP = 45_000;
 
@@ -406,10 +412,12 @@ const MODEL_STALL_MS = 240_000;
 /** A short message is tried as conversation first; a longer one is a task by its length alone. */
 const CHAT_FIRST_MAX_CHARS = 240;
 const CHAT_FIRST_MAX_MS = 20_000;
+const CHAT_FIRST_PAGE_MAX_CHARS = 80;
 const CHAT_FIRST_SYSTEM = [
   "You are Xroga, an assistant in the user's own Chrome browser, in a side panel.",
   'If the message is only conversation (a greeting, thanks, small talk, a question about you, or a question you can answer fully from your own knowledge that needs no page, no tab, no site, no app and no current or live information), answer it directly: warm, short, no preamble, in the language of the message.',
   'If the message asks for anything that needs the browser, a web page, a site, an app, an account, a file, current or live data, a search, or any action, call begin_task at once and write nothing else.',
+  'You cannot see the page the user is on: anything that may refer to it (this, here, the price, the form, the thread) needs begin_task.',
   'When unsure, call begin_task.',
 ].join('\n');
 const CHAT_FIRST_TOOL = 'Start the real task: opens the full browser tools. Call it, with no text, when the message needs the browser, a page, an app, live data or any action.';
@@ -836,10 +844,11 @@ export class AgentLoop {
     if (!text || text.length > CHAT_FIRST_MAX_CHARS || /https?:\/\/|www\./i.test(text)) return;
     if (asked.message.parts.some(p => p.type !== 'text')) return;
     if (isAppsFirstRequest(text) || isResearchRequest(text) || directRead(text)) return;
-    // On a web page a short message is usually a task, where this call only adds about 2 s before the real one (measured
-    // 2026-12-16: it saves about 1.4 s on a greeting, costs 2.2 s on a task). From a new or blank tab it is usually talk.
+    // On a web page too: a question like "what can you do" must not pay for the page read and the whole tool list (40 s seen
+    // there, 2026-12-16). A longer message on a page is nearly always a task, so it goes straight to the tools.
     const tabs = await this.options.layer.tabs().catch(() => null);
-    if (/^https?:/i.test(tabs?.tabs.find(t => t.tabId === tabs.activeTabId)?.url ?? '')) return;
+    const onPage = /^https?:/i.test(tabs?.tabs.find(t => t.tabId === tabs.activeTabId)?.url ?? '');
+    if (onPage && text.length > CHAT_FIRST_PAGE_MAX_CHARS) return;
     const { model, signal, emit } = this.options;
     const history: Array<{ role: 'user' | 'assistant'; content: Array<{ type: 'text'; text: string }> }> = [];
     for (const e of branch as EntryOf<'message'>[]) {
@@ -856,8 +865,16 @@ export class AgentLoop {
     const onStop = () => ctl.abort();
     signal.addEventListener('abort', onStop, { once: true });
     const timer = setTimeout(() => ctl.abort(), CHAT_FIRST_MAX_MS);
+    // Shown as it is written. If the model hands over to the tools instead, the next turn's message takes this one's place.
+    const id = newId();
+    let shown = '';
     try {
       const reply = await streamTurn({
+        onTextDelta: delta => {
+          if (!shown) emit({ type: 'message_start', id });
+          shown += delta;
+          emit({ type: 'message_update', id, text: shown });
+        },
         chat: model.chat,
         system: CHAT_FIRST_SYSTEM,
         messages: messages as never,
@@ -867,11 +884,13 @@ export class AgentLoop {
         noneRetry,
         signal: ctl.signal,
       } as never);
-      if (signal.aborted || reply.finish !== 'stop' || reply.error || reply.toolCalls.length || !reply.text?.trim()) return;
+      if (signal.aborted || reply.finish !== 'stop' || reply.error || reply.toolCalls.length || !reply.text?.trim()) {
+        if (shown) emit({ type: 'message_update', id, text: '' });
+        return;
+      }
       if (reply.usage) this.#usage = addUsage(this.#usage, { ...ZERO_USAGE, ...reply.usage });
       this.options.timings?.mark('kind:chat-first');
-      const id = newId();
-      emit({ type: 'message_start', id });
+      if (!shown) emit({ type: 'message_start', id });
       const entry = await this.writer.message(
         { role: 'assistant', parts: [{ type: 'text', text: reply.text }] },
         { id, meta: { model: model.ref, stopReason: 'stop', durationMs: reply.durationMs, ...(this.options.startedAt ? { runStartedAt: this.options.startedAt } : {}) } },
@@ -1854,7 +1873,7 @@ ${ledger}` : ''),
         }
         return { status: 'done', outcome: 'partial', usage: this.#usage, turns: this.#turns };
       }
-      if (!this.#mutated && this.#planNudges < 1 && this.guards.state.recent.length < 2 && PLAN_ONLY.test(reply.text ?? '') && !/\?\s*$/.test((reply.text ?? '').trim())) {
+      if (!this.#mutated && this.#planNudges < 1 && this.guards.state.recent.length < 2 && announcesOnly(reply.text ?? '')) {
         this.#planNudges++;
         await this.writer.appNote('your reply described what you will do but called no tool. Do the first step now with a tool call, or finish with `done` if nothing is needed. Do not end with a plan.');
         return null;
