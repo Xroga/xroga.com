@@ -370,6 +370,12 @@ function targetRef(args: Record<string, unknown>): string | undefined {
 }
 
 /** Whether a result ends the batch. */
+/** A search, a fetch, a new tab or a sum gives the same result whatever happened to the page in front. */
+function needsNoPage(call: ToolCallRequest): boolean {
+  if (call.toolName === 'tabs') return (call.input as { action?: string } | undefined)?.action === 'open';
+  return call.toolName === 'web_search' || call.toolName === 'http_get' || call.toolName === 'calculate';
+}
+
 export function stopsBatch(call: ToolCallRequest, outcome: CallOutcome): boolean {
   const r = outcome.result;
   if (outcome.isError || outcome.handover) return true;
@@ -2251,6 +2257,7 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
     const controlAt = whole.findIndex(c => c.toolName === 'done' || c.toolName === 'ask_user');
     const runnable = controlAt >= 0 ? whole.slice(0, controlAt + 1) : whole;
     let removed = new Set<string>();
+    let changed = false;
     let i = 0;
     while (i < runnable.length) {
       if (this.options.signal.aborted) {
@@ -2258,12 +2265,20 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
         return outcomes;
       }
       const call = runnable[i];
+      // The page changed under this reply: calls aimed at it are dropped, calls that never looked at it still run.
+      if (changed && !needsNoPage(call!)) {
+        const o: CallOutcome = { call: call!, kind: kindOf(call!.toolName, (call!.input ?? {}) as Record<string, unknown>), text: SKIP_CHANGED, isError: true, skipped: true };
+        outcomes.push(o);
+        await this.#record(o);
+        i++;
+        continue;
+      }
       const kind = kindOf(call.toolName, (call.input ?? {}) as Record<string, unknown>);
       const together = (c: ToolCallRequest) => !KEEPS_STATE.has(c.toolName) && kindOf(c.toolName, (c.input ?? {}) as Record<string, unknown>) === 'read';
       if (together(call)) {
         // Consecutive reads run in parallel.
         let j = i;
-        while (j < runnable.length && together(runnable[j]!)) j++;
+        while (j < runnable.length && together(runnable[j]!) && (!changed || needsNoPage(runnable[j]!))) j++;
         const group = runnable.slice(i, j);
         const results = await Promise.all(group.map(c => this.#execute(c)));
         for (const o of results) {
@@ -2285,10 +2300,7 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
       i++;
       if (o.done) break;
       if (i < runnable.length && (kind === 'mutate' || kind === 'wait' || kind === 'state')) {
-        if (stopsBatch(call, o)) {
-          await skipRest(i, SKIP_CHANGED);
-          return outcomes;
-        }
+        if (stopsBatch(call, o)) changed = true;
         if (this.hasSteering()) {
           await skipRest(i, SKIP_STEERING);
           return outcomes;

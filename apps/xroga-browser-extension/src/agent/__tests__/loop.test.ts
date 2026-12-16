@@ -9,6 +9,7 @@ import type { EntryOf } from '@src/store/types';
 import { AgentLoop } from '../loop';
 import type { LoopOptions } from '../loop';
 import { MEMORY_TOOL } from '../memory';
+import type { Result } from '../../browser-control';
 import { toolsForRun } from '../tools';
 import { FakeHost, FakeLayer, failed, ok, receipt } from '../testing/fake-layer';
 
@@ -292,6 +293,16 @@ describe('the loop', () => {
       await loop.run();
       expect([name, most]).toEqual([name, together]);
     }
+  });
+
+  it('opens every tab asked for in one reply, and still drops a click aimed at the page that changed', async () => {
+    const layer = new FakeLayer();
+    const ran: string[] = [];
+    layer.call = async tool => (ran.push(tool), { ok: true, text: 'ok', receipt: { effect: { verdict: 'changed' }, newTab: { tabId: ran.length + 1 } } } as unknown as Result);
+    const open = (id: string) => call('tabs', { action: 'open', url: `https://${id}.example` }, id);
+    const { loop } = await setup([{ toolCalls: [open('a'), open('b'), open('c')] }, { toolCalls: [open('e'), call('click', { target: { ref: 'a1' } }, 'f')] }, done()], layer);
+    await loop.run();
+    expect(ran).toEqual(['tabs', 'tabs', 'tabs', 'tabs']);
   });
 
   it('refuses a switched-off tool and an unknown one at dispatch', async () => {
