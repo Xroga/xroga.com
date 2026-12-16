@@ -270,16 +270,21 @@ const DEFINITION = /^(?:export\s+(?:default\s+)?)?(?:async\s+)?(?:function|class
 const MEMBER = /^[ \t]*(?:(?:public|private|protected|internal|static|final|abstract|sealed|override|virtual|async)\s+)+(?:class|interface|enum|record|function|[\w<>\[\],?]+)\s+[A-Za-z_$][\w$]*\s*(?:\(|\{|extends|implements|:|$)[^\n]*|^[ \t]*(?:def|module)\s+(?:self\.)?[A-Za-z_]\w*[?!]?[^\n]*/gm;
 
 /** A short map of the files that did not fit (the idea of Aider's repository map): names and what they define. */
-function outlineOf(files: ReadonlyArray<{ path: string; content: string }>, limit = 20_000): string {
-  let outline = '';
-  for (const file of files) {
-    const defined = Array.from(file.content.matchAll(/\.(java|cs|php|rb)$/i.test(file.path) ? MEMBER : DEFINITION), (match) => '  ' + match[0].trim().replace(/\s*[{=:]\s*$/, '').slice(0, 120)).slice(0, 8);
-    const entry = ['- ' + file.path, ...defined].join('\n') + '\n';
-    if (outline.length + entry.length > limit) break;
-    outline += entry;
-  }
-  return outline.trimEnd();
+function outlineOf(files: ReadonlyArray<{ path: string; content: string }>, limit = 20_000, names = 60_000): string {
+  // Names come first: a file left off this list is one the model does not know about and may write over. What a
+  // file defines is added while there is room.
+  let listed = 0, size = 0;
+  while (listed < files.length && size + files[listed]!.path.length + 3 <= names) size += files[listed++]!.path.length + 3;
+  let room = limit;
+  return files.slice(0, listed).map((file) => {
+    const defined = room > 0 ? Array.from(file.content.matchAll(/\.(java|cs|php|rb)$/i.test(file.path) ? MEMBER : DEFINITION), (match) => '  ' + match[0].trim().replace(/\s*[{=:]\s*$/, '').slice(0, 120)).slice(0, 8) : [];
+    const added = defined.join('\n').length;
+    const shown = added <= room ? defined : [];
+    room -= shown.length ? added : 0;
+    return ['- ' + file.path, ...shown].join('\n');
+  }).join('\n');
 }
+
 
 /**
  * Files that hold the searched words, best first (the BM25 ranking used by code search tools): a word rare in the
