@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ON_DEMAND_TOOLS } from '../capability-router';
 import { CORE_TOOLS, LOAD_TOOLS, startingTools } from '../tool-selection';
 import { toolsForRun, type AgentTool } from '../tools';
 
@@ -19,6 +20,12 @@ describe('startingTools', () => {
   it('preloads a tool the request itself describes', () => {
     const names = startingTools(full, 'Check the cookies and tracking requests this page makes').tools.map(t => t.name);
     expect(names).toContain('diagnostics');
+  });
+
+  it('wires in what a skill names and the file tools for an attached file', () => {
+    const names = startingTools([...full, ...ON_DEMAND_TOOLS], 'Do this', { guidance: 'Use `emulate` first, then audit_page. Make a table and a plan.', files: true }).tools.map(t => t.name);
+    expect(names).toEqual(expect.arrayContaining(['emulate', 'audit_page', 'ocr']));
+    expect(names).not.toContain('table');
   });
 
   it('leaves a list that is all core alone', () => {

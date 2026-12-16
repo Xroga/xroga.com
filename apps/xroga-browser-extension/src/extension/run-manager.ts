@@ -2091,11 +2091,6 @@ export class RunManager {
         const baseToolList = noSkills ? allTools.filter(t => !skillTool.has(t.name)) : allTools;
         // The picture tools (ocr, find_image, find_color, parse_screen) are in every run: any request may turn out to need them, and nothing should have to guess that first.
         const fullToolList = [...baseToolList, ...ON_DEMAND_TOOLS.filter(tool => !baseToolList.some(have => have.name === tool.name))];
-        // Every turn waits for every tool it is sent: the run starts with the core and what fits the request, and loads the rest by name.
-        const { tools, full: fullTools } = startingTools(
-          fullToolList,
-          askedEntry?.type === 'message' ? userText(askedEntry) : '',
-        );
         // Playbooks that fit the request, added once to the system prompt (the same text every turn, so the prefix stays cached).
         const askedText = askedEntry?.type === 'message' ? userText(askedEntry) : '';
         // Verified guidance from this owner's earlier runs on this site: text for the model, never an approval.
@@ -2104,6 +2099,11 @@ export class RunManager {
         askedRequest = askedText;
         const remembered = await memoryForRun(conversationId).catch(() => '');
         const playbooks = [skillsSection(askedText), capabilityNote(askedText, fullToolList), hints.text, remembered].filter(Boolean).join('\n\n');
+        // Every turn waits for every tool it is sent: the run starts with the core and what this request is known to need, and loads the rest by name.
+        const { tools, full: fullTools } = startingTools(fullToolList, askedText, {
+          guidance: playbooks,
+          files: askedEntry?.type === 'message' && askedEntry.message.parts.some(part => part.type === 'attachment'),
+        });
         const timings = new RunTimings(undefined, runId);
         // The connected-app tools this run's searches found, by name, so a call to one reaches the guarded routes.
         const appTools = new Map<string, AppToolInfo>();

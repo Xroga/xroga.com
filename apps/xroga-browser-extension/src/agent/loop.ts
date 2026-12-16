@@ -113,7 +113,7 @@ import { scriptConsoleSurface, validateConsoleArgs } from './command-surface-ada
 import type { ConsoleArgs } from './command-surface-adapter';
 import type { StallVerdict } from './progress-tracker';
 import type { ResolvedModel } from './run';
-import { addedGuidance, LOAD_TOOLS } from './tool-selection';
+import { addedGuidance, LOAD_TOOLS, namedTools } from './tool-selection';
 import { allTools, DONE_TOOL, kindOf, PAGE_ACTIONS } from './tools';
 import type { AgentTool, ToolKind } from './tools';
 
@@ -1282,6 +1282,8 @@ ${ledger}` : ''),
         this.#load(['canvas', 'drag']);
         notes.push(note(`Rules for painted (canvas) pages, which apply from now on:\n${this.options.canvasRules}`));
       }
+      // A skill just read says which tools it works with: they are in from the next turn.
+      if (outcome.call.toolName === 'read_skill' && !outcome.isError) this.#load(namedTools(outcome.text ?? '', this.options.fullTools ?? []));
       // The same short sequence done three times for different items: say once that the rest can go in one batch call (repeat-detector.ts).
       if (this.#toolNames.has('batch')) {
         const again = this.#repeats.record(outcome.call.toolName, (outcome.call.input ?? {}) as Record<string, unknown>, outcome.text ?? '', outcome.isError);

@@ -25,10 +25,25 @@ function loadTool(deferred: readonly AgentTool[]): AgentTool {
   };
 }
 
-/** The tool list a run starts with, and the full list it can load from (absent when everything is already in). */
-export function startingTools(full: AgentTool[], request: string): { tools: AgentTool[]; full?: AgentTool[] } {
+/** A file sent with the request is read or converted with one of these. */
+const FILE_TOOLS = ['read_file', 'read_pdf', 'convert_image', 'ocr'];
+
+/**
+ * The tools a skill, playbook or saved guidance calls for by name. Only an unmistakable mention counts: a name with an underscore, or one written as code, so that ordinary
+ * words ("table", "plan", "media") in prose bring nothing in.
+ */
+export function namedTools(text: string, tools: readonly AgentTool[]): string[] {
+  return tools.map(t => t.name).filter(name => new RegExp(name.includes('_') ? `\\b${name}\\b` : `\`${name}\``).test(text));
+}
+
+/**
+ * The tool list a run starts with, and the full list it can load from (absent when everything is already in). What is already known to be needed is wired in from the first
+ * turn: the tools the request's words fit, the ones its skills and guidance name, and the file tools when a file came with it.
+ */
+export function startingTools(full: AgentTool[], request: string, known: { guidance?: string; files?: boolean } = {}): { tools: AgentTool[]; full?: AgentTool[] } {
   const rest = full.filter(t => !CORE_TOOLS.has(t.name));
   const fits = new Set(matchCapabilities(request, capabilityEntries(rest)).map(hit => hit.call.split(' ')[0]));
+  for (const name of [...namedTools(known.guidance ?? '', rest), ...(known.files ? FILE_TOOLS : [])]) fits.add(name);
   const deferred = rest.filter(t => !fits.has(t.name));
   if (!deferred.length) return { tools: full };
   return { tools: [...full.filter(t => !deferred.includes(t)), loadTool(deferred)], full };
