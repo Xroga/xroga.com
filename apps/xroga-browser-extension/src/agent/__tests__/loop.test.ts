@@ -305,6 +305,16 @@ describe('the loop', () => {
     expect(ran).toEqual(['tabs', 'tabs', 'tabs', 'tabs']);
   });
 
+  it('loads a deferred tool through load_tools, and runs one called by name without it', async () => {
+    const layer = new FakeLayer();
+    const full = toolsForRun({ vision: false });
+    const tools = full.filter(t => t.name !== 'emulate' && t.name !== 'diagnostics');
+    const loadTools = { ...tools[0]!, name: 'load_tools', source: 'agent' as const };
+    const { loop } = await setup([{ toolCalls: [call('load_tools', { names: ['emulate', 'nothing'] }, 'l')] }, { toolCalls: [call('diagnostics', { kind: 'console' }, 'd')] }, done()], layer, { tools: [...tools, loadTools], fullTools: full });
+    await loop.run();
+    expect(loop.options.tools.map(t => t.name)).toEqual(expect.arrayContaining(['emulate', 'diagnostics']));
+  });
+
   it('refuses a switched-off tool and an unknown one at dispatch', async () => {
     const { c, loop, layer } = await setup([
       { toolCalls: [call('hover', { target: { ref: 'a1' } }, 'a')] },

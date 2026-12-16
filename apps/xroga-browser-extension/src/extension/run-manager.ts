@@ -2091,7 +2091,7 @@ export class RunManager {
         const baseToolList = noSkills ? allTools.filter(t => !skillTool.has(t.name)) : allTools;
         // The picture tools (ocr, find_image, find_color, parse_screen) are in every run: any request may turn out to need them, and nothing should have to guess that first.
         const fullToolList = [...baseToolList, ...ON_DEMAND_TOOLS.filter(tool => !baseToolList.some(have => have.name === tool.name))];
-        // A request that only reads starts with the small tool list; the model switches to the full one if it needs to act.
+        // Every turn waits for every tool it is sent: the run starts with the core and what fits the request, and loads the rest by name.
         const { tools, full: fullTools } = startingTools(
           fullToolList,
           askedEntry?.type === 'message' ? userText(askedEntry) : '',
@@ -2103,7 +2103,7 @@ export class RunManager {
         usedHintIds = hints.ids;
         askedRequest = askedText;
         const remembered = await memoryForRun(conversationId).catch(() => '');
-        const playbooks = [skillsSection(askedText), capabilityNote(askedText, tools), hints.text, remembered].filter(Boolean).join('\n\n');
+        const playbooks = [skillsSection(askedText), capabilityNote(askedText, fullToolList), hints.text, remembered].filter(Boolean).join('\n\n');
         const timings = new RunTimings(undefined, runId);
         // The connected-app tools this run's searches found, by name, so a call to one reaches the guarded routes.
         const appTools = new Map<string, AppToolInfo>();

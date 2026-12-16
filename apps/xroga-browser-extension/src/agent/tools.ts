@@ -237,7 +237,7 @@ export function toolsForRun(options: {
 export function kindOf(tool: string, args: Record<string, unknown>): ToolKind {
   if (tool === 'done' || tool === 'ask_user') return 'control';
   if (tool === 'wait') return 'wait';
-  if (tool === 'enable_actions' || tool === 'delegate') return 'read';
+  if (tool === 'load_tools' || tool === 'delegate') return 'read';
   // Starting workers opens windows and runs: it is fenced like other effects. Reading their status is a read.
   if (tool === 'parallel_task_status') return 'read';
   // A batch may contain writes: it is fenced like one, and its steps are checked and recorded one by one.

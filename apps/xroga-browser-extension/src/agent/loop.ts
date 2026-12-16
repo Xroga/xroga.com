@@ -113,6 +113,7 @@ import { scriptConsoleSurface, validateConsoleArgs } from './command-surface-ada
 import type { ConsoleArgs } from './command-surface-adapter';
 import type { StallVerdict } from './progress-tracker';
 import type { ResolvedModel } from './run';
+import { addedGuidance, LOAD_TOOLS } from './tool-selection';
 import { allTools, DONE_TOOL, kindOf, PAGE_ACTIONS } from './tools';
 import type { AgentTool, ToolKind } from './tools';
 
@@ -257,7 +258,7 @@ export interface LoopOptions {
   model: ResolvedModel;
   system: string;
   tools: AgentTool[];
-  /** The full tool list, when the run started with a smaller one; `enable_actions` switches to it. */
+  /** The full tool list, when the run started with a smaller one; `load_tools`, or a call by name, brings a tool in from it. */
   fullTools?: AgentTool[];
   /** The rules for painted (canvas) pages, kept out of the system prompt: sent once with the first result that meets a painted page. */
   canvasRules?: string;
@@ -1091,6 +1092,8 @@ ${ledger}` : ''),
   /** Before a call runs: the allowlist, again at dispatch. Returns an outcome to refuse the call. */
   async beforeToolCall(call: ToolCallRequest): Promise<CallOutcome | null> {
     const kind = kindOf(call.toolName, (call.input ?? {}) as Record<string, unknown>);
+    // A tool that is ready but not yet loaded was asked for by name: it is loaded now.
+    this.#load([call.toolName]);
     if (call.invalid) {
       const known = this.#toolNames.has(call.toolName);
       const notInRun = !known && allTools().some(t => t.name === call.toolName);
@@ -1276,6 +1279,7 @@ ${ledger}` : ''),
       if (verdict.nudge) notes.push(note(verdict.nudge));
       if (this.options.canvasRules && !this.#canvasRulesSent && meetsCanvas(outcome.call.toolName, (outcome.call.input ?? {}) as Record<string, unknown>, outcome.text ?? '')) {
         this.#canvasRulesSent = true;
+        this.#load(['canvas', 'drag']);
         notes.push(note(`Rules for painted (canvas) pages, which apply from now on:\n${this.options.canvasRules}`));
       }
       // The same short sequence done three times for different items: say once that the rest can go in one batch call (repeat-detector.ts).
@@ -2670,6 +2674,19 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
     return true;
   }
 
+  /** Moves tools from the full list into the run's list; names that are not there, or already in, change nothing. */
+  #load(names: readonly string[]): void {
+    const found = (this.options.fullTools ?? []).filter(t => names.includes(t.name) && !this.#toolNames.has(t.name));
+    if (!found.length) return;
+    this.options.tools = [...this.options.tools, ...found].slice(0, MAX_TOOLS_PER_REQUEST);
+    for (const t of found) this.#toolNames.add(t.name);
+  }
+
+  /** Loaded, or one call away from it. */
+  #available(name: string): boolean {
+    return this.#toolNames.has(name) || !!this.options.fullTools?.some(t => t.name === name);
+  }
+
   #registerTools(found: AgentTool[]): void {
     const have = new Set(this.options.tools.map(t => t.name));
     // The Xroga server refuses a model request that lists more than 32 tools (BROWSER_REQUEST_INVALID), so the whole list, the
@@ -2678,7 +2695,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
     const added = found.filter(t => !have.has(t.name)).slice(0, room);
     if (!added.length) return;
     this.options.tools = [...this.options.tools, ...added];
-    if (this.options.fullTools) this.options.fullTools = [...this.options.fullTools, ...added];
+    if (this.options.fullTools) this.options.fullTools = [...this.options.fullTools, ...added.filter(t => !this.options.fullTools!.some(x => x.name === t.name))];
     for (const t of added) this.#toolNames.add(t.name);
   }
 
@@ -2757,7 +2774,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       const done = tailShot && !(steps ?? []).length ? { text: 'No steps to run; the picture you asked for is attached.', ran: 0, ok: true } : await runPlan(steps ?? [], {
         run,
         test,
-        allow: tool => BATCH_TOOLS.has(tool) && this.#toolNames.has(tool),
+        allow: tool => BATCH_TOOLS.has(tool) && this.#available(tool),
         forbidden: new Set(['batch']),
       });
       const outcome: CallOutcome = { call, kind, text: done.text, isError: !done.ok };
@@ -3318,11 +3335,19 @@ ${renderSkill(top)}`);
       };
     } else if (call.toolName === 'done') {
       outcome = await this.#judgeDone(call, kind, args);
-    } else if (call.toolName === 'enable_actions' && this.options.fullTools) {
-      this.options.tools = this.options.fullTools;
-      this.#toolNames = new Set(this.options.tools.map(t => t.name));
-      this.options.fullTools = undefined;
-      outcome = { call, kind, text: 'The tools that click, type, fill forms, scroll and upload are now available. Take a snapshot before acting.', isError: false };
+    } else if (call.toolName === LOAD_TOOLS && this.options.fullTools) {
+      const asked = Array.isArray(args.names) ? args.names.map(String) : [];
+      const before = this.options.tools.map(t => t.name);
+      this.#load(asked);
+      const missing = asked.filter(name => !this.#toolNames.has(name));
+      const loaded = asked.filter(name => this.#toolNames.has(name));
+      const guidance = addedGuidance(before, this.options.tools.map(t => t.name));
+      outcome = {
+        call,
+        kind,
+        text: [loaded.length ? `Ready now: ${loaded.join(', ')}.` : '', missing.length ? `No tool is called ${missing.join(', ')}.` : '', guidance].filter(Boolean).join('\n'),
+        isError: !loaded.length,
+      };
     } else if (call.toolName === 'upload') {
       // The model names attached files by id; the wrapper turns them into bytes for the layer.
       const { attachmentIds: rawIds, paths: rawPaths, ...rest } = args;

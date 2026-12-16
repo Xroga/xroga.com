@@ -26,7 +26,7 @@ const INTERNAL_LAYER: Record<string, string> = {
 /** Agent tools defined but deliberately not offered, and why. */
 const INTERNAL_AGENT: Record<string, string> = {
   SCRIPT_CONSOLE_TOOL: 'removed on purpose: mouse-first canvas work, no script route on painted editors (commit 4bc9a8971)',
-  ENABLE_ACTIONS_TOOL: 'only exists while the read-only gate is on (GATE_ACTION_TOOLS is false)',
+  
 };
 
 describe('capability coverage', () => {

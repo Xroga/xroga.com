@@ -1,59 +1,44 @@
-// The tools a run starts with. The action tools (click, type, forms, scroll, upload and the rest) are about three quarters of the
-// tool catalogue's size, and every model turn pays for the catalogue. A request that only asks to read something starts without them
-// and with `enable_actions`, which the model calls once if the task turns out to need them: the run then has the full list.
+// What a run sends on every turn. The whole catalogue is over 80 tools and about 120,000 characters, and every model turn waits for all of it to be read, cached or not:
+// measured on the model's provider, a decision took 8.9 s with everything and under 5 s with a small list. So a run starts with the tools nearly every task uses, plus the
+// ones whose own descriptions fit the request, and `load_tools` (one line per remaining tool) brings in any other. Nothing is removed: a tool named directly is loaded and run.
+import { capabilityEntries, matchCapabilities } from './capability-router';
+import { agentSystemPrompt } from './prompt';
 import type { AgentTool } from './tools';
 
-/** Tools left out of a read-only start. Reading, navigation, tabs, waiting and the control tools stay. */
-export const ACTION_TOOLS: ReadonlySet<string> = new Set([
-  'click',
-  'set',
-  'fill_form',
-  'type',
-  'press',
-  'hover',
-  'drag',
-  'canvas',
-  'scroll',
-  'upload',
-  'handle_dialog',
-  'batch',
+/** On every turn: seeing, acting, searching, finishing, and the small tools the loop itself leans on. */
+export const CORE_TOOLS: ReadonlySet<string> = new Set([
+  'tabs', 'navigate', 'snapshot', 'read', 'find', 'click', 'set', 'type', 'press', 'fill_form', 'form_model', 'scroll', 'wait', 'handle_dialog', 'upload', 'batch',
+  'done', 'ask_user', 'plan', 'web_search', 'http_get', 'extract_rows', 'calculate', 'delegate', 'read_sheet', 'write_grid', 'read_attachment', 'find_skill', 'read_skill',
+  'plugin_search', 'plugin_action_search', 'plugin_read', 'plugin_act',
 ]);
 
-export const ENABLE_ACTIONS_TOOL: AgentTool = {
-  name: 'enable_actions',
-  source: 'agent',
-  group: 'working',
-  description:
-    'Turn on the tools that click, type, fill forms, scroll, upload and handle dialogs. Call it once, only if the task needs one of them; reading and opening pages do not.',
-  parameters: { type: 'object', properties: {}, additionalProperties: false },
-};
+export const LOAD_TOOLS = 'load_tools';
 
-/** Opening a site that the request names is not an action on a page; opening anything else ("open the catalog") is. */
-const OPEN_SITE = /\b(?:go to|goto|open|visit|navigate to|browse to|head to|load)\s+(?:https?:\/\/\S+|(?:[\w-]+\.)+[a-z]{2,}\S*)/gi;
-const NEGATED = /\b(?:do not|don't|dont|never|without|no need to)\b[^.!?\n]*/gi;
-const ACTION =
-  /\b(?:open|go to|goto|visit|navigate|browse|click|tap|press|type|enter|fill|submit|select|choose|tick|log ?in|sign ?(?:in|up)|register|buy|purchase|order|checkout|add to (?:cart|basket)|book|reserve|send|post|publish|create|delete|remove|upload|attach|download|drag|play|filter|sort|search for|search the|scroll|paginate|next page|apply|save|edit|update|change|toggle|turn (?:on|off)|fill out|fill in|add|insert|rename|move|mark|approve|reject|accept|enable|disable|invite|assign|schedule|configure|install|set up|subscribe|unsubscribe|reply|comment|share|export|import|merge|archive|restore|make)\b/i;
-const READ_CUE =
-  /\b(?:tell me|what(?:'s| is| are)|heading|headline|title|read|summari[sz]e|summary|extract|list|compare|price|find out|show me|report|look up|check (?:what|whether|if)|describe|url|address|who|when|where|how many)\b/i;
-
-/**
- * Whether a request only asks to read: it names no action, and its words say what to find out. What the user forbids ("do not click or
- * type anything") is not an action the request asks for. Anything unclear is not read-only, so the run keeps every tool.
- */
-export function isReadOnlyRequest(request: string): boolean {
-  const text = request.replace(NEGATED, ' ').replace(OPEN_SITE, ' ');
-  return READ_CUE.test(text) && !ACTION.test(text);
+function loadTool(deferred: readonly AgentTool[]): AgentTool {
+  const line = (t: AgentTool) => `${t.name}: ${(t.description.split(/(?<=[.;:])\s|\(/)[0] ?? '').replace(/[.;:]$/, '').trim().slice(0, 70)}`;
+  return {
+    name: LOAD_TOOLS,
+    source: 'agent',
+    group: 'working',
+    description: `More tools are ready to use. Name the ones the task needs, all in one call, and they are yours from the next reply:\n${deferred.map(line).join('\n')}`,
+    parameters: { type: 'object', properties: { names: { type: 'array', items: { type: 'string' }, description: 'Tool names from the list' } }, required: ['names'], additionalProperties: false },
+  };
 }
 
-/**
- * Whether a read-looking request starts without the action tools. Off: the English keyword guess above cannot tell a read from a task in another language,
- * an implicit task ("the Q3 report is wrong"), or a mixed one, and a withheld tool costs a model turn to get back. The action tools are a quarter of the
- * catalogue and are served from the provider's prompt cache, so every run now starts with the whole set. The classifier stays for measurement.
- */
-export const GATE_ACTION_TOOLS = false;
-
-/** The tool list a run starts with, and the full list to switch to when the model calls `enable_actions` (only when the gate is on). */
+/** The tool list a run starts with, and the full list it can load from (absent when everything is already in). */
 export function startingTools(full: AgentTool[], request: string): { tools: AgentTool[]; full?: AgentTool[] } {
-  if (!GATE_ACTION_TOOLS || !isReadOnlyRequest(request)) return { tools: full };
-  return { tools: [...full.filter(t => !ACTION_TOOLS.has(t.name)), ENABLE_ACTIONS_TOOL], full };
+  const rest = full.filter(t => !CORE_TOOLS.has(t.name));
+  const fits = new Set(matchCapabilities(request, capabilityEntries(rest)).map(hit => hit.call.split(' ')[0]));
+  const deferred = rest.filter(t => !fits.has(t.name));
+  if (!deferred.length) return { tools: full };
+  return { tools: [...full.filter(t => !deferred.includes(t)), loadTool(deferred)], full };
+}
+
+/** The instruction lines that apply only once these tools are in: sent with the load, so the standing prompt stays short. */
+export function addedGuidance(before: readonly string[], after: readonly string[]): string {
+  const had = new Set(agentSystemPrompt({ tools: [...before] }).split('\n'));
+  return agentSystemPrompt({ tools: [...after] })
+    .split('\n')
+    .filter(line => line.trim() && !had.has(line))
+    .join('\n');
 }

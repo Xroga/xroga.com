@@ -161,8 +161,7 @@ function toolGuideParts(tools: string[]): { lines: string[]; canvas: string[] } 
   if (has('run_script_console'))
     lines.push('- run_script_console runs one program in an application scripting console as a fixed sequence (open it, check the editor, focus, replace the text, run, read the output, verify) in one call. It needs a console you have seen and are allowed to use, and documented method names; if it stops, read the receipt that failed and fix only that phase.');
   if (has('fill_form')) lines.push('- fill_form sets several fields in order and can activate a submit control; give a typeahead field pick: true to click its suggestion in the same call.');
-  if (has('enable_actions'))
-    lines.push('- enable_actions turns on clicking, typing, forms and scrolling. Call it only if the task needs one of them; reading and opening pages do not.');
+  if (has('load_tools')) lines.push('- You have more tools than are loaded: load_tools lists them. Load what the task needs, then use it.');
   if (has('ask_user'))
     lines.push(
       '- ask_user asks the user a question (kind "input") or hands them a step (kind "takeover"). For a takeover, the message says only what the user should do now, in a short plain sentence, e.g. "Sign in to GitHub in this tab, then press Done." Do not repeat the task or say what you will do after. Ask only for what the user alone knows or must do; if a fact is missing from the page text, try snapshot or find first.',
