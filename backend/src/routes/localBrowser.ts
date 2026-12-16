@@ -57,7 +57,7 @@ const EFFORTS: readonly BrowserEffort[] = ['none', 'high', 'max'];
 const TURN_POLICY: Record<BrowserEffort, { maxTokens: number; ceilingMicros: number; timeoutMs: number }> = {
   // The same output room the extension asks for. It was 2,048, so any longer action (a table, a document, a long batch) was cut off, its calls were dropped and the model
   // had to try again: slow turns, loops and failed tasks. A turn is charged what it wrote, not this ceiling.
-  none: { maxTokens: 16_384, ceilingMicros: TURN_CEILING_MICROS, timeoutMs: 300_000 },
+  none: { maxTokens: 48_000, ceilingMicros: 10_000, timeoutMs: 300_000 },
   // The model reads a million tokens at about three cents per million (cached input far less), so a turn is bounded by room to think and a cost ceiling that a
   // 200,000-token request fits under, not by a small window. A long task (many pages read, many items handled) must not stop for a limit the model does not have.
   high: { maxTokens: 64_000, ceilingMicros: 120_000, timeoutMs: 600_000 },
@@ -900,7 +900,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       const { confirmation: done, execution } = finished;
       const receipt = done.receipt;
       if (execution.toolSlug !== action.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
-      return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, 12_000) });
+      return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
     }
     return res.json({ approval: { id: confirmation.id, summary: confirmation.summary, account: confirmation.approval.accountReference,
       argumentsPreview: confirmation.argumentsPreview, risk: outcome.plan.risk } });
@@ -923,7 +923,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const { confirmation, execution } = await plugins.confirm(actor, approvalId, { toolkit: action.toolkit.toLowerCase(), toolSlug: action.slug });
     const receipt = confirmation.receipt;
     if (execution.toolSlug !== action.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
-    return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, 12_000) });
+    return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
   }));
 
   router.post('/runs/:runId/plugin-read', withLease(async (req, res, { runs }, row, lease) => {
@@ -973,7 +973,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       await assertPluginRun(req, localRecord(await runs.load(actor.userId, row.runId), actor.userId));
       const receipt = confirmation.receipt;
       if (execution.toolSlug !== read.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
-      return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, 12_000) });
+      return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
     }
     return res.json({ approval: { id: approval.id, summary: approval.summary,
       account: approval.approval.accountReference, argumentsPreview: approval.argumentsPreview } });
@@ -997,7 +997,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     await assertPluginRun(req, localRecord(await runs.load(actor.userId, row.runId), actor.userId));
     const receipt = confirmation.receipt;
     if (execution.toolSlug !== read.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
-    return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, 12_000) });
+    return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
   }));
 
   router.post('/runs/:runId/turn', withLease(async (req, res, rt, row, lease) => {
@@ -1049,10 +1049,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
 
     const job = parseBrowserJob({ version: 1, userId: ctx.userId, tenantId: ctx.tenantId, projectId: row.projectKey,
       runId: row.runId, taskId: task.id, attempt: 1, startUrl: row.spec.startUrl, allowedOrigins: row.spec.allowedOrigins, limits });
-    // The three checks run side by side: the database is far from this server, and a turn repeats them many times (before
-    // and after each model call, and once a second while it waits). A check that is already running, or finished less than
-    // 400 ms ago, is shared instead of repeated; a failure is never kept, so a revoked device or lost lease still stops the
-    // turn at once. The wait is far shorter than the second the timer already allowed.
+    // The three checks run side by side: the database is far from this server.
     const checkOnce = async () => {
       await Promise.all([
         (async () => {
@@ -1064,26 +1061,27 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         rt.runs.load(ctx.userId, row.runId).then(record => active(localRecord(record, ctx.userId))),
       ]);
     };
-    // "Finished less than 400 ms ago" is counted from when the check FINISHED: with a far database one check can take longer than the window, and counting
-    // from its start made every one of a turn's back-to-back checks run in full again.
+    // The timer below re-checks every second for as long as the turn lasts, so the turn's own back-to-back checks reuse a pass
+    // that finished less than 1.5 s ago instead of each waiting on the far database again (measured: 2-10 s per turn).
+    // A failed check is never reused.
     const checks = { count: 0, ms: 0 };
-    let sharedCheck: { finishedAt?: number; done: Promise<void> } | undefined;
-    const revalidate = (): Promise<void> => {
-      if (sharedCheck && (sharedCheck.finishedAt === undefined || performance.now() - sharedCheck.finishedAt < 400)) return sharedCheck.done;
+    let running: Promise<void> | undefined;
+    let passedAt = -Infinity;
+    const check = (): Promise<void> => {
+      if (running) return running;
       const startedAt = performance.now();
-      const entry: { finishedAt?: number; done: Promise<void> } = { done: checkOnce() };
-      sharedCheck = entry;
       checks.count++;
-      entry.done.then(
-        () => { entry.finishedAt = performance.now(); checks.ms += Math.round(entry.finishedAt - startedAt); },
-        () => { if (sharedCheck === entry) sharedCheck = undefined; },
-      );
-      return entry.done;
+      running = checkOnce().then(
+        () => { passedAt = performance.now(); checks.ms += Math.round(passedAt - startedAt); },
+        error => { passedAt = -Infinity; throw error; },
+      ).finally(() => { running = undefined; });
+      return running;
     };
+    const revalidate = (): Promise<void> => (performance.now() - passedAt < 1_500 ? Promise.resolve() : check());
     const abort = new AbortController();
     const disconnect = () => { if (!res.writableFinished) abort.abort(); };
     res.once('close', disconnect);
-    const timer = setInterval(() => void revalidate().catch(() => abort.abort()), 1_000);
+    const timer = setInterval(() => void check().catch(() => abort.abort()), 1_000);
     const digest = createHash('sha256').update(`local-browser:${row.runId}:${turn}`).digest('hex');
     const started = performance.now();
     const timings: Record<string, number> = {};

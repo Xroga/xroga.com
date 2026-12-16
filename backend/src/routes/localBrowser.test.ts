@@ -58,7 +58,7 @@ test('local Chrome shares canonical ownership, turn fencing, cancellation and re
     assert.equal(request.modelId, 'deepseek_v4_1_flash_1017');
     // The default browser turn reasons at `high` and gets the high policy's output room and spend ceiling; a picture probe stays at `none`.
     const effort = (request.body.thinking as { type?: string } | undefined)?.type === 'disabled' ? 'none' : request.body.reasoning_effort;
-    const expected = effort === 'none' ? { ceiling: null, maxTokens: [16_384, 2_048, 512] } : effort === 'high' ? { ceiling: 120_000, maxTokens: [64_000] } : { ceiling: 150_000, maxTokens: [96_000] };
+    const expected = effort === 'none' ? { ceiling: null, maxTokens: [48_000, 2_048, 512] } : effort === 'high' ? { ceiling: 120_000, maxTokens: [64_000] } : { ceiling: 150_000, maxTokens: [96_000] };
     // A turn without reasoning is held at its own reservation (the room it may write), never below the floor or above the high ceiling.
     if (expected.ceiling === null) assert.ok(request.platformCostCeiling! >= 3_000 && request.platformCostCeiling! <= 120_000, String(request.platformCostCeiling));
     else assert.equal(request.platformCostCeiling, expected.ceiling);
