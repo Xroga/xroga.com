@@ -2681,7 +2681,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "174ad666d9df8bb20cbf8d3fb7435cbc4eea4a50635865bce539bca90c8868d2",
+      "sha256": "8162f2ee32b5545a8163f3c54602e96247468177aa0dd879e458d6f6b0541cf7",
       "symbols": [
         "BuilderNeed",
         "BuilderReply",
@@ -106097,7 +106097,7 @@
       "id": "surface:b8d1b0d4b81701631055",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/DevWorkspacePanel.tsx",
-      "sha256": "9f5eab78f4f76438c32a79e3cf90aa64009bb4ed9d17285dbf77f1f420e8e981",
+      "sha256": "e91bef07bec155566b08e80e47e3964fdade4f3cdb7f18d22e89c9487d607d52",
       "symbols": [
         "DevWorkspacePanel",
         "PROJECT_TAB",
@@ -106156,6 +106156,7 @@
         "unfinished",
         "upsertFile",
         "width",
+        "working",
         "workspaceOpen",
         "workspaceOpenRaw"
       ],
@@ -114139,7 +114140,7 @@
       "id": "surface:7e2fb395db474219a49f",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/components/workspace/BrowserBuilder.tsx",
-      "sha256": "05cbe59232c698fa8291d2008bde7ca4a8e665ffaca704f059b1658b76883cae",
+      "sha256": "0364f02d1abf7b2fdff30e2058e2e79646f0364da9c28671d0a0308975e1522b",
       "symbols": [
         "BrowserBuild",
         "BuildFileChange",
@@ -114150,6 +114151,7 @@
         "a",
         "before",
         "button",
+        "canShow",
         "change",
         "changed",
         "chosen",
@@ -114170,6 +114172,7 @@
         "openFile",
         "openInPanel",
         "openPreview",
+        "opened",
         "page",
         "paths",
         "preview",
@@ -118412,13 +118415,15 @@
       "id": "surface:04e076ec12a89300ed8c",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/panelBuild.ts",
-      "sha256": "670a8d6438fcd8eeefc94c11a3fa9ba04bf199184782baf3773fadb13d580438",
+      "sha256": "2e9b83190e194ad57a0950855fa243fe66ee3b31fbeb0627654c5398238efcde",
       "symbols": [
+        "buildWorking",
         "current",
         "listeners",
         "panelBuild",
         "previewWaits",
-        "waiting"
+        "waiting",
+        "working"
       ],
       "imports": [],
       "runtimeImports": [],
@@ -168124,9 +168129,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:8e7b52cae122e9b9be15",
+      "id": "finding:4f479edce7c9d93352a5",
       "sourcePath": "frontend/src/components/terminal/DevWorkspacePanel.tsx",
-      "line": 538,
+      "line": 539,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
