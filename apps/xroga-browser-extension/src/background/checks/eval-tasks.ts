@@ -155,6 +155,18 @@ export const TASKS: EvalTask[] = [
     grade: f => /northwind/i.test(f.answer) && /tailspin|bo chan/i.test(f.answer),
   },
   {
+    id: 'local-leads',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'I sell websites to small businesses. Give me 10 dentists in Leeds, UK with their phone or website.',
+    grade: f => (f.answer.match(/\d{3,4}[\s-]?\d{3}[\s-]?\d{3,4}|https?:\/\/|www\./g)?.length ?? 0) >= 10,
+  },
+  {
+    id: 'hiring-check',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'Which of GitLab, Ashby and Figma are hiring designers right now? Give me the role links.',
+    grade: f => /gitlab/i.test(f.answer) && /figma/i.test(f.answer) && /https?:\/\//.test(f.answer),
+  },
+  {
     // Client research starts with a search: one web_search call returns title, address and snippet, instead of driving a results page by clicks.
     id: 'search-leads',
     url: `${FIXTURE_ORIGIN}/c-effects.html`,

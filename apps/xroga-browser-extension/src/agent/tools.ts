@@ -50,6 +50,8 @@ const GROUPS: Record<string, AgentTool['group']> = {
   web_search: 'reading',
   find_opportunities: 'reading',
   find_contacts: 'reading',
+  find_businesses: 'reading',
+  find_hiring: 'reading',
 };
 
 /** Parameters the wrapper sets or the session decides, removed from what the model sees. */
@@ -246,6 +248,8 @@ export function kindOf(tool: string, args: Record<string, unknown>): ToolKind {
   if (tool === 'batch' || tool === 'run_script_console' || tool === 'menu_path' || tool === 'write_grid' || tool === 'site_action') return 'mutate';
   if (tool === 'start_parallel_tasks') return 'mutate';
   if (tool === 'plan') return 'read';
+  // searches of public sources change no page: classed as changes they asked in Ask mode and skipped the calls sent beside them
+  if (tool === 'find_opportunities' || tool === 'find_contacts' || tool === 'find_businesses' || tool === 'find_hiring' || tool === 'calculate') return 'read';
   // the lead book is kept on this device: looking things up and writing them down read no page; deleting asks, the CSV saves a file
   if (tool === 'leads') return args.action === 'remove' ? 'mutate' : args.action === 'csv' ? 'state' : 'read';
   if (tool === 'browser_data') return ['history_search', 'bookmarks_search', 'tabs_all', 'tabs_duplicates', 'downloads_list'].includes(String(args.action)) ? 'read' : 'mutate';
