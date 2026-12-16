@@ -15,6 +15,8 @@ Model unchanged: `deepseek-v4.1-flash-1017` on Zurelay. NanoBrowser unchanged as
 | Stop did not cancel an MCP request in flight | `src/agent/loop.ts`, `mcp_server` | waited for its timeout | cancelled | In the extension |
 | A page that keeps requesting after `load` held navigation for 5 s | `navigate.ts` `AFTER_LOAD_MS` | Three rounds: Forbes 4.4, 3.9, 1.9 s; GitHub 4.8, 5.1, 5.1 s | Forbes 2.0, 2.1, 2.0 s; GitHub 4.0, 4.0, 4.8 s (BBC and CNN unchanged) | In the extension |
 | A confirmed form was submitted again after a reload | `src/agent/loop.ts`, `prompt.ts` | sent twice | held back once | In the extension |
+| Stop did nothing while a tool call was not returning | `src/agent/loop.ts` | run never ended (unit test timed out) | ends after a 2 s grace | In the extension |
+| `python_repl`, `memory` and other state-keeping calls in one reply ran at once | `src/agent/loop.ts` | one overwrote the other | run in order | In the extension |
 | Tool definitions repeated the same target schema | `src/llm/lean-schema.ts` | 44 KB a request | 39 KB | In the extension |
 
 A three-step loop (A, B, C, A, B, C) is now named to the model (`src/agent/guards.ts`). Before, only one- and two-call loops were.
@@ -119,10 +121,12 @@ Nothing was installed. The extension already had its own version of most of what
 
 | Check | Result |
 |---|---|
-| Unit tests (agent) | 1,418 passed |
-| Unit tests (agent, llm, extension, browser-control; before the last two agent changes) | 2,416 passed, 6 skipped |
+| Unit tests (all of `src`, final code) | 2,712 passed, 6 skipped |
 | Type check | clean |
-| Full real-Chromium scenario suite on the final build | passed (55 minutes) |
+| Full real-Chromium scenario suite (before the last two fixes) | passed (55 minutes) |
+| Lint, changed files | 11 style errors on lines this audit did not add |
 | Real-model end to end | 35 of 36, then one fix; see Benchmarks |
 
-Lint was not run. The extension changes are on branch `claude/extension-finish-20261215`; they reach a person's browser only when their local copy is updated and reloaded. Nothing here is published to the Chrome store. No server change from this audit is waiting for release.
+One of 21 repeats of a three-page form task hung past its time limit and sent no report. It never reproduced, so its cause is unproven; the Stop defect above would produce exactly that, and evaluation runs now log each step.
+
+The extension changes are on branch `claude/extension-finish-20261215`; they reach a person's browser only when their local copy is updated and reloaded. Nothing here is published to the Chrome store. No server change from this audit is waiting for release.
