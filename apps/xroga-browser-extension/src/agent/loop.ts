@@ -9,7 +9,7 @@ import { TableStore, runTableTool, type TableMap } from './table-store';
 import { searchUrlToQuery } from './search-redirect';
 import { judgeTask } from './task-judge';
 import { Coach } from './coach';
-import { SKILLS, skillsFor } from './skills';
+import { SKILLS, pagePlaybooks, playbookBody, skillsFor } from './skills';
 import { renderBrief } from './capability-brief';
 import { alternativesNote } from './capability-router';
 import { discoverSiteGuides, renderSiteGuides } from './site-guides';
@@ -2821,8 +2821,16 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
     return [...names].every(n => system.includes(`${n}(`));
   }
 
+  readonly #pagePlaybooks = new Set<string>();
+
   /** Site recognition: when the page matches a site-scoped skill (strict origin rule), say so in one short receipt. The skill body is NOT loaded; it stays optional. */
   async #announceSite(url: string, request: string): Promise<void> {
+    for (const skill of pagePlaybooks(url)) {
+      if (this.#pagePlaybooks.has(skill.id)) continue;
+      this.#pagePlaybooks.add(skill.id);
+      this.#load(namedTools(skill.body, this.options.fullTools ?? []));
+      await this.writer.appNote(`How to work in the application on this page:\n${skill.body}`);
+    }
     // Comparison builds only (WXT_AUTORUN_NO_SKILLS): no skill, guide or site hint is offered, to measure what skills add. Never set in a product build.
     if (import.meta.env.WXT_AUTORUN_NO_SKILLS === '1') return;
     const id = identify(url);
@@ -3074,6 +3082,10 @@ ${renderSkill(top)}`);
   /** On-demand expert skills: small ranked cards, then one skill body. Local, read only, no network. */
   async #skillTool(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
     if (call.toolName === 'read_skill') {
+      if (typeof args.id === 'string' && args.id.startsWith('playbook:')) {
+        const body = playbookBody(args.id);
+        return body ? { call, kind, text: body, isError: false } : { call, kind, text: 'error: no playbook has that id.', isError: true };
+      }
       if (typeof args.id === 'string' && args.id.startsWith('user:')) {
         const mine = (await listUserSkills()).find(s => s.name === String(args.id).slice(5));
         return mine ? { call, kind, text: renderUserSkill(mine), isError: false } : { call, kind, text: 'error: no skill of yours has that name. Call find_skill to list them.', isError: true };

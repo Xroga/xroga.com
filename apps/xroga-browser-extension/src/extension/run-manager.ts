@@ -61,7 +61,7 @@ import { SITE_ACTION_TOOL } from '@src/agent/site-actions';
 import { PLAN_TOOL } from '@src/agent/task-plan';
 import { RECORD_DEMO_TOOL } from '@src/agent/demo-tool';
 import { startingTools } from '@src/agent/tool-selection';
-import { skillsFor, skillsSection } from '@src/agent/skills';
+import { skillsFor, playbookIndex } from '@src/agent/skills';
 import { routeFor } from '@src/agent/router';
 import { HINTS_KEY, hintsForRun, learnFromRun } from './hints-store';
 import { userText } from '@src/agent/display';
@@ -2094,14 +2094,14 @@ export class RunManager {
         const baseToolList = noSkills ? allTools.filter(t => !skillTool.has(t.name)) : allTools;
         // The picture tools (ocr, find_image, find_color, parse_screen) are in every run: any request may turn out to need them, and nothing should have to guess that first.
         const fullToolList = [...baseToolList, ...ON_DEMAND_TOOLS.filter(tool => !baseToolList.some(have => have.name === tool.name))];
-        // Playbooks that fit the request, added once to the system prompt (the same text every turn, so the prefix stays cached).
+        // Playbooks the words suggest are only listed; the page reached brings its own in full (loop.ts). The text is the same every turn, so it stays cached.
         const askedText = askedEntry?.type === 'message' ? userText(askedEntry) : '';
         // Verified guidance from this owner's earlier runs on this site: text for the model, never an approval.
         const hints = await hintsForRun(session.tabIds(), askedText).catch(() => ({ text: '', ids: [] as string[] }));
         usedHintIds = hints.ids;
         askedRequest = askedText;
         const remembered = await memoryForRun(conversationId).catch(() => '');
-        const playbooks = [skillsSection(askedText), capabilityNote(askedText, fullToolList), hints.text, remembered].filter(Boolean).join('\n\n');
+        const playbooks = [playbookIndex(askedText), capabilityNote(askedText, fullToolList), hints.text, remembered].filter(Boolean).join('\n\n');
         // Every turn waits for every tool it is sent: the run starts with the core and what this request is known to need, and loads the rest by name.
         const { tools, full: fullTools } = startingTools(fullToolList, askedText, {
           guidance: playbooks,

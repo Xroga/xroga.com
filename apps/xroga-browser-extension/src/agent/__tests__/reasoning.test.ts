@@ -218,17 +218,17 @@ describe('a model that refuses the output limit', () => {
   it('halves it until taken, goes on with it, keeps it, with no notice and no extra turn', async () => {
     const script = (x: ScriptedCall, i: number): ScriptedReply => {
       if ((x.maxOutputTokens ?? 0) > 4096) return { error: tooMany };
-      return i <= 2 ? { toolCalls: [call('read', {}, 'r')] } : done;
+      return i <= 3 ? { toolCalls: [call('read', {}, 'r')] } : done;
     };
-    // A cloud model with no row: the fixed limit, 16,384.
+    // A cloud model with no row: a quarter of its 128,000 window, 32,000.
     const { c, loop, scripted, model } = await setup(script, { kind: 'openrouter' });
     const end = await loop.run();
     expect(end.status).toBe('done');
     expect(end.turns).toBe(2);
-    // 16,384 and 8,192 refused; 4,096 taken, and the second turn sends it at once.
-    expect(scripted.calls.map(x => x.maxOutputTokens)).toEqual([16_384, 8192, 4096, 4096]);
-    expect(model.profile.maxOutput).toBe(4096);
-    expect(model.learn).toHaveBeenCalledWith({ maxOutput: 4096 });
+    // 32,000 down to 8,000 refused; 4,000 taken, and the second turn sends it at once.
+    expect(scripted.calls.map(x => x.maxOutputTokens)).toEqual([32_000, 16_000, 8000, 4000, 4000]);
+    expect(model.profile.maxOutput).toBe(4000);
+    expect(model.learn).toHaveBeenCalledWith({ maxOutput: 4000 });
     expect(await notices(c.id)).toHaveLength(0);
     // The next run of the model starts from what was kept.
     expect(resolveProfile({ kind: 'openrouter', modelName: 'm', tested: { maxOutput: 4096, at: '' } }).maxOutput).toBe(
