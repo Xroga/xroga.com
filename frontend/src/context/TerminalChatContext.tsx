@@ -3092,11 +3092,9 @@ const stopRequestedRunIdRef =
         const planStop = new AbortController();
         let wordsWon = false;
         void earlyAnswer?.words.then((words) => { if (!words) earlyAnswer.discard(); });
-        // Off until the API keeps the hand-on rule beside the message: words still skipped builds and searches.
-        const wordsMayWin = false as boolean;
         const wordsOrPlan = (plan: ReturnType<typeof planWith>): ReturnType<typeof planWith> => (earlyAnswer ? Promise.race([plan,
           earlyAnswer.words.then((words) => {
-            if (!wordsMayWin || !words || controller.signal.aborted) return plan;
+            if (!words || controller.signal.aborted) return plan;
             wordsWon = true;
             planStop.abort();
             return writtenAnswerPlan(displayPrompt);
