@@ -8,8 +8,8 @@ import type { AgentTool } from './tools';
 /** On every turn: seeing, acting, searching, finishing, and the small tools the loop itself leans on. */
 export const CORE_TOOLS: ReadonlySet<string> = new Set([
   'tabs', 'navigate', 'snapshot', 'read', 'find', 'click', 'set', 'type', 'press', 'fill_form', 'form_model', 'scroll', 'wait', 'handle_dialog', 'upload', 'batch',
-  'done', 'ask_user', 'plan', 'web_search', 'http_get', 'extract_rows', 'calculate', 'delegate', 'read_sheet', 'write_grid', 'read_attachment', 'find_skill', 'read_skill',
-  'plugin_search', 'plugin_action_search', 'plugin_read', 'plugin_act',
+  'done', 'ask_user', 'plan', 'web_search', 'http_get', 'extract_rows', 'calculate', 'find_skill', 'read_skill',
+  'plugin_search',
 ]);
 
 export const LOAD_TOOLS = 'load_tools';
@@ -26,7 +26,7 @@ function loadTool(deferred: readonly AgentTool[]): AgentTool {
 }
 
 /** A file sent with the request is read or converted with one of these. */
-const FILE_TOOLS = ['read_file', 'read_pdf', 'convert_image', 'ocr'];
+const FILE_TOOLS = ['read_attachment', 'read_file', 'read_pdf', 'convert_image', 'ocr'];
 
 /**
  * The tools a skill, playbook or saved guidance calls for by name. Only an unmistakable mention counts: a name with an underscore, or one written as code, so that ordinary

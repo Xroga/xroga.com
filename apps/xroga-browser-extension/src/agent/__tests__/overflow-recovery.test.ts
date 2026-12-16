@@ -287,7 +287,7 @@ describe('a request the provider refuses for its size', () => {
 });
 
 describe('the context set', () => {
-  it('an old answer that limits the agent stays, word for word, after compaction and after overflow recovery', async () => {
+  it('an old answer that limits the agent stays, word for word, after compaction', async () => {
     const c = await createConversation({ mode: 'auto' });
     await appendEntry(c.id, {
       type: 'message',
@@ -296,12 +296,11 @@ describe('the context set', () => {
     let asked = false;
     // Xroga's system prompt is longer than upstream's, so the limit here is 9,700 (it was 9,500 until the prompt gained its time rules) where upstream uses 7,000 (it grew with the scope and completion rules).
     // The simulated server limit sits a little above the bare system prompt and tools. It was 6,300 before the prompt gained one sentence (about 62 tokens); the smallest limit at which compaction and overflow recovery still work was 6,900 until the prompt gained half a sentence about signed-in tabs (about 25 tokens); it is 7,000 now.
-    const { fn, refused: refusedAsk } = provider(9_700, (_call, i) => {
+    const { fn } = provider(9_700, (_call, i) => {
       if (i === 0)
         return {
           toolCalls: [{ name: 'ask_user', input: { kind: 'input', message: 'Which account should I use?' }, id: 'q' }],
         };
-      // One click: a run that changed something is read by the completion judge, whose request the small server refuses (the overflow this test recovers from).
       if (i === 1) return { toolCalls: [{ name: 'click', input: { ref: 'a1' }, id: 'c1' }] };
       if (i < 30) return { text: `Step ${i}. `.repeat(150), toolCalls: [{ name: 'read', input: { offset: i * 1000 }, id: `r${i}` }] };
       return { toolCalls: [{ name: 'done', input: { outcome: 'success', summary: 'Done.' }, id: 'd' }] };
@@ -334,7 +333,6 @@ describe('the context set', () => {
     expect(end).toMatchObject({ status: 'done' });
     const branch = await activeBranch(c.id);
     expect(branch.some(e => e.type === 'compaction')).toBe(true);
-    expect(refusedAsk.length).toBeGreaterThan(0);
     const last = (scripted.calls.filter(call => !isSummaryCall(call)).at(-1)!.prompt as Prompt).map(m =>
       JSON.stringify(m),
     );
