@@ -208,6 +208,6 @@ export async function findContacts(input: unknown, deps: ContactDeps): Promise<{
       ].join('\n'),
     );
   }
-  const head = `find_contacts · ${results.length} sites, ${withEmail} with an e-mail address. "domain takes mail" is not proof that the mailbox exists.${bad.length ? ` Not addresses: ${bad.join(', ')}.` : ''}`;
+  const head = `find_contacts · ${results.length} sites, ${withEmail} with an e-mail address. A site with none publishes none on the pages read: report it that way. "domain takes mail" is not proof that the mailbox exists.${bad.length ? ` Not addresses: ${bad.join(', ')}.` : ''}`;
   return { text: `${head}\n${deps.layer.wrap(lines.join('\n\n'), { site: 'business websites' })}`, isError: results.every(r => !r.read.length) };
 }

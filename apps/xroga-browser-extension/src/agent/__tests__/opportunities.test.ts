@@ -62,10 +62,24 @@ describe('find_opportunities', () => {
     expect(out.text).toContain('Budget 250-750 USD fixed. Build it');
   });
 
-  it('counts a post only when the words of the query are near each other', () => {
-    expect(closeness('We need a web designer for our shop', 'need a web designer').score).toBe(1);
-    expect(closeness(`need ${'x '.repeat(200)} web ${'y '.repeat(200)} designer`, 'need a web designer').score).toBeLessThan(0.6);
-    expect(closeness('Premium food packaging design', 'need a web designer').score).toBe(0);
+  it('counts words near each other, and a rare word for more than a common one', () => {
+    expect(closeness('', 'We need a web designer for our shop', 'need a web designer').score).toBe(1);
+    expect(closeness('', `need ${'x '.repeat(200)} web ${'y '.repeat(200)} designer`, 'need a web designer').score).toBeLessThan(0.6);
+    expect(closeness('Premium food packaging', 'for a drink product', 'need a web designer').score).toBe(0);
+    const weight = (w: string) => (w.startsWith('desig') ? 4 : 1);
+    expect(closeness('', 'we need this built', 'need designer', weight).score).toBeLessThan(closeness('', 'a designer please', 'need designer', weight).score);
+  });
+
+  it('shows clients’ own projects first and keeps a result short', async () => {
+    const post = (i: number) => ({ posted: '', title: `Website design project ${i}`, seo_url: `php/p${i}`, time_submitted: Date.parse('2026-12-10T00:00:00Z') / 1000, description: `website design for shop ${i} ${'long words '.repeat(100)}` });
+    answers['freelancer.com/api'] = { result: { projects: Array.from({ length: 30 }, (_, i) => post(i)) } };
+    answers['hn.algolia.com'] = { hits: Array.from({ length: 60 }, (_, i) => ({ objectID: `h${i}`, title: `Website design news ${i}`, story_text: `website design ${'other words '.repeat(100)}`, author: `a${i}`, created_at: '2026-12-16T00:00:00Z' })) };
+    const out = await run({ queries: ['website design'], sources: ['hackernews', 'freelancer'], perSource: 100 });
+    expect(out.text.match(/freelancer\.com\/projects/g)!.length).toBeGreaterThanOrEqual(20);
+    expect(out.text.indexOf('php/p19')).toBeLessThan(out.text.indexOf('item?id=h10'));
+    expect(out.text.length).toBeLessThan(26_000);
+    expect(out.text).toContain('closest shown');
+    answers['hn.algolia.com'] = { hits: [{ objectID: '1', title: 'Need a web designer', story_text: '<p>for my shop</p>', author: 'bo', created_at: '2026-12-10T00:00:00Z' }] };
   });
 
   it('needs a query and reads HTML as text', async () => {

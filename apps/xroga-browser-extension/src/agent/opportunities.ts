@@ -10,6 +10,8 @@ export interface Opportunity {
   text: string;
   url: string;
   author?: string;
+  /** The source's own labels for the post. */
+  tags?: string;
   /** ISO day it was posted, when the source says. */
   posted?: string;
 }
@@ -19,6 +21,8 @@ interface Source {
   about: string;
   /** Every entry is someone asking to hire, so a looser match is still a lead. */
   clients?: boolean;
+  /** How an author is reached when the source never publishes an address. */
+  reach?: string;
   read(query: string, ask: Ask, since: Date, limit: number): Promise<Opportunity[]>;
 }
 
@@ -27,9 +31,11 @@ type Ask = (url: string) => Promise<unknown>;
 const TIMEOUT_MS = 12_000;
 const CACHE_MS = 10 * 60_000;
 const CACHE_MAX = 300;
-const TEXT_CHARS = 700;
-const OUTPUT_CHARS = 60_000;
-const FIRST_PER_SOURCE = 6;
+const TEXT_CHARS = 320;
+// About 6,000 tokens: every later step of the run carries what a search returned, so a result is kept short.
+const OUTPUT_CHARS = 24_000;
+const CLIENTS_FIRST = 30;
+const FIRST_PER_SOURCE = 2;
 const NEAR_CHARS = 160;
 /** Two of three words close together still count; one word out of several does not. */
 const CLOSE_ENOUGH = 0.6;
@@ -82,12 +88,17 @@ export const SOURCES: Record<string, Source> = {
   freelancer: {
     about: 'projects clients have posted on Freelancer.com, with budgets; name the service, e.g. "website design"',
     clients: true,
+    reach: 'reply through this link; Freelancer.com never shows a client’s e-mail, on any page',
     read: async (q, ask, _since, limit) => {
-      const found = await ask(`https://www.freelancer.com/api/projects/0.1/projects/active/?query=${enc(q)}&sort_field=time_submitted&full_description=true&compact=true&limit=${Math.min(limit, 100)}`);
+      const found = await ask(`https://www.freelancer.com/api/projects/0.1/projects/active/?query=${enc(q)}&sort_field=time_submitted&full_description=true&compact=true&job_details=true&limit=${Math.min(limit, 100)}`);
       return rows(obj(obj(found).result).projects).map(p => {
         const budget = obj(p.budget);
         const money = budget.minimum ? `Budget ${str(budget.minimum)}-${str(budget.maximum)} ${str(obj(p.currency).code)} ${str(p.type)}. ` : '';
-        return item('freelancer', p.title, money + str(p.description), `https://www.freelancer.com/projects/${str(p.seo_url)}`, '', p.time_submitted);
+        const tags = rows(p.jobs).map(j => str(j.name)).filter(Boolean).join(', ');
+        return {
+          ...item('freelancer', p.title, `${money}${tags ? `Skills: ${tags}. ` : ''}${str(p.description)}`, `https://www.freelancer.com/projects/${str(p.seo_url)}`, '', p.time_submitted),
+          ...(tags ? { tags } : {}),
+        };
       });
     },
   },
@@ -209,14 +220,20 @@ export const OPPORTUNITIES_TOOL: AgentTool = {
   },
 };
 
+/** The query's words without their endings, so "designer" also finds "design" and "needed" finds "need". */
+const wordsOf = (query: string): string[] => [...new Set((query.toLowerCase().match(/[\p{L}\p{N}+#.]{3,}/gu) ?? []).map(w => (w.length > 5 ? w.slice(0, -2) : w)))];
+
 /**
- * How closely a post says what was asked: the share of the query's words found near each other. A source that matches words
- * anywhere in a long post returns mostly unrelated ones; no word is special, so this holds for every trade and language.
+ * How closely a post says what was asked: the weight of the query's words found near each other. A word found in most of the
+ * results says little and a rare one says much, so weights come from the results themselves; no word is listed here, and it
+ * holds for every trade and language. A word in the title counts again.
  */
-export function closeness(text: string, query: string): { score: number; at: number } {
-  const words = [...new Set(query.toLowerCase().match(/[\p{L}\p{N}+#.]{3,}/gu) ?? [])];
+export function closeness(title: string, text: string, query: string, weight: (word: string) => number = () => 1): { score: number; at: number } {
+  const words = wordsOf(query);
   if (!words.length) return { score: 1, at: 0 };
-  const lower = text.toLowerCase();
+  const total = words.reduce((n, w) => n + weight(w), 0);
+  const head = title.toLowerCase();
+  const lower = `${head} ${text.toLowerCase()}`;
   const hits: [at: number, word: number][] = [];
   words.forEach((w, i) => {
     for (let at = lower.indexOf(w); at >= 0; at = lower.indexOf(w, at + w.length)) hits.push([at, i]);
@@ -226,9 +243,11 @@ export function closeness(text: string, query: string): { score: number; at: num
   for (let start = 0; start < hits.length && best.score < 1; start++) {
     const near = new Set<number>();
     for (let i = start; i < hits.length && hits[i][0] - hits[start][0] <= NEAR_CHARS; i++) near.add(hits[i][1]);
-    if (near.size / words.length > best.score) best = { score: near.size / words.length, at: hits[start][0] };
+    const score = [...near].reduce((n, i) => n + weight(words[i]), 0) / total;
+    if (score > best.score) best = { score, at: Math.max(0, hits[start][0] - head.length - 1) };
   }
-  return best;
+  const inTitle = words.reduce((n, w) => n + (head.includes(w) ? weight(w) : 0), 0) / total;
+  return { score: best.score + inTitle / 2, at: best.at };
 }
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
@@ -286,14 +305,11 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
       queries.map(async query => {
         try {
           const source = SOURCES[id];
-          const found = await source.read(query, ask, since, limit);
+          // A board of clients' own projects is read deeply: it costs one request and ranking finds the fitting ones.
+          const found = await source.read(query, ask, since, source.clients ? 100 : limit);
           return found
             .filter(o => /^https?:\/\//.test(o.url) && (!o.posted || o.posted >= since.toISOString().slice(0, 10) || id.startsWith('hn_')))
-            .flatMap(o => {
-              const { score, at } = closeness(`${o.title} ${o.text}`, query);
-              return score >= (source.clients ? A_WORD : CLOSE_ENOUGH) ? [{ ...o, score, at: Math.max(0, at - o.title.length - 1) }] : [];
-            })
-            .slice(0, limit);
+            .map(o => ({ ...o, query }));
         } catch (error) {
           failed.set(id, deps.signal.aborted ? 'stopped' : error instanceof Error && error.name !== 'TimeoutError' ? error.message : 'no answer in time');
           return [];
@@ -302,9 +318,20 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
     ),
   );
 
+  const candidates = groups.flat();
+  const found = new Map<string, number>();
+  const corpus = [...new Map(candidates.map(o => [o.url, `${o.title} ${o.text}`.toLowerCase()])).values()];
+  const weight = (word: string): number => {
+    let n = found.get(word);
+    if (n === undefined) found.set(word, (n = corpus.filter(t => t.includes(word)).length));
+    return Math.log(1 + corpus.length / (1 + n));
+  };
   const seen = new Set<string>();
-  const unique = groups
-    .flat()
+  const unique = candidates
+    .flatMap(o => {
+      const { score, at } = closeness(o.tags ? `${o.title} ${o.tags}` : o.title, o.text, o.query, weight);
+      return score >= (SOURCES[o.source].clients ? A_WORD : CLOSE_ENOUGH) ? [{ ...o, score, at }] : [];
+    })
     // The closest first, so of two copies of a post the better match is the one kept.
     .sort((a, b) => b.score - a.score || (b.posted ?? '').localeCompare(a.posted ?? ''))
     .filter(o => {
@@ -316,14 +343,15 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
     });
   const fresh = deps.shown ? unique.filter(o => !deps.shown!.has(o.url)) : unique;
   const earlier = unique.length - fresh.length;
-  // The newest few of every source come first, so a busy source does not push a quiet one out; the rest follow by date.
+  // What clients posted themselves comes first: every one of those is a lead. Then the best few of every other source, so a
+  // busy source does not push a quiet one out; the rest follow.
   const taken = new Map<string, number>();
   const first = fresh.filter(o => {
     const n = taken.get(o.source) ?? 0;
     taken.set(o.source, n + 1);
-    return n < FIRST_PER_SOURCE;
+    return n < (SOURCES[o.source].clients ? CLIENTS_FIRST : FIRST_PER_SOURCE);
   });
-  const all = [...new Set([...first, ...fresh])];
+  const all = [...new Set([...first.filter(o => SOURCES[o.source].clients), ...first, ...fresh])];
 
   const lines: string[] = [];
   let size = 0;
@@ -334,7 +362,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
     const block = [
       `${shown + 1}. [${o.source}${o.posted ? ` · ${o.posted}` : ''}${o.author ? ` · ${o.author}` : ''}] ${o.title}`.trim(),
       `   ${o.url}`,
-      ...(emails.length ? [`   emails: ${emails.join(', ')}`] : []),
+      ...(emails.length ? [`   emails: ${emails.join(', ')}`] : SOURCES[o.source].reach ? [`   contact: ${SOURCES[o.source].reach}`] : []),
       // A long post is shown around the words that matched.
       ...(o.text ? [`   ${o.text.slice(Math.max(0, Math.min(o.at - 150, o.text.length - TEXT_CHARS)), Math.max(0, Math.min(o.at - 150, o.text.length - TEXT_CHARS)) + TEXT_CHARS)}`] : []),
     ].join('\n');
@@ -348,12 +376,14 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   const count = new Map<string, number>();
   for (const o of all) count.set(o.source, (count.get(o.source) ?? 0) + 1);
   const head = [
-    `find_opportunities · ${all.length} found${shown < all.length ? `, the ${shown} closest shown` : ''} · last ${sinceDays} days`,
+    `find_opportunities · ${all.length} found${shown < all.length ? `, the ${shown} closest shown (the rest match less well)` : ''} · last ${sinceDays} days`,
     ...(earlier ? [`${earlier} already shown earlier, left out`] : []),
     ...(count.size ? [`by source: ${[...count].map(([id, n]) => `${id} ${n}`).join(', ')}`] : []),
     'Each entry is the post itself, with every e-mail address it holds: list it from here without opening its page. Sites that hide a buyer’s address hide it on the page too.',
     ...(failed.size ? [`not read: ${[...failed].map(([id, why]) => `${id} (${why})`).join(', ')}`] : []),
   ];
   if (!all.length) return { text: [...head, earlier ? 'Nothing new. Try other words for more.' : 'Nothing matched. Try shorter or different words, or a longer sinceDays.'].join('\n'), isError: failed.size === ids.length };
-  return { text: `${head.join('\n')}\n${deps.wrap(lines.join('\n'))}`, isError: false };
+  // Said last, where it is read just before the next step.
+  const end = 'These entries already hold every address and contact the posts give: opening their pages or searching again for an e-mail will not find one. Where an entry has none, give its link as the way to reach them.';
+  return { text: `${head.join('\n')}\n${deps.wrap(lines.join('\n'))}\n${end}`, isError: false };
 }
