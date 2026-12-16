@@ -66,7 +66,7 @@ export function releasePacingWithBody(response:Response,release:()=>Promise<void
   const reader=response.body.getReader();
   const body=new ReadableStream<Uint8Array>({
     async pull(controller){
-      try{const item=await reader.read();if(item.done){await release();controller.close();}else controller.enqueue(item.value);}
+      try{const item=await reader.read();if(item.done){void release();controller.close();}else controller.enqueue(item.value);}
       catch(error){await release();controller.error(error);}
     },
     async cancel(reason){try{await reader.cancel(reason);}finally{await release();}},

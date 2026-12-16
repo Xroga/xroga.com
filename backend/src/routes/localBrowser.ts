@@ -1045,7 +1045,8 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     row.state.productManifest.localBrowserTurn = turn;
     row.state.productManifest.localBrowserSpendMicros = priorSpend + turnCeiling;
     row.state.updatedAt = new Date().toISOString();
-    await rt.runs.stateStore(ctx.userId, () => lease).save(row.state);
+    // Written before anything is spent, but not waited for on its own: the first ownership check runs beside it below.
+    const charged = rt.runs.stateStore(ctx.userId, () => lease).save(row.state);
 
     const job = parseBrowserJob({ version: 1, userId: ctx.userId, tenantId: ctx.tenantId, projectId: row.projectKey,
       runId: row.runId, taskId: task.id, attempt: 1, startUrl: row.spec.startUrl, allowedOrigins: row.spec.allowedOrigins, limits });
@@ -1078,6 +1079,8 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       return running;
     };
     const revalidate = (): Promise<void> => (performance.now() - passedAt < 1_500 ? Promise.resolve() : check());
+    // A failed check is not reused, so the check before the model call runs again and answers for it.
+    await Promise.all([charged, check().catch(() => undefined)]);
     const abort = new AbortController();
     const disconnect = () => { if (!res.writableFinished) abort.abort(); };
     res.once('close', disconnect);

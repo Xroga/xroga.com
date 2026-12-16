@@ -2,7 +2,9 @@
  * first attempt has not answered after `afterMs`, a second identical one is sent and the first answer wins. Each attempt
  * is its own admitted and reserved call; the loser is cancelled and its hold stays for reconciliation. A failure is never
  * retried: only silence starts the second attempt. */
-export const STALL_AFTER_MS = 9_000;
+// Past an ordinary answer (5-10 s in direct probes, 2026-12-16, with one that took 157 s) without waiting long on a held request.
+// Below 10 s a second request was paid on about half of all production steps.
+export const STALL_AFTER_MS = 15_000;
 
 export function stallRace<T>(attempt: (index: 0 | 1, signal: AbortSignal) => Promise<T>, signal: AbortSignal, afterMs = STALL_AFTER_MS): Promise<T> {
   return new Promise<T>((resolve, reject) => {
