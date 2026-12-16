@@ -130,3 +130,16 @@ Remaining options, both needing the owner's decision:
 1. Show the early answer before the plan lands, and replace it when the plan asks for search or a build. In five live
    runs this would have saved 0 to 3.5 s on plain answers; the cost is visible replacement on other turns.
 2. Run the API nearer the database (infrastructure move).
+
+## Slim planner and direct decision, tested 2026-12-16 (nothing shipped)
+
+12 prompts, direct to Zurelay deepseek-v4.1-flash-1017, thinking disabled, one run each. Small sample.
+
+| Decider | System prompt | p50 | p90 | Notes |
+|---|---|---|---|---|
+| Current planner | 18,828 chars (rebuilt from source) | 3.99 s | 4.98 s | baseline |
+| Planner, slim capability list | 16,361 chars | 4.08 s | 5.61 s | no gain; 2 of 12 decisions changed intent |
+| Short router (words / search / plan) | about 300 chars | 3.22 s | 4.09 s | routed all 12 sensibly; gives no answer outline |
+
+The router would save about 0.8 s on a search and add its own 3 s to anything that still needs the full planner,
+or need both calls at once (an abandoned call risks held credit). Words-only answers already do not wait for the plan.
