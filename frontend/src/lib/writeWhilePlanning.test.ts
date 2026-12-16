@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { goalContractSchema } from '../../../backend/src/ai/universal/goalContract';
-import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan, type RunAnswer } from './writeWhilePlanning';
+import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, wordsAreTheAnswer, writtenAnswerPlan, type RunAnswer } from './writeWhilePlanning';
 
 const turn = { prompt: 'Why do leaves change colour?', hasAttachments: false, hasProject: false, isBuildWork: false };
 
@@ -122,4 +122,18 @@ test('a change to a build already in the chat is planned as something to build, 
   const plan = buildPlan('Make this button say Reserve a table');
   assert.equal(requiresSoftwareExecution(plan), true);
   assert.equal(onlyBuild(plan), true);
+});
+
+test('the early answer says whether its words are the whole answer', async () => {
+  const run = (reply: string) => startEarlyAnswer({}, new AbortController().signal, async (body, handlers) => {
+    assert.equal(body.mayHandOn, true);
+    handlers.onPartial?.(reply.slice(0, 1));
+    handlers.onPartial?.(reply);
+    return { response: reply } as never;
+  }).words;
+  assert.equal(await run('A process has its own memory.'), true);
+  assert.equal(await run('[[more]]'), false);
+  assert.equal(await run('[1] is the first item.'), true);
+  assert.equal(wordsAreTheAnswer('[['), undefined);
+  assert.equal(await startEarlyAnswer({}, new AbortController().signal, async () => { throw new Error('down'); }).words, false);
 });

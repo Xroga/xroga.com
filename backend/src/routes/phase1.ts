@@ -1612,6 +1612,8 @@ router.post(
 
             savedNotes: await loadMemoryBlock(requireTenantContext(req.tenantContext), 'chat', promptForChat),
 
+            mayHandOn: req.body?.mayHandOn === true,
+
             goalContract:
               semanticGoal
                 .data,

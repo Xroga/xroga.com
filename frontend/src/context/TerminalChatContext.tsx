@@ -3084,9 +3084,21 @@ const stopRequestedRunIdRef =
               }
             : null,
           { hasExistingPreview: Boolean(priorSite), isUpdate: isBuildUpdate },
-          signal,
+          AbortSignal.any([signal, planStop.signal]),
           connected,
         );
+        // Words that are the whole answer are shown as they arrive: the plan and the computer check are no longer wanted.
+        const planStop = new AbortController();
+        let wordsWon = false;
+        let wordsRefused = false;
+        void earlyAnswer?.words.then((words) => { if (!words) { wordsRefused = true; earlyAnswer.discard(); } });
+        const wordsOrPlan = (plan: ReturnType<typeof planWith>): ReturnType<typeof planWith> => (earlyAnswer ? Promise.race([plan,
+          earlyAnswer.words.then((words) => {
+            if (!words || controller.signal.aborted) return plan;
+            wordsWon = true;
+            planStop.abort();
+            return writtenAnswerPlan(displayPrompt);
+          })]) : plan);
         // The planner returns a small answer. When the first request is still unanswered after 12 seconds the model call
         // has stalled (the same message is answered in a few seconds when asked again), so it is asked once more, one
         // request after the other, each with its own admission. The second one is left to run to its own end.
@@ -3113,17 +3125,10 @@ const stopRequestedRunIdRef =
         // change to that build. Waiting minutes for a model to say so made a one-word edit slower than the edit itself.
         const buildInChat = !incognito && !attachments?.length && !resumeRunId && Boolean(lastBuildId(buildChatRef.current));
         const sooner = (plan: ReturnType<typeof requestPlan>): ReturnType<typeof requestPlan> => (buildInChat ? new Promise((resolve, reject) => {
-          const timer = setTimeout(() => { earlyAnswer?.discard(); resolve(buildPlan(displayPrompt)); }, 5_000);
+          const timer = setTimeout(() => { if (wordsWon) return; earlyAnswer?.discard(); resolve(buildPlan(displayPrompt)); }, 5_000);
           plan.then(value => { clearTimeout(timer); resolve(value); }, (error: unknown) => { clearTimeout(timer); reject(error); });
         }) : plan);
-        const plannedAlongside = connected ? sooner(requestPlan()) : undefined;
-        // Each thing being done before the work starts has its own row, so opening the line shows real progress.
-        const early = (id: string, status: 'running' | 'completed', text: string) => pushTerminalEvent('progress', thoughtFrame(status, text, {}, id));
-        if (plannedAlongside) {
-          early('early-plan', 'running', 'Planning the work');
-          early('early-computer', 'running', 'Checking whether your computer is needed');
-          plannedAlongside.then(() => early('early-plan', 'completed', 'Planned the work'), () => early('early-plan', 'completed', 'Planning took too long, so I carried on'));
-        }
+        const plannedAlongside = connected ? wordsOrPlan(sooner(requestPlan())) : undefined;
         // A plan that failed is no reason to keep waiting on the lead, which can take over a minute to give up: nothing has been
 // done on the computer, so the lead is let go and the plan is asked again below.
 plannedAlongside?.then(plan => { if ((onlyBuild(plan) || onlyWords(plan)) && !leadActed) handOver.abort(); }, () => { if (!leadActed) handOver.abort(); });
@@ -3131,8 +3136,7 @@ plannedAlongside?.then(plan => { if ((onlyBuild(plan) || onlyWords(plan)) && !le
           earlyAnswer?.discard();
           return;
         }
-        if (plannedAlongside) early('early-computer', 'completed', 'Your computer is not needed');
-        const semanticPlan = await (plannedAlongside ?? sooner(requestPlan())).catch(async (planError: unknown) => {
+        const semanticPlan = await (plannedAlongside ?? wordsOrPlan(sooner(requestPlan()))).catch(async (planError: unknown) => {
           if (planningUnavailable(planError) && !controller.signal.aborted) {
             // Planned once more, since only the plan can tell something to build from something to answer: a written answer
             // in its place would print an app's code at someone who asked for the app. It is shown when planning fails twice.
@@ -3191,9 +3195,9 @@ const usePhase1Engine =
 // Nothing is sent to the earlier build engine.
 const runSwarmBuild: boolean = false;
 
-const showEarlyAnswer = Boolean(earlyAnswer) && usePhase1Engine && plannedAsPlainAnswer(semanticPlan);
+const showEarlyAnswer = Boolean(earlyAnswer) && !wordsRefused && usePhase1Engine && plannedAsPlainAnswer(semanticPlan);
 // An action Xroga cannot run yet still gets the written help, such as the draft of a message.
-const helpDespiteBlock = !explicitResume && semanticPlan.dispatch === 'blocked' ? earlyAnswer : null;
+const helpDespiteBlock = !explicitResume && semanticPlan.dispatch === 'blocked' && !wordsRefused ? earlyAnswer : null;
 if (!showEarlyAnswer && !helpDespiteBlock) earlyAnswer?.discard();
 
 // Every build, change and resumed build is made by the browser builder, inside this answer; a selected repository is

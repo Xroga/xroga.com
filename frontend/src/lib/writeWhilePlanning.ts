@@ -105,7 +105,17 @@ export type EarlyAnswer = {
   discard: () => void;
   /** Resolves when the request is over, however it ended. */
   settled: Promise<void>;
+  /** True once words arrive that are the whole answer; false when the model asked for more, or it failed. */
+  words: Promise<boolean>;
 };
+
+const HAND_ON = '[[more]]';
+/** Undefined while the first characters could still turn out to be the marker. */
+export function wordsAreTheAnswer(text: string): boolean | undefined {
+  const start = text.trimStart();
+  if (start.startsWith(HAND_ON.slice(0, 6))) return false;
+  return HAND_ON.startsWith(start) ? undefined : true;
+}
 
 export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSignal, run: RunAnswer): EarlyAnswer {
   const controller = new AbortController();
@@ -116,9 +126,13 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
   let latest: string | undefined;
   let written: boolean | undefined;
   const progress: Record<string, unknown>[] = [];
-  const answer = Promise.resolve().then(() => run(body, {
+  let decide: (value: boolean) => void = () => undefined;
+  const words = new Promise<boolean>((resolve) => { decide = resolve; });
+  const read = (text: string) => { const said = wordsAreTheAnswer(text); if (said !== undefined) decide(said); };
+  const answer = Promise.resolve().then(() => run({ ...body, mayHandOn: true }, {
     signal: controller.signal,
     onPartial: (text, done) => {
+      read(text);
       if (live) live.onPartial?.(text, done);
       else { latest = text; written = done; }
     },
@@ -127,7 +141,7 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
       else progress.push(frame);
     },
   }));
-  const settled = answer.then(() => undefined, () => undefined)
+  const settled = answer.then((result) => { decide(wordsAreTheAnswer(result?.response ?? '') === true); }, () => { decide(false); })
     .finally(() => signal.removeEventListener('abort', stop));
   return {
     adopt: (handlers) => {
@@ -138,6 +152,7 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
     },
     discard: stop,
     settled,
+    words,
   };
 }
 
