@@ -71,6 +71,7 @@ import { progressLedger } from './progress';
 import { browserState } from './header';
 import { assistantDisplay, userDisplay, userText } from './display';
 import type { HostPort, LayerPort } from './ports';
+import type { ProtocolError } from '@src/browser-control/protocol/errors';
 import { note, RunWriter, storedResult } from './records';
 import { clearsDebt, createsDebt, debtLabel, deliveryUnknown, emptyAnswer, refusal, unverifiedLines } from './completion';
 import type { DebtEntry } from './completion';
@@ -119,6 +120,33 @@ import type { AgentTool, ToolKind } from './tools';
 /** Optional lookups before the first model request (skill catalogues, tool servers, site guides) never hold the start of the work longer than this. */
 const NOTE_NET_MS = 1_200;
 const within = <T>(work: Promise<T>, ms: number, fallback: T): Promise<T> => Promise.race([work, new Promise<T>(resolve => setTimeout(() => resolve(fallback), ms))]);
+
+/** Stop takes effect even when a tool never returns (a page or a browser call that hangs): the call is given up, not awaited. */
+function stoppable(layer: LayerPort, run: AbortSignal): LayerPort {
+  return {
+    call: (tool, args, signal = run) =>
+      new Promise((resolve, reject) => {
+        // The tool is told through the same signal and gets a moment to say what it had already done.
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const give = () => {
+          timer = setTimeout(() => {
+            const message = 'The run was stopped while this call was running. What it did is unknown.';
+            resolve({ ok: false, error: { code: 'CANCELLED', message } as ProtocolError, text: `CANCELLED: ${message}` });
+          }, STOP_GRACE_MS);
+        };
+        if (signal.aborted) give();
+        else signal.addEventListener('abort', give, { once: true });
+        layer.call(tool, args, signal).then(resolve, reject).finally(() => {
+          clearTimeout(timer);
+          signal.removeEventListener('abort', give);
+        });
+      }),
+    tabs: () => layer.tabs(),
+    tabInfo: tabId => layer.tabInfo(tabId),
+    wrap: (text, source) => layer.wrap(text, source),
+  };
+}
+const STOP_GRACE_MS = 2_000;
 
 export const RESULT_CAP = 250_000;
 /** A request with more messages than this is compacted first; the server takes 2,000. */
@@ -432,7 +460,10 @@ export class AgentLoop {
     return this.#debt;
   }
 
-  constructor(readonly options: LoopOptions) {
+  readonly options: LoopOptions;
+
+  constructor(options: LoopOptions) {
+    this.options = { ...options, layer: stoppable(options.layer, options.signal) };
     this.writer = new RunWriter(options.conversationId, options.runId);
     this.guards = new Guards(options.restore?.guards);
     this.#recoveryReadOnly = options.recoveryReadOnly === true;

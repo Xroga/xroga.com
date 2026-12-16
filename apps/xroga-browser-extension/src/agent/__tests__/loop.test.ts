@@ -261,6 +261,18 @@ describe('the loop', () => {
     expect((await results(c.id)).b).toMatch(/already submitted/);
   });
 
+  it('ends a run that is stopped while a tool never returns', async () => {
+    const abort = new AbortController();
+    const layer = new FakeLayer();
+    layer.call = () => {
+      setTimeout(() => abort.abort(), 20);
+      return new Promise<never>(() => undefined);
+    };
+    const { loop } = await setup([{ toolCalls: [call('click', { target: { ref: 'a1' } }, 'a')] }, done()], layer, { signal: abort.signal });
+    const end = await loop.run();
+    expect(end.status).not.toBe('done');
+  }, 4000);
+
   it('refuses a switched-off tool and an unknown one at dispatch', async () => {
     const { c, loop, layer } = await setup([
       { toolCalls: [call('hover', { target: { ref: 'a1' } }, 'a')] },

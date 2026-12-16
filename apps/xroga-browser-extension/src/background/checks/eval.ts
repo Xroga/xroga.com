@@ -171,6 +171,7 @@ async function runOne(
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), (args.runMinutes ?? 5) * 60_000);
   const timings = new RunTimings();
+  const stepsFrom = Date.now();
   const loop = new MeasuredLoop({
     timings,
     conversationId: conversation.id,
@@ -187,7 +188,8 @@ async function runOne(
     layer: layerPort(session),
     host,
     signal: abort.signal,
-    emit: () => undefined,
+    // A run that never reports leaves these lines behind, so where it stopped is known.
+    emit: e => { if (e.type === 'tool_execution_start') console.info('[eval-step]', task.id, Date.now() - stepsFrom, JSON.stringify(e.row).slice(0, 160)); },
     turnCap: args.turnCap ?? 25,
     ...(adaptive ? { effort: adaptive } : {}),
     mode: () => mode,
