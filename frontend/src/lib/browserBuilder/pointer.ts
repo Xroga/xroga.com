@@ -21,7 +21,11 @@ addEventListener('unhandledrejection',function(e){send({error:String((e.reason&&
 // missing item (4xx) is an ordinary answer and is not reported.
 var realFetch=window.fetch;
 if(realFetch)window.fetch=function(){var a=arguments,u=String((a[0]&&a[0].url)||a[0]).slice(0,160);
-return realFetch.apply(this,a).then(function(r){if(r.status>=500)send({error:'A request this page makes failed: '+u+' answered with status '+r.status+'. The service may have changed. Look up its current address and use it.'});return r},function(e){
+return realFetch.apply(this,a).then(function(r){if(r.status>=500)send({error:'A request this page makes failed: '+u+' answered with status '+r.status+'. The service may have changed. Look up its current address and use it.'});
+else if(r.status!==404&&/json/i.test(r.headers.get('content-type')||''))r.clone().text().then(function(t){if(t.length>20000)return;var j;try{j=JSON.parse(t)}catch(x){return}
+if(j&&typeof j==='object'&&!Array.isArray(j)&&(j.success===false||j.ok===false||j.status==='error'||(j.errors&&j.errors.length)||(j.error&&!j.data))){var m=j.message||(j.errors&&j.errors[0]&&(j.errors[0].message||j.errors[0]))||j.error||'';
+send({error:'The service answered a request this page makes with a failure: '+u+' said: '+String(typeof m==='string'?m:JSON.stringify(m)).slice(0,160)+'. If this is an ordinary answer to what was typed (nothing found), change nothing. If it says the service moved, changed or was retired, find its current address or version and use it.'})}}).catch(function(){});
+return r},function(e){
 if(!(e&&e.name==='AbortError'))send({error:'A request this page makes failed: '+u+' ('+String((e&&e.message)||e).slice(0,60)+'). The service may have moved, changed its address or refuse pages from other sites. Look up its current address and use it.'});throw e})};
 ${PICTURE_JS}
 addEventListener('message',function(e){if(e.source===parent&&e.data&&e.data.xrogaImage===N){picture();return}

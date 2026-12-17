@@ -48,3 +48,24 @@ test('a request the page makes that fails or gets a server error is reported, an
   answer.status = 503; await call('https://ok.example.com/busy');
   assert.match(sent[1]!.error!, /answered with status 503/);
 });
+
+test('a service that answers 200 with a JSON failure that says it is deprecated is reported with its own words', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const { withPointer } = await import('./pointer');
+  const sent: Array<{ error?: string }> = [];
+  const body = (value: unknown, status = 200) => ({ status, headers: { get: () => 'application/json' }, clone() { return { text: async () => JSON.stringify(value) }; } });
+  const answers: Record<string, unknown> = {
+    old: body({ success: false, data: null, errors: [{ message: 'This API version has been deprecated. Migrate to v5.' }] }),
+    fine: body({ success: true, data: { name: 'Japan' } }),
+    list: body([{ name: 'Japan' }]),
+    missing: body({ success: false, message: 'Not found' }, 404),
+  };
+  const context: Record<string, unknown> = { addEventListener: () => {}, parent: { postMessage: (message: { error?: string }) => sent.push(message) }, fetch: (url: string) => Promise.resolve(answers[url]) };
+  context.window = context;
+  runInNewContext(/<script>([\s\S]*?)<\/script>/.exec(withPointer('<head></head>', 'n2'))![1]!, context);
+  const call = context.fetch as (url: string) => Promise<unknown>;
+  for (const name of ['fine', 'list', 'missing', 'old']) await call(name);
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(sent.length, 1);
+  assert.match(sent[0]!.error!, /said: This API version has been deprecated\. Migrate to v5\./);
+});

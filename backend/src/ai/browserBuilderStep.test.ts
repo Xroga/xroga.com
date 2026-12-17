@@ -143,5 +143,8 @@ test('the first write of a new build asks for the page alone, and a whole projec
   assert.ok(text.indexOf('write every file of it instead') < text.indexOf('xroga.test.js'));
   const ordinary = String(builderStepMessages(builderStepSchema.parse(base))[1]!.content);
   assert.doesNotMatch(ordinary, /Write the page the person opens first/);
+  // The page-first write is not also told to write every file the page points to.
+  assert.doesNotMatch(text, /Write every file a page points to/);
+  assert.match(ordinary, /Write every file a page points to/);
   assert.equal(builderStepSchema.safeParse({ ...base, shell: 'yes' }).success, false);
 });
