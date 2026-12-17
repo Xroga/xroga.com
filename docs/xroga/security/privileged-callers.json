@@ -8,16 +8,16 @@
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 230,
-    "persistenceCandidates": 1033,
+    "persistenceCandidates": 1023,
     "ownerPredicateCandidates": 264,
-    "reviewRequired": 203,
+    "reviewRequired": 193,
     "reviewedCandidates": 830,
-    "unresolvedSafetyCandidates": 244,
+    "unresolvedSafetyCandidates": 234,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 23
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 203,
+    "REVIEW_REQUIRED": 193,
     "SCOPED_BOUNDARY": 533,
     "NARROW_EXCEPTION": 52,
     "NOT_PERSISTENCE": 204,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 79,
-    "unresolvedCandidateBoundaries": 954,
+    "unresolvedCandidateBoundaries": 944,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -6468,14 +6468,6 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "c1a23027d79e9a55d129"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "ca490ea640bc56d50811"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
         "id": "fbaca63a90f679479d96"
       },
       {
@@ -6565,38 +6557,6 @@
       {
         "code": "MISSING_CALLER_REVIEW",
         "id": "58a4e78e527a34053c20"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "46501d8e9da8f5fa8086"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "bd1c494d2f0a97bb8077"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "9ef32d74b264ba399e70"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "eb19d175c19bddfda6e4"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "9d5f627184347d4000cd"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "ea540c7b70a39efc22fc"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "bbaf50451ad1ed6c5756"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "df18f1f9d937509acc22"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -7456,14 +7416,6 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "c1a23027d79e9a55d129"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "ca490ea640bc56d50811"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "fbaca63a90f679479d96"
       },
       {
@@ -7545,38 +7497,6 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "58a4e78e527a34053c20"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "46501d8e9da8f5fa8086"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "bd1c494d2f0a97bb8077"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "9ef32d74b264ba399e70"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "eb19d175c19bddfda6e4"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "9d5f627184347d4000cd"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "ea540c7b70a39efc22fc"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "bbaf50451ad1ed6c5756"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "df18f1f9d937509acc22"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10425,10 +10345,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1033,
+    "currentCallers": 1023,
     "structuredVerified": 79,
-    "structuredUnproven": 954,
-    "manualUnresolved": 244,
+    "structuredUnproven": 944,
+    "manualUnresolved": 234,
     "manualUnsupported": 710,
     "agreedVerified": 79,
     "proofAwaitingManualReconciliation": 0
@@ -32128,28 +32048,6 @@
       "sourceSha256": "a9ded47cb27f3c9356acea170efc6693f52759f9aba07797cd0fabc0f3810c12"
     },
     {
-      "id": "c1a23027d79e9a55d129",
-      "path": "frontend/src/lib/computer/folder.ts",
-      "line": 128,
-      "enclosing": "run",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "dfde1fe407331bf8aa28b1cbaced0463cd53748c0490ec1a776c7ef343cee013"
-    },
-    {
-      "id": "ca490ea640bc56d50811",
-      "path": "frontend/src/lib/computer/store.ts",
-      "line": 52,
-      "enclosing": "pairingKey",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "247c37758adaf89ff214c94d4b968dc3d1258bc7a3e7f11f05e23feec02b5799"
-    },
-    {
       "id": "fbaca63a90f679479d96",
       "path": "frontend/src/lib/driveUpload.ts",
       "line": 117,
@@ -32699,94 +32597,6 @@
           }
         ]
       }
-    },
-    {
-      "id": "46501d8e9da8f5fa8086",
-      "path": "frontend/src/lib/video/analysis.ts",
-      "line": 34,
-      "enclosing": "evenSample",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "ec2eac8bc7a10ef25e1a87382c90b7cb786dce2d8e92bc090934d1089807515d"
-    },
-    {
-      "id": "bd1c494d2f0a97bb8077",
-      "path": "frontend/src/lib/video/analysis.ts",
-      "line": 41,
-      "enclosing": "spreadTimes",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "ec2eac8bc7a10ef25e1a87382c90b7cb786dce2d8e92bc090934d1089807515d"
-    },
-    {
-      "id": "9ef32d74b264ba399e70",
-      "path": "frontend/src/lib/video/engine.ts",
-      "line": 38,
-      "enclosing": "indexVideo",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "78778e9db44e1f679cf588603fd6c11f535c271769fa871be8e0fa56dbc25800"
-    },
-    {
-      "id": "eb19d175c19bddfda6e4",
-      "path": "frontend/src/lib/video/engine.ts",
-      "line": 94,
-      "enclosing": "sharedSheets",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "78778e9db44e1f679cf588603fd6c11f535c271769fa871be8e0fa56dbc25800"
-    },
-    {
-      "id": "9d5f627184347d4000cd",
-      "path": "frontend/src/lib/video/engine.ts",
-      "line": 150,
-      "enclosing": "inspect",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "78778e9db44e1f679cf588603fd6c11f535c271769fa871be8e0fa56dbc25800"
-    },
-    {
-      "id": "ea540c7b70a39efc22fc",
-      "path": "frontend/src/lib/video/evidence.ts",
-      "line": 44,
-      "enclosing": "sheetPlan",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "d75528433510ec11d648516feb8342049a1b21801bbfcb6d427e5faba45cade3"
-    },
-    {
-      "id": "bbaf50451ad1ed6c5756",
-      "path": "frontend/src/lib/video/evidence.ts",
-      "line": 46,
-      "enclosing": "sheetPlan",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "d75528433510ec11d648516feb8342049a1b21801bbfcb6d427e5faba45cade3"
-    },
-    {
-      "id": "df18f1f9d937509acc22",
-      "path": "frontend/src/lib/video/session.ts",
-      "line": 28,
-      "enclosing": "videoKey",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "62eb80f2739d185ef1053e970230bb2aea55aa5fcbe539df9393e8df1ccf24c9"
     },
     {
       "id": "19bac69e5470fee649fa",
