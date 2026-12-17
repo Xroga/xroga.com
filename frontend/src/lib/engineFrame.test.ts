@@ -26,6 +26,6 @@ test('a page that calls a web API opens in the run frame, which lets https reque
   assert.equal(needsEngineFrame('<p>fetching dinner</p>'), false);
   const config = readFileSync(new URL('../../next.config.mjs', import.meta.url), 'utf8');
   assert.match(config, /connect-src https: wss: /);
-  assert.match(config, /sandbox allow-scripts; default-src 'none'/);
+  assert.match(config, /sandbox allow-scripts allow-forms; default-src 'none'/);
   assert.doesNotMatch(config, /allow-same-origin/);
 });

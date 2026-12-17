@@ -119,7 +119,7 @@ const ENGINES = 'https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudf
 const MODULES = 'https://esm.sh';
 // A Python server's own libraries, such as Flask and FastAPI.
 const PYTHON_PACKAGES = 'https://pypi.org https://files.pythonhosted.org';
-const RUN_FRAME_POLICY = "sandbox allow-scripts; default-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; "
+const RUN_FRAME_POLICY = "sandbox allow-scripts allow-forms; default-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; "
   + `script-src 'unsafe-inline' 'unsafe-eval' blob: ${ENGINES} ${MODULES}; worker-src blob:; connect-src https: wss: ${ENGINES} ${MODULES} ${PYTHON_PACKAGES} blob: data:; `
   + "style-src 'unsafe-inline' https:; img-src https: data: blob:; font-src https: data:; media-src https: data: blob:";
 const RUN_FRAME_SOURCE = '/run-frame.html';
