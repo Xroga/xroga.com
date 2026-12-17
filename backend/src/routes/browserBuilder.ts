@@ -25,6 +25,7 @@ import { withPartialSink } from '../ai/progressChannel.js';
 import { readOpenSource } from '../ai/openSource.js';
 import { withoutHiddenText } from '../ai/hiddenText.js';
 import { readPackageDocs } from '../ai/packageDocs.js';
+import { isApiLine, readApiSpecs } from '../ai/apiSpecs.js';
 
 const router = Router();
 
@@ -243,7 +244,7 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
       return searched ? presentResearchResult({ ok: true, operation: 'search', result: searched.result }, undefined).sources.slice(0, 6)
         .map((source) => `${source.title} (${source.url})\n${source.snippet.slice(0, 1_200)}`).join('\n\n').slice(0, 9_000) : '';
     };
-    const notes = (await Promise.all([symbols, searchWeb(), docs.length ? readPackageDocs(docs) : '', app.length ? readConnectedApps(context, app) : '', readOpenSource(repositories)])).filter(Boolean).join('\n\n');
+    const notes = (await Promise.all([symbols, searchWeb(), readPackageDocs(docs.filter((line) => !isApiLine(line))), readApiSpecs(docs.filter(isApiLine)), app.length ? readConnectedApps(context, app) : '', readOpenSource(repositories)])).filter(Boolean).join('\n\n');
     return res.json({ files, notes: withoutHiddenText(notes) });
   } catch {
     return res.status(502).json({ error: 'The lookup could not be completed.' });
