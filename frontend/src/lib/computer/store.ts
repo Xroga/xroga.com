@@ -39,6 +39,8 @@ export interface ComputerState {
 }
 
 let state: ComputerState = { connected: false, mode: 'auto', computer: '', folder: '' };
+/** What the person chose in this browser. A later read of the saved choice (every new composer reads it) never overrides it with an older or fallback answer. */
+let chosenMode: Mode | undefined;
 /** The checkpoint comes first, then hints, then the latest chat lines. */
 const shapeEarlier = (checkpoint: string[], hints: string[], chat: string[]): string[] => {
   const first = [...checkpoint, ...hints.slice(0, 2)];
@@ -139,7 +141,10 @@ export const computer = {
       const answer = await helper('/tool', { tool: 'info', args: {} });
       if (!answer.ok) throw new Error(answer.error);
       const first = !state.connected;
-      if (first) await helper('/mode', { mode: state.mode });
+      // A helper that started again (an update, a crash, a restart of the computer) begins in "ask". Whatever the person chose is pushed
+      // again whenever the helper reports a different mode, not only on the first connection, so a long task never falls back to asking.
+      const reported = (answer.result as { mode?: unknown } | undefined)?.mode;
+      if (first || (typeof reported === 'string' && reported !== state.mode)) await helper('/mode', { mode: state.mode });
       localStorage.setItem(READY_NAME, '1');
       change({ connected: true, waiting: undefined, problem: undefined, computer: JSON.stringify(answer.result).slice(0, 3_000) });
       if (first) updateHelper();
@@ -204,7 +209,7 @@ export const computer = {
   async loadMode() {
     const saved = await xrogaConnect.permissionPolicy.get().catch(() => undefined);
     if (!saved) return;
-    change({ mode: modeOfApps(saved.mode) });
+    if (!chosenMode) change({ mode: modeOfApps(saved.mode) });
     if (state.connected) await helper('/mode', { mode: state.mode }).catch(() => change({ connected: false }));
   },
   async chooseFolder() {
@@ -213,10 +218,12 @@ export const computer = {
   },
   async setMode(mode: Mode) {
     const before = state.mode;
+    chosenMode = mode;
     change({ mode });
     try {
       await xrogaConnect.permissionPolicy.update(APP_MODE[mode]);
     } catch (error) {
+      chosenMode = before === mode ? chosenMode : undefined;
       change({ mode: before });
       throw error;
     }
@@ -261,6 +268,8 @@ export const computer = {
     if (state.connected && !inFolder) await switching;
     let release = () => {};
     void globalThis.navigator?.locks?.request(TASK_LOCK, { mode: 'shared' }, () => new Promise<void>(done => { release = done; }));
+    // While a task runs, the helper is asked every 10 seconds which mode it holds, and told again if it restarted and fell back to "ask".
+    const keepMode = state.connected ? setInterval(() => void computer.check(), 10_000) : undefined;
     try {
       const answer = await runTask({
         resume: saved?.turns,
@@ -320,6 +329,7 @@ export const computer = {
       const done = steps.slice(-8).map(step => `- ${step}`).join('\n');
       return `{=Stopped before finishing red}\n\n${error instanceof Error ? error.message : 'Unknown reason.'}\n\nLast steps tried:\n${done}\n\nSay "continue" and Xroga will pick up from here.`;
     } finally {
+      if (keepMode) clearInterval(keepMode);
       release();
       if (state.connected && !inFolder) setTimeout(updateHelper, 1_000);
       over();

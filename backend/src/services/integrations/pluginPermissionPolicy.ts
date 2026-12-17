@@ -48,16 +48,28 @@ function providerForToolkit(
   return clean ? `${PROVIDER}__${clean}` : PROVIDER;
 }
 
+/**
+ * The last choice this server read or wrote for a person. A database that does not answer for a moment (common in a long or busy run)
+ * must not turn "Full access" into "ask for everything" in the middle of a task: the read is tried again, and if it still fails the
+ * last authoritative answer stands. With no earlier answer the policy stays closed (ask).
+ */
+const lastKnown = new Map<string, PluginPermissionMode>();
+const sleep = (ms: number) => new Promise<void>(done => setTimeout(done, ms));
+
 async function loadMode(
   userId: string,
   provider: string,
 ): Promise<PluginPermissionMode | null> {
+  const key = `${userId}|${provider}`;
   try {
-    const stored = await loadProviderToken(
-      userId,
-      provider,
-      { authoritativeOnly: true },
-    );
+    let stored: Awaited<ReturnType<typeof loadProviderToken>> | undefined;
+    let failure: unknown;
+    for (const wait of [0, 150, 500]) {
+      if (wait) await sleep(wait);
+      try { stored = await loadProviderToken(userId, provider, { authoritativeOnly: true }); failure = undefined; break; }
+      catch (error) { failure = error; }
+    }
+    if (failure) throw failure;
 
     const metadataMode =
       stored?.metadata?.mode;
@@ -67,6 +79,7 @@ async function loadMode(
         metadataMode,
       )
     ) {
+      lastKnown.set(key, metadataMode);
       return metadataMode;
     }
 
@@ -75,12 +88,14 @@ async function loadMode(
         stored?.access_token,
       )
     ) {
+      lastKnown.set(key, stored.access_token);
       return stored.access_token;
     }
     if (stored) return 'always_ask';
   } catch {
-    console.warn('[pluginPermissionPolicy] authoritative policy unavailable');
-    return 'always_ask';
+    const remembered = lastKnown.get(key);
+    console.warn('[pluginPermissionPolicy] authoritative policy unavailable', remembered ? 'using the last answer' : 'closed');
+    return remembered ?? 'always_ask';
   }
 
   return null;
@@ -153,5 +168,6 @@ export async function setUserPluginPermissionMode(
     },
   );
 
+  lastKnown.set(`${userId}|${provider}`, mode);
   return mode;
 }
