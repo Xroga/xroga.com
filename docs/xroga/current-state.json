@@ -153461,6 +153461,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:47771b827c0eaf8ed395",
+      "sourcePath": "apps/xroga-browser-extension/live/tenders.live.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:50e4441f61654fecff43",
       "sourcePath": "apps/xroga-browser-extension/live/unfamiliar.live.test.ts",
       "declaredTests": 1,
@@ -154205,7 +154212,7 @@
     {
       "id": "test-suite:84b5ed351f14a2963877",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/opportunities.test.ts",
-      "declaredTests": 8,
+      "declaredTests": 9,
       "skipLocations": [],
       "focusLocations": []
     },
