@@ -291,7 +291,9 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<{ text: 
   if (action === 'board') return ok(board(all, today));
   if (action === 'csv') {
     const found = matching(all, args, today);
-    return ok(found.length ? leadsCsv(found) : 'leads · nothing matches, so there is nothing to export.');
+    return ok(found.length ? leadsCsv(found) : all.length
+      ? `leads · none of the ${all.length} saved leads match, so there is nothing to export. No file was created.`
+      : 'leads · the book is empty (no leads saved yet; the pipeline is empty too), so there is nothing to export. No file was created.');
   }
   if (action === 'remove') {
     const ids = new Set((Array.isArray(args.ids) ? args.ids : []).map(text));

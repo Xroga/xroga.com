@@ -8,7 +8,7 @@ import { appendEntry, createConversation, activeBranch } from '@src/store/conver
 import { closeDb } from '@src/store/db';
 import { AgentLoop } from '@src/agent/loop';
 import { agentSystemPrompt } from '@src/agent/prompt';
-import { skillsSection } from '@src/agent/skills';
+import { playbookIndex } from '@src/agent/skills';
 import { startingTools } from '@src/agent/tool-selection';
 import { toolsForRun } from '@src/agent/tools';
 import { BATCH_TOOL } from '@src/agent/batch-plan';
@@ -35,6 +35,9 @@ export interface Scenario {
   /** What the simulated page's outline says. */
   outline: string;
   handlers?: Record<string, FakeHandler>;
+  /** Extra agent tools to offer (their executor goes in agentTool). */
+  extraTools?: import('@src/agent/tools').AgentTool[];
+  agentTool?: (call: { toolCallId: string; toolName: string; input: unknown }, signal: AbortSignal) => Promise<unknown>;
   turnCap?: number;
   siteFetch?: import('@src/agent/well-known-skills').FetchLike;
   onlineSkills?: boolean;
@@ -50,10 +53,10 @@ export async function runLive(s: Scenario): Promise<LiveResult> {
   if (!key) throw new Error('ZURELAY_API_KEY is not set');
   const chat = createModel({ kind: 'openai-compatible', baseUrl: 'https://api.zurelay.com/v1', modelName: MODEL, apiKey: key, maxOutputTokens: 2048 });
   const profile = resolveProfile({ kind: 'openai-compatible', modelName: MODEL, overrides: { contextWindow: 32_000, maxOutput: 2_048, vision: true } });
-  const full = toolsForRun({ pointAt: true, vision: true, localScreenshots: true, agentTools: [DELEGATE_TOOL, BATCH_TOOL, SCRIPT_CONSOLE_TOOL, MENU_PATH_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, CONFIRM_DOWNLOAD_TOOL, HTTP_GET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL] });
+  const full = toolsForRun({ pointAt: true, vision: true, localScreenshots: true, agentTools: [DELEGATE_TOOL, BATCH_TOOL, SCRIPT_CONSOLE_TOOL, MENU_PATH_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, CONFIRM_DOWNLOAD_TOOL, HTTP_GET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, ...(s.extraTools ?? [])] });
   const { tools, full: fullTools } = startingTools(full, s.request);
   const names = tools.map(t => t.name);
-  const playbooks = skillsSection(s.request);
+  const playbooks = playbookIndex(s.request);
   const system = agentSystemPrompt({ tools: names }) + (playbooks ? `\n\n${playbooks}` : '');
   const layer = new FakeLayer({
     snapshot: () => ({ ok: true, text: s.outline, page: { tabId: 1, url: s.url, title: s.title, rev: 3 } as never }),
@@ -83,7 +86,7 @@ export async function runLive(s: Scenario): Promise<LiveResult> {
         last = Date.now();
       }
     },
-    turnCap: s.turnCap ?? 5, siteFetch: s.siteFetch, onlineSkills: s.onlineSkills,
+    turnCap: s.turnCap ?? 5, agentTool: s.agentTool as never, siteFetch: s.siteFetch, onlineSkills: s.onlineSkills,
   });
   const end = await loop.run();
   const branch = await activeBranch(c.id);
