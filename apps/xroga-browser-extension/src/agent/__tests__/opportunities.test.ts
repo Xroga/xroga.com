@@ -82,6 +82,30 @@ describe('find_opportunities', () => {
     answers['hn.algolia.com'] = { hits: [{ objectID: '1', title: 'Need a web designer', story_text: '<p>for my shop</p>', author: 'bo', created_at: '2026-12-10T00:00:00Z' }] };
   });
 
+  it('reads UK tenders with the buyer\'s own e-mail and EU tenders through a POSTed search', async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    const tenders = vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, init });
+      if (url.includes('contractsfinder')) {
+        return new Response(JSON.stringify({ releases: [
+          { id: '742a758d-dbc8-423f-956f-4ab9b1db8f84-1', date: '2026-12-10T00:00:00Z', buyer: { id: 'GB-1', name: 'Town Council' }, tender: { title: 'New website for the council', description: 'Design and build a website', value: { amount: 20000, currency: 'GBP' } }, parties: [{ id: 'GB-1', contactPoint: { email: 'procurement@town.gov.uk' } }] },
+          { id: 'aaaaaaaa-dbc8-423f-956f-4ab9b1db8f84-2', date: '2026-12-10T00:00:00Z', buyer: { id: 'GB-2', name: 'Other' }, tender: { title: 'Street furniture', description: 'Benches' }, parties: [] },
+        ] }));
+      }
+      return new Response(JSON.stringify({ notices: [{ 'publication-number': '1-2026', 'publication-date': '2026-12-12+01:00', 'title-proc': { eng: 'Website redesign services' }, 'buyer-name': { deu: ['Stadt Köln'] } }] }));
+    });
+    const out = await run({ queries: ['website design'], sources: ['uktenders', 'eutenders'] }, { fetch: tenders as never });
+    expect(out.text).toContain('procurement@town.gov.uk');
+    expect(out.text).toContain('https://www.contractsfinder.service.gov.uk/Notice/742a758d-dbc8-423f-956f-4ab9b1db8f84');
+    expect(out.text).not.toContain('Street furniture');
+    expect(out.text).toContain('https://ted.europa.eu/en/notice/-/detail/1-2026');
+    expect(out.text).toContain('Stadt Köln');
+    const ted = calls.find(c => c.url.includes('ted.europa.eu'));
+    expect(ted?.init?.method).toBe('POST');
+    expect(JSON.parse(String(ted?.init?.body)).query).toContain('FT~(website design)');
+    expect(calls.find(c => c.url.includes('contractsfinder'))?.init?.method).toBeUndefined();
+  });
+
   it('needs a query and reads HTML as text', async () => {
     expect((await run({ queries: [] })).isError).toBe(true);
     expect(plain('<a>R&amp;D</a>&#39;s')).toBe("R&D 's");
