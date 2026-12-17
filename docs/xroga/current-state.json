@@ -153370,6 +153370,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:3627932439a7ff72580c",
+      "sourcePath": "apps/xroga-browser-extension/live/lead-export.live.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:4215c295d60e5e52ad27",
       "sourcePath": "apps/xroga-browser-extension/live/mcp-real.live.test.ts",
       "declaredTests": 1,
@@ -153995,7 +154002,7 @@
     {
       "id": "test-suite:1af4c785b09d613659a1",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/leads.test.ts",
-      "declaredTests": 9,
+      "declaredTests": 10,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -155612,7 +155619,7 @@
     {
       "id": "test-suite:2f30107ceaee580a9298",
       "sourcePath": "apps/xroga-browser-extension/src/side-panel/__tests__/activity.test.tsx",
-      "declaredTests": 10,
+      "declaredTests": 11,
       "skipLocations": [],
       "focusLocations": []
     },
