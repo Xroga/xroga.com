@@ -148,3 +148,13 @@ test('the first write of a new build asks for the page alone, and a whole projec
   assert.match(ordinary, /Write every file a page points to/);
   assert.equal(builderStepSchema.safeParse({ ...base, shell: 'yes' }).success, false);
 });
+
+test('a repair is given the web services the page could not reach, never an inner address', async () => {
+  const { failedServices } = await import('../routes/browserBuilder.js');
+  assert.deepEqual(failedServices([
+    'The preview raised this while it was being used: A request this page makes failed: https://restcountries.com/v3.1/name/japan (Failed to fetch). The service may have moved.',
+    'The preview raised this while it was being used: The service answered a request this page makes with a failure: https://restcountries.com/v3.1/all said: deprecated. If it says',
+    'A request this page makes failed: http://localhost:8080/x (Failed to fetch).',
+    'A button does nothing',
+  ]), ['restcountries.com']);
+});
