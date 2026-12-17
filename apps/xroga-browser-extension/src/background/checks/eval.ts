@@ -49,6 +49,7 @@ import { CONFIRM_DOWNLOAD_TOOL } from '@src/agent/confirm-download';
 import { HTTP_GET_TOOL, PLUGIN_CONNECT_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL } from '@src/xroga/plugins';
 import { startingTools } from '@src/agent/tool-selection';
 import { CALCULATE_TOOL } from '@src/agent/calculate';
+import { JOB_ALERTS_TOOL, jobAlerts } from '@src/agent/job-alerts';
 import { DATA_OPS_TOOL } from '@src/agent/data-ops';
 import { MACRO_TOOL } from '@src/agent/macro-tool';
 import { engineOverride } from '@src/browser-control/core/tools/web-search';
@@ -228,7 +229,7 @@ async function runOne(
       : {},
   );
   // `product`: the whole catalogue the product offers, so its size and the on-demand loading are measured as a person meets them.
-  const listed = args.catalogue === 'product' ? toolsForRun({ vision: profile.vision, pointAt: true, agentTools: [DELEGATE_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, BUSINESSES_TOOL, HIRING_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, HTTP_GET_TOOL, SITE_SCAN_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PYTHON_REPL_TOOL, ...PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, PLUGIN_CONNECT_TOOL, ...PARALLEL_TOOLS] as never }) : undefined;
+  const listed = args.catalogue === 'product' ? toolsForRun({ vision: profile.vision, pointAt: true, agentTools: [DELEGATE_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, JOB_ALERTS_TOOL, BUSINESSES_TOOL, HIRING_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, HTTP_GET_TOOL, SITE_SCAN_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PYTHON_REPL_TOOL, ...PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, PLUGIN_CONNECT_TOOL, ...PARALLEL_TOOLS] as never }) : undefined;
   const all = listed ? [...listed, ...ON_DEMAND_TOOLS.filter(t => !listed.some(have => have.name === t.name))].filter(t => t.name !== 'http_get') // needs the panel's server connection, which this harness has not
     : toolsForRun({ disabled: args.tools === 'short' ? SHORT_TOOLS_OFF : [], vision: profile.vision, pointAt: true, agentTools: args.batch === false ? [PLAN_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] : [PLAN_TOOL, BATCH_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] });
   const { tools, full } = args.deferTools === false ? { tools: all, full: undefined } : startingTools(all, task.task);
@@ -253,6 +254,7 @@ async function runOne(
     fullTools: full,
     layer: layerPort(session),
     agentTool: async (call, signal) => {
+      if (call.toolName === 'job_alerts') return jobAlerts(call.input);
       if (call.toolName === 'leads') return manageLeads(call.input);
       if (call.toolName === 'outreach') return manageOutreach(call.input);
       if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session), signal });
