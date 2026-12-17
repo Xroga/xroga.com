@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { manageLeads, type Lead, type LeadStore } from '../leads';
+import { csvSave, manageLeads, type Lead, type LeadStore } from '../leads';
 import { checkSave } from '../save-file';
 
 function memory(): LeadStore & { data: Lead[] } {
@@ -83,5 +83,17 @@ describe('leads', () => {
     expect(text).toContain('overdue follow-ups: ' + store.data[0].id + ' (9 days)');
     expect(text).toContain('gone quiet');
     expect(text).toContain('no way to reach them saved: ' + store.data[3].id);
+  });
+
+  it('turns only a real csv result into a file to save', async () => {
+    const store = memory();
+    await run(store, { action: 'save', leads: [{ name: 'Ann', email: 'a@x.com' }] });
+    const done = await run(store, { action: 'csv' });
+    const file = csvSave({ action: 'csv' }, done)!;
+    expect(file).toMatchObject({ filename: 'leads.csv', mimeType: 'text/csv' });
+    expect(checkSave({ ...file }).ok).toBe(true);
+    expect(file.content.split('\n')[1]).toContain('Ann');
+    expect(csvSave({ action: 'list' }, done)).toBeNull();
+    expect(csvSave({ action: 'csv' }, await run(memory(), { action: 'csv' }))).toBeNull();
   });
 });

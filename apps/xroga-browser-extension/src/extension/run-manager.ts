@@ -13,7 +13,7 @@ import { BROWSER_DATA_TOOL } from '@src/agent/browser-data';
 import { PYTHON_REPL_TOOL, runPythonRepl } from '@src/agent/python-repl';
 import { SITE_SCAN_TOOL, runSiteScan } from '@src/agent/site-scan';
 import { CONTACTS_TOOL, findContacts } from '@src/agent/contacts';
-import { LEADS_TOOL, manageLeads } from '@src/agent/leads';
+import { LEADS_TOOL, csvSave, manageLeads } from '@src/agent/leads';
 import { OUTREACH_TOOL, manageOutreach } from '@src/agent/outreach';
 import { BUSINESSES_TOOL, HIRING_TOOL, findBusinesses, findHiring } from '@src/agent/prospects';
 import { MEMORY_TOOL } from '@src/agent/memory';
@@ -2190,8 +2190,8 @@ export class RunManager {
             if (call.toolName === 'leads') {
               const done = await manageLeads(call.input);
               // The export is saved from here, so the model never retypes the book into save_file.
-              if ((call.input as { action?: string } | undefined)?.action !== 'csv' || done.isError || done.text.startsWith('leads ')) return done;
-              return this.#agentTool(conversationId, { ...call, toolName: 'save_file', input: { filename: 'leads.csv', content: done.text, mimeType: 'text/csv' } }, signal);
+              const file = csvSave(call.input, done);
+              return file ? this.#agentTool(conversationId, { ...call, toolName: 'save_file', input: file }, signal) : done;
             }
             if (call.toolName === 'find_businesses' || call.toolName === 'find_hiring') {
               return (call.toolName === 'find_businesses' ? findBusinesses : findHiring)(call.input, {

@@ -174,6 +174,12 @@ function cell(v: unknown): string {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+/** The file to save for a `csv` call that produced rows, or null for any other call or result: the book is saved from the worker, never retyped by the model. */
+export function csvSave(input: unknown, result: { text: string; isError: boolean }): { filename: string; content: string; mimeType: string } | null {
+  if ((input as { action?: string } | null)?.action !== 'csv' || result.isError || result.text.startsWith('leads ')) return null;
+  return { filename: 'leads.csv', content: result.text, mimeType: 'text/csv' };
+}
+
 export function leadsCsv(leads: Lead[]): string {
   const head = [...TEXT_FIELDS, 'stage', 'tags', 'next_follow_up', 'last_contacted', 'messages_sent', 'notes', 'created'];
   const rows = leads.map(l => [
