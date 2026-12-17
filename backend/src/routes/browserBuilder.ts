@@ -224,6 +224,7 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
   const body = look.safeParse(req.body);
   if (!body.success) return res.status(400).json({ error: 'This lookup is not valid.' });
   const { repo, branch, read, search, web, app, docs, open: repositories } = body.data;
+  const startedAt = Date.now();
   try {
     const context = requireTenantContext(req.tenantContext);
     let files: Record<string, string> = {};
@@ -245,6 +246,8 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
         .map((source) => `${source.title} (${source.url})\n${source.snippet.slice(0, 1_200)}`).join('\n\n').slice(0, 9_000) : '';
     };
     const notes = (await Promise.all([symbols, searchWeb(), readPackageDocs(docs.filter((line) => !isApiLine(line))), readApiSpecs(docs.filter(isApiLine)), app.length ? readConnectedApps(context, app) : '', readOpenSource(repositories)])).filter(Boolean).join('\n\n');
+    // Only how many of each kind were asked for and how much came back, so a lookup that never helps can be traced; no text.
+    console.log('[builder-look]', JSON.stringify({ read: read.length, search: search.length, web: web.length, app: app.length, docs: docs.length, apiDocs: docs.filter(isApiLine).length, open: repositories?.length ?? 0, files: Object.keys(files).length, noteChars: notes.length, ms: Date.now() - startedAt }));
     return res.json({ files, notes: withoutHiddenText(notes) });
   } catch {
     return res.status(502).json({ error: 'The lookup could not be completed.' });
