@@ -30,7 +30,7 @@ export function loadChatArchive(): ChatArchiveEntry[] {
     const parsed = JSON.parse(raw) as ChatArchiveEntry[];
     if (!Array.isArray(parsed)) return [];
     // Chats saved before the local database existed are copied into it once; the copy is repeatable and removes nothing.
-    if (!copied && parsed.length) { copied = true; void putArchiveEntries(parsed); }
+    if (!copied && parsed.length) void putArchiveEntries(parsed).then((done) => { copied = done; });
     return parsed;
   } catch {
     return [];

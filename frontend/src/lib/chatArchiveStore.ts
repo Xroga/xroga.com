@@ -5,13 +5,18 @@ import type { ChatArchiveEntry } from './chatArchive';
  * recent list for quick reading; nothing here is trimmed, capped or dropped to make room. All of it stays on the
  * reader's computer.
  */
-const DB_NAME = 'xroga_chat_archive_v1';
+const DB_PREFIX = 'xroga_chat_archive_v1';
+/** One database per account on this computer: an account switch never shows or removes another account's chats. */
+const dbName = (): string | null => {
+  try { const owner = localStorage.getItem('xroga-cache-owner'); return owner ? `${DB_PREFIX}:${owner}` : null; } catch { return null; }
+};
 const STORE = 'entries';
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    if (typeof indexedDB === 'undefined') { reject(new Error('IndexedDB unavailable')); return; }
-    const request = indexedDB.open(DB_NAME, 1);
+    const name = dbName();
+    if (typeof indexedDB === 'undefined' || !name) { reject(new Error('IndexedDB unavailable')); return; }
+    const request = indexedDB.open(name, 1);
     request.onerror = () => reject(request.error ?? new Error('IndexedDB open failed'));
     request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE, { keyPath: 'id' }); };
     request.onsuccess = () => resolve(request.result);
