@@ -12,7 +12,7 @@ import { MACRO_TOOL } from '@src/agent/macro-tool';
 import { BROWSER_DATA_TOOL } from '@src/agent/browser-data';
 import { PYTHON_REPL_TOOL, runPythonRepl } from '@src/agent/python-repl';
 import { SITE_SCAN_TOOL, runSiteScan } from '@src/agent/site-scan';
-import { CONTACTS_TOOL, findContacts } from '@src/agent/contacts';
+import { CONTACTS_TOOL, contactPagesFrom, findContacts } from '@src/agent/contacts';
 import { LEADS_TOOL, csvSave, manageLeads } from '@src/agent/leads';
 import { OUTREACH_TOOL, manageOutreach } from '@src/agent/outreach';
 import { BUSINESSES_TOOL, HIRING_TOOL, findBusinesses, findHiring } from '@src/agent/prospects';
@@ -1337,6 +1337,24 @@ export class RunManager {
    * permission, which only a user's click can allow: until it is allowed, the card asks in Auto mode too, and the file
    * is never saved without it.
    */
+  /** Contact and about pages a site's own sitemap lists, for a home page whose menu names none. Reads at most two sitemap files, within 10 s. */
+  async #sitemapContactPages(home: URL, signal: AbortSignal): Promise<string[]> {
+    try {
+      const [{ readSiteMap }, { allowedByRobots }] = await Promise.all([import('./site-map'), import('@src/agent/site-map')]);
+      const report = await Promise.race([
+        readSiteMap(home.origin, { maxFiles: 2 }),
+        new Promise<never>((_, no) => {
+          const timer = setTimeout(() => no(new Error('slow')), 10_000);
+          signal.addEventListener('abort', () => { clearTimeout(timer); no(new Error('stopped')); }, { once: true });
+        }),
+      ]);
+      const robots = report.robots;
+      return contactPagesFrom(report.entries, home, path => !robots || allowedByRobots(path, robots));
+    } catch {
+      return [];
+    }
+  }
+
   async #agentTool(
     conversationId: string,
     call: ToolCallRequest,
@@ -2185,7 +2203,7 @@ export class RunManager {
               const search = canonical ? (query: string, stop?: AbortSignal) => serverSearch(canonical!.runId, query, stop) : undefined;
               return runSubagents({ layer: layerPort(session, this.border), signal, search }, jobs, problems);
             }
-            if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session, this.border), signal });
+            if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session, this.border), signal, sitemapPages: home => this.#sitemapContactPages(home, signal) });
             if (call.toolName === 'outreach') return manageOutreach(call.input);
             if (call.toolName === 'leads') {
               const done = await manageLeads(call.input);

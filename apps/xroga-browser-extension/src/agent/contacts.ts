@@ -59,6 +59,21 @@ export function contactLinks(markdown: string, home: URL): string[] {
   return [...new Set(links.sort((a, b) => a.rank - b.rank).map(l => l.url))].slice(0, MORE_PAGES);
 }
 
+/** Contact and about pages a site lists in its sitemap, best first, for a home page that links to none (menus built by script).
+ * The idea is from Firecrawl's map and Crawl4AI's URL seeder: a site names its own pages. Only same-site pages robots.txt allows. */
+export function contactPagesFrom(entries: Array<{ loc: string }>, home: URL, allowed: (path: string) => boolean = () => true): string[] {
+  const ranked = entries.flatMap(({ loc }) => {
+    try {
+      const url = new URL(loc);
+      const rank = CONTACT_PAGES.findIndex(p => p.test(url.pathname));
+      return rank >= 0 && bare(url.hostname) === bare(home.hostname) && url.pathname !== home.pathname && url.pathname.split('/').length <= 4 && allowed(url.pathname) ? [{ url: `${url.origin}${url.pathname}`, rank }] : [];
+    } catch {
+      return [];
+    }
+  });
+  return [...new Set(ranked.sort((a, b) => a.rank - b.rank || a.url.length - b.url.length).map(r => r.url))].slice(0, MORE_PAGES);
+}
+
 export interface Found {
   emails: Set<string>;
   phones: Set<string>;
@@ -87,6 +102,8 @@ export interface ContactDeps {
   /** Whether an e-mail domain can receive mail; undefined when it could not be asked. */
   receivesMail?: (domain: string) => Promise<boolean | undefined>;
   renderWaitMs?: number;
+  /** The contact and about pages a site's sitemap lists; undefined when it has none or could not be read. */
+  sitemapPages?: (home: URL) => Promise<string[]>;
 }
 
 /** Asks Google's public DNS for the domain's mail servers. Only the domain name is sent. */
@@ -160,7 +177,9 @@ async function readSite(deps: ContactDeps, home: URL): Promise<SiteResult> {
   if (landed.failed && !deps.signal.aborted) landed = await readPage(`${home.protocol}//${other}${home.pathname}`, true);
   if (landed.failed) result.problem = `could not be reached from this browser (${landed.failed}); trying again will not help`;
   // The contact and about pages are read together, not one after the other.
-  await Promise.all(landed.links.map(link => readPage(link, false)));
+  let more = landed.links;
+  if (!landed.failed && !more.length && deps.sitemapPages && !deps.signal.aborted) more = await deps.sitemapPages(home).catch(() => []);
+  await Promise.all(more.map(link => readPage(link, false)));
   return result;
 }
 

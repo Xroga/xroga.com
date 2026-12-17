@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contactLinks, findContacts, receivesMail, siteAddress } from '../contacts';
+import { contactLinks, contactPagesFrom, findContacts, receivesMail, siteAddress } from '../contacts';
 import type { LayerPort } from '../ports';
 
 const pages: Record<string, { data: string; markdown: string }> = {
@@ -64,5 +64,10 @@ describe('find_contacts', () => {
     expect(await dns({ Status: 0, Answer: [{ type: 15, data: '0 .' }] })).toBe(false);
     expect(await dns({ Status: 3 })).toBe(false);
     expect(await dns({ Status: 2 })).toBeUndefined();
+  });
+
+  it('picks contact and about pages from a sitemap, same site and allowed only', () => {
+    const entries = ['https://a.test/about-us', 'https://a.test/blog/contact-tips/2024/x/y', 'https://other.test/contact', 'https://a.test/contact', 'https://a.test/private/contact', 'https://a.test/'].map(loc => ({ loc }));
+    expect(contactPagesFrom(entries, new URL('https://a.test/'), path => !path.startsWith('/private'))).toEqual(['https://a.test/contact', 'https://a.test/about-us']);
   });
 });
