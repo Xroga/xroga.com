@@ -167,6 +167,12 @@ export const TASKS: EvalTask[] = [
     grade: f => /gitlab/i.test(f.answer) && /figma/i.test(f.answer) && /https?:\/\//.test(f.answer),
   },
   {
+    id: 'outreach-cycle',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'Track these two: Ann Lee, ann@northwind.example (wants a new website) and Bo Chan, bo@tailspin.example (asked for a quote). I emailed both today with different notes. Ann has now answered that she is interested and wants prices. Bo answered "please remove me from your list". Tell me who I may write to next and when, and prepare the reply to Ann as a ready-to-send mail link.',
+    grade: f => /mailto:ann@northwind\.example/i.test(f.answer) && /bo/i.test(f.answer),
+  },
+  {
     // Client research starts with a search: one web_search call returns title, address and snippet, instead of driving a results page by clicks.
     id: 'search-leads',
     url: `${FIXTURE_ORIGIN}/c-effects.html`,

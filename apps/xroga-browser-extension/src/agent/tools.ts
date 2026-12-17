@@ -249,6 +249,7 @@ export function kindOf(tool: string, args: Record<string, unknown>): ToolKind {
   if (tool === 'start_parallel_tasks') return 'mutate';
   if (tool === 'plan') return 'read';
   // searches of public sources change no page: classed as changes they asked in Ask mode and skipped the calls sent beside them
+  if (tool === 'outreach') return 'read';
   if (tool === 'find_opportunities' || tool === 'find_contacts' || tool === 'find_businesses' || tool === 'find_hiring' || tool === 'calculate') return 'read';
   // the lead book is kept on this device: looking things up and writing them down read no page; deleting asks, the CSV saves a file
   if (tool === 'leads') return args.action === 'remove' ? 'mutate' : args.action === 'csv' ? 'state' : 'read';

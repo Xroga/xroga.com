@@ -23,8 +23,24 @@ export interface Lead {
   nextFollowUp?: string;
   lastContacted?: string;
   notes: { at: string; text: string }[];
+  /** Messages the person sent, newest last. */
+  touches?: Touch[];
+  /** The follow-up cadence: days to wait after each message, and how many messages went out. */
+  sequence?: { gaps: number[]; sent: number };
+  /** What they answered, newest last, and how many of the person's messages had gone out by then. */
+  replies?: { at: string; kind: string; afterStep: number }[];
+  /** The address bounced or was refused: never use it again. */
+  emailBad?: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface Touch {
+  at: string;
+  channel: string;
+  subject?: string;
+  text: string;
+  step: number;
 }
 
 export interface LeadStore {
@@ -97,7 +113,7 @@ const low = (v?: string) => (v ?? '').trim().toLowerCase();
 const link = (v?: string) => low(v).replace(/^https?:\/\/(www\.)?/, '').replace(/[/#]+$/, '');
 
 /** The same lead: its e-mail, else its link, else its name at its company. Two people with different e-mails at one company stay two. */
-function sameLead(lead: Lead, row: Row): boolean {
+export function sameLead(lead: Lead, row: Row): boolean {
   if (text(row.id)) return lead.id === text(row.id);
   const email = low(text(row.email));
   if (email && lead.email) return low(lead.email) === email;
@@ -159,13 +175,14 @@ function cell(v: unknown): string {
 }
 
 export function leadsCsv(leads: Lead[]): string {
-  const head = [...TEXT_FIELDS, 'stage', 'tags', 'next_follow_up', 'last_contacted', 'notes', 'created'];
+  const head = [...TEXT_FIELDS, 'stage', 'tags', 'next_follow_up', 'last_contacted', 'messages_sent', 'notes', 'created'];
   const rows = leads.map(l => [
     ...TEXT_FIELDS.map(f => l[f]),
     l.stage,
     l.tags?.join('; '),
     l.nextFollowUp,
     l.lastContacted,
+    l.touches?.length ?? 0,
     l.notes.map(n => `${n.at}: ${n.text}`).join(' | '),
     l.createdAt.slice(0, 10),
   ]);
@@ -183,18 +200,36 @@ function fit(lines: string[]): string {
 
 let queue: Promise<unknown> = Promise.resolve();
 
-/** One call at a time: parallel calls would each write the book they read and lose the others' leads. */
-export function manageLeads(input: unknown, store: LeadStore = browserLeadStore, clock: () => Date = () => new Date()): Promise<{ text: string; isError: boolean }> {
-  const run = queue.then(() => handle((input ?? {}) as Row, store, clock()));
+/** One piece of work on the book at a time, whichever tool does it: each reads the book, changes it and writes it back. */
+export function inBook<T>(work: () => Promise<T>): Promise<T> {
+  const run = queue.then(work);
   queue = run.catch(() => undefined);
   return run;
+}
+
+/** The person's own calendar day, as YYYY-MM-DD; a follow-up date means this day to them. */
+export function dayOf(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+export function addDays(day: string, days: number): string {
+  const d = new Date(`${day}T12:00:00`);
+  d.setDate(d.getDate() + days);
+  return dayOf(d);
+}
+
+export const STOP_STAGE = STOP;
+
+/** One call at a time: parallel calls would each write the book they read and lose the others' leads. */
+export function manageLeads(input: unknown, store: LeadStore = browserLeadStore, clock: () => Date = () => new Date()): Promise<{ text: string; isError: boolean }> {
+  return inBook(() => handle((input ?? {}) as Row, store, clock()));
 }
 
 async function handle(args: Row, store: LeadStore, date: Date): Promise<{ text: string; isError: boolean }> {
   const action = text(args.action);
   const now = date.toISOString();
   // The person's own calendar day, which is what a follow-up date means to them.
-  const today = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const today = dayOf(date);
   const all = await store.get();
   const rows = Array.isArray(args.leads) ? (args.leads as Row[]) : [];
   const ok = (t: string) => ({ text: t, isError: false });
