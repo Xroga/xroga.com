@@ -6,8 +6,14 @@ import type { LayerPort } from './ports';
 import type { AgentTool } from './tools';
 import { createGate } from './subagents';
 import { challengeNote, detectChallenge } from './challenge';
+import { isPublicHost, readHtml } from './contact-fast';
+import type { PageFacts } from './contact-fast';
 
 const SITE_CONCURRENCY = 10;
+/** Pages fetched without a tab cost almost nothing, so many sites are read at once. */
+const FAST_CONCURRENCY = 30;
+/** A page whose HTML holds fewer characters of text than this draws its contents by script. */
+const SCRIPT_BUILT_CHARS = 300;
 const PAGE_TIMEOUT_MS = 18_000;
 const MORE_PAGES = 2;
 const RENDER_WAIT_MS = 2_500;
@@ -19,12 +25,13 @@ export const CONTACTS_TOOL: AgentTool = {
   source: 'agent',
   group: 'working',
   description:
-    'Get the contact details of many businesses in one call: for each site it reads the home, contact and about pages in background tabs and returns e-mail addresses (with whether the domain can receive mail), phone numbers, social profiles and what the site is built with. ' +
+    'Get the contact details of many businesses in one call: for each site it reads the home, contact and about pages (read directly; a site drawn by script is opened in a tab) and returns e-mail addresses (with whether the domain can receive mail), phone numbers, social profiles and what the site is built with. ' +
     'Use it for lead lists, outreach and "find their email" instead of opening the sites one by one. Send all the sites in one call. ' +
     'What it returns is all those pages publish; never invent or guess an address that is not listed.',
   parameters: {
     type: 'object',
     properties: {
+      render: { type: 'boolean', description: 'tabs only' },
       sites: { type: 'array', minItems: 1, items: { type: 'string', minLength: 3, maxLength: 500 }, description: 'Domains or addresses, for example example.com' },
     },
     required: ['sites'],
@@ -104,6 +111,10 @@ export interface ContactDeps {
   renderWaitMs?: number;
   /** The contact and about pages a site's sitemap lists; undefined when it has none or could not be read. */
   sitemapPages?: (home: URL) => Promise<string[]>;
+  /** One page's HTML fetched straight from the person's browser (no cookies, no tab), or null. Without it every site is read in a tab. */
+  fetchHtml?: (address: string, signal: AbortSignal) => Promise<{ url: string; html: string } | null>;
+  /** Whether this address may be asked for at all (the person's blocked sites); a site that may not goes to the tab reader, which enforces its own limits. */
+  allowed?: (address: string) => boolean;
 }
 
 /** Asks Google's public DNS for the domain's mail servers. Only the domain name is sent. */
@@ -126,9 +137,59 @@ interface SiteResult {
   found: Found;
   read: string[];
   problem?: string;
+  /** Read without a tab: addresses a page draws by script were not seen. */
+  direct?: boolean;
 }
 
-async function readSite(deps: ContactDeps, home: URL): Promise<SiteResult> {
+/** Adds what a page's HTML gave to a site's findings. */
+function addFacts(into: Found, facts: PageFacts): void {
+  for (const e of facts.emails) into.emails.add(e.toLowerCase());
+  for (const p of facts.phones) into.phones.add(p);
+  for (const u of facts.social) into.social.add(u);
+  for (const t of facts.tech) into.tech.add(t);
+}
+
+/**
+ * The site read without a tab: its home page and its contact and about pages fetched together, a second or two in all. Null when that cannot settle it (nothing came back,
+ * a bot check, or a page drawn by script with no text in its HTML), and the caller reads the site in a tab as before.
+ */
+async function readSiteFast(deps: ContactDeps, home: URL): Promise<SiteResult | null> {
+  const fetchPage = deps.fetchHtml;
+  if (!fetchPage || deps.signal.aborted || !isPublicHost(home.hostname) || (deps.allowed && !deps.allowed(home.href))) return null;
+  const other = home.hostname.startsWith('www.') ? bare(home.hostname) : `www.${home.hostname}`;
+  let got = await fetchPage(home.href, deps.signal);
+  if (!got && !deps.signal.aborted) got = await fetchPage(`${home.protocol}//${other}${home.pathname}`, deps.signal);
+  if (!got) return null;
+  let landed: URL;
+  try {
+    landed = new URL(got.url);
+  } catch {
+    return null;
+  }
+  if (!isPublicHost(landed.hostname) || (deps.allowed && !deps.allowed(landed.href))) return null;
+  const facts = readHtml(got.html, landed);
+  if (facts.challenge || (facts.textChars < SCRIPT_BUILT_CHARS && !facts.emails.length)) return null;
+  const result: SiteResult = { site: bare(home.hostname), ...(facts.title ? { title: facts.title.slice(0, 120) } : {}), found: { emails: new Set(), phones: new Set(), social: new Set(), tech: new Set() }, read: [got.url], direct: true };
+  addFacts(result.found, facts);
+  let more = contactLinks(facts.links, landed);
+  if (!more.length && deps.sitemapPages && !deps.signal.aborted) more = await deps.sitemapPages(landed).catch(() => []);
+  const pages = await Promise.all(more.map(link => (deps.allowed && !deps.allowed(link) ? null : fetchPage(link, deps.signal))));
+  for (const page of pages) {
+    if (!page) continue;
+    let at: URL;
+    try {
+      at = new URL(page.url);
+    } catch {
+      continue;
+    }
+    if (!isPublicHost(at.hostname)) continue;
+    addFacts(result.found, readHtml(page.html, at));
+    result.read.push(page.url);
+  }
+  return result;
+}
+
+async function readSiteInTabs(deps: ContactDeps, home: URL): Promise<SiteResult> {
   const result: SiteResult = { site: bare(home.hostname), found: { emails: new Set(), phones: new Set(), social: new Set(), tech: new Set() }, read: [] };
   const other = home.hostname.startsWith('www.') ? bare(home.hostname) : `www.${home.hostname}`;
 
@@ -194,9 +255,13 @@ export async function findContacts(input: unknown, deps: ContactDeps): Promise<{
     else if (!sites.has(key)) sites.set(key, url);
   }
   if (!sites.size) return { text: 'error INVALID_ARGUMENT: give at least one site, for example example.com', isError: true };
-  const gate = createGate(SITE_CONCURRENCY);
+  const render = (input as { render?: unknown } | null)?.render === true;
+  const tabGate = createGate(SITE_CONCURRENCY);
+  const fastGate = createGate(FAST_CONCURRENCY);
   const before = await deps.layer.tabs().catch(() => null);
-  const results = await Promise.all([...sites.values()].map(url => gate(() => readSite(deps, url))));
+  const results = await Promise.all(
+    [...sites.values()].map(async url => (render ? null : await fastGate(() => readSiteFast(deps, url))) ?? (await tabGate(() => readSiteInTabs(deps, url)))),
+  );
   const back = before?.activeTabId;
   if (back !== null && back !== undefined) await deps.layer.call('tabs', { action: 'select', tabId: back }).catch(() => undefined);
 
@@ -223,10 +288,10 @@ export async function findContacts(input: unknown, deps: ContactDeps): Promise<{
         ...(r.found.phones.size ? [`phones: ${[...r.found.phones].slice(0, 6).join(', ')}`] : []),
         ...(r.found.social.size ? [`social: ${[...r.found.social].slice(0, 8).join(' ')}`] : []),
         ...(r.found.tech.size ? [`built with: ${[...r.found.tech].join(', ')}`] : []),
-        `pages read: ${r.read.join(' ') || 'none'}`,
+        `pages read: ${r.read.join(' ') || 'none'}${r.direct ? ' (direct)' : ''}`,
       ].join('\n'),
     );
   }
-  const head = `find_contacts · ${results.length} sites, ${withEmail} with an e-mail address. A site with none publishes none on the pages read: report it that way. "domain takes mail" is not proof that the mailbox exists.${results.some(r => r.problem) ? ' A site with a problem line is finished: its answer is that line; do not look for it through other tools.' : ''}${bad.length ? ` Not addresses: ${bad.join(', ')}.` : ''}`;
+  const head = `find_contacts · ${results.length} sites, ${withEmail} with an e-mail address. A site with none publishes none on the pages read: report it that way. "domain takes mail" is not proof that the mailbox exists.${results.some(r => r.problem) ? ' A site with a problem line is finished: its answer is that line; do not look for it through other tools.' : ''}${results.some(r => r.direct) ? ' Sites marked direct were read without a tab, so an address a page draws only by script was not seen: for a site that shows one in the browser, call again with render true.' : ''}${bad.length ? ` Not addresses: ${bad.join(', ')}.` : ''}`;
   return { text: `${head}\n${deps.layer.wrap(lines.join('\n\n'), { site: 'business websites' })}`, isError: results.every(r => !r.read.length) };
 }

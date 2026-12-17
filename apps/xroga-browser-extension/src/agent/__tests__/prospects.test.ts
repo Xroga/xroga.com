@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { boardNames, findBusinesses, findHiring, mapQuery, MAP_SERVERS, type ProspectDeps } from '../prospects';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { boardNames, findBusinesses, findHiring, forgetBusinessLists, mapQuery, MAP_SERVERS, type ProspectDeps } from '../prospects';
 
 const deps = (answer: (url: string) => unknown): ProspectDeps => ({
   signal: new AbortController().signal,
@@ -12,6 +12,8 @@ const deps = (answer: (url: string) => unknown): ProspectDeps => ({
 const place = [{ boundingbox: ['1', '2', '3', '4'], display_name: 'Town' }];
 
 describe('find_businesses', () => {
+  beforeEach(() => forgetBusinessLists());
+
   it('builds a query from tags and plain words without letting quotes break out', () => {
     const query = mapQuery(['amenity=dentist', 'shop', 'Smith "&" (Co)'], ['1', '2', '3', '4']);
     expect(query).toContain('nwr["amenity"="dentist"]["name"](1,3,2,4);');
@@ -54,6 +56,27 @@ describe('find_businesses', () => {
   it('says the map is unavailable instead of an empty list', async () => {
     const result = await findBusinesses({ place: 'Town', kinds: ['shop=x'] }, deps(url => (url.includes('nominatim') ? place : undefined)));
     expect(result.text).toContain('MAP_UNAVAILABLE');
+  });
+
+  it('does not fetch the same list twice, however the question is spelled, and shares one fetch between parallel asks', async () => {
+    const answer = vi.fn((url: string) => (url.includes('nominatim') ? place : { elements: [{ tags: { name: 'Quiet' } }] }));
+    const d = deps(answer);
+    const [one, two] = await Promise.all([findBusinesses({ place: 'Town', kinds: ['shop=bakery', 'shop=cafe'] }, d), findBusinesses({ place: ' town ', kinds: ['shop=cafe', 'shop=bakery'] }, d)]);
+    expect(one.text).toBe(two.text);
+    const calls = answer.mock.calls.length;
+    const again = await findBusinesses({ place: 'Town', kinds: ['shop=bakery', 'shop=cafe'] }, d);
+    expect(answer.mock.calls.length).toBe(calls);
+    expect(again.text).toContain('Same list as asked a moment ago');
+    expect(again.text).toContain('Quiet');
+  });
+
+  it('does not keep an error', async () => {
+    const answer = vi.fn((url: string) => (url.includes('nominatim') ? place : undefined));
+    const d = deps(answer);
+    await findBusinesses({ place: 'Town', kinds: ['shop=x'] }, d);
+    const calls = answer.mock.calls.length;
+    await findBusinesses({ place: 'Town', kinds: ['shop=x'] }, d);
+    expect(answer.mock.calls.length).toBeGreaterThan(calls);
   });
 });
 

@@ -133,12 +133,19 @@ describe('keep: texts of the middle steps come back', () => {
     expect(none.text).not.toContain('kept results');
   });
 
-  it('cuts each kept text and the total', async () => {
-    const run = async (tool: string, args: Record<string, unknown>) => ({ text: `${String(args.ref)}:${'x'.repeat(4000)}` });
-    const r = await runPlan([...reads(8), { tool: 'wait', args: {} }], { run, test: async () => false });
-    expect(r.text).toContain('…');
-    expect(r.text).toContain('left out');
-    expect(r.text.length).toBeLessThan(14000);
+  it('returns each kept page whole, so the pages of one batch need no second read', async () => {
+    const run = async (tool: string, args: Record<string, unknown>) => ({ text: tool === 'wait' ? 'waited' : `${String(args.ref)}:${'x'.repeat(6000)}END` });
+    const r = await runPlan([...reads(3), { tool: 'wait', args: {} }], { run, test: async () => false });
+    expect(r.text.match(/x{6000}END/g)).toHaveLength(3);
+    expect(r.text).not.toContain('not shown');
+  });
+
+  it('names the steps it could not fit when the kept texts together are over what one reply can hold', async () => {
+    const run = async (tool: string, args: Record<string, unknown>) => ({ text: tool === 'wait' ? 'waited' : `${String(args.ref)}:${'x'.repeat(25_000)}END` });
+    const r = await runPlan([...reads(4), { tool: 'wait', args: {} }], { run, test: async () => false });
+    expect(r.text.match(/x{25000}END/g)).toHaveLength(2);
+    expect(r.text).toMatch(/not shown.*step 3.*step 4/s);
+    expect(r.text).toContain('match');
   });
 });
 

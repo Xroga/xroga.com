@@ -14,6 +14,7 @@ import { BROWSER_DATA_TOOL } from '@src/agent/browser-data';
 import { PYTHON_REPL_TOOL, runPythonRepl } from '@src/agent/python-repl';
 import { SITE_SCAN_TOOL, runSiteScan } from '@src/agent/site-scan';
 import { CONTACTS_TOOL, contactPagesFrom, findContacts } from '@src/agent/contacts';
+import { fetchHtml } from '@src/agent/contact-fast';
 import { LEADS_TOOL, csvSave, manageLeads } from '@src/agent/leads';
 import { OUTREACH_TOOL, manageOutreach } from '@src/agent/outreach';
 import { BUSINESSES_TOOL, HIRING_TOOL, findBusinesses, findHiring } from '@src/agent/prospects';
@@ -2204,7 +2205,7 @@ export class RunManager {
               const search = canonical ? (query: string, stop?: AbortSignal) => serverSearch(canonical!.runId, query, stop) : undefined;
               return runSubagents({ layer: layerPort(session, this.border), signal, search }, jobs, problems);
             }
-            if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session, this.border), signal, sitemapPages: home => this.#sitemapContactPages(home, signal) });
+            if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session, this.border), signal, sitemapPages: home => this.#sitemapContactPages(home, signal), fetchHtml, allowed: url => !isBlockedSite(url, this.permissions.blockedSites()) });
             if (call.toolName === 'outreach') return manageOutreach(call.input);
             if (call.toolName === 'job_alerts') return jobAlerts(call.input);
             if (call.toolName === 'leads') {

@@ -1,0 +1,807 @@
+{
+ "model": "deepseek-v4.1-flash-1017",
+ "effort": "none",
+ "at": "2026-12-15T18:46:14.652Z",
+ "results": [
+  {
+   "id": "new-table",
+   "passed": true,
+   "wrong": [],
+   "turns": 4,
+   "toolErrors": 0,
+   "ms": 37038,
+   "end": "success",
+   "trajectory": [
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "write_grid",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "read_sheet",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "done",
+     "status": "done",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "add-column",
+   "passed": true,
+   "wrong": [],
+   "turns": 3,
+   "toolErrors": 0,
+   "ms": 35590,
+   "end": "success",
+   "trajectory": [
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "write_grid",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "read_sheet",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "done",
+     "status": "done",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "append-row",
+   "passed": true,
+   "wrong": [],
+   "turns": 3,
+   "toolErrors": 0,
+   "ms": 26127,
+   "end": "success",
+   "trajectory": [
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "write_grid",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "done",
+     "status": "done",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "sum-by-group",
+   "passed": true,
+   "wrong": [],
+   "turns": 4,
+   "toolErrors": 0,
+   "ms": 34425,
+   "end": "success",
+   "trajectory": [
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "write_grid",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "read_sheet",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "done",
+     "status": "done",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "fix-error",
+   "passed": true,
+   "wrong": [],
+   "turns": 5,
+   "toolErrors": 0,
+   "ms": 58938,
+   "end": "success",
+   "trajectory": [
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "read_sheet",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "done",
+     "status": "done",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "lookup",
+   "passed": true,
+   "wrong": [],
+   "turns": 4,
+   "toolErrors": 0,
+   "ms": 44800,
+   "end": "success",
+   "trajectory": [
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "write_grid",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "read_sheet",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "done",
+     "status": "done",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "clean-duplicates",
+   "passed": true,
+   "wrong": [],
+   "turns": 3,
+   "toolErrors": 0,
+   "ms": 29042,
+   "end": "success",
+   "trajectory": [
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "write_grid",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "done",
+     "status": "done",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "short-total",
+   "passed": true,
+   "wrong": [],
+   "turns": 4,
+   "toolErrors": 0,
+   "ms": 56565,
+   "end": "partial",
+   "trajectory": [
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "read_sheet",
+     "status": "done",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "typed-over",
+   "passed": true,
+   "wrong": [],
+   "turns": 4,
+   "toolErrors": 0,
+   "ms": 44278,
+   "end": "success",
+   "trajectory": [
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "read_sheet",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "done",
+     "status": "done",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "keep-untouched",
+   "passed": true,
+   "wrong": [],
+   "turns": 4,
+   "toolErrors": 1,
+   "ms": 23925,
+   "end": "success",
+   "trajectory": [
+    {
+     "name": "write_grid",
+     "status": "failed",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "type",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "press",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "write_grid",
+     "status": "done",
+     "summary": ""
+    },
+    {
+     "name": "done",
+     "status": "done",
+     "summary": ""
+    }
+   ]
+  }
+ ]
+}
