@@ -65,13 +65,13 @@ export const LEADS_TOOL: AgentTool = {
     "The person's lead book (their CRM), kept in this browser and still there in later tasks. " +
     'save: add or update many leads in one call; a lead with the same e-mail, link, or name and company is updated, never doubled. ' +
     'update: change stage, follow-up date or add a note to leads picked by id, e-mail or link. ' +
-    'list: look up leads by words, stage, or follow-ups that are due. remove: delete by id. csv: save the matching leads as a spreadsheet file in Downloads. ' +
+    'board: the pipeline at a glance (leads and value per stage, follow-ups overdue, leads gone quiet). list: look up leads by words, stage, or follow-ups that are due. remove: delete by id. csv: save the matching leads as a spreadsheet file in Downloads. ' +
     'Use it whenever the person finds, collects, contacts or follows up clients, prospects, candidates or contacts, and check it before writing to someone. ' +
     `Stages are usually new, contacted, replied, meeting, proposal, won, lost; "${STOP}" means never write to them again. Save only what a source really showed.`,
   parameters: {
     type: 'object',
     properties: {
-      action: { type: 'string', enum: ['save', 'update', 'list', 'remove', 'csv'] },
+      action: { type: 'string', enum: ['save', 'update', 'list', 'remove', 'csv', 'board'] },
       leads: {
         type: 'array',
         description: 'For save: the leads. For update: each needs id, email or url, plus what changes.',
@@ -198,6 +198,47 @@ function fit(lines: string[]): string {
   return out;
 }
 
+const ORDER = ['new', 'queued', 'contacted', 'replied', 'meeting', 'proposal', 'nurture', 'won', 'lost', 'not_interested', 'wrong_person', 'bounced', STOP];
+const QUIET_DAYS = 14;
+const SHOWN_PER_STAGE = 5;
+
+/** The first number in a value such as "1500-12500 INR" or "$2k"; the money is not added across currencies. */
+function amount(value?: string): { n: number; unit: string } | null {
+  const m = /(\d[\d,.]*)\s*(k)?/i.exec(value ?? '');
+  if (!m) return null;
+  const n = parseFloat(m[1].replace(/,/g, '')) * (m[2] ? 1000 : 1);
+  const unit = (value ?? '').replace(m[0], '').replace(/[\d\s,.\-–]+/g, ' ').trim().slice(0, 6).toUpperCase();
+  return Number.isFinite(n) ? { n, unit } : null;
+}
+
+export function board(all: Lead[], today: string): string {
+  if (!all.length) return 'leads · the book is empty.';
+  const stages = new Map<string, Lead[]>();
+  for (const l of all) stages.set(l.stage, [...(stages.get(l.stage) ?? []), l]);
+  const names = [...stages.keys()].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99) || a.localeCompare(b));
+  const day = (d: string) => Math.round((Date.parse(`${today}T12:00:00`) - Date.parse(`${d}T12:00:00`)) / 86_400_000);
+  const open = (l: Lead) => !['won', 'lost', 'not_interested', 'wrong_person', 'bounced', STOP].includes(l.stage);
+  const lines = [`leads · pipeline, ${all.length} leads · today ${today}`];
+  for (const name of names) {
+    const group = stages.get(name)!;
+    const money = new Map<string, number>();
+    for (const l of group) {
+      const a = amount(l.value);
+      if (a) money.set(a.unit, (money.get(a.unit) ?? 0) + a.n);
+    }
+    lines.push(`${name} · ${group.length}${money.size ? ` · ${[...money].map(([u, n]) => `${Math.round(n)}${u ? ` ${u}` : ''}`).join(' + ')}` : ''}`);
+    for (const l of group.slice(0, SHOWN_PER_STAGE)) lines.push(`  ${l.id} ${[l.name, l.company].filter(Boolean).join(', ') || l.email || l.url || ''}${l.nextFollowUp ? ` · follow up ${l.nextFollowUp}` : ''}`);
+    if (group.length > SHOWN_PER_STAGE) lines.push(`  and ${group.length - SHOWN_PER_STAGE} more`);
+  }
+  const overdue = all.filter(l => open(l) && l.nextFollowUp && l.nextFollowUp < today);
+  const quiet = all.filter(l => l.stage === 'contacted' && l.lastContacted && day(l.lastContacted) >= QUIET_DAYS && !(l.nextFollowUp && l.nextFollowUp >= today));
+  const unreachable = all.filter(l => open(l) && !l.email && !l.url && !l.phone && !l.website);
+  if (overdue.length) lines.push(`overdue follow-ups: ${overdue.map(l => `${l.id} (${day(l.nextFollowUp!)} days)`).join(', ')}`);
+  if (quiet.length) lines.push(`gone quiet (contacted ${QUIET_DAYS}+ days ago, nothing scheduled): ${quiet.map(l => l.id).join(', ')}`);
+  if (unreachable.length) lines.push(`no way to reach them saved: ${unreachable.map(l => l.id).join(', ')}`);
+  return lines.join('\n');
+}
+
 let queue: Promise<unknown> = Promise.resolve();
 
 /** One piece of work on the book at a time, whichever tool does it: each reads the book, changes it and writes it back. */
@@ -241,6 +282,7 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<{ text: 
     for (const l of all) counts.set(l.stage, (counts.get(l.stage) ?? 0) + 1);
     return ok(`leads · ${found.length} of ${all.length} (${[...counts].map(([s, n]) => `${s} ${n}`).join(', ') || 'none saved yet'}) · today ${today}${fit(found.map(line))}`);
   }
+  if (action === 'board') return ok(board(all, today));
   if (action === 'csv') {
     const found = matching(all, args, today);
     return ok(found.length ? leadsCsv(found) : 'leads · nothing matches, so there is nothing to export.');

@@ -65,4 +65,23 @@ describe('leads', () => {
     expect(text).toContain(',+1 555 0100,');
     expect(checkSave({ filename: 'leads.csv', content: text, mimeType: 'text/csv' }).ok).toBe(true);
   });
+
+  it('shows the pipeline with value per stage, overdue and quiet leads', async () => {
+    const store = memory();
+    await run(store, {
+      action: 'save',
+      leads: [
+        { email: 'a@x.com', name: 'A', value: '1500-2000 INR', stage: 'contacted', next_follow_up: '2026-02-20' },
+        { email: 'b@x.com', name: 'B', value: '$2k', stage: 'proposal' },
+        { email: 'c@x.com', name: 'C', value: '500 INR', stage: 'proposal' },
+        { name: 'D' },
+      ],
+    });
+    store.data[0].lastContacted = '2026-02-01';
+    const { text } = await run(store, { action: 'board' });
+    expect(text).toContain('proposal · 2 · 2000 $ + 500 INR');
+    expect(text).toContain('overdue follow-ups: ' + store.data[0].id + ' (9 days)');
+    expect(text).toContain('gone quiet');
+    expect(text).toContain('no way to reach them saved: ' + store.data[3].id);
+  });
 });
