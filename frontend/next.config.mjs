@@ -112,14 +112,15 @@ const framableSecurityHeaders = [
 
 /**
  * The page that runs a reader's own code in their browser. The sandbox directive gives it no origin even if it is
- * opened directly; it may load code engines and packages from public package sources and can reach nothing else.
+ * opened directly; it may load code engines and packages from public package sources and call public web APIs over https.
+ * It holds nothing to steal (no cookies, no storage, no Xroga page), so an https request adds nothing that img-src https: did not already allow.
  */
 const ENGINES = 'https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com';
 const MODULES = 'https://esm.sh';
 // A Python server's own libraries, such as Flask and FastAPI.
 const PYTHON_PACKAGES = 'https://pypi.org https://files.pythonhosted.org';
 const RUN_FRAME_POLICY = "sandbox allow-scripts; default-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; "
-  + `script-src 'unsafe-inline' 'unsafe-eval' blob: ${ENGINES} ${MODULES}; worker-src blob:; connect-src ${ENGINES} ${MODULES} ${PYTHON_PACKAGES} blob: data:; `
+  + `script-src 'unsafe-inline' 'unsafe-eval' blob: ${ENGINES} ${MODULES}; worker-src blob:; connect-src https: wss: ${ENGINES} ${MODULES} ${PYTHON_PACKAGES} blob: data:; `
   + "style-src 'unsafe-inline' https:; img-src https: data: blob:; font-src https: data:; media-src https: data: blob:";
 const RUN_FRAME_SOURCE = '/run-frame.html';
 const runFrameHeaders = [

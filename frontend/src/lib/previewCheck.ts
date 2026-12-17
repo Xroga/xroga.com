@@ -28,7 +28,7 @@ const CONTROLS = 'button,[role="button"],input[type="button"],input[type="submit
 const GUARD = `<script>(function(){var errors=window.__xrogaErrors=[];
 addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&/^https:/.test(t.src))errors.push('The picture '+t.src.slice(0,200)+' did not load. Use one that exists, or draw it.')},true);
 addEventListener('error',function(e){errors.push(String(e.message||'A file did not load'))});
-addEventListener('securitypolicyviolation',function(e){errors.push('The browser blocked a file this page needs ('+String(e.blockedURI).slice(0,120)+'). Load it from cdn.jsdelivr.net or esm.sh, or write it in the page.')});
+addEventListener('securitypolicyviolation',function(e){errors.push('The browser blocked a request this page makes ('+String(e.blockedURI).slice(0,120)+'). Use an https address; a script or package can come from cdn.jsdelivr.net or esm.sh, or be written in the page.')});
 addEventListener('unhandledrejection',function(e){errors.push(String(e.reason&&e.reason.message||e.reason))});
 window.alert=function(){window.__xrogaSaid=true};window.confirm=function(){window.__xrogaSaid=true;return true};window.prompt=function(){window.__xrogaSaid=true;return ''};
 window.open=function(){return null};window.print=function(){window.__xrogaSaid=true};
