@@ -34,6 +34,8 @@ param(
   [ValidateSet('', 'balanced', 'performance', 'gaming', 'developer', 'lowspec', 'battery')][string]$Tune = '',
   [switch]$CheckOnly
 )
+# Several driver folders may be given as one value, separated by commas or semicolons: -DriverFolder "C:\a","C:\b" reaches a script run with -File as one text.
+$DriverFolders = @(($DriverFolder -split '\s*[;,|]\s*') | Where-Object { $_ })
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $root = Join-Path $env:USERPROFILE 'Downloads\Xroga\Windows'
@@ -53,7 +55,11 @@ function Test-Here([int]$number) {
 }
 # Copies while watching the drive: if it vanishes, or nothing is written for a while, the copy is stopped and reported.
 function Copy-Watched([string]$from, [string]$to, [scriptblock]$here, [int]$quiet = 180, [string[]]$more = @()) {
-  $p = Start-Process -FilePath robocopy.exe -ArgumentList (@("`"$from`"", "`"$to`"", '/E', '/XO', '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/R:2', '/W:2') + $more) -PassThru -WindowStyle Hidden
+  $script:CopyLog = Join-Path $env:TEMP 'xroga-copy.log'
+  Remove-Item -LiteralPath $script:CopyLog -Force -ErrorAction SilentlyContinue
+  # A path ending in a backslash must not be written before a closing quote: it would swallow the quote.
+  $toArg = $to.TrimEnd('\') + '\.'
+  $p = Start-Process -FilePath robocopy.exe -ArgumentList (@("`"$from`"", "`"$toArg`"", '/E', '/XO', '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/R:2', '/W:2', "/LOG:`"$($script:CopyLog)`"") + $more) -PassThru -WindowStyle Hidden
   $null = $p.Handle
   $last = -1; $since = Get-Date; $looked = Get-Date
   while (-not $p.HasExited) {
@@ -70,6 +76,7 @@ function Copy-Watched([string]$from, [string]$to, [scriptblock]$here, [int]$quie
     if ($free -ne $last) { $last = $free; $since = Get-Date }
     elseif (((Get-Date) - $since).TotalSeconds -gt $quiet) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; return 'stalled' }
   }
+  $script:CopyCode = $p.ExitCode
   if ($p.ExitCode -ge 8) { return 'failed' }
   'ok'
 }
@@ -814,7 +821,7 @@ function Write-Installer {
   if (-not $Image -or -not (Test-Path -LiteralPath $Image)) { Stop-With 'give -Image: the .esd from Download, or a Windows .iso.' }
   $Image = (Resolve-Path -LiteralPath $Image).Path
   if ($d.Size -lt 7.5GB) { Stop-With 'the drive needs at least 8 GB.' }
-  if ($DriverFolder -and -not (Test-Path -LiteralPath $DriverFolder)) { Stop-With 'the driver folder was not found.' }
+  foreach ($one in $DriverFolders) { if (-not (Test-Path -LiteralPath $one)) { Stop-With "the driver folder was not found: $one" } }
   if (Get-Partition -DiskNumber $d.Number -ErrorAction SilentlyContinue | Where-Object { $_.DriveLetter -and $Image.StartsWith("$($_.DriveLetter):") }) { Stop-With 'the Windows file is on the drive being erased.' }
   # The built installer is kept for a day when the write fails (a stick that drops out), so a retry only copies it.
   # Never kept when it holds Wi-Fi passwords.
@@ -866,7 +873,7 @@ function Write-Installer {
       try { $extraDrivers += @(Get-BootDrivers) }
       catch { Say "They could not be added ($($_.Exception.Message)). If Setup shows no disk, run Write again." }
     }
-    if ($DriverFolder) { $extraDrivers += (Resolve-Path -LiteralPath $DriverFolder).Path }
+    foreach ($one in $DriverFolders) { $extraDrivers += (Resolve-Path -LiteralPath $one).Path }
     if ($extraDrivers) { Add-DriverFolders $extraDrivers $media }
     Set-Content -LiteralPath (Join-Path $work 'ready') -Value (Get-Date -Format o)
     }
@@ -897,7 +904,10 @@ function Write-Installer {
     if ($result -eq 'gone') { Stop-Lost 'disconnected while it was being written' }
     if ($result -eq 'stalled') { Stop-Lost 'stopped answering while it was being written' }
     if ($result -eq 'locked') { Stop-Lost 'turned itself read-only while it was being written (the stick locked itself; nothing in this tool sets that). Unplug it, plug it in, and run -Mode WriteLock to see whether it recovers' }
-    if ($result -eq 'failed') { Stop-With 'copying to the drive failed. The drive may be faulty.' }
+    if ($result -eq 'failed') {
+      $why = @(Get-Content -LiteralPath $script:CopyLog -ErrorAction SilentlyContinue | Where-Object { $_ -match 'ERROR \d+' } | Select-Object -First 6) -join ' | '
+      Stop-With "copying to the drive stopped (robocopy code $script:CopyCode). The first errors were: $(if ($why) { $why } else { 'none logged' }). Read these before blaming the drive: a long or odd file name, a full drive or a locked file show up here. Run Write again with the same arguments: it carries on and copies only what is missing. Never copy the files by hand."
+    }
     $bootsect = Join-Path $media 'boot\bootsect.exe'
     if ((Test-Path -LiteralPath $bootsect) -and $Arch -eq 'x64') { & $bootsect /nt60 "${letter}:" /mbr | Out-Null }
     Say 'Reading the large files back from the drive.'
