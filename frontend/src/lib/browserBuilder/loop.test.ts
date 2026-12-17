@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { newBuildSession, runBuild, type BuilderDeps, type BuildSession, type CheckResult } from './loop';
+import { linkedFiles, newBuildSession, runBuild, type BuilderDeps, type BuildSession, type CheckResult } from './loop';
 
 const pass: CheckResult = { failures: [], checked: ['Opened the page'], unchecked: [] };
 const fail = (message: string): CheckResult => ({ failures: [message], checked: [], unchecked: [] });
@@ -169,4 +169,67 @@ test('a problem that survives repairs is tried a different way each time, and th
   assert.equal(done.status, 'done');
   assert.equal(told[0], 'Still wrong');
   assert.equal(new Set(told.slice(1)).size, 5);
+});
+
+const PAGE = '<link rel="stylesheet" href="styles.css"><script src="https://cdn.example.com/x.js"></script><script src="script.js"></script>';
+
+test('linkedFiles names the local scripts first, then the stylesheets, and skips addresses and the checks file', () => {
+  assert.deepEqual(linkedFiles(PAGE + '<script src="./app/main.mjs?v=2"></script><script src="xroga.test.js"></script>'), ['script.js', 'app/main.mjs', 'styles.css']);
+  assert.deepEqual(linkedFiles('<style>p{}</style><script>1</script>'), []);
+});
+
+test('a new page is written first, then the files it links are written at the same time from that page', async () => {
+  const asked: Array<{ shell?: boolean; files?: string[]; agreement?: string; first?: boolean; others?: string[] }> = [];
+  let running = 0;
+  let most = 0;
+  const { deps, calls } = world([pass], {
+    write: async (_r, _p, _e, _s, base, more) => {
+      asked.push({ shell: more?.shell, files: more?.part?.files, agreement: more?.part?.agreement, first: more?.part?.first, others: more?.part?.others });
+      if (more?.shell) return { 'index.html': PAGE };
+      running++; most = Math.max(most, running);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      running--;
+      const name = more!.part!.files[0]!;
+      return { files: { [name]: 'body of ' + name, ...(more!.part!.first ? { 'xroga.test.js': 'check()' } : {}), 'rogue.js': 'not mine' }, report: more!.part!.first ? 'I built it' : undefined };
+    },
+  });
+  const done = await runBuild(newBuildSession('p1', 'Build a page'), deps);
+  assert.equal(done.status, 'done');
+  assert.deepEqual(Object.keys(done.files).sort(), ['index.html', 'script.js', 'styles.css', 'xroga.test.js']);
+  assert.equal(done.files['script.js'], 'body of script.js');
+  assert.equal(done.report, 'I built it');
+  assert.equal(most, 2, 'the two linked files are written at the same time');
+  assert.equal(asked.length, 3);
+  assert.equal(asked[0]!.shell, true);
+  assert.deepEqual(asked[1]!.files, ['script.js']);
+  assert.equal(asked[1]!.first, true);
+  assert.ok(asked[1]!.agreement!.includes(PAGE));
+  assert.deepEqual(asked[2]!.others, ['index.html', 'script.js']);
+  assert.deepEqual(calls.filter((call) => call !== 'check'), []);
+});
+
+test('a page that links nothing, or a whole project, is finished by the first reply alone', async () => {
+  const asked: boolean[] = [];
+  const { deps } = world([pass], { write: async (_r, _p, _e, _s, _b, more) => { asked.push(Boolean(more?.shell)); return { files: { 'index.html': '<p>all inline</p>', 'xroga.test.js': 'check()' }, report: 'Done' }; } });
+  const done = await runBuild(newBuildSession('p2', 'Build a page'), deps);
+  assert.deepEqual(asked, [true]);
+  assert.equal(done.status, 'done');
+  assert.equal(done.report, 'Done');
+});
+
+test('a linked file that was not delivered is left to the ordinary writing step, which continues from what is there', async () => {
+  const asked: Array<{ shell?: boolean; written?: string[] }> = [];
+  const { deps } = world([pass], {
+    write: async (_r, _p, _e, _s, _b, more) => {
+      asked.push({ shell: more?.shell, written: more?.written });
+      if (more?.shell) return { 'index.html': PAGE };
+      if (more?.part) return more.part.files[0] === 'script.js' ? { 'script.js': 'js' } : {};
+      return { files: { 'styles.css': 'css' }, report: 'Finished' };
+    },
+  });
+  const done = await runBuild(newBuildSession('p3', 'Build a page'), deps);
+  assert.equal(done.status, 'done');
+  assert.equal(done.files['styles.css'], 'css');
+  assert.equal(done.files['script.js'], 'js');
+  assert.deepEqual(asked.at(-1)!.written?.sort(), ['index.html', 'script.js']);
 });

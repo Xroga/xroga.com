@@ -132,3 +132,16 @@ test('every new build gets the design and motion skills; a change to one does no
   assert.match(text(base), /## interface-design[\s\S]*## animated-sites/);
   assert.doesNotMatch(text({ ...base, files: { 'index.html': '<p></p>' } }), /## animated-sites/);
 });
+
+test('the first write of a new build asks for the page alone, and a whole project keeps its checks and report', () => {
+  const base = { step: 'write', attempt: '3f2b8c1e-9d4a-4e6b-8a1c-5d7e9f0a1b2c', request: 'Build a timer', plan: ['Write the code'] };
+  const shell = builderStepSchema.parse({ ...base, shell: true });
+  const text = String(builderStepMessages(shell)[1]!.content);
+  assert.match(text, /Write the page the person opens first, as index\.html/);
+  assert.match(text, /other writers produce every linked file at the same time/);
+  // The checks and the report are asked for only when the build is written whole.
+  assert.ok(text.indexOf('write every file of it instead') < text.indexOf('xroga.test.js'));
+  const ordinary = String(builderStepMessages(builderStepSchema.parse(base))[1]!.content);
+  assert.doesNotMatch(ordinary, /Write the page the person opens first/);
+  assert.equal(builderStepSchema.safeParse({ ...base, shell: 'yes' }).success, false);
+});

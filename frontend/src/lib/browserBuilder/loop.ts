@@ -13,7 +13,7 @@ export type Written = BuildFiles | { files: BuildFiles; unapplied?: string[]; pa
 /** What the model asked to see before writing. */
 export interface Need { read: string[]; search: string[]; web: string[]; app?: string[]; docs?: string[]; open?: string[] }
 /** What a writing or repairing step is given beyond the request and the files. */
-export interface More { skills?: string[]; history?: string[]; notes?: string; written?: string[]; outline?: string; part?: Share }
+export interface More { skills?: string[]; history?: string[]; notes?: string; written?: string[]; outline?: string; part?: Share; shell?: boolean }
 /** One share of a large build, written at the same time as the others. */
 export interface Share { files: string[]; others: string[]; agreement: string; first: boolean }
 /** Files the person attached and the chat before the request. Kept in memory only. */
@@ -64,6 +64,8 @@ export interface BuildSession {
   /** The shares of a large new build that are still to be written, and what they agreed on. */
   parts?: string[][];
   agreement?: string;
+  /** The page of a new build is written and the files it links are still to be written, at the same time. */
+  shelled?: boolean;
   /** What the model wrote to the person about what it made. */
   report?: string;
   /** Set while the files shown are the ones from before this change. */
@@ -181,6 +183,53 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal: Abo
   return { files, report, whole: missing().every((share) => !share.length) };
 }
 
+/** The files a page links by name (its scripts first, then its stylesheets), as the reader's browser would ask for them. */
+export function linkedFiles(page: string): string[] {
+  const local = (pattern: RegExp) => Array.from(page.matchAll(pattern), (match) => match[1]!.replace(/^\.?\//, '').split(/[?#]/)[0]!)
+    .filter((name) => /^[A-Za-z0-9_.@\-/]{1,120}$/.test(name) && !name.includes('..') && !/^[a-z]+:|^\/\//i.test(name));
+  const scripts = local(/<script\b[^>]*\bsrc=["']([^"']+?\.(?:js|mjs))(?:[?#][^"']*)?["']/gi).filter((name) => name !== 'xroga.test.js');
+  const styles = local(/<link\b[^>]*\bhref=["']([^"']+?\.css)(?:[?#][^"']*)?["']/gi);
+  return [...new Set([...scripts, ...styles])];
+}
+
+/**
+ * The page of a new build is written first. The files it links are then written at the same time, each by a writer
+ * that reads the page, so the page is what they agree on. Whatever one did not deliver is left to the ordinary writing
+ * step, which continues from the files that are there.
+ */
+async function writeLinked(session: BuildSession, wanted: string[], deps: BuilderDeps, signal: AbortSignal | undefined, arrived: (files: BuildFiles) => Promise<unknown>): Promise<{ files: BuildFiles; report?: string; need?: Need }> {
+  const titles = session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title);
+  const page = session.files['index.html'] ?? '';
+  const groups: string[][] = [[], []];
+  wanted.forEach((name, at) => groups[at % 2]!.push(name));
+  const shares = groups.filter((share) => share.length);
+  const agreement = `The page index.html is already written and is the agreement. Use exactly its ids, class names, structure and the file names it links, and write nothing it does not use. Its full text:\n${page}`;
+  const files: BuildFiles = {};
+  let report: string | undefined;
+  let fault: unknown;
+  let need: Need | undefined;
+  const settled = await atMost(AT_ONCE, shares.map((_, index) => index), (index) => deps.write(session.request, titles, 'none', signal, undefined, {
+    ...more(session),
+    part: { files: shares[index]!, others: ['index.html', ...shares.flat().filter((name) => !shares[index]!.includes(name))], agreement, first: index === 0 },
+  }).then(async (value) => {
+    const own = read(value).files;
+    // The first share also writes the checks; every other file stays with its own writer.
+    const here = Object.fromEntries(Object.keys(own).filter((name) => shares[index]!.includes(name) || (index === 0 && name === 'xroga.test.js')).map((name) => [name, own[name]!]));
+    if (Object.keys(here).length && !signal?.aborted) await arrived(here);
+    return value;
+  }));
+  settled.forEach((result, at) => {
+    if (result.status === 'rejected') { fault = result.reason; return; }
+    const reply = read(result.value);
+    if (reply.need && !session.notes) need = reply.need;
+    for (const name of Object.keys(reply.files)) if (shares[at]!.includes(name) || (at === 0 && name === 'xroga.test.js')) files[name] = reply.files[name]!;
+    report ??= reply.report;
+  });
+  if (need) return { files: {}, need };
+  if (!Object.keys(files).length && fault) throw fault;
+  return { files, report };
+}
+
 /** One account has this many model calls in flight at once; a third would wait its turn on the server and then be refused. */
 const AT_ONCE = 2;
 
@@ -258,9 +307,21 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         if (!whole || !Object.keys(files).length) { await keep({ ...done, written: Object.keys(files).length ? Object.keys(files) : undefined }); continue; }
         const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
         await keep({ ...done, status: 'checking', plan, notes: undefined });
+      } else if (session.status === 'writing' && session.shelled && !session.written?.length) {
+        const wanted = linkedFiles(session.files['index.html'] ?? '').filter((name) => withHelpers(session.files)[name] === undefined);
+        const { files, report, need } = wanted.length ? await writeLinked(session, wanted, deps, signal, (share) => keep({ files: { ...session.files, ...share } })) : { files: {}, report: undefined, need: undefined };
+        if (stopped()) continue;
+        if (need) { if (await lookUp(need)) continue; return session; }
+        const all = { ...session.files, ...files };
+        const left = wanted.filter((name) => withHelpers(all)[name] === undefined);
+        if (report) await keep({ report });
+        if (left.length) { await keep({ files: all, written: Object.keys(all), shelled: undefined }); continue; }
+        const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
+        await keep({ files: all, status: 'checking', plan, shelled: undefined, notes: undefined, written: undefined });
       } else if (session.status === 'writing') {
+        const fresh = !session.written?.length && !session.shelled && !session.repo && !Object.keys(session.base ?? {}).length && !Object.keys(session.files).length;
         const base = session.written?.length ? session.files : session.base;
-        const { files: written, unapplied, partial, need, question, report } = read(await deps.write(session.request, session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title), 'none', signal, base, more(session)));
+        const { files: written, unapplied, partial, need, question, report } = read(await deps.write(session.request, session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title), 'none', signal, base, fresh ? { ...more(session), shell: true } : more(session)));
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
         if (need) { if (await lookUp(need)) continue; return session; }
         // A change returns only what it touched; everything else stays as it was.
@@ -273,6 +334,11 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
           continue;
         }
         if (!Object.keys(files).length) { await keep({ status: 'needs_reader', question: 'No files were written. Try again, or describe the request differently.' }); return session; }
+        // The page links files that are not written yet: they are written now, at the same time.
+        if (fresh && !unapplied.length && linkedFiles(files['index.html'] ?? '').some((name) => withHelpers(files)[name] === undefined)) {
+          await keep({ files, shelled: true });
+          continue;
+        }
         const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
         await keep({ status: 'checking', files, plan, unapplied, notes: undefined, written: undefined });
       } else if (session.status === 'checking') {
