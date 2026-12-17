@@ -5099,7 +5099,9 @@ setTimeout(processNextInQueue, 50);
         const mark = `${liveSessionId}:${request}`;
         if (!request || carriedOn.current === mark || !navigator.onLine) return;
         carriedOn.current = mark;
-        void submitRef.current(request);
+        // Said briefly and shown as what it is, instead of sending the whole original message a second time. The steps already done are
+        // kept with the saved task, and the model is given the original request with them.
+        void submitRef.current('Continue where you stopped');
       }), 2_500);
     };
     const back = () => { carriedOn.current = ''; look(); };

@@ -274,7 +274,7 @@ export const computer = {
       const answer = await runTask({
         resume: saved?.turns,
         keep: turns => { rememberTurns(turns.slice(-30)); keepTask({ request: saved?.request ?? request, turns: trimHistory(turns) }); },
-        step: async (turns, stepSignal, picture) => { const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 100_000), computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(), ...builtNote(link.buildId, builds)], [], earlier), turns, picture, ...(about ? { about } : {}) }) }); if (reply.about) about = reply.about; return reply; },
+        step: async (turns, stepSignal, picture) => { const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: (saved?.request ?? request).slice(0, 100_000), computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(), ...builtNote(link.buildId, builds)], [], earlier), turns, picture, ...(about ? { about } : {}) }) }); if (reply.about) about = reply.about; return reply; },
         tool: async (name, args, approved, toolSignal) => name === 'browser'
           ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved })
           : name === 'app'

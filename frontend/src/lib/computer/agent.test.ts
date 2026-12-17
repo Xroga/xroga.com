@@ -297,3 +297,18 @@ test('steps that teach nothing new are ended with the reason, however differentl
   assert.equal(n, 40);
   assert.match(long!, /made/);
 });
+
+test('a command that worked twice with the same output is not run a third time, but one whose output changes keeps running', async () => {
+  let ran = 0; const seenResults: string[] = [];
+  const same = await runTask({ ...still,
+    step: async turns => { if (turns.length) seenResults.push(turns.at(-1)!.result); return seenResults.length >= 4 ? { done: 'stopped repeating', status: 'blocked' as const } : { tool: 'run', args: { command: 'pnputil /add-driver D:\\x\\*.inf /install' } }; },
+    tool: async () => { ran += 1; return { ok: true, result: { exitCode: 0, output: 'added 12 of 12' } }; } }, new AbortController().signal);
+  assert.equal(ran, 2);
+  assert.ok(seenResults.some(result => /NOT run a third time/.test(result)));
+  assert.match(same!, /Blocked/);
+  let changing = 0;
+  await runTask({ ...still,
+    step: async () => changing >= 5 ? { done: 'ok' } : { tool: 'run', args: { command: 'Get-Volume' } },
+    tool: async () => { changing += 1; return { ok: true, result: { exitCode: 0, output: `free ${'x'.repeat(changing)}` } }; } }, new AbortController().signal);
+  assert.equal(changing, 5);
+});
