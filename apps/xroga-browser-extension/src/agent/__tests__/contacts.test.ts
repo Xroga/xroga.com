@@ -38,7 +38,7 @@ describe('find_contacts', () => {
     expect(log).toEqual(['https://shop.test/', 'https://shop.test/pages/contact']);
     expect(out.isError).toBe(false);
     expect(out.text).toContain('1 sites, 1 with an e-mail address');
-    expect(out.text).toContain('emails: hello@shop.test, x@nomail.test (domain takes no mail)');
+    expect(out.text).toContain('emails: hello@shop.test (business mailbox, on its own domain), x@nomail.test (domain takes no mail)');
     expect(out.text).toContain('phones: +1 555 0100');
     expect(out.text).toContain('built with: Shopify');
     expect(out.text).toContain('https://instagram.com/shop');
@@ -69,5 +69,15 @@ describe('find_contacts', () => {
   it('picks contact and about pages from a sitemap, same site and allowed only', () => {
     const entries = ['https://a.test/about-us', 'https://a.test/blog/contact-tips/2024/x/y', 'https://other.test/contact', 'https://a.test/contact', 'https://a.test/private/contact', 'https://a.test/'].map(loc => ({ loc }));
     expect(contactPagesFrom(entries, new URL('https://a.test/'), path => !path.startsWith('/private'))).toEqual(['https://a.test/contact', 'https://a.test/about-us']);
+  });
+});
+
+describe('emailKind', () => {
+  it('tells a shared business mailbox from a named one, and an own domain from another', async () => {
+    const { emailKind } = await import('../contacts');
+    expect(emailKind('info@ivory.co.uk', 'ivory.co.uk')).toBe('business mailbox, on its own domain');
+    expect(emailKind('jane.smith@ivory.co.uk', 'ivory.co.uk')).toBe('named mailbox, on its own domain');
+    expect(emailKind('ivory@gmail.com', 'ivory.co.uk')).toBe('named mailbox, other domain');
+    expect(emailKind('sales@mail.ivory.co.uk', 'ivory.co.uk')).toBe('business mailbox, on its own domain');
   });
 });

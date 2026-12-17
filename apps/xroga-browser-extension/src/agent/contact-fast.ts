@@ -54,11 +54,52 @@ const NETS: Record<string, string> = {
 const NOT_A_PROFILE = /^\/(share|sharer|intent|login|signup|dialog|plugins|home|sharer\.php|share\.php|tr|policies|policy|privacy|legal|help|about|settings|hashtag|explore|search|watch|events|groups|marketplace|stories|reel|reels|p|i)(\b|\/|$)/i;
 const BUILDER_HANDLE = /^(squarespace|wix|wixsite|shopify|wordpress|wordpressdotcom|godaddy|weebly|webflow|hubspot|mailchimp|yelp|tripadvisor|opentable|doordash|ubereats|grubhub|toasttab|squareup)$/i;
 
+/** Vendors a business site embeds for a job; the words say what each one does, so "none detected" is a finding about the page, not a verdict about the business. */
+const SIGNALS: Array<[string, RegExp]> = [
+  ['online booking', /calendly\.com|acuityscheduling|simplybook|booksy\.com|fresha\.com|setmore|squareup\.com\/appointments|opentable\.com|resy\.com|exploretock|treatwell|mindbody|jane\.app|cliniko|zocdoc|cal\.com|savvycal|meetings\.hubspot|reservio|vagaro|noona|nexhealth|localmed|bookwhen|timely\.|appointlet|youcanbook|10to8|schedulicity|bookeo|rezdy|fareharbor|checkfront|sevenrooms|quandoo|thefork|bookatable/i],
+  ['live chat', /widget\.intercom|tawk\.to|crisp\.chat|js\.driftt|livechatinc|tidio|zdassets|olark|freshchat|wa\.me\/|api\.whatsapp\.com|m\.me\/|messenger\.com\/t/i],
+  ['online shop', /woocommerce|cdn\.shopify|bigcommerce|add[-_]to[-_]cart|\/cart[\/"\x27?]|\/checkout[\/"\x27?]|js\.stripe\.com|paypal\.com\/sdk|snipcart|ecwid/i],
+  ['reviews widget', /trustpilot|elfsight|birdeye|podium\.com|reviews\.io|yotpo|feefo|grade\.us|embedsocial/i],
+  ['email sign-up', /chimpstatic|list-manage\.com|klaviyo|mailerlite|convertkit|sendinblue|brevo|constantcontact|hsforms|activecampaign/i],
+];
+
+/** What a business site's own HTML shows it has, as plain findings for the person to judge against what they sell. */
+export function siteFacts(html: string, landed: URL, tech: string[]): string[] {
+  const found = (re: RegExp) => re.test(html);
+  const pick = (name: string) => {
+    const hit = SIGNALS.find(([n]) => n === name);
+    const m = hit ? hit[1].exec(html) : null;
+    return m ? m[0].toLowerCase().replace(/["'?/]+$/g, '') : '';
+  };
+  const gen = /<meta[^>]+name\s*=\s*["\x27]generator["\x27][^>]*content\s*=\s*["\x27]([^"\x27]*)/i.exec(html)?.[1] ?? '';
+  const years = [...html.matchAll(/(?:©|&copy;|&#169;|copyright)[^0-9<]{0,12}(?:(?:19|20)\d\d\s*[-–—]\s*)?((?:19|20)\d\d)/gi)].map(m => Number(m[1]));
+  const form = /<form\b[\s\S]{0,4000}?(?:type\s*=\s*["\x27]?email|<textarea)/i.test(html);
+  const say = (label: string, value: string) => `${label}: ${value || 'none detected'}`;
+  return [
+    say('platform', [...tech.filter(t => /WordPress|Wix|Squarespace|Shopify|Webflow|GoDaddy|Weebly|Joomla|Drupal|Magento|Next\.js/.test(t)), gen && !tech.length ? gen : ''].filter(Boolean).join(', ')),
+    `secure address: ${landed.protocol === 'https:' ? 'yes' : 'no (http)'}`,
+    `mobile viewport tag: ${found(/<meta[^>]+name\s*=\s*["\x27]viewport/i) ? 'yes' : 'missing'}`,
+    say('online booking', pick('online booking')),
+    say('live chat or messaging', pick('live chat')),
+    say('online shop', pick('online shop')),
+    `contact form: ${form ? 'yes' : 'none detected'}`,
+    say('email sign-up', pick('email sign-up')),
+    say('reviews widget', pick('reviews widget')),
+    say('analytics', tech.filter(t => /Analytics|Tag Manager/.test(t)).join(', ')),
+    say('ad pixels', tech.filter(t => /pixel|Ads tag/i.test(t)).join(', ')),
+    `structured business data: ${found(/application\/ld\+json/i) ? 'yes' : 'none detected'}`,
+    years.length ? `latest copyright year: ${Math.max(...years)}` : 'latest copyright year: none shown',
+    `page size: ${Math.round(html.length / 1024)} KB`,
+  ];
+}
+
 export interface PageFacts {
   emails: string[];
   phones: string[];
   social: string[];
   tech: string[];
+  /** What the page shows it has and lacks (see siteFacts). */
+  gaps: string[];
   /** The page's links as markdown, for the contact-page finder. */
   links: string;
   title?: string;
@@ -164,6 +205,7 @@ export function readHtml(html: string, page: URL): PageFacts {
     phones: [...ph.keys()].slice(0, 40),
     social: [...social.values()].flat(),
     tech,
+    gaps: siteFacts(html, page, tech),
     links: links.join('\n'),
     ...(title ? { title } : {}),
     textChars: visible.length,

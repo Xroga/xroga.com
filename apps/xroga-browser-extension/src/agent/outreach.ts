@@ -146,7 +146,11 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<Result> 
     const body = text(args.body);
     const cut = body.length > MAIL_BODY_CHARS;
     const link = `mailto:${encodeURIComponent(to).replace(/%40/g, '@')}?subject=${encodeURIComponent(text(args.subject))}&body=${encodeURIComponent(cut ? body.slice(0, MAIL_BODY_CHARS) : body)}`;
-    return ok(`outreach · ${link}\nOpen this address (navigate); the person's mail program shows the message ready, and the person presses send.${cut ? ' The message was cut to fit a link: say so.' : ''}`);
+    const gmail = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(text(args.subject))}&body=${encodeURIComponent(cut ? body.slice(0, MAIL_BODY_CHARS) : body)}`;
+    return ok(
+      `outreach · ${link}\nOpen this address (navigate); the person's mail program shows the message ready, and the person presses send.${cut ? ' The message was cut to fit a link: say so.' : ''}\n` +
+        `For Gmail or Google Workspace (the person's own signed-in tab): ${gmail}\nOpen it the same way; the message is ready in the compose window. Send it only with the person's approval for this message (the approval prompt is the person's), then log it with action log.`,
+    );
   }
 
   if (action === 'due') {

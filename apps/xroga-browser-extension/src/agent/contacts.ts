@@ -32,6 +32,7 @@ export const CONTACTS_TOOL: AgentTool = {
     type: 'object',
     properties: {
       render: { type: 'boolean', description: 'tabs only' },
+      gaps: { type: 'boolean', description: 'Also list what the home page shows it has or lacks (booking, chat, shop, form, platform, mobile tag, year): to find businesses missing what you sell' },
       sites: { type: 'array', minItems: 1, items: { type: 'string', minLength: 3, maxLength: 500 }, description: 'Domains or addresses, for example example.com' },
     },
     required: ['sites'],
@@ -139,6 +140,16 @@ interface SiteResult {
   problem?: string;
   /** Read without a tab: addresses a page draws by script were not seen. */
   direct?: boolean;
+  /** What the home page shows it has or lacks, when read directly. */
+  gaps?: string[];
+}
+
+/** What an address says about itself: a mailbox shared by the business (info@) or a named person, and whether it is on the site's own domain. */
+const ROLE_MAILBOX = /^(info|contact|hello|hi|enquiries|enquiry|inquiries|inquiry|office|admin|sales|support|reception|mail|team|bookings?|appointments?|service|customerservice|accounts?|general|hola|contacto|kontakt|post)$/i;
+export function emailKind(email: string, site: string): string {
+  const [local = '', domain = ''] = email.toLowerCase().split('@');
+  const own = !!domain && (domain === site || domain.endsWith(`.${site}`) || site.endsWith(`.${domain}`));
+  return [ROLE_MAILBOX.test(local) ? 'business mailbox' : 'named mailbox', own ? 'on its own domain' : 'other domain'].join(', ');
 }
 
 /** Adds what a page's HTML gave to a site's findings. */
@@ -169,7 +180,7 @@ async function readSiteFast(deps: ContactDeps, home: URL): Promise<SiteResult | 
   if (!isPublicHost(landed.hostname) || (deps.allowed && !deps.allowed(landed.href))) return null;
   const facts = readHtml(got.html, landed);
   if (facts.challenge || (facts.textChars < SCRIPT_BUILT_CHARS && !facts.emails.length)) return null;
-  const result: SiteResult = { site: bare(home.hostname), ...(facts.title ? { title: facts.title.slice(0, 120) } : {}), found: { emails: new Set(), phones: new Set(), social: new Set(), tech: new Set() }, read: [got.url], direct: true };
+  const result: SiteResult = { site: bare(home.hostname), ...(facts.title ? { title: facts.title.slice(0, 120) } : {}), found: { emails: new Set(), phones: new Set(), social: new Set(), tech: new Set() }, read: [got.url], direct: true, gaps: facts.gaps };
   addFacts(result.found, facts);
   let more = contactLinks(facts.links, landed);
   if (!more.length && deps.sitemapPages && !deps.signal.aborted) more = await deps.sitemapPages(landed).catch(() => []);
@@ -256,6 +267,7 @@ export async function findContacts(input: unknown, deps: ContactDeps): Promise<{
   }
   if (!sites.size) return { text: 'error INVALID_ARGUMENT: give at least one site, for example example.com', isError: true };
   const render = (input as { render?: unknown } | null)?.render === true;
+  const wantGaps = (input as { gaps?: unknown } | null)?.gaps === true;
   const tabGate = createGate(SITE_CONCURRENCY);
   const fastGate = createGate(FAST_CONCURRENCY);
   const before = await deps.layer.tabs().catch(() => null);
@@ -277,7 +289,8 @@ export async function findContacts(input: unknown, deps: ContactDeps): Promise<{
     const emails: string[] = [];
     for (const e of r.found.emails) {
       const ok = await mail.get(e.split('@')[1] ?? '');
-      emails.push(ok === false ? `${e} (domain takes no mail)` : ok === undefined ? `${e} (domain not checked)` : e);
+      const kind = emailKind(e, r.site);
+      emails.push(ok === false ? `${e} (domain takes no mail)` : ok === undefined ? `${e} (domain not checked${kind ? `, ${kind}` : ''})` : kind ? `${e} (${kind})` : e);
     }
     if (emails.length) withEmail++;
     lines.push(
@@ -288,6 +301,7 @@ export async function findContacts(input: unknown, deps: ContactDeps): Promise<{
         ...(r.found.phones.size ? [`phones: ${[...r.found.phones].slice(0, 6).join(', ')}`] : []),
         ...(r.found.social.size ? [`social: ${[...r.found.social].slice(0, 8).join(' ')}`] : []),
         ...(r.found.tech.size ? [`built with: ${[...r.found.tech].join(', ')}`] : []),
+        ...(wantGaps ? [r.gaps ? `home page shows (a vendor not detected is not proof the business lacks it): ${r.gaps.join('; ')}` : 'home page facts: not read (the site needed a tab; read it and look)'] : []),
         `pages read: ${r.read.join(' ') || 'none'}${r.direct ? ' (direct)' : ''}`,
       ].join('\n'),
     );

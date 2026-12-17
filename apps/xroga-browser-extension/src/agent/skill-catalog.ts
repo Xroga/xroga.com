@@ -962,6 +962,30 @@ Approvals: reading public pages is free; sending anything, or entering a person'
   {
     verified: 'curated',
     md: `---
+name: plan-a-client-hunt-end-to-end
+description: Turn a request for clients into a plan that fits the kind of client wanted (big firms, small local solo clients, low-competition niches, businesses missing something the person sells), pick the sources that fit that kind, then run it through to a lead sheet and the first messages.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: clients client hunting hunt find me clients customers prospects freelance agency outreach emails leads end to end low competition big firms local small budget automation video editing redesign
+  requires: browser
+  risk: read
+  docs: ""
+---
+- Say in two lines what the person sells and who buys it. If the request does not say which kind of client is wanted, ask ONE question with the choices (a few big firms with large budgets; many small local businesses with small budgets; clients few others are chasing; businesses that lack something the person offers) and carry on with the answer. If they already said, do not ask.
+- Pick sources by that kind, not by habit. Big firms: public tenders (find_opportunities uktenders, eutenders), news about funding, expansion or a launch, association member lists, then the right team or decision maker from the company site. Small local clients: find_businesses for the kind of business and place, then find_contacts on their websites. Few competitors: places where the person is the only one asking, such as tenders, niche directories, hiring posts for the service (find_hiring, find_opportunities job boards, job_alerts) and communities where it is asked for in words. Businesses lacking something: find_businesses then find_contacts with gaps true, which lists what each home page shows it has or lacks (booking, chat, shop, form, mobile tag, platform, copyright year); a vendor not detected is not proof of absence, so check the few best ones in a tab.
+- Always add the buyer-intent sources too (find_opportunities across its sources; web_search with site: for Reddit, LinkedIn, Upwork and Facebook groups): someone who asked for the service is warmer than a list.
+- Send the independent searches together in one turn. Keep every lead in the lead book (leads) with its source and evidence, so repeats are removed and nothing is contacted twice.
+- Contacts: find_contacts on the websites in one call. Prefer a named person or a business mailbox on the company's own domain; the result labels each address. Never guess an address; report none published when none is.
+- Outreach: write each first message from what the lead showed (the notice, the post, the missing feature), short, one clear offer, one easy reply, and check it with the outreach tool (check) for leftover placeholders and for sameness. To send from the person's own Gmail or Workspace mail, outreach mailto gives a Gmail compose link: open it in their tab so the message is ready; send only after the person's approval for that message or batch, then log it and plan the follow-ups with outreach due. Stop a lead who asks to stop. Nothing is sent without that approval.
+- Deliver: the sheet (make_document fromTable) with business, why they fit in one cited line, contact, source link and the draft message, plus how many were found per source and what was not found.
+Verify: each row's evidence link shows what the row claims; every address appears on a page that was read.
+Approvals: reading is free; sending, posting, applying and submitting forms need the person's approval.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
 name: find-clients-from-directories-and-news
 description: Find clients where they are listed or in the news rather than where they post: industry and member directories, association lists, exhibitor lists, public tenders, press about openings, funding and launches; read the list, take each member site, get its contacts and judge fit with a written reason.
 license: Xroga-internal
@@ -1218,7 +1242,7 @@ export function searchSkills(query: string, options: { host?: string; url?: stri
       if (kw.has(t)) score += 2 * weight;
       if (desc.has(t)) score += 1 * weight;
     }
-    if (id && card.hosts.some(h => matchSite({ host: h }, id).matched)) score += 6;
+    if (id && card.hosts.some(h => matchSite({ host: h }, id).matched)) score += 8;
     if (score > 0) hits.push({ card, score });
   }
   // Equal scores go to the skill listed first: the broad skill of an application comes before its narrow ones.
