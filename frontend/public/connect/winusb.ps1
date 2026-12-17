@@ -353,10 +353,9 @@ function Add-DriverFolders([string[]]$folders, [string]$media) {
   foreach ($from in $folders) {
     $i++
     $used += [long](Copy-BootDrivers $from (Join-Path $to "$i") ($BootDriverBudget - $used))
-    if ((Get-FolderBytes $from) -gt 60MB) {
-      New-Item -ItemType Directory -Force -Path $rest | Out-Null
-      Copy-Item -LiteralPath $from -Destination (Join-Path $rest "$i") -Recurse -Force
-    }
+    # Every pack also goes to xroga\drivers: the new Windows installs them offline, so no cable or Wi-Fi is needed for drivers.
+    New-Item -ItemType Directory -Force -Path $rest | Out-Null
+    Copy-Item -LiteralPath $from -Destination (Join-Path $rest "$i") -Recurse -Force
   }
   Write-Output "DRIVERS: $([math]::Round($used / 1MB)) MB of storage and network drivers for Setup; a bigger pack waits in xroga\drivers for the first sign-in."
 }
@@ -385,6 +384,17 @@ function Repair-StickDrivers {
   $i = 0
   foreach ($from in $moved) { $i++; $used += [long](Copy-BootDrivers $from (Join-Path $to "$i") ($BootDriverBudget - $used)) }
   $after = Get-FolderBytes $to
+  # A stick made before this has no offline driver step in its answer file: add it, so the new Windows takes every driver from the stick.
+  $answer = Join-Path $media 'autounattend.xml'
+  if (Test-Path -LiteralPath $answer) {
+    $xml = Get-Content -LiteralPath $answer -Raw
+    if ($xml -notmatch 'xroga\\drivers' -and $xml -match '</RunSynchronous></component></settings><settings pass="oobeSystem"|</RunSynchronous></component></settings></unattend>') {
+      $cmd = [Security.SecurityElement]::Escape('cmd /c (for %d in (C D E F G H I J K L M N) do @if exist %d:\xroga\drivers pnputil /add-driver %d:\xroga\drivers\*.inf /subdirs /install) & exit /b 0')
+      $add = "<RunSynchronousCommand wcm:action=`"add`"><Order>90</Order><Path>$cmd</Path></RunSynchronousCommand>"
+      $at = $xml.IndexOf('</RunSynchronous>')
+      if ($at -ge 0) { Set-Content -LiteralPath $answer -Value $xml.Insert($at, $add) -Encoding UTF8; Write-Output 'ANSWER FILE: now installs every driver on the stick into the new Windows, without a cable.' }
+    }
+  }
   Write-Output "DONE: the driver folder for Setup went from $([math]::Round($before / 1MB)) MB to $([math]::Round($after / 1MB)) MB. The rest is kept in ${letter}:\xroga\drivers and is installed at the first sign-in. Start the other laptop from the stick again."
 }
 
@@ -437,6 +447,9 @@ function New-AnswerFile {
   # A laptop whose Wi-Fi driver is missing must not be stuck on "Let's connect you to a network": this only adds the
   # "I don't have internet" choice.
   $commands += 'reg add HKLM\Software\Microsoft\Windows\CurrentVersion\OOBE /v BypassNRO /t REG_DWORD /d 1 /f'
+  # Every driver on the stick goes into the new Windows before the first screen, with no network and no cable: the Wi-Fi card already works at
+  # "Let's connect you to a network". The stick must stay in until the desktop shows.
+  $commands += 'cmd /c (for %d in (C D E F G H I J K L M N) do @if exist %d:\xroga\drivers pnputil /add-driver %d:\xroga\drivers\*.inf /subdirs /install) & exit /b 0'
   # While the USB is still plugged in, keep the first sign-in script on the new Windows itself.
   # "exit /b 0": a command that fails in this pass stops the whole installation.
   if (-not $NoAfterInstall) { $commands += 'cmd /c (for %d in (C D E F G H I J K L M N) do @if exist %d:\xroga\after-install.ps1 xcopy /i /y /q %d:\xroga %WINDIR%\Setup\Scripts\Xroga) & exit /b 0' }

@@ -19,6 +19,20 @@ if (-not $CheckOnly -and -not $isAdmin) {
   return
 }
 
+# Drivers carried on the USB go in first, with no network: the Wi-Fi card and the rest of the hardware are set up before anything is downloaded.
+# Setup already did this once; this repeats it for anything it missed and for a stick that was made by an older version.
+if (-not $CheckOnly) {
+  foreach ($letter in 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N') {
+    $drivers = "${letter}:\xroga\drivers"
+    if (Test-Path -LiteralPath $drivers) {
+      Say "Installing the drivers from the USB ($drivers)."
+      & pnputil.exe /add-driver "$drivers\*.inf" /subdirs /install | Out-Null
+      Say "Drivers from the USB: done (code $LASTEXITCODE; 0 means all went in, 3010 means a restart finishes them)."
+      break
+    }
+  }
+}
+
 # A Wi-Fi network put on the USB: join it, then remove the copy that holds the password.
 if (-not $CheckOnly) {
   foreach ($profile in Get-ChildItem -LiteralPath $here -Filter '*.xml' -ErrorAction SilentlyContinue) {
