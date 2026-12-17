@@ -238,14 +238,23 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
       symbols = [symbolNotes(open, search), dependentNotes(open, Object.keys(files))].filter(Boolean).join('\n\n');
     }
     // Search, documentation and connected apps are asked at the same time and kept in this order.
-    const searchWeb = async () => {
-      if (!web.length) return '';
+    const searchWeb = async (list: readonly string[] = web) => {
+      if (!list.length) return '';
       const [{ executeWorkspacePublicSearch }, { presentResearchResult }] = await Promise.all([import('../ai/parallelApproval.js'), import('../services/integrations/researchResult.js')]);
-      const searched = await executeWorkspacePublicSearch({ context, userId: context.userId, connectedAccountId: 'platform' }, web[0]!, false, undefined, web[0], web.slice(1), false).catch(() => undefined);
+      const searched = await executeWorkspacePublicSearch({ context, userId: context.userId, connectedAccountId: 'platform' }, list[0]!, false, undefined, list[0], list.slice(1), false).catch(() => undefined);
       return searched ? presentResearchResult({ ok: true, operation: 'search', result: searched.result }, undefined).sources.slice(0, 6)
         .map((source) => `${source.title} (${source.url})\n${source.snippet.slice(0, 1_200)}`).join('\n\n').slice(0, 9_000) : '';
     };
-    const notes = (await Promise.all([symbols, searchWeb(), readPackageDocs(docs.filter((line) => !isApiLine(line))), readApiSpecs(docs.filter(isApiLine)), app.length ? readConnectedApps(context, app) : '', readOpenSource(repositories)])).filter(Boolean).join('\n\n');
+    // A web API with no published description is looked up on the web in the same lookup: the model cannot ask twice, and what it
+    // remembers of an address may be out of date (a service that has moved answers its old address with a redirect).
+    const apiLines = docs.filter(isApiLine);
+    const apiNotes = async () => {
+      const specs = await readApiSpecs(apiLines);
+      if (!apiLines.length || (specs && !/No published OpenAPI description was found/.test(specs))) return specs;
+      const found = await searchWeb(apiLines.slice(0, 2).map((line) => `${line.trim().replace(/^api(?:\s*:\s*|\s+)/i, '')} API documentation current base URL endpoint`));
+      return [specs, found && `No published description exists for it, so this is what the web says now. Current addresses may differ from what you remember:\n${found}`].filter(Boolean).join('\n\n');
+    };
+    const notes = (await Promise.all([symbols, searchWeb(), readPackageDocs(docs.filter((line) => !isApiLine(line))), apiNotes(), app.length ? readConnectedApps(context, app) : '', readOpenSource(repositories)])).filter(Boolean).join('\n\n');
     // Only how many of each kind were asked for and how much came back, so a lookup that never helps can be traced; no text.
     console.log('[builder-look]', JSON.stringify({ read: read.length, search: search.length, web: web.length, app: app.length, docs: docs.length, apiDocs: docs.filter(isApiLine).length, open: repositories?.length ?? 0, files: Object.keys(files).length, noteChars: notes.length, ms: Date.now() - startedAt }));
     return res.json({ files, notes: withoutHiddenText(notes) });
