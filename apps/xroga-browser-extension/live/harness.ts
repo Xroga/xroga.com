@@ -26,7 +26,7 @@ import type { FakeHandler } from '@src/agent/testing/fake-layer';
 export const MODEL = 'deepseek-v4.1-flash-1017';
 
 export interface LiveCall { turn: number; tool: string; summary: string; ms: number; result?: string; input?: unknown }
-export interface LiveResult { appNotes: string[]; calls: LiveCall[]; toolsOffered: string[]; modelTurns: number; wallMs: number; inputTokens: number; outputTokens: number; end: string; finalText: string }
+export interface LiveResult { appNotes: string[]; calls: LiveCall[]; toolsOffered: string[]; modelTurns: number; wallMs: number; inputTokens: number; outputTokens: number; systemChars?: number; toolsChars?: number; end: string; finalText: string }
 
 export interface Scenario {
   request: string;
@@ -97,6 +97,6 @@ export async function runLive(s: Scenario): Promise<LiveResult> {
   return {
     appNotes,
     calls: calls.map(x => ({ ...x })), toolsOffered: names, modelTurns: turn, wallMs: Date.now() - t0,
-    inputTokens: 0, outputTokens: 0, end: String(end.outcome ?? end), finalText,
+    inputTokens: 0, outputTokens: 0, systemChars: system.length, toolsChars: JSON.stringify(tools).length, end: String(end.outcome ?? end), finalText,
   };
 }

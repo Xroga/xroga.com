@@ -1,0 +1,2 @@
+params before 27700 after 23458 saved 4242 (15%)
+type:4560 properties:37833 description:10408 maxLength:741 minLength:400 enum:735 additionalProperties:1653 minimum:228 maximum:158 required:776 anyOf:9865 items:2847

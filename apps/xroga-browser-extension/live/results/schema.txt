@@ -1,0 +1,4 @@
+Read the content of the page or of one element as Markdown or plain text.
+{"default":"markdown","description":"images: every picture with its best address, size, alt text, link, caption and heading (srcset, lazy and background images included), largest first; html: markup; links: every link; article: main text only; data: JSON-LD, meta, contacts, socials","type":"string","enum":["markdown","text","html","links","article","data","images"]}
+{"description":"Only the lines matching this word or pattern, with context","type":"string","maxLength":200}
+{"type":"integer","minimum":100,"maximum":200000}

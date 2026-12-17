@@ -36,6 +36,7 @@ import { READ_SHEET_TOOL } from '@src/agent/sheet-read';
 import { MAKE_DOCUMENT_TOOL } from '@src/agent/document-tool';
 import { DELEGATE_TOOL, parseJobs, runSubagents } from '@src/agent/subagents';
 import { CONTACTS_TOOL, findContacts } from '@src/agent/contacts';
+import { fetchHtml } from '@src/agent/contact-fast';
 import { LEADS_TOOL, manageLeads } from '@src/agent/leads';
 import { OUTREACH_TOOL, manageOutreach } from '@src/agent/outreach';
 import { BUSINESSES_TOOL, HIRING_TOOL, findBusinesses, findHiring } from '@src/agent/prospects';
@@ -257,7 +258,7 @@ async function runOne(
       if (call.toolName === 'job_alerts') return jobAlerts(call.input);
       if (call.toolName === 'leads') return manageLeads(call.input);
       if (call.toolName === 'outreach') return manageOutreach(call.input);
-      if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session), signal });
+      if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session), signal, fetchHtml });
       if (call.toolName === 'find_businesses') return findBusinesses(call.input, { signal, wrap: text => session.wrap(text, { site: 'OpenStreetMap' }) });
       if (call.toolName === 'find_hiring') return findHiring(call.input, { signal, wrap: text => session.wrap(text, { site: 'public job boards' }) });
       if (call.toolName === 'find_opportunities') return findOpportunities(call.input, { signal, shown: opportunitiesShown, wrap: text => session.wrap(text, { site: 'public posts and job boards' }) });

@@ -131,23 +131,28 @@ function describe(c: Condition): string {
   return 'value' in c ? `${c.for} ${JSON.stringify(c.value)}` : `${c.for} ${c.role}${c.name ? ` ${JSON.stringify(c.name)}` : ''}`;
 }
 
-const KEEP_EACH = 1500;
-const KEEP_TOTAL = 9000;
+/**
+ * The room the kept steps share in one reply. A kept step is returned as the step itself produced it (a read already stops at the size its own call asked for), so a
+ * batch that reads three pages gives all three, not the first 1,500 characters of each (which made the model read every page again, one turn each). The total only
+ * protects the context window, and when it is reached the reply says which steps are not shown and how to get them.
+ */
+const KEEP_TOTAL = 60_000;
 
-/** The texts of the steps marked keep (other than the last, which is returned anyway), each cut to KEEP_EACH characters and all to KEEP_TOTAL. */
+/** The texts of the steps marked keep (other than the last, which is returned anyway), each whole, up to KEEP_TOTAL characters together. */
 export function keptSection(outputs: Output[], last: Output | undefined): string {
   const kept = outputs.filter(o => o.keep && o.ok && !o.skipped && o !== last && o.text);
   if (!kept.length) return '';
   let budget = KEEP_TOTAL;
   const lines: string[] = [];
-  for (const o of kept) {
-    const text = o.text.length > KEEP_EACH ? `${o.text.slice(0, KEEP_EACH)}…` : o.text;
-    if (text.length > budget) {
-      lines.push(`(${kept.length - lines.length} more kept results left out: too long together)`);
+  for (let i = 0; i < kept.length; i++) {
+    const o = kept[i]!;
+    if (o.text.length > budget) {
+      const left = kept.slice(i).map(k => `step ${k.label}`).join(', ');
+      lines.push(`(not shown, over the room one reply has: ${left}. Run ${kept.length - i === 1 ? 'it' : 'them'} again on their own, with read's match to take only the lines you need.)`);
       break;
     }
-    budget -= text.length;
-    lines.push(`[step ${o.label} · ${o.tool}]\n${text}`);
+    budget -= o.text.length;
+    lines.push(`[step ${o.label} · ${o.tool}]\n${o.text}`);
   }
   return `kept results:\n${lines.join('\n\n')}\n\nlast step:\n`;
 }
