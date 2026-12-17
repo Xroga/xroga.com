@@ -357,6 +357,13 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const met = fingerprint([...check.failures].sort()) + '|' + fingerprint(sorted(session.files));
         // The reader is never asked to repair anything. A repair that changed nothing is tried again with a different method
         // (see approach). Only after every method has been tried twice over is the problem reported as an open note, not as a task.
+        // A problem that three repairs in a row left in place, whatever they changed, is not going to be removed by a fourth: the page
+        // already opens and runs, so it is shown with the problem noted instead of the reader waiting on it for an hour.
+        const same = fingerprint([...check.failures].sort()) + '|';
+        if (session.repairs >= 3 && session.seen.slice(-3).every((earlier) => earlier.startsWith(same))) {
+          await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: mark(session.plan, 'done') });
+          return session;
+        }
         if (session.seen.filter((earlier) => earlier === met).length >= 2 * METHODS.length) {
           await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: mark(session.plan, 'done') });
           return session;

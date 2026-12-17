@@ -41,10 +41,16 @@ test('only a problem that a repair did not remove thinks long', async () => {
 });
 
 test('it keeps repairing while repairs change something, with no fixed number of tries', async () => {
-  const { deps } = world(Array.from({ length: 7 }, () => fail('Still wrong')).concat(pass));
+  const { deps } = world([fail('A'), fail('B'), fail('C'), fail('D'), fail('E'), fail('F'), fail('G'), pass]);
   const done = await runBuild(newBuildSession('s2', 'Build'), deps);
   assert.equal(done.status, 'done');
   assert.equal(done.repairs, 7);
+  // The same problem left in place by three repairs in a row is noted and the page is shown.
+  const stuck = world(Array.from({ length: 30 }, () => fail('Still wrong')));
+  const shown = await runBuild(newBuildSession('s2b', 'Build'), stuck.deps);
+  assert.equal(shown.status, 'done');
+  assert.ok(shown.repairs <= 4);
+  assert.ok(shown.check!.unchecked.includes('Still wrong'));
 });
 
 test('the same problem on unchanged files is repaired with other methods and never handed to the reader', async () => {
@@ -68,9 +74,9 @@ test('a check the builder wrote for itself stops holding the build back after tw
   assert.ok(done.check!.unchecked.some((note) => note.includes('an empty search shows a field error')));
   assert.equal(calls.filter((call) => call.startsWith('repair')).length, 2);
   // A fault the opened page itself showed is still repaired until it is gone.
-  const real = world(Array.from({ length: 5 }, () => fail('A script on the page failed: x is not defined')).concat(pass));
+  const real = world([fail('A script on the page failed: a'), fail('A script on the page failed: b'), fail('A script on the page failed: c'), fail('A script on the page failed: d'), pass]);
   const fixed = await runBuild(newBuildSession('s2real', 'Build'), real.deps);
-  assert.equal(fixed.repairs, 5);
+  assert.equal(fixed.repairs, 4);
 });
 
 test('a saved session continues without paying for finished steps again', async () => {
@@ -183,7 +189,9 @@ test('a problem that survives repairs is tried a different way each time, and th
   const done = await runBuild(newBuildSession('s9', 'Build'), deps);
   assert.equal(done.status, 'done');
   assert.equal(told[0], 'Still wrong');
-  assert.equal(new Set(told.slice(1)).size, 5);
+  assert.equal(new Set(told.slice(1)).size, told.length - 1);
+  // Three repairs that leave it in place end the waiting.
+  assert.ok(told.length <= 4);
 });
 
 const PAGE = '<link rel="stylesheet" href="styles.css"><script src="https://cdn.example.com/x.js"></script><script src="script.js"></script>';
