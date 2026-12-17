@@ -11,8 +11,14 @@ export interface LightLaneChatResult {
   completion?: import('./api').Phase1ChatResult['completion'];
   responseSource?: import('./api').Phase1ChatResult['responseSource'];
   response: string;
-  webSources?: import('./api').Phase1ChatResult['webSources'];
-  publicWebRetrieved?: true;
+  webSources?: Array<{
+    title: string;
+    url: string;
+    snippet: string;
+    source: string;
+    thumbnailUrl?: string;
+    siteDomain?: string;
+  }>;
   hackathonBrief?: unknown;
   usage?: {
     inputTokensUsed: number;
@@ -44,7 +50,7 @@ export async function runLightLaneChat(opts: {
   if (!session?.access_token) throw new Error('Please sign in to chat.');
 
   try {
-    const plan = await api.phase1.plan(opts.prompt, opts.history, undefined, opts.projectContext ?? null, undefined, opts.signal);
+    const plan = await api.phase1.plan(opts.prompt, opts.history, undefined, opts.projectContext ?? null);
     if (plan.directResponse) {
       opts.onPartial(plan.directResponse);
       return { response: plan.directResponse, usage: plan.usage };
@@ -63,7 +69,7 @@ export async function runLightLaneChat(opts: {
       await streamTextReveal(response, opts.onPartial, opts.signal);
       return { response, usage: plan.usage };
     }
-    const result = await api.phase1.chat(opts.prompt, opts.history, undefined, plan.goalContract, opts.signal);
+    const result = await api.phase1.chat(opts.prompt, opts.history, undefined, plan.goalContract);
     await streamTextReveal(result.response, opts.onPartial, opts.signal);
     return result;
   } catch (err) {

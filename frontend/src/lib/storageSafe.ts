@@ -35,7 +35,6 @@ function slimLandingOutput(output: unknown): unknown {
     shipped: o.shipped,
     fullyShipped: o.fullyShipped,
     handoffReady: o.handoffReady,
-    previewOnly: o.previewOnly,
     shipBlockers: o.shipBlockers,
     shipOutcome: o.shipOutcome,
     changesSummary: o.changesSummary,
@@ -107,15 +106,6 @@ export function messagesForStorage(messages: ChatMessage[]): ChatMessage[] {
     ...m,
     featureOutput: m.featureOutput ? stripFeatureOutput(m.featureOutput) : m.featureOutput,
   }));
-}
-
-export function isEmptyAssistantPlaceholder(message: ChatMessage): boolean {
-  return message.role === 'assistant' && !message.content?.trim() && !message.featureOutput
-    && !message.executionActivity?.length && !message.agent && !message.stoppedRunId;
-}
-
-export function sidebarMessagesForStorage(messages: ChatMessage[]): ChatMessage[] {
-  return messagesForStorage(messages.filter(message => !isEmptyAssistantPlaceholder(message)));
 }
 
 export function safeStorageSet(storage: Storage, key: string, value: string): boolean {

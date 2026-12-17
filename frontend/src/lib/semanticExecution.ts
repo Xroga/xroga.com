@@ -14,22 +14,3 @@ export function requiresSoftwareExecution(plan: SemanticRequestPlan): boolean {
     || plan.goalContract.previewRequirement === 'REQUIRED'
     || plan.goalContract.requiredCapabilities.includes('software.implement');
 }
-
-/** Something to build and nothing else: no connected app and nothing on the person's computer, so the builder takes it. */
-export function onlyBuild(plan: SemanticRequestPlan): boolean {
-  return requiresSoftwareExecution(plan) && !needsTeam(plan) && !plan.goalContract.requiredCapabilities.includes('computer.use');
-}
-
-/** An answer in words alone, asked for while a computer is connected: no worker has to look first. */
-export function onlyWords(plan: SemanticRequestPlan): boolean {
-  return plan.dispatch === 'chat' && plan.goalContract.requiredCapabilities.every(capability => capability !== 'computer.use' && capability !== 'software.implement' && !capability.startsWith('business.'));
-}
-
-/**
- * One message that needs a build and a connected app together needs two specialists, so the lead takes it (RFC-003).
- * The planner already decided what is needed, so this costs no extra model call.
- */
-export function needsTeam(plan: SemanticRequestPlan): boolean {
-  const needed = plan.goalContract.requiredCapabilities;
-  return needed.includes('software.implement') && needed.some(capability => capability.startsWith('business.'));
-}

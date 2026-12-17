@@ -35,17 +35,15 @@ export default function MathEquationImpl({
         output: 'html',
       });
     } catch {
-      return null;
+      return text.replace(/\*/g, '·');
     }
   }, [text, display]);
-  const content = html === null ? { children: text.replace(/\*/g, '·'), style: { overflowWrap: 'anywhere' as const } }
-    : { dangerouslySetInnerHTML: { __html: html } };
 
   if (display) {
     return (
       <div
         className={className}
-        {...content}
+        dangerouslySetInnerHTML={{ __html: html }}
         aria-label={text}
       />
     );
@@ -54,7 +52,7 @@ export default function MathEquationImpl({
   return (
     <span
       className={className}
-      {...content}
+      dangerouslySetInnerHTML={{ __html: html }}
       aria-label={text}
     />
   );

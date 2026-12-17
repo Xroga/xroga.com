@@ -10,9 +10,6 @@ export function safeAuthError(error: unknown, fallback: string): string {
   if (message.includes('provider') && (message.includes('disabled') || message.includes('not enabled'))) {
     return 'This sign-in provider is not configured yet.';
   }
-  if (message.includes('email not confirmed')) {
-    return 'Confirm your email first. Open the message from Xroga in your inbox or spam folder.';
-  }
   if (message.includes('invalid login credentials')) {
     return 'Email or password is incorrect.';
   }

@@ -27,10 +27,12 @@ import {
   withAuthTimeout,
 } from '@/lib/supabase/authErrors';
 import { requireGitHubProvider } from '@/lib/supabase/authProviders';
-import { UiverseShineText } from '@/components/ui/UiverseShineText';
+import { apiFetch } from '@/lib/api';
 import {
   clearGuestMigrationMarker,
+  loadGuestMigrationMarker,
   rememberGuestAuthIntent,
+  type GuestMigrationMarker,
 } from '@/lib/guestWorkspace';
 
 export type WorkspaceAuthGateReason =
@@ -165,6 +167,19 @@ const GATE_COPY: Record<WorkspaceAuthGateReason, GateCopy> = {
   },
 };
 
+const RESUME_LABELS: Partial<Record<WorkspaceAuthGateReason, string>> = {
+  dashboard: 'open your dashboard',
+  project: 'open projects',
+  integration: 'connect an app',
+  github: 'connect GitHub',
+  deploy: 'publish',
+  settings: 'open settings',
+  history: 'save or start another terminal',
+  upload: 'attach a file',
+  build: 'start the real build',
+  limit: 'continue in the full workspace',
+};
+
 type WorkspaceAuthGateContextValue = {
   requestAuthGate: (reason: WorkspaceAuthGateReason) => void;
   closeAuthGate: () => void;
@@ -188,6 +203,7 @@ export function WorkspaceAuthGateProvider({
     useState<WorkspaceAuthGateReason | null>(null);
   const [oauthLoading, setOauthLoading] = useState(false);
   const [oauthError, setOauthError] = useState<string | null>(null);
+  const [resumeMarker, setResumeMarker] = useState<GuestMigrationMarker | null>(null);
   const primaryRef = useRef<HTMLAnchorElement>(null);
 
   const requestAuthGate = useCallback(
@@ -228,8 +244,26 @@ export function WorkspaceAuthGateProvider({
       setActiveReason(null);
       setOauthError(null);
     }
-    // Guest conversations are no longer offered, so an old browser marker is simply dropped.
-    clearGuestMigrationMarker();
+
+    const marker = loadGuestMigrationMarker();
+    if (!marker) return;
+    setResumeMarker(marker);
+
+    let cancelled = false;
+    void apiFetch<{ ok: boolean }>('/api/guest/claim', {
+      method: 'POST',
+      body: JSON.stringify({ guestSessionId: marker.guestSessionId }),
+    })
+      .then(() => {
+        if (!cancelled) clearGuestMigrationMarker();
+      })
+      .catch(() => {
+        // Keep the marker so the authenticated workspace retries the claim on reload.
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [identity.status, activeReason]);
 
   async function continueWithGitHub() {
@@ -268,11 +302,75 @@ export function WorkspaceAuthGateProvider({
   const signupHref = '/auth/signup?next=%2Fworkspace';
   const loginHref = '/auth/login?next=%2Fworkspace';
 
+  const continueAfterAuth = useCallback(() => {
+    if (!resumeMarker) return;
+    const reason = resumeMarker.reason as WorkspaceAuthGateReason | undefined;
+    setResumeMarker(null);
+
+    const routeByReason: Partial<Record<WorkspaceAuthGateReason, string>> = {
+      dashboard: '/dashboard',
+      project: '/dashboard/projects',
+      integration: '/dashboard/integrations',
+      github: '/dashboard/integrations',
+      deploy: '/dashboard/publish',
+      settings: '/settings',
+    };
+    const route = reason ? routeByReason[reason] : undefined;
+    if (route) {
+      window.location.assign(route);
+      return;
+    }
+
+    window.setTimeout(() => {
+      document
+        .querySelector<HTMLTextAreaElement>('[data-terminal-composer]')
+        ?.focus();
+    }, 20);
+  }, [resumeMarker]);
+
   return (
     <WorkspaceAuthGateContext.Provider
       value={{ requestAuthGate, closeAuthGate, activeReason }}
     >
       {children}
+
+      {identity.status === 'authenticated' && resumeMarker ? (
+        <div
+          className="fixed inset-x-3 bottom-4 z-[420] mx-auto flex w-auto max-w-[620px] items-center gap-3 rounded-[18px] border border-[var(--card-border)] bg-[var(--card)]/95 p-3.5 text-[var(--foreground)] shadow-[0_20px_70px_rgba(0,0,0,0.24)] backdrop-blur-xl sm:bottom-6 sm:px-4"
+          data-testid="guest-migration-resume"
+        >
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#006aff]/12 text-[#006aff]">
+            <CheckCircle2 className="h-[18px] w-[18px]" aria-hidden="true" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[12px] font-semibold">
+              {resumeMarker.restoredWorkspace
+                ? 'Guest conversation restored.'
+                : 'Account ready.'}
+            </p>
+            <p className="mt-0.5 truncate text-[10px] text-[var(--muted)] sm:text-[11px]">
+              {resumeMarker.reason && RESUME_LABELS[resumeMarker.reason as WorkspaceAuthGateReason]
+                ? `You were about to ${RESUME_LABELS[resumeMarker.reason as WorkspaceAuthGateReason]}. Nothing ran automatically.`
+                : 'Nothing from guest mode ran automatically. Continue when you are ready.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={continueAfterAuth}
+            className="shrink-0 rounded-xl bg-[var(--foreground)] px-3 py-2 text-[11px] font-semibold text-[var(--background)] transition hover:opacity-85"
+          >
+            Continue
+          </button>
+          <button
+            type="button"
+            onClick={() => setResumeMarker(null)}
+            aria-label="Dismiss restored conversation notice"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[var(--muted)] transition hover:bg-[var(--foreground)]/5 hover:text-[var(--foreground)]"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
 
       {identity.status === 'guest' && copy ? (
         <div
@@ -391,7 +489,7 @@ export function WorkspaceAuthGateProvider({
                     className="group flex min-h-12 items-center justify-center gap-2 rounded-[15px] bg-[linear-gradient(135deg,#006aff_0%,#2d7dff_55%,#73adff_100%)] px-4 text-[12px] font-bold text-white shadow-[0_14px_32px_rgba(0,106,255,0.24)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgba(0,106,255,0.32)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006aff]/60 sm:col-span-2"
                   >
                     <UserPlus className="h-4 w-4" aria-hidden="true" />
-                    <UiverseShineText>Create free account</UiverseShineText>
+                    Create free account
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                   </Link>
 

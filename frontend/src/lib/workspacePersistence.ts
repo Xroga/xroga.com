@@ -39,7 +39,6 @@ function slimLandingForStorage(messages: ChatMessage[]): ChatMessage[] {
         githubPushConfirmed: fo.githubPushConfirmed,
         fullyShipped: fo.fullyShipped,
         handoffReady: fo.handoffReady,
-        previewOnly: fo.previewOnly,
         buildOk: fo.buildOk,
         shipped: fo.shipped,
         shipBlockers: fo.shipBlockers,

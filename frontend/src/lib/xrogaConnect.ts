@@ -184,8 +184,7 @@ export type XrogaPluginPermissionMode =
   | 'always_ask'
   | 'read_only'
   | 'low_risk'
-  | 'full_access'
-  | 'no_ask';
+  | 'full_access';
 
 function queryString(
   input: Record<string, string | number | undefined>,

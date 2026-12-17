@@ -25,7 +25,7 @@ const PERMISSION_OPTIONS: Array<{
     id: 'always_ask',
     label: 'Always ask',
     description:
-      'Ask before every change, and before reading your data.',
+      'Ask before every change. Read-only requests can still run when you explicitly ask.',
   },
   {
     id: 'read_only',
@@ -43,14 +43,7 @@ const PERMISSION_OPTIONS: Array<{
     id: 'full_access',
     label: 'Full access',
     description:
-      'Reads, creating and editing run without asking. Deleting, paying, sending or publishing to others and access changes still need exact Xroga approval. Provider and platform safeguards still apply.',
-    highTrust: true,
-  },
-  {
-    id: 'no_ask',
-    label: 'Never ask',
-    description:
-      'Everything runs without asking, including deleting, sending and publishing. Payments still ask.',
+      'Your app permissions remain unchanged. Consequential actions still need exact Xroga approval. Provider and platform safeguards still apply.',
     highTrust: true,
   },
 ];
@@ -67,11 +60,11 @@ export function PluginPermissionControl({
   pluginName?: string;
 }) {
   const [permissionMode, setPermissionMode] =
-    useState<XrogaPluginPermissionMode>('full_access');
+    useState<XrogaPluginPermissionMode>('low_risk');
   const [permissionLoading, setPermissionLoading] = useState(true);
   const [permissionSaving, setPermissionSaving] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -138,7 +131,7 @@ export function PluginPermissionControl({
     PERMISSION_OPTIONS[2]!;
 
   const menu = menuOpen ? (
-    <span
+    <div
       role="menu"
       aria-label={toolkit ? `${pluginName || 'Plugin'} permission` : 'Default Plugin permission'}
       className="xv-plugin-permission-menu absolute right-0 z-[80] mt-2 w-[min(300px,calc(100vw-24px))] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-1 shadow-[0_16px_38px_rgba(0,0,0,0.18)]"
@@ -185,12 +178,12 @@ export function PluginPermissionControl({
           ) : null}
         </button>
       ))}
-    </span>
+    </div>
   ) : null;
 
   if (buttonOnly) {
     return (
-      <span className="relative inline-flex" ref={(element) => { menuRef.current = element; }}>
+      <div className="relative inline-flex" ref={menuRef}>
         <button
           type="button"
           disabled={permissionLoading || permissionSaving}
@@ -223,12 +216,12 @@ export function PluginPermissionControl({
           <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
         {menu}
-      </span>
+      </div>
     );
   }
 
   return (
-    <div className="relative" ref={(element) => { menuRef.current = element; }}>
+    <div className="relative" ref={menuRef}>
       <div
         className={
           compact
@@ -284,8 +277,8 @@ export function PluginPermissionControl({
       {!compact ? (
         <p className="mt-2 text-[10px] leading-4 text-[var(--text-muted)]">
           {toolkit
-            ? `This setting applies to ${pluginName || 'this Plugin'}. Full access never grants unlimited or unscoped changes. Provider authorization and platform safeguards still apply.`
-            : 'Full access never grants unlimited or unscoped changes. Provider OAuth scopes, account permissions and platform safeguards still apply.'}
+            ? `This setting applies to ${pluginName || 'this Plugin'}. Full access never grants unlimited or unscoped changes. Exact action approval, provider authorization and platform safeguards still apply.`
+            : 'Full access never grants unlimited or unscoped changes. Exact action approval, provider OAuth scopes, account permissions and platform safeguards still apply.'}
         </p>
       ) : null}
     </div>
