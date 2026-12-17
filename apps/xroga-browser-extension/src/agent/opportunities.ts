@@ -3,6 +3,7 @@
 // Paul-Taiwo/openlisten (MIT), written here for the browser; the job-board sources follow those projects' public endpoints.
 // It only reads. Which of the results is a real prospect is the model's judgement, not a word list's.
 import type { AgentTool } from './tools';
+import { buyingSignals, signalLine } from './intent';
 
 export interface Opportunity {
   source: string;
@@ -363,6 +364,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
       `${shown + 1}. [${o.source}${o.posted ? ` · ${o.posted}` : ''}${o.author ? ` · ${o.author}` : ''}] ${o.title}`.trim(),
       `   ${o.url}`,
       ...(emails.length ? [`   emails: ${emails.join(', ')}`] : SOURCES[o.source].reach ? [`   contact: ${SOURCES[o.source].reach}`] : []),
+      ...(signalLine(buyingSignals(`${o.title} ${o.text}`, o.posted, new Date(now))) ? [`   ${signalLine(buyingSignals(`${o.title} ${o.text}`, o.posted, new Date(now)))}`] : []),
       // A long post is shown around the words that matched.
       ...(o.text ? [`   ${o.text.slice(Math.max(0, Math.min(o.at - 150, o.text.length - TEXT_CHARS)), Math.max(0, Math.min(o.at - 150, o.text.length - TEXT_CHARS)) + TEXT_CHARS)}`] : []),
     ].join('\n');
