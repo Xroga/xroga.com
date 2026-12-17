@@ -10,7 +10,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing test executes the production Linux /bin/sh sandbox command; Windows cannot execute /bin/sh. Linux baseline CI must run it.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "847eb84bd90092a6f6c816cb8f832293bd76b6a39b59ae71a6f35774001b25af",
@@ -20,7 +20,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing test executes the production Linux /bin/sh sandbox command; Windows cannot execute /bin/sh. Linux baseline CI must run it.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "7b761a012400f1e09fd38b4f3137e3184d8e8255cc2a766fdfdb87e7c5e5a79e",
@@ -30,7 +30,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing test executes the production Linux /bin/sh sandbox command; Windows cannot execute /bin/sh. Linux baseline CI must run it.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "d0a6b213d2063aa185abbcfa0d0f58c194f02392e5dfc1951060774f99eab381",
@@ -40,7 +40,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing test executes the production Linux /bin/sh sandbox command; Windows cannot execute /bin/sh. Linux baseline CI must run it.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "597fd2fbfa68de6528bd483224567d0cd8f596cd8f7977738dfdbc6985d7c867",
@@ -50,7 +50,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing test executes the production Linux /bin/sh sandbox command; Windows cannot execute /bin/sh. Linux baseline CI must run it.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "d216beb9ad6f4259c29822756eba87dbd4951135cac01de15edaa8528154341c",
@@ -60,7 +60,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing test executes the production Linux /bin/sh sandbox command; Windows cannot execute /bin/sh. Linux baseline CI must run it.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "a6b3531284608f6c07cd758798e8446353627317d6a7dc14b5f3bd5c5b30cc5f",
@@ -70,7 +70,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing test executes the production Linux /bin/sh sandbox command; Windows cannot execute /bin/sh. Linux baseline CI must run it.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "311a3def2cf904a4454e6220cb70d3763e8a20d4887488d034dfe4c013a20695",
@@ -80,7 +80,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing symlink/junction negative test may lack permission on Windows (EPERM); it must execute on the Linux CI host.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "e9e06469adb18471e5a2547532e950775432ad28806aca0cc2dbf679868194f1",
@@ -90,7 +90,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing local sandbox/browser integration requires Linux /bin/sh and installed Chromium. CI must execute it using one matching browser cache; Windows cannot exercise this boundary.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "5ba163e2e30074348f9ac78a61e283d808d66fddcc0cedd6f72999f86e3adbfb",
@@ -100,7 +100,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing local sandbox/browser integration requires Linux /bin/sh and installed Chromium. CI must execute it using one matching browser cache; Windows cannot exercise this boundary.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "5f89099c19ab090ca0d7b1601febb2b739c8909811c400006236063e88744086",
@@ -110,7 +110,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing local sandbox/browser integration requires Linux /bin/sh and installed Chromium. CI must execute it using one matching browser cache; Windows cannot exercise this boundary.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "b2f2331da0b7f612cd37555be05330d5a794db159e9314ab1e5e5ea6fdd31c84",
@@ -120,7 +120,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing local sandbox/browser integration requires Linux /bin/sh and installed Chromium. CI must execute it using one matching browser cache; Windows cannot exercise this boundary.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "5ed7c8cdca585dbc07c4937fb4ee7b5a0fa09f2dba165456f5554f69a5b29b1a",
@@ -130,7 +130,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing local sandbox/browser integration requires Linux /bin/sh and installed Chromium. CI must execute it using one matching browser cache; Windows cannot exercise this boundary.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "093897ab042b8b0922223e7be0f6094d3ad0a8b8181c7859d9353ecf6ecce20e",
@@ -140,7 +140,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing shell syntax assertion requires /bin/sh; Windows limitation only. Linux baseline CI must run it.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "b61ecd2bd410e86b15ccd41de8d34195505145bfed488315d268395ba250b4d5",
@@ -150,7 +150,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing real-browser test is conditional on installed Chromium. Baseline CI installs pinned Playwright Chromium; missing browser is a reported gap, not passing browser coverage.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "7b800d4f8542896ff332149946a674a61bdd078da8e9c2bca73a1a8b04b020d2",
@@ -160,7 +160,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing real-browser test is conditional on installed Chromium. Baseline CI installs pinned Playwright Chromium; missing browser is a reported gap, not passing browser coverage.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "8f8b0c10a745938aa16d80ef7a95a07243ce90d0953623d8e2e39d14bf7a9cf7",
@@ -170,7 +170,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing real-browser test is conditional on installed Chromium. Baseline CI installs pinned Playwright Chromium; missing browser is a reported gap, not passing browser coverage.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "b840d63ac2b32fc89f79ac82250ffedbb66067912b28ae1defeff96a1ebe5d0d",
@@ -180,7 +180,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing real-browser test is conditional on installed Chromium. Baseline CI installs pinned Playwright Chromium; missing browser is a reported gap, not passing browser coverage.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "62de770bc896b0578692aaf00f4ec916f12234b3fe8107b82b3589a664769e51",
@@ -190,7 +190,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing real-browser test is conditional on installed Chromium. Baseline CI installs pinned Playwright Chromium; missing browser is a reported gap, not passing browser coverage.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "aad429207d8a73e925011bc88e2cbbe8435c02781aa960fdd61e3b96ef34a8ab",
@@ -200,7 +200,7 @@
       "owner": "Xroga engineering",
       "reason": "Pre-existing helper requires an isolated TEST founder AAL2 session. Missing configuration is BLOCKED, not passing authenticated coverage. No new skip is introduced; the independent authenticated-browser CI remains failing until TEST configuration and auth-realm isolation pass.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "3beb681574bb759b8ca69ebc07000cdb375ed6481d82f716a501d66a11f0bd1b",
@@ -210,7 +210,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs the openssl binary to generate a throw-away certificate; the test runs where openssl is installed.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "5a2647acb52fd618f0498bc96c3135b0eb17dab013058ef97abe5365f08a08a7",
@@ -220,7 +220,7 @@
       "owner": "Xroga engineering",
       "reason": "Opt-in real 1 GiB+ crossing; needs about 1.2 GiB of free temp disk. Run on demand with XROGA_LARGE_TEST=1.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "1a760d8f399f8653f5a538766ecd0b4bedbc6be9a59249c396c1589c9b7deaf8",
@@ -230,7 +230,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a disposable PostgreSQL (STORAGE_TEST_DATABASE_URL) or the synthetic S3 emulator; skipped without it and run with REQUIRE_PHASE1_FIXTURES=1 by the storage-phase1 workflow.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "e7ce498033b38d7f9ed446aa873e05e4552e59353f1c21b8e542de2a620010e5",
@@ -240,7 +240,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a disposable PostgreSQL (STORAGE_TEST_DATABASE_URL) or the synthetic S3 emulator; skipped without it and run with REQUIRE_PHASE1_FIXTURES=1 by the storage-phase1 workflow.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "7e60ad60ef32893de0b882d8032920034fcbfbcc149d3434206842ba50078b6d",
@@ -250,7 +250,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a disposable PostgreSQL (STORAGE_TEST_DATABASE_URL) or the synthetic S3 emulator; skipped without it and run with REQUIRE_PHASE1_FIXTURES=1 by the storage-phase1 workflow.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "5fcbb693c1e2f0ff9202a0932cc313dad1d3f608f05c295679ad3a5b6f01f134",
@@ -260,7 +260,7 @@
       "owner": "Xroga engineering",
       "reason": "Runs only against a real private Cloudflare R2 test bucket with founder-provided credentials; never in default CI.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "69f1f4fb6a0e8f1fe993af67a30f9114ac9f340cae4302d98e85bae1b2055588",
@@ -270,7 +270,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a disposable PostgreSQL (STORAGE_TEST_DATABASE_URL) or the synthetic S3 emulator; skipped without it and run with REQUIRE_PHASE1_FIXTURES=1 by the storage-phase1 workflow.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "4649230c835ca95e2d136ae12bd9b8b00d54f3251e671d4ce3582081dfdf96dc",
@@ -280,7 +280,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a disposable PostgreSQL (STORAGE_TEST_DATABASE_URL) or the synthetic S3 emulator; skipped without it and run with REQUIRE_PHASE1_FIXTURES=1 by the storage-phase1 workflow.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "ff2dface36cba8f9a6ee372716ba9b39590bbd33f70e0eb63a2a145d6b0f6c96",
@@ -290,7 +290,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a real Chromium (PHASE2_BROWSERS_PATH) and, on Windows, is skipped; run by the storage-phase1 workflow and on the browser hosts.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "69805bb35eb6f7287b53c9cd6334bc897cecf355937dadeffefafe19a4830664",
@@ -300,7 +300,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a real Chromium (PHASE2_BROWSERS_PATH) and, on Windows, is skipped; run by the storage-phase1 workflow and on the browser hosts.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "433471597699b529d41675352cae8e8cb5379e875809812da04b7f3e5fd87613",
@@ -310,7 +310,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs the openssl binary to generate a throw-away certificate; the test runs where openssl is installed.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "a892dbc2eb6cd0d5d23257f354cab6f16a59fadf4a41d79ee567ee8e6fd1e3c8",
@@ -320,7 +320,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a disposable PostgreSQL (STORAGE_TEST_DATABASE_URL) or the synthetic S3 emulator; skipped without it and run with REQUIRE_PHASE1_FIXTURES=1 by the storage-phase1 workflow.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "9384efe760ff1fda73dcfe4a8de410bd98e85419e56b4f4eecde9348a7d41907",
@@ -330,7 +330,7 @@
       "owner": "Xroga engineering",
       "reason": "POSIX process groups only; Windows cannot run it.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "28dc1490566773beaea9dcdd1f59d6d67fa6bdffe5afec15c8980ef14bc442d1",
@@ -340,7 +340,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a disposable PostgreSQL (STORAGE_TEST_DATABASE_URL); skipped without it and run by the builder-phase1 workflow, which provides one.",
       "issue_or_command": "Batch 2 Phase 1 builder-phase1 workflow (branch push or manual dispatch)",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "64f4f4ceb9f6015e9aa7835907aec038fd578103b3fa5be88b4c1cb1cc460b96",
@@ -350,7 +350,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a disposable PostgreSQL (STORAGE_TEST_DATABASE_URL); skipped without it and run by the builder-phase1 workflow, which provides one.",
       "issue_or_command": "Batch 2 builder-phase1 workflow (branch push or manual dispatch)",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "c68f5d6a8b0aadced797dffcdf9fa8354f6eaa93980c0656c3a1baa6ed04854d",
@@ -360,7 +360,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a launchable Chromium; skipped where none exists and run by the builder-phase1 workflow, which installs a pinned Playwright Chromium.",
       "issue_or_command": "Batch 2 builder-phase1 workflow (branch push or manual dispatch)",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "ea9eede84766022954f54185cac5eb0f88a4879098d65b2531476749a0af6952",
@@ -370,7 +370,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a launchable Chromium; skipped where none exists and run by the builder-phase1 workflow, which installs a pinned Playwright Chromium.",
       "issue_or_command": "Batch 2 builder-phase1 workflow (branch push or manual dispatch)",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "bebed0ce1215c8ac2b61571e2e311fcc77f6b1091c28e9e6bb7c3c751d27492e",
@@ -380,7 +380,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a disposable PostgreSQL (STORAGE_TEST_DATABASE_URL); skipped without it and run by the builder-phase1 workflow, which provides one.",
       "issue_or_command": "Batch 2 builder-phase1 workflow (branch push or manual dispatch)",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "6620254db2d11441f322da8764bbf7439e615775e2009408b6489a14e696cde2",
@@ -390,7 +390,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a launchable Chromium; skipped where none exists and run by the builder-phase1 workflow, which installs a pinned Playwright Chromium.",
       "issue_or_command": "Batch 2 builder-phase1 workflow (branch push or manual dispatch)",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "0cb49b665f69e7f970ab3b616fe8dc04537b0c2e7ad9dde51d2c350bef78f4cf",
@@ -400,7 +400,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a disposable PostgreSQL (STORAGE_TEST_DATABASE_URL); skipped without it and run with REQUIRE_PHASE1_FIXTURES=1 by the storage-phase1 workflow.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "527a2ed434dac5f95e81def429e5bf2a0f467dd2b33f2a2302f7dede5aeb7f0d",
@@ -410,7 +410,7 @@
       "owner": "Xroga engineering",
       "reason": "The test plants a POSIX shell script and runs it with sh and chmod; Windows has neither. It runs on the Linux CI host and was verified on the sandbox worker.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     }
   ]
 }
