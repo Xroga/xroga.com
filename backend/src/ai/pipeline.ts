@@ -1042,7 +1042,7 @@ export async function runChatPipeline(opts: {
   // How long each real step took, in milliseconds. Numbers only; nothing about the request.
   const startedAt = Date.now();
   const timing: Record<string, number> = {};
-  const prepared = await prepareAttachments(opts.attachments);
+  const prepared = await prepareAttachments(opts.attachments, { question: opts.prompt });
   const hasAttachments = prepared.hasImages || prepared.hasDocuments;
   if (prepared.hasDocuments) opts.onFilesRead?.(readFileTexts(prepared));
   const readerText = readerInstruction(opts.reader);
@@ -1630,7 +1630,7 @@ if(opts.deliveryClaim){
   const history = mergeHistories([], opts.history ?? []);
 
   // Attachments without a build intent → vision/doc analyze (not a site rebuild)
-  const preparedEarly = await prepareAttachments(opts.attachments);
+  const preparedEarly = await prepareAttachments(opts.attachments, { question: opts.prompt });
   const attachmentOnlyAnalyze =
     (preparedEarly.hasImages || preparedEarly.hasDocuments) &&
     !isBuildPrompt(opts.prompt) &&

@@ -6,6 +6,7 @@ import { createRequire } from 'module';
 import type { ModelId } from './models.js';
 import { boundedPublicGet, publicHttpsUrl } from '../security/egress/urlPolicy.js';
 import { withoutCredentialLines } from './safeContext.js';
+import { focusDocument } from './documentFocus.js';
 import { docxText, odfText, pptxText, xlsxText } from './officeText.js';
 
 // Import implementation directly — package root runs demo code on load in ESM
@@ -170,12 +171,14 @@ async function extractDocxText(buf: Buffer): Promise<string> {
 
 export async function prepareAttachments(
   raw: unknown,
-  opts?: { maxImages?: number; maxDocs?: number; maxDocChars?: number },
+  opts?: { maxImages?: number; maxDocs?: number; maxDocChars?: number; /** What the reader asked: when files must be cut, the parts about it are kept. */ question?: string },
 ): Promise<PreparedAttachments> {
   const maxImages = opts?.maxImages ?? 25;
   const maxDocs = opts?.maxDocs ?? 25;
   // The model reads about a million tokens; this leaves room for the question, history and answer.
   const maxDocChars = opts?.maxDocChars ?? 3_000_000;
+  // With a question, a file is read whole (up to the answer's own limit) so the parts about it can be chosen, not just the start.
+  const readCap = opts?.question ? Math.max(maxDocChars, 3_000_000) : maxDocChars;
 
   const list = Array.isArray(raw) ? raw : [];
   const images: PreparedAttachments['images'] = [];
@@ -202,7 +205,7 @@ export async function prepareAttachments(
         documents.push({
           name,
           mimeType: 'application/pdf',
-          text: text.slice(0, maxDocChars),
+          text: text.slice(0, readCap),
           chars: text.length,
         });
       } else if (
@@ -217,25 +220,25 @@ export async function prepareAttachments(
         documents.push({
           name,
           mimeType: mime,
-          text: text.slice(0, maxDocChars),
+          text: text.slice(0, readCap),
           chars: text.length,
         });
       } else if (/presentationml|\.pptx$/i.test(mime + name) || /\.pptx$/i.test(name)) {
         const text = pptxText(await fetchAsBuffer(att.url));
-        documents.push({ name, mimeType: mime, text: (text || '[PowerPoint received, but no text was found on its slides.]').slice(0, maxDocChars), chars: text.length });
+        documents.push({ name, mimeType: mime, text: (text || '[PowerPoint received, but no text was found on its slides.]').slice(0, readCap), chars: text.length });
       } else if (/spreadsheetml|\.xlsx$/i.test(mime + name)) {
         const text = await xlsxText(await fetchAsBuffer(att.url));
-        documents.push({ name, mimeType: mime, text: (text || '[Excel file received, but no cells with values were found.]').slice(0, maxDocChars), chars: text.length });
+        documents.push({ name, mimeType: mime, text: (text || '[Excel file received, but no cells with values were found.]').slice(0, readCap), chars: text.length });
       } else if (/opendocument|\.(odt|ods|odp)$/i.test(mime + name)) {
         const text = odfText(await fetchAsBuffer(att.url));
-        documents.push({ name, mimeType: mime, text: (text || '[OpenDocument file received, but no text was found in it.]').slice(0, maxDocChars), chars: text.length });
+        documents.push({ name, mimeType: mime, text: (text || '[OpenDocument file received, but no text was found in it.]').slice(0, readCap), chars: text.length });
       } else if (isTextishMime(mime, name)) {
         const buf = await fetchAsBuffer(att.url);
         const text = buf.toString('utf8');
         documents.push({
           name,
           mimeType: mime,
-          text: text.slice(0, maxDocChars),
+          text: text.slice(0, readCap),
           chars: text.length,
         });
       } else {
@@ -257,6 +260,7 @@ export async function prepareAttachments(
   // When the documents are longer than the answer can read, every one keeps an equal share.
   const allFit = documents.reduce((sum, d) => sum + d.text.length, 0) <= maxDocChars;
   const share = allFit ? maxDocChars : Math.max(1, Math.floor(maxDocChars / documents.length) - 200);
+  if (opts?.question && !allFit) for (const d of documents) if (d.text.length > share) d.text = focusDocument(d.text, opts.question, share);
   const documentBlock = documents
     .map(
       (d) =>
