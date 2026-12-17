@@ -1,5 +1,4 @@
 import type { XrogaActivityKind, XrogaActivityPresentation } from './activityPresentation';
-import type { TerminalEvent } from './terminalEvent';
 
 /**
  * View model for the Xroga activity timeline.
@@ -39,9 +38,6 @@ export interface ActivityTimelineModel {
   otherActive: number;
   /** Total rows the model was built from. */
   total: number;
-  completed: number;
-  failed: number;
-  unconfirmed: number;
 }
 
 const FAMILY_BY_KIND: Record<XrogaActivityKind, TimelineFamily> = {
@@ -78,7 +74,7 @@ function groupLabel(family: TimelineFamily, rows: readonly XrogaActivityPresenta
       return `Read ${plural(n, 'item')}`;
     case 'research': return allKind('search') ? `Searched the web ${n} times` : `Researched in ${plural(n, 'step')}`;
     case 'write': return allKind('write-file') ? `Edited ${plural(n, 'file')}` : `Implemented changes in ${plural(n, 'step')}`;
-    case 'browser': return `${plural(n, 'browser step')}`;
+    case 'browser': return `Checked the preview ${n} times`;
     case 'data': return `Queried data ${n} times`;
     case 'connected': return `Used connected apps ${n} times`;
     case 'transfer': return `Handled ${plural(n, 'transfer')}`;
@@ -115,7 +111,7 @@ export function summariseSettled(rows: readonly XrogaActivityPresentation[]): Ti
   for (const row of rows) {
     const family = familyOf(row.kind);
     // An error that is a row of its own (kind "error") is never merged away: it must stay readable.
-    const standalone = row.kind === 'error' || row.kind === 'warning' || row.status === 'warning' || family === 'other' || family === 'attention';
+    const standalone = row.kind === 'error' || row.kind === 'warning' || family === 'other' || family === 'attention';
     if (standalone || family !== runFamily) flush();
     if (standalone) { items.push(toItem(family, [row])); continue; }
     runFamily = family;
@@ -139,50 +135,23 @@ export interface BuildTimelineOptions {
 }
 
 export function buildActivityTimeline(rows: readonly XrogaActivityPresentation[], options: BuildTimelineOptions = {}): ActivityTimelineModel {
-  const { runActive, outcome = null, displayedActiveId = null, displayedSince = 0, now = 0, minDwellMs = 650 } = options;
-  const live = outcome || runActive === false ? [] : rows.filter(row => !isFinished(row));
-  const attention = live.findLast(row => row.status === 'waiting' || row.kind === 'approval');
-  let active: XrogaActivityPresentation | null = attention ?? live.at(-1) ?? null;
+  const { runActive = false, outcome = null, displayedActiveId = null, displayedSince = 0, now = 0, minDwellMs = 650 } = options;
+  const live = rows.filter(row => row.status === 'active' || row.status === 'waiting');
+  let active: XrogaActivityPresentation | null = live.at(-1) ?? null;
   // Two steps really are running at once. Do not swap the headline faster than a person can read it.
   const shown = displayedActiveId ? live.find(row => row.id === displayedActiveId) : undefined;
-  if (!attention && shown && active && shown.id !== active.id && now - displayedSince < minDwellMs) active = shown;
+  if (shown && active && shown.id !== active.id && now - displayedSince < minDwellMs) active = shown;
 
-  const settled = summariseSettled(rows.flatMap(row => {
-    if (isFinished(row)) return [row];
-    if (outcome || runActive === false) return [{
-      ...row, status: 'warning' as const, label: `${row.label} · No completion update`,
-    }];
-    return [];
-  }));
+  const settled = summariseSettled(rows.filter(row => row.id !== active?.id && isFinished(row)));
   const otherActive = Math.max(0, live.length - (active ? 1 : 0));
 
   let state: TimelineState = 'idle';
   if (active?.status === 'waiting' || active?.kind === 'approval') state = 'waiting';
   else if (active || runActive) state = 'working';
   else if (outcome === 'failure' || rows.at(-1)?.status === 'error') state = 'failed';
-  else if (outcome === 'interrupted' || (!outcome && rows.some(row => row.status === 'cancelled' || row.status === 'interrupted'))) state = 'stopped';
+  else if (outcome === 'interrupted' || rows.some(row => row.status === 'cancelled' || row.status === 'interrupted')) state = 'stopped';
   else if (rows.length) state = 'done';
-  const completed = rows.filter(row => row.status === 'complete' && !row.note && !/:client-(?:read|thought)$/.test(row.id)).length;
-  // One failure is one failure: the Workspace's own line is not counted again beside the error it ended with.
-  const ownLine = (id: string) => /:client-(?:read|thought)$/.test(id);
-  const otherFailure = rows.some(row => isFailure(row) && !ownLine(row.id));
-  const failed = rows.filter(row => isFailure(row) && !(otherFailure && ownLine(row.id))).length;
-  const unconfirmed = live.length ? 0 : rows.filter(row => !isFinished(row)).length;
-  return { state, settled, active, otherActive, total: rows.length, completed, failed, unconfirmed };
-}
-
-/** `written`: the answer is on screen, so an ordinary turn shows no waiting line. */
-export type PendingReplyKind = 'standard' | 'source-backed' | 'written';
-
-/** A dispatched reply can wait without any verified operation or text delta. */
-export function pendingWorkLabel(events: readonly TerminalEvent[], hasWork: boolean, pendingReply?: PendingReplyKind): string {
-  const latest = events.findLast(event => event.kind !== 'session');
-  if (latest?.kind === 'output' && latest.rawEvent === 'delta' && latest.text.trim()) return 'Writing response';
-  if (hasWork || latest) return 'Waiting for the next update';
-  if (pendingReply === 'source-backed') return 'Waiting for a source-backed reply';
-  if (pendingReply === 'standard') return 'Waiting for a reply';
-  if (events.length > 0) return 'Waiting for the next update';
-  return 'Starting request';
+  return { state, settled, active, otherActive, total: rows.length };
 }
 
 export function formatElapsed(ms: number): string {
@@ -197,7 +166,5 @@ export function formatElapsed(ms: number): string {
 
 /** The label the live line shows. Generic words are used only until the row supplies its own description. */
 export function liveLabel(row: XrogaActivityPresentation, otherActive: number): string {
-  // A link written for the saved record is read as its words on the one-line status.
-  const label = row.label.replace(/\[([^\]]+)\]\([^)\s]*\)/g, '$1');
-  return otherActive > 0 ? `${label} +${otherActive} more` : label;
+  return otherActive > 0 ? `${row.label} +${otherActive} more` : row.label;
 }

@@ -31,7 +31,6 @@
 .row:focus-visible { outline: 2px solid var(--act-accent); outline-offset: 1px; }
 .row[data-static='true'] { cursor: default; }
 .row[data-static='true']:hover { background: transparent; color: inherit; }
-.row:disabled { cursor: default; }
 .icon { flex: none; width: 15px; height: 15px; color: var(--act-ok); }
 .text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meta { flex: none; font-variant-numeric: tabular-nums; font-size: 12.5px; color: var(--act-ok); }
@@ -42,29 +41,21 @@
 .item[data-tone='warning'] .icon { color: var(--act-warn); }
 .item[data-tone='stopped'] .icon { color: var(--act-ok); }
 
-/* The running work is unboxed: one column of updates with the working line under it. */
-.working { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
-.liveLine { color: var(--act-ink); padding: 5px 9px; margin: 0; }
-.liveText { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; font-weight: 500; }
-.liveLine .chevron { margin-inline-start: auto; }
-.working[data-waiting='true'] .liveLine .icon { color: var(--act-warn); }
-@media (prefers-reduced-motion: no-preference) {
-  .working:not([data-waiting='true']) .liveText {
-    color: transparent;
-    background: linear-gradient(100deg, color-mix(in srgb, var(--act-ink) 50%, transparent) 35%, var(--act-ink) 50%, color-mix(in srgb, var(--act-ink) 50%, transparent) 65%);
-    background-size: 250% 100%; -webkit-background-clip: text; background-clip: text;
-    animation: live-shimmer 1.8s linear infinite;
-  }
-}
-@media (forced-colors: active) {
-  .working .liveText { animation: none; background: none; color: CanvasText; }
-}
-@keyframes live-shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
-.workingDetails { margin: 0 8px; padding: 6px 0; border-top: 1px solid var(--act-line); }
-.currentStep { color: var(--act-ink); overflow-wrap: anywhere; }
-.currentStep .icon { color: var(--act-accent); }
-.working[data-waiting='true'] .currentStep .icon { color: var(--act-warn); }
+/* The live line is the only place with colour and motion. */
+.live { color: var(--act-ink); }
+.live .text { animation: actLabelIn 180ms ease-out; }
+.live[data-waiting='true'] .icon { color: var(--act-warn); }
+@keyframes actLabelIn { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+
+.spinner { flex: none; width: 15px; height: 15px; display: grid; grid-template: 1fr 1fr / 1fr 1fr; gap: 3px; padding: 1px; }
+.spinner i { display: block; border-radius: 50%; background: var(--act-accent); opacity: .35; animation: actDot 1.2s ease-in-out infinite; }
+.spinner i:nth-child(2) { animation-delay: .15s; }
+.spinner i:nth-child(4) { animation-delay: .3s; }
+.spinner i:nth-child(3) { animation-delay: .45s; }
+@keyframes actDot { 0%, 100% { opacity: .3; transform: scale(.82); } 40% { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) {
+  .spinner i { animation: none; opacity: .8; }
+  .live .text { animation: none; }
   .chevron { transition: none; }
 }
 
@@ -73,7 +64,7 @@
 .details > * { min-width: 0; }
 .detailRow { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 13px; }
 .detailRow > span:first-child { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.context { margin: 0 0 2px; overflow-wrap: anywhere; color: var(--act-muted); font-size: 12.5px; }
+.chip { flex: 0 1 auto; min-width: 0; max-width: 100%; padding: 1px 8px; border: 1px solid var(--act-line); border-radius: 999px; font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--act-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .terminal { margin: 0; max-width: 100%; box-sizing: border-box; max-height: 220px; overflow: auto; padding: 10px 12px; border: 1px solid var(--act-line); border-radius: 10px; background: var(--act-wash); color: var(--act-ink); font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .terminal:focus-visible { outline: 2px solid var(--act-accent); outline-offset: 1px; }
 .prompt { color: var(--act-accent); user-select: none; }
@@ -92,12 +83,4 @@
   .details { margin-inline-start: 18px; }
 }
 
-.note { margin: 0 9px 5px 38px; font-size: 12.5px; color: var(--act-ok); }
-
-/* History reads as a quiet list from the left, whatever the surface around it styles its buttons as. */
-.timeline .row { display: flex; justify-content: flex-start; text-align: left; border: 0; }
-.timeline .header { width: auto; max-width: 100%; align-self: flex-start; }
-.timeline .icon { color: #7ea6f2; }
-
-/* Opening a row grows the page downward: the browser must not scroll to hold what is under it in place. */
-.timeline { overflow-anchor: none; }
+.note { margin: 3px 0 0 24px; font-size: 12.5px; color: var(--act-ok); }

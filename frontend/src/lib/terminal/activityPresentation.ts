@@ -1,7 +1,4 @@
-import { isStepIcon, type StepIconKey } from './stepIcons';
-import { isClientStep } from './clientSteps';
 import type { TerminalEvent } from './terminalEvent';
-import { redactTerminalText } from './terminalRedaction';
 
 export type XrogaActivityKind =
   | 'respond' | 'understand' | 'search' | 'open-source' | 'read-source' | 'compare' | 'summarize'
@@ -14,24 +11,6 @@ export type XrogaActivityStatus = 'active' | 'complete' | 'waiting' | 'warning' 
 export interface XrogaActivityPresentation {
   id: string;
   kind: XrogaActivityKind;
-  /** A status note (how the request was read, the approach). It is not a step of work. */
-  note?: boolean;
-  /** A note that is one step of the plan written for this request. */
-  planStep?: boolean;
-  /** A file change on the person's computer: one marked line each. */
-  diff?: string;
-  /** What sort of step ran on the person's computer. */
-  step?: string;
-  /** Which file changed, and by how many lines. */
-  change?: { file: string; added: number; removed: number };
-  /** Which real event completes this plan step. Absent on plans saved before stages were reported. */
-  planStage?: 'search' | 'answer';
-  /** Where one step of a plan written for this task stands, reported by the worker doing it. */
-  planStatus?: 'pending' | 'active' | 'done' | 'failed';
-  /** The picture the worker named for this step, when it knew exactly what the step was. */
-  icon?: StepIconKey;
-  /** Public pages this step used, as reported by the backend. */
-  sources?: Array<{ title: string; url: string }>;
   label: string;
   detail?: string;
   status: XrogaActivityStatus;
@@ -39,13 +18,12 @@ export interface XrogaActivityPresentation {
   startedAt: number;
   updatedAt: number;
   durationMs?: number;
-  exitCode?: number;
   evidenceRefs?: string[];
   artifactRefs?: string[];
 }
 
 const INTERNAL_MARKERS = /\b(?:business\.(?:read|action)|research\.(?:public-web|x)|software\.implement|repository\.(?:read|write)|validation\.run|attachment\.analyze|requiredAuthorities|selectedModel|fallbackModels|toolCallId|runtimeSessionId|provider route|sandbox:execute|model:execute)\b/gi;
-const GENERIC_PLACEHOLDER = /^(?:thinking|initializing|writing(?: (?:your )?response)?|creating|understanding (?:your|the) request|analyzing your (?:question|request)|composing (?:your|a|the) (?:(?:clear|structured) )?(?:answer|response|reply)|working on (?:it|(?:your )?(?:request|response)))(?:\.{3}|…)?$/i;
+const GENERIC_PLACEHOLDER = /^(?:thinking|understanding (?:your|the) request|analyzing your (?:question|request)|composing (?:your|a|the) (?:(?:clear|structured) )?(?:answer|response|reply)|working on (?:it|your request))(?:\.{3}|…)?$/i;
 
 export function hasInternalPresentationLeak(value: string): boolean {
   INTERNAL_MARKERS.lastIndex = 0;
@@ -70,21 +48,7 @@ export function isGenericPlaceholderActivity(value: string): boolean {
 
 function kindFor(event: TerminalEvent): XrogaActivityKind {
   const type = event.canonical?.type ?? '';
-  const operation = event.canonical?.metadata?.softwareEventType;
   const value = `${type} ${event.text}`.toLowerCase();
-  // A note is prose about the approach. Its words must not be read as an operation (search, deploy, database...).
-  if (event.canonical?.metadata?.note === true) return 'understand';
-  // Web steps carry the search words, which must not reclassify the step.
-  if (/^search(?:ing|ed) (?:the web|x)\b/i.test(event.text)) return 'search';
-  if (/^read(?:ing)? sources\b/i.test(event.text)) return 'read-source';
-  // Any connected app and any attached file, by the wording the progress channel uses.
-  if (/^(?:read(?:ing)? connected app|connected app .* (?:needs your approval|returned a problem))\b/i.test(event.text)) return 'connected-app-read';
-  if (/^(?:updating|sent the request to) connected app\b/i.test(event.text)) return 'connected-app-write';
-  if (/^received \d+ attached files?\b/i.test(event.text)) return 'read-file';
-  if (event.canonical?.source === 'software-agent-v2') {
-    if (operation === 'command.started' || operation === 'command.output' || operation === 'command.completed') return 'command';
-    if (operation === 'check.started' || operation === 'check.completed') return 'test';
-  }
   if (event.level === 'error' || type.endsWith('.failed')) return 'error';
   if (event.level === 'warn') return 'warning';
   if (type === 'approval.requested') return 'approval';
@@ -216,49 +180,22 @@ function structuredDetail(event: TerminalEvent, kind: XrogaActivityKind): string
 
 export function presentTerminalEvent(event: TerminalEvent): XrogaActivityPresentation {
   const kind = kindFor(event);
-  const operation = event.canonical?.source === 'software-agent-v2' ? event.canonical.metadata?.softwareEventType : undefined;
   const safe = publicActivityText(event.text);
   const label = safe || fallbackLabel(kind);
   const canonicalAt = event.canonical?.timestamp ? Date.parse(event.canonical.timestamp) : Number.NaN;
   const at = Number.isFinite(canonicalAt) ? canonicalAt : event.at;
   const rawDetail = structuredDetail(event, kind);
-  const command = operation === 'command.started' ? event.text.replace(/^Running /, '') :
-    operation === 'command.completed' ? event.body : undefined;
-  const detail = command ? redactTerminalText(command).trim().slice(0, 1000) :
-    publicActivityText(redactTerminalText(rawDetail));
-  // Output is already bounded and redacted by Agent V2. Preserve its line breaks.
-  const body = operation === 'command.output' ? redactTerminalText(event.body ?? '').slice(-8000) :
-    operation === 'command.completed' ? '' :
-    // File text keeps its line breaks, like command output. It is redacted and bounded.
-    operation?.toString().startsWith('file.') ? redactTerminalText(event.body ?? '').slice(0, 4000) : publicActivityText(redactTerminalText(event.canonical?.details ?? event.body ?? ''));
+  const detail = publicActivityText(rawDetail);
+  const body = publicActivityText(event.canonical?.details ?? event.body ?? '');
   const duration = event.canonical?.metadata?.durationMs;
-  // A step on the person's own computer carries what it ran or wrote.
-  const ran = !operation && typeof event.canonical?.metadata?.command === 'string' ? event.canonical.metadata.command : undefined;
-  const printed = !operation && typeof event.canonical?.metadata?.output === 'string' ? event.canonical.metadata.output : undefined;
-  const changed = !operation && typeof event.canonical?.metadata?.diff === 'string' ? event.canonical.metadata.diff : undefined;
-  const exitCode = event.canonical?.metadata?.exitCode;
 
   return {
     id: event.canonical?.activityId ?? event.canonical?.toolCallId ?? event.canonical?.eventId ?? String(event.seq),
-    kind: ran || printed ? 'command' : changed ? 'write-file' : kind,
-    diff: changed ? redactTerminalText(changed) : undefined,
-    step: typeof event.canonical?.metadata?.step === 'string' ? event.canonical.metadata.step : undefined,
-    change: changed && typeof event.canonical?.metadata?.file === 'string'
-      ? { file: event.canonical.metadata.file, added: Number(event.canonical.metadata.added) || 0, removed: Number(event.canonical.metadata.removed) || 0 } : undefined,
-    note: event.canonical?.metadata?.note === true ? true : undefined,
-    planStep: event.canonical?.metadata?.planStep === true ? true : undefined,
-    planStage: event.canonical?.metadata?.planStage === 'search' || event.canonical?.metadata?.planStage === 'answer'
-      ? event.canonical.metadata.planStage : undefined,
-    icon: isStepIcon(event.canonical?.metadata?.icon) ? event.canonical!.metadata!.icon as StepIconKey : undefined,
-    planStatus: ['pending', 'active', 'done', 'failed'].includes(String(event.canonical?.metadata?.planStatus))
-      ? event.canonical!.metadata!.planStatus as 'pending' | 'active' | 'done' | 'failed' : undefined,
-    sources: typeof event.canonical?.metadata?.sources === 'string'
-      ? JSON.parse(event.canonical.metadata.sources) as Array<{ title: string; url: string }> : undefined,
+    kind,
     label,
-    detail: ran ? redactTerminalText(ran) : detail && detail.toLowerCase() !== label.toLowerCase() ? detail : undefined,
+    detail: detail && detail.toLowerCase() !== label.toLowerCase() ? detail : undefined,
     status: statusFor(event),
-    body: printed ? redactTerminalText(printed) : body || undefined,
-    exitCode: typeof exitCode === 'number' && Number.isSafeInteger(exitCode) ? exitCode : undefined,
+    body: body || undefined,
     startedAt: at,
     updatedAt: at,
     durationMs:
@@ -270,40 +207,20 @@ export function presentTerminalEvent(event: TerminalEvent): XrogaActivityPresent
   };
 }
 
-export function coalesceActivity(
-  events: readonly TerminalEvent[],
-  previous: readonly XrogaActivityPresentation[] = [],
-): XrogaActivityPresentation[] {
-  const rows = [...previous];
-  const positions = new Map(previous.map((row, index) => [row.id, index]));
-  const seen = new Set<string>();
+export function coalesceActivity(events: readonly TerminalEvent[]): XrogaActivityPresentation[] {
+  const rows: XrogaActivityPresentation[] = [];
+  const positions = new Map<string, number>();
   for (const event of events) {
-    if (event.kind === 'output' || event.kind === 'result' || event.kind === 'session') continue;
-    // The Workspace's own Thinking line is a real, timed step, not filler.
-    if (isGenericPlaceholderActivity(event.text) && !isClientStep(event.canonical?.activityId ?? '')) continue;
-    const canonical = event.canonical;
-    const identity = canonical ? `${canonical.runId ?? ''}:${canonical.eventId}` : `sequence:${event.seq}`;
-    if (seen.has(identity)) continue;
-    seen.add(identity);
+    if (event.kind === 'output' || event.kind === 'result') continue;
+    if (isGenericPlaceholderActivity(event.text)) continue;
     const row = presentTerminalEvent(event);
-    const correlationId = canonical?.activityId ?? canonical?.toolCallId;
-    const key = correlationId ? `${canonical?.runId ?? ''}:${correlationId}` : identity;
-    row.id = key;
+    const key = event.canonical?.activityId || event.canonical?.toolCallId || `${row.kind}:${row.label.toLowerCase()}`;
     const previous = positions.get(key);
     if (previous == null) {
       positions.set(key, rows.length);
       rows.push(row);
     } else {
       const prior = rows[previous];
-      const outputUpdate = canonical?.source === 'software-agent-v2' && canonical.metadata?.softwareEventType === 'command.output';
-      if (outputUpdate) {
-        if (row.body && prior.status === 'active') {
-          rows[previous] = { ...prior, body: [prior.body, row.body].filter(Boolean).join('\n').slice(-8000), updatedAt: Math.max(prior.updatedAt, row.updatedAt) };
-        }
-        continue;
-      }
-      // A delayed replay must not reopen an already settled step.
-      if (prior.status !== 'active' && prior.status !== 'waiting') continue;
       const startedAt = Math.min(prior.startedAt, row.startedAt);
       const updatedAt = Math.max(prior.updatedAt, row.updatedAt);
       const terminal = row.status !== 'active' && row.status !== 'waiting';
@@ -311,34 +228,13 @@ export function coalesceActivity(
         ...prior,
         ...row,
         id: prior.id,
-        kind: row.kind === 'complete' || (terminal && row.kind === 'understand') ? prior.kind : row.kind,
-        detail: row.detail ?? prior.detail,
-        diff: row.diff ?? prior.diff,
-        change: row.change ?? prior.change,
-        step: row.step ?? prior.step,
-        body: row.body ?? prior.body,
         startedAt,
         updatedAt,
-        durationMs: row.durationMs ?? (terminal && updatedAt > startedAt ? updatedAt - startedAt : prior.durationMs),
+        durationMs: row.durationMs ?? (terminal ? Math.max(0, updatedAt - startedAt) : prior.durationMs),
         evidenceRefs: [...new Set([...(prior.evidenceRefs ?? []), ...(row.evidenceRefs ?? [])])],
         artifactRefs: [...new Set([...(prior.artifactRefs ?? []), ...(row.artifactRefs ?? [])])],
       };
     }
   }
   return rows;
-}
-
-/** A refreshed replay can overlap an already-saved snapshot. Replace matching rows, never append their logs twice. */
-export function mergeActivitySnapshots(
-  previous: readonly XrogaActivityPresentation[] = [],
-  replay: readonly XrogaActivityPresentation[],
-): XrogaActivityPresentation[] {
-  const rows = new Map(previous.map(row => [row.id, row]));
-  for (const row of replay) {
-    const saved = rows.get(row.id);
-    const reopensFinished = saved && saved.status !== 'active' && saved.status !== 'waiting' &&
-      (row.status === 'active' || row.status === 'waiting');
-    if (!saved || (!reopensFinished && row.updatedAt >= saved.updatedAt)) rows.set(row.id, row);
-  }
-  return [...rows.values()].slice(-80);
 }

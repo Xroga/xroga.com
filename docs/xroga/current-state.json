@@ -66911,382 +66911,57 @@
       "id": "surface:1dacf962de020747d05b",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/activity/ActivityTimeline.tsx",
-      "sha256": "8963029a0f86059b01a63440e036efa9f60250292e478f25f7c5b18f95c69624",
+      "sha256": "6d0f3711f1703797619da1f5a0a14a73a0e3e48eae17d217792b789bdefae348",
       "symbols": [
+        "ActivitySpinner",
         "ActivityTimeline",
         "ActivityTimelineProps",
+        "COMMANDLIKE",
         "EARLIER_VISIBLE",
         "FAMILY_ICON",
-        "HISTORY_PAGE_SIZE",
         "HeaderIcon",
         "Icon",
-        "LiveIcon",
-        "OPEN_RUNS",
         "RowDetails",
         "SettledItem",
-        "WaitingIcon",
-        "acted",
-        "changedFiles",
         "duration",
-        "earlierSteps",
         "elapsed",
         "expandable",
-        "family",
         "hasDetails",
         "hasLine",
-        "hasStream",
         "hidden",
-        "history",
         "iconFor",
         "isCommand",
-        "key",
         "label",
-        "lineText",
-        "liveKey",
-        "liveOpen",
-        "narrated",
-        "open",
-        "openRows",
-        "plan",
-        "repeatsHeader",
+        "looksLikePath",
         "running",
-        "setLiveOpen",
-        "setOpen",
         "shown",
         "startedAt",
         "steps",
-        "summary",
         "text",
-        "thought",
-        "waiting",
-        "work"
+        "waiting"
       ],
       "imports": [
-        "./BlackHoleIndicator",
-        "./ProcessingStream",
-        "./ProcessingSurface",
         "./activity.module.css",
         "@/lib/terminal/activityPresentation",
         "@/lib/terminal/activityTimeline",
-        "@/lib/terminal/processingStream",
-        "@/lib/terminal/processingView",
-        "@/lib/terminal/shortStep",
         "lucide-react",
         "react"
       ],
       "runtimeImports": [
-        "frontend/src/components/activity/BlackHoleIndicator.tsx",
-        "frontend/src/components/activity/ProcessingStream.tsx",
-        "frontend/src/components/activity/ProcessingSurface.tsx",
         "frontend/src/components/activity/activity.module.css",
-        "frontend/src/lib/terminal/activityTimeline.ts",
-        "frontend/src/lib/terminal/processingStream.ts",
-        "frontend/src/lib/terminal/shortStep.ts"
+        "frontend/src/lib/terminal/activityTimeline.ts"
       ],
       "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
+        "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/TerminalLiveActivity.tsx:5",
-        "frontend/src/components/workspace/BuildThinking.tsx:4"
+        "frontend/src/components/terminal/TerminalLiveActivity.tsx:5"
       ],
       "reachable": true,
       "persistenceDependencies": [],
       "externalProviderDependencies": [
         "lucide-react",
         "react"
-      ],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:5ce3821ca21fcb0b2b63",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/components/activity/BlackHoleIndicator.tsx",
-      "sha256": "19767b2aa4277725f3d61f3e95d81c0d5db64bcb11beb61b1c61af53eb2db959",
-      "symbols": [
-        "BlackHoleIndicator",
-        "element",
-        "observer",
-        "ref",
-        "update",
-        "visible"
-      ],
-      "imports": [
-        "./black-hole.module.css",
-        "@/lib/terminal/activityTimeline",
-        "react"
-      ],
-      "runtimeImports": [
-        "frontend/src/components/activity/black-hole.module.css"
-      ],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/activity/ActivityTimeline.tsx:14"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [
-        "react"
-      ],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:ceedc01513cc1ffef785",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/components/activity/ProcessingStream.tsx",
-      "sha256": "0002d67c7950be17b41db3e0b0f99e0b1cfea11e9417f6b45d2251b64f26c8a0",
-      "symbols": [
-        "Evidence",
-        "Group",
-        "ICON",
-        "Icon",
-        "OPENED",
-        "OpenRows",
-        "PLAN_WORD",
-        "PlanMark",
-        "ProcessingStream",
-        "StepLine",
-        "body",
-        "content",
-        "done",
-        "duration",
-        "groupIcons",
-        "host",
-        "leading",
-        "logos",
-        "next",
-        "open",
-        "own",
-        "reduced",
-        "shell",
-        "tracked",
-        "useOpenRows"
-      ],
-      "imports": [
-        "./StepGlyph",
-        "./processing.module.css",
-        "./stepIcon",
-        "@/components/code/DiffView",
-        "@/components/terminal/SourceLogo",
-        "@/lib/terminal/activityTimeline",
-        "@/lib/terminal/processingStream",
-        "@/lib/terminal/shortStep",
-        "@/lib/terminal/stepLogos",
-        "lucide-react",
-        "motion/react",
-        "react"
-      ],
-      "runtimeImports": [
-        "frontend/src/components/activity/StepGlyph.tsx",
-        "frontend/src/components/activity/processing.module.css",
-        "frontend/src/components/activity/stepIcon.ts",
-        "frontend/src/components/code/DiffView.tsx",
-        "frontend/src/components/terminal/SourceLogo.tsx",
-        "frontend/src/lib/terminal/activityTimeline.ts",
-        "frontend/src/lib/terminal/processingStream.ts",
-        "frontend/src/lib/terminal/shortStep.ts",
-        "frontend/src/lib/terminal/stepLogos.ts"
-      ],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/activity/ActivityTimeline.tsx:17"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [
-        "lucide-react",
-        "motion/react",
-        "react"
-      ],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [
-        "frontend/src/components/activity/ProcessingStream.tsx#Evidence"
-      ],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:837308a60584f4bf9784",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/components/activity/ProcessingSurface.tsx",
-      "sha256": "17e61e757ab34f85e7a60c6491466746e5396832a1edbd3c2b83d6f766f43e10",
-      "symbols": [
-        "DEFAULT_OPEN_MAX",
-        "FAMILY_ICON",
-        "Icon",
-        "ProcessingSurface",
-        "STATUS_WORD",
-        "StepMark",
-        "SwapText",
-        "checklist",
-        "current",
-        "finished",
-        "live",
-        "mark",
-        "open",
-        "reduced",
-        "showCopy",
-        "title"
-      ],
-      "imports": [
-        "./processing.module.css",
-        "./stepIcon",
-        "@/lib/terminal/activityTimeline",
-        "@/lib/terminal/processingView",
-        "lucide-react",
-        "motion/react",
-        "react"
-      ],
-      "runtimeImports": [
-        "frontend/src/components/activity/processing.module.css",
-        "frontend/src/components/activity/stepIcon.ts"
-      ],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/activity/ActivityTimeline.tsx:15"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [
-        "lucide-react",
-        "motion/react",
-        "react"
-      ],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:1b765b4a59ae4f67e2a9",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/components/activity/StepGlyph.tsx",
-      "sha256": "705ddf3766255237faea67e40d90af070b33a64a387d7f9ff70e1b983e458b3e",
-      "symbols": [
-        "Base",
-        "KNOWN",
-        "Step",
-        "StepGlyph",
-        "name",
-        "named"
-      ],
-      "imports": [
-        "./stepIcon",
-        "@/lib/terminal/activityPresentation",
-        "@/lib/terminal/stepIcons",
-        "@/lib/terminal/textIcons",
-        "lucide-react",
-        "lucide-react/dynamic",
-        "react"
-      ],
-      "runtimeImports": [
-        "frontend/src/components/activity/stepIcon.ts",
-        "frontend/src/lib/terminal/textIcons.ts"
-      ],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/activity/ProcessingStream.tsx:11"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [
-        "lucide-react",
-        "lucide-react/dynamic",
-        "react"
-      ],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:5dd26817dd3a10a6328e",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/components/activity/stepIcon.ts",
-      "sha256": "f46b5a38b80d396a089ff6a8274c28345a730b94e69c46d527a80dd425edd621",
-      "symbols": [
-        "BY_KEY",
-        "BY_KIND",
-        "stepIcon"
-      ],
-      "imports": [
-        "@/lib/terminal/activityPresentation",
-        "@/lib/terminal/stepIcons",
-        "lucide-react"
-      ],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/activity/ProcessingStream.tsx:12",
-        "frontend/src/components/activity/ProcessingSurface.tsx:11",
-        "frontend/src/components/activity/StepGlyph.tsx:9"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [
-        "lucide-react"
       ],
       "authBoundary": [],
       "tenantBoundary": [],
@@ -69185,54 +68860,6 @@
       "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
       "knownRisk": "Production source contains annotated mock/TODO/placeholder/simulation markers; individual findings classified separately.",
       "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:15d0b58a535877e58765",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/components/code/DiffView.tsx",
-      "sha256": "bb73556ee8737b1041db7e2a7b070526f56aec4f1eab15fb016eb593ba23c191",
-      "symbols": [
-        "DiffView",
-        "asAdded",
-        "at",
-        "folds",
-        "numbered"
-      ],
-      "imports": [
-        "./code.module.css",
-        "@/lib/browserBuilder/lineChanges",
-        "lucide-react",
-        "react"
-      ],
-      "runtimeImports": [
-        "frontend/src/components/code/code.module.css"
-      ],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/activity/ProcessingStream.tsx:13",
-        "frontend/src/components/workspace/BuildThinking.tsx:10"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [
-        "lucide-react",
-        "react"
-      ],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
@@ -88990,7 +88617,7 @@
       "id": "surface:b8341a7509d16a1adbb5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
-      "sha256": "debe4aafb66e72469f2071db76fb1fa547c5b44f589fbec98ff2fadde1d85069",
+      "sha256": "f7f03716753f14bff5e43b533620ff89ab26b8868388a9e4945a7bd81c2fbf7d",
       "symbols": [
         "AnswerBlockView",
         "Calculator",
@@ -89029,7 +88656,6 @@
         "./item-cards",
         "./price-card",
         "@/components/terminal/SourceLogo",
-        "@/components/workspace/BrowserBuilder",
         "@/lib/answerBlocks",
         "@/lib/brandMarks",
         "@/lib/calculatorFormat",
@@ -89049,7 +88675,6 @@
         "frontend/src/components/native-openui/upstream/components/item-cards.tsx",
         "frontend/src/components/native-openui/upstream/components/price-card.tsx",
         "frontend/src/components/terminal/SourceLogo.tsx",
-        "frontend/src/components/workspace/BrowserBuilder.tsx",
         "frontend/src/lib/answerBlocks.ts",
         "frontend/src/lib/brandMarks.tsx",
         "frontend/src/lib/calculatorFormat.ts",
@@ -90172,7 +89797,6 @@
       "callers": [
         "frontend/src/components/native-openui/upstream/components/chart.tsx:7",
         "frontend/src/components/native-openui/upstream/components/code-panel.tsx:11",
-        "frontend/src/components/workspace/BrowserBuilder.tsx:25",
         "frontend/src/lib/formatAiMarkdown.tsx:17"
       ],
       "reachable": true,
@@ -100427,7 +100051,6 @@
         "frontend/src/app/os-preview/rich-results/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/activity/ProcessingStream.tsx:14",
         "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:11",
         "frontend/src/components/native-openui/upstream/components/flow-canvas.tsx:7",
         "frontend/src/components/native-openui/upstream/components/item-cards.tsx:7",
@@ -105098,41 +104721,6 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
-      "id": "surface:08df5882c2ec2f6c3d6a",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/components/ui/UiverseShineText.tsx",
-      "sha256": "1d3d28da00172537fbb80483d3ce22ad254cf999c3df9734b1ea7aa93c020ae5",
-      "symbols": [
-        "UiverseShineText"
-      ],
-      "imports": [
-        "./UiverseShineText.module.css",
-        "react"
-      ],
-      "runtimeImports": [
-        "frontend/src/components/ui/UiverseShineText.module.css"
-      ],
-      "entryPoints": [],
-      "callers": [],
-      "reachable": false,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [
-        "react"
-      ],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "DEAD_OR_UNREACHABLE",
-      "confidence": "LOW",
-      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
       "id": "surface:8d845e31ab0f6136ce23",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/ui/UiverseTableCard.tsx",
@@ -105474,390 +105062,6 @@
       "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
       "knownRisk": "Live provider state and full security behavior not established by static inventory.",
       "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:7e2fb395db474219a49f",
-      "subsystem": "browser_sandbox",
-      "sourcePath": "frontend/src/components/workspace/BrowserBuilder.tsx",
-      "sha256": "74860e7f81ca461f7b55a7196594d2f0cf3b61e39bb01c16af18229966edcf31",
-      "symbols": [
-        "BrowserBuild",
-        "BuildFileChange",
-        "BuildFilesCard",
-        "BuildPreviewPanel",
-        "BuildThinking",
-        "NONE",
-        "a",
-        "before",
-        "button",
-        "change",
-        "changed",
-        "chosen",
-        "closePreview",
-        "feedPanel",
-        "feedRef",
-        "files",
-        "found",
-        "frame",
-        "got",
-        "heard",
-        "main",
-        "name",
-        "names",
-        "needsSupabase",
-        "note",
-        "open",
-        "openFile",
-        "openInPanel",
-        "openPreview",
-        "page",
-        "paths",
-        "preview",
-        "previewListeners",
-        "previewOpen",
-        "program",
-        "ready",
-        "seenWorking",
-        "showPreview",
-        "shownFiles",
-        "store",
-        "summary",
-        "trail",
-        "watchPreview"
-      ],
-      "imports": [
-        "./BuildFileChange",
-        "./BuildFilesCard",
-        "./BuildPreviewPanel",
-        "./BuildThinking",
-        "./LiveTest",
-        "@/components/native-openui/upstream/components/markdown",
-        "@/lib/api",
-        "@/lib/browserBuilder/browserCheck",
-        "@/lib/browserBuilder/buildNotes",
-        "@/lib/browserBuilder/lineChanges",
-        "@/lib/browserBuilder/panelBuild",
-        "@/lib/browserBuilder/pointer",
-        "@/lib/browserBuilder/programs",
-        "@/lib/browserBuilder/runner",
-        "@/lib/browserBuilder/services",
-        "@/lib/browserBuilder/summary",
-        "@/lib/browserBuilder/theme",
-        "@/lib/isolatedPreview",
-        "@/lib/longDashes",
-        "@/lib/projectZip",
-        "@/lib/runPreview",
-        "@/store/useProjectWorkspaceStore",
-        "lucide-react",
-        "next/dynamic",
-        "next/link",
-        "react"
-      ],
-      "runtimeImports": [
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx",
-        "frontend/src/components/workspace/BuildFileChange.tsx",
-        "frontend/src/components/workspace/BuildFilesCard.tsx",
-        "frontend/src/components/workspace/BuildPreviewPanel.tsx",
-        "frontend/src/components/workspace/BuildThinking.tsx",
-        "frontend/src/components/workspace/LiveTest.tsx",
-        "frontend/src/lib/api.ts",
-        "frontend/src/lib/browserBuilder/browserCheck.ts",
-        "frontend/src/lib/browserBuilder/buildNotes.ts",
-        "frontend/src/lib/browserBuilder/lineChanges.ts",
-        "frontend/src/lib/browserBuilder/panelBuild.ts",
-        "frontend/src/lib/browserBuilder/pointer.ts",
-        "frontend/src/lib/browserBuilder/programs.ts",
-        "frontend/src/lib/browserBuilder/runner.ts",
-        "frontend/src/lib/browserBuilder/services.ts",
-        "frontend/src/lib/browserBuilder/summary.ts",
-        "frontend/src/lib/browserBuilder/theme.ts",
-        "frontend/src/lib/isolatedPreview.ts",
-        "frontend/src/lib/longDashes.ts",
-        "frontend/src/lib/projectZip.ts",
-        "frontend/src/lib/runPreview.ts",
-        "frontend/src/store/useProjectWorkspaceStore.ts"
-      ],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx:19"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [
-        "lucide-react",
-        "next/dynamic",
-        "next/link",
-        "react"
-      ],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:c9c1c1d690c1c256001c",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/components/workspace/BuildFileChange.tsx",
-      "sha256": "61272c8b18b9cce1b0a7eade669c470525d9633a4192f1aea1db047ed0db3d0f",
-      "symbols": [
-        "BuildFileChange",
-        "change"
-      ],
-      "imports": [
-        "@/lib/browserBuilder/lineChanges",
-        "react"
-      ],
-      "runtimeImports": [
-        "frontend/src/lib/browserBuilder/lineChanges.ts"
-      ],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/workspace/BrowserBuilder.tsx:29"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [
-        "react"
-      ],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:63756e17a4434bfdd2eb",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/components/workspace/BuildFilesCard.tsx",
-      "sha256": "f077a38844b48e3d0ffc33949757e79cfe4f76020b0c58ebdb3562a5b9f80e98",
-      "symbols": [
-        "BuildFilesCard",
-        "FileAction",
-        "ICON",
-        "Row",
-        "SHOWN",
-        "change",
-        "differs",
-        "listed"
-      ],
-      "imports": [
-        "@/lib/browserBuilder/lineChanges",
-        "lucide-react",
-        "react"
-      ],
-      "runtimeImports": [
-        "frontend/src/lib/browserBuilder/lineChanges.ts"
-      ],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/workspace/BrowserBuilder.tsx:34"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [
-        "lucide-react",
-        "react"
-      ],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:e2691b6c474348097ff1",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/components/workspace/BuildPreviewPanel.tsx",
-      "sha256": "efb2ada06757f798d3fa0fe4b7759ddf18632725bc74a5451c3a1297ce7d5f88",
-      "symbols": [
-        "BuildPreviewPanel",
-        "key"
-      ],
-      "imports": [
-        "./buildPreviewPanel.css",
-        "lucide-react",
-        "react",
-        "react-dom"
-      ],
-      "runtimeImports": [
-        "frontend/src/components/workspace/buildPreviewPanel.css"
-      ],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/workspace/BrowserBuilder.tsx:33"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [
-        "lucide-react",
-        "react",
-        "react-dom"
-      ],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:981e4bb0d37fc9c1b0ed",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/components/workspace/BuildThinking.tsx",
-      "sha256": "f4fc5396b8c972134003162682e04b137b1513d6d8ed10a9ab44cd63eb782608",
-      "symbols": [
-        "BuildThinking",
-        "NOW_DOING",
-        "before",
-        "change",
-        "changedNames",
-        "clean",
-        "clock",
-        "completed",
-        "current",
-        "doing",
-        "failed",
-        "found",
-        "key",
-        "model",
-        "name",
-        "now_",
-        "pages",
-        "planned",
-        "problem",
-        "say",
-        "startedAt",
-        "steps",
-        "stream",
-        "time",
-        "timing",
-        "unchecked"
-      ],
-      "imports": [
-        "@/components/activity/ActivityTimeline",
-        "@/components/code/DiffView",
-        "@/lib/browserBuilder/lineChanges",
-        "@/lib/browserBuilder/loop",
-        "@/lib/browserBuilder/summary",
-        "@/lib/longDashes",
-        "@/lib/terminal/activityTimeline",
-        "@/lib/terminal/processingStream",
-        "react"
-      ],
-      "runtimeImports": [
-        "frontend/src/components/activity/ActivityTimeline.tsx",
-        "frontend/src/components/code/DiffView.tsx",
-        "frontend/src/lib/browserBuilder/lineChanges.ts",
-        "frontend/src/lib/browserBuilder/summary.ts",
-        "frontend/src/lib/longDashes.ts"
-      ],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/workspace/BrowserBuilder.tsx:28"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [
-        "react"
-      ],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:00961cc524494072c0e2",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/components/workspace/LiveTest.tsx",
-      "sha256": "f058eaa17d3ca8538271e87267f657797b50c7bef73adcca4ce0bcd961956d64",
-      "symbols": [
-        "LiveTest",
-        "stage"
-      ],
-      "imports": [
-        "@/lib/browserBuilder/testStage",
-        "lucide-react",
-        "react"
-      ],
-      "runtimeImports": [
-        "frontend/src/lib/browserBuilder/testStage.ts"
-      ],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/workspace/BrowserBuilder.tsx:4"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [
-        "lucide-react",
-        "react"
-      ],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
@@ -108069,14 +107273,11 @@
         "frontend/src/components/terminal/WorkspaceConversationMenu.tsx:14",
         "frontend/src/components/terminal/WorkspaceIdentityMenu.tsx:21",
         "frontend/src/components/terminal/XrogaVoiceControl.tsx:6",
-        "frontend/src/components/workspace/BrowserBuilder.tsx:12",
         "frontend/src/components/workspace/WorkspaceAuthGate.tsx:30",
         "frontend/src/context/TerminalChatContext.tsx:19",
         "frontend/src/hooks/useAvatarUpdate.ts:4",
         "frontend/src/hooks/useBackgroundBuildJobs.ts:4",
         "frontend/src/hooks/useBuildCompletionAlerts.ts:4",
-        "frontend/src/lib/browserBuilder/runner.ts:227",
-        "frontend/src/lib/browserBuilder/runner.ts:240",
         "frontend/src/lib/builderApi.ts:4",
         "frontend/src/lib/builderApiPhase2.ts:4",
         "frontend/src/lib/cloudTerminalSessions.ts:6",
@@ -108102,8 +107303,6 @@
         "frontend/src/lib/vercelConnect.ts:154",
         "frontend/src/lib/vercelConnect.ts:51",
         "frontend/src/lib/voiceApi.ts:1",
-        "frontend/src/lib/work/leases.ts:15",
-        "frontend/src/lib/work/leases.ts:19",
         "frontend/src/lib/xrogaConnect.ts:3"
       ],
       "reachable": true,
@@ -108450,297 +107649,6 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
-      "id": "surface:59b4982fa6c06a84b18a",
-      "subsystem": "browser_sandbox",
-      "sourcePath": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "sha256": "bcc6cbe9b81602909667266e807e380fc349a66c2b1822837a62349c234b114d",
-      "symbols": [
-        "NOT_RUN",
-        "NOT_TRIED",
-        "PAGES",
-        "PROGRAM_MS",
-        "SILENCE_MS",
-        "again",
-        "all",
-        "alone",
-        "attribute",
-        "bare",
-        "checkDatabase",
-        "checkFromReport",
-        "checkInBrowser",
-        "checkSite",
-        "checkSyntax",
-        "checkedPages",
-        "clock",
-        "code",
-        "count",
-        "end",
-        "failure",
-        "failures",
-        "faults",
-        "file",
-        "forgotten",
-        "found",
-        "frame",
-        "have",
-        "heard",
-        "hide",
-        "home",
-        "ids",
-        "inline",
-        "isModule",
-        "kind",
-        "late",
-        "localName",
-        "markup",
-        "missing",
-        "missingFiles",
-        "name",
-        "names",
-        "nonce",
-        "notRun",
-        "notes",
-        "nowhere",
-        "on",
-        "only",
-        "opened",
-        "page",
-        "pageFaults",
-        "pages",
-        "patience",
-        "phone",
-        "picture",
-        "plan",
-        "problems",
-        "readable",
-        "real",
-        "report",
-        "result",
-        "run",
-        "runSealed",
-        "script",
-        "shot",
-        "sitePage",
-        "sitePages",
-        "source",
-        "steps",
-        "stop",
-        "styles",
-        "tests",
-        "tick",
-        "timer",
-        "tried",
-        "tryPage",
-        "twice",
-        "used",
-        "view",
-        "waited"
-      ],
-      "imports": [
-        "./loop",
-        "./programs",
-        "./sqlBranch",
-        "./testStage",
-        "@/lib/isolatedPreview",
-        "@/lib/previewCheck",
-        "@/lib/runPreview"
-      ],
-      "runtimeImports": [
-        "frontend/src/lib/browserBuilder/programs.ts",
-        "frontend/src/lib/browserBuilder/sqlBranch.ts",
-        "frontend/src/lib/browserBuilder/testStage.ts",
-        "frontend/src/lib/isolatedPreview.ts",
-        "frontend/src/lib/previewCheck.ts",
-        "frontend/src/lib/runPreview.ts"
-      ],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/workspace/BrowserBuilder.tsx:16",
-        "frontend/src/lib/browserBuilder/runner.ts:7"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [
-        "declared-host:site"
-      ],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:f28e806e1ff7ae78781c",
-      "subsystem": "browser_sandbox",
-      "sourcePath": "frontend/src/lib/browserBuilder/buildNotes.ts",
-      "sha256": "8045ee4d85b1655b72431a7f47996d06b92a1888651a736b67b4189fcc1fb080",
-      "symbols": [
-        "FINISHED_BUILD",
-        "buildNoteFor",
-        "notes",
-        "registerBuildNote"
-      ],
-      "imports": [],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/workspace/BrowserBuilder.tsx:6"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:7420c5d9464c17e4fca5",
-      "subsystem": "browser_sandbox",
-      "sourcePath": "frontend/src/lib/browserBuilder/gitSync.ts",
-      "sha256": "39e0eabcd59253704dd064b0d33c3cc3be81b066b90732c1470b15af62623456",
-      "symbols": [
-        "Files",
-        "changed",
-        "conflicts",
-        "files",
-        "here",
-        "name",
-        "pullMerge",
-        "switchMerge",
-        "take",
-        "there",
-        "was"
-      ],
-      "imports": [],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/lib/browserBuilder/runner.ts:6"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:c8c84ebf500ffb2bd2f4",
-      "subsystem": "browser_sandbox",
-      "sourcePath": "frontend/src/lib/browserBuilder/guards.ts",
-      "sha256": "6738024f55827fce4912b40d37ece2bf8934e2df516f682f689c920d0dac52a3",
-      "symbols": [
-        "DELETES",
-        "JWT",
-        "NEEDS_DEFAULT",
-        "PUBLIC_SECRET",
-        "SCRIPT",
-        "SECRETS",
-        "SQL_CALL",
-        "STATEMENT",
-        "adminKey",
-        "bare",
-        "before",
-        "count",
-        "dataWarnings",
-        "definer",
-        "exported",
-        "filesWithSecrets",
-        "found",
-        "guarded",
-        "has",
-        "imported",
-        "item",
-        "match",
-        "missingExports",
-        "missingRouter",
-        "name",
-        "names",
-        "openTables",
-        "part",
-        "parts",
-        "pastedIntoSql",
-        "path",
-        "plainSql",
-        "policy",
-        "problems",
-        "scripts",
-        "secretsIn",
-        "statement",
-        "statements",
-        "staticProblems",
-        "step",
-        "table",
-        "target",
-        "text",
-        "user",
-        "value",
-        "view",
-        "wanted",
-        "weakSql"
-      ],
-      "imports": [
-        "./loop"
-      ],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/lib/browserBuilder/runner.ts:8"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
       "id": "surface:d334657eb8f07c30118b",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpers.ts",
@@ -108777,14 +107685,11 @@
         "./loop"
       ],
       "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
+      "entryPoints": [],
       "callers": [
         "frontend/src/lib/browserBuilder/loop.ts:6"
       ],
-      "reachable": true,
+      "reachable": false,
       "persistenceDependencies": [],
       "externalProviderDependencies": [
         "declared-host:cdn.jsdelivr.net"
@@ -108795,63 +107700,11 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
       "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:d92fba65d42f42b2bbc9",
-      "subsystem": "browser_sandbox",
-      "sourcePath": "frontend/src/lib/browserBuilder/lineChanges.ts",
-      "sha256": "183ec809d599d0188300cba7457e457043a6f2d6faea60e3fe7b7fed30a6a510",
-      "symbols": [
-        "ChangedLine",
-        "a",
-        "all",
-        "b",
-        "end",
-        "i",
-        "j",
-        "lineChanges",
-        "lines",
-        "middle",
-        "near",
-        "same",
-        "start",
-        "table",
-        "width",
-        "x",
-        "y"
-      ],
-      "imports": [],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/workspace/BrowserBuilder.tsx:14",
-        "frontend/src/components/workspace/BuildFileChange.tsx:4",
-        "frontend/src/components/workspace/BuildFilesCard.tsx:5",
-        "frontend/src/components/workspace/BuildThinking.tsx:9"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
@@ -108933,14 +107786,9 @@
       "runtimeImports": [
         "frontend/src/lib/browserBuilder/helpers.ts"
       ],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/lib/browserBuilder/runner.ts:11"
-      ],
-      "reachable": true,
+      "entryPoints": [],
+      "callers": [],
+      "reachable": false,
       "persistenceDependencies": [],
       "externalProviderDependencies": [],
       "authBoundary": [],
@@ -108949,143 +107797,11 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
       "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:ce01f4eccd55ebe9b8e4",
-      "subsystem": "browser_sandbox",
-      "sourcePath": "frontend/src/lib/browserBuilder/modelSteps.ts",
-      "sha256": "5b8537cde645bd2581e1c5242d1f1673a7b8b5b40c5ac0dd755104236fb61b0e",
-      "symbols": [
-        "PASSING",
-        "Reply",
-        "STEP_MS",
-        "SendStep",
-        "ask",
-        "error",
-        "files",
-        "isFiles",
-        "kind",
-        "late",
-        "missed",
-        "modelSteps",
-        "own",
-        "pause",
-        "rest",
-        "shares",
-        "shorten",
-        "stop",
-        "strings",
-        "timer",
-        "told",
-        "tried"
-      ],
-      "imports": [
-        "./loop"
-      ],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/lib/browserBuilder/runner.ts:227"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:04e076ec12a89300ed8c",
-      "subsystem": "browser_sandbox",
-      "sourcePath": "frontend/src/lib/browserBuilder/panelBuild.ts",
-      "sha256": "670a8d6438fcd8eeefc94c11a3fa9ba04bf199184782baf3773fadb13d580438",
-      "symbols": [
-        "current",
-        "listeners",
-        "panelBuild",
-        "previewWaits",
-        "waiting"
-      ],
-      "imports": [],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/workspace/BrowserBuilder.tsx:13"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:fb1dddcd7c2ba8212ca5",
-      "subsystem": "browser_sandbox",
-      "sourcePath": "frontend/src/lib/browserBuilder/pointer.ts",
-      "sha256": "897025a7f275401dc75041f938957e0d64103d903647645c7679e1948fe2e16a",
-      "symbols": [
-        "PICTURE_JS",
-        "SCRIPT",
-        "errorNote",
-        "message",
-        "readPointer",
-        "short",
-        "withPointer"
-      ],
-      "imports": [],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/workspace/BrowserBuilder.tsx:23"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
@@ -109166,10 +107882,7 @@
         "frontend/src/app/os-preview/rich-results/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/workspace/BrowserBuilder.tsx:17",
-        "frontend/src/lib/answerProject.ts:2",
-        "frontend/src/lib/browserBuilder/browserCheck.ts:11",
-        "frontend/src/lib/browserBuilder/runner.ts:9"
+        "frontend/src/lib/answerProject.ts:2"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -109187,190 +107900,6 @@
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
       "knownRisk": "Production source contains annotated mock/TODO/placeholder/simulation markers; individual findings classified separately.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:489e3513c54db4869217",
-      "subsystem": "browser_sandbox",
-      "sourcePath": "frontend/src/lib/browserBuilder/runPlan.ts",
-      "sha256": "712a31a191861b78871a2158a312b1d0cb8c6b7f517bbc49c1075a088621bf9f",
-      "symbols": [
-        "Find",
-        "IMAGES",
-        "PROVIDERS",
-        "Provider",
-        "RunPlan",
-        "SERVES",
-        "beside",
-        "code",
-        "entry",
-        "find",
-        "image",
-        "json",
-        "line",
-        "lines",
-        "main",
-        "manifest",
-        "marker",
-        "moduleName",
-        "name",
-        "names",
-        "out",
-        "pinned",
-        "plan",
-        "postgres",
-        "provider",
-        "redis",
-        "run",
-        "runPlan",
-        "runWords",
-        "scripts",
-        "steps",
-        "tool",
-        "uses",
-        "version",
-        "withDockerfile",
-        "withSettings"
-      ],
-      "imports": [
-        "./loop"
-      ],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/lib/browserBuilder/runner.ts:10"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:dc11f820014cfd00bc3d",
-      "subsystem": "browser_sandbox",
-      "sourcePath": "frontend/src/lib/browserBuilder/runner.ts",
-      "sha256": "f04ed4dbbe79f051fd49b5efd63571df59dc1579070900d28fff2571e0ce746d",
-      "symbols": [
-        "BuildView",
-        "Deps",
-        "Repo",
-        "Store",
-        "asked",
-        "back",
-        "base",
-        "branch",
-        "builds",
-        "carryOn",
-        "changed",
-        "chosen",
-        "controller",
-        "createRunner",
-        "cut",
-        "error",
-        "files",
-        "finished",
-        "found",
-        "from",
-        "given",
-        "got",
-        "held",
-        "history",
-        "i",
-        "known",
-        "lastBuildId",
-        "latest",
-        "listeners",
-        "liveKey",
-        "locked",
-        "locks",
-        "mark",
-        "mine",
-        "next",
-        "note",
-        "over",
-        "owner",
-        "past",
-        "picked",
-        "plan",
-        "put",
-        "ran",
-        "read",
-        "release",
-        "remote",
-        "repo",
-        "rule",
-        "run",
-        "same",
-        "saved",
-        "session",
-        "show",
-        "steps",
-        "stops",
-        "told",
-        "view",
-        "views",
-        "warnings",
-        "watch"
-      ],
-      "imports": [
-        "../work/leases",
-        "./browserCheck",
-        "./gitSync",
-        "./guards",
-        "./loop",
-        "./modelSteps",
-        "./programs",
-        "./runPlan",
-        "./sessionStore",
-        "@/lib/api"
-      ],
-      "runtimeImports": [
-        "frontend/src/lib/api.ts",
-        "frontend/src/lib/browserBuilder/browserCheck.ts",
-        "frontend/src/lib/browserBuilder/gitSync.ts",
-        "frontend/src/lib/browserBuilder/guards.ts",
-        "frontend/src/lib/browserBuilder/loop.ts",
-        "frontend/src/lib/browserBuilder/modelSteps.ts",
-        "frontend/src/lib/browserBuilder/programs.ts",
-        "frontend/src/lib/browserBuilder/runPlan.ts",
-        "frontend/src/lib/browserBuilder/sessionStore.ts",
-        "frontend/src/lib/work/leases.ts"
-      ],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/workspace/BrowserBuilder.tsx:20"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
       "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
@@ -109456,132 +107985,6 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
-      "id": "surface:191651a4044e0a3be95d",
-      "subsystem": "browser_sandbox",
-      "sourcePath": "frontend/src/lib/browserBuilder/services.ts",
-      "sha256": "43aa4a13d1b1480b30d2fa5fc601fe8b48d32cdf96c222dc2f8e91f5a540c064",
-      "symbols": [
-        "SupabasePublic",
-        "repositoryName",
-        "usesSupabase",
-        "withSupabase"
-      ],
-      "imports": [
-        "./loop"
-      ],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/workspace/BrowserBuilder.tsx:19"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:476333c11116ac9d665c",
-      "subsystem": "browser_sandbox",
-      "sourcePath": "frontend/src/lib/browserBuilder/sessionStore.ts",
-      "sha256": "3091d49cf8e75f807a02e6bb2625681f9da6e39df780dc50fa81b01384d72ef6",
-      "symbols": [
-        "KEEP",
-        "Storage",
-        "all",
-        "key",
-        "loadSessions",
-        "saveSession",
-        "value"
-      ],
-      "imports": [
-        "./loop"
-      ],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/lib/browserBuilder/runner.ts:12"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:9cfe94117c23d7e3195a",
-      "subsystem": "browser_sandbox",
-      "sourcePath": "frontend/src/lib/browserBuilder/sqlBranch.ts",
-      "sha256": "be0663b825b08b600d94855441fa57e8e70e422ff54788c9548b52bd989ecf5e",
-      "symbols": [
-        "SUPABASE",
-        "SqlBranch",
-        "data",
-        "engine",
-        "kept",
-        "lite",
-        "names",
-        "rank",
-        "run",
-        "sqlBranch",
-        "sqlBranchDocument",
-        "supabase",
-        "wanted"
-      ],
-      "imports": [
-        "./loop"
-      ],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/lib/browserBuilder/browserCheck.ts:5"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
       "id": "surface:911b9b349b427627ab5b",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/summary.ts",
@@ -109626,9 +108029,7 @@
         "frontend/src/app/os-preview/rich-results/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/PreviewProblem.tsx:4",
-        "frontend/src/components/workspace/BrowserBuilder.tsx:5",
-        "frontend/src/components/workspace/BuildThinking.tsx:8"
+        "frontend/src/components/terminal/PreviewProblem.tsx:4"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -109643,103 +108044,6 @@
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
       "knownRisk": "Production source contains annotated mock/TODO/placeholder/simulation markers; individual findings classified separately.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:000be57f4dca22453232",
-      "subsystem": "browser_sandbox",
-      "sourcePath": "frontend/src/lib/browserBuilder/testStage.ts",
-      "sha256": "86d9e648eb35fc38782d0da79eeaf8dc7cf9620869d9b3e61ff9f96ca961705a",
-      "symbols": [
-        "OFF",
-        "addStage",
-        "at",
-        "box",
-        "clear",
-        "follow",
-        "next",
-        "scale",
-        "seen",
-        "showTest",
-        "size",
-        "stages",
-        "view"
-      ],
-      "imports": [],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/workspace/LiveTest.tsx:5",
-        "frontend/src/lib/browserBuilder/browserCheck.ts:8"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:eebe8ed8601c164dd5fe",
-      "subsystem": "browser_sandbox",
-      "sourcePath": "frontend/src/lib/browserBuilder/theme.ts",
-      "sha256": "a9ded47cb27f3c9356acea170efc6693f52759f9aba07797cd0fabc0f3810c12",
-      "symbols": [
-        "FONTS",
-        "HEX",
-        "NOTE",
-        "STYLED",
-        "VALUE",
-        "after",
-        "changed",
-        "digits",
-        "full",
-        "html",
-        "linked",
-        "next",
-        "place",
-        "recolor",
-        "refont",
-        "rule",
-        "seen",
-        "themeColors",
-        "value"
-      ],
-      "imports": [],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/workspace/BrowserBuilder.tsx:22"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
       "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
@@ -111552,40 +109856,6 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
-      "id": "surface:95f521e24a4b54cc02e9",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/lib/conversationTitle.ts",
-      "sha256": "0db161bb3952eff916f4b604a4812ecfefc8a9a5d37cd4830ed7d0a8387c1c51",
-      "symbols": [
-        "boundary",
-        "isPlaceholderConversationTitle",
-        "limit",
-        "prompt",
-        "source",
-        "stableConversationTitle",
-        "tidy"
-      ],
-      "imports": [],
-      "runtimeImports": [],
-      "entryPoints": [],
-      "callers": [],
-      "reachable": false,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "DEAD_OR_UNREACHABLE",
-      "confidence": "LOW",
-      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
       "id": "surface:da4edc457ff585f2c819",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/creationIntelligence.ts",
@@ -112910,8 +111180,7 @@
         "frontend/src/components/terminal/ReasoningAndFollowUps.tsx:12",
         "frontend/src/components/terminal/RequiredInteractionCards.tsx:4",
         "frontend/src/components/terminal/XrogaBlockView.tsx:14",
-        "frontend/src/lib/plainAiText.tsx:4",
-        "frontend/src/lib/xrogaCitations.test.ts:6"
+        "frontend/src/lib/plainAiText.tsx:4"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -112943,9 +111212,7 @@
         "frontend/src/lib/formatAiMarkdown.tsx#evidence",
         "frontend/src/lib/formatAiMarkdown.tsx#evidenceCitation"
       ],
-      "testCoverage": [
-        "frontend/src/lib/xrogaCitations.test.ts"
-      ],
+      "testCoverage": [],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
@@ -113949,9 +112216,6 @@
         "frontend/src/app/os-preview/rich-results/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/workspace/BrowserBuilder.tsx:15",
-        "frontend/src/lib/browserBuilder/browserCheck.ts:9",
-        "frontend/src/lib/previewCheck.ts:7",
         "frontend/src/lib/runPreview.ts:1"
       ],
       "reachable": true,
@@ -114256,15 +112520,13 @@
         "frontend/src/lib/normalizeBuildSource.ts"
       ],
       "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
+        "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
         "frontend/src/components/terminal/BuildCodeSandbox.tsx:5",
         "frontend/src/components/terminal/DevWorkspacePanel.tsx:30",
         "frontend/src/components/terminal/FullscreenPreviewModal.tsx:6",
-        "frontend/src/components/terminal/ProjectPreviewDock.tsx:6",
-        "frontend/src/lib/previewCheck.ts:6"
+        "frontend/src/components/terminal/ProjectPreviewDock.tsx:6"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -114526,44 +112788,6 @@
         "declared-host:cdn.jsdelivr.net",
         "declared-host:latest.currency-api.pages.dev"
       ],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:41d22381093fbe84aec3",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/lib/longDashes.ts",
-      "sha256": "72d3097aa9f82b011e893ea99bb8c0ea09d3eed5aa34ca2c0e04d96c0e8f9c68",
-      "symbols": [
-        "CODE",
-        "DASH",
-        "WRITTEN",
-        "prose",
-        "withoutLongDashes"
-      ],
-      "imports": [],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/workspace/BrowserBuilder.tsx:3",
-        "frontend/src/components/workspace/BuildThinking.tsx:7"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
       "authBoundary": [],
       "tenantBoundary": [],
       "approvalBoundary": [],
@@ -115168,8 +113392,7 @@
       "imports": [],
       "runtimeImports": [],
       "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
+        "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
         "frontend/src/components/terminal/BuildCodeSandbox.tsx:6",
@@ -115352,18 +113575,13 @@
       ],
       "runtimeImports": [],
       "entryPoints": [
-        "frontend/src/app/(shell)/dashboard/automations/page.tsx",
-        "frontend/src/app/(shell)/dashboard/projects/page.tsx",
-        "frontend/src/app/(shell)/layout.tsx",
-        "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/os-preview/rich-results/page.tsx"
       ],
       "callers": [
         "frontend/src/components/native-openui/upstream/components/code-panel.tsx:8",
         "frontend/src/components/native-openui/upstream/components/item-reviews.tsx:5",
-        "frontend/src/components/native-openui/upstream/components/markdown.tsx:3",
-        "frontend/src/lib/researchHandoff.ts:1"
+        "frontend/src/components/native-openui/upstream/components/markdown.tsx:3"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -116025,41 +114243,6 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
-      "id": "surface:ac9154c8b9478df3fa2e",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/lib/pastedText.ts",
-      "sha256": "89a68f4fb1e7127ec88f920b96055745b98d9478f06d1fd380bd08ad2916857c",
-      "symbols": [
-        "PASTED_NAME",
-        "PASTED_TEXT_REQUEST",
-        "PASTE_AS_FILE_CHARS",
-        "i",
-        "isPastedText",
-        "name",
-        "pastedTextFile",
-        "taken"
-      ],
-      "imports": [],
-      "runtimeImports": [],
-      "entryPoints": [],
-      "callers": [],
-      "reachable": false,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "DEAD_OR_UNREACHABLE",
-      "confidence": "LOW",
-      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
       "id": "surface:d0b3137f889740e63d35",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/pendingBuildJobs.ts",
@@ -116471,62 +114654,6 @@
         "frontend/src/lib/pluginStep4.test.ts",
         "frontend/src/lib/publicIntegrationsDirectory.test.ts"
       ],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:5db0c7634debe4a23416",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/lib/previewCheck.ts",
-      "sha256": "5b2b7eb26bd384714fe2619ca95fd5450c2f9174ca4f7277be4e6ac5beda3bf8",
-      "symbols": [
-        "CHECK_SANDBOX",
-        "CONTROLS",
-        "GUARD",
-        "PreviewCheckReport",
-        "body",
-        "head",
-        "inside",
-        "page",
-        "pressed",
-        "previewCheckDocument",
-        "previewCheckHeadline",
-        "previewCheckOf",
-        "problems",
-        "readPreviewCheckReport",
-        "report",
-        "runner",
-        "start",
-        "text"
-      ],
-      "imports": [
-        "./isolatedPreview",
-        "./landingPreview"
-      ],
-      "runtimeImports": [
-        "frontend/src/lib/isolatedPreview.ts",
-        "frontend/src/lib/landingPreview.ts"
-      ],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/lib/browserBuilder/browserCheck.ts:6"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
@@ -117043,8 +115170,7 @@
         "frontend/src/app/os-preview/rich-results/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/native-openui/upstream/components/answer-project.tsx:7",
-        "frontend/src/components/workspace/BrowserBuilder.tsx:21"
+        "frontend/src/components/native-openui/upstream/components/answer-project.tsx:7"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -118195,7 +116321,7 @@
       "id": "surface:e29556c101092aa421b9",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/researchHandoff.ts",
-      "sha256": "59e65a133ed8418c87c4074681eeb2302900a0db247d9f46ecbcd0cacb4c489b",
+      "sha256": "dc4396c2c5f34ce2b73615ededd3cd191ed45b48032755cf26a08282f4201431",
       "symbols": [
         "Message",
         "RESEARCH_RECEIPT_AVAILABLE",
@@ -118209,35 +116335,22 @@
         "escape",
         "evidence",
         "handoffId",
-        "isResearchReceiptId",
-        "keptPictures",
         "links",
         "markResearchUnavailable",
         "original",
         "output",
         "pendingResearchConfirmation",
         "raw",
-        "retrievedWebSourceCount",
-        "reviewUrl",
-        "settledMessage",
         "source",
         "sources",
-        "strip",
-        "text",
-        "urls",
-        "withContent",
-        "withoutSettledResearchReview"
+        "withContent"
       ],
       "imports": [
-        "./offeredPictures",
         "./xrogaBlocks",
-        "./xrogaCitations",
         "./xrogaResponseDocument"
       ],
       "runtimeImports": [
-        "frontend/src/lib/offeredPictures.ts",
         "frontend/src/lib/xrogaBlocks.ts",
-        "frontend/src/lib/xrogaCitations.ts",
         "frontend/src/lib/xrogaResponseDocument.ts"
       ],
       "entryPoints": [
@@ -118264,8 +116377,7 @@
       "costBoundary": [],
       "evidenceBoundary": [
         "frontend/src/lib/researchHandoff.ts#RESEARCH_RECEIPT_AVAILABLE",
-        "frontend/src/lib/researchHandoff.ts#evidence",
-        "frontend/src/lib/researchHandoff.ts#isResearchReceiptId"
+        "frontend/src/lib/researchHandoff.ts#evidence"
       ],
       "testCoverage": [
         "frontend/src/lib/researchHandoff.test.ts"
@@ -118717,8 +116829,6 @@
       "callers": [
         "frontend/src/components/native-openui/upstream/components/answer-project.tsx:8",
         "frontend/src/components/native-openui/upstream/components/code-panel.tsx:4",
-        "frontend/src/components/workspace/BrowserBuilder.tsx:18",
-        "frontend/src/lib/browserBuilder/browserCheck.ts:7",
         "frontend/src/lib/browserBuilder/programs.ts:6"
       ],
       "reachable": true,
@@ -121975,7 +120085,7 @@
       "id": "surface:e1d63f3bf1a4ffb59a37",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/terminal/activityPresentation.ts",
-      "sha256": "8cc1e53d02b51e53eecf15d7864cf749375dd151f45bb0f9a395b8d4eb32bd86",
+      "sha256": "9691f43d3dd244e8ab5b7d4c27eedae9ab41f4e4d1ca530476ef86d1bca388f6",
       "symbols": [
         "GENERIC_PLACEHOLDER",
         "INTERNAL_MARKERS",
@@ -121985,47 +120095,33 @@
         "at",
         "body",
         "byKind",
-        "canonical",
         "canonicalAt",
-        "changed",
         "coalesceActivity",
-        "command",
-        "correlationId",
         "count",
         "detail",
         "direct",
         "duration",
         "event",
-        "exitCode",
         "fallback",
         "fallbackLabel",
         "hasInternalPresentationLeak",
-        "identity",
         "isGenericPlaceholderActivity",
         "key",
         "kind",
         "kindFor",
         "label",
         "labels",
-        "mergeActivitySnapshots",
         "metadata",
         "metadataText",
-        "operation",
-        "outputUpdate",
         "positions",
         "presentTerminalEvent",
         "previous",
-        "printed",
         "prior",
         "publicActivityText",
-        "ran",
         "rawDetail",
-        "reopensFinished",
         "row",
         "rows",
         "safe",
-        "saved",
-        "seen",
         "startedAt",
         "status",
         "statusFor",
@@ -122036,16 +120132,9 @@
         "value"
       ],
       "imports": [
-        "./clientSteps",
-        "./stepIcons",
-        "./terminalEvent",
-        "./terminalRedaction"
+        "./terminalEvent"
       ],
-      "runtimeImports": [
-        "frontend/src/lib/terminal/clientSteps.ts",
-        "frontend/src/lib/terminal/stepIcons.ts",
-        "frontend/src/lib/terminal/terminalRedaction.ts"
-      ],
+      "runtimeImports": [],
       "entryPoints": [
         "frontend/src/app/(shell)/dashboard/automations/page.tsx",
         "frontend/src/app/(shell)/dashboard/projects/page.tsx",
@@ -122058,16 +120147,12 @@
         "frontend/src/components/terminal/SwarmMessageLog.tsx:15",
         "frontend/src/components/terminal/TerminalLiveActivity.tsx:6",
         "frontend/src/context/TerminalChatContext.tsx:14",
-        "frontend/src/lib/terminal/activityPresentation.test.ts:4",
-        "frontend/src/lib/terminal/processingStream.ts:4",
-        "frontend/src/lib/terminal/processingView.ts:4"
+        "frontend/src/lib/terminal/activityPresentation.test.ts:4"
       ],
       "reachable": true,
       "persistenceDependencies": [],
       "externalProviderDependencies": [],
-      "authBoundary": [
-        "frontend/src/lib/terminal/activityPresentation.ts#identity"
-      ],
+      "authBoundary": [],
       "tenantBoundary": [],
       "approvalBoundary": [],
       "costBoundary": [],
@@ -122092,22 +120177,19 @@
       "id": "surface:b31ecdb496288a440eea",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/terminal/activityTimeline.ts",
-      "sha256": "22cdef1eeca9189ce9c04c73080017b5beacc0c6b33218d1ca6161639a21d84c",
+      "sha256": "10ba3ba4eb7d545fc902ed44373c4595ae9a6e0384ed01b229baf668a6207943",
       "symbols": [
         "ActivityTimelineModel",
         "BuildTimelineOptions",
         "FAMILY_BY_KIND",
-        "PendingReplyKind",
         "TimelineFamily",
         "TimelineItem",
         "TimelineState",
         "TimelineTone",
         "active",
         "allKind",
-        "attention",
         "base",
         "buildActivityTimeline",
-        "completed",
         "durationOf",
         "failed",
         "family",
@@ -122121,15 +120203,11 @@
         "items",
         "known",
         "label",
-        "latest",
         "live",
         "liveLabel",
         "minutes",
         "n",
         "otherActive",
-        "otherFailure",
-        "ownLine",
-        "pendingWorkLabel",
         "plural",
         "row",
         "run",
@@ -122142,155 +120220,31 @@
         "summariseSettled",
         "toItem",
         "toneOf",
-        "total",
-        "unconfirmed"
+        "total"
       ],
       "imports": [
-        "./activityPresentation",
-        "./terminalEvent"
+        "./activityPresentation"
       ],
       "runtimeImports": [],
       "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
+        "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
         "frontend/src/components/activity/ActivityTimeline.tsx:9",
-        "frontend/src/components/activity/ProcessingStream.tsx:9",
         "frontend/src/components/terminal/TerminalLiveActivity.tsx:12",
-        "frontend/src/lib/terminal/activityTimeline.test.ts:4",
-        "frontend/src/lib/terminal/processingStream.ts:5",
-        "frontend/src/lib/terminal/processingView.ts:5"
+        "frontend/src/lib/terminal/activityTimeline.test.ts:4"
       ],
       "reachable": true,
       "persistenceDependencies": [],
       "externalProviderDependencies": [],
       "authBoundary": [],
       "tenantBoundary": [],
-      "approvalBoundary": [
-        "frontend/src/lib/terminal/activityTimeline.ts#unconfirmed"
-      ],
+      "approvalBoundary": [],
       "costBoundary": [],
-      "evidenceBoundary": [
-        "frontend/src/lib/terminal/activityTimeline.ts#TerminalEvent"
-      ],
+      "evidenceBoundary": [],
       "testCoverage": [
         "frontend/src/lib/terminal/activityTimeline.test.ts"
       ],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:f0b6514316e865a55dfb",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/lib/terminal/clientSteps.ts",
-      "sha256": "99fd3abaadb0540b13c750d6b38c90b1054f6e641d01cee1135bbbd84a1dee7c",
-      "symbols": [
-        "CLIENT_READ",
-        "CLIENT_THOUGHT",
-        "ClientStepStatus",
-        "READING",
-        "ROUTINE_ROW",
-        "STOPPED_REPLY",
-        "count",
-        "isClientStep",
-        "isRoutineTurn",
-        "listed",
-        "rated",
-        "seconds",
-        "thoughtDone",
-        "thoughtFrame",
-        "thoughtStopped",
-        "time",
-        "total",
-        "workingText"
-      ],
-      "imports": [],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(shell)/dashboard/automations/page.tsx",
-        "frontend/src/app/(shell)/dashboard/projects/page.tsx",
-        "frontend/src/app/(shell)/layout.tsx",
-        "frontend/src/app/(workspace)/layout.tsx",
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/lib/terminal/activityPresentation.ts:2",
-        "frontend/src/lib/terminal/processingStream.ts:7"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:4d960af0ed9e85588685",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/lib/terminal/describeCommand.ts",
-      "sha256": "e1ff2293dc9aa05db669fcaac7d53ec092491b32619ace86c794a6ae9c0c23c9",
-      "symbols": [
-        "CommandStory",
-        "RULES",
-        "Rule",
-        "VERBS",
-        "Verb",
-        "WORDS",
-        "bare",
-        "byName",
-        "cmdletStory",
-        "describeCommand",
-        "found",
-        "last",
-        "named",
-        "objectOf",
-        "part",
-        "parts",
-        "phrase",
-        "program",
-        "rule",
-        "script",
-        "story",
-        "thing",
-        "told",
-        "verb",
-        "words"
-      ],
-      "imports": [
-        "./stepIcons"
-      ],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/lib/terminal/processingStream.ts:1"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
@@ -122424,192 +120378,6 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
-      "id": "surface:f97bad94eb42e051ed62",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/lib/terminal/processingStream.ts",
-      "sha256": "843f53d4dd464fa56f50144c20e5c15121922124378e5bc1719fabb0390d9779",
-      "symbols": [
-        "MAX_ENTRIES",
-        "PAST",
-        "PHRASE",
-        "PlanStatus",
-        "SORT",
-        "StreamEntry",
-        "StreamEvidence",
-        "StreamGroup",
-        "StreamLineState",
-        "StreamPlan",
-        "StreamStep",
-        "WRAPPER_STEP",
-        "app",
-        "buildProcessingStream",
-        "changed",
-        "clean",
-        "command",
-        "counts",
-        "delivered",
-        "detail",
-        "entries",
-        "entry",
-        "evidence",
-        "evidenceBlock",
-        "evidenceFor",
-        "files",
-        "flush",
-        "groupStream",
-        "groupTitle",
-        "isCommand",
-        "key",
-        "label",
-        "live",
-        "liveId",
-        "open",
-        "ordered",
-        "otherSteps",
-        "out",
-        "own",
-        "pastTense",
-        "planStatuses",
-        "planned",
-        "previous",
-        "rest",
-        "row",
-        "run",
-        "say",
-        "searched",
-        "searches",
-        "searching",
-        "seenNotes",
-        "shown",
-        "splitLiveStep",
-        "standalone",
-        "state",
-        "statuses",
-        "step",
-        "text",
-        "thought",
-        "tidy",
-        "told",
-        "working"
-      ],
-      "imports": [
-        "./activityPresentation",
-        "./activityTimeline",
-        "./clientSteps",
-        "./describeCommand",
-        "./stepIcons",
-        "./terminalRedaction"
-      ],
-      "runtimeImports": [
-        "frontend/src/lib/terminal/activityPresentation.ts",
-        "frontend/src/lib/terminal/activityTimeline.ts",
-        "frontend/src/lib/terminal/clientSteps.ts",
-        "frontend/src/lib/terminal/describeCommand.ts",
-        "frontend/src/lib/terminal/terminalRedaction.ts"
-      ],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/activity/ActivityTimeline.tsx:19",
-        "frontend/src/components/activity/ProcessingStream.tsx:10"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [
-        "frontend/src/lib/terminal/processingStream.ts#StreamEvidence",
-        "frontend/src/lib/terminal/processingStream.ts#evidence",
-        "frontend/src/lib/terminal/processingStream.ts#evidenceBlock",
-        "frontend/src/lib/terminal/processingStream.ts#evidenceFor"
-      ],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:64d3429f35e151f27537",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/lib/terminal/processingView.ts",
-      "sha256": "f319c69229695282a5af2ffec3ec8f1f7ed99b5eab713eeba42aec461dc37255",
-      "symbols": [
-        "BuildProcessingViewOptions",
-        "HEADING_BY_KIND",
-        "MODEL_KINDS",
-        "ProcessingChecklistItem",
-        "ProcessingChecklistSource",
-        "ProcessingStepStatus",
-        "ProcessingTone",
-        "ProcessingView",
-        "buildProcessingView",
-        "checklist",
-        "checklistFromRows",
-        "checklistFromTodos",
-        "checklistSource",
-        "clean",
-        "detail",
-        "done",
-        "failedSteps",
-        "family",
-        "familyFromLabel",
-        "finishedRows",
-        "finishedSteps",
-        "heading",
-        "items",
-        "label",
-        "lead",
-        "paragraph",
-        "parallel",
-        "parts",
-        "plan",
-        "progressClause",
-        "row",
-        "seen",
-        "sentence",
-        "status",
-        "text",
-        "toneFor"
-      ],
-      "imports": [
-        "../swarm",
-        "./activityPresentation",
-        "./activityTimeline",
-        "./stepIcons",
-        "./terminalRedaction"
-      ],
-      "runtimeImports": [
-        "frontend/src/lib/terminal/activityPresentation.ts",
-        "frontend/src/lib/terminal/activityTimeline.ts",
-        "frontend/src/lib/terminal/terminalRedaction.ts"
-      ],
-      "entryPoints": [],
-      "callers": [],
-      "reachable": false,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "DEAD_OR_UNREACHABLE",
-      "confidence": "LOW",
-      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
-      "knownRisk": "Production source contains annotated mock/TODO/placeholder/simulation markers; individual findings classified separately.",
-      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
       "id": "surface:a91eaf7f089c8dce4b1c",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/terminal/requiredInteractions.ts",
@@ -122663,135 +120431,6 @@
       "testCoverage": [
         "frontend/src/lib/terminal/requiredInteractions.test.ts"
       ],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:88fb8546ae460eb39cff",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/lib/terminal/shortStep.ts",
-      "sha256": "6ec223f06463fdbde73d3bd2092350c90b2328478e851267d851f77efb1d759e",
-      "symbols": [
-        "LIMIT",
-        "found",
-        "short",
-        "shortStep"
-      ],
-      "imports": [],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/activity/ActivityTimeline.tsx:18",
-        "frontend/src/components/activity/ProcessingStream.tsx:16"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:640a9663a06fc34a75af",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/lib/terminal/stepIcons.ts",
-      "sha256": "71e3445953250cc68904a9ff0b369c0c4304d6dce5fb49266bd69672e394bf93",
-      "symbols": [
-        "CODE",
-        "COMMAND_ICONS",
-        "KEYS",
-        "MOVIE",
-        "PACKED",
-        "PICTURE",
-        "PROGRAM",
-        "SOUND",
-        "STEP_ICON_KEYS",
-        "StepIconKey",
-        "iconForCommand",
-        "iconForFile",
-        "iconForTarget",
-        "isStepIcon"
-      ],
-      "imports": [],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(shell)/dashboard/automations/page.tsx",
-        "frontend/src/app/(shell)/dashboard/projects/page.tsx",
-        "frontend/src/app/(shell)/layout.tsx",
-        "frontend/src/app/(workspace)/layout.tsx",
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/lib/terminal/activityPresentation.ts:1"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:3ea3b7449f217ad8007a",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/lib/terminal/stepLogos.ts",
-      "sha256": "a77299cd5218603f95b7b4dd8a3b3cba9c9654e69b1a0924ff28c47a89e99ef6",
-      "symbols": [
-        "APPS",
-        "NAMES",
-        "PRIVATE",
-        "PROGRAMS",
-        "appNamed",
-        "command",
-        "found",
-        "part",
-        "program",
-        "stepLogos"
-      ],
-      "imports": [],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/activity/ProcessingStream.tsx:15"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
@@ -123059,9 +120698,6 @@
       ],
       "callers": [
         "frontend/src/lib/engineeringArtifact.ts:14",
-        "frontend/src/lib/terminal/activityPresentation.ts:4",
-        "frontend/src/lib/terminal/processingStream.ts:6",
-        "frontend/src/lib/terminal/processingView.ts:6",
         "frontend/src/lib/terminal/terminalEventAdapter.ts:24",
         "frontend/src/lib/terminal/terminalEventModel.test.ts:7"
       ],
@@ -123142,53 +120778,6 @@
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
       "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:a589bad54ce7d8292c4a",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/lib/terminal/textIcons.ts",
-      "sha256": "71438d79a7374519336a85848aeb39ce1196b2fbc7b93c52f85c91655ac2f239",
-      "symbols": [
-        "SYNONYMS",
-        "WEAK",
-        "base",
-        "found",
-        "hit",
-        "i",
-        "joined",
-        "list",
-        "lucideNameForText",
-        "pick",
-        "singular",
-        "stem",
-        "verbForms",
-        "word",
-        "words"
-      ],
-      "imports": [],
-      "runtimeImports": [],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/components/activity/StepGlyph.tsx:6"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Production source contains annotated mock/TODO/placeholder/simulation markers; individual findings classified separately.",
       "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
@@ -124738,61 +122327,6 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
-      "id": "surface:d31c3946d69a9a5da2d8",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/lib/work/leases.ts",
-      "sha256": "4166f4c485a6740e35f8fdab6a26f8fd0cabf0275119c05e6634a76b6e025316",
-      "symbols": [
-        "Lease",
-        "LeaseApi",
-        "RENEW_MS",
-        "announce",
-        "beat",
-        "first",
-        "holder",
-        "holderId",
-        "inBrowser",
-        "lease",
-        "name",
-        "resource",
-        "short",
-        "tab",
-        "text",
-        "timer",
-        "told",
-        "web",
-        "whileLeased"
-      ],
-      "imports": [
-        "@/lib/api"
-      ],
-      "runtimeImports": [
-        "frontend/src/lib/api.ts"
-      ],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/workspace/page.tsx",
-        "frontend/src/app/os-preview/rich-results/page.tsx"
-      ],
-      "callers": [
-        "frontend/src/lib/browserBuilder/runner.ts:5"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
       "id": "surface:b5edb614db4d1e08bc1e",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/workLanes.ts",
@@ -125281,7 +122815,7 @@
         "frontend/src/components/response-experience-v2/document.ts:2",
         "frontend/src/components/terminal/XrogaBlockView.tsx:11",
         "frontend/src/lib/goldenJourneyRendering.test.ts:7",
-        "frontend/src/lib/researchHandoff.ts:2",
+        "frontend/src/lib/researchHandoff.ts:1",
         "frontend/src/lib/responseCoverageContract.test.ts:4",
         "frontend/src/lib/responsePresentation.integration.test.ts:5",
         "frontend/src/lib/xrogaA2uiAdapter.ts:1",
@@ -125526,9 +123060,8 @@
         "frontend/src/components/terminal/SourceCitation.tsx:6",
         "frontend/src/components/terminal/WebSourcesPanel.tsx:6",
         "frontend/src/lib/formatAiMarkdown.tsx:30",
-        "frontend/src/lib/researchHandoff.ts:4",
         "frontend/src/lib/sanitizeChatMessages.ts:5",
-        "frontend/src/lib/xrogaCitations.test.ts:7"
+        "frontend/src/lib/xrogaCitations.test.ts:6"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -126202,7 +123735,7 @@
         "frontend/src/components/response-experience-v2/shareSnapshot.test.ts:3",
         "frontend/src/context/TerminalChatContext.tsx:99",
         "frontend/src/lib/modelHandoff.ts:1",
-        "frontend/src/lib/researchHandoff.ts:3",
+        "frontend/src/lib/researchHandoff.ts:2",
         "frontend/src/lib/responseCoverageContract.test.ts:3",
         "frontend/src/lib/responseIcons.test.ts:4",
         "frontend/src/lib/responsePresentation.integration.test.ts:4",
@@ -127019,7 +124552,6 @@
         "frontend/src/components/terminal/WorkspaceIdentityMenu.tsx:24",
         "frontend/src/components/terminal/WorkspaceLauncher.tsx:6",
         "frontend/src/components/terminal/WorkspacePeopleControls.tsx:11",
-        "frontend/src/components/workspace/BrowserBuilder.tsx:7",
         "frontend/src/context/TerminalChatContext.tsx:165",
         "frontend/src/context/TerminalChatContext.tsx:204",
         "frontend/src/context/TerminalChatContext.tsx:2709",
@@ -147037,15 +144569,6 @@
       "state": "DEAD_OR_UNREACHABLE"
     },
     {
-      "id": "schedule:58b9cc17df436d8ffe5d",
-      "sourcePath": "frontend/src/components/workspace/BuildThinking.tsx",
-      "line": 49,
-      "kind": "setInterval",
-      "symbol": "BuildThinking",
-      "reachable": true,
-      "state": "IMPLEMENTED_BUT_UNVERIFIED"
-    },
-    {
       "id": "schedule:c25ea825f7e0abaeffb6",
       "sourcePath": "frontend/src/hooks/useBackgroundBuildJobs.ts",
       "line": 208,
@@ -147062,24 +144585,6 @@
       "symbol": "useBuildCompletionAlerts",
       "reachable": false,
       "state": "DEAD_OR_UNREACHABLE"
-    },
-    {
-      "id": "schedule:c080d9a4c608f2f5b68b",
-      "sourcePath": "frontend/src/lib/work/leases.ts",
-      "line": 32,
-      "kind": "setInterval",
-      "symbol": "announce",
-      "reachable": true,
-      "state": "IMPLEMENTED_BUT_UNVERIFIED"
-    },
-    {
-      "id": "schedule:57174ddcdfb85d35a2cd",
-      "sourcePath": "frontend/src/lib/work/leases.ts",
-      "line": 48,
-      "kind": "setInterval",
-      "symbol": "whileLeased",
-      "reachable": true,
-      "state": "IMPLEMENTED_BUT_UNVERIFIED"
     },
     {
       "id": "schedule:4dbef073f46fea7b8df0",
@@ -152346,86 +149851,6 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:a2917780bedd6b8e1c36",
-      "sourcePath": "frontend/src/lib/terminal/processingView.ts",
-      "line": 127,
-      "kind": "TODO",
-      "reachable": false,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
-      "id": "finding:3691309a785de53c9dd4",
-      "sourcePath": "frontend/src/lib/terminal/processingView.ts",
-      "line": 128,
-      "kind": "TODO",
-      "reachable": false,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
-      "id": "finding:eaeccc58dbc9efc1ed7f",
-      "sourcePath": "frontend/src/lib/terminal/processingView.ts",
-      "line": 130,
-      "kind": "TODO",
-      "reachable": false,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
-      "id": "finding:3c4ee6ab931a15ce2586",
-      "sourcePath": "frontend/src/lib/terminal/processingView.ts",
-      "line": 130,
-      "kind": "TODO",
-      "reachable": false,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
-      "id": "finding:fe4fc2c1fcb5f3159a50",
-      "sourcePath": "frontend/src/lib/terminal/processingView.ts",
-      "line": 130,
-      "kind": "TODO",
-      "reachable": false,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
-      "id": "finding:fdd98fcf0b78a0e37b66",
-      "sourcePath": "frontend/src/lib/terminal/processingView.ts",
-      "line": 134,
-      "kind": "TODO",
-      "reachable": false,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
-      "id": "finding:79af3f741e3ff5ac23f0",
-      "sourcePath": "frontend/src/lib/terminal/textIcons.ts",
-      "line": 34,
-      "kind": "TODO",
-      "reachable": true,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
-      "id": "finding:41336c7e2dc218a0b40d",
-      "sourcePath": "frontend/src/lib/terminal/textIcons.ts",
-      "line": 34,
-      "kind": "TODO",
-      "reachable": true,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
       "id": "finding:56ca1048e6215c4dc817",
       "sourcePath": "scripts/batch4/local-fairness-benchmark.ts",
       "line": 35,
@@ -155912,69 +153337,6 @@
       "sourcePath": "frontend/src/lib/voiceApi.ts",
       "line": 28,
       "callee": "fetchApiResponse",
-      "reachable": true
-    },
-    {
-      "id": "frontend-call:e3f1b1142ed3acf351c0",
-      "sourcePath": "frontend/src/lib/work/leases.ts",
-      "line": 30,
-      "callee": "api.take().catch",
-      "reachable": true
-    },
-    {
-      "id": "frontend-call:5038344f91ac6f212676",
-      "sourcePath": "frontend/src/lib/work/leases.ts",
-      "line": 30,
-      "callee": "api.take",
-      "reachable": true
-    },
-    {
-      "id": "frontend-call:8ce974b2ccc85ed96859",
-      "sourcePath": "frontend/src/lib/work/leases.ts",
-      "line": 33,
-      "callee": "api.release",
-      "reachable": true
-    },
-    {
-      "id": "frontend-call:14e85190f41cbaefa748",
-      "sourcePath": "frontend/src/lib/work/leases.ts",
-      "line": 43,
-      "callee": "api.take().catch",
-      "reachable": true
-    },
-    {
-      "id": "frontend-call:6113e2b6cf6e1238ad3f",
-      "sourcePath": "frontend/src/lib/work/leases.ts",
-      "line": 43,
-      "callee": "api.take",
-      "reachable": true
-    },
-    {
-      "id": "frontend-call:48fed8e01d2ef3d8d145",
-      "sourcePath": "frontend/src/lib/work/leases.ts",
-      "line": 48,
-      "callee": "api.take().catch",
-      "reachable": true
-    },
-    {
-      "id": "frontend-call:0bec17d62501ecf4ce10",
-      "sourcePath": "frontend/src/lib/work/leases.ts",
-      "line": 48,
-      "callee": "api.take",
-      "reachable": true
-    },
-    {
-      "id": "frontend-call:8ac1eb25d29a9f4e4dad",
-      "sourcePath": "frontend/src/lib/work/leases.ts",
-      "line": 50,
-      "callee": "api.release().catch",
-      "reachable": true
-    },
-    {
-      "id": "frontend-call:73a278f56d3b946a5d8d",
-      "sourcePath": "frontend/src/lib/work/leases.ts",
-      "line": 50,
-      "callee": "api.release",
       "reachable": true
     },
     {

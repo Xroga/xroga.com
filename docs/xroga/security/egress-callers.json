@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "1708c9a82a076e4929675abde84f5af8a5dbfe9d5086efb3b66596d87cf67dc7",
+  "sourceTreeDigest": "721a61feb43579c263ca6c136ca95a5fd96d22263035343989db1249f3107d42",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -4978,22 +4978,6 @@
       ]
     },
     {
-      "id": "853fb080d31b94bc3e92",
-      "file": "frontend/src/lib/browserBuilder/modelSteps.ts",
-      "line": 36,
-      "entryPoint": "ask",
-      "transport": "send",
-      "callee": "send",
-      "callSha256": "81003bfcaf40f103a89b1adb5e12f4571d8bb3b9f9f9b344786e38ce69974431",
-      "destination": "DYNAMIC_OR_SDK_INTERNAL",
-      "trust": "UNREVIEWED_FRONTEND_OR_SHARED_CALLER",
-      "tenantAuthority": "REQUIRES_SOURCE_TRACE",
-      "currentProtection": "NOT_CERTIFIED",
-      "risk": "HIGH_RISK_PENDING_REVIEW",
-      "disposition": "PENDING_SOURCE_TRACE",
-      "evidence": null
-    },
-    {
       "id": "13608654d27d029cbf04",
       "file": "frontend/src/lib/driveUpload.ts",
       "line": 77,
@@ -5423,7 +5407,6 @@
         "d875c1fb0614082bd141",
         "f9cea4897b39781b679b",
         "e8a0d676ee1d532a3be6",
-        "853fb080d31b94bc3e92",
         "13608654d27d029cbf04",
         "811d45a99740e2ecccba"
       ]
@@ -5501,9 +5484,9 @@
     }
   ],
   "counts": {
-    "total": 163,
+    "total": 162,
     "reviewed": 162,
-    "pending": 1,
-    "unresolvedHighRiskBypasses": 1
+    "pending": 0,
+    "unresolvedHighRiskBypasses": 0
   }
 }

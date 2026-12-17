@@ -8,16 +8,16 @@
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 230,
-    "persistenceCandidates": 1023,
+    "persistenceCandidates": 1020,
     "ownerPredicateCandidates": 264,
-    "reviewRequired": 193,
+    "reviewRequired": 190,
     "reviewedCandidates": 830,
-    "unresolvedSafetyCandidates": 234,
+    "unresolvedSafetyCandidates": 231,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 23
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 193,
+    "REVIEW_REQUIRED": 190,
     "SCOPED_BOUNDARY": 533,
     "NARROW_EXCEPTION": 52,
     "NOT_PERSISTENCE": 204,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 79,
-    "unresolvedCandidateBoundaries": 944,
+    "unresolvedCandidateBoundaries": 941,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -6456,18 +6456,6 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "6f9890fa096bd6a80df1"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "8d9800890fb028ead48e"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "655683f887c6e27e4a39"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
         "id": "fbaca63a90f679479d96"
       },
       {
@@ -7401,18 +7389,6 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "6a5f707e725aad757a40"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "6f9890fa096bd6a80df1"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "8d9800890fb028ead48e"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "655683f887c6e27e4a39"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10345,10 +10321,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1023,
+    "currentCallers": 1020,
     "structuredVerified": 79,
-    "structuredUnproven": 944,
-    "manualUnresolved": 234,
+    "structuredUnproven": 941,
+    "manualUnresolved": 231,
     "manualUnsupported": 710,
     "agreedVerified": 79,
     "proofAwaitingManualReconciliation": 0
@@ -32013,39 +31989,6 @@
           }
         ]
       }
-    },
-    {
-      "id": "6f9890fa096bd6a80df1",
-      "path": "frontend/src/lib/browserBuilder/guards.ts",
-      "line": 22,
-      "enclosing": "openTables",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "6738024f55827fce4912b40d37ece2bf8934e2df516f682f689c920d0dac52a3"
-    },
-    {
-      "id": "8d9800890fb028ead48e",
-      "path": "frontend/src/lib/browserBuilder/guards.ts",
-      "line": 126,
-      "enclosing": "<module>",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "6738024f55827fce4912b40d37ece2bf8934e2df516f682f689c920d0dac52a3"
-    },
-    {
-      "id": "655683f887c6e27e4a39",
-      "path": "frontend/src/lib/browserBuilder/theme.ts",
-      "line": 57,
-      "enclosing": "refont",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "a9ded47cb27f3c9356acea170efc6693f52759f9aba07797cd0fabc0f3810c12"
     },
     {
       "id": "fbaca63a90f679479d96",
