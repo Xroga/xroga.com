@@ -6,6 +6,7 @@ import { createRequire } from 'module';
 import type { ModelId } from './models.js';
 import { boundedPublicGet, publicHttpsUrl } from '../security/egress/urlPolicy.js';
 import { withoutCredentialLines } from './safeContext.js';
+import { docxText, odfText, pptxText, xlsxText } from './officeText.js';
 
 // Import implementation directly — package root runs demo code on load in ESM
 const require = createRequire(import.meta.url);
@@ -41,6 +42,9 @@ function guessMime(att: ChatAttachment): string {
   if (/\.docx$/i.test(name)) {
     return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   }
+  if (/\.pptx$/i.test(name)) return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  if (/\.xlsx$/i.test(name)) return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  if (/\.(odt|ods|odp)$/i.test(name)) return 'application/vnd.oasis.opendocument.text';
   if (/\.md$/i.test(name)) return 'text/markdown';
   if (/\.csv$/i.test(name)) return 'text/csv';
   if (/\.json$/i.test(name)) return 'application/json';
@@ -206,7 +210,7 @@ export async function prepareAttachments(
         /\.docx$/i.test(name)
       ) {
         const buf = await fetchAsBuffer(att.url);
-        let text = await extractDocxText(buf);
+        let text = docxText(buf) || await extractDocxText(buf);
         if (!text.trim()) {
           text = '[DOCX received — could not extract text. Ask user to paste text or upload PDF/TXT.]';
         }
@@ -216,6 +220,15 @@ export async function prepareAttachments(
           text: text.slice(0, maxDocChars),
           chars: text.length,
         });
+      } else if (/presentationml|\.pptx$/i.test(mime + name) || /\.pptx$/i.test(name)) {
+        const text = pptxText(await fetchAsBuffer(att.url));
+        documents.push({ name, mimeType: mime, text: (text || '[PowerPoint received, but no text was found on its slides.]').slice(0, maxDocChars), chars: text.length });
+      } else if (/spreadsheetml|\.xlsx$/i.test(mime + name)) {
+        const text = await xlsxText(await fetchAsBuffer(att.url));
+        documents.push({ name, mimeType: mime, text: (text || '[Excel file received, but no cells with values were found.]').slice(0, maxDocChars), chars: text.length });
+      } else if (/opendocument|\.(odt|ods|odp)$/i.test(mime + name)) {
+        const text = odfText(await fetchAsBuffer(att.url));
+        documents.push({ name, mimeType: mime, text: (text || '[OpenDocument file received, but no text was found in it.]').slice(0, maxDocChars), chars: text.length });
       } else if (isTextishMime(mime, name)) {
         const buf = await fetchAsBuffer(att.url);
         const text = buf.toString('utf8');
@@ -225,6 +238,10 @@ export async function prepareAttachments(
           text: text.slice(0, maxDocChars),
           chars: text.length,
         });
+      } else {
+        // A type nobody reads here is said out loud, so the answer tells the reader instead of ignoring the file.
+        const note = `[Could not read ${name}: files of type ${mime} are not read yet. Ask the reader for a PDF, Word, Excel, PowerPoint, text or image copy.]`;
+        documents.push({ name, mimeType: mime, text: note, chars: 0 });
       }
     } catch (err) {
       console.warn('[attachments] extract failed:', name, (err as Error).message);
