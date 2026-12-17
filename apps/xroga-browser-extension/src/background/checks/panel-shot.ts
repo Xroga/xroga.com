@@ -44,7 +44,7 @@ defineCheck({
     await chrome.tabs.update(view.id!, { active: true });
     const png = await chrome.tabs.captureVisibleTab(window, { format: 'png' }).catch(() => '');
     // Expanded history: the run's activity rows with their icons.
-    await panel(page.id!, 'click', { label: 'Worked for' }).catch(() => undefined);
+    await panel(page.id!, 'click', { label: 'Thought for' }).catch(() => undefined);
     await sleep(700);
     const expandedPng = await chrome.tabs.captureVisibleTab(window, { format: 'png' }).catch(() => '');
     const read = await panel(page.id!, 'read');

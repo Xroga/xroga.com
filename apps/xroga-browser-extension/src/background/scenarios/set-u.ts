@@ -325,8 +325,8 @@ for (const [mode, decision, by] of [
 
 scenario(
   'U-8.4-no-paths',
-  'The agent cannot upload a path: not in its schema, and refused by its session',
-  'the agent uploads attached files only',
+  'The agent cannot upload a path the person did not write in the chat',
+  'a path from the model alone is refused before the browser',
   async ctx => {
     const run = await runAgent(
       ctx,
@@ -345,23 +345,10 @@ scenario(
           : { toolCalls: [{ name: 'done', input: { outcome: 'failed', summary: 'Refused.' }, id: 'd' }] },
       { session: agentWrites('run', 'auto') },
     );
-    const { controller } = await layer();
-    const { createAgentSession } = await import('@src/extension/agent-session');
-    const direct = createAgentSession(controller);
-    opened.push(direct);
-    const tabId = await ctx.open(PAGE, { attach: false });
-    direct.shareTab(tabId);
-    const layerRefusal = await direct.call('upload', {
-      tabId,
-      target: { role: 'button', name: 'Document' },
-      paths: ['/etc/passwd'],
-    });
     return outcome(
-      'the call is refused before the layer; an agent session refuses paths too; the input stays empty',
-      `${run.results.p?.split('\n')[0]} | ${layerRefusal.error?.code} | ${run.pageText.includes('No document')}`,
-      /^error/.test(run.results.p ?? '') &&
-        layerRefusal.error?.code === 'CAPABILITY_DISABLED' &&
-        run.pageText.includes('No document'),
+      'the loop refuses a path the person did not write, before the browser; the input stays empty',
+      `${run.results.p?.split('\n').slice(0, 2).join(' ')} | ${run.pageText.includes('No document')}`,
+      /^error NOT_FOUND/.test(run.results.p ?? '') && run.pageText.includes('No document'),
     );
   },
 );

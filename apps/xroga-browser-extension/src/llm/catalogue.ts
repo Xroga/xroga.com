@@ -57,7 +57,7 @@ export interface CatalogueDefaults {
 }
 
 /** The output limit every request carries at most, for every model: no row states one (`requestOutputLimit`). */
-export const OUTPUT_LIMIT = 16_384;
+export const OUTPUT_LIMIT = 48_000;
 
 /** The largest context window taken from a refusal or typed by the user. */
 export const MAX_CONTEXT_WINDOW = 2_000_000;

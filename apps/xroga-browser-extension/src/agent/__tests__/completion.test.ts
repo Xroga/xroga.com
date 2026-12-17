@@ -208,7 +208,7 @@ describe('ending with plain text', () => {
     expect(notes).toBe(0);
   });
 
-  it('after a mutation: one note, then partial', async () => {
+  it('after a verified mutation: a plain reply ends the run, with no second turn', async () => {
     const layer = new FakeLayer({ click: () => effect(4) });
     const { end, notes } = await run(
       [
@@ -218,8 +218,8 @@ describe('ending with plain text', () => {
       ],
       layer,
     );
-    expect(notes).toBe(1);
-    expect(end).toMatchObject({ status: 'done', outcome: 'partial' });
+    expect(notes).toBe(0);
+    expect(end).toMatchObject({ status: 'done', outcome: 'success' });
   });
 });
 

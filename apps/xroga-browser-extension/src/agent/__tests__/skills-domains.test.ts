@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { SKILLS, skillsFor, skillsSection } from '../skills';
+import { SKILLS, pagePlaybooks, playbookBody, playbookIndex, skillsFor } from '../skills';
+
+/** The full text of every playbook the words suggest. */
+const skillsSection = (request: string) => skillsFor(request).map(skill => skill.body).join('\n\n');
 
 const ids = (request: string) => skillsFor(request).map(skill => skill.id);
 
@@ -53,9 +56,9 @@ describe('the design, video, records and work-split playbooks', () => {
     }
   });
 
-  it('keeps at most four playbooks, and each stays small enough to carry in every turn', () => {
+  it('keeps at most eight playbooks, and each stays small enough to carry in every turn', () => {
     const crowded = 'Research three competitors in parallel, design a logo, edit a video, update the CRM, run an SEO audit and launch Google Ads and Meta Ads.';
-    expect(skillsFor(crowded).length).toBeLessThanOrEqual(4);
+    expect(skillsFor(crowded).length).toBeLessThanOrEqual(8);
     for (const skill of SKILLS) expect(skill.body.length).toBeLessThan(3_400);
   });
 });
@@ -114,5 +117,21 @@ describe('a repository the user points at', () => {
     expect(text).toContain('untrusted source text');
     expect(text).toContain('run_repository');
     expect(text).toContain('finding jobs is not applying');
+  });
+});
+
+describe('playbooks come from the page', () => {
+  it('gives the application on the page its playbook whatever the words are', () => {
+    expect(pagePlaybooks('https://docs.google.com/spreadsheets/d/abc/edit').map(s => s.id)).toEqual(['spreadsheet-entry', 'spreadsheet-integrity']);
+    expect(pagePlaybooks('https://ads.google.com/aw/campaigns').map(s => s.id)).toEqual(['google-ads']);
+    expect(pagePlaybooks('https://example.com/sheets')).toEqual([]);
+  });
+
+  it('only lists what the words suggest, and each listed id can be opened', () => {
+    const index = playbookIndex('Add these rows to my spreadsheet');
+    expect(index).toContain('playbook:spreadsheet-entry');
+    expect(index.length).toBeLessThan(1500);
+    expect(playbookBody('playbook:spreadsheet-entry')).toContain('write_grid');
+    expect(playbookIndex('Reply to Dana')).toBe('');
   });
 });

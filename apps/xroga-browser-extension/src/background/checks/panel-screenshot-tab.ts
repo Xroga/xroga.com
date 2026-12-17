@@ -50,7 +50,7 @@ defineCheck({
       }>;
       const first = JSON.stringify(requests.at(-2)?.messages ?? []);
       const second = JSON.stringify(requests.at(-1)?.messages ?? []);
-      const steps = (await panel(id, 'read')).transcript.split('\n').find(l => /^Worked for /.test(l.trim()));
+      const steps = (await panel(id, 'read')).transcript.split('\n').find(l => /^Thought for /.test(l.trim()));
       if (steps) await panel(id, 'click', { label: steps.trim() });
       await sleep(200);
       const after = await panel(id, 'read');

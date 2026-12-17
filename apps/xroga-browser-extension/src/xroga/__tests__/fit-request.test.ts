@@ -32,3 +32,13 @@ describe('fitRequest', () => {
     expect(out.tools[0].function.description.length).toBeLessThanOrEqual(MAX_DESCRIPTION);
   });
 });
+
+describe('limits a server states for itself', () => {
+  it('uses them instead of the built-in numbers, and keeps the built-in ones when none are stated', async () => {
+    const { fitRequest, MAX_TEXT } = await import('../fit-request');
+    const long = 'x'.repeat(MAX_TEXT + 5_000);
+    const req = { messages: [{ role: 'user', content: long }] };
+    expect((fitRequest(req).messages[0] as { content: string }).content.length).toBeLessThanOrEqual(MAX_TEXT);
+    expect((fitRequest(req, { textChars: 200_000 }).messages[0] as { content: string }).content).toBe(long);
+  });
+});

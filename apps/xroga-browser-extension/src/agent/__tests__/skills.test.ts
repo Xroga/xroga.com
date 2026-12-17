@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { skillsFor, skillsSection } from '../skills';
+import { skillsFor } from '../skills';
+
+/** The full text of every playbook the words suggest. */
+const skillsSection = (request: string) => skillsFor(request).map(skill => skill.body).join('\n\n');
 
 const ids = (request: string) => skillsFor(request).map(skill => skill.id);
 
@@ -56,11 +59,11 @@ describe('skillsFor', () => {
     expect(skillsSection('Log in to my account and open the dashboard')).toContain('ask_user');
   });
 
-  it('never gives more than four playbooks and always keeps long-task when it fits', () => {
+  it('never gives more than eight playbooks and always keeps long-task when it fits', () => {
     const everything =
       'First research and compare competitors, then fill the form, then open the Google Ads dashboard report, then fix the code bug on GitHub, then check the Supabase database, then deploy and publish, log in to my account';
     const picked = ids(everything);
-    expect(picked.length).toBeLessThanOrEqual(4);
+    expect(picked.length).toBeLessThanOrEqual(8);
     expect(picked).toContain('long-task');
     for (const skill of skillsFor(everything)) expect(skill.body.length).toBeLessThan(3_200);
   });

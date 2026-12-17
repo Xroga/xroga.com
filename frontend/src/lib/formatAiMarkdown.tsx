@@ -1,14 +1,25 @@
 'use client';
 
+import { calloutTone, keepTitleLines, nodeText } from '@/lib/answerCallout';
 import React, {
   useCallback,
   useEffect,
-  useRef,
   useState,
 } from 'react';
-import { createPortal } from 'react-dom';
-import { ArrowUpRight, Check, Copy, Search } from 'lucide-react';
-import { SourceLogo } from '@/components/terminal/SourceLogo';
+import { Search } from 'lucide-react';
+import { CodePanel } from '@/components/native-openui/upstream/components/code-panel';
+import { SortableAnswerTable } from '@/components/terminal/SortableAnswerTable';
+import { withBrandMarks } from '@/lib/brandMarks';
+import { splitBadges, takeAccent, takeMark } from '@/lib/answerMarks';
+import { repairAnswerMarkup } from '@/lib/repairAnswer';
+import { asReadingLines } from '@/lib/readingLines';
+import { usesWorkspaceMarks, withoutOrphanCitations } from '@/lib/savedNativeAnswer';
+import { MarkdownBlocks } from '@/components/native-openui/upstream/components/markdown';
+import { evidenceCitation } from '@/components/native-openui/evidence';
+import { AnswerIcon, hasIcon } from '@/components/native-openui/upstream/components/answer-icon';
+import { SourceCitation } from '@/components/terminal/SourceCitation';
+import { PluginBrandLogo } from '@/components/integrations/PluginBrandLogo';
+import { PluginPermissionControl } from '@/components/integrations/PluginPermissionControl';
 
 import ReactMarkdown, {
   type Components,
@@ -16,7 +27,7 @@ import ReactMarkdown, {
 } from 'react-markdown';
 
 import remarkGfm from 'remark-gfm';
-import { remarkSourceCitations, safeSourceUrl, sourceClickUrl, type CitationSource } from './xrogaCitations';
+import { citationLabelNumber, numberedCitation, remarkSourceCitations, safeSourceUrl, type CitationSource } from './xrogaCitations';
 
 import {
   ApiError,
@@ -30,6 +41,8 @@ import {
 } from './oauthPopupResult';
 
 import { xrogaConnect } from './xrogaConnect';
+import { compactConnectedAppConfirmationMarkdown, readableActionResult, readableActionSpend, workspaceReviewId } from './connectedAppResult';
+import { RESEARCH_RECEIPT_AVAILABLE } from './researchHandoff';
 
 function joinClasses(
   ...values:
@@ -109,38 +122,6 @@ export const safeMarkdownUrl:
     }
   };
 
-const CONFIRMATION_PATH =
-  /^\/dashboard\/actions\/confirm\/([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/?$/i;
-
-function confirmationIdFromHref(
-  href:
-    string |
-    undefined,
-): string | null {
-  if (
-    !href
-  ) {
-    return null;
-  }
-
-  try {
-    const parsed =
-      new URL(
-        href,
-        'https://xroga.local',
-      );
-
-    return (
-      parsed.pathname.match(
-        CONFIRMATION_PATH,
-      )?.[1] ??
-      null
-    );
-  } catch {
-    return null;
-  }
-}
-
 type ConfirmationStatus =
   | 'pending'
   | 'executing'
@@ -167,8 +148,8 @@ interface SafeConfirmation {
     string;
   expiresAt:
     string;
-  approval?: { accountReference: string; operation: string; actionDigest: string; destination: unknown;
-    criticalParameters: unknown; spendMaximumMicroUsd: string | null; currency: string | null };
+  approval?: { spendMaximumMicroUsd: string | null; currency: string | null };
+  researchReview?: Array<{ label: string; value: string }>;
 }
 
 function toolkitLabel(
@@ -241,6 +222,8 @@ export function BusinessActionConfirmationInline({
       false,
     );
 
+  const [researchReviewOpen, setResearchReviewOpen] = useState(false);
+
   useEffect(
     () => {
       let active =
@@ -301,7 +284,9 @@ export function BusinessActionConfirmationInline({
           busy ||
           confirmation
             ?.status !==
-            'pending'
+            'pending' ||
+          (confirmation.toolkit === 'xroga-native-research' &&
+            (!researchReviewOpen || !confirmation.researchReview?.length))
         ) {
           return;
         }
@@ -343,8 +328,12 @@ export function BusinessActionConfirmationInline({
           );
 
           setNotice(
-            result.response,
+            result.toolkit === 'xroga-native-research' ? null : readableActionResult(result.response),
           );
+          if (result.ok && result.toolkit === 'xroga-native-research' &&
+              result.confirmation.status === 'consumed' && result.confirmation.id === confirmationId) {
+            window.dispatchEvent(new CustomEvent(RESEARCH_RECEIPT_AVAILABLE, { detail: confirmationId }));
+          }
         } catch (
           error
         ) {
@@ -372,9 +361,9 @@ export function BusinessActionConfirmationInline({
       },
       [
         busy,
-        confirmation
-          ?.status,
+        confirmation,
         confirmationId,
+        researchReviewOpen,
       ],
     );
 
@@ -459,54 +448,68 @@ export function BusinessActionConfirmationInline({
   const status =
     confirmation
       ?.status;
+  const approval = confirmation?.approval;
+  const savedSearch = confirmation?.toolkit === 'xroga-native-research';
+  const privateRead = confirmation?.risk === 'read' || savedSearch;
+  const maximumSpend = !savedSearch && approval && readableActionSpend(approval.spendMaximumMicroUsd, approval.currency);
+  const reviewHref = `/dashboard/actions/confirm/${encodeURIComponent(confirmationId)}`;
+  const statusMessage = {
+    executing: savedSearch ? 'Searching the web…' : 'Action in progress…',
+    consumed: savedSearch ? 'Loading the saved research answer…' : 'The provider reported completion.',
+    cancelled: 'Cancelled.',
+    failed: 'The request could not be completed.',
+    expired: 'This request expired.',
+  };
 
   return (
-    <span className="my-2 flex w-full max-w-xl flex-col gap-2 rounded-xl border border-[var(--card-border)]/70 bg-[var(--foreground)]/[0.025] p-3 align-top">
-      <span className="flex items-center justify-between gap-3">
-        <span className="font-semibold text-[var(--foreground)]">
-          Confirm external action
+    <span aria-busy={Boolean(busy)} className="my-2 flex w-full max-w-xl flex-col gap-2 rounded-xl border border-[var(--card-border)]/70 bg-[var(--foreground)]/[0.025] p-3 align-top">
+      <span className="flex min-w-0 flex-wrap items-start gap-2">
+        {confirmation && !savedSearch ? (
+          <PluginBrandLogo id={confirmation.toolkit} name={toolkitLabel(confirmation.toolkit)} toolkit={confirmation.toolkit} size="micro" />
+        ) : null}
+        <span className="min-w-0 flex-1 text-[13px] leading-relaxed text-[var(--foreground)]">
+          {confirmation ? (savedSearch ? 'Share a web research request' : confirmation.summary) : !failed ? 'Loading action…' : null}
         </span>
-
-        {confirmation ? (
-          <span className="rounded-full border border-[var(--card-border)]/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--foreground)]/60">
-            {toolkitLabel(
-              confirmation.toolkit,
-            )}
-            {' · '}
-            {confirmation.risk}
-          </span>
+        {status === 'pending' && confirmation && !confirmation.toolkit.startsWith('xroga-') ? (
+          <PluginPermissionControl toolkit={confirmation.toolkit} pluginName={toolkitLabel(confirmation.toolkit)} buttonOnly compact />
         ) : null}
       </span>
 
-      {confirmation ? (
-        <span className="flex flex-col gap-1 text-[13px] leading-relaxed text-[var(--foreground)]/80">
-          <span>{confirmation.summary}</span>
-          {confirmation.request ? <span className="text-[11px] text-[var(--foreground)]/55">Your request: {confirmation.request}</span> : null}
+      {status === 'pending' && savedSearch && confirmation?.researchReview?.length ? (
+        <>
+          <button type="button" aria-expanded={researchReviewOpen}
+            className="self-start text-[12px] font-medium underline underline-offset-2"
+            onClick={() => setResearchReviewOpen(open => !open)}>
+            Review information to share
+          </button>
+          {researchReviewOpen && (
+            <span role="region" aria-label="Information to send" className="flex min-w-0 flex-col gap-3">
+              {confirmation.researchReview.map(({ label, value }, index) => (
+                <span key={index} className="flex min-w-0 flex-col gap-1 text-[12px]">
+                  <strong className="font-medium">{label}</strong>
+                  <span className="whitespace-pre-wrap break-words">{value}</span>
+                </span>
+              ))}
+              <button type="button" disabled={Boolean(busy)} onClick={confirm}
+                className="self-start rounded-lg bg-[var(--accent)] px-3 py-1.5 text-[12px] font-semibold text-white disabled:opacity-50">
+                {busy === 'confirm' ? 'Confirming…' : 'Approve information sharing'}
+              </button>
+            </span>
+          )}
+        </>
+      ) : status === 'pending' && !savedSearch && approval ? (
+        <span className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--foreground)]/70">
+          <a href={reviewHref} className="font-medium underline underline-offset-2">{privateRead ? 'Review and confirm' : 'Review details'}</a>
+          {maximumSpend ? <span>Up to {maximumSpend}</span> : null}
         </span>
-      ) : !failed ? (
-        <span className="text-[13px] text-[var(--foreground)]/65">
-          Loading the exact pending action…
-        </span>
-      ) : null}
-
-      {status ===
-      'pending' ? (
-        <span role="group" aria-label="Exact action approval" className="flex flex-col gap-1 text-[12px] text-[var(--foreground)]/75">
-          {confirmation?.approval ? <>
-            <span>Account: {confirmation.approval.accountReference}</span>
-            <span>Operation: {confirmation.approval.operation}</span>
-            <span>Destination: {JSON.stringify(confirmation.approval.destination)}</span>
-            <span>Spend ceiling: {confirmation.approval.spendMaximumMicroUsd === null ? 'No spending authority included' : `${confirmation.approval.spendMaximumMicroUsd} micro-USD, ${confirmation.approval.currency}`}</span>
-            <code className="block max-h-48 overflow-auto whitespace-pre-wrap break-all">{JSON.stringify(confirmation.approval.criticalParameters, null, 2)}</code>
-            <span className="break-all text-[10px]">Prepared digest: {confirmation.approval.actionDigest}</span>
-          </> : <span>This older action needs to be prepared again before confirmation.</span>}
-        </span>
+      ) : status === 'pending' ? (
+        <span className="text-[12px] text-[var(--foreground)]/70">This older action needs to be prepared again.</span>
       ) : null}
 
       {status ===
       'pending' ? (
         <span className="flex flex-wrap items-center gap-2 pt-1">
-          <button
+          {!privateRead && <button
             type="button"
             onClick={
               confirm
@@ -516,11 +519,8 @@ export function BusinessActionConfirmationInline({
             }
             className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-[12px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {busy ===
-            'confirm'
-              ? 'Confirming…'
-              : 'Confirm action'}
-          </button>
+            {busy === 'confirm' ? 'Confirming…' : 'Confirm action'}
+          </button>}
 
           <button
             type="button"
@@ -540,9 +540,6 @@ export function BusinessActionConfirmationInline({
               : 'Cancel'}
           </button>
 
-          <span className="text-[11px] text-[var(--foreground)]/50">
-            One dispatch attempt. Review uncertain outcomes before retrying.
-          </span>
         </span>
       ) : null}
 
@@ -550,20 +547,13 @@ export function BusinessActionConfirmationInline({
       status !==
         'pending' &&
       !notice ? (
-        <span className="text-[12px] font-medium text-[var(--foreground)]/70">
-          Action status: {status}
+        <span role="status" className="text-[12px] font-medium text-[var(--foreground)]/70">
+          {statusMessage[status]}
         </span>
       ) : null}
 
       {notice ? (
-        <span
-          className={joinClasses(
-            'text-[12px] font-medium',
-            failed
-              ? 'text-red-500'
-              : 'text-[var(--foreground)]/75',
-          )}
-        >
+        <span role={failed ? 'alert' : 'status'} className={joinClasses('text-[12px] font-medium', failed ? 'text-red-500' : 'text-[var(--foreground)]/75')}>
           {notice}
         </span>
       ) : null}
@@ -666,10 +656,7 @@ function toolUiFromHref(
         window.location.origin,
       );
 
-    if (
-      parsed.pathname !==
-      '/xroga/tool-ui'
-    ) {
+    if (parsed.origin !== window.location.origin || parsed.pathname !== '/xroga/tool-ui') {
       return null;
     }
 
@@ -1408,13 +1395,37 @@ function XrogaConnectionCard({
   );
 }
 
+/** Written badge marks become badges wherever they stand in the words. */
+function withBadges(children: React.ReactNode): React.ReactNode {
+  if (typeof children === 'string') {
+    if (!children.includes('{=')) return children;
+    return splitBadges(children).map((part, at) => typeof part === 'string' ? part : <span key={at} className="xv-badge" data-tone={part.tone}>{part.badge}</span>);
+  }
+  return Array.isArray(children) ? children.map((child, at) => <React.Fragment key={at}>{withBadges(child)}</React.Fragment>) : children;
+}
+
+/** A heading may open with its icon mark; the icon replaces the mark. */
+function headingContent(written: React.ReactNode): React.ReactNode {
+  return withBadges(markedContent(written));
+}
+
+function markedContent(children: React.ReactNode): React.ReactNode {
+  const parts = Array.isArray(children) ? children : [children];
+  if (typeof parts[0] !== 'string') return children;
+  const early = takeAccent(parts[0]);
+  if (early.accent) return [early.text, ...parts.slice(1)];
+  const { text, icon, tone } = takeMark(parts[0] + (parts.length > 1 ? '\u2060' : ''));
+  if (hasIcon(icon)) return <><AnswerIcon icon={icon} tone={tone} />{text.replace('\u2060', '')}{parts.slice(1)}</>;
+  return icon && (tone || String(icon).includes('-')) ? [text.replace('\u2060', ''), ...parts.slice(1)] : children;
+}
+
 const components:
   Components = {
     h1: ({
       children,
     }) => (
       <h2 className="xv-answer-title text-[var(--foreground)]">
-        {children}
+        {headingContent(children)}
       </h2>
     ),
 
@@ -1422,7 +1433,7 @@ const components:
       children,
     }) => (
       <h3 className="xv-answer-section text-[var(--foreground)]">
-        {children}
+        {headingContent(children)}
       </h3>
     ),
 
@@ -1430,7 +1441,7 @@ const components:
       children,
     }) => (
       <h4 className="xv-answer-subsection text-[var(--foreground)]">
-        {children}
+        {headingContent(children)}
       </h4>
     ),
 
@@ -1443,20 +1454,26 @@ const components:
     ),
 
     p: ({
+      node,
       children,
     }) => (
-      <p className="xv-answer-paragraph text-[var(--foreground)]/90">
-        {children}
+      <p data-callout={calloutTone(nodeText(node).trim())} className={`xv-answer-paragraph text-[var(--foreground)]/90${(node?.children?.length ?? 0) > 1 && (node!.children[0] as { tagName?: string }).tagName === 'strong' ? ' xv-lead' : ''}`}>
+        {headingContent(children)}
       </p>
     ),
 
     strong: ({
       children,
-    }) => (
-      <strong className="font-semibold text-[var(--foreground)]">
-        {children}
-      </strong>
-    ),
+    }) => {
+      const parts = Array.isArray(children) ? children : [children];
+      const bold = typeof parts[0] === 'string' ? takeAccent(parts[0]) : { text: '', accent: undefined };
+      const words = !bold.accent ? children : parts.length > 1 ? [bold.text, ...parts.slice(1)] : bold.text;
+      return (
+        <strong data-accent={bold.accent} className="font-semibold text-[var(--foreground)]">
+          {typeof words === 'string' ? withBrandMarks(words) ?? headingContent(words) : headingContent(words)}
+        </strong>
+      );
+    },
 
     em: ({
       children,
@@ -1504,7 +1521,7 @@ const components:
       }
 
       const confirmationId =
-        confirmationIdFromHref(
+        workspaceReviewId(
           href,
         );
 
@@ -1566,14 +1583,15 @@ const components:
       children,
     }) => (
       <li className="pl-0.5 text-[var(--foreground)]/90">
-        {children}
+        {headingContent(children)}
       </li>
     ),
 
     blockquote: ({
+      node,
       children,
     }) => (
-      <blockquote className="xv-answer-quote px-4 py-2 text-[var(--foreground)]/85">
+      <blockquote data-callout={calloutTone(nodeText(node).trim())} className="xv-answer-quote px-4 py-2 text-[var(--foreground)]/85">
         {children}
       </blockquote>
     ),
@@ -1614,21 +1632,26 @@ const components:
       );
     },
 
-    pre: ({
-      children,
-    }) => (
-      <pre className="overflow-x-auto rounded-xl border border-[var(--card-border)]/60 bg-[var(--foreground)]/[0.035]">
-        {children}
-      </pre>
-    ),
+    pre: ({ node, children }) => {
+      const code = node?.children.length === 1 ? node.children[0] : undefined;
+      if (code?.type === 'element' && code.tagName === 'code' && code.children.length === 1 && code.children[0].type === 'text') {
+        const classes = code.properties.className;
+        const language = Array.isArray(classes) ? classes.find(value => typeof value === 'string' && value.startsWith('language-')) : undefined;
+        return <CodePanel code={code.children[0].value.replace(/\n$/, '')} language={typeof language === 'string' ? language.slice(9) : undefined} />;
+      }
+      return <pre tabIndex={0} role="group" aria-label="Code block" className="overflow-x-auto rounded-xl border border-[var(--card-border)]/60 bg-[var(--foreground)]/[0.035] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">{children}</pre>;
+    },
 
     table: ({
       children,
     }) => (
-      <div className="overflow-x-auto rounded-xl border border-[var(--card-border)]/60">
-        <table className="w-full text-[13px] sm:text-[14px]">
-          {children}
-        </table>
+      <div
+        tabIndex={0}
+        role="group"
+        aria-label="Answer table"
+        className="overflow-x-auto rounded-xl border border-[var(--card-border)]/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+      >
+        <SortableAnswerTable header={headingContent}>{children}</SortableAnswerTable>
       </div>
     ),
 
@@ -1641,99 +1664,33 @@ const components:
     ),
 
     th: ({
-      children,
+      children, style,
     }) => (
-      <th className="px-3 py-2 text-left font-semibold text-[var(--foreground)]">
-        {children}
+      <th style={style} className={(style?.textAlign === 'right' ? 'text-right ' : 'text-left ') + 'px-3 py-2 font-semibold text-[var(--foreground)]'}>
+        {headingContent(children)}
       </th>
     ),
 
     td: ({
-      children,
+      children, style,
     }) => (
-      <td className="border-t border-[var(--card-border)]/30 px-3 py-2 text-[var(--foreground)]/90">
-        {children}
+      <td style={style} className="border-t border-[var(--card-border)]/30 px-3 py-2 text-[var(--foreground)]/90">
+        {typeof children === 'string' ? withBrandMarks(children) ?? headingContent(children) : headingContent(children)}
       </td>
     ),
   };
 
-function CitationChip({ number, source, label }: { number?: number; source: CitationSource; label?: React.ReactNode }) {
-  const [visible, setVisible] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [position, setPosition] = useState({ top: 0, left: 0 });
-  const linkRef = useRef<HTMLAnchorElement>(null);
-  const dismissRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (dismissRef.current) clearTimeout(dismissRef.current); }, []);
-  const url = safeSourceUrl(source.url);
-  if (!url) return <span>{label ?? `[${number}]`}</span>;
-  const domain = new URL(url).hostname.replace(/^www\./i, '');
-  const snippet = source.snippet.replace(/\s+/g, ' ').replace(/^[\s*•-]+/, '').trim();
-  const excerpt = snippet.length > 175 ? `${snippet.slice(0, 172).trimEnd()}…` : snippet;
-  const keepOpen = () => { if (dismissRef.current) clearTimeout(dismissRef.current); };
-  const scheduleClose = () => { keepOpen(); dismissRef.current = setTimeout(() => setVisible(false), 180); };
-  const placePreview = () => {
-    keepOpen();
-    const rect = linkRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const width = Math.min(344, window.innerWidth - 24);
-    const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
-    const top = rect.bottom + 12 + 260 < window.innerHeight ? rect.bottom + 9 : Math.max(12, rect.top - 260);
-    setPosition({ top, left });
-    setVisible(true);
-  };
-  return (
-    <span className="inline-flex align-baseline">
-      <a
-        ref={linkRef}
-        href={sourceClickUrl(url) ?? url}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={number ? `Open source ${number}: ${source.title}` : `Open link: ${source.title}`}
-        onMouseEnter={placePreview}
-        onMouseLeave={scheduleClose}
-        onFocus={placePreview}
-        onBlur={scheduleClose}
-        onKeyDown={(event) => { if (event.key === 'Escape') setVisible(false); }}
-        className={label ? 'xv-resource-link' : 'xv-citation-chip'}
-      >{label ?? <><SourceLogo domain={domain} size={15} /><span>{domain}</span></>}</a>
-      {visible && typeof document !== 'undefined' ? createPortal(
-        <div className="xv-citation-preview" style={{ top: position.top, left: position.left }} onMouseEnter={keepOpen} onMouseLeave={scheduleClose} onFocus={keepOpen} onBlur={scheduleClose}>
-          <span className="xv-citation-preview__top"><span className="xv-citation-preview__icon"><SourceLogo domain={domain} size={27} /></span><span className="min-w-0"><span className="xv-citation-preview__domain">{domain}</span><span className="xv-citation-preview__eyebrow">Source page · verify on original site</span></span></span>
-          <span className="xv-citation-preview__title">{source.title}</span>
-          {excerpt ? <span className="xv-citation-preview__excerpt">{excerpt}</span> : null}
-          <span className="xv-citation-preview__actions"><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(snippet || source.title); setCopied(true); } catch { setCopied(false); } }}>{copied ? <Check size={13} /> : <Copy size={13} />}{copied ? 'Copied' : 'Copy excerpt'}</button><a href={sourceClickUrl(url) ?? url} target="_blank" rel="noopener noreferrer">Visit source <ArrowUpRight size={13} /></a></span>
-        </div>, document.body,
-      ) : null}
-    </span>
-  );
+export function FormattedAiMarkdown(props: Parameters<typeof PlainAiMarkdown>[0]) {
+  if (!props.streaming && !props.afterIntro && usesWorkspaceMarks(props.content)) {
+    const text = props.sources?.length ? props.content : withoutOrphanCitations(props.content);
+    // Numbered source marks become the same source chips the live answer drew.
+    const evidence = new Map((props.sources ?? []).map((source, index) => ['source-' + (index + 1), { ...source, id: 'source-' + (index + 1) }]));
+    return <section className={'xroga-native-openui' + (props.className ? ' ' + props.className : '')} dir="auto"><div className="iui-markdown"><MarkdownBlocks text={text} renderCitation={(number, href, cluster) => evidenceCitation(evidence, number, href, cluster)} /></div></section>;
+  }
+  return <PlainAiMarkdown {...props} />;
 }
 
-/** Add breathing room to legacy wall-of-text answers without rewriting their wording. */
-export function structureLongProse(markdown: string): string {
-  const formatBlock = (block: string) => {
-    const prose = block.trim();
-    if (prose.length < 440 || prose.includes('\n') || /^(?:[#>*+`~|-]|\d+[.)]\s|!\[|<)/.test(prose)) return block;
-    const sentences = prose.split(/(?<=[.!?])\s+(?=(?:\*\*)?[A-Z(])/);
-    if (sentences.length < 3) return block;
-    const paragraphs: string[] = [];
-    let current = '';
-    for (const sentence of sentences) {
-      if (current.length >= 260 && current.length + sentence.length > 370) {
-        paragraphs.push(current);
-        current = sentence;
-      } else {
-        current += `${current ? ' ' : ''}${sentence}`;
-      }
-    }
-    if (current) paragraphs.push(current);
-    return paragraphs.join('\n\n');
-  };
-  return markdown.split(/(```[\s\S]*?```|~~~[\s\S]*?~~~)/g).map((segment, index) => index % 2
-    ? segment
-    : segment.split(/(\n\s*\n)/).map(formatBlock).join('')).join('');
-}
-
-export function FormattedAiMarkdown({
+function PlainAiMarkdown({
   content,
   className,
   sources,
@@ -1749,27 +1706,28 @@ export function FormattedAiMarkdown({
   sources?: CitationSource[];
   afterIntro?: React.ReactNode;
 }) {
-  const normalized = streaming ? content.replace(/\r\n/g, '\n') : structureLongProse(content.replace(/\r\n/g, '\n'));
-  const opening = normalized.match(/^([^\n]+(?:\n(?!\n)[^\n]+)*)\n\s*\n/);
-  const lead = !streaming && (normalized.length > 500 || afterIntro) && opening && opening[1].length >= 25 && opening[1].length <= 500 && !/^\s*(?:[#>*`\-|\d+\.]|!\[)/.test(opening[1]) ? opening[1] : null;
-  const introParts = afterIntro && !lead && !streaming ? normalized.split(/\n\s*\n/) : [];
+  const prepared = asReadingLines(repairAnswerMarkup(keepTitleLines(content.replace(/\r\n/g, '\n'))));
+  // Preserve the model's paragraph boundaries, including a requested single
+  // paragraph. Only split blocks when placing an existing action after the intro.
+  const normalized = streaming ? prepared : compactConnectedAppConfirmationMarkdown(prepared);
+  const introParts = afterIntro && !streaming ? normalized.split(/\n\s*\n/) : [];
   const introCount = introParts.length > 1 && /^#{1,2}\s/.test(introParts[0]) && !/^(?:[#>*`\-|\d+\.]|!\[)/.test(introParts[1]) ? 2 : introParts.length > 1 && !/^(?:[#>*`\-|\d+\.]|!\[)/.test(introParts[0]) ? 1 : 0;
   const introMarkdown = introCount ? introParts.slice(0, introCount).join('\n\n') : null;
-  const remaining = lead ? normalized.slice(opening![0].length) : introMarkdown ? introParts.slice(introCount).join('\n\n') : normalized;
+  const remaining = introMarkdown ? introParts.slice(introCount).join('\n\n') : normalized;
   const availableSources = sources ?? [];
   const sourceComponents: Components = {
     ...components,
     a: ({ href, children, ...props }) => {
       const label = Array.isArray(children) ? children.join('') : children;
-      const match = typeof label === 'string' ? /^\[(\d{1,2})\]$/.exec(label) : null;
-      const number = match ? Number(match[1]) : 0;
-      const source = number > 0 ? availableSources[number - 1] : undefined;
-      if (source && href === safeSourceUrl(source.url)) return <CitationChip number={number} source={source} />;
+      const citation = typeof label === 'string' && href ? numberedCitation(label, href, availableSources) : undefined;
+      if (citation) return <SourceCitation number={citation.number} source={citation.source} referral />;
+      const number = typeof label === 'string' && availableSources.length ? citationLabelNumber(label) : undefined;
+      if (number !== undefined) return <>[{number}]</>;
       const external = href ? safeSourceUrl(href) : null;
       if (external) {
         const knownIndex = availableSources.findIndex((item) => safeSourceUrl(item.url) === external);
         const title = typeof label === 'string' && label.trim() ? label.trim() : new URL(external).hostname;
-        return <CitationChip number={knownIndex >= 0 ? knownIndex + 1 : undefined} source={knownIndex >= 0 ? availableSources[knownIndex] : { title, url: external, snippet: '' }} label={children} />;
+        return <SourceCitation referral evidence={knownIndex >= 0} number={knownIndex >= 0 ? knownIndex + 1 : undefined} source={knownIndex >= 0 ? availableSources[knownIndex] : { title, url: external, snippet: '' }} label={children} />;
       }
       return React.createElement(components.a as React.ElementType, { href, ...props }, children);
     },
@@ -1781,10 +1739,8 @@ export function FormattedAiMarkdown({
         className,
       )}
     >
-      {lead ? <div className="xv-answer-lead"><span className="xv-answer-lead__label">The short answer</span><ReactMarkdown remarkPlugins={[remarkGfm, ...(sources?.length ? [remarkSourceCitations(sources)] : [])]} skipHtml urlTransform={safeMarkdownUrl} components={sourceComponents}>{lead}</ReactMarkdown></div> : null}
       {introMarkdown ? <ReactMarkdown remarkPlugins={[remarkGfm, ...(sources?.length ? [remarkSourceCitations(sources)] : [])]} skipHtml urlTransform={safeMarkdownUrl} components={sourceComponents}>{introMarkdown}</ReactMarkdown> : null}
-      {afterIntro && lead ? afterIntro : null}
-      {afterIntro && !lead ? <div className="xv-answer-intro-card">{afterIntro}</div> : null}
+      {afterIntro ? <div className="xv-answer-intro-card">{afterIntro}</div> : null}
       <ReactMarkdown
         remarkPlugins={[
           remarkGfm,

@@ -57,6 +57,9 @@ importers:
       remark-gfm:
         specifier: ^4.0.1
         version: 4.0.1
+      xlcalc:
+        specifier: 0.92.0
+        version: 0.92.0
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -3177,6 +3180,10 @@ packages:
         optional: true
       web-ext:
         optional: true
+
+  xlcalc@0.92.0:
+    resolution: {integrity: sha512-uoLQi6H+BeiaJJ8do7TTuN1eLwCvL/kS5skFysVsv+NUo6edkDBd7ypyGSCfKcZW6pWGQUvZYP1eUztv5o+YoQ==}
+    engines: {node: '>=20.19'}
 
   y18n@5.0.8:
     resolution: {integrity: sha512-0pfFzegeDWJHJIAmTLRP2DwHjdF5s7jo9tuztdQxAhINCdvS+3nGINqPd00AphqJR/0LhANUS6/+7SCb98YOfA==}
@@ -6670,6 +6677,8 @@ snapshots:
       - rollup
       - unloader
       - webpack
+
+  xlcalc@0.92.0: {}
 
   y18n@5.0.8: {}
 

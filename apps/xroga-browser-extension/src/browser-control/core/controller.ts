@@ -2,9 +2,10 @@
 // its clients are in-process (the extension's agent, the test panel) and, later, an MCP bridge.
 import { installBlobHook, removeBlobHook } from './blob-capture';
 import { installPaintHook, removePaintHook } from './painted-text';
+import { installWebMcpHook, removeWebMcpHook } from './webmcp-hook';
 import { isLayerError, LayerError } from '../protocol/errors';
 import type { ErrorCode, ProtocolError } from '../protocol/errors';
-import { isReadOnly, listTools, toolSpec } from '../protocol/catalogue';
+import { argsJsonSchema, isReadOnly, listTools, toolSpec } from '../protocol/catalogue';
 import { waitForHumanQuiet } from './human-guard';
 import type { Capability, ToolSpec } from '../protocol/catalogue';
 import type { Observe, Target } from '../protocol/schemas';
@@ -211,6 +212,8 @@ export class Controller {
   async closeSession(session: Session): Promise<void> {
     this.#sessions.delete(session.id);
     for (const tabId of session.tabIds()) {
+      // A file chooser the run never answered would leave the page waiting for a file: cancel it first, as a person's Cancel does.
+      await this.cancelFileChooser(tabId).catch(() => undefined);
       session.forgetTab(tabId);
       await this.release(tabId);
     }
@@ -261,12 +264,42 @@ export class Controller {
     const state = this.tabState(tabId);
     state.interceptFileChooser = enabled;
     if (!enabled) {
+      // A chooser the agent never answered would leave the page waiting (its upload button keeps spinning): answer it as a person's Cancel does.
+      await this.cancelFileChooser(tabId);
       state.fileChooser = null;
       state.pending = state.pending.filter(m => m.kind !== 'file-chooser');
     }
     const attachment = state.attachment;
     if (attachment && !attachment.detached) {
       await attachment.cdp.send(undefined, 'Page.setInterceptFileChooserDialog', { enabled }).catch(() => undefined);
+    }
+  }
+
+  /**
+   * Cancels the tab's pending file chooser the way a person's Cancel does: a `cancel` event on its input, so the page stops waiting for a file. Best effort,
+   * never throws, does nothing when no chooser is pending.
+   */
+  async cancelFileChooser(tabId: number): Promise<boolean> {
+    const state = this.tabState(tabId);
+    const chooser = state.fileChooser;
+    const attachment = state.attachment;
+    if (!chooser || !attachment || attachment.detached || !state.probe) return false;
+    try {
+      const frames = await attachment.topology.frames();
+      const frame = frames.find(f => f.frameId === chooser.frameId);
+      if (!frame) return false;
+      const objectId = await state.probe.resolve(frame, chooser.backendNodeId);
+      await attachment.cdp.send(frame.sessionId, 'Runtime.callFunctionOn', {
+        objectId,
+        functionDeclaration: 'function(){ try { this.dispatchEvent(new Event("cancel", { bubbles: true })); } catch (e) {} }',
+        returnByValue: true,
+      });
+      await state.probe.release(frame, objectId).catch(() => undefined);
+      state.fileChooser = null;
+      state.pending = state.pending.filter(m => m.kind !== 'file-chooser');
+      return true;
+    } catch {
+      return false;
     }
   }
 
@@ -305,6 +338,8 @@ export class Controller {
           void installBlobHook(attachment.cdp);
           // Text a page paints on a canvas has no element: its exact words and positions are remembered so a label can be targeted, not read off a picture (painted-text.ts).
           void installPaintHook(attachment.cdp);
+          // Tools a page offers an agent through navigator.modelContext (WebMCP) are listed, so the webmcp tool can call them (webmcp-hook.ts).
+          void installWebMcpHook(attachment.cdp);
           // Any navigation ends the reuse of the last capture.
           attachment.topology.onFrameEvent(event => {
             if (event.type !== 'attached') state.last = undefined;
@@ -418,6 +453,7 @@ export class Controller {
     if (state?.attachment) {
       await removeBlobHook(state.attachment.cdp);
       await removePaintHook(state.attachment.cdp);
+      await removeWebMcpHook(state.attachment.cdp);
       await state.attachment.close().catch(() => undefined);
     }
     this.registry.tabDetached(tabId);
@@ -721,9 +757,16 @@ export class Session {
       if (spec.capability !== 'core' && !this.capabilities.has(spec.capability)) {
         throw new LayerError('CAPABILITY_DISABLED', `Tool ${tool} needs the capability "${spec.capability}"`);
       }
-      const parsed = spec.args.safeParse(rawArgs ?? {});
+      const parsed = spec.args.safeParse(tool === 'canvas' ? repairCanvasArgs(rawArgs) : (rawArgs ?? {}));
       if (!parsed.success) {
-        const issues = parsed.error.issues.map(i => `${i.path.join('.') || '(arguments)'}: ${i.message}`).join('; ');
+        const issues = parsed.error.issues
+          .map(i => {
+            const where = i.path.join('.') || '(arguments)';
+            // A key the tool does not take: say which keys it does take at that place, so the next call is right.
+            const allowed = i.code === 'unrecognized_keys' ? allowedKeysAt(argsJsonSchema(spec), i.path) : [];
+            return `${where}: ${i.message}${allowed.length ? ` (allowed here: ${allowed.join(', ')})` : ''}`;
+          })
+          .join('; ');
         throw new LayerError('INVALID_ARGUMENT', `Invalid arguments for ${tool}: ${issues}`);
       }
       args = parsed.data as Record<string, unknown>;
@@ -838,3 +881,47 @@ export class Session {
 }
 
 export type { ErrorCode };
+
+
+/** The property names a tool's JSON schema allows at a path, over every branch of a union; empty when the path is not found. */
+export function allowedKeysAt(schema: unknown, path: ReadonlyArray<PropertyKey>): string[] {
+  type Node = { properties?: Record<string, Node>; anyOf?: Node[]; oneOf?: Node[]; items?: Node };
+  const branches = (n: Node | undefined): Node[] => (n ? [n, ...(n.anyOf ?? []).flatMap(b => branches(b)), ...(n.oneOf ?? []).flatMap(b => branches(b))] : []);
+  try {
+    let nodes = branches(schema as Node);
+    for (const key of path) {
+      nodes = nodes.flatMap(n => branches(typeof key === 'number' ? n.items : n.properties?.[String(key)]));
+    }
+    return [...new Set(nodes.flatMap(n => Object.keys(n.properties ?? {})))].slice(0, 24);
+  } catch {
+    return [];
+  }
+}
+
+/** A pointer place given in pixels where fractions were expected (a value above 1), or as bare x, y or from, is the same intent in the wrong field: it is moved to px and toPx here instead of costing a model turn. */
+export function repairCanvasArgs(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw ?? {};
+  const a: Record<string, unknown> = { ...(raw as Record<string, unknown>) };
+  const pair = (v: unknown): [number, number] | undefined => (Array.isArray(v) && v.length === 2 && v.every(n => typeof n === 'number' && Number.isFinite(n)) ? [v[0] as number, v[1] as number] : undefined);
+  const big = (v: [number, number]) => v[0] > 1 || v[1] > 1;
+  const at = pair(a.at);
+  if (at && big(at) && !a.px) { a.px = at; delete a.at; }
+  const to = pair(a.to);
+  if (to && big(to) && !a.toPx) { a.toPx = to; delete a.to; }
+  if (typeof a.x === 'number' && typeof a.y === 'number' && !a.at && !a.px) { a.px = [a.x, a.y]; delete a.x; delete a.y; }
+  // Fractions written in a pixel field (px, toPx, from: values from 0 to 1 that are not whole numbers) are the same intent in the wrong field. Read as pixels they land at the
+  // top-left corner of the page, and the shape is drawn in the wrong place: a whole run of redraws followed from one such drag.
+  const fraction = (v: [number, number]) => v[0] <= 1 && v[1] <= 1 && (!Number.isInteger(v[0]) || !Number.isInteger(v[1]));
+  const from = pair(a.from);
+  if (from && !a.at && !a.px) {
+    if (fraction(from)) a.at = from;
+    else a.px = from;
+    delete a.from;
+  }
+  const px = pair(a.px);
+  if (px && fraction(px) && !a.at) { a.at = px; delete a.px; }
+  const toPx = pair(a.toPx);
+  if (toPx && fraction(toPx) && !a.to) { a.to = toPx; delete a.toPx; }
+  if (typeof a.toX === 'number' && typeof a.toY === 'number' && !a.to && !a.toPx) { a.toPx = [a.toX, a.toY]; delete a.toX; delete a.toY; }
+  return a;
+}

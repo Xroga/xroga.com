@@ -181,11 +181,14 @@ export async function searchPool(query: string, limit = 5): Promise<PoolHit[]> {
     });
 }
 
+/** Measured 2026-12-02: real fits score 29 to 58 (Google Sheets, Meta Ads), and a drawing task got an Azure speech skill at 16.5 and was handed its text as the best method. Below this a skill is not mentioned, and so it is never loaded into the first turn. */
+export const POOL_SUGGEST_MIN = 30;
+
 /** Whether a request fits the pool well enough to mention it unasked: a plain match on at least two of its words. */
 export async function poolSuggestions(request: string, limit = 3): Promise<PoolHit[]> {
   if (tokens(request).length < 3) return [];
   const hits = await searchPool(request, limit);
-  return hits.length && hits[0]!.score >= 6 ? hits : [];
+  return hits.length && hits[0]!.score >= POOL_SUGGEST_MIN ? hits : [];
 }
 
 export const POOL_HOST = 'raw.githubusercontent.com';

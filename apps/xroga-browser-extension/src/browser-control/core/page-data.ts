@@ -1,6 +1,7 @@
 // Article extraction (Mozilla Readability, Apache-2.0, run inside the page) and structured data of a page
 // (JSON-LD, Open Graph, microdata, contacts, social profiles, feeds). The page scripts only collect; the
 // formatting is plain code that unit tests cover.
+import { CONTACT_DECODE_JS } from './contact-decode';
 import { READABILITY_SOURCE, READERABLE_SOURCE } from './vendor/readability-source';
 
 export interface RawArticle {
@@ -25,6 +26,8 @@ export interface RawPageData {
   jsonld: unknown[];
   microdata: Array<{ type: string; props: Record<string, unknown> }>;
   emails: string[];
+  /** Platforms and tags seen in the page's own markup. */
+  tech?: string[];
   phones: string[];
   social: Record<string, string[]>;
   feeds: string[];
@@ -149,17 +152,26 @@ function scope(el,depth){
 }
 Array.prototype.forEach.call(document.querySelectorAll('[itemscope]:not([itemprop])'),function(el){ if(o.microdata.length<30) o.microdata.push(scope(el,0)); });
 var em={},ph={};
+${CONTACT_DECODE_JS}
+Array.prototype.forEach.call(document.querySelectorAll('[data-cfemail]'),function(el){ var d=decodeCf(el.getAttribute('data-cfemail')||''); if(d) em[d.toLowerCase()]=1; });
+Array.prototype.forEach.call(document.querySelectorAll('a[href*="/cdn-cgi/l/email-protection#"]'),function(a){ var d=decodeCf((a.getAttribute('href')||'').split('#')[1]||''); if(d) em[d.toLowerCase()]=1; });
 Array.prototype.forEach.call(document.querySelectorAll('a[href^="mailto:"]'),function(a){ var v=decodeURIComponent(a.getAttribute('href').slice(7).split('?')[0]).trim(); if(v) em[v.toLowerCase()]=1; });
 Array.prototype.forEach.call(document.querySelectorAll('a[href^="tel:"]'),function(a){ var v=decodeURIComponent(a.getAttribute('href').slice(4)).trim(); if(v) ph[v]=1; });
 var body=(document.body&&document.body.innerText||'').slice(0,300000);
-(body.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}/g)||[]).forEach(function(e){ if(!/\\.(png|jpe?g|gif|svg|webp)$/i.test(e)) em[e.toLowerCase()]=1; });
-(body.match(/(?:\\+|\\b)\\d[\\d\\s().\\-]{7,18}\\d/g)||[]).forEach(function(p){ var d=p.replace(/\\D/g,''); if(d.length>=8&&d.length<=15&&!/^(19|20)\\d{2}[\\s.\\-]/.test(p.trim())) ph[p.trim()]=1; });
+(deob(body).match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}/g)||[]).forEach(function(e){ if(!junkEmail(e)) em[e.toLowerCase()]=1; });
+(body.match(/(?:\\+|\\b)\\d[\\d\\s().\\-]{7,18}\\d/g)||[]).forEach(function(p){ var d=p.replace(/\\D/g,''); if(d.length>=8&&d.length<=15&&!/(19|20)\\d\\d-\\d\\d-\\d\\d/.test(p)&&!/^(19|20)\\d{2}[\\s.\\-]/.test(p.trim())) ph[p.trim()]=1; });
 o.emails=Object.keys(em).slice(0,40); o.phones=Object.keys(ph).slice(0,40);
+var src=Array.prototype.map.call(document.querySelectorAll('script[src],link[href],iframe[src],img[src]'),function(e){ return e.getAttribute('src')||e.getAttribute('href')||''; }).join(' ');
+var inline=Array.prototype.map.call(document.querySelectorAll('script:not([src])'),function(e){ return (e.textContent||'').slice(0,4000); }).join(' ').slice(0,200000);
+var gen=((document.querySelector('meta[name="generator"]')||{}).content||'');
+var mark=src+' '+gen+' '+inline;
+o.tech=[['WordPress',/wp-content|wp-includes|WordPress/i],['WooCommerce',/woocommerce/i],['Elementor',/elementor/i],['Shopify',/cdn\\.shopify\\.com|Shopify\\.theme/i],['Wix',/wixstatic\\.com|Wix\\.com/i],['Squarespace',/squarespace\\.com|Squarespace/],['Webflow',/webflow/i],['GoDaddy builder',/img1\\.wsimg\\.com|GoDaddy Website Builder/i],['Weebly',/weebly/i],['Joomla',/Joomla/],['Drupal',/Drupal|\\/sites\\/default\\/files/],['Magento',/Magento|\\/static\\/version\\d+\\//],['Next.js',/\\/_next\\/static/],['Google Analytics',/google-analytics\\.com|gtag\\/js\\?id=(G|UA)-/i],['Google Tag Manager',/googletagmanager\\.com\\/gtm\\.js|GTM-[A-Z0-9]{4,}/],['Google Ads tag',/googleadservices\\.com|gtag\\/js\\?id=AW-|AW-\\d{6,}/],['Meta pixel',/connect\\.facebook\\.net[^ ]*fbevents|fbq\\(/],['TikTok pixel',/analytics\\.tiktok\\.com/i],['HubSpot',/js\\.hs-scripts\\.com|hsforms/i],['Mailchimp',/chimpstatic|list-manage\\.com/i],['Klaviyo',/klaviyo/i],['Intercom',/widget\\.intercom\\.io/i],['Tawk.to',/embed\\.tawk\\.to/i],['Calendly',/calendly\\.com/i],['Stripe',/js\\.stripe\\.com/i],['PayPal',/paypal\\.com\\/sdk/i],['Hotjar',/static\\.hotjar\\.com/i],['Cloudflare',/cdnjs\\.cloudflare\\.com|\\/cdn-cgi\\//i]].filter(function(s){ return s[1].test(mark); }).map(function(s){ return s[0]; });
 var nets={'twitter.com':'x','x.com':'x','facebook.com':'facebook','instagram.com':'instagram','linkedin.com':'linkedin','youtube.com':'youtube','tiktok.com':'tiktok','github.com':'github','pinterest.com':'pinterest','t.me':'telegram','wa.me':'whatsapp','threads.net':'threads','discord.gg':'discord','reddit.com':'reddit','medium.com':'medium','gitlab.com':'gitlab'};
 Array.prototype.forEach.call(document.querySelectorAll('a[href]'),function(a){
   var u; try{ u=new URL(a.href); }catch(e){ return; }
   var h=u.hostname.replace(/^(www|m|mobile)\\./,''); var net=nets[h]; if(!net) return;
-  if(u.pathname.length<2||/^\\/(share|sharer|intent|login|signup|dialog|plugins|home)\\b/.test(u.pathname)) return;
+  if(u.pathname.length<2||/^\\/(share|sharer|intent|login|signup|dialog|plugins|home|sharer\\.php|share\\.php|tr|policies|policy|privacy|legal|help|about|settings|hashtag|explore|search|watch|events|groups|marketplace|stories|reel|reels|p|i)(\\b|\\/|$)/i.test(u.pathname)) return;
+  var handle=u.pathname.split('/')[1]||''; if(/^(squarespace|wix|wixsite|shopify|wordpress|wordpressdotcom|godaddy|weebly|webflow|hubspot|mailchimp|yelp|tripadvisor|opentable|doordash|ubereats|grubhub|toasttab|squareup)$/i.test(handle)) return;
   var list=o.social[net]||(o.social[net]=[]); var s=u.origin+u.pathname.replace(/\\/$/,''); if(list.indexOf(s)<0&&list.length<5) list.push(s);
 });
 Array.prototype.forEach.call(document.querySelectorAll('link[rel="alternate"][type*="rss"],link[rel="alternate"][type*="atom"]'),function(l){ if(l.href&&o.feeds.indexOf(l.href)<0) o.feeds.push(l.href); });
@@ -229,6 +241,7 @@ export function formatPageData(raw: RawPageData): string {
   }
   if (raw.emails.length) out.push('', `Email addresses: ${raw.emails.join(', ')}`);
   if (raw.phones.length) out.push(`Phone numbers: ${raw.phones.join(', ')}`);
+  if (raw.tech?.length) out.push(`Built with: ${raw.tech.join(', ')}`);
   const nets = Object.keys(raw.social);
   if (nets.length) {
     out.push('', 'Social profiles:');

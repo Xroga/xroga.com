@@ -64,6 +64,7 @@ export interface StallVerdict {
 const REPEAT_LIMIT = 3; // identical call on identical state
 const FAILURE_LIMIT = 3; // same tool/action failing in a row
 const UNPRODUCTIVE_LIMIT = 4; // acting calls in a row that each failed or changed nothing
+const NOTHING_NEW_LIMIT = 4; // reading calls in a row whose answer was already seen in this run, or empty
 
 function hash(s: string): string {
   let h = 5381;
@@ -105,6 +106,9 @@ export class ProgressTracker {
   #failureKey = '';
   #unproductive = 0;
   #stalls = 0;
+  /** Reading calls in a row that brought nothing the run had not already seen. */
+  #nothingNew = 0;
+  readonly #seenAnswers = new Set<string>();
   /** Stalls called since an acting call last changed something: diagnosed dead ends in a row. */
   #stallsSinceProgress = 0;
   readonly #ledger = new Map<MethodClass, Entry>();
@@ -129,6 +133,15 @@ export class ProgressTracker {
       if (o.isError) { e.failed++; e.lastCode = o.errorCode; }
       else if (o.effect === 'none') e.unchanged++;
       this.#ledger.set(cls, e);
+    }
+    // A read whose answer is empty or the same as one already seen tells the run nothing: counted, never refused; the model is told after four in a row to use what it has or change the method.
+    if (acting) { this.#nothingNew = 0; }
+    else if (!o.isError) {
+      const answer = (o.resultText ?? '').replace(/\s+/g, ' ').trim();
+      const key = hash(answer.slice(0, 1500));
+      if (answer.length < 40 || this.#seenAnswers.has(key)) this.#nothingNew++;
+      else this.#nothingNew = 0;
+      this.#seenAnswers.add(key);
     }
     const f = fingerprint(o);
     if (f.call === this.#lastCall && f.state === this.#lastState) this.#repeat++;
@@ -155,6 +168,7 @@ export class ProgressTracker {
     let reason: string | undefined;
     if (this.#repeat >= REPEAT_LIMIT) reason = `the same ${key} call produced the same page state ${this.#repeat} times`;
     else if (this.#failures >= FAILURE_LIMIT) reason = `${key} failed ${this.#failures} times in a row`;
+    else if (this.#nothingNew >= NOTHING_NEW_LIMIT) reason = `${this.#nothingNew} reads in a row returned nothing new`;
     else if (this.#unproductive >= UNPRODUCTIVE_LIMIT) reason = `${this.#unproductive} actions in a row failed or changed nothing`;
     if (!reason) return { stalled: false, exhausted: false };
     const errorStreak = this.#failures >= FAILURE_LIMIT && this.#repeat < REPEAT_LIMIT;
@@ -162,10 +176,12 @@ export class ProgressTracker {
     this.#failures = 0;
     this.#failureKey = '';
     this.#unproductive = 0;
+    const readStall = this.#nothingNew >= NOTHING_NEW_LIMIT;
+    this.#nothingNew = 0;
     this.#lastCall = '';
     this.#stalls++;
     // Error streaks have their own guard (guards.ts); this counts the dead ends where actions went through and changed nothing.
-    if (!errorStreak) this.#stallsSinceProgress++;
+    if (!errorStreak && !readStall) this.#stallsSinceProgress++;
     return { stalled: true, reason, exhausted: false, directive: this.#directive(reason, lastDiagnosis), ...(lastDiagnosis ? { diagnosis: lastDiagnosis } : {}) };
   }
 
@@ -178,6 +194,7 @@ export class ProgressTracker {
       tried.length ? `Tried so far: ${tried.join('; ')}.` : '',
       cause,
       diagnosis ? directiveFor(diagnosis) : '',
+      reason.includes('reads in a row') ? 'These reads added nothing: answer from what you already have, or name exactly what is missing and read it from one different source. Do not repeat the same kind of read.' : '',
       'Decide from what the page shows now, and take a method or target that differs materially from the one that failed.',
       untried.length ? `Available and not yet tried in this task: ${untried.join('; ')}.` : 'Every kind of method available to you has been tried.',
       this.#stalls >= 3 || !untried.length

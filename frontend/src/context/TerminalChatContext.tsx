@@ -1,35 +1,44 @@
 'use client';
 
+import { summarizeSteps, type StepEvidence, type StepKind } from '@/lib/computer/narration';
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { EMPTY_RUN_STATE, type TerminalEvent, type TerminalRunState } from '@/lib/terminal/terminalEvent';
-import { coalesceActivity, type XrogaActivityPresentation } from '@/lib/terminal/activityPresentation';
+import type { PendingReplyKind } from '@/lib/terminal/activityTimeline';
+import { coalesceActivity, mergeActivitySnapshots, type XrogaActivityPresentation } from '@/lib/terminal/activityPresentation';
 import { adaptTerminalEvent } from '@/lib/terminal/terminalEventAdapter';
 import { terminalRunReducer } from '@/lib/terminal/terminalRunReducer';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { streamSwarmExecute, apiFetch, ApiError, type ChatAttachment, api } from '@/lib/api';
+import { streamSwarmExecute, apiFetch, ApiError, type ChatAttachment, api, phase1ChatWithProgress } from '@/lib/api';
+import { cardsFor, type AttachmentCard } from '@/lib/video/cards';
+import { rememberPictures, savedPictures } from '@/lib/offeredPictures';
+import { continueInspection } from '@/lib/video/continuation';
+import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
+import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, buildPlan, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
-import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, type ResearchHandoff } from '@/lib/researchHandoff';
+import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
 import {attachModelResult,markModelUnavailable,pendingModelConfirmation,type ModelHandoff} from '@/lib/modelHandoff';
 import { capacityUnavailableLine } from '@/lib/capacityMessage';
 import { buildCompletedChatHistory } from '@/lib/chatHistory';
+import { rememberFiles, withRememberedFiles } from '@/lib/fileMemory';
 import { isMathQueryPrompt } from '@/lib/mathDetect';
-import { streamTextReveal } from '@/lib/streamText';
 import type { SwarmProgressEvent } from '@/lib/swarm';
 import { useAppStore } from '@/store/useAppStore';
 import { usePrivacyStore } from '@/store/usePrivacyStore';
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { useLiveBuildStore } from '@/store/useLiveBuildStore';
 import { PENDING_PROMPT_KEY } from '@/lib/constants';
+import { draftForConversationRestore } from '@/lib/composerDraft';
 import {
   clearWorkspaceSession,
   loadWorkspaceSessionHydrated,
@@ -49,6 +58,8 @@ import { mergeBuildTodos, normalizeActiveTodo } from '@/lib/mergeBuildTodos';
 import { startPipelineMessageForPrompt } from '@/lib/buildPlanningSteps';
 import { formatAgentActivityLine } from '@/lib/agentProcessingFormat';
 import {
+  clearSelectedRepoContext,
+  markFreshTerminalIntent,
   getNewRepoVisibility,
   getSelectedRepoContext,
   hasFreshTerminalIntent,
@@ -57,7 +68,6 @@ import {
 } from '@/lib/repoContext';
 import { isKeepaliveActivity } from '@/lib/buildLiveStatus';
 import { defaultImageAttachmentPrompt } from '@/lib/parseImageContent';
-import { saveLocalProject, shouldSaveToProjects } from '@/lib/projectArchive';
 import {
   notifyGithubProjectSaved,
   notifyGithubRepoContext,
@@ -71,6 +81,10 @@ import {
 } from '@/lib/workLanes';
 import { runLightLaneChat } from '@/lib/runLightLaneChat';
 import { runGuestLaneChat } from '@/lib/runGuestLaneChat';
+import { CLIENT_READ, READING, STOPPED_REPLY, thoughtDone, thoughtFrame, thoughtStopped, workingText } from '@/lib/terminal/clientSteps';
+import { computer } from '@/lib/computer/store';
+import { setCheckpointOwner } from '@/lib/computer/checkpoint';
+import { setFilesOwner } from '@/lib/computer/files';
 import { useWorkspaceIdentity } from '@/components/layout/WorkspaceIdentityContext';
 import { useWorkspaceAuthGate } from '@/components/workspace/WorkspaceAuthGate';
 import { GitHubBuildGateModal } from '@/components/terminal/GitHubBuildGateModal';
@@ -86,13 +100,26 @@ import {
 import {
   addPendingBuildJob,
   attachPendingBuildRun,
-  loadPendingBuildJobs,
+  loadPendingBuildJobsForOwner,
   reconcilePendingBuildTranscript,
   removePendingBuildJob,
   updatePendingBuildSequence,
 } from '@/lib/pendingBuildJobs';
 import { dispatchCompanionEvent, operationFromProgress } from '@/lib/companion';
-import { requiresSoftwareExecution } from '@/lib/semanticExecution';
+import { needsTeam, onlyBuild, onlyWords, requiresSoftwareExecution } from '@/lib/semanticExecution';
+import { browserOperatorReady } from '@/lib/computer/handoff';
+import { builds, lastBuildId } from '@/lib/browserBuilder/runner';
+import { registerBuildNote, FINISHED_BUILD } from '@/lib/browserBuilder/buildNotes';
+import { buildSummary } from '@/lib/browserBuilder/summary';
+import { givenWithBuild } from '@/lib/browserBuilder/given';
+
+/** One line on an earlier build in this chat: what was asked for and which files it made. */
+const describeBuild = (id: string): string | undefined => {
+  const session = builds.view(id).session;
+  if (!session) return undefined;
+  const names = Object.keys(session.files);
+  return `Xroga built this earlier in this chat for the request “${session.request.slice(0, 300)}”${names.length ? `, as the files ${names.slice(0, 12).join(', ')}` : ''}`;
+};
 import { useBackgroundBuildJobs } from '@/hooks/useBackgroundBuildJobs';
 import { requestBuildNotificationPermission } from '@/lib/buildBrowserNotify';
 import { deriveLandingOutcome } from '@/lib/landingOutcome';
@@ -107,6 +134,8 @@ import {
   engineeringArtifactWorkspaceProjection,
   isRenderableArtifact,
 } from '@/lib/engineeringArtifact';
+import { localBuild } from '@/lib/localBuild';
+import { showLocalBuild } from '@/lib/showLocalBuild';
 import {
   projectContextForRequest,
   projectIdForRequest,
@@ -156,7 +185,11 @@ async function restoreProjectWorkspaceFromMessages(
     if (
       !projection
     ) {
-      if (
+      const built = localBuild(engineeringArtifact);
+
+      if (built) {
+        await showLocalBuild(built, deliveryProjectId, false);
+      } else if (
         deliveryProjectId
       ) {
         const {
@@ -448,10 +481,26 @@ function lastUserPromptNear(
 
 type MessageRole = 'user' | 'assistant' | 'system';
 
+/** The sources of the latest earlier answer, for a new answer that cites by number without searching again. */
+function earlierSources(messages: ReadonlyArray<ChatMessage>, id: string, content: string) {
+  if (!/\[\d{1,2}\]/.test(content)) return undefined;
+  const end = messages.findIndex(message => message.id === id);
+  return messages.slice(0, Math.max(0, end)).reverse().find(message => message.webSources?.length)?.webSources;
+}
+
+function attachedFiles(attachments?: ChatAttachment[]) {
+  const listed = (attachments ?? []).flatMap(file => cardsFor(file) ?? [{ name: file.name || 'Attachment', type: file.mimeType || '' }]);
+  return listed.length ? { attachedFiles: listed } : {};
+}
+
 export interface ChatMessage {
   id: string;
   role: MessageRole;
   content: string;
+  /** Words (never files) a finished build said about itself, so another device's chat still tells what was made. */
+  buildNote?: { id: string; text: string };
+  /** Names and kinds of the files sent with this message, shown above it. File contents are not kept. */
+  attachedFiles?: AttachmentCard[];
   agent?: string;
   createdAt?: number;
   featureOutput?: unknown;
@@ -462,7 +511,13 @@ export interface ChatMessage {
     source: string;
     thumbnailUrl?: string;
     siteDomain?: string;
+    siteName?: string;
+    siteIconDomain?: string;
+    publishedAt?: string;
   }>;
+  publicWebRetrieved?: true;
+  /** Picture and link addresses the server offered for this answer; without them they are not shown. */
+  pictureUrls?: string[];
   researchReceiptId?: string;
   modelReceiptId?: string;
   hackathonBrief?: import('@/lib/hackathonBrief').HackathonBriefCardData;
@@ -539,6 +594,7 @@ interface TerminalChatContextValue {
   outOfActionsOpen: boolean;
   setOutOfActionsOpen: (v: boolean) => void;
   animatingId: string | null;
+  pendingReply: { messageId: string; kind: PendingReplyKind } | null;
   swarmActiveAgent: string | null;
   pipelineMessage: string | null;
   councilLayer: 'elite' | 'reserve' | 'blackhole' | null;
@@ -567,6 +623,8 @@ interface TerminalChatContextValue {
   retryStoppedBuild: (assistantMessageId: string) => Promise<void>;
   retryWithFullPower: (assistantMessageId: string) => Promise<void>;
   startNewChat: () => void;
+  /** Open a new chat that holds this chat's conversation up to the chosen message, and nothing else. The original stays as it was. */
+  branchChat: (messageId: string) => Promise<void>;
   /** Reset the active conversation without re-saving it after an authorized permanent delete. */
   discardCurrentChat: () => void;
   /** Restore session from workspace (e.g. jump from AI Media) */
@@ -614,12 +672,15 @@ export function TerminalChatProvider({
 }) {
   const pathname = usePathname();
   const workspaceIdentity = useWorkspaceIdentity();
+  useEffect(() => { builds.setOwner(workspaceIdentity.userId ?? ''); }, [workspaceIdentity.userId]);
   const isGuest = workspaceIdentity.status === 'guest';
   const { requestAuthGate } = useWorkspaceAuthGate();
   const routeProjectId = pathname.match(/\/dashboard\/projects\/([^/]+)/)?.[1];
   const projectId = projectIdProp ?? routeProjectId;
   const incognito = usePrivacyStore((s) => s.incognito);
   const [prompt, setPrompt] = useState('');
+  const latestPromptRef = useRef(prompt);
+  latestPromptRef.current = prompt;
   const [promptQueue, setPromptQueue] = useState<QueuedPrompt[]>([]);
   const [heavyLoading, setHeavyLoading] = useState(false);
   const [lightLoading, setLightLoading] = useState(false);
@@ -634,7 +695,13 @@ export function TerminalChatProvider({
   const lightAbortRef = useRef<AbortController | null>(null);
   const [outOfActionsOpen, setOutOfActionsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  // Notes finished builds left in this chat are known before the cards draw, so a chat from another device explains them.
+  useMemo(() => { for (const message of messages) if (message.buildNote) registerBuildNote(message.buildNote.id, message.buildNote.text); }, [messages]);
+  // The send path reads the chat as it is now, not as it was when the callback was made.
+  const buildChatRef = useRef(messages);
+  buildChatRef.current = messages;
   const [animatingId, setAnimatingId] = useState<string | null>(null);
+  const [pendingReply, setPendingReply] = useState<TerminalChatContextValue['pendingReply']>(null);
   const [swarmActiveAgent, setSwarmActiveAgent] = useState<string | null>(null);
   const [pipelineMessage, setPipelineMessage] = useState<string | null>(null);
   const [councilLayer, setCouncilLayer] = useState<'elite' | 'reserve' | 'blackhole' | null>(null);
@@ -668,9 +735,17 @@ export function TerminalChatProvider({
   const [terminalRun, dispatchTerminalRun] = useReducer(terminalRunReducer, EMPTY_RUN_STATE);
   const terminalSeqRef = useRef(0);
   const terminalEventsRef = useRef<TerminalEvent[]>([]);
+  const terminalEventIds = useRef(new Set<string>());
 
   const pushTerminalEvent = useCallback((event: string, payload: Record<string, unknown>) => {
-    const rows = adaptTerminalEvent(event, payload, { fromSeq: terminalSeqRef.current });
+    const rows = adaptTerminalEvent(event, payload, { fromSeq: terminalSeqRef.current }).filter(row => {
+      const canonical = row.canonical;
+      if (!canonical) return true;
+      const id = `${canonical.runId ?? ''}:${canonical.eventId}`;
+      if (terminalEventIds.current.has(id)) return false;
+      terminalEventIds.current.add(id);
+      return true;
+    });
     if (rows.length === 0) return;
     terminalEventsRef.current = [...terminalEventsRef.current, ...rows];
     terminalSeqRef.current = rows[rows.length - 1].seq;
@@ -680,8 +755,58 @@ export function TerminalChatProvider({
   const startTerminalRun = useCallback(() => {
     terminalSeqRef.current = 0;
     terminalEventsRef.current = [];
+    terminalEventIds.current.clear();
     dispatchTerminalRun({ type: 'run-started' });
   }, []);
+  /** When the current prompt started thinking; null once that line has ended. */
+  const thinkingSinceRef = useRef<number | null>(null);
+  const readingRef = useRef(false);
+  const startThinking = useCallback(() => {
+    thinkingSinceRef.current = Date.now();
+    readingRef.current = true;
+    pushTerminalEvent('progress', thoughtFrame('running', READING, {}, CLIENT_READ));
+  }, [pushTerminalEvent]);
+  /** The request has been read: say what is now being prepared, in this request's own words. */
+  const workOnThought = useCallback((text: string) => {
+    if (thinkingSinceRef.current === null) return;
+    if (readingRef.current) {
+      readingRef.current = false;
+      pushTerminalEvent('progress', thoughtFrame('completed', 'Read your message', {}, CLIENT_READ));
+    }
+    pushTerminalEvent('progress', thoughtFrame('running', text));
+  }, [pushTerminalEvent]);
+  const finishThinking = useCallback((sources?: Array<{ title: string; url: string }>) => {
+    const since = thinkingSinceRef.current;
+    if (since === null) return;
+    if (readingRef.current) {
+      readingRef.current = false;
+      pushTerminalEvent('progress', thoughtFrame('completed', 'Read your message', {}, CLIENT_READ));
+    }
+    thinkingSinceRef.current = null;
+    const done = thoughtDone(Date.now() - since, sources);
+    pushTerminalEvent('progress', thoughtFrame('completed', done.text, { sources: done.sources }));
+  }, [pushTerminalEvent]);
+  /** The reader pressed Stop: close the running line truthfully instead of leaving nothing behind. */
+  const stopThinking = useCallback(() => {
+    const since = thinkingSinceRef.current;
+    if (since === null) return;
+    thinkingSinceRef.current = null;
+    if (readingRef.current) {
+      readingRef.current = false;
+      pushTerminalEvent('progress', thoughtFrame('completed', 'Stopped while reading your message', {}, CLIENT_READ));
+      return;
+    }
+    pushTerminalEvent('progress', thoughtFrame('completed', thoughtStopped(Date.now() - since)));
+  }, [pushTerminalEvent]);
+  const failThinking = useCallback(() => {
+    if (thinkingSinceRef.current === null) return;
+    thinkingSinceRef.current = null;
+    const wasReading = readingRef.current;
+    readingRef.current = false;
+    pushTerminalEvent('progress', wasReading
+      ? thoughtFrame('failed', 'Could not read your message', {}, CLIENT_READ)
+      : thoughtFrame('failed', 'Could not finish the answer'));
+  }, [pushTerminalEvent]);
   const [githubGateOpen, setGithubGateOpen] = useState(false);
   const [vercelGateOpen, setVercelGateOpen] = useState(false);
   const [githubActivation, setGithubActivation] = useState<{ open: boolean; username?: string }>({
@@ -789,6 +914,9 @@ const stopRequestedRunIdRef =
     typeof crypto !== 'undefined' ? crypto.randomUUID() : `session-${Date.now()}`
   );
   const [liveSessionId, setLiveSessionId] = useState(sessionIdRef.current);
+
+  // The hand-over notes belong to one chat. A new chat starts with none, so it never answers "already done" for work from another chat.
+  useEffect(() => { setCheckpointOwner(workspaceIdentity.userId ? `${workspaceIdentity.userId}:${liveSessionId}` : ''); setFilesOwner(workspaceIdentity.userId ?? ''); }, [workspaceIdentity.userId, liveSessionId]);
   const setSessionId = useCallback((id: string) => {
     sessionIdRef.current = id;
     setLiveSessionId(id);
@@ -806,6 +934,17 @@ const stopRequestedRunIdRef =
   }, [activeProjectContextKey, messages.length]);
 
   queueRef.current = promptQueue;
+
+  const activityOwner = useRef(workspaceIdentity.userId);
+  useEffect(() => {
+    if (activityOwner.current === workspaceIdentity.userId) return;
+    activityOwner.current = workspaceIdentity.userId;
+    activeRunIdRef.current = null;
+    terminalSeqRef.current = 0;
+    terminalEventsRef.current = [];
+    terminalEventIds.current.clear();
+    dispatchTerminalRun({ type: 'reset' });
+  }, [workspaceIdentity.userId]);
 
   useBackgroundBuildJobs(
     ({ assistantMessageId, userMessageId, userPrompt, startedAt, output, runStatus }) => {
@@ -915,15 +1054,26 @@ const stopRequestedRunIdRef =
         ),
       );
     },
-    ({ assistantMessageId, userMessageId, userPrompt, startedAt, runId, status, events }) => {
-      setMessages((messages) =>
-        reconcilePendingBuildTranscript(messages, {
+    ({ assistantMessageId, userMessageId, userPrompt, startedAt, runId, status, events, replayedFromStart }) => {
+      const recoveredRows = events.flatMap(event => adaptTerminalEvent('progress', {
+        ...event.data, sequence: event.sequence, runId,
+      }, { fromSeq: event.sequence }));
+      setMessages((messages) => {
+        const transcript = reconcilePendingBuildTranscript(messages, {
           assistantMessageId,
           userMessageId,
           userPrompt,
           startedAt,
-        }),
-      );
+        }) as ChatMessage[];
+        if (!recoveredRows.length) return transcript;
+        return transcript.map(message => message.id === assistantMessageId ? {
+          ...message,
+          executionActivity: replayedFromStart
+            ? mergeActivitySnapshots(message.executionActivity, coalesceActivity(recoveredRows))
+            : coalesceActivity(recoveredRows, message.executionActivity).slice(-80),
+        } : message);
+      });
+      if (activeRunIdRef.current && activeRunIdRef.current !== runId) return;
       activeRunIdRef.current = runId;
       if (status === 'running') {
         setHeavyLoading(true);
@@ -936,7 +1086,7 @@ const stopRequestedRunIdRef =
         setPipelineMessage('Restored the active build from its persisted run.');
       }
       for (const event of events) {
-        pushTerminalEvent('progress', event.data);
+        pushTerminalEvent('progress', { ...event.data, sequence: event.sequence, runId });
         if (event.data.needsGitHub === true) setGithubGateOpen(true);
         if (event.data.needsVercel === true) setVercelGateOpen(true);
         if (event.data.needsRepoPick === true) {
@@ -955,7 +1105,7 @@ const stopRequestedRunIdRef =
         }
       }
     },
-    !isGuest,
+    isGuest || incognito ? null : workspaceIdentity.userId,
   );
 
   // NotificationExperience owns polling and alerts; this hook previously marked
@@ -966,7 +1116,7 @@ const stopRequestedRunIdRef =
   // see an empty terminal or a dead Stop button during that first request after reload.
   useEffect(() => {
     if (incognito || isGuest) return;
-    const pending = loadPendingBuildJobs().find((job) => Boolean(job.runId));
+    const pending = loadPendingBuildJobsForOwner(workspaceIdentity.userId).find((job) => Boolean(job.runId));
     if (!pending?.runId) return;
     activeRunIdRef.current = pending.runId;
     setMessages((current) => reconcilePendingBuildTranscript(current, pending));
@@ -978,7 +1128,7 @@ const stopRequestedRunIdRef =
     setSwarmRunning(true);
     setSwarmStatusLabel('Reconnecting');
     setPipelineMessage('Restoring your active build…');
-  }, [incognito, isGuest, setSwarmRunning]);
+  }, [incognito, isGuest, setSwarmRunning, workspaceIdentity.userId]);
 
   useEffect(() => {
     if (!heavyBuildActive) return;
@@ -986,19 +1136,8 @@ const stopRequestedRunIdRef =
       event.preventDefault();
       event.returnValue = '';
     };
-    const onVisibilityChange = () => {
-      if (document.visibilityState !== 'hidden') return;
-      toast('Xroga is still building safely in the background. Return anytime to reconnect.', {
-        icon: '↻',
-        duration: 5000,
-      });
-    };
     window.addEventListener('beforeunload', onBeforeUnload);
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => {
-      window.removeEventListener('beforeunload', onBeforeUnload);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-    };
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [heavyBuildActive]);
 
   useEffect(() => {
@@ -1237,6 +1376,14 @@ const stopRequestedRunIdRef =
       githubRepoName?: string;
     }) => {
       if (incognito) return;
+      const snapshots = typeof document === 'undefined' ? [] : [...document.querySelectorAll<HTMLTextAreaElement>('[data-terminal-composer]')].map(input => ({
+        owner: input.dataset.draftOwner ?? '', session: input.dataset.draftSession ?? '',
+        project: input.dataset.draftProject ?? '', restoring: input.dataset.draftRestoring !== 'false', value: input.value,
+      }));
+      const composerDraft = draftForConversationRestore(snapshots, {
+        owner: workspaceIdentity.status === 'guest' ? 'guest' : workspaceIdentity.userId ?? '',
+        session: sessionIdRef.current, project: projectId ?? '',
+      }, opts.sessionId, sessionRestoring, prompt);
       restoringRef.current = true;
       setSessionRestoring(true);
       abortRef.current?.abort();
@@ -1267,11 +1414,11 @@ const stopRequestedRunIdRef =
       const hydrated = await rehydratePersistedMessages(opts.messages, opts.githubRepoName);
       setMessages(hydrated);
       await restoreProjectWorkspaceFromMessages(hydrated, opts.githubRepoName);
-      setPrompt(opts.prompt);
+      setPrompt(composerDraft);
       completedWebsiteBuildRef.current = threadHasCompletedWebsite(hydrated);
 
       saveWorkspaceSession({
-        prompt: opts.prompt,
+        prompt: composerDraft,
         messages: hydrated,
         sessionId: opts.sessionId,
         selectedId: opts.selectedId ?? opts.sessionId,
@@ -1285,7 +1432,7 @@ const stopRequestedRunIdRef =
       restoringRef.current = false;
       setSessionRestoring(false);
     },
-    [incognito, setSwarmRunning, setSessionId]
+    [incognito, setSwarmRunning, setSessionId, prompt, projectId, sessionRestoring, workspaceIdentity.status, workspaceIdentity.userId]
   );
 
   useEffect(() => {
@@ -1356,16 +1503,22 @@ const stopRequestedRunIdRef =
     .filter(m => pendingResearchConfirmation(m)||pendingModelConfirmation(m)).slice(-20)
     .map(m => ({ messageId: m.id, confirmationId: (pendingResearchConfirmation(m)||pendingModelConfirmation(m))! })));
 
-  // Read-only receipt handoff. Focus/reopen retrieves saved evidence, never dispatches research.
+  // Read-only receipt handoff. Reopen can publish its messages before the
+  // restore completes. Recheck on that transition and on return from review.
   useEffect(() => {
-    if (isGuest || !sessionReady || !workspaceIdentity.userId || restoringRef.current) return;
+    if (isGuest || !sessionReady || sessionRestoring || !workspaceIdentity.userId || restoringRef.current) return;
     const pending = JSON.parse(researchPendingKey) as Array<{ messageId: string; confirmationId: string }>;
     if (!pending.length) return;
     let disposed = false;
     let inFlight = false;
+    let refreshQueued = false;
     const session = sessionIdRef.current;
     const refresh = async () => {
-      if (disposed || inFlight) return;
+      if (disposed || sessionIdRef.current !== session) return;
+      if (inFlight) {
+        refreshQueued = true;
+        return;
+      }
       inFlight = true;
       try {
         for (const message of pending) {
@@ -1389,12 +1542,32 @@ const stopRequestedRunIdRef =
             // Leave the original approval and context intact. No automatic provider retry.
           }
         }
-      } finally { inFlight = false; }
+      } finally {
+        inFlight = false;
+        if (refreshQueued && !disposed) {
+          refreshQueued = false;
+          void refresh();
+        }
+      }
+    };
+    const receiptAvailable = (event: Event) => {
+      const id: unknown = (event as CustomEvent<unknown>).detail;
+      if (typeof id === 'string' && pending.some(message => message.confirmationId === id)) void refresh();
+    };
+    const pageRestored = (event: PageTransitionEvent) => {
+      if (event.persisted) void refresh();
     };
     void refresh();
     window.addEventListener('focus', refresh);
-    return () => { disposed = true; window.removeEventListener('focus', refresh); };
-  }, [isGuest, sessionReady, workspaceIdentity.userId, researchPendingKey]);
+    window.addEventListener('pageshow', pageRestored);
+    window.addEventListener(RESEARCH_RECEIPT_AVAILABLE, receiptAvailable);
+    return () => {
+      disposed = true;
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('pageshow', pageRestored);
+      window.removeEventListener(RESEARCH_RECEIPT_AVAILABLE, receiptAvailable);
+    };
+  }, [isGuest, sessionReady, sessionRestoring, pathname, workspaceIdentity.userId, researchPendingKey]);
 
   /** Persist terminal history while user works — not only after submit completes */
   useEffect(() => {
@@ -1404,6 +1577,7 @@ const stopRequestedRunIdRef =
     const timer = window.setTimeout(() => {
       // Sticky binding inside save/ensure — do not relocate #N when selected repo changes.
       saveTerminalHistorySession({
+        ownerId: workspaceIdentity.userId,
         sessionId: sessionIdRef.current,
         prompt,
         messages,
@@ -1424,31 +1598,7 @@ const stopRequestedRunIdRef =
       });
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [sessionReady, prompt, messages, incognito, isGuest]);
-
-  /**
-   * Soft stall WARNING only — never abort mid-build.
-   * Aborting at 150s was cancelling real DeepSeek calls after credits were spent
-   * (HelpBee screenshot). Server budget ships early; client must not kill paid work.
-   */
-  useEffect(() => {
-    if (!loading || !heavyBuildActive) return;
-    const WARN_MS = 3 * 60_000;
-    const started = thinkingStartedAt ?? Date.now();
-    let warned = false;
-    const id = window.setInterval(() => {
-      if (!heavyBuildActiveRef.current) return;
-      const wall = Date.now() - started;
-      if (!warned && wall >= WARN_MS) {
-        warned = true;
-        toast('Still building — waiting on AI (do not stop unless you want to cancel)', {
-          icon: '⏳',
-          duration: 6000,
-        });
-      }
-    }, 10_000);
-    return () => window.clearInterval(id);
-  }, [loading, heavyBuildActive, thinkingStartedAt]);
+  }, [sessionReady, prompt, messages, incognito, isGuest, workspaceIdentity.userId]);
 
 
   const cleanupInProgressAssistant = useCallback(() => {
@@ -1638,9 +1788,19 @@ const stopRequestedRunIdRef =
 );
 
  const stop = useCallback(() => {
+  // A plain chat has no durable build run to cancel. End only this browser
+  // request, leaving any already-started provider settlement to the server.
+  if (!heavyJobActiveRef.current && !heavyBuildActiveRef.current && !activeRunIdRef.current) {
+    const request = abortRef.current;
+    if (request) {
+      interruptRef.current = true;
+      request.abort();
+      return;
+    }
+  }
   const runId =
     activeRunIdRef.current ??
-    loadPendingBuildJobs().find(
+    loadPendingBuildJobsForOwner(workspaceIdentity.userId).find(
       (job) =>
         Boolean(
           job.runId,
@@ -1789,6 +1949,7 @@ const stopRequestedRunIdRef =
     );
 }, [
   setSwarmRunning,
+  workspaceIdentity.userId,
 ]);
 
   const retryStoppedBuild =
@@ -1996,6 +2157,7 @@ const stopRequestedRunIdRef =
       // BEFORE wiping the live workspace — so clicking #1 later restores exact history.
       const priorId = sessionIdRef.current;
       saveTerminalHistorySession({
+        ownerId: workspaceIdentity.userId,
         sessionId: priorId,
         prompt,
         messages,
@@ -2008,9 +2170,11 @@ const stopRequestedRunIdRef =
         window.dispatchEvent(new CustomEvent('xroga-resume-workspace'));
       });
     }
-    // Ordinary New Work is not implicitly assigned to the previously selected sidebar project.
-    // Explicit project New Task selects its project immediately after this reset.
+    // An ordinary New Work is never assigned to the previous project or GitHub repo.
+    // Explicit New Work in a Project and opt-in repository selection can rebind later.
     clearActiveSidebarProject();
+    clearSelectedRepoContext();
+    markFreshTerminalIntent();
     setSessionId(
       typeof crypto !== 'undefined' ? crypto.randomUUID() : `session-${Date.now()}`
     );
@@ -2032,12 +2196,35 @@ const stopRequestedRunIdRef =
     setSwarmActiveAgent(null);
     persistReadyRef.current = false;
     if (!usePrivacyStore.getState().incognito) clearWorkspaceSession();
-    // Keep selected GitHub repo — new chat is another session under the same Xroga repo workspace.
-    // (Code still goes to GitHub; chats/images/research stay on Xroga under that repo.)
+    // No implicit repository: new conversations belong in Recents by default.
     persistReadyRef.current = true;
     // Refresh Repositories sidebar so the prior terminal stays listed (not "lost").
     window.dispatchEvent(new CustomEvent('xroga-resume-workspace'));
-  }, [setSwarmRunning, messages, prompt, setSessionId]);
+  }, [setSwarmRunning, messages, prompt, setSessionId, workspaceIdentity.userId]);
+
+  const branchChat = useCallback(async (messageId: string) => {
+    if (usePrivacyStore.getState().incognito) return;
+    const at = messages.findIndex((message) => message.id === messageId);
+    if (at < 0) return;
+    // Only this chat's own turns up to the chosen one are copied. The branch knows nothing of other chats or of what
+    // came after this point, and the original keeps everything.
+    const kept = messages.slice(0, at + 1).map((message) => ({ ...message }));
+    const priorId = sessionIdRef.current;
+    saveTerminalHistorySession({ ownerId: workspaceIdentity.userId, sessionId: priorId, prompt, messages,
+      status: messages.some((m) => m.buildStopped) ? 'stopped' : undefined });
+    const branchId = typeof crypto !== 'undefined' ? crypto.randomUUID() : `session-${Date.now()}`;
+    const saved = saveTerminalHistorySession({ ownerId: workspaceIdentity.userId, sessionId: branchId, prompt: '', messages: kept });
+    const { flushTerminalSessionToCloud } = await import('@/lib/cloudTerminalSessions');
+    const { loadTerminalHistory } = await import('@/lib/terminalHistory');
+    const history = loadTerminalHistory();
+    for (const id of [priorId, branchId]) {
+      const entry = history.find((e) => e.id === id) ?? (id === branchId ? saved : null);
+      if (entry?.messages?.length) await flushTerminalSessionToCloud(entry).catch(() => undefined);
+    }
+    await restoreTerminalSession({ sessionId: branchId, prompt: '', messages: kept });
+    window.dispatchEvent(new CustomEvent('xroga-resume-workspace'));
+  }, [messages, prompt, restoreTerminalSession, workspaceIdentity.userId]);
+
 
   const discardCurrentChat = useCallback(() => {
     discardNextNewChatRef.current = true;
@@ -2209,9 +2396,8 @@ const stopRequestedRunIdRef =
         {
           id: userMessageId,
           role: 'user',
-          content: attachments?.length
-            ? `${displayPrompt}${displayPrompt ? '\n' : ''}📎 ${attachments.length} file(s) attached`
-            : displayPrompt,
+          content: displayPrompt,
+          ...attachedFiles(attachments),
           createdAt: now,
         },
         {
@@ -2243,6 +2429,14 @@ const stopRequestedRunIdRef =
       const controller = new AbortController();
       lightAbortRef.current = controller;
 
+      startTerminalRun();
+      startThinking();
+      workOnThought('Writing your answer');
+      const keepActivity = () => {
+        const activity = coalesceActivity(terminalEventsRef.current);
+        setMessages((current) => current.map((row) => (row.id === assistantId ? { ...row, executionActivity: activity } : row)));
+      };
+
       try {
         const result = await runGuestLaneChat({
           prompt: displayPrompt,
@@ -2259,13 +2453,19 @@ const stopRequestedRunIdRef =
           },
         });
         const enhanced = enhanceAiResponse(result.response, assistantId);
+        finishThinking();
+        pushTerminalEvent('complete', { success: true });
+        keepActivity();
         setMessages((current) => current.map((message) =>
           message.id === assistantId
             ? { ...message, content: enhanced.content, featureOutput: enhanced.output, agent: 'Xroga AI' }
             : message
         ));
       } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') return;
+        if (error instanceof DOMException && error.name === 'AbortError') { dispatchTerminalRun({ type: 'interrupted' }); return; }
+        failThinking();
+        pushTerminalEvent('error', { error: error instanceof Error ? error.message : 'Guest chat failed' });
+        keepActivity();
         const apiError = error instanceof ApiError ? error : null;
         const guestCode = String(apiError?.data?.code ?? '');
         const limitReached = [
@@ -2335,12 +2535,9 @@ const stopRequestedRunIdRef =
       ]);
 
       const history = buildCompletedChatHistory(
-        messages.map((m) => ({
+        withRememberedFiles(messages).map((m) => ({
           role: m.role,
-          content:
-            (m.content ?? '').length > 1200
-              ? `${(m.content ?? '').slice(0, 1200)}…`
-              : (m.content ?? ''),
+          content: m.content,
         })),
       );
 
@@ -2380,6 +2577,7 @@ const stopRequestedRunIdRef =
                 ? {
                     ...msg,
                     webSources: result.webSources,
+                    publicWebRetrieved: result.publicWebRetrieved,
                     hackathonBrief: result.hackathonBrief as ChatMessage['hackathonBrief'],
                   }
                 : msg
@@ -2412,6 +2610,7 @@ const stopRequestedRunIdRef =
               });
               const selected = getSelectedRepoContext();
               saveTerminalHistorySession({
+                ownerId: workspaceIdentity.userId,
                 sessionId: sessionIdRef.current,
                 prompt: displayPrompt,
                 messages: current,
@@ -2469,6 +2668,7 @@ const stopRequestedRunIdRef =
       refreshTokenUsage,
       setTokenUsage,
       heavyAssistantId,
+      workspaceIdentity.userId,
       processNextInQueue,
     ]
   );
@@ -2538,9 +2738,8 @@ const stopRequestedRunIdRef =
         {
           id: userMessageId,
           role: 'user',
-          content: attachments?.length
-            ? `${displayPrompt}${displayPrompt ? '\n' : ''}📎 ${attachments.length} file(s) attached`
-            : displayPrompt,
+          content: displayPrompt,
+          ...attachedFiles(attachments),
           createdAt: Date.now(),
         },
       ]);
@@ -2559,14 +2758,9 @@ const stopRequestedRunIdRef =
         (isWebsiteBuildUpdate(displayPrompt, messages) ||
           (completedWebsiteBuildRef.current && isWebsiteUpdateRequest(displayPrompt)) ||
           (Boolean(selectedRepoForUpdate?.includes('/')) && isWebsiteUpdateRequest(displayPrompt)));
-      let startingHeavyJob = !adviceTurn && (codeBuildActive || isBuildUpdateEarly);
-      let startingHeavyBuild =
-        !adviceTurn &&
-        (codeBuildActive ||
-          isWebsiteBuildPrompt(displayPrompt) ||
-          isWebsiteBuildUpdate(displayPrompt, messages) ||
-          isBuildUpdateEarly ||
-          isBuildThreadContinuation(displayPrompt, messages));
+      // The browser builder shows its own work inside the answer, so no build screen opens around it.
+      let startingHeavyJob = false;
+      let startingHeavyBuild = false;
 
       if (startingHeavyJob) {
         setHeavyLoading(true);
@@ -2638,6 +2832,7 @@ const stopRequestedRunIdRef =
         lastRealProgressAtRef.current = Date.now();
         stallAbortRef.current = false;
         addPendingBuildJob({
+          ownerId: workspaceIdentity.userId ?? undefined,
           assistantMessageId: assistantId,
           userMessageId: userMessageId,
           userPrompt: displayPrompt,
@@ -2646,9 +2841,13 @@ const stopRequestedRunIdRef =
         void requestBuildNotificationPermission();
       }
 
+      // A build's timer counts on from here, so the seconds do not start again when the builder takes over.
+      const turnStartedAt = Date.now();
       let fullReply = '';
       let buildHadVisibleResult = false;
       let semanticBuildPlanned = false;
+      const originatingSessionId = sessionIdRef.current;
+      let phase1AnswerSettled = false;
       const controller = new AbortController();
       abortRef.current = controller;
 
@@ -2749,7 +2948,7 @@ const stopRequestedRunIdRef =
         let history = isTrivialPrompt(displayPrompt)
           ? ([] as Array<{ role: 'user' | 'assistant'; content: string }>)
           : buildCompletedChatHistory(
-              messages.map((m) => {
+              withRememberedFiles(messages).map((m) => {
                 let content = m.content?.trim() ?? '';
                 if (!content && m.featureOutput && typeof m.featureOutput === 'object') {
                   const output = m.featureOutput as {
@@ -2761,7 +2960,6 @@ const stopRequestedRunIdRef =
                     content = output.summary ?? `Built website: ${output.deployUrl ?? 'preview ready'}`;
                   }
                 }
-                if (content.length > 1200) content = `${content.slice(0, 1200)}…`;
                 return { role: m.role, content };
               }),
             );
@@ -2784,7 +2982,97 @@ const stopRequestedRunIdRef =
           useProjectWorkspaceStore.getState().activeProjectContext,
           freshProductIntent,
         );
-        const semanticPlan = await api.phase1.plan(
+        startThinking();
+        // The lead (RFC-003): it carries a message out on the computer, or shares one job among the specialists.
+        // Says true when the turn is finished here; false when the ordinary answer should carry on.
+        let handedBack = false;
+        const leadHere = async (handedOver?: AbortSignal): Promise<boolean> => {
+          // The header says what is happening now; each step keeps one short line of its own, like a colleague narrating.
+          let steps = 0;
+          const kinds: StepKind[] = [];
+          const row = (status: 'running' | 'completed' | 'failed', text: string, id = `computer-step-${steps}`, icon?: string, evidence?: StepEvidence & { step?: StepKind }) => {
+            pushTerminalEvent('progress', { ...thoughtFrame(status, text, {}, id), ...(icon ? { icon } : {}), ...(evidence ? { evidence } : {}) });
+            // Kept on the message as the work goes, so a reload still shows what was done.
+            const activity = coalesceActivity(terminalEventsRef.current);
+            setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, executionActivity: activity } : message)));
+          };
+          const earlier = history.slice(-6).map(turn => `${turn.role === 'user' ? 'Person' : 'You'}: ${turn.content.slice(0, 1_500)}`);
+          // A plan appears only for a complex task. Each line is ticked off as the work moves to the next step.
+          let plan: string[] = [];
+          let planAt = 0;
+          const planRow = (index: number, planStatus: 'pending' | 'active' | 'done' | 'failed') => pushTerminalEvent('progress', {
+            agent: 'session', status: 'reasoning_summary', activityId: `computer-plan-${index}`,
+            message: plan[index], swarmActivity: plan[index], planStep: true, planStatus,
+          });
+          const showPlan = (current: number, last?: 'done' | 'failed') => plan.forEach((_, index) =>
+            planRow(index, index < current - 1 ? 'done' : index === current - 1 ? (last ?? 'active') : 'pending'));
+          // The lead may give part of the job to the builder; the build then shows inside this same answer (RFC-003).
+          let built = '';
+          // Cards from the connected apps (connect, choose, approve) are for the person, so they stay in the answer.
+          const cards: string[] = [];
+          const showWork = () => {
+            const content = [built, ...cards].filter(Boolean).join('\n\n');
+            setMessages((current) => current.map((message) =>
+              message.id === assistantId ? { ...message, content, agent: 'Xroga AI' } : message
+            ));
+          };
+          const stop = handedOver ? AbortSignal.any([controller.signal, handedOver]) : controller.signal;
+          if (handedBack) earlier.push('Fact: the ordinary chat could not answer the latest message because it needs their computer or browser, which only you can use.');
+          const reply = await computer.run(displayPrompt, earlier, stop, () => undefined, displayPrompt, event => {
+            if (event.phase === 'plan') { plan = event.items; planAt = Math.max(1, planAt); showPlan(planAt); }
+            else if (event.phase === 'planStep') { planAt = event.index; showPlan(planAt); }
+            else if (event.phase === 'planEnd') { if (plan.length) showPlan(event.complete ? plan.length + 1 : planAt, event.complete ? undefined : 'failed'); }
+            else if (event.phase === 'say') pushTerminalEvent('progress', { agent: 'session', status: 'reasoning_summary', activityId: `computer-say-${steps}`, message: event.text, swarmActivity: event.text });
+            else if (event.phase === 'waiting') workOnThought(event.what === 'computer' ? 'Waiting for your computer to answer' : steps ? 'Working out the next step' : 'Understanding your request');
+            else if (event.phase === 'thinking') workOnThought(steps ? 'Working out the next step' : 'Understanding your request');
+            else if (event.phase === 'doing') { steps += 1; leadActed = true; workOnThought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
+            else { kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon, { ...event.evidence, step: event.kind }); }
+          }, {
+            buildId: lastBuildId(buildChatRef.current),
+            repo: stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch } : undefined,
+            given: givenWithBuild(history, undefined, describeBuild),
+            onBuild: buildId => {
+              built = '```xroga-build\n' + buildId + '\n```';
+              builds.setOwner(session.user.id);
+              showWork();
+            },
+            history,
+            onCard: card => { cards.push(card); showWork(); },
+          }).catch((error: unknown) => { if (handedOver?.aborted && !controller.signal.aborted) return null; throw error; });
+          if (handedOver?.aborted && !steps && !controller.signal.aborted) return false;
+          if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return true;
+          if (reply !== null) {
+            const summary = summarizeSteps(kinds);
+            if (summary) row('completed', summary, 'computer-summary');
+            finishThinking();
+            fullReply = [built, reply, ...cards].filter(Boolean).join('\n\n');
+            phase1AnswerSettled = true;
+            const said = fullReply;
+            setMessages((current) => current.map((message) =>
+              message.id === assistantId ? { ...message, content: said, agent: 'Xroga AI' } : message
+            ));
+            refreshTokenUsage();
+            return true;
+          }
+          return false;
+        };
+        // Every answer path is told what is really connected, and may hand a message to the lead that can use it.
+        const devicesNow = incognito || attachments?.length || resumeRunId ? '' : [computer.state().connected && 'computer', browserOperatorReady() && 'browser'].filter(Boolean).join(' ');
+        document.documentElement.dataset.xrogaDevices = devicesNow;
+        // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
+        // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
+        // it back costs the reader no wait. A task that is carried out leaves that answer unread.
+        const connected = !incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready());
+        // An ordinary answer starts while the plan is still being made. The plan decides whether it is shown.
+        const earlyAnswer = canWriteWhilePlanning({
+          prompt: displayPrompt,
+          hasAttachments: Boolean(attachments?.length),
+          hasProject: Boolean(canonicalProjectContext),
+          isBuildWork: startingHeavyBuild || startingHeavyJob || isBuildUpdate || isBuildAnswer || Boolean(resumeRunId) || Boolean(priorSite),
+        })
+          ? startEarlyAnswer({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt) }, controller.signal, phase1ChatWithProgress)
+          : null;
+        const planWith = (signal: AbortSignal) => api.phase1.plan(
           displayPrompt,
           history,
           attachments,
@@ -2796,7 +3084,70 @@ const stopRequestedRunIdRef =
               }
             : null,
           { hasExistingPreview: Boolean(priorSite), isUpdate: isBuildUpdate },
+          signal,
+          connected,
         );
+        // The planner returns a small answer. When the first request is still unanswered after 12 seconds the model call
+        // has stalled (the same message is answered in a few seconds when asked again), so it is asked once more, one
+        // request after the other, each with its own admission. The second one is left to run to its own end.
+        const requestPlan = async (): ReturnType<typeof planWith> => {
+          const first = new AbortController();
+          const stop = () => first.abort();
+          controller.signal.addEventListener('abort', stop, { once: true });
+          const timer = setTimeout(() => first.abort(), 12_000);
+          try {
+            return await planWith(first.signal);
+          } catch (error) {
+            if (controller.signal.aborted || !first.signal.aborted) throw error;
+          } finally {
+            clearTimeout(timer);
+            controller.signal.removeEventListener('abort', stop);
+          }
+          return planWith(controller.signal);
+        };
+        // Planning and the lead read the same message together. Once the plan says it is only something to build, and
+        // nothing has been done on the computer, the lead is let go and the builder starts: no second decision to wait on.
+        const handOver = new AbortController();
+        let leadActed = false;
+        // When this chat already holds a build, a message that the planner has not read within a few seconds is taken as a
+        // change to that build. Waiting minutes for a model to say so made a one-word edit slower than the edit itself.
+        const buildInChat = !incognito && !attachments?.length && !resumeRunId && Boolean(lastBuildId(buildChatRef.current));
+        const sooner = (plan: ReturnType<typeof requestPlan>): ReturnType<typeof requestPlan> => (buildInChat ? new Promise((resolve, reject) => {
+          const timer = setTimeout(() => { earlyAnswer?.discard(); resolve(buildPlan(displayPrompt)); }, 5_000);
+          plan.then(value => { clearTimeout(timer); resolve(value); }, (error: unknown) => { clearTimeout(timer); reject(error); });
+        }) : plan);
+        const plannedAlongside = connected ? sooner(requestPlan()) : undefined;
+        // Each thing being done before the work starts has its own row, so opening the line shows real progress.
+        const early = (id: string, status: 'running' | 'completed', text: string) => pushTerminalEvent('progress', thoughtFrame(status, text, {}, id));
+        if (plannedAlongside) {
+          early('early-plan', 'running', 'Planning the work');
+          early('early-computer', 'running', 'Checking whether your computer is needed');
+          plannedAlongside.then(() => early('early-plan', 'completed', 'Planned the work'), () => early('early-plan', 'completed', 'Planning took too long, so I carried on'));
+        }
+        // A plan that failed is no reason to keep waiting on the lead, which can take over a minute to give up: nothing has been
+// done on the computer, so the lead is let go and the plan is asked again below.
+plannedAlongside?.then(plan => { if ((onlyBuild(plan) || onlyWords(plan)) && !leadActed) handOver.abort(); }, () => { if (!leadActed) handOver.abort(); });
+        if (connected && await leadHere(handOver.signal).catch((error: unknown) => { earlyAnswer?.discard(); throw error; })) {
+          earlyAnswer?.discard();
+          return;
+        }
+        if (plannedAlongside) early('early-computer', 'completed', 'Your computer is not needed');
+        const semanticPlan = await (plannedAlongside ?? sooner(requestPlan())).catch(async (planError: unknown) => {
+          if (planningUnavailable(planError) && !controller.signal.aborted) {
+            // Planned once more, since only the plan can tell something to build from something to answer: a written answer
+            // in its place would print an app's code at someone who asked for the app. It is shown when planning fails twice.
+            return requestPlan().catch((again: unknown) => { if (earlyAnswer && planningUnavailable(again) && !controller.signal.aborted) return writtenAnswerPlan(displayPrompt); throw again; });
+          }
+          const allowanceHeld = planError instanceof ApiError && (planError.status === 402 || planError.status === 429);
+          if (!earlyAnswer || !allowanceHeld || controller.signal.aborted) {
+            earlyAnswer?.discard();
+            throw planError;
+          }
+          // The early answer can hold the remaining allowance until it settles.
+          earlyAnswer.discard();
+          await earlyAnswer.settled;
+          return requestPlan();
+        });
         /*
  * Clicking Retry on a stopped build is explicit execution intent.
  *
@@ -2808,6 +3159,13 @@ const explicitResume =
   Boolean(
     resumeRunId,
   );
+
+// One message that needs a build and a connected app together is shared among the specialists by the lead. With a
+// computer connected the lead has already had its turn above.
+if (!explicitResume && !incognito && !attachments?.length && needsTeam(semanticPlan) && !(browserOperatorReady() || await computer.ready())) {
+  earlyAnswer?.discard();
+  if (await leadHere()) return;
+}
 
 const semanticSoftwareExecution =
   requiresSoftwareExecution(
@@ -2830,9 +3188,40 @@ const usePhase1Engine =
     'chat' &&
   !directResponse;
 
-let runSwarmBuild =
-  explicitResume ||
-  semanticSoftwareExecution;
+// Nothing is sent to the earlier build engine.
+const runSwarmBuild: boolean = false;
+
+const showEarlyAnswer = Boolean(earlyAnswer) && usePhase1Engine && plannedAsPlainAnswer(semanticPlan);
+// An action Xroga cannot run yet still gets the written help, such as the draft of a message.
+const helpDespiteBlock = !explicitResume && semanticPlan.dispatch === 'blocked' ? earlyAnswer : null;
+if (!showEarlyAnswer && !helpDespiteBlock) earlyAnswer?.discard();
+
+// Every build, change and resumed build is made by the browser builder, inside this answer; a selected repository is
+// its starting point.
+const startBrowserBuild = () => {
+  const buildId = crypto.randomUUID();
+  fullReply = '```xroga-build\n' + buildId + '\n```';
+  builds.setOwner(session.user.id);
+  try { localStorage.setItem('xroga-build-time:' + buildId, JSON.stringify({ start: turnStartedAt })); } catch { /* the timer then starts with the build */ }
+  // A later request in the same chat changes the build before it rather than starting over.
+  void builds.start(buildId, displayPrompt, lastBuildId(buildChatRef.current),
+    stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined,
+    givenWithBuild(history, attachments, describeBuild));
+  setMessages((current) => current.map((message) =>
+    message.id === assistantId ? { ...message, content: fullReply, agent: 'Xroga AI' } : message
+  ));
+  // When the build settles, its own words go into this message so the chat explains it on any device. No files are kept.
+  const stopWatching = builds.subscribe(() => {
+    const now = builds.view(buildId);
+    if (!now.session || now.running || !(FINISHED_BUILD as readonly string[]).includes(now.session.status)) return;
+    stopWatching();
+    const text = buildSummary(now.session);
+    if (!text) return;
+    registerBuildNote(buildId, text);
+    setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, buildNote: { id: buildId, text } } : message));
+  });
+};
+if (explicitResume || semanticSoftwareExecution) startBrowserBuild();
 
 semanticBuildPlanned =
   runSwarmBuild;
@@ -2894,13 +3283,19 @@ if (
   semanticPlan.dispatch ===
     'blocked'
 ) {
-          fullReply = semanticPlan.blockers.length
+          const refusal = semanticPlan.blockers.length
             ? `I can't complete that with the capabilities or authorization currently available: ${semanticPlan.blockers.join(' · ')}`
             : 'I could not match this request to an available, authorized capability.';
+          const help = await helpDespiteBlock?.adopt({ signal: controller.signal }).catch(() => null);
+          if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
+          fullReply = help?.response?.trim() ? draftInsteadOfRefusal(help.response, semanticPlan.blockers) : refusal;
           setMessages((current) => current.map((message) =>
             message.id === assistantId ? { ...message, content: fullReply, agent: 'Xroga AI' } : message
           ));
         }
+
+        if (usePhase1Engine) workOnThought(workingText(semanticPlan));
+        else finishThinking();
 
         if (usePhase1Engine) {
           setPipelineCompact(false);
@@ -2910,16 +3305,73 @@ if (
           setSwarmNegotiationPhase(null);
           const mathPrompt = isMathQueryPrompt(displayPrompt);
           const needsCurrentSources = semanticPlan.goalContract.freshnessRequirement !== 'NONE';
-          setPipelineMessage(mathPrompt ? 'Solving the requested calculation' : needsCurrentSources ? 'Retrieving current sources' : null);
+          setPipelineMessage(mathPrompt ? 'Solving the requested calculation' : needsCurrentSources ? 'Preparing a source-backed answer' : null);
           setSwarmStatusLabel('XROGA AI');
           setSwarmActiveAgent('architect');
           thinkingStepsRef.current = [];
           setThinkingSteps([]);
 
           try {
-            const result = await api.phase1.chat(displayPrompt, history, attachments, semanticPlan.goalContract);
+            setPendingReply({
+              messageId: assistantId,
+              kind: needsCurrentSources || semanticPlan.goalContract.requiredCapabilities.includes('research.public-web')
+                ? 'source-backed' : 'standard',
+            });
+            const looksAtVideo = Boolean(attachments?.some(file => file.name === VIDEO_INDEX_NAME));
+            const handlers = { signal: controller.signal, onProgress: (frame: Record<string, unknown>) => pushTerminalEvent('progress', frame),
+              // The answer appears while it is written; the checked reply below replaces it.
+              onPartial: (text: string, written?: boolean) => {
+                // A video answer may first ask to look closer, so its drafts are notes, not the answer: only the
+                // finished reply is shown, and the thinking line reports the looking. Raw data is never shown.
+                if (runSwarmBuild || looksAtVideo || controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
+                const shown = text;
+                if (shown.trimStart().startsWith('{')) return;
+                // The hand-over mark is for Xroga, not for the reader.
+                if (devicesNow && '[[use-device]]'.startsWith(shown.trim().slice(0, 14))) return;
+                setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, content: shown } : message)));
+                // The whole answer is on screen: the waiting line goes now, not after photos and links.
+                if (written) setPendingReply((current) => current?.messageId === assistantId ? { messageId: assistantId, kind: 'written' } : current);
+              } };
+            let sentAttachments = attachments;
+            const sendAnswerRequest = () => phase1ChatWithProgress({ message: displayPrompt, history, ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers);
+            const askForAnswer = () => sendAnswerRequest().catch((answerError: unknown) => {
+              if (controller.signal.aborted || !worthAskingAgain(semanticPlan, answerError)) throw answerError;
+              return sendAnswerRequest();
+            });
+            const firstResult = await (showEarlyAnswer && earlyAnswer
+              ? earlyAnswer.adopt(handlers).catch((earlyError: unknown) => {
+                  if (controller.signal.aborted) throw earlyError;
+                  return askForAnswer();
+                })
+              : askForAnswer())
+              .finally(() => { if (!looksAtVideo) setPendingReply((current) => current?.messageId === assistantId ? null : current); });
+            // Only the reply's own picture field, never its text, decides which picture addresses may load.
+            rememberPictures((firstResult as { pictureUrls?: unknown }).pictureUrls);
+            // An answer about a video may ask to look closer; the same request goes again with those pictures.
+            const result = !looksAtVideo ? firstResult : await import('@/lib/video/workspace').then(({ lookCloser, combinedEvidence }) =>
+              continueInspection(firstResult, {
+                signal: controller.signal,
+                look: requests => lookCloser(requests, controller.signal),
+                ask: ({ note, attachments: closer }) => {
+                  sentAttachments = combinedEvidence(note, closer, attachments ?? []);
+                  return askForAnswer();
+                },
+                onLooking: text => {
+                  if (!controller.signal.aborted && sessionIdRef.current === originatingSessionId) setPipelineMessage(text);
+                },
+              }))
+              .finally(() => setPendingReply((current) => current?.messageId === assistantId ? null : current));
+            if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
+            rememberFiles(userMessageId, (result as { readFiles?: unknown }).readFiles);
+            finishThinking(result.webSources);
             const rawReply = (result.response || '').trim();
             fullReply = rawReply;
+            if (devicesNow && rawReply.includes('[[use-device]]')) {
+              handedBack = true;
+              setMessages((current) => current.map((message) => (message.id === assistantId ? { ...message, content: '' } : message)));
+              if (await leadHere()) return;
+              fullReply = 'I could not reach your computer or browser for this. Please send it again.';
+            }
             // Empty Phase 1 must never leave a blank bubble or silently change execution paths.
             if (!fullReply) {
               fullReply =
@@ -2927,28 +3379,9 @@ if (
             }
 
             if (fullReply && !runSwarmBuild) {
-              await streamTextReveal(
-                fullReply,
-                (partial) => {
-                  setMessages((m) =>
-                    m.map((msg) =>
-                      msg.id === assistantId
-                        ? {
-                            ...msg,
-                            content: stripXrogaUiProtocol(partial),
-                            agent: 'Xroga AI Brain',
-                            webSources: result.webSources,
-                            hackathonBrief: result.hackathonBrief,
-                          }
-                        : msg
-                    )
-                  );
-                },
-                controller.signal
-              );
-
               const enhanced = enhanceAiResponse(fullReply, assistantId, result.completion, result.responseSource);
               fullReply = enhanced.content;
+              phase1AnswerSettled = true;
               setMessages((current) => current.map((message) =>
                 message.id === assistantId
                   ? {
@@ -2956,21 +3389,14 @@ if (
                       content: enhanced.content,
                       featureOutput: enhanced.output,
                       agent: 'Xroga AI Brain',
-                      webSources: result.webSources,
+                      // A follow-up that rewrites or translates keeps the numbered sources of the answer it repeats.
+                      webSources: result.webSources?.length ? result.webSources : earlierSources(current, assistantId, enhanced.content),
+                      pictureUrls: savedPictures([...((firstResult as { pictureUrls?: string[] }).pictureUrls ?? []), ...((result as { pictureUrls?: string[] }).pictureUrls ?? []).filter((url) => !(firstResult as { pictureUrls?: string[] }).pictureUrls?.includes(url))]),
+                      publicWebRetrieved: result.publicWebRetrieved,
                       hackathonBrief: result.hackathonBrief,
                     }
                   : message
               ));
-
-              if (result.webSources?.length || result.hackathonBrief) {
-                setMessages((m) =>
-                  m.map((msg) =>
-                    msg.id === assistantId
-                      ? { ...msg, webSources: result.webSources, hackathonBrief: result.hackathonBrief }
-                      : msg
-                  )
-                );
-              }
 
               if (
                 result.usage &&
@@ -2993,27 +3419,8 @@ if (
             const code =
               phase1Err instanceof ApiError ? String(phase1Err.data?.code ?? '') : '';
             if (code === 'USE_BUILD_PIPELINE' || (phase1Err instanceof ApiError && phase1Err.status === 409)) {
-              runSwarmBuild = true;
-              setPipelineMessage('Switching to XROGA build swarm…');
-              pushSwarmTerminalLine(
-                isWebsiteUpdateRequest(displayPrompt)
-                  ? 'Update request detected — patching your GitHub files…'
-                  : 'Build request detected — starting real site generation…'
-              );
-              if (
-                isWebsiteBuildPrompt(displayPrompt) ||
-                requiresGitHubForBuild(displayPrompt) ||
-                isWebsiteUpdateRequest(displayPrompt)
-              ) {
-                setHeavyBuildActive(true);
-                heavyBuildActiveRef.current = true;
-                setSwarmNegotiationPhase(0);
-                setSwarmStatusLabel('XROGA Architect');
-                const seededTodos: typeof liveBuildSnapshotRef.current.todos = [];
-                buildTodosSeedRef.current = seededTodos;
-                liveBuildSnapshotRef.current.todos = seededTodos;
-                setSwarmTodos(seededTodos);
-              }
+              finishThinking();
+              startBrowserBuild();
             } else {
               throw phase1Err;
             }
@@ -3037,6 +3444,11 @@ if (
           if (!bufferedDelta) return;
           const chunk = bufferedDelta;
           bufferedDelta = '';
+          if (activityOwner.current !== workspaceIdentity.userId) return;
+          if (chunk.trim() && terminalEventsRef.current.at(-1)?.kind !== 'output') {
+            // The text lives in the answer buffer. Activity only needs to know that text arrived.
+            pushTerminalEvent('delta', { delta: 'Response text received' });
+          }
           setMessages((current) =>
             current.map((message) =>
               message.id === assistantId
@@ -3125,6 +3537,7 @@ githubTargetRepo:
             ...(priorSite ? { priorSite } : {}),
           },
           onStart: (runId) => {
+            if (activityOwner.current !== workspaceIdentity.userId) return;
             // Fresh-product intent is single-use, but keep it available until the
             // backend has accepted the run so a preflight error can be retried safely.
             if (freshProductIntent) consumeFreshTerminalIntent();
@@ -3136,6 +3549,7 @@ githubTargetRepo:
             setSwarmStatusLabel('Reconnecting');
           },
           onProgress: (event) => {
+            if (activityOwner.current !== workspaceIdentity.userId) return;
             if (typeof event.sequence === 'number') {
               updatePendingBuildSequence(assistantId, event.sequence);
             }
@@ -3147,7 +3561,7 @@ githubTargetRepo:
               );
             // Fed before the keepalive bail-out below: the adapter drops keepalive
             // noise itself, but still surfaces a permission gate attached to one.
-            pushTerminalEvent('progress', swarmEv as unknown as Record<string, unknown>);
+            pushTerminalEvent('progress', { ...swarmEv, runId: activeRunIdRef.current ?? undefined });
             // Silent keepalives: refresh todos only — never fake pipeline activity
             if (swarmEv.keepalive) {
               if (swarmEv.swarmTodos?.length) {
@@ -3332,7 +3746,7 @@ githubTargetRepo:
             if (ev.dag && !useCompactPipeline) setDag(ev.dag);
           },
           onDelta: (delta) => {
-            if (!delta) return;
+            if (!delta || activityOwner.current !== workspaceIdentity.userId) return;
             // Only suppress stream text during intentional product builds (landing card path).
             // Broader codeBuildActive was swallowing chat/error replies → blank bubbles.
             if (startingHeavyBuild) return;
@@ -3403,6 +3817,7 @@ githubTargetRepo:
             });
           },
           onComplete: (complete) => {
+            if (activityOwner.current !== workspaceIdentity.userId) return;
             pushTerminalEvent('complete', complete as unknown as Record<string, unknown>);
             // End "Building…" as soon as the swarm finishes — don't wait for finally /
             // archive work. Waiting time after this is not model spend.
@@ -3504,6 +3919,11 @@ githubTargetRepo:
 
               const projection =
                 engineeringArtifactWorkspaceProjection(output);
+
+              const built = localBuild(output);
+              if (built) {
+                void showLocalBuild(built, artifactProjectId(output), true);
+              }
 
               if (projection) {
                 const ws =
@@ -3904,6 +4324,7 @@ active.applyBuild({
                     sessionId: sessionIdRef.current,
                   });
                   saveTerminalHistorySession({
+                    ownerId: workspaceIdentity.userId,
                     sessionId: sessionIdRef.current,
                     prompt: displayPrompt,
                     messages: updated,
@@ -4023,6 +4444,7 @@ active.applyBuild({
                 }
                 // Always persist history immediately for sidebar (don't wait for debounce)
                 saveTerminalHistorySession({
+                  ownerId: workspaceIdentity.userId,
                   sessionId: sessionIdRef.current,
                   prompt: displayPrompt,
                   messages: updated,
@@ -4184,12 +4606,14 @@ active.applyBuild({
         if (err instanceof DOMException && err.name === 'AbortError') {
           // A user-initiated stop is an interruption, not a failure — the run did
           // not fail on its own, and labelling it an error would misreport it.
+          if (interruptRef.current) stopThinking();
           dispatchTerminalRun({ type: 'interrupted' });
         } else {
           // ApiError.data carries `code` and, for CAPACITY_UNAVAILABLE, `nextUnlockAt`
           // — spread it through so the adapter can append the unlock time instead of
           // just the bare sentence.
           const errData = err instanceof ApiError ? err.data : {};
+          failThinking();
           pushTerminalEvent('error', {
             error: err instanceof Error ? err.message : 'Run failed',
             ...errData,
@@ -4310,7 +4734,7 @@ active.applyBuild({
 
             executionActivity: (() => {
               const snapshot = coalesceActivity(terminalEventsRef.current);
-              return snapshot.length ? snapshot : message.executionActivity;
+              return snapshot.length ? mergeActivitySnapshots(message.executionActivity, snapshot) : message.executionActivity;
             })(),
           };
         });
@@ -4322,6 +4746,7 @@ active.applyBuild({
             .incognito
         ) {
           saveTerminalHistorySession({
+            ownerId: workspaceIdentity.userId,
             sessionId:
               sessionIdRef.current,
 
@@ -4334,26 +4759,6 @@ active.applyBuild({
             status:
               'stopped',
           });
-
-          if (
-            shouldSaveToProjects(
-              original,
-            )
-          ) {
-            saveLocalProject({
-              name:
-                original.slice(
-                  0,
-                  48,
-                ),
-
-              prompt:
-                original,
-
-              sourceMessageId:
-                assistantId,
-            });
-          }
 
           window.dispatchEvent(
             new Event(
@@ -4399,6 +4804,12 @@ active.applyBuild({
     stopRequestedRunIdRef.current =
       null;
 
+    // A stopped reply stays in the conversation, saying so, with the work done up to that point.
+    const stoppedActivity = coalesceActivity(terminalEventsRef.current);
+    setMessages((current) => current.map((message) =>
+      message.id === assistantId && !message.content && !message.featureOutput
+        ? { ...message, content: STOPPED_REPLY, executionActivity: stoppedActivity }
+        : message));
     cleanupInProgressAssistant();
 
     return;
@@ -4556,9 +4967,12 @@ active.applyBuild({
         // If the stream ended without a terminal event, the reducer resolves the run
         // to 'interrupted'. A run left marked active would spin forever with nothing
         // behind it — the exact failure the old fixed checklist had.
-        dispatchTerminalRun({ type: 'stream-closed' });
+        if (activityOwner.current === workspaceIdentity.userId && sessionIdRef.current === originatingSessionId) {
+          dispatchTerminalRun({ type: 'stream-closed' });
+        }
         const turn = lastTurnRef.current;
-        if (turn && !interruptRef.current) {
+        if (turn?.assistantId === assistantId && activityOwner.current === workspaceIdentity.userId &&
+          sessionIdRef.current === originatingSessionId && !interruptRef.current) {
           const thoughtMs = Date.now() - thinkingStartedAtRef.current;
           const steps = [...thinkingStepsRef.current];
           const executionActivity = coalesceActivity(terminalEventsRef.current);
@@ -4570,14 +4984,20 @@ active.applyBuild({
                 content: msg.content,
                 thinkingSteps: steps.length ? steps : msg.thinkingSteps,
                 thoughtMs: thoughtMs > 0 ? thoughtMs : msg.thoughtMs,
-                executionActivity: executionActivity.length ? executionActivity : msg.executionActivity,
+                executionActivity: executionActivity.length ? mergeActivitySnapshots(msg.executionActivity, executionActivity) : msg.executionActivity,
               };
             })
           );
         }
-        if (!incognito && turn && !interruptRef.current) {
+        if (!incognito && turn?.assistantId === assistantId && sessionIdRef.current === originatingSessionId && !interruptRef.current) {
           setMessages((current) => {
             try {
+              // A completed answer can reach the cloud before the debounced device save.
+              // Save the same transcript first so an immediate reload restores the answer.
+              if (phase1AnswerSettled && sessionIdRef.current === originatingSessionId &&
+                  activityOwner.current === workspaceIdentity.userId && !usePrivacyStore.getState().incognito) {
+                saveWorkspaceSession({ prompt: latestPromptRef.current, messages: current, sessionId: originatingSessionId });
+              }
               archiveChatTurn({
                 prompt: turn.text,
                 messages: current,
@@ -4585,17 +5005,12 @@ active.applyBuild({
                 assistantMessageId: turn.assistantId,
               });
               saveTerminalHistorySession({
-                sessionId: sessionIdRef.current,
+                ownerId: workspaceIdentity.userId,
+                sessionId: originatingSessionId,
                 prompt: turn.text,
                 messages: current,
+                flushSidebar: phase1AnswerSettled,
               });
-              if (shouldSaveToProjects(turn.text)) {
-                saveLocalProject({
-                  name: turn.text.slice(0, 48),
-                  prompt: turn.text,
-                  sourceMessageId: turn.assistantId,
-                });
-              }
             } catch (err) {
               console.warn('[chat] archive save skipped:', (err as Error).message);
             }
@@ -4658,10 +5073,35 @@ active.applyBuild({
 setTimeout(processNextInQueue, 50);
       }
     },
-    [prompt, loading, projectId, incognito, isGuest, messages, setSwarmRunning, refreshTokenUsage, enqueuePrompt, processNextInQueue, cleanupInProgressAssistant, pushSwarmTerminalLine, handleGitHubBuildBlocked, handleVercelBuildBlocked, setTokenUsage, submitGuestTurn, submitLightAlongsideHeavy, pushTerminalEvent, startTerminalRun]
+    [prompt, loading, projectId, incognito, isGuest, workspaceIdentity.userId, messages, setSwarmRunning, refreshTokenUsage, enqueuePrompt, processNextInQueue, cleanupInProgressAssistant, pushSwarmTerminalLine, handleGitHubBuildBlocked, handleVercelBuildBlocked, setTokenUsage, submitGuestTurn, submitLightAlongsideHeavy, pushTerminalEvent, startTerminalRun]
   );
 
   submitRef.current = submit;
+
+  // Work cut off by a reload, a restart or a lost connection carries on by itself once the computer answers again.
+  const carriedOn = useRef('');
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const look = () => {
+      clearTimeout(timer);
+      if (!computer.state().connected && !browserOperatorReady()) return;
+      // A moment for the chat to be back on screen first.
+      timer = setTimeout(() => void computer.interrupted().then(request => {
+        timer = undefined;
+        const mark = `${liveSessionId}:${request}`;
+        if (!request || carriedOn.current === mark || !navigator.onLine) return;
+        carriedOn.current = mark;
+        void submitRef.current(request);
+      }), 2_500);
+    };
+    const back = () => { carriedOn.current = ''; look(); };
+    look();
+    const stop = computer.subscribe(look);
+    window.addEventListener('online', back);
+    // The browser extension can connect a while after the page, without the computer changing.
+    const again = setInterval(() => { if (browserOperatorReady() && !timer) look(); }, 5_000);
+    return () => { clearTimeout(timer); clearInterval(again); stop(); window.removeEventListener('online', back); };
+  }, [liveSessionId]);
 
   useEffect(() => {
     if (chatPrefill) {
@@ -4695,6 +5135,7 @@ setTimeout(processNextInQueue, 50);
         outOfActionsOpen,
         setOutOfActionsOpen,
         animatingId,
+        pendingReply,
         swarmActiveAgent,
         pipelineMessage,
         councilLayer,
@@ -4717,6 +5158,7 @@ setTimeout(processNextInQueue, 50);
         retryStoppedBuild,
         retryWithFullPower,
         startNewChat,
+        branchChat,
         discardCurrentChat,
         hydrateFromSession,
         restoreTerminalSession,

@@ -1,3 +1,4 @@
+import { isPastedText, PASTED_TEXT_REQUEST } from './pastedText';
 export interface ParsedImageBlock {
   alt: string;
   url: string;
@@ -58,6 +59,7 @@ export function defaultImageAttachmentPrompt(text: string): string {
 
 export function defaultAttachmentPrompt(text: string, files?: Array<{ type?: string; name?: string }>): string {
   if (text.trim()) return text;
+  if (files?.length && files.every(file => isPastedText(file))) return PASTED_TEXT_REQUEST;
   const hasDoc = files?.some(
     (f) =>
       (f.type && !f.type.startsWith('image/')) ||
@@ -80,11 +82,4 @@ export function parseProviderFromContent(content: string): string | undefined {
 
 export function isPlaceholderImage(url: string): boolean {
   return /placehold\.co|placeholder|via\.placeholder/i.test(url);
-}
-
-export function isFailedImageContent(content: string): boolean {
-  if (isPlaceholderImage(content)) return true;
-  return /IMAGE_GEN_FAILED|No image API keys configured|All image providers failed|Image generation failed/i.test(
-    content
-  );
 }

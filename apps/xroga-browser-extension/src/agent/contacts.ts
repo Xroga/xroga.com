@@ -1,0 +1,232 @@
+// `find_contacts`: the e-mail addresses, phone numbers, social profiles and technology of many business sites in one call.
+// Each site opens in its own background tab of the person's browser, so pages built by scripts are read and no server is
+// asked; the home page is read first, then its contact and about pages. It only reads: nothing is clicked or sent.
+// Which pages hold contacts, and reading technology beside them, follow Houseofmvps/opentechalyzer (MIT); written here.
+import type { LayerPort } from './ports';
+import type { AgentTool } from './tools';
+import { createGate } from './subagents';
+import { challengeNote, detectChallenge } from './challenge';
+
+const SITE_CONCURRENCY = 10;
+const PAGE_TIMEOUT_MS = 18_000;
+const MORE_PAGES = 2;
+const RENDER_WAIT_MS = 2_500;
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+const NOT_MAIL = /\.(?:png|jpe?g|gif|svg|webp|avif|css|js)$/i;
+
+export const CONTACTS_TOOL: AgentTool = {
+  name: 'find_contacts',
+  source: 'agent',
+  group: 'working',
+  description:
+    'Get the contact details of many businesses in one call: for each site it reads the home, contact and about pages in background tabs and returns e-mail addresses (with whether the domain can receive mail), phone numbers, social profiles and what the site is built with. ' +
+    'Use it for lead lists, outreach and "find their email" instead of opening the sites one by one. Send all the sites in one call. ' +
+    'What it returns is all those pages publish; never invent or guess an address that is not listed.',
+  parameters: {
+    type: 'object',
+    properties: {
+      sites: { type: 'array', minItems: 1, items: { type: 'string', minLength: 3, maxLength: 500 }, description: 'Domains or addresses, for example example.com' },
+    },
+    required: ['sites'],
+    additionalProperties: false,
+  },
+};
+
+export function siteAddress(raw: string): URL | null {
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : `https://${raw.trim()}`);
+    return /^https?:$/.test(url.protocol) && url.hostname.includes('.') ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+const bare = (host: string) => host.replace(/^www\./, '');
+
+/** Pages a site keeps its contacts on, best first. These are how sites are laid out, not anything about the person's task. */
+const CONTACT_PAGES = [/contact|kontakt|contacto|get-in-touch/i, /impressum|imprint/i, /about|company|who-we-are|team/i];
+
+export function contactLinks(markdown: string, home: URL): string[] {
+  const links = [...markdown.matchAll(/\[([^\]\n]{0,120})\]\((https?:\/\/[^)\s]+)\)/g)].flatMap(m => {
+    try {
+      const url = new URL(m[2]);
+      const rank = CONTACT_PAGES.findIndex(p => p.test(url.pathname) || p.test(m[1]));
+      return rank >= 0 && bare(url.hostname) === bare(home.hostname) && url.pathname !== home.pathname ? [{ url: `${url.origin}${url.pathname}`, rank }] : [];
+    } catch {
+      return [];
+    }
+  });
+  return [...new Set(links.sort((a, b) => a.rank - b.rank).map(l => l.url))].slice(0, MORE_PAGES);
+}
+
+/** Contact and about pages a site lists in its sitemap, best first, for a home page that links to none (menus built by script).
+ * The idea is from Firecrawl's map and Crawl4AI's URL seeder: a site names its own pages. Only same-site pages robots.txt allows. */
+export function contactPagesFrom(entries: Array<{ loc: string }>, home: URL, allowed: (path: string) => boolean = () => true): string[] {
+  const ranked = entries.flatMap(({ loc }) => {
+    try {
+      const url = new URL(loc);
+      const rank = CONTACT_PAGES.findIndex(p => p.test(url.pathname));
+      return rank >= 0 && bare(url.hostname) === bare(home.hostname) && url.pathname !== home.pathname && url.pathname.split('/').length <= 4 && allowed(url.pathname) ? [{ url: `${url.origin}${url.pathname}`, rank }] : [];
+    } catch {
+      return [];
+    }
+  });
+  return [...new Set(ranked.sort((a, b) => a.rank - b.rank || a.url.length - b.url.length).map(r => r.url))].slice(0, MORE_PAGES);
+}
+
+export interface Found {
+  emails: Set<string>;
+  phones: Set<string>;
+  social: Set<string>;
+  tech: Set<string>;
+}
+
+/** Takes the contact lines of a `read` in data format. */
+export function take(data: string, into: Found): void {
+  const line = (label: string) => new RegExp(`^${label}: (.*)$`, 'm').exec(data)?.[1]?.split(', ') ?? [];
+  for (const e of line('Email addresses')) into.emails.add(e.toLowerCase());
+  for (const p of line('Phone numbers')) into.phones.add(p);
+  for (const t of line('Built with')) into.tech.add(t);
+  const profiles = /^Social profiles:\n((?: {2}\S.*\n?)+)/m.exec(data)?.[1] ?? '';
+  for (const m of profiles.matchAll(/https?:\/\/[^\s,]+/g)) into.social.add(m[0]);
+}
+
+/** Addresses written in a page's visible text. */
+export function takeText(text: string, into: Found): void {
+  for (const e of text.match(EMAIL) ?? []) if (!NOT_MAIL.test(e)) into.emails.add(e.toLowerCase());
+}
+
+export interface ContactDeps {
+  layer: LayerPort;
+  signal: AbortSignal;
+  /** Whether an e-mail domain can receive mail; undefined when it could not be asked. */
+  receivesMail?: (domain: string) => Promise<boolean | undefined>;
+  renderWaitMs?: number;
+  /** The contact and about pages a site's sitemap lists; undefined when it has none or could not be read. */
+  sitemapPages?: (home: URL) => Promise<string[]>;
+}
+
+/** Asks Google's public DNS for the domain's mail servers. Only the domain name is sent. */
+export async function receivesMail(domain: string, signal: AbortSignal, get: typeof fetch = fetch): Promise<boolean | undefined> {
+  try {
+    const answer = await get(`https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=MX`, { credentials: 'omit', signal: AbortSignal.any([signal, AbortSignal.timeout(8_000)]) });
+    if (!answer.ok) return undefined;
+    const body = (await answer.json()) as { Status?: number; Answer?: Array<{ type?: number; data?: string }> };
+    if (body.Status === 3) return false;
+    // A null MX ("0 .") says the domain takes no mail.
+    return body.Status === 0 ? !!body.Answer?.some(a => a.type === 15 && !/^\d+ \.$/.test(a.data ?? '')) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+interface SiteResult {
+  site: string;
+  title?: string;
+  found: Found;
+  read: string[];
+  problem?: string;
+}
+
+async function readSite(deps: ContactDeps, home: URL): Promise<SiteResult> {
+  const result: SiteResult = { site: bare(home.hostname), found: { emails: new Set(), phones: new Set(), social: new Set(), tech: new Set() }, read: [] };
+  const other = home.hostname.startsWith('www.') ? bare(home.hostname) : `www.${home.hostname}`;
+
+  /** Reads one page in a tab of its own. Returns its links to follow (home page only) and why it failed, if it did. */
+  const readPage = async (address: string, first: boolean): Promise<{ links: string[]; failed?: string }> => {
+    const stop = AbortSignal.any([deps.signal, AbortSignal.timeout(PAGE_TIMEOUT_MS)]);
+    let tabId: number | undefined;
+    try {
+      const opened = await deps.layer.call('tabs', { action: 'open', url: address }, stop);
+      tabId = (opened.data as { opened?: number } | undefined)?.opened;
+      if (!opened.ok || tabId === undefined) return { links: [], failed: 'did not load' };
+      const read = async (format: 'markdown' | 'data') => deps.layer.call('read', { tabId, format, maxChars: format === 'data' ? 6_000 : 30_000 }, stop);
+      // The two reads of one page do not depend on each other.
+      const [firstRead, data] = await Promise.all([read('markdown'), read('data')]);
+      let page = firstRead;
+      if (!page.ok || /site=chromewebdata>>>/.test(page.text)) return { links: [], failed: 'did not load' };
+      let pageData = data;
+      // A page built by scripts may not have drawn its address yet.
+      if (!page.text.match(EMAIL)) {
+        await new Promise(resolve => setTimeout(resolve, deps.renderWaitMs ?? RENDER_WAIT_MS));
+        const [again, againData] = await Promise.all([read('markdown'), read('data')]);
+        if (again.ok && again.text.length >= page.text.length) {
+          page = again;
+          if (againData.ok) pageData = againData;
+        }
+      }
+      if (pageData.ok) take(pageData.text, result.found);
+      takeText(page.text, result.found);
+      result.read.push(address);
+      if (!first) return { links: [] };
+      result.title = /«([^»]{0,120})»/.exec(page.text)?.[1];
+      const challenge = detectChallenge({ title: result.title, text: page.text.slice(0, 3_000) });
+      if (challenge) {
+        result.problem = challengeNote(challenge);
+        return { links: [] };
+      }
+      return { links: contactLinks(page.text, home) };
+    } catch (error) {
+      return { links: [], failed: stop.aborted ? 'out of time' : error instanceof Error ? error.message : 'failed' };
+    } finally {
+      if (tabId !== undefined) await deps.layer.call('tabs', { action: 'close', tabId }).catch(() => undefined);
+    }
+  };
+
+  let landed = await readPage(home.href, true);
+  if (landed.failed && !deps.signal.aborted) landed = await readPage(`${home.protocol}//${other}${home.pathname}`, true);
+  if (landed.failed) result.problem = `could not be reached from this browser (${landed.failed}); trying again will not help`;
+  // The contact and about pages are read together, not one after the other.
+  let more = landed.links;
+  if (!landed.failed && !more.length && deps.sitemapPages && !deps.signal.aborted) more = await deps.sitemapPages(home).catch(() => []);
+  await Promise.all(more.map(link => readPage(link, false)));
+  return result;
+}
+
+export async function findContacts(input: unknown, deps: ContactDeps): Promise<{ text: string; isError: boolean }> {
+  const raw = (input as { sites?: unknown } | null)?.sites;
+  const sites = new Map<string, URL>();
+  const bad: string[] = [];
+  for (const entry of Array.isArray(raw) ? raw.map(String) : []) {
+    const url = siteAddress(entry);
+    const key = url && `${bare(url.hostname)}${url.pathname}`;
+    if (!url || !key) bad.push(entry);
+    else if (!sites.has(key)) sites.set(key, url);
+  }
+  if (!sites.size) return { text: 'error INVALID_ARGUMENT: give at least one site, for example example.com', isError: true };
+  const gate = createGate(SITE_CONCURRENCY);
+  const before = await deps.layer.tabs().catch(() => null);
+  const results = await Promise.all([...sites.values()].map(url => gate(() => readSite(deps, url))));
+  const back = before?.activeTabId;
+  if (back !== null && back !== undefined) await deps.layer.call('tabs', { action: 'select', tabId: back }).catch(() => undefined);
+
+  const mail = new Map<string, Promise<boolean | undefined>>();
+  const check = deps.receivesMail ?? (domain => receivesMail(domain, deps.signal));
+  for (const r of results) for (const e of r.found.emails) {
+    const domain = e.split('@')[1] ?? '';
+    if (!mail.has(domain)) mail.set(domain, check(domain));
+  }
+  const lines: string[] = [];
+  let withEmail = 0;
+  for (const r of results) {
+    const emails: string[] = [];
+    for (const e of r.found.emails) {
+      const ok = await mail.get(e.split('@')[1] ?? '');
+      emails.push(ok === false ? `${e} (domain takes no mail)` : ok === undefined ? `${e} (domain not checked)` : e);
+    }
+    if (emails.length) withEmail++;
+    lines.push(
+      [
+        `## ${r.site}${r.title ? ` · ${r.title}` : ''}`,
+        ...(r.problem ? [`problem: ${r.problem}`] : []),
+        `emails: ${emails.join(', ') || 'none published on the pages read'}`,
+        ...(r.found.phones.size ? [`phones: ${[...r.found.phones].slice(0, 6).join(', ')}`] : []),
+        ...(r.found.social.size ? [`social: ${[...r.found.social].slice(0, 8).join(' ')}`] : []),
+        ...(r.found.tech.size ? [`built with: ${[...r.found.tech].join(', ')}`] : []),
+        `pages read: ${r.read.join(' ') || 'none'}`,
+      ].join('\n'),
+    );
+  }
+  const head = `find_contacts · ${results.length} sites, ${withEmail} with an e-mail address. A site with none publishes none on the pages read: report it that way. "domain takes mail" is not proof that the mailbox exists.${results.some(r => r.problem) ? ' A site with a problem line is finished: its answer is that line; do not look for it through other tools.' : ''}${bad.length ? ` Not addresses: ${bad.join(', ')}.` : ''}`;
+  return { text: `${head}\n${deps.layer.wrap(lines.join('\n\n'), { site: 'business websites' })}`, isError: results.every(r => !r.read.length) };
+}

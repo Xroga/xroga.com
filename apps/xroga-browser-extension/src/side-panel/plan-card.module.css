@@ -1,0 +1,46 @@
+/*
+ * The plan card of the Xroga Workspace's processing view (frontend/src/components/activity/processing.module.css, release 89075d63c): a bordered card, numbered
+ * circles for steps to come, a spinning mark for the step running now, a green tick that pops in when a step is done. Colour only ever says state.
+ */
+.card {
+  --p-ink: rgb(var(--nb-fg));
+  --p-muted: rgb(var(--nb-muted));
+  --p-brand: #006aff;
+  --p-ok: #1f9d55;
+  --p-warn: #b8741a;
+  --p-err: #d1383f;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--p-ink) 12%, transparent);
+  border-radius: 12px;
+}
+:global(.dark) .card {
+  --p-brand: #4e94fc;
+  --p-ok: #4ade80;
+  --p-warn: #fbbf24;
+  --p-err: #f87171;
+}
+.title { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 8px; color: var(--p-ink); font-size: 13px; font-weight: 600; }
+.count { font-weight: 400; font-variant-numeric: tabular-nums; opacity: 0.6; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.step { display: flex; align-items: flex-start; gap: 10px; min-width: 0; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; color: var(--p-muted); transition: color 200ms ease; }
+.text { flex: 1 1 auto; min-width: 0; text-align: start; }
+.note { display: block; font-size: 12px; opacity: 0.75; }
+.mark { flex: none; width: 17px; height: 17px; margin-top: 1px; display: inline-grid; place-items: center; }
+.number { display: inline-grid; flex: none; place-items: center; width: 17px; height: 17px; margin-top: 1px; border: 1px solid color-mix(in srgb, var(--p-ink) 22%, transparent); border-radius: 50%; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.icon { width: 17px; height: 17px; }
+.step[data-state='active'] { color: var(--p-ink); }
+.step[data-state='active'] .icon { color: var(--p-brand); animation: p-spin 1s linear infinite; }
+.step[data-state='done'] .icon { color: var(--p-ok); animation: p-tick 320ms cubic-bezier(0.22, 1.4, 0.36, 1); }
+.step[data-state='unverified'] .icon { color: var(--p-warn); }
+.step[data-state='recovering'] { color: var(--p-ink); }
+.step[data-state='recovering'] .icon { color: var(--p-warn); animation: p-breathe 1.8s ease-in-out infinite; }
+.step[data-state='waiting'] .icon { color: var(--p-warn); }
+.step[data-state='blocked'], .step[data-state='blocked'] .icon { color: var(--p-err); }
+@keyframes p-spin { to { transform: rotate(360deg); } }
+@keyframes p-tick { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes p-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) {
+  .step .icon { animation: none !important; }
+  .step { transition: none; }
+}

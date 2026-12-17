@@ -10,7 +10,7 @@ import {
 import type { ToolRow } from '@src/ui/protocol';
 import { t } from '@src/ui/i18n';
 import type { MessageKey } from '@src/ui/i18n';
-import { activityLine, liveToolLabel, maskArgs } from './activity-label';
+import { activityLine, groupLabel, liveToolLabel, maskArgs, familyOfTool } from './activity-label';
 import { ChevronIcon, HistoryIcon } from '@src/ui/icons';
 import { BlackHoleIndicator } from '@src/ui/BlackHoleIndicator';
 
@@ -25,13 +25,13 @@ const PHASES: Record<Phase, MessageKey> = {
 };
 
 const TOOL_ICONS: Record<string, LucideIcon> = {
-  navigate: Globe, tabs: Globe, plugin_search: Globe, snapshot: ScanText, read: FileSearch, find: FileSearch,
+  navigate: Globe, tabs: Globe, plugin_search: Globe, web_search: Globe, http_get: Globe, snapshot: ScanText, read: FileSearch, find: FileSearch,
   read_attachment: FileSearch, screenshot: Camera, click: MousePointerClick, hover: MousePointerClick,
   type: Keyboard, set: Keyboard, press: Keyboard, fill_form: Keyboard, wait: Clock, done: CircleCheck,
 };
 const TONES: Record<ToolRow['status'], string> = {
   running: 'text-nb-link',
-  done: 'text-emerald-600 dark:text-emerald-400',
+  done: 'text-nb-muted',
   failed: 'text-red-600 dark:text-red-400',
   skipped: 'text-nb-muted',
   waiting: 'text-amber-600 dark:text-amber-400',
@@ -62,6 +62,17 @@ export function elapsed(ms: number): string {
   return t('activity.seconds', { s });
 }
 
+/** How many different pages a run looked at (by address, without the part after #), as the Workspace counts its sources. */
+export function distinctPages(rows: ToolRow[]): number {
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const url = (row.result as { page?: { url?: unknown } } | undefined)?.page?.url;
+    if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) continue;
+    seen.add(url.split('#')[0]!);
+  }
+  return seen.size;
+}
+
 /** The current time, every second while `live`. */
 function useNow(live: boolean): number {
   const [now, setNow] = useState(Date.now);
@@ -76,9 +87,15 @@ function useNow(live: boolean): number {
 
 /**
  * `phase` is set while the run works and `start` is when it began, in ms; `end`, when its last reply came, gives
- * "Worked for" once it has stopped.
+ * "Thought for" once it has stopped.
  */
-export function Activity({ rows, phase, start, end }: { rows: ToolRow[]; phase?: Phase; start: number; end?: number }) {
+export function Activity({ rows, phase, start, end, group, bare }: {
+  rows: ToolRow[]; phase?: Phase; start: number; end?: number;
+  /** The steps under one update: named by what they did, not by how long the run took. */
+  group?: boolean;
+  /** The running line only; its steps are already listed above it. */
+  bare?: boolean;
+}) {
   const [liveOpen, setLiveOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const open = phase ? liveOpen : historyOpen;
@@ -86,12 +103,15 @@ export function Activity({ rows, phase, start, end }: { rows: ToolRow[]; phase?:
   const time = elapsed((phase ? now : (end ?? start)) - start);
   const running = phase === 'working' ? rows.findLast(row => row.status === 'running') : undefined;
   const latest = rows.findLast(row => row.status !== 'running' && row.status !== 'waiting');
-  const label = running ? liveToolLabel(running) : phase ? t(PHASES[phase]) : t('activity.worked', { time });
+  const pages = distinctPages(rows);
+  const first = group ? rows[0] : undefined;
+  const still = first ? rows.find(row => row.status === 'running' || row.status === 'waiting') : undefined;
+  const label = first ? (still ? liveToolLabel(still) : rows.length > 1 ? groupLabel(rows) : activityLine(first).label) : running ? liveToolLabel(running) : phase ? t(PHASES[phase]) : pages > 1 ? t('activity.workedPages', { time, n: pages }) : t('activity.worked', { time });
   const working = Boolean(phase && phase !== 'waiting');
   const status = (
     <>
       {working ? (
-        <BlackHoleIndicator compact />
+        <BlackHoleIndicator compact family={familyOfTool(running?.tool)} />
       ) : (
         <HistoryIcon size={14} className={phase ? 'shrink-0 text-amber-600 dark:text-amber-400' : 'shrink-0'} />
       )}
@@ -100,14 +120,14 @@ export function Activity({ rows, phase, start, end }: { rows: ToolRow[]; phase?:
           <span className={phase ? 'font-semibold text-nb-fg' : ''}>{working ? t('activity.blackHoleWorking') : label}</span>
           {phase ? <span aria-hidden="true" className="text-xs tabular-nums opacity-70">{time}</span> : null}
         </span>
-        {working ? <span className="block text-xs">{label}</span> : null}
+        {working ? <span className={`block text-xs ${running ? 'nb-shimmer' : ''}`}>{label}</span> : null}
       </span>
     </>
   );
   return (
     <div className="flex min-w-0 flex-col gap-1" data-role="activity" data-phase={phase}>
       {phase ? <span className="sr-only" role="status">{label}</span> : null}
-      {rows.length ? (
+      {rows.length && !bare ? (
         <button
           type="button"
           aria-expanded={open}
@@ -119,14 +139,14 @@ export function Activity({ rows, phase, start, end }: { rows: ToolRow[]; phase?:
       ) : (
         <div className="flex max-w-full items-center gap-2 self-start p-1 text-nb-muted">{status}</div>
       )}
-      {phase && !open && latest ? (
+      {phase && !bare && !open && latest ? (
         <p className="ml-2.5 break-words border-l border-nb-border pl-3 text-xs text-nb-muted">
           {latest.status === 'done' ? activityLine(latest).label : t('activity.stepOutcome', {
             action: liveToolLabel(latest), outcome: t(latest.status === 'failed' ? 'act.failed' : 'act.skipped'),
           })}
         </p>
       ) : null}
-      {open && rows.length ? (
+      {open && rows.length && !bare ? (
         <ul className="flex flex-col gap-0.5 rounded-xl border border-nb-border bg-nb-bg px-2.5 py-1.5 text-xs shadow-sm">
           {rows.map(row => (
             <Row key={row.toolCallId} row={row} live={Boolean(phase)} />

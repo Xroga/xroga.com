@@ -342,6 +342,20 @@ export function Cards({ prompts, answer }: { prompts: OpenPrompt[]; answer: (id:
                 </Buttons>
               </Frame>
             );
+          case 'mcp-approve':
+            return (
+              <Frame key={p.id} title={p.data.action === 'add' ? 'Add an MCP server?' : p.data.destructive ? 'Run a tool that may delete or overwrite?' : 'Call an MCP server tool?'} tone="agent">
+                <Line>{p.data.action === 'add' ? `Server ${plain(p.data.server)} at ${plain(p.data.url)}` : `Tool ${plain(p.data.tool)} on ${plain(p.data.server)} (${plain(p.data.url)})`}</Line>
+                <Line muted>{p.data.action === 'add' ? 'Later calls send what the task needs to that server. No key or login is ever sent.' : p.data.destructive ? 'The server says this tool can delete or overwrite things. It runs only if you allow it.' : 'The arguments below are sent to that server.'}</Line>
+                {p.data.argumentsPreview ? (
+                  <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-words rounded-md bg-nb-surface p-2 text-xs">{plain(p.data.argumentsPreview)}</pre>
+                ) : null}
+                <Buttons>
+                  <button type="button" className={primary} onClick={() => reply('approve')}>Allow</button>
+                  <button type="button" className={secondary} onClick={() => reply('deny')}>Deny</button>
+                </Buttons>
+              </Frame>
+            );
           case 'save-file':
             return <SaveFileCard key={p.id} prompt={p} answer={reply} />;
           default:

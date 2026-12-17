@@ -99,6 +99,19 @@ defineScenario({
 });
 
 defineScenario({
+  id: 'D-3.1-scroll-panel',
+  set: 'D',
+  title: 'Scroll with no target when only a side panel scrolls',
+  covers: 'the panel that can move is scrolled instead of reporting that nothing moved',
+  async run(ctx) {
+    await ctx.open(`${FIXTURE_ORIGIN}/d-panel.html`);
+    const r = await ctx.call('scroll', { by: { px: 200 } });
+    const signals = r.receipt?.effect.signals.join(' · ') ?? r.error?.code ?? '';
+    return outcome('the side panel scrolls', signals, r.receipt?.effect.verdict === 'changed' && /panel .Messages./.test(signals));
+  },
+});
+
+defineScenario({
   id: 'D-3.1-layout-fails',
   set: 'D',
   title: 'The layout snapshot fails',

@@ -2,9 +2,14 @@ import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  define: { __XROGA_WORKSPACE_ORIGIN__: JSON.stringify('https://xroga.com') },
+  oxc: { jsx: { runtime: 'automatic' } },
+  esbuild: { jsx: 'automatic' },
   resolve: {
+    dedupe: ['react', 'react-dom', 'lucide-react'],
     alias: {
       '@src': resolve(import.meta.dirname, 'src'),
+      '@': resolve(import.meta.dirname, '../../frontend/src'),
     },
   },
   test: {

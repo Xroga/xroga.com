@@ -1,54 +1,39 @@
 /* Answer content is an article, not terminal telemetry. Keep this after legacy typography. */
 .xv-formatted-response {
-  --answer-sky: #316fe8;
-  max-width: 860px;
+  --answer-sky: #5c97ff;
+  max-inline-size: var(--xroga-answer-width, 46rem);
   color: var(--foreground);
   font-size: 16px;
-  line-height: 1.76;
+  line-height: 1.65;
   letter-spacing: -.006em;
   overflow-wrap: break-word;
 }
-.xv-terminal-scroll .xv-formatted-response :is(p, li, blockquote, td, th) {
+.xv-terminal-scroll .xv-formatted-response :is(p, li, blockquote) {
   font-size: 1em !important;
-  line-height: 1.76 !important;
+  line-height: 1.65 !important;
 }
 .xv-formatted-response > :is(p, ul, ol, blockquote) { max-width: 68ch; }
-.xv-formatted-response > p { margin: 0 0 1.16em; font-weight: 400; }
+.xv-formatted-response > p { margin: 0 0 .75rem; font-weight: 400; }
 .xv-formatted-response > :is(h2, h3, h4, h5) { max-width: 72ch; border: 0; padding: 0; }
 .xv-formatted-response > .xv-answer-title {
-  margin: 0 0 1em;
-  font-size: clamp(22px, 2.25vw, 30px) !important;
+  margin: 0 0 .65rem;
+  font-size: clamp(22px, 1.15rem + .65vw, 26px) !important;
   font-weight: 740;
   line-height: 1.25 !important;
   letter-spacing: -.035em;
 }
 .xv-formatted-response > .xv-answer-section {
-  position: relative;
-  margin: 2.15em 0 .7em;
-  padding-left: 16px;
-  font-size: clamp(18px, 1.75vw, 22px) !important;
+  margin: 1.375rem 0 .45rem;
+  font-size: clamp(18px, 1rem + .42vw, 20px) !important;
   font-weight: 710;
   line-height: 1.35 !important;
   letter-spacing: -.025em;
 }
-.xv-answer-section::before { content:""; position:absolute; top:.16em; bottom:.12em; left:0; width:4px; border-radius:5px; background:var(--answer-sky); box-shadow:0 0 13px #316fe870; }
-.xv-formatted-response > .xv-answer-subsection { margin:1.6em 0 .55em; font-size:16px !important; font-weight:690; line-height:1.4 !important; letter-spacing:-.015em; }
-.xv-formatted-response :is(ul,ol).xv-answer-list { margin: .9em 0 1.35em; padding-left:1.45em; }
-.xv-formatted-response .xv-answer-list li { padding-left:.35em; margin:.45em 0; }
+.xv-formatted-response > .xv-answer-subsection { margin:1rem 0 .375rem; font-size:16px !important; font-weight:690; line-height:1.4 !important; letter-spacing:-.015em; }
+.xv-formatted-response :is(ul,ol).xv-answer-list { margin: .4rem 0 .75rem; padding-inline-start:1.35em; }
+.xv-formatted-response .xv-answer-list li { padding-inline-start:.18em; margin:.2rem 0; }
 .xv-formatted-response .xv-answer-list li::marker { color:var(--answer-sky); }
 .xv-formatted-response :is(strong,b) { font-weight:680; }
-.xv-formatted-response .xv-answer-lead {
-  max-width: 740px;
-  margin: 0 0 1.65em;
-  padding: 18px 21px 20px;
-  border: 0;
-  border-left: 4px solid var(--answer-sky);
-  border-radius: 0 16px 16px 0;
-  background: color-mix(in srgb, var(--card) 92%, var(--answer-sky) 8%);
-  box-shadow: 0 9px 26px #0002;
-}
-.xv-answer-lead__label { display:block; margin-bottom:7px; color:var(--answer-sky); font-size:11px; line-height:1.3; font-weight:800; letter-spacing:.11em; text-transform:uppercase; }
-.xv-formatted-response .xv-answer-lead p { margin:0; font-size:1.03em !important; line-height:1.67 !important; font-weight:450; }
 .xv-formatted-response .xv-answer-quote { max-width:700px; margin:1.25em 0; border-left:4px solid var(--answer-sky); border-radius:0 13px 13px 0; background:color-mix(in srgb,var(--card) 91%,var(--answer-sky) 9%); }
 .xv-formatted-response .xv-answer-quote p { margin:0; }
 .xv-formatted-response .xv-answer-divider { margin:1.75em 0; border:0; height:1px; max-width:700px; background:color-mix(in srgb,var(--foreground) 12%,transparent); }
@@ -56,15 +41,8 @@
 .xv-formatted-response table th { background:color-mix(in srgb,var(--card) 78%,var(--answer-sky) 22%); font-weight:700; }
 .xv-formatted-response table th,.xv-formatted-response table td { padding:12px 14px; border-bottom:1px solid color-mix(in srgb,var(--foreground) 10%,transparent); }
 .xv-formatted-response :where(pre) { margin:1.25em 0; }
-.xv-citation-chip { display:inline-flex; align-items:center; gap:5px; max-width:155px; height:24px; margin:0 3px; padding:2px 8px 2px 4px; border-radius:7px; background:color-mix(in srgb,#316fe8 19%,var(--card)); color:#77a6ff; box-shadow:0 2px 8px #0002; font-size:10px; line-height:1; font-weight:800; text-decoration:none; vertical-align:middle; transition:background .15s,box-shadow .15s; }.xv-citation-chip>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.xv-citation-chip:hover,.xv-citation-chip:focus-visible { background:color-mix(in srgb,#316fe8 32%,var(--card)); box-shadow:0 4px 15px #285dca55; outline:0; }
-.xv-resource-link { color:var(--answer-sky); font-weight:600; text-decoration:underline; text-decoration-color:color-mix(in srgb,var(--answer-sky) 50%,transparent); text-underline-offset:3px; }
-.xv-resource-link:hover,.xv-resource-link:focus-visible { text-decoration-thickness:2px; text-decoration-color:var(--answer-sky); outline:0; }
-.xv-citation-preview { position:fixed; z-index:2147483100; display:flex; flex-direction:column; width:min(344px,calc(100vw - 24px)); padding:14px 15px 15px; border:0; border-radius:17px; background:#192335; color:#f3f7fb; box-shadow:0 22px 46px #0009,0 4px 16px #316fe835; pointer-events:auto; text-align:left; white-space:normal; }
-.xv-citation-preview__top { display:flex; align-items:center; gap:9px; min-width:0; margin-bottom:10px; }.xv-citation-preview__icon { display:grid; place-items:center; width:32px; height:32px; flex:none; border-radius:9px; background:white; }.xv-citation-preview__domain { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#8fb5ff; font-size:12px; font-weight:700; }.xv-citation-preview__eyebrow { display:block; color:#9daab8; font-size:10px; }.xv-citation-preview__title { display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2; font-size:14px; font-weight:700; line-height:1.35; }.xv-citation-preview__excerpt { display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:3; margin-top:7px; color:#bac6d2; font-size:12px; line-height:1.5; }.xv-citation-preview__actions{display:flex;gap:13px;margin-top:12px}.xv-citation-preview__actions :is(button,a){display:inline-flex;align-items:center;gap:5px;padding:5px 0;border:0;background:transparent;color:#88aeff;font-size:11px;font-weight:720;text-decoration:none;cursor:pointer}
-.terminal-skin-light .xv-formatted-response,.terminal-skin-light-grid .xv-formatted-response,.terminal-skin-solar .xv-formatted-response { --answer-sky:#225fd1; }
-.terminal-skin-light .xv-citation-chip,.terminal-skin-light-grid .xv-citation-chip,.terminal-skin-solar .xv-citation-chip { color:#225fd1; }
-@media(max-width:639px){.xv-formatted-response{font-size:15px;line-height:1.7}.xv-formatted-response > .xv-answer-section{margin-top:1.75em}.xv-formatted-response .xv-answer-lead{padding:15px 16px}}
+.terminal-skin-light .xv-formatted-response,.terminal-skin-light-grid .xv-formatted-response,.terminal-skin-solar .xv-formatted-response { --answer-sky:#195bd5; }
+@media(max-width:639px){.xv-formatted-response{font-size:15px}.xv-formatted-response > .xv-answer-section{margin-block-start:1.2rem}}
 
 /* Verified entity results are distinct from narrative: ticket-like route cards and image-led stays. */
 [data-testid="rich-results"] { --rr-sky:#316fe8; margin:12px 0 25px; }
@@ -108,28 +86,897 @@
 .xv-answer-intro-card{margin:1.3em 0}
 
 /* Data tools use the same quiet solid language; emphasis belongs on the result. */
-.xv-market-card { padding:22px; border:2px solid transparent; border-radius:22px; background:color-mix(in srgb,var(--card) 90%,var(--foreground) 10%); box-shadow:0 12px 30px #0003; }
+.xv-market-card { max-inline-size:40rem; padding:clamp(12px,2vw,16px); border:1px solid var(--card-border); border-radius:12px; background:var(--card); }
 .xv-market-card :is(.text-blue-500,.text-blue-600){color:#316fe8}
-.xv-market-card .xv-converter-field { display:block; min-width:0; padding:17px 18px; border:2px solid transparent; border-radius:16px; background:color-mix(in srgb,var(--background) 80%,var(--foreground) 20%); box-shadow:0 5px 17px #0002; }
-.xv-market-card .xv-converter-field:focus-within { border-color:#316fe8; box-shadow:0 5px 18px #0003,0 0 16px #316fe845; }
+.xv-market-card .xv-converter-field { display:block; min-width:0; padding:10px 12px; border:1px solid var(--card-border); border-radius:8px; background:var(--background); }
+.xv-market-card .xv-converter-field:focus-within { border-color:#316fe8; }
 .xv-market-card .xv-converter-field--result { background:color-mix(in srgb,var(--card) 81%,#316fe8 19%); }
-.xv-market-card .xv-converter-field input,.xv-market-card .xv-converter-field output { font-size:clamp(23px,3vw,33px); font-weight:740; letter-spacing:-.035em; }
+.xv-market-card .xv-converter-field input,.xv-market-card .xv-converter-field output { font-size:1.375rem; font-weight:650; font-variant-numeric:tabular-nums; }
 .xv-market-card .xv-market-action { border-radius:11px; background:#316fe8; color:white; box-shadow:0 6px 19px #2057c155; transition:filter .15s,transform .15s; }
 .xv-market-card .xv-market-action:hover { filter:brightness(1.08); transform:translateY(-1px); }
-@media(max-width:639px){.xv-market-card{padding:17px}}
 
 [data-xroga-surface="data-table"],[data-xroga-surface="chart"] { border:0; border-radius:22px; background:var(--card); box-shadow:0 14px 38px #0002; }
 [data-xroga-surface="data-table"] > header,[data-xroga-surface="chart"] > header { padding:19px 20px 14px; border:0; }
 [data-xroga-surface="data-table"] > header h3,[data-xroga-surface="chart"] > header h3 { font-size:17px; font-weight:730; letter-spacing:-.02em; }
 [data-xroga-surface="data-table"] > header p,[data-xroga-surface="chart"] > header p { font-size:13px; line-height:1.55; }
-[data-xroga-surface="data-table"] > div:first-of-type { border:0; padding:7px 18px 17px; gap:8px; }
-[data-xroga-surface="data-table"] > div:first-of-type :is(input,button),[data-xroga-surface="data-table"] footer button { border:2px solid transparent; border-radius:10px; background:color-mix(in srgb,var(--background) 76%,var(--foreground) 24%); box-shadow:0 3px 12px #0002; }
-[data-xroga-surface="data-table"] > div:first-of-type input { padding-left:36px; }
-[data-xroga-surface="data-table"] > div:first-of-type :is(input,button):focus-visible,[data-xroga-surface="data-table"] footer button:focus-visible { border-color:#316fe8; outline:0; box-shadow:0 0 0 3px #316fe84d; }
+[data-xroga-surface="data-table"] > .xv-table-tools { border:0; padding:7px 18px 17px; gap:8px; }
+[data-xroga-surface="data-table"] > .xv-table-tools :is(input,button),[data-xroga-surface="data-table"] footer button { border:2px solid transparent; border-radius:10px; background:color-mix(in srgb,var(--background) 76%,var(--foreground) 24%); box-shadow:0 3px 12px #0002; }
+[data-xroga-surface="data-table"] > .xv-table-tools input { padding-left:36px; }
+[data-xroga-surface="data-table"] > .xv-table-tools :is(input,button):focus-visible,[data-xroga-surface="data-table"] footer button:focus-visible { border-color:#316fe8; outline:0; box-shadow:0 0 0 3px #316fe84d; }
 [data-xroga-surface="data-table"] table thead { background:color-mix(in srgb,var(--card) 91%,#1854e8 9%); }
 [data-xroga-surface="data-table"] table th { color:var(--foreground); font-size:12px; font-weight:740; }
 [data-xroga-surface="data-table"] table :is(th,td) { border-color:color-mix(in srgb,var(--foreground) 10%,transparent); padding:13px 14px; }
 [data-xroga-surface="data-table"] table tbody tr:nth-child(even) { background:color-mix(in srgb,var(--foreground) 4%,transparent); }
 [data-xroga-surface="data-table"] table tbody tr:hover { background:color-mix(in srgb,#1854e8 9%,transparent); }
 [data-xroga-surface="data-table"] footer { border-top:1px solid color-mix(in srgb,var(--foreground) 10%,transparent); padding:12px 17px; }
+[data-inline-answer-table] { min-inline-size:0; }
+[data-inline-answer-table] > .xv-table-tools { padding:4px 10px 10px; gap:4px; }
+[data-inline-answer-table] > .xv-table-tools button { min-height:28px; height:auto; padding:4px 6px; background:transparent; box-shadow:none; }
+[data-inline-answer-table] table :is(th,td) { padding-inline:clamp(7px,2vw,14px); }
 [data-xroga-surface="chart"] .xv-response-chart { padding:18px; }
+
+/* Code panels are shared by readable Markdown and native answers. */
+.iui-codeblock {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--iui-border, var(--card-border));
+  border-radius: var(--iui-radius-lg, 12px);
+  background: var(--iui-surface, var(--card));
+}
+
+.iui-codeblock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 6px 14px;
+  border-bottom: 1px solid var(--iui-border, var(--card-border));
+  color: var(--iui-muted, var(--muted));
+  font-size: 12px;
+}
+
+.iui-codeblock-language {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--iui-ink, var(--foreground));
+  font-weight: 600;
+}
+
+.iui-codeblock-language svg,
+.iui-codeblock-head button {
+  flex-shrink: 0;
+}
+
+.iui-codeblock-head button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.iui-codeblock-head button:hover {
+  background: var(--iui-hover, var(--surface-raised));
+  color: var(--iui-ink, var(--foreground));
+}
+
+.iui-codeblock pre {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  white-space: pre;
+  font: 13px/1.6 var(--iui-mono, ui-monospace, monospace);
+}
+
+.iui-codeblock :is(pre, button):focus-visible {
+  outline: 2px solid var(--iui-focus, var(--accent));
+  outline-offset: -2px;
+}
+
+.iui-codeblock .iui-code-token {
+  color: var(--iui-code-light, inherit);
+}
+
+:where([data-theme="dark"], [data-theme="black"], [data-theme="gray"], .theme-dark, .theme-black) .iui-codeblock:not(:where(.native-evaluation[data-theme="light"] *, :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar) *)) .iui-code-token,
+:where(.terminal-skin-dark, .terminal-skin-amoled, .terminal-skin-gray, .terminal-skin-midnight, .terminal-skin-forest, .terminal-skin-matrix, .terminal-skin-amber) .iui-codeblock .iui-code-token {
+  color: var(--iui-code-dark, inherit);
+}
+
+/* One blue across every answer: markers, links, inline code, code headers and takeaways. */
+.xv-formatted-response a, .xv-formatted-response :not(pre) > code { color: var(--answer-sky); }
+.xv-formatted-response :not(pre) > code { background: color-mix(in srgb, var(--answer-sky) 14%, transparent); }
+.iui-codeblock .iui-codeblock-head :is(.iui-codeblock-language, button) { color: var(--native-accent, var(--answer-sky, #5c97ff)); }
+
+/* A labelled warning reads red and a labelled note reads blue, each with its own mark. */
+[data-callout] { position: relative; display: block; margin-block: 1rem; padding: .625rem .875rem .625rem 2.5rem !important; border: 0 !important; border-radius: 10px !important; }
+[data-callout]::before { content: ""; position: absolute; inset-block-start: .8rem; inset-inline-start: .8rem; width: 1.125rem; height: 1.125rem; background: currentColor; -webkit-mask: var(--callout-icon) center / contain no-repeat; mask: var(--callout-icon) center / contain no-repeat; }
+[data-callout="danger"] { --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E"); color: var(--answer-sky, #5c97ff) !important; background: color-mix(in srgb, #3b82f6 12%, transparent) !important; }
+[data-callout="note"] { --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E"); color: var(--answer-sky, #5c97ff) !important; background: color-mix(in srgb, #3b82f6 12%, transparent) !important; }
+[data-callout] :is(p, li, strong, em) { color: inherit !important; margin: 0; }
+[dir="rtl"][data-callout], [dir="rtl"] [data-callout] { padding: .625rem 2.5rem .625rem .875rem !important; }
+
+/* Answers read in a clean interface face with clear heading levels. Code keeps its own. */
+.xv-formatted-response, .xroga-native-openui :is(.iui-markdown, .iui-text, .iui-list, .native-answer-section > h2) { font-family: var(--ui-font, var(--font-inter)), system-ui, -apple-system, 'Segoe UI', sans-serif !important; }
+.xv-formatted-response :is(pre, code, button, input, select, textarea), .xroga-native-openui :is(.iui-markdown, .iui-text, .iui-list) :is(pre, code, button, input, select, textarea, .iui-codeblock, .iui-codeblock *) { font-family: var(--font-xv-mono), ui-monospace, monospace !important; }
+.xv-formatted-response :is(button, input, select, textarea), .xroga-native-openui :is(.iui-markdown, .iui-text, .iui-list) :is(button, input, select, textarea) { font-family: var(--ui-font, var(--font-inter)), system-ui, sans-serif !important; }
+.xv-terminal-scroll .xv-formatted-response :is(p, li, blockquote), .xroga-native-openui .iui-markdown :is(p, li) { font-size: 1.0625rem !important; line-height: 1.7 !important; letter-spacing: 0; }
+.xv-formatted-response > .xv-answer-title, .xroga-native-openui .iui-markdown .iui-md-h1 { font-size: 1.5rem !important; font-weight: 650; line-height: 1.3 !important; letter-spacing: -.01em; }
+.xv-formatted-response > .xv-answer-section, .xroga-native-openui .iui-markdown .iui-md-h2, .xroga-native-openui .native-answer-section > h2 { font-size: 1.3rem !important; font-weight: 650; line-height: 1.35 !important; letter-spacing: -.005em; }
+.xv-formatted-response > .xv-answer-subsection, .xroga-native-openui .iui-markdown :is(.iui-md-h3, .iui-md-h4) { font-size: 1.125rem !important; font-weight: 650; }
+.xv-formatted-response > :is(.xv-answer-title, .xv-answer-section, .xv-answer-subsection):not(:first-child) { margin-block: 1.75rem .625rem !important; }
+@media(max-width:639px){ .xv-terminal-scroll .xv-formatted-response :is(p, li, blockquote), .xroga-native-openui .iui-markdown :is(p, li) { font-size: 1rem !important; } .xv-formatted-response > .xv-answer-title, .xroga-native-openui .iui-markdown .iui-md-h1 { font-size: 1.3rem !important; } .xv-formatted-response > .xv-answer-section, .xroga-native-openui .iui-markdown .iui-md-h2, .xroga-native-openui .native-answer-section > h2 { font-size: 1.175rem !important; } }
+
+.iui-codeblock-actions { display: inline-flex; align-items: center; gap: .25rem; }
+
+/* Code keeps the colours of its own language; boxes of plain writing wrap like a page. */
+.iui-codeblock:has(code:is(.language-text, .language-markdown, .language-md, .language-prompt)) pre, .iui-codeblock:has(code:is(.language-text, .language-markdown, .language-md, .language-prompt)) pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Files sit above the message they were sent with. */
+.xv-attached-files { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin: 0 0 .5rem; padding: 0; list-style: none; }
+.xv-attached-files li { display: flex; align-items: center; gap: .5rem; max-width: 16rem; padding: .5rem .75rem; border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--foreground) 5%, transparent); text-align: start; }
+.xv-attached-files li svg { flex: none; color: var(--answer-sky, #5c97ff); }
+.xv-attached-files span { display: grid; min-width: 0; line-height: 1.3; }
+.xv-attached-files strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; font-weight: 600; }
+.xv-attached-files small { color: var(--muted); font-size: .75rem; }
+
+.xv-attached-files img { width: 2.75rem; height: 2rem; flex: none; border-radius: 6px; object-fit: cover; }
+/* Videos waiting in the message box. */
+.xv-video-shelf { padding: .5rem .75rem 0; }
+.xv-video-shelf p { margin: 0 0 .35rem; color: var(--muted); font-size: .75rem; }
+.xv-video-shelf ul { display: flex; flex-wrap: wrap; gap: .5rem; max-height: 9.5rem; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.xv-video-shelf li { position: relative; display: flex; align-items: center; gap: .5rem; width: min(100%, 17rem); overflow: hidden; padding: .4rem .5rem; border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); border-radius: 12px; }
+.xv-video-shelf li[data-status="failed"] { border-color: color-mix(in srgb, #f87171 60%, transparent); }
+.xv-video-shelf li img { width: 3rem; height: 2.1rem; flex: none; border-radius: 6px; object-fit: cover; }
+.xv-video-shelf li > svg { flex: none; color: #5c97ff; }
+.xv-video-shelf span { display: grid; min-width: 0; flex: 1; line-height: 1.3; }
+.xv-video-shelf strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; font-weight: 600; }
+.xv-video-shelf small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: .72rem; }
+.xv-video-shelf button { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; flex: none; border-radius: 8px; color: var(--muted); }
+.xv-video-shelf button:hover { background: color-mix(in srgb, var(--foreground) 8%, transparent); color: var(--foreground); }
+.xv-video-shelf li > i { position: absolute; bottom: 0; inset-inline-start: 0; height: 2px; background: #5c97ff; transition: width .2s linear; }
+
+.xv-answer-download { margin-top: .75rem; }
+.xv-answer-download summary { display: inline-flex; align-items: center; gap: .4rem; min-height: 2rem; cursor: pointer; list-style: none; color: var(--muted); font-size: .8rem; font-weight: 500; }
+.xv-answer-download summary::-webkit-details-marker { display: none; }
+.xv-answer-download summary:hover { color: var(--foreground); }
+.xv-answer-download > div { margin-top: .25rem; }
+
+/* A process shown as connected steps. The selectors outrank the answer's own list styles. */
+.xv-flow.xv-flow { margin: 1rem 0; }
+.xv-flow.xv-flow ol { display: block; margin: 0; padding: 0; list-style: none; }
+.xv-flow.xv-flow ol > li { position: relative; display: flex; align-items: flex-start; gap: .75rem; margin: 0; padding: 0 0 .625rem; list-style: none; }
+.xv-flow.xv-flow ol > li:not(:last-child)::after { content: ""; position: absolute; inset-inline-start: calc(.875rem - 1px); top: 2.1rem; bottom: .1rem; width: 2px; border-radius: 2px; background: color-mix(in srgb, #3b82f6 55%, transparent); }
+.xv-flow .xv-flow-number { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin-top: .3rem; flex: none; border-radius: 999px; background: #2563eb; color: #fff; font-size: .78rem; font-weight: 700; line-height: 1; }
+.xv-flow.xv-flow li > div { min-width: 0; flex: 1; padding: .55rem .75rem; border: 1px solid color-mix(in srgb, currentColor 11%, transparent); border-radius: 12px; background: color-mix(in srgb, #3b82f6 7%, transparent); }
+.xv-flow.xv-flow li p { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: 0; font-size: .95rem; line-height: 1.4; }
+.xv-flow.xv-flow li p i { margin-inline-end: .35rem; color: var(--native-accent, var(--answer-sky, #5c97ff)); font-style: normal; font-weight: 700; }
+.xv-flow.xv-flow li small { display: block; margin-top: .1rem; font-size: .85rem; line-height: 1.45; opacity: .78; }
+.xv-flow.xv-flow > button { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.75rem; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: .78rem; cursor: pointer; }
+.xv-flow.xv-flow > button:hover { color: var(--foreground); }
+/* A recognised product carries its mark beside its name. */
+.xv-brand { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; vertical-align: baseline; }
+.xv-brand svg { width: .95em; height: .95em; flex: none; align-self: center; }
+
+/* A message or other writing to copy reads like a page. */
+.iui-codeblock.xv-writing { border-radius: 16px; background: color-mix(in srgb, #3b82f6 6%, transparent); }
+.iui-codeblock.xv-writing pre { padding: 1rem 1.1rem; white-space: pre-wrap; }
+.iui-codeblock.xv-writing :is(pre, pre code, .iui-code-token) { color: var(--foreground) !important; font-family: inherit !important; font-size: .96rem !important; line-height: 1.65 !important; overflow-wrap: anywhere; }
+
+.xv-formulas { color: var(--muted); font-size: .85rem; }
+.xv-formulas summary { cursor: pointer; padding-block: .35rem; }
+
+/* The same editorial layout for written answers: a clear opening, marked sections, carded tables, numbered steps. */
+.xv-formatted-response.xv-formatted-response > :is(h2, h3, h4):first-child { margin-block: 0 .75rem; font-size: 1.375rem !important; line-height: 1.3 !important; letter-spacing: -.025em; }
+.xv-formatted-response.xv-formatted-response table { overflow: hidden; border: 1px solid color-mix(in srgb, var(--foreground) 13%, transparent); border-radius: 14px; }
+.xv-formatted-response.xv-formatted-response table th { background: color-mix(in srgb, var(--answer-sky) 15%, transparent); font-size: .82rem; letter-spacing: .02em; text-align: start; }
+.xv-formatted-response.xv-formatted-response table :is(th, td) { padding: .65rem .75rem; vertical-align: top; }
+.xv-formatted-response.xv-formatted-response table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--foreground) 4%, transparent); }
+.xv-formatted-response.xv-formatted-response table tbody td:first-child { font-weight: 600; }
+.xv-formatted-response.xv-formatted-response > ol:not([start]), .xv-formatted-response.xv-formatted-response > ol[start="1"] { counter-reset: xv-step; padding-inline-start: 0; list-style: none; }
+.xv-formatted-response.xv-formatted-response > ol:not([start]) > li, .xv-formatted-response.xv-formatted-response > ol[start="1"] > li { position: relative; display: block; margin-block: .45rem; padding-inline-start: 2.4rem; counter-increment: xv-step; list-style: none; }
+.xv-formatted-response.xv-formatted-response > ol:not([start]) > li::before, .xv-formatted-response.xv-formatted-response > ol[start="1"] > li::before { content: counter(xv-step); position: absolute; inset-inline-start: 0; top: .15rem; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 8px; background: color-mix(in srgb, var(--answer-sky) 18%, transparent); color: var(--answer-sky); font-size: .78rem; font-weight: 700; line-height: 1; }
+
+/* The answer takes the shape of its content and of the screen it is read on. */
+/* Marks sit level with their names. */
+.xv-brand.xv-brand { display: inline; white-space: nowrap; }
+.xv-brand.xv-brand svg { display: inline-block; width: .95em; height: .95em; margin-inline-end: .32em; vertical-align: -.12em; }
+/* A process is copied from a quiet control that does not push the next section away. */
+.xv-flow.xv-flow { position: relative; margin-block: .75rem .25rem; }
+.xv-flow.xv-flow ol > li:last-child { padding-bottom: .25rem; }
+.xv-flow.xv-flow > button { display: flex; margin-inline-start: auto; min-height: 1.5rem; opacity: .75; }
+/* Points that each begin with a name become cards, side by side when there is room. */
+/* The download choice reads as a button. */
+.xv-answer-download.xv-answer-download > summary { padding: .3rem .75rem; border: 1px solid color-mix(in srgb, var(--foreground) 28%, transparent) !important; border-radius: 999px; }
+.xv-answer-download summary:hover { border-color: #3b82f6; color: var(--foreground); }
+/* On a wide screen a short process runs across the page. */
+@media (min-width: 900px) {
+  .xv-flow.xv-flow ol:has(> li:nth-child(3)):not(:has(> li:nth-child(6))) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .75rem; }
+  .xv-flow.xv-flow ol:has(> li:nth-child(3)):not(:has(> li:nth-child(6))) > li { flex-direction: column; gap: .5rem; padding: 0; }
+  .xv-flow.xv-flow ol:has(> li:nth-child(3)):not(:has(> li:nth-child(6))) > li > div { width: 100%; }
+  .xv-flow.xv-flow ol:has(> li:nth-child(3)):not(:has(> li:nth-child(6))) > li:not(:last-child)::after { inset-inline-start: 2.2rem; inset-inline-end: -.5rem; top: calc(.3rem + .875rem - 1px); bottom: auto; width: auto; height: 2px; }
+}
+/* On a narrow screen wide tables scroll rather than squeeze their words. */
+@media (max-width: 639px) {
+  :is(.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui .iui-markdown) table:has(> thead > tr > :nth-child(4)) :is(th, td) { min-width: 7.5rem; }
+}
+/* The opening and the takeaway use the same width as the tables and flows around them. */
+.xv-formatted-response.xv-formatted-response > :is(p, blockquote):first-of-type, .xv-formatted-response.xv-formatted-response > blockquote { max-width: none; }
+.xv-answer-download summary { border-color: color-mix(in srgb, var(--foreground) 26%, transparent); }
+
+/* Drawn answer blocks: headline figures, amount bars, cards and timelines. */
+.xv-block.xv-block.xv-block { margin: 1rem 0; }
+.xv-block.xv-block.xv-block :is(ul, ol, dl) { margin: 0; padding: 0; list-style: none; }
+.xv-block.xv-block.xv-block :is(li, dt, dd, p) { margin: 0; }
+.xv-block.xv-block.xv-block :is(small, .xv-note) { display: block; font-size: .84rem; font-weight: 400; line-height: 1.45; opacity: .75; }
+.xv-block.xv-block.xv-block > button { display: flex; align-items: center; gap: .35rem; margin-inline-start: auto; min-height: 1.5rem; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: .78rem; cursor: pointer; opacity: .75; }
+.xv-block.xv-block.xv-block > button:hover { color: var(--foreground); opacity: 1; }
+.xv-block.xv-block.xv-block .xv-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); gap: .6rem; }
+.xv-block.xv-block.xv-block .xv-stats > div { padding: .8rem .95rem; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 14px; background: color-mix(in srgb, #3b82f6 7%, transparent); }
+.xv-block.xv-block.xv-block .xv-stats dt { font-size: .82rem; opacity: .75; }
+.xv-block.xv-block.xv-block .xv-stats dd:not(.xv-note) { margin-top: .2rem; color: var(--native-accent, var(--answer-sky, #5c97ff)); font-size: clamp(1.1rem, 4.6vw, 1.35rem); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.xv-block.xv-block.xv-block .xv-bars > li { padding-block: .5rem; list-style: none; }
+.xv-block.xv-block.xv-block .xv-bar-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; }
+.xv-block.xv-block.xv-block .xv-bar-head b { font-variant-numeric: tabular-nums; }
+.xv-block.xv-block.xv-block .xv-bar-track { display: block; height: .5rem; margin-top: .4rem; border-radius: 999px; background: color-mix(in srgb, currentColor 10%, transparent); overflow: hidden; }
+.xv-block.xv-block.xv-block .xv-bar-track > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2563eb, #60a5fa); }
+.xv-block.xv-block.xv-block .xv-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .7rem; }
+.xv-block.xv-block.xv-block .xv-cards > section { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; min-width: 0; padding: .9rem 1rem; border: 1px solid color-mix(in srgb, currentColor 13%, transparent); border-radius: 16px; background: color-mix(in srgb, #3b82f6 5%, transparent); }
+.xv-block.xv-block.xv-block .xv-tag { padding: .1rem .55rem; border-radius: 999px; background: color-mix(in srgb, #3b82f6 20%, transparent); color: var(--native-accent, var(--answer-sky, #5c97ff)); font-size: .74rem; font-weight: 700; }
+.xv-block.xv-block.xv-block .xv-card-title { font-size: 1.02rem; line-height: 1.35; }
+.xv-block.xv-block.xv-block .xv-card-figure { color: var(--native-accent, var(--answer-sky, #5c97ff)); font-size: 1.3rem; font-weight: 700; line-height: 1.25; }
+.xv-block.xv-block.xv-block .xv-cards p { font-size: .9rem; line-height: 1.5; opacity: .82; }
+.xv-block.xv-block.xv-block .xv-cards ul { padding-inline-start: 1.05rem; list-style: disc; }
+.xv-block.xv-block.xv-block .xv-cards ul > li { margin-block: .15rem !important; font-size: .9rem; line-height: 1.5; list-style: disc; }
+.xv-block.xv-block.xv-block .xv-timeline > li { display: grid; grid-template-columns: minmax(4.5rem, max-content) minmax(0, 1fr); align-items: start; gap: .85rem; padding-block: .65rem; list-style: none; }
+.xv-block.xv-block.xv-block .xv-timeline > li + li { border-top: 1px solid color-mix(in srgb, currentColor 11%, transparent); }
+.xv-block.xv-block.xv-block .xv-when { max-width: 9rem; padding: .3rem .6rem; border-radius: 10px; background: color-mix(in srgb, #3b82f6 18%, transparent); color: var(--native-accent, var(--answer-sky, #5c97ff)); font-size: .82rem; font-weight: 700; line-height: 1.35; text-align: center; }
+/* Steps that happen side by side share one row of the flow. */
+.xv-flow.xv-flow li > .xv-flow-branches { align-content: start; width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .5rem; flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; }
+.xv-flow.xv-flow .xv-flow-branches > div { min-width: 0; padding: .55rem .75rem; border: 1px solid color-mix(in srgb, #3b82f6 45%, transparent); border-radius: 12px; background: color-mix(in srgb, #3b82f6 11%, transparent); }
+
+/* Pictures from searched pages, and places with a map link. */
+.xv-block.xv-block.xv-block .xv-pictures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .6rem; }
+.xv-block.xv-block.xv-block .xv-pictures[data-count="1"] { grid-template-columns: minmax(0, 32rem); }
+.xv-block.xv-block.xv-block .xv-pictures a { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid color-mix(in srgb, currentColor 13%, transparent); border-radius: 14px; color: inherit; text-decoration: none; }
+.xv-block.xv-block.xv-block .xv-pictures a[hidden] { display: none; }
+.xv-block.xv-block.xv-block .xv-pictures img { display: block; width: 100%; max-width: 100%; height: auto; max-height: 22rem; margin: 0; object-fit: contain; background: #fff; border-radius: 0; }
+.xv-block.xv-block.xv-block .xv-pictures span { padding: .5rem .7rem; font-size: .86rem; line-height: 1.4; }
+.xv-block.xv-block.xv-block .xv-places > li { display: flex; align-items: center; gap: .7rem; padding-block: .6rem; list-style: none; }
+.xv-block.xv-block.xv-block .xv-places > li + li { border-top: 1px solid color-mix(in srgb, currentColor 11%, transparent); }
+.xv-block.xv-block.xv-block .xv-places svg { flex: none; color: var(--native-accent, var(--answer-sky, #5c97ff)); }
+.xv-block.xv-block.xv-block .xv-places div { flex: 1; min-width: 0; }
+.xv-block.xv-block.xv-block .xv-places a { padding: .25rem .75rem; border: 1px solid color-mix(in srgb, #3b82f6 55%, transparent); border-radius: 999px; color: var(--native-accent, var(--answer-sky, #5c97ff)); font-size: .82rem; font-weight: 700; text-decoration: none; }
+
+/* A calm, serious page: neutral boxes and text, with one quiet colour on an icon where it carries meaning. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) { --xv-blue: #7ea6f2; --xv-green: #63bd8c; --xv-orange: #d79a62; --xv-red: #df7f7f; --xv-yellow: #c9ad62; --xv-violet: #a79ad8; --xv-teal: #67b3aa; --xv-pink: #c993ae; --xv-tone: var(--xv-blue); font-size: 1rem; line-height: 1.7; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) { --xv-blue: #2457c5; --xv-green: #1f7a4d; --xv-orange: #a85a1e; --xv-red: #b03535; --xv-yellow: #8a6a12; --xv-violet: #5b479f; --xv-teal: #1f6f68; --xv-pink: #9c3f6a; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) [data-tone] { --xv-tone: var(--xv-blue); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) [data-tone="blue"][data-tone][data-tone][data-tone] { --xv-tone: var(--xv-blue); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) [data-tone="green"][data-tone][data-tone][data-tone] { --xv-tone: var(--xv-green); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) [data-tone="orange"][data-tone][data-tone][data-tone] { --xv-tone: var(--xv-orange); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) [data-tone="red"][data-tone][data-tone][data-tone] { --xv-tone: var(--xv-red); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) [data-tone="yellow"][data-tone][data-tone][data-tone] { --xv-tone: var(--xv-yellow); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) [data-tone="violet"][data-tone][data-tone][data-tone] { --xv-tone: var(--xv-violet); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) [data-tone="teal"][data-tone][data-tone][data-tone] { --xv-tone: var(--xv-teal); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) [data-tone="pink"][data-tone][data-tone][data-tone] { --xv-tone: var(--xv-pink); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-icon { display: inline-grid; place-items: center; flex: none; width: 1.85rem; height: 1.85rem; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 9px; color: var(--xv-tone); background: color-mix(in srgb, currentColor 3.5%, transparent); vertical-align: middle; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(h2, h3, h4) .xv-icon, :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .iui-md-h .xv-icon { width: 1.5rem; height: 1.5rem; border: 0; background: transparent; margin-inline-end: .5rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > :is(h2, h3, h4):not(:first-child)::before, :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .iui-md-h::before { display: none !important; content: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-timeline strong .xv-icon { width: 1.35rem; height: 1.35rem; border: 0; background: transparent; margin-inline-end: .4rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-cards.xv-cards > section, :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-stats.xv-stats > div { border-color: color-mix(in srgb, currentColor 12%, transparent); background: color-mix(in srgb, currentColor 3.5%, transparent); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-cards .xv-card-figure, :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-stats.xv-stats dd:not(.xv-note) { color: var(--foreground, inherit); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-cards .xv-tag, :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-when.xv-when { color: inherit; background: color-mix(in srgb, currentColor 9%, transparent); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-stats .xv-icon { margin-bottom: .4rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-bar-track.xv-bar-track > span { background: var(--xv-blue); }
+/* A process is drawn as connected nodes, joined by quiet wires with a port at each end. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow { padding: 1rem; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 18px; background-image: radial-gradient(color-mix(in srgb, currentColor 8%, transparent) 1px, transparent 1px); background-size: 18px 18px; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow ol { display: flex; flex-direction: column; align-items: center; gap: 0; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow ol > li { flex-direction: row; align-items: center; gap: .75rem; width: min(100%, 30rem); margin: 0; padding: .7rem .85rem; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 14px; background: color-mix(in srgb, currentColor 4%, var(--background, transparent)); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow ol > li:not(:last-child) { margin-bottom: 1.4rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow ol > li:not(:last-child)::after { content: ''; position: absolute; inset-inline-start: calc(50% - .5px); inset-inline-end: auto; top: 100%; bottom: auto; width: 1px; height: 1.4rem; border-radius: 0; background: color-mix(in srgb, currentColor 26%, transparent); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow ol > li:not(:first-child)::before { content: ''; position: absolute; inset-inline-start: calc(50% - 4px); top: -5px; width: 8px; height: 8px; border: 1px solid color-mix(in srgb, currentColor 26%, transparent); border-radius: 999px; background: var(--background, Canvas); z-index: 1; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow li > div { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow li p i { color: inherit; opacity: .6; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow .xv-flow-number { margin: 0; width: 1.85rem; height: 1.85rem; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 9px; color: inherit; background: color-mix(in srgb, currentColor 3.5%, transparent); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow ol > li[data-branches] { width: 100%; padding: 0; border: 0; background: transparent; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow ol > li[data-branches] > .xv-flow-number { display: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow .xv-flow-branches > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: .6rem; min-width: 0; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 14px; padding: .7rem .85rem; background: color-mix(in srgb, currentColor 4%, var(--background, transparent)); }
+/* Tables breathe: no word touches an edge, and a wide table scrolls inside its own frame. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table { width: 100%; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table th { background: color-mix(in srgb, currentColor 5%, transparent); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table :is(th, td) { padding: .75rem 1rem !important; line-height: 1.55; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table th { white-space: nowrap; }
+@media (max-width: 639px) {
+  :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) { font-size: .96rem; }
+  :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(div, figure):has(> table) { max-width: 100%; overflow-x: auto; }
+  :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table :is(th, td) { padding: .6rem .7rem !important; min-width: 6.5rem; }
+  :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow { padding: .75rem .6rem; }
+  :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow .xv-flow-branches { grid-template-columns: 1fr; }
+}
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(.xv-block.xv-block.xv-block, .xv-flow.xv-flow.xv-flow, p, li, td, dd, dt, strong) { overflow-wrap: anywhere; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table :is(td, th, strong) { overflow-wrap: normal; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .iui-md-h:has(> .xv-icon)::before, :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > :is(h2, h3, h4):has(> .xv-icon)::before { display: none !important; content: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(h2, h3, h4, .iui-md-h):has(> .xv-icon) { display: flex; align-items: center; }
+/* Nothing may push the page sideways, on any phone. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) { min-width: 0; max-width: 100%; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(figure, div, section, ol, ul, li, dl) { min-width: 0; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(a, code):not(pre code) { overflow-wrap: anywhere; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) pre { max-width: 100%; overflow-x: auto; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) img { max-width: 100%; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow .xv-flow-branches > div > .xv-icon { grid-row: span 2; align-self: center; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow .xv-flow-branches > div > :is(p, small) { grid-column: 2; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow .xv-flow-branches > div:not(:has(> .xv-icon)) > :is(p, small) { grid-column: 1 / -1; }
+/* On a phone a wide table scrolls with readable columns instead of squeezing words into tall rows. */
+@media (max-width: 639px) {
+  :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table:has(> thead > tr > :nth-child(3)) { width: max-content; min-width: 100%; max-width: none; }
+  :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table:has(> thead > tr > :nth-child(3)) :is(th, td) { min-width: 7rem; max-width: 15rem; overflow-wrap: anywhere; }
+}
+/* Bright, evenly spaced reading text in the system face: one idea to a line, headings that stand clear. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown), :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(.iui-markdown, .iui-text, .iui-list, p, li, td, th, h2, h3, h4, .iui-md-h) { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, var(--font-inter), sans-serif !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(p, li, td, dd) { color: #ececf1; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(h2, h3, h4, strong, th, dt, .iui-md-h) { color: #ffffff; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(p, li, td, dd) { color: #1f2328; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(h2, h3, h4, strong, th, dt, .iui-md-h) { color: #0d0f12; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(p, li) { line-height: 1.75; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) li { margin-block: .3rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > :is(p, ul, ol) { margin-block: .75rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > :is(h2, h3, h4):not(:first-child), :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .iui-md-h:not(:first-child) { margin-block: 1.75rem .8rem !important; letter-spacing: -.01em; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-pictures[data-count="1"] { grid-template-columns: minmax(0, 100%); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-pictures[data-count="1"] img { max-height: 28rem; }
+/* Charts from written figures, and cards with a picture from a searched page. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart { padding: .9rem 1rem; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 16px; background: color-mix(in srgb, currentColor 3%, transparent); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart > strong { display: block; margin-bottom: .6rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart svg { display: block; width: 100%; height: auto; max-height: 15rem; overflow: visible; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart .xv-grid { stroke: color-mix(in srgb, currentColor 10%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart .xv-line { fill: none; stroke: #5b8def; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart .xv-area { fill: color-mix(in srgb, #5b8def 14%, transparent); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart .xv-dot { fill: #5b8def; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart svg.xv-donut { width: min(100%, 12rem); margin-inline: auto; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .5rem; margin: .7rem 0 0; padding: 0; list-style: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart ul > li { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .4rem; margin: 0; font-size: .86rem; list-style: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart li b { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart li i { width: .65rem; height: .65rem; flex: none; border-radius: 3px; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart ul[data-legend="bar"] { grid-auto-flow: column; grid-auto-columns: minmax(3.2rem, 1fr); grid-template-columns: none; overflow-x: auto; align-items: end; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart ul[data-legend="bar"] > li { flex-direction: column; text-align: center; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart ul[data-legend="bar"] li b { margin: 0; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart .xv-column { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 9rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart .xv-column > span { width: min(100%, 2.6rem); border-radius: 7px 7px 2px 2px; background: #5b8def; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-cards > section > img { display: block; width: 100%; height: 9rem; margin: 0 0 .35rem; object-fit: contain; border-radius: 10px; background: #fff; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-cards > section > img[hidden] { display: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart ul[data-legend="donut"] { grid-template-columns: minmax(0, 1fr); max-width: 24rem; margin-inline: auto; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart ul[data-legend="donut"] li { flex-wrap: nowrap; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart ul[data-legend="donut"] li > span { min-width: 0; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart ul[data-legend="bar"] { grid-auto-columns: minmax(2.4rem, 1fr); gap: .25rem; }
+@media (max-width: 639px) {
+  :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-chart ul[data-legend="bar"] > li { font-size: .72rem; }
+}
+/* One calm page: no summary boxes, no divider lines, compact tables and cards, small icons beside the words. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) hr, :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .iui-divider { display: none !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) blockquote:not([data-callout]) { margin: .75rem 0; padding: .7rem .9rem; border: 0; border-radius: 12px; background: color-mix(in srgb, #3b82f6 10%, transparent); box-shadow: inset 3px 0 0 #5b8def; font-weight: 500; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > :is(h2, h3, h4), :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > .iui-md-h { border: 0 !important; padding-block-start: 0 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > :is(p, h2, h3, h4):first-child { background: transparent; box-shadow: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > :is(h2, h3, h4):not(:first-child), :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .iui-md-h:not(:first-child) { margin-block: 1.35rem .5rem !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table { font-size: .9rem; line-height: 1.5; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table :is(th, td) { padding: .5rem .75rem !important; line-height: 1.5; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(li, td, strong) > .xv-icon, :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) li > p > .xv-icon { width: 1.1rem; height: 1.1rem; border: 0; border-radius: 0; background: transparent; margin-inline-end: .4rem; vertical-align: -.18rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(li, td, strong) > .xv-icon svg, :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) li > p > .xv-icon svg { width: 1.05rem; height: 1.05rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-cards, :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr)); gap: .5rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-cards > section, :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-stats > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center; gap: .1rem .55rem; padding: .6rem .75rem; border-radius: 12px; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block :is(.xv-cards > section, .xv-stats > div) > * { grid-column: 1 / -1; min-width: 0; margin: 0; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block :is(.xv-cards > section, .xv-stats > div) > .xv-icon { grid-column: 1; grid-row: span 2; align-self: start; width: 1.65rem; height: 1.65rem; border-radius: 8px; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-stats > div:has(> .xv-icon) > :is(dt, dd) { grid-column: 2; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-cards > section:has(> .xv-icon) > :is(.xv-tag, .xv-card-title) { grid-column: 2; justify-self: start; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-stats dt { font-size: .78rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-stats dd:not(.xv-note) { margin: 0; font-size: 1.1rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-card-title { font-size: .95rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-card-figure { font-size: 1.05rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block .xv-cards :is(p, ul > li) { font-size: .85rem; line-height: 1.5; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow { padding: .75rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow ol > li { padding: .5rem .7rem; width: min(100%, 27rem); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow ol > li:not(:last-child) { margin-bottom: 1rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow ol > li:not(:last-child)::after { height: 1rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow li p { font-size: .92rem; }
+/* An icon takes the place of the bullet. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) ul > li:is(:has(> .xv-icon), :has(> p:first-child > .xv-icon)) { list-style: none; margin-inline-start: -1.1rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) ul > li:is(:has(> .xv-icon), :has(> p:first-child > .xv-icon))::marker { content: ""; }
+/* Reading text is bright and clear. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(p, li, td, dd, blockquote) { color: #f4f6fa; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(p, li, td, dd, blockquote) { color: #14171c; }
+/* Charts answer to the pointer, touch and keyboard. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-chart button { display: flex; align-items: center; gap: .15rem .4rem; width: 100%; min-height: 2rem; padding: .15rem .35rem; border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-chart button:is(:hover, :focus-visible), :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-chart button[aria-pressed="true"] { border-color: #5b8def; background: color-mix(in srgb, #5b8def 12%, transparent); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-chart button > span { min-width: 0; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-chart ul[data-legend="bar"] button { flex-direction: column; text-align: center; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-chart ul[data-legend="donut"] button { flex-wrap: nowrap; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-chart svg :is(.xv-hit, .xv-donut circle) { cursor: pointer; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-chart .xv-hit { fill: transparent; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-chart[data-picked] :is(.xv-column > span, .xv-donut circle):not([data-on]) { opacity: .35; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-chart circle.xv-dot[data-on] { r: 7; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-chart .xv-readout { display: block; min-height: 1.5rem; margin-top: .35rem; font-size: .88rem; }
+/* One column and one rhythm: text, tables and blocks share the same edges, in a crisp reading face. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown), :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(.iui-markdown, .iui-text, .iui-list, p, li, td, th, h2, h3, h4, .iui-md-h, dt, dd, button, output, strong, small) { font-family: var(--font-inter), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) { font-size: 1rem; letter-spacing: -.003em; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > :is(p, ul, ol, blockquote, figure, div, table) { max-width: 100% !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > :is(p, ul, ol) { margin-block: 0 .8rem !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > :is(p, ul, ol), :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > :is(ul, ol) li { font-size: 1rem !important; line-height: 1.7 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > :is(ul, ol) { padding-inline-start: 1.35rem; gap: 0 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > :is(ul, ol) li { margin-block: 0 .3rem !important; padding-block: 0 !important; min-height: 0 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > :is(ul, ol) li > p { margin: 0 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > :is(h2, h3, h4), :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > .iui-md-h { line-height: 1.35 !important; margin-block: 1.4rem .6rem !important; font-weight: 650; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > :first-child { margin-block-start: 0 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > figure, :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > div:has(> table), :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > .xv-flow { margin-block: .35rem 1rem; margin-inline: 0; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong { font-weight: 650; }
+/* Cards read as clean rows, like a well set list: picture or icon, name, figure, one line. No boxes. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards { display: flex !important; flex-direction: column; gap: 0 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; align-items: start; gap: .2rem 1rem !important; padding: .85rem 0 !important; border: 0 !important; border-block-end: 1px solid color-mix(in srgb, currentColor 10%, transparent) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row:first-child { padding-block-start: .2rem !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row:last-child { border-block-end: 0 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row > * { grid-column: auto !important; grid-row: auto !important; margin: 0 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row > .xv-row-media { width: 6.5rem !important; height: 6.5rem !important; aspect-ratio: 1; object-fit: contain; border-radius: 12px !important; background: #fff; border: 0 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row > .xv-row-media[hidden] { display: none !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row > .xv-icon { width: 2rem !important; height: 2rem !important; margin-block-start: .1rem !important; border-radius: 9px !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row:not(:has(> .xv-icon, > .xv-row-media:not([hidden]), > .xv-row-logo)) { grid-template-columns: minmax(0, 1fr) !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards .xv-row-body { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards .xv-row-head { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .55rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards .xv-card-title { font-size: 1rem !important; font-weight: 650; line-height: 1.4; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards .xv-card-figure { font-size: 1.02rem !important; font-weight: 650; line-height: 1.4; color: inherit !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row[data-tone="green"] .xv-card-figure { color: #2fbf6b !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row[data-tone="orange"] .xv-card-figure { color: #e8963a !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row[data-tone="red"] .xv-card-figure { color: #ef5b5b !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards .xv-row-body :is(p, ul > li) { font-size: .94rem !important; line-height: 1.55 !important; opacity: .8; margin: 0 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards .xv-tag { font-size: .72rem !important; padding: .1rem .5rem !important; }
+@media (max-width: 480px) { :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row > .xv-row-media { width: 4.75rem !important; height: 4.75rem !important; } }
+/* A table must be seen to be a table: a frame, a filled header and clear lines between rows and columns. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(.iui-table-wrap, div:has(> table), .xv-table-wrap) { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table { border: 1px solid color-mix(in srgb, currentColor 26%, transparent) !important; border-collapse: separate !important; border-spacing: 0 !important; overflow: hidden; background: transparent !important; border-radius: 12px !important; font-size: .95rem !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table :is(thead, thead tr) { background: transparent !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table th { font-weight: 650 !important; border: 0 !important; border-block-end: 1px solid color-mix(in srgb, currentColor 30%, transparent) !important; background: color-mix(in srgb, currentColor 11%, transparent) !important; padding: .65rem .9rem !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table td { border: 0 !important; border-block-end: 1px solid color-mix(in srgb, currentColor 16%, transparent) !important; padding: .65rem .9rem !important; background: transparent !important; vertical-align: top; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table tr > :is(th, td) + :is(th, td) { border-inline-start: 1px solid color-mix(in srgb, currentColor 16%, transparent) !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table tr:last-child td { border-block-end: 0 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table tbody tr { background: transparent !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table tbody tr:nth-child(even) { background: color-mix(in srgb, currentColor 4%, transparent) !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table td:first-child { font-weight: 500 !important; }
+/* The key line reads as bold green text, not a box; writing cards keep a quiet header. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) blockquote:not([data-callout]) { margin: .6rem 0 .9rem !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: #2fbf6b !important; font-weight: 650 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) blockquote:not([data-callout]) :is(p, strong, li) { color: inherit !important; font-weight: inherit !important; margin: 0 !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) blockquote:not([data-callout]) { color: #13873f !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-writing .iui-codeblock-head, :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-writing .iui-codeblock-head :is(span) { color: color-mix(in srgb, currentColor 70%, transparent) !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-writing .iui-codeblock-head button { color: var(--foreground) !important; opacity: 1 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-writing { border-radius: 16px !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table :is(th, td)[align="right"], :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table :is(th, td)[style*="right"] { text-align: right !important; }
+/* Places: a live map of the chosen place, then the list. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map { display: flex; flex-direction: column; gap: .5rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map > iframe { display: block; width: 100%; height: 15rem; border: 0; border-radius: 14px; background: color-mix(in srgb, currentColor 6%, transparent); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-places > li { display: flex; align-items: center; gap: .5rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-place-pick { display: flex; flex: 1; align-items: center; gap: .65rem; min-width: 0; padding: .45rem .5rem; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-place-pick > span { display: flex; flex-direction: column; min-width: 0; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-place-pick:is(:hover, :focus-visible), :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map li[data-chosen] .xv-place-pick { background: color-mix(in srgb, currentColor 7%, transparent); }
+@media (max-width: 480px) { :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map > iframe { height: 12rem; } }
+/* The system reading face, as leading assistants use: crisp on Windows, Mac, iOS and Android. Short paragraphs breathe. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown), :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(.iui-markdown, .iui-text, .iui-list, p, li, td, th, h2, h3, h4, .iui-md-h, dt, dd, button, output, strong, small, span:not(:where(.katex, .katex *))) { font-family: ui-sans-serif, -apple-system, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(p, li) { font-size: 1rem !important; line-height: 1.65 !important; color: #f2f2f2; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > p { margin-block: 0 1rem !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table { font-size: .95rem !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table td { font-weight: 400 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table td:first-child { font-weight: 550 !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme='light']) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(p, li) { color: #0d0d0d; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-place-address { display: inline-flex; align-items: center; gap: .3rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-place-links { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-place-links > a { display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .6rem; border-radius: 999px; font-size: .82rem; font-weight: 600; text-decoration: none; color: inherit; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); white-space: nowrap; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-place-links > a:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+@media (max-width: 520px) { :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-places > li { flex-wrap: wrap; } :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-place-pick { flex-basis: 100%; } :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-place-links { justify-content: flex-start; padding-inline-start: 3rem; padding-block-end: .35rem; } }
+/* Calculators: inputs on one side, live results on the other; one column on phones. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem 1.25rem; padding: 1rem; border-radius: 16px; background: color-mix(in srgb, currentColor 5%, transparent); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-inputs { display: flex; flex-direction: column; gap: .7rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-inputs label { display: flex; flex-direction: column; gap: .3rem; font-size: .88rem; font-weight: 600; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-inputs label small { margin-inline-start: .35rem; font-weight: 500; opacity: .65; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-inputs input { width: 100%; padding: .55rem .7rem; border-radius: 10px; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); background: color-mix(in srgb, currentColor 4%, transparent); color: inherit; font: inherit; font-size: 1rem; font-weight: 500; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-inputs input:focus-visible { outline: 2px solid #5b8def; outline-offset: 1px; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-results { display: flex; flex-direction: column; gap: .6rem; margin: 0; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-results > div { padding: .55rem .75rem; border-radius: 12px; background: color-mix(in srgb, currentColor 5%, transparent); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-results dt { font-size: .82rem; opacity: .7; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-results dd { margin: 0; font-size: 1.15rem; font-weight: 650; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-results > div[data-main] dd { font-size: 1.5rem; color: #2fbf6b; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-reset { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .7rem; border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); background: transparent; color: inherit; font: inherit; font-size: .82rem; cursor: pointer; }
+@media (max-width: 560px) { :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator { grid-template-columns: minmax(0, 1fr); } }
+/* Real logos for products, companies, tools and places with a website. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-row-logo { border-radius: 12px; background: #fff; padding: 5px; box-sizing: border-box; margin-block-start: .1rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-row-logo svg { color: #555; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-row-site { display: inline-flex; align-items: center; gap: .3rem; width: fit-content; margin-block-start: .2rem; font-size: .84rem; font-weight: 600; color: #6aa0ff; text-decoration: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-row-site:hover { text-decoration: underline; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row:not(:has(> .xv-icon, > .xv-row-media:not([hidden]), > .xv-row-logo)) { grid-template-columns: minmax(0, 1fr) !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-inputs label small { display: inline !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-map-frame { position: relative; height: 15rem; border-radius: 14px; overflow: hidden; background: #1b1e23; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-map-frame::before { content: attr(data-label); position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; text-align: center; font-size: .85rem; color: #9aa3ad; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-map-frame > iframe { position: absolute; inset: 0; width: 100%; height: 100% !important; border: 0; border-radius: 0 !important; background: transparent !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-map-frame { background: #eef0f3; }
+@media (max-width: 480px) { :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-map-frame { height: 12rem; } }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table th .xv-sort { display: inline-flex; align-items: center; gap: .3rem; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: inherit; cursor: pointer; text-align: inherit; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table th .xv-sort:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* Bright, softly glowing reading text on dark themes; crisp dark text on light themes. One rhythm for every answer. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(p, li, td, dd, dt, blockquote, small) { color: #eef2fa; text-shadow: 0 0 4px rgba(150, 180, 255, .10); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(h1, h2, h3, h4, .iui-md-h, strong, th) { color: #f8faff; text-shadow: 0 0 5px rgba(150, 180, 255, .14); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(p, li) { letter-spacing: .002em; word-spacing: .01em; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > :is(h2, h3, h4) { font-size: 1.18rem !important; letter-spacing: -.005em; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > p + :is(h2, h3, h4), :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) > :is(ul, ol, figure, div) + :is(h2, h3, h4) { margin-block-start: 1.6rem !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(p, li, td, dd, dt, blockquote, small, h1, h2, h3, h4, .iui-md-h, strong, th) { text-shadow: none; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(p, li, td, dd) { color: #0d0d0d; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(h1, h2, h3, h4, .iui-md-h, strong, th) { color: #000; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards .xv-row-body :is(p, ul > li), :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places small { opacity: .9 !important; }
+
+/* Photos fill their square, as in an illustrated guide. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-cards > section.xv-row > .xv-row-media { object-fit: cover !important; background: color-mix(in srgb, currentColor 6%, transparent) !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-map-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-map-stage[data-open] { grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-map-stage .xv-map-frame { height: 100% !important; min-height: 17rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-place-card { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-place-card > img { display: block; width: 100%; height: 10rem; margin: 0; object-fit: cover; border-radius: 0; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-place-card > img[hidden] { display: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-place-card > div { display: flex; flex-direction: column; gap: .35rem; padding: .75rem .85rem .85rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-place-card strong { font-size: 1.05rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-place-card p { margin: 0 !important; font-size: .9rem; line-height: 1.5; opacity: .82; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-place-card .xv-place-links { justify-content: flex-start; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-place-close { position: absolute; inset-block-start: .45rem; inset-inline-end: .45rem; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 0; border-radius: 999px; background: rgba(0, 0, 0, .65); color: #fff; cursor: pointer; z-index: 1; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-places .xv-place-pick { align-items: flex-start; gap: 1rem; padding: .75rem .5rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-places .xv-place-photo { flex: none; width: 6.5rem; height: 6.5rem; margin: 0; object-fit: cover; border-radius: 12px; background: color-mix(in srgb, currentColor 6%, transparent); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-places .xv-place-photo[hidden] { display: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-places .xv-place-pick > span { gap: .2rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-places .xv-place-pick small { font-size: .92rem; line-height: 1.5; opacity: .8; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-places .xv-place-pick .xv-place-address { font-size: .8rem; opacity: .6; }
+@media (max-width: 640px) { :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-map-stage[data-open] { grid-template-columns: minmax(0, 1fr); } :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-places .xv-place-photo { width: 4.75rem; height: 4.75rem; } }
+/* A flow step's detail is as readable as its title in every theme. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow li small { color: inherit !important; opacity: .82 !important; visibility: visible; }
+/* Three photos of one subject read as a gallery: one large, two beside it. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-pictures[data-count="3"] { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-pictures[data-count="3"] > a:first-child { grid-row: span 2; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-pictures:is([data-count="2"], [data-count="3"]) img { height: 100%; min-height: 9rem; max-height: 24rem; object-fit: cover; flex: 1; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-plain-block { margin: .4rem 0; }
+/* Gallery pictures fill their tiles, with the caption on the picture; four read as two by two. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-pictures[data-count="4"] { grid-template-columns: 1fr 1fr; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-pictures:not([data-count="1"]) > a { position: relative; border: 0; min-height: 10rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-pictures:not([data-count="1"]) > a > img { height: 100%; max-height: 24rem; object-fit: cover; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-pictures:not([data-count="1"]) > a > span { position: absolute; inset-inline: 0; bottom: 0; padding: 1.4rem .7rem .5rem; color: #fff; background: linear-gradient(transparent, rgba(0, 0, 0, .78)); font-size: .82rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-pictures:not([data-count="1"]) > a > span small { color: rgba(255, 255, 255, .75); }
+@media (max-width: 480px) { :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-pictures:not([data-count="1"]) > a { min-height: 7rem; } }
+/* The flow canvas: connected nodes with app logos that the reader can drag. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas { position: relative; padding-block: .25rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas > ol { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2.4rem !important; margin: 0; padding: 0; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas > ol > li { display: flex !important; justify-content: center; width: 100% !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas > ol > li::before, :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas > ol > li::after { display: none !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas .xv-flow-branches { display: flex !important; flex-wrap: wrap; justify-content: center; gap: 1rem !important; width: 100%; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas [data-node] { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; align-content: center; gap: .15rem .7rem !important; width: min(100%, 24rem); padding: .75rem .85rem !important; border: 1px solid color-mix(in srgb, currentColor 18%, transparent) !important; border-radius: 14px !important; background: var(--xv-node, #16181d) !important; box-shadow: 0 6px 18px rgba(0, 0, 0, .18) !important; cursor: grab; user-select: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas .xv-flow-branches > [data-node] { flex: 1 1 13rem; max-width: 18rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas [data-node]:active { cursor: grabbing; z-index: 3; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas [data-node]:focus-visible { outline: 2px solid #5c97ff; outline-offset: 2px; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas [data-node] > .xv-node-mark { grid-column: 1; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: center; gap: .3rem; touch-action: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas [data-node] > :is(p, small) { grid-column: 2 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas .xv-node-logo { border-radius: 7px; background: #fff; padding: 2px; box-sizing: content-box; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas .xv-node-logo svg { color: #555; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas .xv-links { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas .xv-links > path { fill: none; stroke: #5c97ff; stroke-width: 1.8; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas .xv-links marker path { fill: #5c97ff; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas .xv-canvas-reset { display: inline-flex; align-items: center; gap: .3rem; margin-block-start: .6rem; padding: .25rem .6rem; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 999px; background: transparent; color: inherit; font-size: .8rem; cursor: pointer; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) .xv-canvas { --xv-node: #ffffff; }
+.xv-flow .xv-canvas [data-node][data-moved] { position: relative; z-index: 2; }
+/* A node with apps shows their logos in a row above its title; outcome steps carry their colour on the edge. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas [data-node][data-apps] > .xv-node-mark { grid-column: 1 / -1; grid-row: auto; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; margin-block-end: .35rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas [data-node][data-apps] > :is(p, small) { grid-column: 1 / -1 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas .xv-node-logo { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas .xv-node-logo b { color: #16181d; font-size: .9rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas [data-node][data-tone="green"] { border-color: #2fbf6b !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas [data-node][data-tone="orange"] { border-color: #e8963a !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-flow.xv-flow.xv-flow .xv-canvas [data-node][data-tone="red"] { border-color: #ef5b5b !important; }
+/* A line chart's labels stand in one row, each under its own point. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-chart ul[data-legend="line"] { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 0; margin-top: .35rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-chart ul[data-legend="line"] > li { min-width: 0; justify-content: center; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-chart ul[data-legend="line"] button { flex-direction: column; gap: .1rem; padding-inline: 0; text-align: center; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-chart ul[data-legend="line"] li b { margin: 0; }
+@media (max-width: 480px) { :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-chart ul[data-legend="line"] > li { font-size: .7rem; } }
+/* Published scores on a place, each with its source. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-ratings { display: flex; flex-wrap: wrap; gap: .35rem; margin-block: .1rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-rating { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .55rem; border-radius: 999px; background: color-mix(in srgb, #f5b301 14%, transparent); font-size: .82rem; line-height: 1.5; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-rating svg { color: #f5b301; fill: #f5b301; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-rating b { font-weight: 700; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-places-map .xv-rating > span { opacity: .75; }
+
+/* The answer reading face: a literary serif (Source Serif, bundled with the app). Scripts it does not draw, such as
+   Urdu, Arabic or Chinese, fall back to the reader's own fonts. Controls and code keep their own faces. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown), :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(.iui-markdown, .iui-text, .iui-list, p, li, td, th, h1, h2, h3, h4, .iui-md-h, dt, dd, output, strong, em, small, span:not(:where(.katex, .katex *)), a, blockquote, figcaption) { font-family: var(--font-source-serif, Georgia), var(--font-claude-serif, Georgia), Georgia, 'Noto Serif', 'Times New Roman', serif !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(button, input, select, textarea), :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(button, .xv-tag) :is(span, b, small) { font-family: var(--font-inter), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(pre, code, kbd), :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(pre, code, kbd) :is(span, b, em, strong), :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .iui-code-token { font-family: var(--font-xv-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(p, li) { font-size: 1.07rem !important; line-height: 1.68 !important; }
+/* All reading text is bright white, a little heavier, and glows on dark themes. Bold is heavier still. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(p, li, td, dd, dt, blockquote, small) { color: #eef2fa; font-weight: 500; text-shadow: 0 0 4px rgba(150, 180, 255, .10); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(h1, h2, h3, h4, .iui-md-h, th, strong) { color: #f8faff; font-weight: 750 !important; text-shadow: 0 0 5px rgba(150, 180, 255, .14); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(small, dt, label small) { opacity: .92 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(pre, code, kbd), :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(pre, code, kbd) * { text-shadow: none !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator, :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator * { box-sizing: border-box; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator > * { min-width: 0; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(p, li, td, dd, dt, blockquote, small, h1, h2, h3, h4, .iui-md-h, th, strong) { text-shadow: none; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(p, li, td, dd) { color: #0d0d0d; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) :is(h1, h2, h3, h4, .iui-md-h, th, strong) { color: #000; }
+/* Only the few lines an answer marks take a colour. A vivid, shining blue is Xroga's accent. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-results > div[data-main] dd { color: #3d9bff; text-shadow: 0 0 1px rgba(61, 155, 255, .9), 0 0 16px rgba(61, 155, 255, .65); }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-results > div[data-main] dd { color: #0a5fe0; text-shadow: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="blue"], :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="blue"] * { color: #3d9bff !important; text-shadow: 0 0 1px rgba(61, 155, 255, .9), 0 0 15px rgba(61, 155, 255, .65) !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="blue"], :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="blue"] * { color: #0a5fe0 !important; text-shadow: none !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="green"], :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="green"] * { color: #2ee884 !important; text-shadow: 0 0 1px rgba(46, 232, 132, .9), 0 0 15px rgba(46, 232, 132, .65) !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="green"], :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="green"] * { color: #087a3e !important; text-shadow: none !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="orange"], :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="orange"] * { color: #ffb224 !important; text-shadow: 0 0 1px rgba(255, 178, 36, .9), 0 0 15px rgba(255, 178, 36, .65) !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="orange"], :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="orange"] * { color: #a35c00 !important; text-shadow: none !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="red"], :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="red"] * { color: #ff6270 !important; text-shadow: 0 0 1px rgba(255, 98, 112, .9), 0 0 15px rgba(255, 98, 112, .65) !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="red"], :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="red"] * { color: #c01f32 !important; text-shadow: none !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="yellow"], :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="yellow"] * { color: #ffd93d !important; text-shadow: 0 0 1px rgba(255, 217, 61, .9), 0 0 15px rgba(255, 217, 61, .65) !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="yellow"], :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="yellow"] * { color: #7d5e00 !important; text-shadow: none !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="violet"], :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="violet"] * { color: #b08cff !important; text-shadow: 0 0 1px rgba(176, 140, 255, .9), 0 0 15px rgba(176, 140, 255, .65) !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="violet"], :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="violet"] * { color: #5b30c9 !important; text-shadow: none !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="teal"], :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="teal"] * { color: #22e3cb !important; text-shadow: 0 0 1px rgba(34, 227, 203, .9), 0 0 15px rgba(34, 227, 203, .65) !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="teal"], :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="teal"] * { color: #00695c !important; text-shadow: none !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="pink"], :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="pink"] * { color: #ff74bd !important; text-shadow: 0 0 1px rgba(255, 116, 189, .9), 0 0 15px rgba(255, 116, 189, .65) !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="pink"], :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) strong[data-accent="pink"] * { color: #a81e66 !important; text-shadow: none !important; }
+/* Code the reader chose to run is shown in the same box, in place of the code. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-run-preview { display: block; width: 100%; height: 360px; border: 0; background: #fff; resize: vertical; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-run-preview[data-output] { background: #0d1117; }
+
+/* Table words are never broken apart: a wide table scrolls sideways instead of crushing a column. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table :is(th, td), :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table :is(th, td) :is(strong, p, span, em) { overflow-wrap: normal !important; word-break: normal !important; hyphens: manual; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table tr > :is(th, td):first-child:not(:only-child) { min-width: 6.5rem; }
+/* Points are marked with a glowing blue dot: list bullets, and named items written one after another. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) li::marker { color: #3d9bff; font-size: 1.15em; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) p.xv-lead + p.xv-lead, :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) p.xv-lead:has(+ p.xv-lead) { position: relative; padding-inline-start: 1.2rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) p.xv-lead + p.xv-lead::before, :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) p.xv-lead:has(+ p.xv-lead)::before { content: ''; position: absolute; inset-inline-start: 0; top: .62em; width: .5rem; height: .5rem; border-radius: 50%; background: #3d9bff; box-shadow: 0 0 10px rgba(61, 155, 255, .85); }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) li::marker { color: #0a5fe0; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) p.xv-lead::before { background: #0a5fe0; box-shadow: none; }
+/* Days, weeks, steps and other periods read as badges. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-badge, :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-timeline .xv-when { display: inline-block; padding: .08rem .6rem; border-radius: 999px; border: 1px solid rgba(61, 155, 255, .55); background: rgba(61, 155, 255, .16); color: #7cc0ff !important; font-size: .82em; font-weight: 700; line-height: 1.6; text-shadow: 0 0 10px rgba(61, 155, 255, .6); white-space: nowrap; width: fit-content; height: fit-content; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-badge, :is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-timeline .xv-when { color: #0a4fc0 !important; background: rgba(10, 95, 224, .09); border-color: rgba(10, 95, 224, .35); text-shadow: none; }
+/* The share chart: bright parts, the chosen share in the middle, and each colour named with its percentage. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-chart[data-type="donut"] .xv-donut-share { font-size: 6px; font-weight: 800; fill: currentColor; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-chart ul[data-legend="donut"] em { font-style: normal; font-weight: 700; opacity: .85; margin-inline-start: .5rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-notes { grid-column: 1 / -1; margin: 0; font-size: .85rem; }
+/* A badge can carry the colour its meaning calls for. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-badge[data-tone="green"] { border-color: rgba(46, 232, 132, .55); background: rgba(46, 232, 132, .16); color: #4fe99a !important; text-shadow: 0 0 10px rgba(46, 232, 132, .55); }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-badge[data-tone="green"] { color: #087a3e !important; background: rgba(46, 232, 132, .1); text-shadow: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-badge[data-tone="orange"] { border-color: rgba(255, 178, 36, .55); background: rgba(255, 178, 36, .16); color: #ffbf47 !important; text-shadow: 0 0 10px rgba(255, 178, 36, .55); }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-badge[data-tone="orange"] { color: #a35c00 !important; background: rgba(255, 178, 36, .1); text-shadow: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-badge[data-tone="red"] { border-color: rgba(255, 98, 112, .55); background: rgba(255, 98, 112, .16); color: #ff8791 !important; text-shadow: 0 0 10px rgba(255, 98, 112, .55); }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-badge[data-tone="red"] { color: #c01f32 !important; background: rgba(255, 98, 112, .1); text-shadow: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-badge[data-tone="yellow"] { border-color: rgba(255, 217, 61, .55); background: rgba(255, 217, 61, .16); color: #ffe06a !important; text-shadow: 0 0 10px rgba(255, 217, 61, .55); }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-badge[data-tone="yellow"] { color: #7d5e00 !important; background: rgba(255, 217, 61, .1); text-shadow: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-badge[data-tone="violet"] { border-color: rgba(176, 140, 255, .55); background: rgba(176, 140, 255, .16); color: #c2a6ff !important; text-shadow: 0 0 10px rgba(176, 140, 255, .55); }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-badge[data-tone="violet"] { color: #5b30c9 !important; background: rgba(176, 140, 255, .1); text-shadow: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-badge[data-tone="teal"] { border-color: rgba(34, 227, 203, .55); background: rgba(34, 227, 203, .16); color: #4fead6 !important; text-shadow: 0 0 10px rgba(34, 227, 203, .55); }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-badge[data-tone="teal"] { color: #00695c !important; background: rgba(34, 227, 203, .1); text-shadow: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-badge[data-tone="pink"] { border-color: rgba(255, 116, 189, .55); background: rgba(255, 116, 189, .16); color: #ff93cb !important; text-shadow: 0 0 10px rgba(255, 116, 189, .55); }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-badge[data-tone="pink"] { color: #a81e66 !important; background: rgba(255, 116, 189, .1); text-shadow: none; }
+/* The large first picture of three fills both rows, and neighbouring table columns keep a gap. These selectors outrank
+   the earlier gallery rules, which cap a picture's height. A cut-out picture is shown whole on white. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-pictures.xv-pictures[data-count="3"] { grid-template-rows: 12.5rem 12.5rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-pictures.xv-pictures[data-count="3"] > a { min-height: 0; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-pictures.xv-pictures[data-count="3"] > a > img { height: 100%; min-height: 0; max-height: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-pictures.xv-pictures.xv-pictures > a > img[src*=".png" i] { object-fit: contain; background: #fff; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) table tr > :is(th, td) + :is(th, td) { padding-inline-start: 1.1rem !important; }
+/* A formatted document inside the writing card keeps its own line breaks and spacing. */
+.iui-codeblock.xv-writing .xv-writing-body { padding: .25rem 1.1rem 1.1rem; overflow-wrap: anywhere; }
+.iui-codeblock.xv-writing .xv-writing-body p { white-space: pre-line; }
+.iui-codeblock.xv-writing .xv-writing-body .iui-codeblock { margin-block: .6rem; }
+/* Writing to copy uses the reading face and wraps, in every renderer. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .iui-codeblock.xv-writing :is(pre, pre code, .iui-code-token) { font-family: var(--font-source-serif, Georgia), var(--font-claude-serif, Georgia), serif !important; white-space: pre-wrap !important; overflow-wrap: anywhere; }
+/* Every bar stands on the same line, however many lines its label takes. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-chart ul[data-legend="bar"] { align-items: start; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-chart ul[data-legend="bar"] button { justify-content: flex-start; }
+/* Items: a clickable name, a clear button that says where it goes, and a details panel. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-card-title a { color: var(--xv-blue, #3d9bff) !important; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-item-open { display: inline-flex; align-items: center; gap: .25rem; margin-inline-start: auto; min-height: 1.75rem; padding: .1rem .5rem; border: 1px solid color-mix(in srgb, currentColor 16%, transparent); border-radius: 999px; background: transparent; color: inherit; font-size: .75rem; cursor: pointer; }
+.xv-action { display: grid; gap: .2rem; margin-top: .6rem; max-width: 26rem; }
+.xv-action > small { text-align: center; font-size: .72rem; opacity: .7; }
+.xv-action a.xv-action-button.xv-action-button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.5rem; padding: .4rem 1rem; border-radius: 999px; background: #1668dc; color: #fff !important; text-shadow: none; font-weight: 700; text-decoration: none; }
+.xv-action a.xv-action-button.xv-action-button[data-kind="search"] { background: transparent; border: 1px solid #3d9bff; color: #3d9bff !important; }
+.xv-action a.xv-action-button:focus-visible, .xv-item-panel :focus-visible { outline: 2px solid #3d9bff; outline-offset: 2px; }
+.xv-item-layer { position: fixed; inset: 0; z-index: 90; display: flex; justify-content: flex-end; background: rgb(0 0 0 / .45); }
+.xv-item-panel { width: min(100%, 26rem); height: 100%; overflow-y: auto; padding: 1rem 1.15rem 2rem; background: var(--background, #0f1115); color: var(--foreground, #fff); border-inline-start: 1px solid color-mix(in srgb, currentColor 14%, transparent); box-sizing: border-box; font-size: .92rem; line-height: 1.55; overflow-wrap: anywhere; }
+.xv-item-panel header { display: flex; align-items: start; justify-content: space-between; gap: 1rem; font-size: 1.1rem; }
+.xv-item-panel header button { border: 0; background: transparent; color: inherit; cursor: pointer; min-width: 2rem; min-height: 2rem; }
+.xv-item-panel > img { display: block; width: 100%; max-height: 16rem; margin: .75rem 0; object-fit: contain; border-radius: 14px; background: #fff; }
+.xv-item-figure { font-weight: 700; font-size: 1.05rem; }
+.xv-item-panel .xv-item-more { display: flex; align-items: center; gap: .45rem; width: 100%; margin-top: .5rem; padding: .55rem .75rem; border: 1px solid color-mix(in srgb, currentColor 16%, transparent); border-radius: 12px; background: transparent; color: inherit; font: inherit; text-decoration: none; cursor: pointer; box-sizing: border-box; }
+.xv-item-panel section { display: grid; gap: .75rem; margin-top: 1.25rem; }
+.xv-item-source { display: grid; gap: .2rem; color: inherit; text-decoration: none; padding-bottom: .75rem; border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
+.xv-item-source > span { display: flex; align-items: center; gap: .4rem; font-size: .75rem; opacity: .75; }
+.xv-item-source small { opacity: .8; }
+/* Items: whole product photos in equal tiles, a compact button, and the same row shape with or without a photo. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-cards > section.xv-row:has(> .xv-row-open) { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; align-items: start; column-gap: 1rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-row-open { display: block; padding: 0; border: 0; background: transparent; cursor: pointer; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-cards .xv-row-media { display: grid; place-items: center; width: 6.5rem !important; height: 6.5rem !important; object-fit: contain !important; padding: .25rem; box-sizing: border-box; border-radius: 12px; background: #fff !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-cards .xv-row-media.xv-row-blank { background: color-mix(in srgb, currentColor 7%, transparent) !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-card-title > button { padding: 0; border: 0; background: transparent; font: inherit; color: var(--xv-blue, #3d9bff) !important; text-align: start; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; cursor: pointer; }
+@media (max-width: 480px) { :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-cards .xv-row-media { width: 4.75rem !important; height: 4.75rem !important; } }
+.xv-action.xv-action { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .6rem; max-width: none; margin-top: .55rem; }
+.xv-action.xv-action a.xv-action-button.xv-action-button { min-height: 2rem; padding: .2rem .85rem; font-size: .85rem; }
+.xv-action.xv-action > small { display: inline-flex; align-items: center; gap: .2rem; text-align: start; }
+.xv-item-panel { width: min(100%, 30rem) !important; }
+.xv-item-panel .xv-item-photo { display: grid; place-items: center; width: 100%; height: 15rem; margin: .75rem 0; object-fit: contain; border-radius: 14px; background: #fff; }
+.xv-item-panel .xv-item-photo.xv-row-blank { background: color-mix(in srgb, currentColor 7%, transparent); }
+.xv-item-reviews { display: grid; gap: .5rem; margin-top: 1.25rem; font-size: .9rem; }
+.xv-item-wait { opacity: .75; }
+/* Progress: one bar per measure, in the Xroga blue unless a colour carries meaning. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-progress { display: grid; gap: .8rem; margin: 0; padding: 0; list-style: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-progress > li { display: grid; gap: .3rem; margin: 0; list-style: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-progress-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-progress-head strong { display: inline-flex; align-items: center; gap: .35rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-progress-head b { font-variant-numeric: tabular-nums; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-progress-track { display: block; height: .65rem; border-radius: 999px; background: color-mix(in srgb, currentColor 11%, transparent); overflow: hidden; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-progress-track > span { display: block; height: 100%; border-radius: inherit; background: var(--xv-blue, #3d9bff); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-progress > li[data-tone="green"] .xv-progress-track > span { background: #2fbf71; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-progress > li[data-tone="orange"] .xv-progress-track > span { background: #ff8a3d; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-progress > li[data-tone="red"] .xv-progress-track > span { background: #ff6270; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-progress > li[data-tone="yellow"] .xv-progress-track > span { background: #ffd93d; }
+/* A checklist the reader can tick. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-checklist ul { display: grid; gap: .1rem; margin: .35rem 0 0; padding: 0; list-style: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-checklist li { margin: 0; list-style: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-checklist button { display: flex; align-items: flex-start; gap: .65rem; width: 100%; min-height: 2.25rem; padding: .35rem .25rem; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-checklist button:focus-visible { outline: 2px solid #3d9bff; outline-offset: 1px; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-checklist i { display: grid; place-items: center; flex: none; width: 1.15rem; height: 1.15rem; margin-top: .15rem; border: 1.5px solid color-mix(in srgb, currentColor 45%, transparent); border-radius: 999px; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-checklist li[data-done] i { background: #1668dc; border-color: #1668dc; color: #fff; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-checklist li[data-done] strong { text-decoration: line-through; opacity: .7; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-checklist small { display: block; opacity: .8; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block .xv-checklist-count { font-size: .78rem; opacity: .7; font-variant-numeric: tabular-nums; }
+/* The arrow stays beside the site name under a button. */
+.xv-action.xv-action > small svg { display: inline !important; flex: none; }
+.xv-action.xv-action > small { flex-direction: row !important; flex-wrap: nowrap; }
+/* Published videos, played inside the answer. */
+.xv-videos { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); margin: 12px 0; }
+.xv-videos[data-count="1"] { max-width: 560px; }
+.xv-videos figure { margin: 0; min-width: 0; }
+.xv-videos iframe, .xv-video-play, .xv-video-search { position: relative; display: flex; width: 100%; aspect-ratio: 16 / 9; align-items: center; justify-content: center; gap: 8px; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 14px; overflow: hidden; background: #0b0d10; }
+.xv-video-play { padding: 0; cursor: pointer; }
+.xv-video-play img { position: absolute; inset: 0; width: 100% !important; height: 100% !important; object-fit: cover; margin: 0 !important; }
+.xv-video-play > span { position: relative; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #3d9bff; color: #fff; box-shadow: 0 6px 24px rgb(0 0 0 / .45); transition: transform .18s ease; }
+.xv-video-play:hover > span, .xv-video-play:focus-visible > span { transform: scale(1.08); }
+.xv-video-play:focus-visible, .xv-video-search:focus-visible { outline: 2px solid #3d9bff; outline-offset: 2px; }
+.xv-video-search { color: #fff; text-decoration: none; }
+.xv-videos figcaption { display: grid; gap: 3px; margin-top: 8px; }
+.xv-videos figcaption strong { font-size: .95em; line-height: 1.35; overflow-wrap: anywhere; }
+.xv-videos figcaption small { opacity: .75; }
+.xv-videos figcaption a { display: inline-flex; align-items: center; gap: 4px; justify-self: start; font-size: .8em; color: #3d9bff; }
+.xv-videos figcaption a svg { display: inline !important; }
+@media (prefers-reduced-motion: reduce) { .xv-video-play > span { transition: none; } }
+/* One picture on its own stays a picture, never a whole screen. */
+.xv-pictures.xv-pictures[data-count="1"] { max-width: 520px; }
+.xv-pictures.xv-pictures[data-count="1"] img { max-height: 340px !important; object-fit: contain; }
+/* Sellers of one item: name, price and its link on one line. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-sellers { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .25rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-sellers li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .75rem; align-items: baseline; margin: 0; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-sellers li span { overflow-wrap: anywhere; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-sellers a { display: inline-flex; gap: .2rem; align-items: center; white-space: nowrap; }
+
+/* Priority of a video: green is the one to watch first, orange is also worth it. */
+.xv-videos .xv-video-priority { display: inline-flex; align-items: center; gap: .3rem; align-self: flex-start; padding: .1rem .5rem; border-radius: 999px; font-size: .72rem; font-weight: 700; }
+.xv-videos .xv-video-priority[data-priority='first'] { background: color-mix(in srgb, #22c55e 20%, transparent); color: #4ade80; }
+.xv-videos .xv-video-priority[data-priority='next'] { background: color-mix(in srgb, #f59e0b 20%, transparent); color: #fbbf24; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) .xv-videos .xv-video-priority[data-priority='first'] { color: #15803d; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) .xv-videos .xv-video-priority[data-priority='next'] { color: #b45309; }
+
+/* A card's priority tag follows its tone: green is the best choice, orange is acceptable, red is one to stay away from. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row[data-tone="green"] .xv-tag { background: color-mix(in srgb, #22c55e 20%, transparent) !important; color: #4ade80 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row[data-tone="orange"] .xv-tag { background: color-mix(in srgb, #f59e0b 20%, transparent) !important; color: #fbbf24 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row[data-tone="red"] .xv-tag { background: color-mix(in srgb, #ef4444 20%, transparent) !important; color: #f87171 !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row[data-tone="green"] .xv-tag { color: #15803d !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row[data-tone="orange"] .xv-tag { color: #b45309 !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row[data-tone="red"] .xv-tag { color: #b91c1c !important; }
+
+/* A named site: its logo before a link, and a website row with a Copy button on cards and in the side panel. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-link-logo { margin-inline-end: .35rem; vertical-align: -.3em; border-radius: 5px; background: #fff; padding: 2px; box-sizing: border-box; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-site-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block-start: .25rem; font-size: .84rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-site-row a { display: inline-flex; align-items: center; gap: .35rem; font-weight: 600; color: #6aa0ff; text-decoration: none; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-site-row a:hover { text-decoration: underline; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-site-row button, .xv-item-panel .xv-site-row button { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .5rem; border: 1px solid rgba(150,180,255,.3); border-radius: 999px; background: transparent; color: inherit; font-size: .76rem; cursor: pointer; }
+.xv-item-panel .xv-site-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: .88rem; }
+.xv-item-panel .xv-site-row a { display: inline-flex; align-items: center; gap: .35rem; font-weight: 600; color: #6aa0ff; text-decoration: none; }
+
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row[data-tone="violet"] .xv-tag { background: color-mix(in srgb, rgb(139,92,246) 20%, transparent) !important; color: #a78bfa !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row[data-tone="violet"] .xv-tag { color: #6d28d9 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row[data-tone="teal"] .xv-tag { background: color-mix(in srgb, rgb(20,184,166) 20%, transparent) !important; color: #2dd4bf !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row[data-tone="teal"] .xv-tag { color: #0f766e !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row[data-tone="yellow"] .xv-tag { background: color-mix(in srgb, rgb(234,179,8) 20%, transparent) !important; color: #facc15 !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row[data-tone="yellow"] .xv-tag { color: #a16207 !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row[data-tone="pink"] .xv-tag { background: color-mix(in srgb, rgb(236,72,153) 20%, transparent) !important; color: #f472b6 !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block .xv-cards > section.xv-row[data-tone="pink"] .xv-tag { color: #be185d !important; }
+
+/* A calculator result that is a gain is green, a loss or any negative figure is red. */
+.xv-calc-results dd[data-sign="positive"] { color: #4ade80 !important; }
+.xv-calc-results dd[data-sign="negative"] { color: #f87171 !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) .xv-calc-results dd[data-sign="positive"] { color: #15803d !important; }
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) .xv-calc-results dd[data-sign="negative"] { color: #b91c1c !important; }
+
+/* A calculator stays easy and compact: fields sit two to a row, with smaller boxes and tighter spacing. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator { gap: .75rem 1rem !important; padding: .8rem !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-inputs { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem .75rem !important; align-content: start; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-inputs label { gap: .2rem !important; font-size: .8rem !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-inputs input { padding: .35rem .55rem !important; border-radius: 8px !important; font-size: .92rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-results { gap: .4rem !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-results > div { padding: .4rem .6rem !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-results dd { font-size: 1.05rem !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-results > div[data-main] dd { font-size: 1.3rem !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-results dd[data-sign] { text-shadow: none !important; }
+@media (max-width: 380px) { :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-calculator .xv-calc-inputs { grid-template-columns: minmax(0, 1fr); } }
+
+.xv-place-logo { display: inline-block; vertical-align: -3px; margin-inline-end: .4rem; border-radius: 4px; }
+
+/* Key figures carry colour so the eye finds them: blue by default, or the card's own meaning. */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block :is(.xv-stats.xv-stats dd:not(.xv-note), .xv-cards.xv-cards .xv-card-figure) { color: var(--native-accent, var(--answer-sky, #5c97ff)) !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block :is(.xv-stats > div[data-tone="green"] dd:not(.xv-note), .xv-cards.xv-cards > section.xv-row[data-tone="green"] .xv-card-figure) { color: #2fbf6b !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block :is(.xv-stats > div[data-tone="orange"] dd:not(.xv-note), .xv-cards.xv-cards > section.xv-row[data-tone="orange"] .xv-card-figure) { color: #e8963a !important; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block :is(.xv-stats > div[data-tone="red"] dd:not(.xv-note), .xv-cards.xv-cards > section.xv-row[data-tone="red"] .xv-card-figure) { color: #ef5b5b !important; }
+
+/* Calculator choices, curve and scientific keypad. */
+.xv-calc-inputs select { width: 100%; padding: .35rem .5rem; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); background: var(--background, #000); color: inherit; }
+.xv-calc-plot { grid-column: 1 / -1; margin: 0; color: var(--native-accent, var(--answer-sky, #5c97ff)); }
+.xv-calc-plot svg { display: block; width: 100%; height: 9rem; border-bottom: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
+.xv-calc-plot figcaption, .xv-calc-plot p { color: var(--foreground, inherit); font-size: .78rem; opacity: .8; margin: .25rem 0; }
+.xv-calc-plot p { display: flex; justify-content: space-between; gap: 1rem; }
+.xv-keypad { max-width: 22rem; margin: .75rem 0; padding: .7rem; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 14px; }
+.xv-keypad input { width: 100%; padding: .4rem .6rem; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); background: transparent; color: inherit; font-family: ui-monospace, monospace; }
+.xv-keypad output { display: block; padding: .4rem .2rem; text-align: end; font-size: 1.25rem; font-weight: 700; color: var(--native-accent, var(--answer-sky, #5c97ff)); overflow-wrap: anywhere; }
+.xv-keypad > div { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; }
+.xv-keypad button { padding: .4rem 0; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); background: color-mix(in srgb, #3b82f6 8%, transparent); color: inherit; cursor: pointer; }
+
+/* Algebra, calculus and matrix lines. */
+.xv-math { margin: .6rem 0; padding: .7rem; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 14px; }
+.xv-math label { display: grid; gap: .3rem; font-size: .82rem; }
+.xv-math input { width: 100%; padding: .4rem .6rem; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); background: transparent; color: inherit; font-family: ui-monospace, monospace; }
+.xv-math output { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding-top: .45rem; font-size: 1.1rem; font-weight: 650; color: var(--native-accent, var(--answer-sky, #5c97ff)); overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
+.xv-math output small { opacity: .75; font-weight: 400; }
+.xv-matrix.xv-matrix { display: inline-table !important; width: max-content !important; min-width: 0 !important; border-inline: 2px solid currentColor; border-radius: 6px; }
+.xv-matrix.xv-matrix td { border: 0 !important; padding: .15rem .6rem !important; text-align: center; }
+.xv-math .xv-math-label { margin: 0 0 .2rem; font-size: .82rem; opacity: .8; }
+.xv-math .xv-math-asked, .xv-math output { overflow-x: auto; overflow-y: hidden; padding-block: .2rem; }
+.xv-math .xv-math-set .katex-display { margin: .15rem 0; text-align: start; }
+.xv-math .xv-math-set .katex-display > .katex { text-align: start; }
+.xv-math label { margin-top: .5rem; opacity: .85; }
+.xv-math .xv-math-none { font-size: .9rem; font-weight: 400; font-family: inherit; }
+.xv-math .xv-math-edit { margin-top: .5rem; padding: .3rem .7rem; border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); background: transparent; color: inherit; font-size: .82rem; cursor: pointer; }
+.xv-math > input { margin-top: .5rem; }
+.xv-price { grid-column: 1 / -1; margin: 0; }
+.xv-price figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: .6rem; }
+.xv-price figcaption b { font-size: 1.7rem; letter-spacing: -.01em; }
+.xv-price figcaption em { font-style: normal; font-weight: 650; }
+.xv-price figcaption em[data-sign='positive'] { color: #34c77b; }
+.xv-price figcaption em[data-sign='negative'] { color: #f0605d; }
+.xv-price figcaption small { flex-basis: 100%; opacity: .7; }
+.xv-price-range { display: inline-flex; gap: .25rem; margin-left: auto; }
+.xv-price-range button { border: 1px solid currentColor; border-radius: 999px; padding: .05rem .55rem; font-size: .72rem; opacity: .55; }
+.xv-price-range button[aria-pressed='true'] { opacity: 1; }
+.xv-price-wait { grid-column: 1 / -1; margin: 0; opacity: .7; }
+.xv-price svg { touch-action: pan-y; cursor: crosshair; }
+.xv-price svg { display: block; width: 100%; height: 130px; margin-top: .4rem; color: var(--native-accent, var(--answer-sky, #5c97ff)); }
+.xv-price p { display: flex; justify-content: space-between; margin: .2rem 0 0; font-size: .75rem; opacity: .65; }
+.xv-sellers .xv-seller-name { display: inline-flex; gap: .4rem; align-items: center; min-width: 0; }
+
+/* Apps the reader can connect from the answer */
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-connect { list-style: none; margin: .6rem 0; padding: 0; display: grid; gap: .5rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-connect li { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin: 0; padding: .65rem .8rem; border-radius: 14px; border: 1px solid color-mix(in srgb, currentColor 16%, transparent); }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-connect strong { flex: 1; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-connect button { padding: .35rem .9rem; border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 28%, transparent); background: transparent; color: inherit; font: inherit; font-size: .85rem; cursor: pointer; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-connect .xv-connected { display: inline-flex; align-items: center; gap: .3rem; font-size: .85rem; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-connect small { flex-basis: 100%; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-connect .xv-connect-form { flex-basis: 100%; min-width: 0; }
+:is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-connect .xv-connect-form button { border-radius: 10px; }
+
+/* Small print under buttons and place addresses stays readable on light pages. */
+:is(.terminal-skin-light, .terminal-skin-light-grid, .terminal-skin-solar, .light, [data-theme="light"]) :is(.xv-formatted-response.xv-formatted-response.xv-formatted-response, .xroga-native-openui.xroga-native-openui.xroga-native-openui .iui-markdown) .xv-block.xv-block.xv-block :is(.xv-action > small, small.xv-place-address, .xv-place-address, .xv-places small) { color: #4b5563 !important; }
+
+/* A product's own mark on a white tile, readable on dark and light pages. */
+.xv-brand-tile { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 16px; background: #fff; }
+
+/* Every picture names the site it came from, and one picture alone is shown large. */
+.xv-pictures.xv-pictures.xv-pictures a span small { display: inline-block !important; width: max-content; max-width: 100%; margin: .3rem 0 0; padding: .1rem .5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 999px; background: rgba(110, 110, 110, .78); color: #fff !important; font-size: .72rem; line-height: 1.5; }
+.xv-pictures.xv-pictures.xv-pictures[data-count="1"] { max-width: 100%; }
+.xv-pictures.xv-pictures.xv-pictures[data-count="1"] img { width: 100%; max-height: 440px !important; }

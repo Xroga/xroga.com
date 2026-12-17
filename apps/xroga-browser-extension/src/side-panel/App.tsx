@@ -45,7 +45,7 @@ const NO_KEYS: Record<string, string> = {};
 const PAIR_ERRORS: Record<string, string> = {
   'sign-in': 'Sign in to Xroga in this Chrome profile to connect.',
   unavailable: 'Browser Automation is unavailable in this Workspace release.',
-  'extension-id': `This copy is configured for ${WORKSPACE_ENVIRONMENT}. Load the Xroga extension package that matches this Workspace, then reconnect.`,
+  'extension-id': 'xroga.com does not accept this copy of the extension. Install the current Xroga build, then press Connect.',
   account: 'This Chrome profile is linked to another Xroga account. Switch accounts or use a separate profile.',
   failed: 'Workspace couldn’t connect. Try connecting again.',
   timeout: 'Workspace didn’t respond. Check the Workspace tab for a message.',
@@ -357,6 +357,8 @@ export function App() {
     void settingsStorage.set(s => ({ ...s, defaultModel: next.model, reasoning: next.reasoning }));
   };
   const active = isActive(state.status);
+  // A queued message the person sent "now": the current step is stopped, then this goes out as the next message of the same conversation.
+  const [sendNow, setSendNow] = useState<string | null>(null);
   const ratingCard = useRatingCard(state.conversationId, state.startedAt, active, XROGA_PRODUCT || !!whatsNew);
   /** Sends a command the user gave that starts a run; with the rating card showing, it is their Maybe later. */
   const startRun = (command: PanelCommand) => {
@@ -407,10 +409,8 @@ export function App() {
   }, [state.status, state.conversationId, client]);
 
   const newChat = (confirmed = false) => {
-    if (isActive(state.status) && !confirmed) {
-      setConfirmNewChat(true);
-      return;
-    }
+    // No question first: the running task keeps its own conversation (History), and the person may also just keep talking in it.
+    void confirmed;
     setConfirmNewChat(false);
     setDraftMode(null);
     setDraftPair(null);
@@ -428,7 +428,7 @@ export function App() {
   ): void => {
     if (!client) return;
     if (XROGA_PRODUCT) {
-      if (!paired) return;
+      if (!paired) return signIn();
       extra = { mode: 'auto', model: XROGA_REF };
     }
     // `/compact` compacts the conversation now, or at the next turn boundary of a run.
@@ -479,7 +479,17 @@ export function App() {
     clearFiles();
   };
 
+  useEffect(() => {
+    if (sendNow === null || active) return;
+    const text = sendNow;
+    setSendNow(null);
+    sendMessage(text);
+    // sendMessage reads this render's state; it is meant to run once when the stopped task is idle.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sendNow, active]);
+
   const runShortcut = (s: SavedShortcut) => {
+    if (XROGA_PRODUCT && !paired) return signIn();
     if (!model) return;
     if (!active && s.mode === 'auto' && mode !== 'auto' && !settings.autoNoticeShown) setAutoNotice(true);
     sendMessage(s.text, active ? {} : { mode: s.mode, model: s.model, startUrl: s.startUrl, shortcut: true });
@@ -502,13 +512,45 @@ export function App() {
         run: () => sendMessage(t(s.text)),
       }));
   const empty = !state.entries.length && !state.streaming;
+  /** Opens Xroga to sign in (or create an account); the panel connects by itself afterwards. */
+  const signIn = () => {
+    setConnecting(true);
+    setConnectionError('');
+    void chrome.runtime.sendMessage({ type: 'xroga.browser.connect.v1' }).then(
+      ok => {
+        if (!ok) {
+          setConnecting(false);
+          setConnectionError('Could not open Workspace.');
+        }
+      },
+      () => {
+        setConnecting(false);
+        setConnectionError('Could not open Workspace.');
+      },
+    );
+  };
+  const connect = (
+            <button
+              type="button"
+              disabled={connecting}
+              className="nb-connect"
+              onClick={signIn}>
+              <img src="/brand/orb.png" alt="" width="20" height="20" />
+              {connecting
+                ? 'Connecting to Workspace…'
+                : connectionError === PAIR_ERRORS['sign-in']
+                  ? 'Sign in to Xroga'
+                  : 'Connect Xroga Workspace'}
+            </button>
+  );
 
   return (
-    <div className={`flex h-full flex-col${empty && state.loaded ? ' nb-start' : ''}`}>
+    <div className={`flex h-full flex-col overflow-hidden${empty && state.loaded ? ' nb-start' : ''}`}>
       {/* The header has no field of its own, so it is part of the panel; a line under it only above a conversation. */}
       <header
         className={`flex items-center gap-1 border-b px-2 py-1.5 ${empty && state.loaded ? 'border-transparent' : 'border-nb-border/60'}`}>
-        {/* The mark opens the website in a new tab. */}
+        {/* Chrome's own title bar already names Xroga above the panel, so the header does not repeat it. */}
+        {!XROGA_PRODUCT && (
         <a
           href={websiteUrl('/', 'side-panel')}
           target="_blank"
@@ -516,10 +558,11 @@ export function App() {
           title={t('panel.website')}
           aria-label={t('panel.website')}
           className="ml-1 flex shrink-0 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-nb-accent">
-          {XROGA_PRODUCT ? <img src="/xroga-icon.png" alt="" width="20" height="20" /> : <LogoMark size={20} />}
+          <LogoMark size={20} />
         </a>
-        {XROGA_PRODUCT && <span className="ml-1 text-sm font-semibold">Xroga</span>}
-        {/* The title is for screen readers only; the header shows the mark and three buttons. */}
+        )}
+        {XROGA_PRODUCT && !paired ? connect : null}
+        {/* The title is for screen readers only. */}
         <h1 className="sr-only">{conversation?.title || t('panel.newChat')}</h1>
         <span className="flex-1" />
         <IconButton label={t('panel.newChat')} onClick={() => newChat(confirmNewChat)}>
@@ -537,10 +580,13 @@ export function App() {
           <SettingsIcon />
         </IconButton>
       </header>
-      {XROGA_PRODUCT ? (
+      {XROGA_PRODUCT && (!empty || WORKSPACE_ENVIRONMENT !== 'Production' || paired) ? (
         <div className="flex flex-col gap-2 border-b border-nb-border/60 px-3 py-2">
-          <span className="text-xs text-nb-muted">{WORKSPACE_ENVIRONMENT} · v{chrome.runtime.getManifest().version}</span>
-          {paired || direct ? (
+          {/* Testers need to know which server a preview talks to; everyone else sees nothing here. */}
+          {WORKSPACE_ENVIRONMENT !== 'Production' ? (
+            <span className="text-xs text-nb-muted">{WORKSPACE_ENVIRONMENT} · v{chrome.runtime.getManifest().version}</span>
+          ) : null}
+          {(paired || direct) && (paired || !empty) ? (
             <div className="flex items-center justify-between gap-2">
               <span role="status" className="text-xs text-nb-muted">
                 {paired ? (direct ? 'Signed in to Xroga' : 'Workspace connected') : 'Xroga session unavailable'}
@@ -555,35 +601,7 @@ export function App() {
               ) : null}
             </div>
           ) : null}
-          {!paired ? (
-            <button
-              type="button"
-              disabled={connecting}
-              className="self-start rounded-md bg-nb-surface px-3 py-2 text-sm text-nb-fg"
-              onClick={() => {
-                setConnecting(true);
-                setConnectionError('');
-                void chrome.runtime.sendMessage({ type: 'xroga.browser.connect.v1' }).then(
-                  ok => {
-                    if (!ok) {
-                      setConnecting(false);
-                      setConnectionError('Could not open Workspace.');
-                    }
-                  },
-                  () => {
-                    setConnecting(false);
-                    setConnectionError('Could not open Workspace.');
-                  },
-                );
-              }}>
-              {connecting
-                ? 'Connecting to Workspace…'
-                : connectionError === PAIR_ERRORS['sign-in']
-                  ? 'Sign in to Xroga'
-                  : 'Connect Xroga Workspace'}
-            </button>
-          ) : null}
-          {connectionError ? (
+          {connectionError && !empty ? (
             <p role="alert" className="text-xs text-nb-muted">
               {connectionError}
             </p>
@@ -624,18 +642,28 @@ export function App() {
         />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+          <div className="relative z-0 flex flex-1 flex-col items-center justify-center gap-3 overflow-hidden p-6 text-center">
             {state.loaded ? (
               XROGA_PRODUCT ? (
-                <img src="/xroga-icon.png" alt="" width="40" height="40" />
+                <div className="nb-heart">
+                  <img src="/brand/orb.png" alt="" width="96" height="96" className="nb-orb" />
+                </div>
               ) : (
                 <LogoMark size={40} />
               )
             ) : null}
             {state.loaded ? (
-              <p className="max-w-xs text-[24px] font-normal leading-tight text-nb-fg">
-                {XROGA_PRODUCT ? 'What should Xroga do in Chrome?' : t('panel.empty')}
-              </p>
+              <div className="flex w-full flex-col items-center gap-2">
+                <p className="max-w-xs text-balance text-[22px] font-medium leading-snug tracking-[-0.01em] text-nb-fg">
+                  {XROGA_PRODUCT ? 'What should I do for you?' : t('panel.empty')}
+                </p>
+                {XROGA_PRODUCT && <p className="max-w-[260px] text-balance text-[13px] leading-relaxed text-nb-muted">Give me a task and I will do it in your Chrome tabs.</p>}
+                {XROGA_PRODUCT && !paired && connectionError && (
+                  <div className="mt-3 flex w-full flex-col items-center gap-2">
+                    <p role="alert" className="max-w-[270px] text-xs leading-relaxed text-nb-muted">{connectionError}</p>
+                  </div>
+                )}
+              </div>
             ) : (
               <p className="text-sm text-nb-muted">{t('panel.loading')}</p>
             )}
@@ -686,6 +714,8 @@ export function App() {
       <div role="status" aria-live="polite" className="sr-only">
         {t(`status.${state.status}`)}
       </div>
+      {/* Approvals, run controls, queued messages and tabs: they scroll among themselves, so the chat bar never leaves the screen. */}
+      <div data-role="run-stack" className="max-h-[45%] min-h-0 shrink overflow-y-auto">
       <Cards
         prompts={state.prompts}
         answer={(promptId, answer) => client?.send({ type: 'answer', promptId, answer })}
@@ -732,6 +762,12 @@ export function App() {
         onDelete={item =>
           state.conversationId && client?.send({ type: 'unqueue', conversationId: state.conversationId, id: item.id })
         }
+        onSendNow={item => {
+          if (!state.conversationId || !client) return;
+          client.send({ type: 'unqueue', conversationId: state.conversationId, id: item.id });
+          setSendNow(item.text);
+          client.send({ type: 'stop', conversationId: state.conversationId });
+        }}
       />
       <TabBar
         tabs={XROGA_PRODUCT || !state.conversationId ? pendingTabs.map(p => ({ ...p, url: '', origin: 'user' as const })) : state.tabs}
@@ -740,6 +776,7 @@ export function App() {
           else setPendingTabs(tabs => tabs.filter(p => p.tabId !== tabId));
         }}
       />
+      </div>
       {XROGA_PRODUCT ? <Plugins open={pluginsOpen} onOpenChange={setPluginsOpen} /> : null}
       <Composer
         active={active}
@@ -748,7 +785,8 @@ export function App() {
         mode={mode}
         model={model}
         models={models}
-        noModel={XROGA_PRODUCT ? !paired : providersRead && !models.length}
+        noModel={!XROGA_PRODUCT && providersRead && !models.length}
+        onSignIn={XROGA_PRODUCT && !paired ? signIn : undefined}
         history={history}
         notice={
           <>

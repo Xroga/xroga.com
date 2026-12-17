@@ -12,7 +12,12 @@ import { permissionLists } from './src/ui/manifest-permissions';
 // product's lists (WXT_PRODUCT_PERMISSIONS), to check the features without them.
 const autorun = !!process.env.WXT_AUTORUN_URL;
 const productPermissions = !autorun || !!process.env.WXT_PRODUCT_PERMISSIONS;
-const manifestKey = process.env.WXT_XROGA_EXTENSION_PUBLIC_KEY?.trim();
+// The public half of the key that fixes the extension ID xroga.com accepts (XROGA_CHROME_EXTENSION_ID on the website,
+// XROGA_LOCAL_BROWSER_DEVICE_EXTENSION_ID on the API). Without it Chrome makes an ID from the folder and Connect is
+// refused. The Chrome Web Store gives an item its own, so a store upload is built with WXT_XROGA_STORE=1.
+const XROGA_PUBLIC_KEY = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1XvCcB6ClX4GqiFavhrElGB4ewksHiC28tBYuCna071NRUQQnxNNqb1PE+NuSnl7ZY7Kbf1WRIXmm82HQrBi1TDuS+4HxbHCn00+nwaCPkr+VyRmUq6Wh6UgxXXnl2DKDKawz+5LMx0PkTQqd2HKumF7iJnq3ovj+MjVM9amTwWHnj8euDgomonqV9icYxfzwuRpTmaS1dsUM358NzjmBgPiVv3BUCrwyHTeiwe/LSaHpunH07XcqgYug78fFeBsUlDguAgj4gpV4RNgbG3uOAYM9nkmrYELGdWQPP6qDQwMSsr9yETzeub3L9PFs1KsFJwNeZsJxeCFO/wXiAXj4wIDAQAB';
+const manifestKey = process.env.WXT_XROGA_EXTENSION_PUBLIC_KEY?.trim()
+  || (autorun || process.env.WXT_XROGA_STORE ? undefined : XROGA_PUBLIC_KEY);
 if (manifestKey) {
   const key = Buffer.from(manifestKey, 'base64');
   if (key.toString('base64') !== manifestKey || createPublicKey({ key, format: 'der', type: 'spki' }).asymmetricKeyType !== 'rsa') {
@@ -20,7 +25,9 @@ if (manifestKey) {
   }
   const id = createHash('sha256').update(key).digest('hex').slice(0, 32)
     .replace(/[0-9a-f]/g, digit => String.fromCharCode(97 + parseInt(digit, 16)));
-  if (process.env.WXT_XROGA_EXPECTED_EXTENSION_ID !== id) {
+  const expected = process.env.WXT_XROGA_EXPECTED_EXTENSION_ID
+    || (manifestKey === XROGA_PUBLIC_KEY ? 'ogebkgkppocnjeojdbkiokcpeaenonop' : undefined);
+  if (expected !== id) {
     throw new Error('The public key does not match the expected Xroga extension ID.');
   }
 } else if (process.env.WXT_XROGA_EXPECTED_EXTENSION_ID) {
@@ -55,7 +62,7 @@ export default defineConfig({
       : 'Use Xroga to work in your own Chrome tabs, with live actions and approval controls.',
     default_locale: 'en',
     // The harness build keeps the pinned extension id when a key is given, so a device enrolled against the real backend is bound to it.
-    ...(autorun ? (manifestKey ? { key: manifestKey } : {}) : { version: '0.2.8', ...(manifestKey ? { key: manifestKey } : {}) }),
+    ...(autorun ? (manifestKey ? { key: manifestKey } : {}) : { version: '0.3.0', ...(manifestKey ? { key: manifestKey } : {}) }),
     minimum_chrome_version: '125',
     ...(autorun
       ? {
@@ -73,11 +80,12 @@ export default defineConfig({
           ...permissionLists('xroga'),
           action: { default_icon: 'icon-32.png', default_title: 'Open Xroga Browser Automation' },
           icons: { 16: 'icon-16.png', 32: 'icon-32.png', 48: 'xroga-icon-48.png', 128: 'icon-128.png' },
+          // huggingface.co and its download hosts (*.hf.co) serve only the open model weights (OCR-free vision, speech, layout, icon detection) that run on the device; no page or user data is sent there.
           // Chrome matches the path with its query. The listener validates the exact pathname.
           externally_connectable: { matches: [`${workspaceOrigin}/workspace*`], ids: [] },
           content_security_policy: {
             extension_pages:
-              `script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; img-src 'self' data: https://logos.composio.dev; connect-src 'self' blob: https://raw.githubusercontent.com${apiOrigin ? ' ' + apiOrigin : ''}; base-uri 'none'; form-action 'none'`,
+              `script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; img-src 'self' data: https://logos.composio.dev ${workspaceOrigin}; connect-src 'self' blob: https://raw.githubusercontent.com https://api.github.com https://huggingface.co https://*.hf.co https://api.gold-api.com https://api.frankfurter.dev https://cdn.jsdelivr.net https://latest.currency-api.pages.dev https://www.freelancer.com https://dns.google https://nominatim.openstreetmap.org https://overpass.private.coffee https://overpass.kumi.systems https://overpass-api.de https://boards-api.greenhouse.io https://api.lever.co https://api.ashbyhq.com https://apply.workable.com https://*.recruitee.com https://hn.algolia.com https://api.bsky.app https://mastodon.social https://lemmy.world https://api.stackexchange.com https://remotive.com https://remoteok.com https://jobicy.com https://www.arbeitnow.com${apiOrigin ? ' ' + apiOrigin : ''}; base-uri 'none'; form-action 'none'`,
           },
         }),
     incognito: 'not_allowed',
@@ -128,7 +136,23 @@ export default defineConfig({
     },
   },
   vite: env => ({
-    plugins: [react()],
+    plugins: [
+      react(),
+      // The answer renderer is shared with the website, whose files import each other as '@/…'. WXT always gives '@' to
+      // this folder, which nothing here uses, so it is pointed at the website's sources once WXT's config is merged.
+      {
+        name: 'xroga-shared-renderer',
+        enforce: 'post' as const,
+        config(config: { resolve?: { alias?: unknown } }) {
+          const website = resolve(import.meta.dirname, '../../frontend/src');
+          const alias = config.resolve?.alias;
+          if (Array.isArray(alias)) {
+            for (const entry of alias as { find: unknown; replacement: string }[])
+              if (String(entry.find) === '@' || String(entry.find) === String(/^@\//)) entry.replacement = website;
+          } else if (alias) (alias as Record<string, string>)['@'] = website;
+        },
+      },
+    ],
     define: { __XROGA_WORKSPACE_ORIGIN__: JSON.stringify(workspaceOrigin), __XROGA_BROWSER_API_ORIGIN__: JSON.stringify(apiOrigin) },
     resolve: {
       alias: {
@@ -143,6 +167,8 @@ export default defineConfig({
         // puppeteer-core 25 imports @puppeteer/browsers for the `channel` option, which is never used here.
         '@puppeteer/browsers': resolve(import.meta.dirname, 'src/browser-control/host/puppeteer-browsers-stub.ts'),
       },
+      // The shared renderer lives outside this folder; it must use this panel's React, not a second copy.
+      dedupe: ['react', 'react-dom', 'lucide-react'],
       conditions: ['browser', 'module', 'import', 'default'],
       mainFields: ['browser', 'module', 'main'],
     },

@@ -3,6 +3,7 @@
 // Idea: the converter list of MarkItDown and the backends of Docling (both MIT; they use Python libraries Xroga does not
 // run). Written fresh; no code copied.
 import type { ZipFile } from './zip-read';
+import { builtinNumberFormat, formatNumber } from './numfmt';
 
 export interface XNode {
   name: string; // local name, without the namespace prefix
@@ -125,6 +126,8 @@ export async function readDocx(zip: ZipFile): Promise<string> {
       if (c.name === 't') out += textOf(c);
       else if (c.name === 'tab') out += '\t';
       else if (c.name === 'br' || c.name === 'cr') out += '\n';
+      else if (c.name === 'footnoteReference' && c.attrs.id) out += `[^${c.attrs.id}]`;
+      else if (c.name === 'endnoteReference' && c.attrs.id) out += `[^e${c.attrs.id}]`;
       else if (c.name === 'hyperlink') {
         const text = runText(c);
         const target = c.attrs.id ? rels.get(c.attrs.id) : undefined;
@@ -185,6 +188,16 @@ export async function readDocx(zip: ZipFile): Promise<string> {
     const prevListy = i > 0 && /^\s*(?:[-]|\d+\.)\s/.test(out[i - 1]);
     text += i === 0 ? line : listy && prevListy ? `\n${line}` : `\n\n${line}`;
   });
+  // Footnotes and endnotes hold sources and caveats that the body only points at: each is listed under the same marker the body shows. Separator notes (no text) are skipped.
+  for (const [file, node, label, prefix] of [['word/footnotes.xml', 'footnote', 'Footnotes', ''], ['word/endnotes.xml', 'endnote', 'Endnotes', 'e']] as const) {
+    const xml = await zip.text(file);
+    if (!xml) continue;
+    const lines = descendants(parseXml(xml), node)
+      .filter(f => !f.attrs.type || f.attrs.type === 'normal')
+      .map(f => `[^${prefix}${f.attrs.id ?? ''}]: ${kids(f, 'p').map(p => runText(p).replace(/\s+/g, ' ').trim()).filter(Boolean).join(' ')}`)
+      .filter(l => !/:\s*$/.test(l));
+    if (lines.length) text += `\n\n## ${label}\n${lines.join('\n')}`;
+  }
   const notes = await zip.text('word/comments.xml');
   if (notes) {
     const comments = descendants(parseXml(notes), 'comment').map(c => `- ${c.attrs.author ?? 'someone'}: ${textOf(c).replace(/\s+/g, ' ').trim()}`).filter(l => l.length > 4);
@@ -199,6 +212,8 @@ export interface SheetData {
   name: string;
   hidden: boolean;
   rows: Array<{ n: number; cells: string[] }>;
+  /** Every formula cell; a filled-down follower has no text of its own and carries its master's `shared` id. */
+  formulas: Array<{ ref: string; row: number; col: number; text: string; shared?: string }>;
   columns: number;
   rowCount: number;
 }
@@ -245,6 +260,8 @@ export async function readXlsx(zip: ZipFile, limits = { rows: 200_000 }): Promis
     }
   }
   const dateStyles = new Set<number>();
+  /** Cells whose number format changes how the value looks (percent, currency, thousands, decimals): style index to format code. */
+  const shownStyles = new Map<number, string>();
   const stXml = await zip.text('xl/styles.xml');
   if (stXml) {
     const st = parseXml(stXml);
@@ -254,6 +271,10 @@ export async function readXlsx(zip: ZipFile, limits = { rows: 200_000 }): Promis
     xfs.forEach((xf, i) => {
       const id = Number(xf.attrs.numFmtId ?? 0);
       if (BUILTIN_DATE.has(id) || (custom.has(id) && isDateFormat(custom.get(id) ?? ''))) dateStyles.add(i);
+      else {
+        const code = custom.get(id) ?? builtinNumberFormat(id);
+        if (code) shownStyles.set(i, code);
+      }
     });
   }
   const sheets: SheetData[] = [];
@@ -267,6 +288,7 @@ export async function readXlsx(zip: ZipFile, limits = { rows: 200_000 }): Promis
     if (!xml) continue;
     const data = descendants(parseXml(xml), 'sheetData')[0];
     const rows: SheetData['rows'] = [];
+    const formulas: SheetData['formulas'] = [];
     let width = 0;
     let rowNo = 0;
     for (const r of kids(data, 'row')) {
@@ -286,9 +308,13 @@ export async function readXlsx(zip: ZipFile, limits = { rows: 200_000 }): Promis
         else if (type === 'str') value = v;
         else if (v !== '') {
           const num = Number(v);
-          value = dateStyles.has(Number(c.attrs.s ?? -1)) && Number.isFinite(num) ? serialToText(num, date1904) : v;
+          const style = Number(c.attrs.s ?? -1);
+          const shown = !dateStyles.has(style) && Number.isFinite(num) && shownStyles.has(style) ? formatNumber(num, shownStyles.get(style)!) : undefined;
+          // What the sheet shows, with the stored number beside it when it differs, so a percentage or a rounded amount is not misread either way.
+          value = dateStyles.has(style) && Number.isFinite(num) ? serialToText(num, date1904) : shown !== undefined && shown !== v ? `${shown} [${v}]` : v;
         }
         const f = kid(c, 'f');
+        if (f) formulas.push({ ref: `${colName(col)}${rowNo}`, row: rowNo, col, text: textOf(f), ...(f.attrs.t === 'shared' && f.attrs.si !== undefined ? { shared: f.attrs.si } : {}) });
         if (!value && f) value = `(formula not calculated: =${textOf(f).slice(0, 80)})`;
         cells[col] = value;
         col++;
@@ -296,7 +322,7 @@ export async function readXlsx(zip: ZipFile, limits = { rows: 200_000 }): Promis
       width = Math.max(width, cells.length);
       if (cells.some(x => x)) rows.push({ n: rowNo, cells: Array.from(cells, x => x ?? '') });
     }
-    sheets.push({ name, hidden: s.attrs.state === 'hidden' || s.attrs.state === 'veryHidden', rows, columns: width, rowCount: rows.length });
+    sheets.push({ name, hidden: s.attrs.state === 'hidden' || s.attrs.state === 'veryHidden', rows, formulas, columns: width, rowCount: rows.length });
   }
   return sheets;
 }

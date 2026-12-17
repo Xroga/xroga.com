@@ -1,6 +1,7 @@
+import { inRunQueue } from './run-queue';
 import { getWorkspaceExtensionStatus, isWorkspaceSender, WORKSPACE_URL } from './workspace';
 import { deviceProof, deviceRequest, directConfigured, directReady, enrollDevice, PAIR_KEY, DEVICE_PROFILE,
-  revokeDevice, savedDevice, verifyDevice } from './device';
+  forgetDevice, revokeDevice, savedDevice, verifyDevice } from './device';
 
 const CONNECT = 'xroga.browser.connect.v1';
 const STATUS = 'xroga.browser.paired.v1';
@@ -22,7 +23,7 @@ interface WorkspaceMessage {
 }
 
 type Operation = 'start' | 'resume' | 'extend' | 'turn' | 'finish' | 'document' | 'voice' | 'authorize-device'
-  | 'plugin-search' | 'plugin-read' | 'plugin-review' | 'plugin-action-search' | 'plugin-act' | 'plugin-act-review' | 'public-get' | 'plugin-connect' | 'repo-run' | 'repo-change';
+  | 'plugin-search' | 'plugin-read' | 'plugin-review' | 'plugin-action-search' | 'plugin-act' | 'plugin-act-review' | 'public-get' | 'web-search' | 'plugin-connect' | 'repo-run' | 'repo-change';
 type Pending = { succeed: (value: unknown) => void; fail: (error: Error) => void };
 type PairFailure = 'sign-in' | 'unavailable' | 'extension-id' | 'account' | 'failed';
 let pairing: { nonce: string; tabId: number; expires: number; started: number } | undefined;
@@ -64,7 +65,9 @@ async function openPairing(manual: boolean) {
   if (signingOut) return;
   if (directConfigured() && await savedDevice()) {
     deviceMode = true;
-    if (await verifyDevice() || !manual) return;
+    if (await verifyDevice()) return;
+    // A sign-in the server still knows (a passing network fault) is left alone until the person asks.
+    if (!manual && await savedDevice()) return;
     workspace?.disconnect();
     workspace = undefined;
   }
@@ -86,8 +89,67 @@ async function openPairing(manual: boolean) {
   return opening;
 }
 
+/**
+ * Hands the pairing to a Workspace page that is already open, without reloading it. `home` (the person pressed
+ * Connect) also takes that page to the empty Workspace; an automatic connect leaves it as it is.
+ * True only when that page answers: an older page, or one still loading, does not.
+ */
+async function offerToOpenPage(tabId: number, nonce: string, home: boolean): Promise<boolean> {
+  try {
+    const [answer] = await chrome.scripting.executeScript({
+      target: { tabId },
+      args: [{ type: 'xroga.browser.pair.v1', nonce, id: chrome.runtime.id, home }],
+      func: (offer: { type: string; nonce: string; id: string; home: boolean }) => new Promise<boolean>(resolve => {
+        const done = (taken: boolean) => { window.removeEventListener('message', heard); resolve(taken); };
+        const heard = (event: MessageEvent) => {
+          if (event.source === window && event.data?.type === 'xroga.browser.pair-taken.v1' && event.data.nonce === offer.nonce) done(true);
+        };
+        window.addEventListener('message', heard);
+        setTimeout(() => done(false), 1_500);
+        window.postMessage(offer, location.origin);
+      }),
+    });
+    return answer?.result === true;
+  } catch {
+    return false;
+  }
+}
+
+/** The Workspace tab the person used last, if one is open. */
+async function openWorkspaceTab(): Promise<chrome.tabs.Tab | undefined> {
+  const found = await chrome.tabs.query?.({ url: `${new URL(WORKSPACE_URL).origin}/workspace*` }).catch(() => []);
+  return [...found ?? []].sort((a, b) => Number(b.active) - Number(a.active) || (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0))[0];
+}
+
+function pairingUrl(base: string, nonce: string) {
+  const url = new URL(base);
+  url.searchParams.set('browserExtension', chrome.runtime.id);
+  url.searchParams.set('browserPair', nonce);
+  return url;
+}
+
 async function startPairing(manual: boolean) {
   const nonce = crypto.randomUUID();
+  const open = await openWorkspaceTab();
+  if (open?.id !== undefined) {
+    pairTabId = open.id;
+    await chrome.storage.session.set({ [PAIR_TAB_KEY]: open.id });
+    const at = Date.now();
+    pairing = { nonce, tabId: open.id, started: at, expires: at + 5 * 60_000 };
+    pairFailure = undefined;
+    if (manual) {
+      await chrome.tabs.update(open.id, { active: true });
+      if (open.windowId !== undefined) await chrome.windows?.update(open.windowId, { focused: true }).catch(() => undefined);
+    }
+    if (await offerToOpenPage(open.id, nonce, manual)) return;
+    // It did not answer. Load the empty Workspace in that tab, and only because the person asked to connect.
+    if (manual) {
+      const home = pairingUrl(WORKSPACE_URL, nonce);
+      home.searchParams.set('new', '1');
+      await chrome.tabs.update(open.id, { url: home.href });
+      return;
+    }
+  }
   const storedTab = pairTabId ?? (await chrome.storage.session.get(PAIR_TAB_KEY))[PAIR_TAB_KEY];
   const previous = typeof storedTab === 'number' ? await chrome.tabs.get(storedTab).catch(() => undefined) : undefined;
   const origin = new URL(WORKSPACE_URL).origin;
@@ -105,9 +167,9 @@ async function startPairing(manual: boolean) {
   const started = Date.now();
   pairing = { nonce, tabId: tab.id, started, expires: started + 5 * 60_000 };
   pairFailure = undefined;
-  const url = new URL(WORKSPACE_URL);
-  url.searchParams.set('browserExtension', chrome.runtime.id);
-  url.searchParams.set('browserPair', nonce);
+  const url = pairingUrl(WORKSPACE_URL, nonce);
+  // Connecting opens an empty Workspace, not whichever conversation was open last.
+  url.searchParams.set('new', '1');
   try {
     await chrome.tabs.update(tab.id, { url: url.href, ...(manual ? { active: true } : {}) });
   } catch (error) {
@@ -207,7 +269,7 @@ export function listenForWorkspace(
           reply({
             paired: !signingOut && workspacePaired(),
             direct: deviceMode,
-            voice: !!workspace,
+            voice: !!workspace || deviceMode,
             connecting: enrolling || (!pairFailure && !!waiting),
             failure: pairFailure ?? (pairing && !waiting ? 'timeout' : undefined),
           });
@@ -386,10 +448,10 @@ export function listenForWorkspace(
         void (async () => {
           const stored = (await chrome.storage.local.get(PAIR_KEY))[PAIR_KEY];
           if (stored && stored !== account) {
-            pairFailure = 'account';
-            port.postMessage({ type: 'pair-rejected', status: 'account' });
-            port.disconnect();
-            return;
+            // The person is now signed in to another account. Stop the old account's work and forget its sign-in;
+            // its conversations and settings stay stored under its own id (see store/db and account-state).
+            for (const handler of disconnectHandlers) handler();
+            await forgetDevice();
           }
           if (message.device && directConfigured()) {
             workspace = port; // The pending port may answer only the authorization request until enrollment succeeds.
@@ -450,6 +512,14 @@ export function postWorkspace(value: Record<string, unknown>) {
 }
 
 export async function workspaceRequest(op: Operation, value: unknown, signal?: AbortSignal): Promise<unknown> {
+  // The microphone works with the extension's own sign-in; no Workspace tab has to be open.
+  if (op === 'voice' && directConfigured()) {
+    const device = await savedDevice();
+    if (device) {
+      const audio = Uint8Array.from(atob((value as { body: string }).body), c => c.charCodeAt(0));
+      return deviceRequest(device, '/voice/transcribe-free', 'POST', audio, signal);
+    }
+  }
   if (directConfigured() && op !== 'voice' && op !== 'authorize-device') {
     const device = await savedDevice();
     if (device || deviceMode) {
@@ -457,12 +527,17 @@ export async function workspaceRequest(op: Operation, value: unknown, signal?: A
       const { runId, body } = value as { runId?: string; body?: unknown };
       const path = op === 'start' ? '/runs' : op === 'document' ? '/documents' : '/runs/' + runId + '/' + op;
       if (op !== 'start' && op !== 'document' && (!runId || !UUID.test(runId))) throw new Error('Invalid Xroga run.');
-      return deviceRequest(device, path, 'POST', op === 'start' ? value : body, signal);
+      if (op === 'start' || op === 'document' || !runId) return deviceRequest(device, path, 'POST', op === 'start' ? value : body, signal);
+      // A search takes no lease on the server, so several run at once.
+      if (op === 'web-search') return deviceRequest(device, path, 'POST', body, signal);
+      return inRunQueue(runId, signal, () => deviceRequest(device, path, 'POST', body, signal));
     }
   }
   if (op === 'plugin-search' || op === 'plugin-read' || op === 'plugin-review' || op === 'plugin-action-search' || op === 'plugin-act' || op === 'plugin-act-review') {
     throw new Error('Sign in to the Xroga extension to use connected apps.');
   }
+  // Only the signed-in extension has the search route; a Workspace tab relaying for it does not.
+  if (op === 'web-search') throw new Error('Sign in to the Xroga extension to use Xroga search.');
   return relayRequest(op, value, signal);
 }
 
@@ -471,7 +546,8 @@ function relayRequest(op: Operation, value: unknown, signal?: AbortSignal): Prom
   if (!port) return Promise.reject(new Error('Connect the Xroga Workspace first.'));
   return new Promise((resolve, reject) => {
     const id = crypto.randomUUID();
-    const timer = setTimeout(() => stop(), 85_000);
+    // A model turn may write a long reply (a whole table or document): the server allows it five minutes.
+    const timer = setTimeout(() => stop(), op === 'turn' ? 320_000 : 85_000);
     const cleanup = () => {
       clearTimeout(timer);
       pending.delete(id);

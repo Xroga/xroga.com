@@ -17,6 +17,59 @@ const stepWords = (request: string) =>
 /** Domain playbooks come first, so a four-playbook limit keeps the most specific ones. */
 export const SKILLS: Skill[] = [
   {
+    id: 'spreadsheet-entry',
+    when: has(/\b(?:excel|spreadsheet|workbook|google sheets?|sheets|worksheet|xlsx|csv|airtable|numbers app)\b/i),
+    body: [
+      'Putting data into a spreadsheet in the browser (Excel online, Google Sheets, Airtable and similar):',
+      '- Changing an ATTACHED Excel file: read it (read_attachment), then edit_xlsx once with all edits/appendRows.',
+      '- A NEW workbook or a table of collected data: do not type it into a grid. Call make_document once (format xlsx, sheets [{name, columns, rows, formulas, formats, freeze, filter, chart}] or fromTable for rows kept with the table tool; clean the rows first with data_ops: dedupe, sort, validate). It writes a real .xlsx with formulas and a live chart in Downloads in one step, in seconds, for any number of rows. Several sheets (data, summary, dashboard) are several entries in sheets. Set formulas: true; the reply lists what each formula calculates to and which are WRONG (divide by zero, missing sheet, circular): fix those before saying done, and never call a formula correct that was only written. Only when the person wants the data INSIDE an Excel Online or Google Sheets window that is already open (an existing workbook, or the sheet itself) use the connected app or the grid steps below.',
+      '- Google Sheets with a connected Google Sheets app (plugin_search finds it): use its tools, not the grid. Write ALL rows in one values update in A1 notation (A1:E11, header row first), formulas as text starting with = in user-entered mode; append rows with one append call; format, validation and charts are one batch update each (a chart needs its data range with headers, a type and an anchor cell). Read the range back once to check.',
+      '- Read a Google Sheet or SharePoint Excel with read_sheet; fill any grid with one write_grid (cell: start). Never paste.',
+      '- Otherwise work in the grid with keys, never with paste: paste asks Chrome for clipboard access in a bubble that is not on the page and not in a screenshot, so the page waits with no error and minutes are lost. No Control+V, no menu item that pastes.',
+      '- Jump to a cell by its address: type it into the Name Box (the small box left of the formula bar) followed by Enter. In typed text a tab character moves one cell right. Never put a newline inside typed text in a grid: where Enter lands differs by app (down, back to the first column, or one column right) and shifts whole rows.',
+      '- ONE batch call writes the whole table with no model turn between steps; foreach runs the same two steps once per row (${item.cell} and ${item.row} are filled from each item): {"steps":[{"foreach":[{"cell":"A1","row":"Item\\tAmount"},{"cell":"A2","row":"Rent\\t1200"},{"cell":"A3","row":"Total\\t=SUM(B2:B2)"}],"steps":[{"tool":"type","args":{"target":{"role":"combobox","name":"Name Box"},"text":"${item.cell}\\n"}},{"tool":"type","args":{"text":"${item.row}"}}]}]}. The Name Box step ends with Enter (the one place a newline is right). Put every row, label, formula, summary and total row in that first batch, then take one screenshot.',
+      '- A value goes in its own cell: a label in one column, its number in the next. A formula starts with = in the cell where the result shows. Bold and number formats come after the data with the cells selected (Control+B, or the Home tab); a chart last: select the range, Insert, the chart type.',
+      '- Check once from one screenshot. If a key seems to do nothing, a Chrome bubble (clipboard, notifications, location) may be waiting: do not repeat the action, change method or ask the person with ask_user kind "takeover".',
+    ].join('\n'),
+  },
+  {
+    id: 'spreadsheet-integrity',
+    when: has(/\b(?:google sheets?|sheets|spreadsheet|workbook|excel|xlsx|worksheet)\b/i),
+    body: [
+      'Changing a spreadsheet that already holds data (patterns from the Sheets MCP projects):',
+      '- Overwriting existing data: read the range, call sheet_guard snapshot with it, write, read the same range back, call sheet_guard verify (give intended = the range you meant to write). Verify names formula errors, gaps, rows shifted a column and cells changed outside intended; do not say it worked until it says Verified. sheet_guard restore returns the exact values to write back. Appends are undone by clearing exactly the rows added. Delete, find-and-replace and a rows delete cannot be undone: ask the person first.',
+      '- #N/A from a lookup or filter with no match can be right. Check the keys first (hidden spaces, text versus number) before rewriting the formula. #REF! from an import means access was not granted yet.',
+      '- When a write returns an error: sign-in or permission (401, 403) goes to the person, never retried; 400 means fix the request; 429 means send fewer, bigger writes and wait; 500-504 may be retried. After an unclear result (a timeout) read the destination before writing again, so rows are never added twice.',
+      '- Formatting, colours, freeze, widths, number formats, dropdowns, conditional colour, filters, protection, charts and pivot tables on Google Sheets: call sheets_requests once with the tab\'s sheetId and short operations; it checks every range and colour and returns the exact batchUpdate requests to send in one call.',
+      '- Find the header row and each column\'s type before writing; if two tabs or files could be meant, ask. Comparing two lists: data_ops reconcile.',
+      '- Checking, auditing or fixing a sheet: read_sheet audit true first; fix the source cell, then audit again.',
+      '- Keep unrelated cells untouched: write only the range you were asked for. Report the tab, range, row count, what was skipped and whether it was read back.',
+    ].join('\n'),
+  },
+  {
+    id: 'financial-model',
+    when: has(/\b(?:financial model|forecast|projection|valuation|dcf|budget model|three[- ]statement|cash ?flow model|unit economics|break[- ]?even)\b/i),
+    body: [
+      'Building or checking a financial model in a sheet:',
+      '- Inputs (assumptions) in their own block or tab, typed once; every other figure is a formula pointing at them. No number typed inside a formula.',
+      '- One formula per row, the same across all periods, so it fills across; periods in columns with a header row; units in the label (USD, %, months).',
+      '- Show the checks as rows: balance sheet balances, cash ties to the cash flow, totals equal the sum of their parts. Each should read zero.',
+      '- Inputs in blue text, formulas in black. Percentages and currency formatted as such.',
+      '- Before reporting: read_sheet audit true, then state the key assumptions and what moves the result most.',
+    ].join('\n'),
+  },
+  {
+    id: 'account-setup',
+    when: has(/\b(?:sign(?:ing)?[ -]?up|register(?:ing)?|(?:create|open|make|set[ -]?up)\b.{0,30}\baccount|new account|account setup|onboard(?:ing)?)\b/i),
+    body: [
+      'Setting up an account for the person, who may never have done it:',
+      '- Do the whole setup yourself: find the real official sign-up page, choose the right account type and free plan unless asked otherwise, fill every ordinary field from what they told you, and ask once for everything still missing.',
+      '- Hand over only what is theirs to enter: the password, card or bank details and verification codes (ask_user, kind "takeover", saying exactly which box), then carry on from there.',
+      '- Accepting terms, anything that costs money and anything published need their yes first. Say in plain words what each choice means.',
+      '- Finish the profile, settings and first use they came for, then check that signing in works and say what is set up and what is left.',
+    ].join('\n'),
+  },
+  {
     id: 'choose-method',
     when: has(/\b(?:tvl|price|prices|market cap|volume|rates?|exchange rate|stats?|statistics|data|dataset|api|endpoint|defi|crypto|token|stocks?|weather|latest|current|lookup|look up|find out|how much|how many|fetch|pull|get me)\b/i),
     body: [
@@ -153,8 +206,20 @@ export const SKILLS: Skill[] = [
     ].join('\n'),
   },
   {
+    id: 'canvas-editor-by-hand',
+    when: has(/\b(?:trace ?draw|vector (?:editor|drawing)|drawing (?:app|editor|software)|design (?:app|editor))\b/i),
+    body: [
+      'Painted drawing editors (TraceDraw and the like) are worked by hand, as a person does, with the mouse and the keyboard shortcuts. Do not write a program or open a script console, and do not read documentation: that is slower and is refused.',
+      '- Turn 1: ONE screenshot with marks. Close a start-up or info dialog by clicking its OK mark, then click New Document (or the New button) on the welcome screen. Never wait for the page: an editor never goes quiet.',
+      '- Turn 2: canvas map first (no picture, one call): it lists the working surfaces with their page fractions, the active tool, and the words the editor painted (tool names, the Objects panel, the status bar). Then ONE screenshot with marks of the open empty page, then read the page edges and the toolbox. If the tool icons carry no names, read them all with one screenshot tooltips call on the toolbox strip. TraceDraw tool keys read so far: F5 freehand, F6 rectangle, F8 text; the ellipse and polygon tools show their keys in the same tooltip sheet.',
+      '- Turn 3: ONE batch for every shape: tool key, drag in its own free spot on the page (square true for a square, within for the page), colour. A swatch or the Hex box in the Color panel colours only the selected object, so colour right after drawing it; for a hex, select the object, type the hex into the Hex box and press Enter. The polygon tool draws as many sides as its property bar says: set sides to 3 for a triangle first.',
+      '- Text: text tool key, click on the page, type the words, Escape, click the text once, then its colour. Then verify with canvas map, not another picture: the painted words must list every object you made (for example Rectangle, Polygon, the text) and an SVG editor shows its shape count; look at a screenshot only for what words cannot say (colour, position). Fix only what is wrong.',
+      '- Export with Control+E, choose the format, OK, and read the status bar. Keep every shape inside the page, apart from the others.',
+    ].join(String.fromCharCode(10)),
+  },
+  {
     id: 'app-script-console',
-    when: has(/\b(?:tracedraw|script(?:s|ing)? (?:panel|console)|macros?|vector (?:editor|drawing)|svg)\b/i),
+    when: has(/\b(?:script(?:s|ing)? (?:panel|console)|macros?|scripts?)\b/i),
     body: [
       'Apps with a built-in script console (verified on TraceDraw 0.49, where it is Tools > Scripts):',
       '- One short script beats dozens of clicks. Open the console, click into its editor, canvas type the whole script with replace: true, click Run, then read the Output line: it says Objects: N or an error. Fix an error from its message only.',
@@ -228,13 +293,15 @@ export const SKILLS: Skill[] = [
   },
   {
     id: 'database',
-    when: has(/\b(?:database|supabase|postgres|sql editor|table editor|migration|schema|query|firebase|firestore|mongodb|atlas|bigquery|mysql)\b/i),
+    when: has(/\b(?:database|supabase|ionos|phpmyadmin|postgres(?:ql)?|mysql|mariadb|mssql|sql server|sqlite|sql editor|table editor|migration|schema|query|firebase|firestore|mongodb|atlas|bigquery)\b/i),
     body: [
       'Databases:',
-      '- First identify the environment (production or staging) from the project name and address, then look: the table list, the schema, and a few real rows with a read-only select that has a limit.',
-      '- Supabase: Table Editor to browse and edit rows; SQL Editor for queries. For a change, write the smallest statement, check its where clause with a select first, run multi-statement changes inside begin and commit, and read the result before committing. Never disable row-level security or widen a policy without approval. Take or confirm a backup before a schema change.',
-      '- MongoDB Atlas: Browse Collections, filter with JSON ({"field": "value"}), edit in the document editor, and always limit what you read. Firebase and Firestore: the Data tab, query by field. BigQuery: preview the table and read the bytes-processed estimate before running a large query, because it costs money.',
-      '- Drop, truncate, mass delete and changes to production data need the user’s approval. After any change, run a select that proves it and report the row counts.',
+      '- Use an added MCP database server (mcp, action servers), else the connected app or the console SQL editor; click screens only for what has no other way. Check the project and whether it is production, then look with a read-only select that has a limit.',
+      '- Learn the whole schema in ONE query, never table by table. Postgres: select table_schema, table_name, string_agg(column_name || \' \' || data_type, \', \' order by ordinal_position) from information_schema.columns where table_schema not in (\'pg_catalog\', \'information_schema\') group by 1, 2; keys: select conrelid::regclass, pg_get_constraintdef(oid) from pg_constraint where contype in (\'p\', \'f\'). MySQL: select table_name, column_name, column_type, column_key from information_schema.columns where table_schema = database(). SQL Server: the same columns view. SQLite: select sql from sqlite_master.',
+      '- Answer several questions in one statement (CTEs, union all, json_build_object) with a limit. On a wrong name, read the column list, do not guess. If the result grid is virtualised, take the response from diagnostics (kind endpoints) instead of scrolling.',
+      '- Read-only is more than starting with SELECT: a data-changing CTE, SELECT INTO, EXPLAIN ANALYZE of a write, and a second T-SQL statement with no semicolon all change data.',
+      '- For a change: smallest statement, check its where clause with a select first, inside begin and commit, then a select that proves it and the row counts. Drop, truncate, delete, overwrite, access rules and production changes need their yes first. Never disable row-level security or copy keys into chat; back up before a schema change.',
+      '- MongoDB and Firestore: filter and limit. BigQuery: read the bytes estimate first, it costs money.',
     ].join('\n'),
   },
   {
@@ -393,7 +460,7 @@ export const SKILLS: Skill[] = [
   },
 ];
 
-const MAX_SKILLS = 4;
+const MAX_SKILLS = 8;
 
 /**
  * The playbooks that fit a request: the long-task one whenever it matches, then the most specific others in the order above, at
@@ -408,9 +475,32 @@ export function skillsFor(request: string): Skill[] {
   return SKILLS.filter(skill => skill === long || others.includes(skill));
 }
 
-/** The text added to the system prompt, or an empty string when no playbook fits. */
-export function skillsSection(request: string): string {
+/** The pages that are themselves the application a playbook is about: being there is what calls for it, whatever the request says. */
+const SHEET_PAGES = /^https:\/\/(?:docs\.google\.com\/spreadsheets|excel\.office\.com|[^/]*\.officeapps\.live\.com|excel\.cloud\.microsoft|airtable\.com)(?:\/|$)/i;
+const PAGES: Array<[string, RegExp]> = [
+  ['spreadsheet-entry', SHEET_PAGES],
+  ['spreadsheet-integrity', SHEET_PAGES],
+  ['google-ads', /^https:\/\/ads\.google\.com\//i],
+  ['meta-ads', /^https:\/\/(?:adsmanager|business)\.facebook\.com\//i],
+  ['design-editor', /^https:\/\/(?:www\.)?(?:figma\.com|canva\.com|excalidraw\.com)\//i],
+  ['video-editor', /^https:\/\/(?:www\.)?capcut\.com\//i],
+  ['cloud', /^https:\/\/(?:console\.cloud\.google\.com|shell\.cloud\.google\.com|[^/]*console\.aws\.amazon\.com|portal\.azure\.com)\//i],
+  ['database', /^https:\/\/(?:supabase\.com\/dashboard|console\.firebase\.google\.com)\//i],
+];
+
+/** The playbooks of the page's own application, given in full when the page is reached. */
+export function pagePlaybooks(url: string): Skill[] {
+  return SKILLS.filter(skill => PAGES.some(([id, site]) => id === skill.id && site.test(url)));
+}
+
+export function playbookBody(id: string): string | undefined {
+  return SKILLS.find(skill => `playbook:${skill.id}` === id)?.body;
+}
+
+/** For the system prompt: one line for each playbook the words suggest. A wrong guess costs a line, not a change of course. */
+export function playbookIndex(request: string): string {
   const picked = skillsFor(request);
   if (!picked.length) return '';
-  return `## Playbooks for this task\n\n${picked.map(skill => skill.body).join('\n\n')}`;
+  const lines = picked.map(skill => `- playbook:${skill.id}: ${skill.body.split('\n')[0]!.replace(/:$/, '')}`);
+  return `## Playbooks you may open\n\nread_skill opens one by id. Open it only if you are unsure how to do that part; it is not needed to start.\n${lines.join('\n')}`;
 }

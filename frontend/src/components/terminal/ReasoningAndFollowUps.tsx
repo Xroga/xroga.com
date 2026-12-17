@@ -1,23 +1,22 @@
 'use client';
 
 import { memo, type ReactNode } from 'react';
+import { withoutLongDashes } from '@/lib/longDashes';
 import { cn } from '@/lib/utils';
-import { BlackHoleWordmark } from './BlackHoleMark';
 import {
   extractImagesFromContent,
   stripImageMarkdown,
   parseProviderFromContent,
-  isFailedImageContent,
 } from '@/lib/parseImageContent';
 import { FormattedAiMarkdown } from '@/lib/formatAiMarkdown';
 import type { CitationSource } from '@/lib/xrogaCitations';
 import { PlainAiResponse } from '@/lib/plainAiText';
 import { isMathSolutionContent } from '@/lib/mathDetect';
 import { ImageStudioCard } from './ImageStudioCard';
+import { publicAnswerText, withoutVisualRecoveryNote } from '@/lib/publicAnswerText';
 
 function ResponseBody({ children, streaming }: { children: ReactNode; streaming?: boolean }) {
   return <div className={cn('xv-response-text min-w-0', streaming && 'xv-streaming')}>
-    {streaming ? <div className="xv-response-identity"><BlackHoleWordmark active /></div> : null}
     <div className="min-w-0">{children}</div>
   </div>;
 }
@@ -34,7 +33,7 @@ export const ModernResponseText = memo(function ModernResponseText({
   sources?: CitationSource[];
   afterIntro?: ReactNode;
 }) {
-  const safeContent = typeof content === 'string' ? content.replace(/[—–]/g, '-') : '';
+  const safeContent = typeof content === 'string' ? withoutLongDashes(withoutVisualRecoveryNote(publicAnswerText(content, streaming))) : '';
 
   if (!safeContent && streaming) {
     return null;
@@ -43,16 +42,6 @@ export const ModernResponseText = memo(function ModernResponseText({
   const images = extractImagesFromContent(safeContent);
   const textOnly = stripImageMarkdown(safeContent);
   const provider = parseProviderFromContent(safeContent);
-
-  if (isFailedImageContent(safeContent) && images.length === 0) {
-    return (
-      <ResponseBody streaming={streaming}>
-        <p className="whitespace-pre-wrap text-[13px] text-red-300/90">
-          {textOnly || safeContent}
-        </p>
-      </ResponseBody>
-    );
-  }
 
   if (images.length > 0) {
     return (
