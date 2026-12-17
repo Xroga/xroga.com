@@ -27,3 +27,24 @@ test('a picture from the page is accepted only as a png data address with the ri
   assert.equal(readPointer({ xrogaPointer: 'n', image: 'javascript:alert(1)' }, 'n'), undefined);
   assert.deepEqual(readPointer({ xrogaPointer: 'n', imageFailed: true }, 'n'), { imageFailed: true });
 });
+
+test('a request the page makes that fails or gets a server error is reported, and an ordinary missing item is not', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const { withPointer } = await import('./pointer');
+  const sent: Array<{ error?: string }> = [];
+  const answer = { status: 200 };
+  const context: Record<string, unknown> = {
+    addEventListener: () => {}, parent: { postMessage: (message: { error?: string }) => sent.push(message) },
+    fetch: (url: string) => (url.includes('down') ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve({ status: answer.status })),
+  };
+  context.window = context;
+  const script = /<script>([\s\S]*?)<\/script>/.exec(withPointer('<head></head>', 'n1'))![1]!;
+  runInNewContext(script, context);
+  const call = context.fetch as (url: string) => Promise<unknown>;
+  await assert.rejects(call('https://down.example.com/x'), /Failed to fetch/);
+  assert.match(sent[0]!.error!, /A request this page makes failed: https:\/\/down\.example\.com\/x \(Failed to fetch\)/);
+  answer.status = 404; await call('https://ok.example.com/missing');
+  assert.equal(sent.length, 1);
+  answer.status = 503; await call('https://ok.example.com/busy');
+  assert.match(sent[1]!.error!, /answered with status 503/);
+});

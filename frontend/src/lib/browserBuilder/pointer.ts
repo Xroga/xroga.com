@@ -16,6 +16,13 @@ var N=${JSON.stringify(nonce)};
 function send(m){m.xrogaPointer=N;parent.postMessage(m,'*')}
 addEventListener('error',function(e){if(e.message)send({error:String(e.message)})});
 addEventListener('unhandledrejection',function(e){send({error:String((e.reason&&e.reason.message)||e.reason)})});
+// A request that fails (the service is unreachable, has moved, or refuses pages from other sites) or is answered with a server error is
+// heard even when the page catches it and shows its own message, so the builder repairs it without the person asking. A refused or
+// missing item (4xx) is an ordinary answer and is not reported.
+var realFetch=window.fetch;
+if(realFetch)window.fetch=function(){var a=arguments,u=String((a[0]&&a[0].url)||a[0]).slice(0,160);
+return realFetch.apply(this,a).then(function(r){if(r.status>=500)send({error:'A request this page makes failed: '+u+' answered with status '+r.status+'. The service may have changed. Look up its current address and use it.'});return r},function(e){
+if(!(e&&e.name==='AbortError'))send({error:'A request this page makes failed: '+u+' ('+String((e&&e.message)||e).slice(0,60)+'). The service may have moved, changed its address or refuse pages from other sites. Look up its current address and use it.'});throw e})};
 ${PICTURE_JS}
 addEventListener('message',function(e){if(e.source===parent&&e.data&&e.data.xrogaImage===N){picture();return}
 if(e.source===parent&&e.data&&e.data.xrogaPrint===N){print();return}});
