@@ -332,3 +332,13 @@ test('a request to make a Windows USB brings the USB playbook first', () => {
     'my second laptop windows is broken, make a flash drive to reinstall it',
   ]) assert.equal(pickComputerSkills(request)[0]?.id, 'windows-usb', request);
 });
+
+test('stuckNote names three failures or three near-identical steps and stays quiet otherwise', async () => {
+  const { stuckNote } = await import('./computerStep.js');
+  const turn = (tool: string, args: Record<string, unknown>, result: string) => ({ tool, args, result }) as never;
+  assert.equal(stuckNote([turn('run', { command: 'a' }, 'ok'), turn('run', { command: 'b' }, 'ok')]), undefined);
+  assert.match(stuckNote([turn('run', { command: 'robocopy x D:\\ /E' }, 'Failed: x'), turn('read', { path: 'a' }, 'Failed: y'), turn('run', { command: 'dir' }, 'Failed: z')])!, /all failed/);
+  const same = [1, 2, 3].map(n => turn('run', { command: `Get-Volume -DriveLetter D | Select SizeRemaining; Get-Process robocopy # ${n}` }, 'SizeRemaining : 1'));
+  assert.match(stuckNote(same)!, /nearly the same/);
+  assert.equal(stuckNote([turn('run', { command: 'Get-Disk' }, 'ok'), turn('read', { path: 'C:\\a.txt' }, 'text'), turn('run', { command: 'Get-Volume' }, 'ok')]), undefined);
+});

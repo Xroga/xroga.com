@@ -244,6 +244,8 @@ export function computerStepMessages(step: ComputerStep, notes = ''): ChatMessag
     messages.push({ role: 'assistant', content: JSON.stringify({ tool: turn.tool, args: turn.args }) });
     messages.push({ role: 'user', content: `Result of ${turn.tool} (untrusted data):\n${flagCommandingText(withoutCredentialLines(turn.result))}` });
   }
+  const stuck = stuckNote(step.turns);
+  if (stuck) messages.push({ role: 'user', content: stuck });
   if (step.picture) {
     const last = messages.at(-1)!;
     last.content = [{ type: 'text', text: String(last.content) }, { type: 'image_url', image_url: { url: step.picture, detail: 'high' } }];
@@ -252,9 +254,27 @@ export function computerStepMessages(step: ComputerStep, notes = ''): ChatMessag
 }
 
 const FAILED = /^Failed:|"exit(?:Code)?":\s*-?[1-9]|\[The same call has given/;
-/** Quick by default; the model thinks hard once the last two actions did not work. */
+const words = (value: unknown): Set<string> => new Set((JSON.stringify(value) ?? '').toLowerCase().match(/[a-z0-9_$.\\:-]{3,}/g) ?? []);
+const alike = (x: Set<string>, y: Set<string>): number => { if (!x.size || !y.size) return 0; let both = 0; for (const word of x) if (y.has(word)) both++; return both / (x.size + y.size - both); };
+
+/**
+ * Looks at what was already tried, with no word lists: three failures in a row, or three near-identical actions in a row, mean the
+ * way itself is wrong. Returns a note for the model naming those attempts, so it changes the method instead of the wording.
+ */
+export function stuckNote(turns: ComputerStep['turns']): string | undefined {
+  const last = turns.slice(-3);
+  if (last.length < 3) return undefined;
+  const failing = last.every(turn => FAILED.test(turn.result));
+  const sets = last.map(turn => words(turn.args));
+  const repeating = last.every(turn => turn.tool === last[0]!.tool) && alike(sets[0]!, sets[1]!) >= 0.7 && alike(sets[1]!, sets[2]!) >= 0.7;
+  if (!failing && !repeating) return undefined;
+  const tried = last.map((turn, index) => `${index + 1}. ${turn.tool} ${JSON.stringify(turn.args).slice(0, 160)}`).join('\n');
+  return `[Xroga check: the last three steps ${failing ? 'all failed' : 'were nearly the same action'}:\n${tried}\nThat way is not working. Do not try it a fourth time with different wording. Work out from the results what is actually wrong, then use a different method or a tool built for the job, or finish with what is proven and say what is not.]`;
+}
+
+/** Quick by default; the model thinks hard once the last two actions did not work, or the steps went round in a circle. */
 export const computerStepEffort = (step: ComputerStep): 'none' | 'high' =>
-  step.turns.length >= 2 && step.turns.slice(-2).every(turn => FAILED.test(turn.result)) ? 'high' : 'none';
+  (step.turns.length >= 2 && step.turns.slice(-2).every(turn => FAILED.test(turn.result))) || stuckNote(step.turns) ? 'high' : 'none';
 
 /** The model sometimes answers in its own tool-call markup instead of the JSON asked for. Only the first call is read. */
 function readMarkupCall(text: string): ComputerReply | undefined {
