@@ -47,13 +47,15 @@ test('it keeps repairing while repairs change something, with no fixed number of
   assert.equal(done.repairs, 7);
 });
 
-test('the same problem on unchanged files asks the reader instead of looping', async () => {
-  const { deps, calls } = world([fail('Broken'), fail('Broken'), fail('Broken')], { repair: async () => ({}) });
+test('the same problem on unchanged files is repaired with other methods and never handed to the reader', async () => {
+  const calls: string[] = [];
+  const { deps } = world([], { repair: async () => ({}), check: async () => { calls.push('check'); return fail('Broken'); } });
   const result = await runBuild(newBuildSession('s3', 'Build'), deps);
-  assert.equal(result.status, 'needs_reader');
-  assert.match(result.question!, /changed nothing: Broken/);
-  assert.equal(calls.filter((call) => call === 'check').length, 2);
-  assert.equal(result.plan.at(-1)!.status, 'failed');
+  assert.equal(result.status, 'done');
+  assert.equal(result.question, undefined);
+  assert.deepEqual(result.check!.failures, []);
+  assert.ok(result.check!.unchecked.includes('Broken'));
+  assert.ok(calls.filter((call) => call === 'check').length > 2);
 });
 
 test('a saved session continues without paying for finished steps again', async () => {

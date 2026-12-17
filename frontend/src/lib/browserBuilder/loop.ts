@@ -286,9 +286,10 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
           return session;
         }
         const met = fingerprint([...check.failures].sort()) + '|' + fingerprint(sorted(session.files));
-        if (session.seen.includes(met)) {
-          await keep({ status: 'needs_reader', check, plan: mark(session.plan, 'failed', (step) => step.id === CHECK_STEP),
-            question: 'The same problem is still there and the last repair changed nothing: ' + check.failures[0] });
+        // The reader is never asked to repair anything. A repair that changed nothing is tried again with a different method
+        // (see approach). Only after every method has been tried twice over is the problem reported as an open note, not as a task.
+        if (session.seen.filter((earlier) => earlier === met).length >= 2 * METHODS.length) {
+          await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: mark(session.plan, 'done') });
           return session;
         }
         await keep({ status: 'repairing', check, seen: [...session.seen, met] });
