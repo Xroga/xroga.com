@@ -9,6 +9,8 @@ const TIMEOUT_MS = 25_000;
 const COMPANY_CONCURRENCY = 6;
 const ROLES_SHOWN = 8;
 const MAP_PAGES = 4;
+/** How long the query servers get before the map's own search is used instead. */
+const QUERY_WAIT_MS = 15_000;
 
 /** Public map query servers, tried in turn: each is shared and is sometimes full. */
 export const MAP_SERVERS = [
@@ -179,18 +181,22 @@ export async function findBusinesses(input: unknown, deps: ProspectDeps): Promis
   const query = mapQuery(kinds, area.boundingbox);
   let elements: { tags?: Record<string, string> }[] | undefined;
   let why = '';
-  for (const server of MAP_SERVERS) {
-    if (deps.signal.aborted) break;
-    try {
-      const answer = (await getJson(server, deps, { method: 'POST', body: new URLSearchParams({ data: query }) })) as { elements?: typeof elements; remark?: string };
-      // A query the server gave up on answers 200 with a remark and nothing in it.
-      if (!answer.elements?.length && answer.remark) throw new Error(answer.remark);
-      elements = answer.elements ?? [];
-      break;
-    } catch (error) {
-      why = (error as Error).message;
-    }
+  // All query servers are asked at once and the first real answer wins; the others are let go.
+  const race = new AbortController();
+  const stopAll = AbortSignal.any([deps.signal, race.signal, AbortSignal.timeout(QUERY_WAIT_MS)]);
+  try {
+    elements = await Promise.any(
+      MAP_SERVERS.map(async server => {
+        const answer = (await getJson(server, { ...deps, signal: stopAll }, { method: 'POST', body: new URLSearchParams({ data: query }) })) as { elements?: { tags?: Record<string, string> }[]; remark?: string };
+        // A query the server gave up on answers 200 with a remark and nothing in it.
+        if (!answer.elements?.length && answer.remark) throw new Error(answer.remark);
+        return answer.elements ?? [];
+      }),
+    );
+  } catch (error) {
+    why = ((error as AggregateError).errors?.[0] as Error | undefined)?.message ?? (error as Error).message;
   }
+  race.abort();
   // The query servers go down together now and then; the map's own search still answers, with shorter lists.
   let partial = false;
   if (!elements) {

@@ -7,8 +7,8 @@ import type { AgentTool } from './tools';
 import { createGate } from './subagents';
 import { challengeNote, detectChallenge } from './challenge';
 
-const SITE_CONCURRENCY = 6;
-const PAGE_TIMEOUT_MS = 25_000;
+const SITE_CONCURRENCY = 10;
+const PAGE_TIMEOUT_MS = 18_000;
 const MORE_PAGES = 2;
 const RENDER_WAIT_MS = 2_500;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
@@ -114,53 +114,53 @@ interface SiteResult {
 async function readSite(deps: ContactDeps, home: URL): Promise<SiteResult> {
   const result: SiteResult = { site: bare(home.hostname), found: { emails: new Set(), phones: new Set(), social: new Set(), tech: new Set() }, read: [] };
   const other = home.hostname.startsWith('www.') ? bare(home.hostname) : `www.${home.hostname}`;
-  const queue = [home.href];
-  let retried = false;
-  for (let i = 0; i < queue.length && !deps.signal.aborted; i++) {
-    const address = queue[i];
-    const first = !result.read.length;
+
+  /** Reads one page in a tab of its own. Returns its links to follow (home page only) and why it failed, if it did. */
+  const readPage = async (address: string, first: boolean): Promise<{ links: string[]; failed?: string }> => {
     const stop = AbortSignal.any([deps.signal, AbortSignal.timeout(PAGE_TIMEOUT_MS)]);
     let tabId: number | undefined;
-    let failed: string | undefined;
     try {
       const opened = await deps.layer.call('tabs', { action: 'open', url: address }, stop);
       tabId = (opened.data as { opened?: number } | undefined)?.opened;
-      if (!opened.ok || tabId === undefined) failed = 'did not load';
-      else {
-        const read = async (format: 'markdown' | 'data') => deps.layer.call('read', { tabId, format, maxChars: format === 'data' ? 6_000 : 30_000 }, stop);
-        let page = await read('markdown');
-        if (!page.ok || /site=chromewebdata>>>/.test(page.text)) failed = 'did not load';
-        else {
-          // A page built by scripts may not have drawn its address yet.
-          if (!page.text.match(EMAIL)) {
-            await new Promise(resolve => setTimeout(resolve, deps.renderWaitMs ?? RENDER_WAIT_MS));
-            const again = await read('markdown');
-            if (again.ok && again.text.length >= page.text.length) page = again;
-          }
-          const data = await read('data');
-          if (data.ok) take(data.text, result.found);
-          takeText(page.text, result.found);
-          if (first) {
-            result.title = /«([^»]{0,120})»/.exec(page.text)?.[1];
-            const challenge = detectChallenge({ title: result.title, text: page.text.slice(0, 3_000) });
-            if (challenge) result.problem = challengeNote(challenge);
-            else queue.push(...contactLinks(page.text, home));
-          }
-          result.read.push(address);
+      if (!opened.ok || tabId === undefined) return { links: [], failed: 'did not load' };
+      const read = async (format: 'markdown' | 'data') => deps.layer.call('read', { tabId, format, maxChars: format === 'data' ? 6_000 : 30_000 }, stop);
+      // The two reads of one page do not depend on each other.
+      const [firstRead, data] = await Promise.all([read('markdown'), read('data')]);
+      let page = firstRead;
+      if (!page.ok || /site=chromewebdata>>>/.test(page.text)) return { links: [], failed: 'did not load' };
+      let pageData = data;
+      // A page built by scripts may not have drawn its address yet.
+      if (!page.text.match(EMAIL)) {
+        await new Promise(resolve => setTimeout(resolve, deps.renderWaitMs ?? RENDER_WAIT_MS));
+        const [again, againData] = await Promise.all([read('markdown'), read('data')]);
+        if (again.ok && again.text.length >= page.text.length) {
+          page = again;
+          if (againData.ok) pageData = againData;
         }
       }
+      if (pageData.ok) take(pageData.text, result.found);
+      takeText(page.text, result.found);
+      result.read.push(address);
+      if (!first) return { links: [] };
+      result.title = /«([^»]{0,120})»/.exec(page.text)?.[1];
+      const challenge = detectChallenge({ title: result.title, text: page.text.slice(0, 3_000) });
+      if (challenge) {
+        result.problem = challengeNote(challenge);
+        return { links: [] };
+      }
+      return { links: contactLinks(page.text, home) };
     } catch (error) {
-      failed = stop.aborted ? 'out of time' : error instanceof Error ? error.message : 'failed';
+      return { links: [], failed: stop.aborted ? 'out of time' : error instanceof Error ? error.message : 'failed' };
     } finally {
       if (tabId !== undefined) await deps.layer.call('tabs', { action: 'close', tabId }).catch(() => undefined);
     }
-    if (failed && first) {
-      if (!retried) {
-        retried = true;
-        queue.push(`${home.protocol}//${other}${home.pathname}`);
-      } else result.problem = `could not be reached from this browser (${failed}); trying again will not help`;
-    }
-  }
+  };
+
+  let landed = await readPage(home.href, true);
+  if (landed.failed && !deps.signal.aborted) landed = await readPage(`${home.protocol}//${other}${home.pathname}`, true);
+  if (landed.failed) result.problem = `could not be reached from this browser (${landed.failed}); trying again will not help`;
+  // The contact and about pages are read together, not one after the other.
+  await Promise.all(landed.links.map(link => readPage(link, false)));
   return result;
 }
 
@@ -208,6 +208,6 @@ export async function findContacts(input: unknown, deps: ContactDeps): Promise<{
       ].join('\n'),
     );
   }
-  const head = `find_contacts · ${results.length} sites, ${withEmail} with an e-mail address. A site with none publishes none on the pages read: report it that way. "domain takes mail" is not proof that the mailbox exists.${bad.length ? ` Not addresses: ${bad.join(', ')}.` : ''}`;
+  const head = `find_contacts · ${results.length} sites, ${withEmail} with an e-mail address. A site with none publishes none on the pages read: report it that way. "domain takes mail" is not proof that the mailbox exists.${results.some(r => r.problem) ? ' A site with a problem line is finished: its answer is that line; do not look for it through other tools.' : ''}${bad.length ? ` Not addresses: ${bad.join(', ')}.` : ''}`;
   return { text: `${head}\n${deps.layer.wrap(lines.join('\n\n'), { site: 'business websites' })}`, isError: results.every(r => !r.read.length) };
 }
