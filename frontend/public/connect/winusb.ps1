@@ -844,7 +844,9 @@ function Write-Installer {
     if ((Test-Path -LiteralPath $esd) -and (Get-Item -LiteralPath $esd).Length -ge 4GB) {
       Say 'Converting the Windows file.'
       $inside = @(Get-WindowsImage -ImagePath $esd)
-      foreach ($i in $inside) { Export-WindowsImage -SourceImagePath $esd -SourceIndex $i.ImageIndex -DestinationImagePath $wim -CompressionType Max | Out-Null }
+      # Max packing of 4 GB took the owner's run over ten minutes of full processor use; a stick of 14 GB or more has room for the lighter packing.
+      $packing = if ($d.Size -ge 14GB) { 'Fast' } else { 'Max' }
+      foreach ($i in $inside) { Export-WindowsImage -SourceImagePath $esd -SourceIndex $i.ImageIndex -DestinationImagePath $wim -CompressionType $packing | Out-Null }
       Set-ItemProperty -LiteralPath $esd -Name IsReadOnly -Value $false
       Remove-Item -LiteralPath $esd
     }
