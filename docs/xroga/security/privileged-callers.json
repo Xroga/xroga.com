@@ -1,23 +1,23 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "cd6136f8d43ac7f9fdc068e146d7c235ec30a3704aa63dcce988407f2448972d",
+  "reviewRegistrySha256": "eb01e1a3976be61a3ddb872a8df848116747b3ebe177a47de752cbbd169666cc",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 230,
-    "persistenceCandidates": 1015,
+    "persistenceCandidates": 1033,
     "ownerPredicateCandidates": 264,
-    "reviewRequired": 185,
+    "reviewRequired": 203,
     "reviewedCandidates": 830,
-    "unresolvedSafetyCandidates": 226,
+    "unresolvedSafetyCandidates": 244,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 23
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 185,
+    "REVIEW_REQUIRED": 203,
     "SCOPED_BOUNDARY": 533,
     "NARROW_EXCEPTION": 52,
     "NOT_PERSISTENCE": 204,
@@ -28,8 +28,8 @@
     "result": "BLOCKED",
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
-    "verifiedCandidateBoundaries": 80,
-    "unresolvedCandidateBoundaries": 935,
+    "verifiedCandidateBoundaries": 79,
+    "unresolvedCandidateBoundaries": 954,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -1605,6 +1605,18 @@
       {
         "code": "STALE_NON_PERSISTENCE_REVIEW",
         "id": "OB-fc10f05d3f3b6a53"
+      },
+      {
+        "code": "STALE_CALLER_BINDING",
+        "id": "OB-fc4642be72124449"
+      },
+      {
+        "code": "CHANGED_CALLER_SOURCE",
+        "id": "OB-fc4642be72124449"
+      },
+      {
+        "code": "STALE_NON_PERSISTENCE_REVIEW",
+        "id": "OB-fc4642be72124449"
       },
       {
         "code": "STALE_CALLER_BINDING",
@@ -3976,7 +3988,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "187abb36370526699b39"
+        "id": "1966e0b544fc8426dd7e"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6404,6 +6416,22 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
+        "id": "8746d44d6ab293ea2d2e"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "044500473a0fa5b1f775"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "1f43d019e4642a62314a"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "c1f57b8225d79c77eef9"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
         "id": "6742326272b0d9f8d2df"
       },
       {
@@ -6428,6 +6456,26 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
+        "id": "6f9890fa096bd6a80df1"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "8d9800890fb028ead48e"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "655683f887c6e27e4a39"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "c1a23027d79e9a55d129"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "ca490ea640bc56d50811"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
         "id": "fbaca63a90f679479d96"
       },
       {
@@ -6440,79 +6488,115 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "ee548d3cf583cfcbdd91"
+        "id": "7906dfaede9cbeacbfd2"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "ddc1e732f1738562a7d8"
+        "id": "ea924cf5675a47c3c5d0"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "bd0cc046439923e989ba"
+        "id": "d611351cb4430c1f7755"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "acc8432821b9b5b26c10"
+        "id": "0743ae28756bf5310e7e"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "d93b375d98daf8c8146e"
+        "id": "dadf7a230b3f9a28b790"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "1435d5679d9cfc68eda8"
+        "id": "8cd1403d84e0add9911d"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "c86a835c30be0bcf1251"
+        "id": "ea37c0d6dae47edcea79"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "1b5ad169706fb2285a23"
+        "id": "8973121161d19ea3c172"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "c51d95ae33aa4d5dae44"
+        "id": "8326e8adee7d06a2cd43"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "7de702fbc2b7b261b051"
+        "id": "2bbe88d275cb477736b5"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "02bb0163278413bfc4d4"
+        "id": "9de9b81bc83c876cda99"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "c16200354fe78e5df55b"
+        "id": "de73d726c79e251139de"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "db4a5917ca14f418b42b"
+        "id": "1f258da9b98396dc7ed5"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "2d4d10ceeaf02fe42f70"
+        "id": "89525cd22beb8d9aa178"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "50a0f49e57786f999e73"
+        "id": "6975135e78feae6bbd05"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "eebad1f4e73b01bd9e5d"
+        "id": "4a923ee6933ccb1d9913"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "27942300e7daaadc06fe"
+        "id": "8401a3bc03f971f9dd2a"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "19a37b099336607193eb"
+        "id": "fe517ddbbf4d776a0639"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "7dc518b5b8c8ae925d9b"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
         "id": "58a4e78e527a34053c20"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "46501d8e9da8f5fa8086"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "bd1c494d2f0a97bb8077"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "9ef32d74b264ba399e70"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "eb19d175c19bddfda6e4"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "9d5f627184347d4000cd"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "ea540c7b70a39efc22fc"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "bbaf50451ad1ed6c5756"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "df18f1f9d937509acc22"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6580,7 +6664,7 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "187abb36370526699b39"
+        "id": "1966e0b544fc8426dd7e"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -7328,6 +7412,22 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "8746d44d6ab293ea2d2e"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "044500473a0fa5b1f775"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "1f43d019e4642a62314a"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "c1f57b8225d79c77eef9"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "6742326272b0d9f8d2df"
       },
       {
@@ -7344,6 +7444,26 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "6f9890fa096bd6a80df1"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "8d9800890fb028ead48e"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "655683f887c6e27e4a39"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "c1a23027d79e9a55d129"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "ca490ea640bc56d50811"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "fbaca63a90f679479d96"
       },
       {
@@ -7352,75 +7472,111 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "ddc1e732f1738562a7d8"
+        "id": "ea924cf5675a47c3c5d0"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "bd0cc046439923e989ba"
+        "id": "d611351cb4430c1f7755"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "acc8432821b9b5b26c10"
+        "id": "0743ae28756bf5310e7e"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "d93b375d98daf8c8146e"
+        "id": "dadf7a230b3f9a28b790"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "1435d5679d9cfc68eda8"
+        "id": "8cd1403d84e0add9911d"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "c86a835c30be0bcf1251"
+        "id": "ea37c0d6dae47edcea79"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "1b5ad169706fb2285a23"
+        "id": "8973121161d19ea3c172"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "c51d95ae33aa4d5dae44"
+        "id": "8326e8adee7d06a2cd43"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "7de702fbc2b7b261b051"
+        "id": "2bbe88d275cb477736b5"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "02bb0163278413bfc4d4"
+        "id": "9de9b81bc83c876cda99"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "c16200354fe78e5df55b"
+        "id": "de73d726c79e251139de"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "db4a5917ca14f418b42b"
+        "id": "1f258da9b98396dc7ed5"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "2d4d10ceeaf02fe42f70"
+        "id": "89525cd22beb8d9aa178"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "50a0f49e57786f999e73"
+        "id": "6975135e78feae6bbd05"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "eebad1f4e73b01bd9e5d"
+        "id": "4a923ee6933ccb1d9913"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "27942300e7daaadc06fe"
+        "id": "8401a3bc03f971f9dd2a"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "19a37b099336607193eb"
+        "id": "fe517ddbbf4d776a0639"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "7dc518b5b8c8ae925d9b"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "58a4e78e527a34053c20"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "46501d8e9da8f5fa8086"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "bd1c494d2f0a97bb8077"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "9ef32d74b264ba399e70"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "eb19d175c19bddfda6e4"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "9d5f627184347d4000cd"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "ea540c7b70a39efc22fc"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "bbaf50451ad1ed6c5756"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "df18f1f9d937509acc22"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10252,7 +10408,11 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "ee548d3cf583cfcbdd91"
+        "id": "7906dfaede9cbeacbfd2"
+      },
+      {
+        "code": "UNSUPPORTED_MANUAL_DISPOSITION",
+        "id": "252c1e3eea32c88fbad9"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -10265,12 +10425,12 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1015,
-    "structuredVerified": 80,
-    "structuredUnproven": 935,
-    "manualUnresolved": 226,
-    "manualUnsupported": 709,
-    "agreedVerified": 80,
+    "currentCallers": 1033,
+    "structuredVerified": 79,
+    "structuredUnproven": 954,
+    "manualUnresolved": 244,
+    "manualUnsupported": 710,
+    "agreedVerified": 79,
     "proofAwaitingManualReconciliation": 0
   },
   "callers": [
@@ -12432,15 +12592,15 @@
       }
     },
     {
-      "id": "187abb36370526699b39",
+      "id": "1966e0b544fc8426dd7e",
       "path": "backend/src/ai/responsePresentation.ts",
-      "line": 137,
+      "line": 144,
       "enclosing": "normalizeSectionData",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "7e16ea46e2c45bb3855222b9345b895417bd33a4eb005632fb2665150d2737d7"
+      "sourceSha256": "71b199a3853c0677256f0ba9ee3cb72bf8e3424fc3723a8c1d8a16b695807e95"
     },
     {
       "id": "64b99cfd7d4a42c04576",
@@ -31490,6 +31650,50 @@
       }
     },
     {
+      "id": "8746d44d6ab293ea2d2e",
+      "path": "frontend/src/components/native-openui/upstream/components/calculator-tools.tsx",
+      "line": 12,
+      "enclosing": "Curve",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "b60e49bf8636497d63b6f466e2392b59963fc704c759d2a3a5adcdf9ade430f9"
+    },
+    {
+      "id": "044500473a0fa5b1f775",
+      "path": "frontend/src/components/native-openui/upstream/components/chart.tsx",
+      "line": 100,
+      "enclosing": "Cartesian",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "2bd564fc67408e4938b7b26684fb680a600d4837566d9c9ee706544d5512bbca"
+    },
+    {
+      "id": "1f43d019e4642a62314a",
+      "path": "frontend/src/components/native-openui/upstream/components/chart.tsx",
+      "line": 198,
+      "enclosing": "axis",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "2bd564fc67408e4938b7b26684fb680a600d4837566d9c9ee706544d5512bbca"
+    },
+    {
+      "id": "c1f57b8225d79c77eef9",
+      "path": "frontend/src/components/native-openui/upstream/components/style.ts",
+      "line": 42,
+      "enclosing": "<module>",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "1e044a155ac88ca0e25fe4a5cd8f8eb3155e22f63ffa85c6eaff98deab963245"
+    },
+    {
       "id": "a5188cf19ad57cd05861",
       "path": "frontend/src/components/os-preview/Command2Sections.tsx",
       "line": 123,
@@ -31891,6 +32095,61 @@
       }
     },
     {
+      "id": "6f9890fa096bd6a80df1",
+      "path": "frontend/src/lib/browserBuilder/guards.ts",
+      "line": 22,
+      "enclosing": "openTables",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "6738024f55827fce4912b40d37ece2bf8934e2df516f682f689c920d0dac52a3"
+    },
+    {
+      "id": "8d9800890fb028ead48e",
+      "path": "frontend/src/lib/browserBuilder/guards.ts",
+      "line": 126,
+      "enclosing": "<module>",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "6738024f55827fce4912b40d37ece2bf8934e2df516f682f689c920d0dac52a3"
+    },
+    {
+      "id": "655683f887c6e27e4a39",
+      "path": "frontend/src/lib/browserBuilder/theme.ts",
+      "line": 57,
+      "enclosing": "refont",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "a9ded47cb27f3c9356acea170efc6693f52759f9aba07797cd0fabc0f3810c12"
+    },
+    {
+      "id": "c1a23027d79e9a55d129",
+      "path": "frontend/src/lib/computer/folder.ts",
+      "line": 128,
+      "enclosing": "run",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "dfde1fe407331bf8aa28b1cbaced0463cd53748c0490ec1a776c7ef343cee013"
+    },
+    {
+      "id": "ca490ea640bc56d50811",
+      "path": "frontend/src/lib/computer/store.ts",
+      "line": 52,
+      "enclosing": "pairingKey",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "247c37758adaf89ff214c94d4b968dc3d1258bc7a3e7f11f05e23feec02b5799"
+    },
+    {
       "id": "fbaca63a90f679479d96",
       "path": "frontend/src/lib/driveUpload.ts",
       "line": 117,
@@ -31959,15 +32218,15 @@
       }
     },
     {
-      "id": "ee548d3cf583cfcbdd91",
+      "id": "7906dfaede9cbeacbfd2",
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "line": 635,
+      "line": 625,
       "enclosing": "decodeBase64UrlUtf8",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "dba219fea184b59714d2c36619d1c58bd3273e6b232c9d1b4b53e3427bc16fdf",
+      "sourceSha256": "c7ff39cc797a50c14b6f0525d7996122a060a133cc815c5d76358ba2949c4abf",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in decodeBase64UrlUtf8, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh. Re-bound 2026-11-04: Diff from the reviewed source d80e1ce5489b is only `export` added to BusinessActionConfirmationInline so the V2 turn can render the existing confirmation review. The reviewed call (decodeBase64UrlUtf8 Array/Uint8Array conversion) is unchanged; no new call, receiver, persistence or egress was added.",
@@ -31992,7 +32251,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "209317a1d41675aea4d93e5e8a8e8481906892f05951edb4669e5ad927ade600",
+      "sourceSha256": "20815a3be9aa1eb53f3a60a72ee327aa4a7a7798df893a904368eba926e4f5da",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in deriveLandingOutcome, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior.",
@@ -32003,6 +32262,17 @@
           }
         ]
       }
+    },
+    {
+      "id": "ea924cf5675a47c3c5d0",
+      "path": "frontend/src/lib/liveRates.ts",
+      "line": 62,
+      "enclosing": "rateHistory",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "1e49f501aab4168a0cea6443744a6106e5797dfaecdcb91650aff7055cc79c6f"
     },
     {
       "id": "55fba5912dca6ea0285d",
@@ -32177,191 +32447,191 @@
       }
     },
     {
-      "id": "ddc1e732f1738562a7d8",
+      "id": "d611351cb4430c1f7755",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 31,
+      "line": 27,
       "enclosing": "loadSidebarMeta",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_items",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4126ec733881661a0ec2a8cdc5678e4c4d177f01dd3e3533d5fa1a67ff463072"
+      "sourceSha256": "82d805caf300911a8cc4b30603510069d83f351c14e9682f48c25d4da3468c63"
     },
     {
-      "id": "bd0cc046439923e989ba",
+      "id": "0743ae28756bf5310e7e",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 35,
+      "line": 31,
       "enclosing": "loadSidebarSections",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_sections",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4126ec733881661a0ec2a8cdc5678e4c4d177f01dd3e3533d5fa1a67ff463072"
+      "sourceSha256": "82d805caf300911a8cc4b30603510069d83f351c14e9682f48c25d4da3468c63"
     },
     {
-      "id": "acc8432821b9b5b26c10",
+      "id": "dadf7a230b3f9a28b790",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 39,
+      "line": 35,
       "enclosing": "loadSidebarProjects",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "projects",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4126ec733881661a0ec2a8cdc5678e4c4d177f01dd3e3533d5fa1a67ff463072"
+      "sourceSha256": "82d805caf300911a8cc4b30603510069d83f351c14e9682f48c25d4da3468c63"
     },
     {
-      "id": "d93b375d98daf8c8146e",
+      "id": "8cd1403d84e0add9911d",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 43,
+      "line": 39,
       "enclosing": "loadSidebarChats",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_chats",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4126ec733881661a0ec2a8cdc5678e4c4d177f01dd3e3533d5fa1a67ff463072"
+      "sourceSha256": "82d805caf300911a8cc4b30603510069d83f351c14e9682f48c25d4da3468c63"
     },
     {
-      "id": "1435d5679d9cfc68eda8",
+      "id": "ea37c0d6dae47edcea79",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 47,
+      "line": 43,
       "enclosing": "loadSidebarChatById",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_chats",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4126ec733881661a0ec2a8cdc5678e4c4d177f01dd3e3533d5fa1a67ff463072"
+      "sourceSha256": "82d805caf300911a8cc4b30603510069d83f351c14e9682f48c25d4da3468c63"
     },
     {
-      "id": "c86a835c30be0bcf1251",
+      "id": "8973121161d19ea3c172",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 54,
+      "line": 56,
       "enclosing": "saveSidebarChat",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_chats",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4126ec733881661a0ec2a8cdc5678e4c4d177f01dd3e3533d5fa1a67ff463072"
+      "sourceSha256": "82d805caf300911a8cc4b30603510069d83f351c14e9682f48c25d4da3468c63"
     },
     {
-      "id": "1b5ad169706fb2285a23",
+      "id": "8326e8adee7d06a2cd43",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 65,
+      "line": 67,
       "enclosing": "changeSidebarMeta",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "projects",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4126ec733881661a0ec2a8cdc5678e4c4d177f01dd3e3533d5fa1a67ff463072"
+      "sourceSha256": "82d805caf300911a8cc4b30603510069d83f351c14e9682f48c25d4da3468c63"
     },
     {
-      "id": "c51d95ae33aa4d5dae44",
+      "id": "2bbe88d275cb477736b5",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 69,
+      "line": 71,
       "enclosing": "changeSidebarMeta",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_items",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4126ec733881661a0ec2a8cdc5678e4c4d177f01dd3e3533d5fa1a67ff463072"
+      "sourceSha256": "82d805caf300911a8cc4b30603510069d83f351c14e9682f48c25d4da3468c63"
     },
     {
-      "id": "7de702fbc2b7b261b051",
+      "id": "9de9b81bc83c876cda99",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 73,
+      "line": 75,
       "enclosing": "changeSidebarMeta",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_items",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4126ec733881661a0ec2a8cdc5678e4c4d177f01dd3e3533d5fa1a67ff463072"
+      "sourceSha256": "82d805caf300911a8cc4b30603510069d83f351c14e9682f48c25d4da3468c63"
     },
     {
-      "id": "02bb0163278413bfc4d4",
+      "id": "de73d726c79e251139de",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 85,
+      "line": 87,
       "enclosing": "deleteSidebarMeta",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_items",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4126ec733881661a0ec2a8cdc5678e4c4d177f01dd3e3533d5fa1a67ff463072"
+      "sourceSha256": "82d805caf300911a8cc4b30603510069d83f351c14e9682f48c25d4da3468c63"
     },
     {
-      "id": "c16200354fe78e5df55b",
+      "id": "1f258da9b98396dc7ed5",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 89,
+      "line": 91,
       "enclosing": "createSidebarSection",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_sections",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4126ec733881661a0ec2a8cdc5678e4c4d177f01dd3e3533d5fa1a67ff463072"
+      "sourceSha256": "82d805caf300911a8cc4b30603510069d83f351c14e9682f48c25d4da3468c63"
     },
     {
-      "id": "db4a5917ca14f418b42b",
+      "id": "89525cd22beb8d9aa178",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 93,
+      "line": 95,
       "enclosing": "removeSidebarSection",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_sections",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4126ec733881661a0ec2a8cdc5678e4c4d177f01dd3e3533d5fa1a67ff463072"
+      "sourceSha256": "82d805caf300911a8cc4b30603510069d83f351c14e9682f48c25d4da3468c63"
     },
     {
-      "id": "2d4d10ceeaf02fe42f70",
+      "id": "6975135e78feae6bbd05",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 97,
+      "line": 99,
       "enclosing": "deleteSidebarChat",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_chats",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4126ec733881661a0ec2a8cdc5678e4c4d177f01dd3e3533d5fa1a67ff463072"
+      "sourceSha256": "82d805caf300911a8cc4b30603510069d83f351c14e9682f48c25d4da3468c63"
     },
     {
-      "id": "50a0f49e57786f999e73",
+      "id": "4a923ee6933ccb1d9913",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 119,
+      "line": 133,
       "enclosing": "swapSidebarPins",
       "kind": "RPC_CANDIDATE",
       "target": "xroga_swap_sidebar_pins",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4126ec733881661a0ec2a8cdc5678e4c4d177f01dd3e3533d5fa1a67ff463072"
+      "sourceSha256": "82d805caf300911a8cc4b30603510069d83f351c14e9682f48c25d4da3468c63"
     },
     {
-      "id": "eebad1f4e73b01bd9e5d",
+      "id": "8401a3bc03f971f9dd2a",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 133,
+      "line": 147,
       "enclosing": "loadPinnedSidebarRecords",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "projects",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4126ec733881661a0ec2a8cdc5678e4c4d177f01dd3e3533d5fa1a67ff463072"
+      "sourceSha256": "82d805caf300911a8cc4b30603510069d83f351c14e9682f48c25d4da3468c63"
     },
     {
-      "id": "27942300e7daaadc06fe",
+      "id": "fe517ddbbf4d776a0639",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 135,
+      "line": 149,
       "enclosing": "loadPinnedSidebarRecords",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "terminal_sessions",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4126ec733881661a0ec2a8cdc5678e4c4d177f01dd3e3533d5fa1a67ff463072"
+      "sourceSha256": "82d805caf300911a8cc4b30603510069d83f351c14e9682f48c25d4da3468c63"
     },
     {
-      "id": "19a37b099336607193eb",
+      "id": "7dc518b5b8c8ae925d9b",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 137,
+      "line": 151,
       "enclosing": "loadPinnedSidebarRecords",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_chats",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4126ec733881661a0ec2a8cdc5678e4c4d177f01dd3e3533d5fa1a67ff463072"
+      "sourceSha256": "82d805caf300911a8cc4b30603510069d83f351c14e9682f48c25d4da3468c63"
     },
     {
       "id": "66603d4f9153d6ce36e1",
@@ -32429,6 +32699,94 @@
           }
         ]
       }
+    },
+    {
+      "id": "46501d8e9da8f5fa8086",
+      "path": "frontend/src/lib/video/analysis.ts",
+      "line": 34,
+      "enclosing": "evenSample",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "ec2eac8bc7a10ef25e1a87382c90b7cb786dce2d8e92bc090934d1089807515d"
+    },
+    {
+      "id": "bd1c494d2f0a97bb8077",
+      "path": "frontend/src/lib/video/analysis.ts",
+      "line": 41,
+      "enclosing": "spreadTimes",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "ec2eac8bc7a10ef25e1a87382c90b7cb786dce2d8e92bc090934d1089807515d"
+    },
+    {
+      "id": "9ef32d74b264ba399e70",
+      "path": "frontend/src/lib/video/engine.ts",
+      "line": 38,
+      "enclosing": "indexVideo",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "78778e9db44e1f679cf588603fd6c11f535c271769fa871be8e0fa56dbc25800"
+    },
+    {
+      "id": "eb19d175c19bddfda6e4",
+      "path": "frontend/src/lib/video/engine.ts",
+      "line": 94,
+      "enclosing": "sharedSheets",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "78778e9db44e1f679cf588603fd6c11f535c271769fa871be8e0fa56dbc25800"
+    },
+    {
+      "id": "9d5f627184347d4000cd",
+      "path": "frontend/src/lib/video/engine.ts",
+      "line": 150,
+      "enclosing": "inspect",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "78778e9db44e1f679cf588603fd6c11f535c271769fa871be8e0fa56dbc25800"
+    },
+    {
+      "id": "ea540c7b70a39efc22fc",
+      "path": "frontend/src/lib/video/evidence.ts",
+      "line": 44,
+      "enclosing": "sheetPlan",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "d75528433510ec11d648516feb8342049a1b21801bbfcb6d427e5faba45cade3"
+    },
+    {
+      "id": "bbaf50451ad1ed6c5756",
+      "path": "frontend/src/lib/video/evidence.ts",
+      "line": 46,
+      "enclosing": "sheetPlan",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "d75528433510ec11d648516feb8342049a1b21801bbfcb6d427e5faba45cade3"
+    },
+    {
+      "id": "df18f1f9d937509acc22",
+      "path": "frontend/src/lib/video/session.ts",
+      "line": 28,
+      "enclosing": "videoKey",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "62eb80f2739d185ef1053e970230bb2aea55aa5fcbe539df9393e8df1ccf24c9"
     },
     {
       "id": "19bac69e5470fee649fa",
