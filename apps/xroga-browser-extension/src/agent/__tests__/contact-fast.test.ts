@@ -105,3 +105,41 @@ describe('find_contacts fast path', () => {
     expect(fetchHtmlDep).not.toHaveBeenCalled();
   });
 });
+
+describe('site facts', () => {
+  const home = (extra: string, head = '') => page(`<p>${filler}</p>${extra}`, head);
+  it('lists what a page has and says none detected for what it lacks', () => {
+    const lacking = readHtml(home('<footer>© 2019 Ivory Dental</footer>'), new URL('http://ivory.co.uk/'));
+    const text = lacking.gaps.join('; ');
+    expect(text).toContain('secure address: no (http)');
+    expect(text).toContain('mobile viewport tag: missing');
+    expect(text).toContain('online booking: none detected');
+    expect(text).toContain('latest copyright year: 2019');
+  });
+
+  it('sees a booking vendor, chat, shop, form, viewport and platform', () => {
+    const rich = readHtml(
+      home('<a href="https://calendly.com/ivory/30">Book</a><script src="https://embed.tawk.to/x/y"></script><form action="/send"><input type="email"><textarea></textarea></form><a href="/cart/">Cart</a>', '<meta name="viewport" content="width=device-width"><script src="/wp-content/a.js"></script>'),
+      new URL('https://ivory.co.uk/'),
+    );
+    const text = rich.gaps.join('; ');
+    expect(text).toContain('online booking: calendly.com');
+    expect(text).toContain('live chat or messaging: tawk.to');
+    expect(text).toContain('online shop: /cart');
+    expect(text).toContain('contact form: yes');
+    expect(text).toContain('mobile viewport tag: yes');
+    expect(text).toContain('platform: WordPress');
+  });
+});
+
+describe('find_contacts gaps', () => {
+  it('shows the facts only when asked, and says when a site needed a tab', async () => {
+    const layer = { tabs: async () => ({ activeTabId: 1 }), call: async () => ({ text: '', isError: false }), wrap: (t: string) => t } as unknown as LayerPort;
+    const fetchHtmlDep = async (address: string) => ({ url: address, html: page(`<p>${filler}</p><a href="mailto:a@ivory.co.uk">m</a>`) });
+    const base = { layer, signal: new AbortController().signal, receivesMail: async () => true, fetchHtml: fetchHtmlDep };
+    expect((await findContacts({ sites: ['ivory.co.uk'] }, base)).text).not.toContain('home page shows');
+    const withGaps = await findContacts({ sites: ['ivory.co.uk'], gaps: true }, base);
+    expect(withGaps.text).toContain('home page shows');
+    expect(withGaps.text).toContain('online booking: none detected');
+  });
+});

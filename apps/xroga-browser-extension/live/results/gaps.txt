@@ -1,0 +1,47 @@
+13427 ms
+find_contacts · 6 sites, 5 with an e-mail address. A site with none publishes none on the pages read: report it that way. "domain takes mail" is not proof that the mailbox exists. Sites marked direct were read without a tab, so an address a page draws only by script was not seen: for a site that shows one in the browser, call again with render true.
+## springfield-dental.co.uk · Springfield Dental Clinic Guiseley Leeds
+emails: admin@springfield-dental.co.uk (business mailbox, on its own domain)
+phones: 01943884848, 01943 884848, 01943 884848 1
+social: https://www.facebook.com/guiseleydentist https://twitter.com/guiseleydentist https://www.instagram.com/guiseleydentist
+built with: Shopify
+home page shows (a vendor not detected is not proof the business lacks it): platform: Shopify; secure address: yes; mobile viewport tag: yes; online booking: none detected; live chat or messaging: none detected; online shop: cdn.shopify; contact form: none detected; email sign-up: none detected; reviews widget: none detected; analytics: none detected; ad pixels: none detected; structured business data: none detected; latest copyright year: none shown; page size: 156 KB
+pages read: https://www.springfield-dental.co.uk/ https://www.springfield-dental.co.uk/pages/contact https://www.springfield-dental.co.uk/pages/why-choose-us (direct)
+
+## horsforthsmileclinic.co.uk · Private Dentist in Leeds | Horsforth Smile Clinic
+emails: info@horsforthsmileclinic.co.uk (business mailbox, on its own domain)
+phones: +441132588780, 0113 2588780
+built with: WordPress, WooCommerce, Elementor, Google Analytics, Google Tag Manager, Google Ads tag
+home page shows (a vendor not detected is not proof the business lacks it): platform: WordPress; secure address: yes; mobile viewport tag: yes; online booking: none detected; live chat or messaging: none detected; online shop: woocommerce; contact form: yes; email sign-up: none detected; reviews widget: none detected; analytics: Google Analytics, Google Tag Manager; ad pixels: Google Ads tag; structured business data: yes; latest copyright year: none shown; page size: 315 KB
+pages read: https://www.horsforthsmileclinic.co.uk/ https://www.horsforthsmileclinic.co.uk/contact-us/ (direct)
+
+## manorsquaredental.co.uk · Home - Manor Square Dental
+emails: general@manorsquaredental.co.uk (business mailbox, on its own domain)
+phones: +441943461501, 01943 461 501, 01943 461501
+built with: WordPress, Google Analytics
+home page shows (a vendor not detected is not proof the business lacks it): platform: WordPress; secure address: yes; mobile viewport tag: yes; online booking: none detected; live chat or messaging: none detected; online shop: none detected; contact form: yes; email sign-up: none detected; reviews widget: none detected; analytics: Google Analytics; ad pixels: none detected; structured business data: yes; latest copyright year: none shown; page size: 76 KB
+pages read: https://manorsquaredental.co.uk/ https://manorsquaredental.co.uk/contact-us/ https://manorsquaredental.co.uk/about-us/ (direct)
+
+## templepractice.com · Home - Temple Practice
+emails: contact@templepractice.com (business mailbox, on its own domain), contact@dental-referral.co.uk (business mailbox, other domain)
+phones: 0113 268 0886, 01484 711178
+social: https://www.facebook.com/thetemplepractice https://www.facebook.com/thetemplepracticebrighouse https://www.instagram.com/thetemplepractice
+built with: WordPress, Google Analytics
+home page shows (a vendor not detected is not proof the business lacks it): platform: WordPress; secure address: yes; mobile viewport tag: yes; online booking: none detected; live chat or messaging: none detected; online shop: none detected; contact form: none detected; email sign-up: none detected; reviews widget: none detected; analytics: Google Analytics; ad pixels: none detected; structured business data: yes; latest copyright year: none shown; page size: 82 KB
+pages read: https://templepractice.com/ https://templepractice.com/contact-us/ (direct)
+
+## vicidental.com · Private & Cosmetic Dentist Leeds & Pudsey | VICI Dental
+emails: enquiry@vicidental.com (business mailbox, on its own domain)
+phones: 01132 454 443, 01132576856, 0113 257 6856, 01132 576 856, 01132 454443, 01132 576856
+social: https://www.instagram.com/vici.dental https://www.facebook.com/vicidental https://www.tiktok.com/@vicidental https://www.instagram.com/DR.PAUL.MIDHA https://www.instagram.com/rickydentist https://www.instagram.com/dralex_ha https://www.instagram.com/DRLUCY_ENDO
+built with: WordPress, WooCommerce, Elementor, Google Tag Manager, Google Ads tag
+home page shows (a vendor not detected is not proof the business lacks it): platform: WordPress; secure address: yes; mobile viewport tag: yes; online booking: none detected; live chat or messaging: none detected; online shop: woocommerce; contact form: yes; email sign-up: none detected; reviews widget: none detected; analytics: Google Tag Manager; ad pixels: Google Ads tag; structured business data: yes; latest copyright year: none shown; page size: 873 KB
+pages read: https://vicidental.com/ https://vicidental.com/contact-us/ https://vicidental.com/meet-the-team/ (direct)
+
+## ivory-dental.co.uk · Dentists | Leeds | Ivory Dental
+emails: none published on the pages read
+phones: 0113 2583349
+social: https://www.instagram.com/ivorydentalpractice https://www.facebook.com/Ivorydentalleeds https://wa.me/447494723722
+built with: Google Tag Manager
+home page shows (a vendor not detected is not proof the business lacks it): platform: none detected; secure address: yes; mobile viewport tag: yes; online booking: none detected; live chat or messaging: wa.me; online shop: none detected; contact form: yes; email sign-up: none detected; reviews widget: none detected; analytics: Google Tag Manager; ad pixels: none detected; structured business data: yes; latest copyright year: 2026; page size: 94 KB
+pages read: https://www.ivory-dental.co.uk/ https://www.ivory-dental.co.uk/contact https://www.ivory-dental.co.uk/about-us (direct)
