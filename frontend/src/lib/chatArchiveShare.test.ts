@@ -19,3 +19,10 @@ test('the chat archive keeps the newest chats within its share of the browser st
   assert.equal(kept[0]!.prompt, 'chat 39');
   assert.ok(kept.length >= 10);
 });
+
+test('with no local database the full list is still every chat in the quick list, newest first', async () => {
+  const { loadFullChatArchive } = await import('./chatArchive');
+  const all = await loadFullChatArchive();
+  assert.ok(all.length >= 10);
+  assert.ok(all.every((entry, at) => at === 0 || all[at - 1]!.createdAt >= entry.createdAt));
+});

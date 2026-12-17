@@ -1,16 +1,17 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MessageSquare } from 'lucide-react';
 import { SectionCompactCard } from '@/components/dashboard/SectionCompactCard';
-import { loadChatArchive, removeChatArchiveEntry, type ChatArchiveEntry } from '@/lib/chatArchive';
+import { loadChatArchive, loadFullChatArchive, removeChatArchiveEntry, type ChatArchiveEntry } from '@/lib/chatArchive';
 import { resumeToDashboard } from '@/lib/workspacePersistence';
 import { useTerminalChat } from '@/context/TerminalChatContext';
 import toast from 'react-hot-toast';
 
 export function ChatArchiveList({ search = '' }: { search?: string }) {
   const [entries, setEntries] = useState<ChatArchiveEntry[]>(() => loadChatArchive());
+  useEffect(() => { let live = true; void loadFullChatArchive().then((all) => { if (live) setEntries(all); }); return () => { live = false; }; }, []);
   const router = useRouter();
   const { setPrompt } = useTerminalChat();
 
@@ -38,7 +39,7 @@ export function ChatArchiveList({ search = '' }: { search?: string }) {
 
   function deleteEntry(id: string) {
     removeChatArchiveEntry(id);
-    setEntries(loadChatArchive());
+    setEntries(loadChatArchive().filter((e) => e.id !== id));
     toast.success('Chat removed');
   }
 
