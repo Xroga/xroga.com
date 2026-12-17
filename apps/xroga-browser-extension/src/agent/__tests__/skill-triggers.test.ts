@@ -53,6 +53,7 @@ const SHOULD: Array<[string, string]> = [
   ['put these leads into an excel spreadsheet with a total row and also give me a word report and a powerpoint deck', 'deliver-results-as-office-files'],
   ['find dentists in leeds on google maps and linkedin company pages, give me the direct search urls', 'known-sites-direct-urls'],
   ['find dental clinics in manchester that need a new website, qualify each as a lead with a reason and give me the contact emails', 'find-and-qualify-local-leads'],
+  ['find companies from an industry association member directory and public tender notices that could buy web design, and get their contacts', 'find-clients-from-directories-and-news'],
   ['search linkedin and indeed for remote python developer jobs posted this week, compare the salaries and rank them', 'job-search-across-boards'],
   ['write a cold email sequence to these prospects with an unsubscribe line and make sure it follows gdpr and can-spam', 'draft-compliant-outreach-emails'],
   ['check whether the ga4 and meta pixels fire a page view on this page and tell me any tracking problem', 'tracking-and-pixel-audit'],

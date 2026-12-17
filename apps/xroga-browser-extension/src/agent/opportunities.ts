@@ -27,7 +27,8 @@ interface Source {
   read(query: string, ask: Ask, since: Date, limit: number): Promise<Opportunity[]>;
 }
 
-type Ask = (url: string) => Promise<unknown>;
+/** One public address; with a body it is a POST of that JSON (the few sources that only take a search that way). */
+type Ask = (url: string, post?: unknown) => Promise<unknown>;
 
 const TIMEOUT_MS = 12_000;
 const CACHE_MS = 10 * 60_000;
@@ -167,6 +168,48 @@ export const SOURCES: Record<string, Source> = {
       return rows(obj(found).items).map(i => item('stackexchange', i.title, i.body, i.link, obj(i.owner).display_name, i.creation_date));
     },
   },
+  uktenders: {
+    about: 'UK public bodies asking for a supplier (Contracts Finder tenders, with the buyer\'s own contact e-mail); name the service, e.g. "website", "video production", "cleaning"',
+    clients: true,
+    read: async (_q, ask, since) => {
+      const found = await ask(`https://www.contractsfinder.service.gov.uk/Published/Notices/OCDS/Search?stages=tender&publishedFrom=${since.toISOString().slice(0, 19)}&size=100`);
+      return rows(obj(found).releases).map(r => {
+        const tender = obj(r.tender);
+        const buyer = obj(r.buyer);
+        const contact = obj(rows(r.parties).find(p => str(obj(p).id) === str(buyer.id))?.contactPoint);
+        const value = obj(tender.value);
+        return item(
+          'uktenders',
+          `${str(tender.title)} (${str(buyer.name)})`,
+          `${str(tender.description)} ${value.amount ? `Value ${str(value.amount)} ${str(value.currency)}.` : ''} ${str(contact.email) ? `Contact ${str(contact.email)}.` : ''}`,
+          `https://www.contractsfinder.service.gov.uk/Notice/${str(r.id).slice(0, 36)}`,
+          buyer.name,
+          r.date,
+        );
+      });
+    },
+  },
+  eutenders: {
+    about: 'EU public bodies asking for a supplier (TED tender notices, all member states); name the service, e.g. "software development", "graphic design"',
+    clients: true,
+    read: async (q, ask, since, limit) => {
+      const found = await ask('https://api.ted.europa.eu/v3/notices/search', {
+        query: `FT~(${q.replace(/[^\p{L}\p{N} ]/gu, ' ').trim()}) AND publication-date>=${since.toISOString().slice(0, 10).replace(/-/g, '')}`,
+        fields: ['title-proc', 'publication-date', 'buyer-name'],
+        limit: Math.min(limit, 50),
+        page: 1,
+        scope: 'ACTIVE',
+      });
+      const pick = (v: unknown): string => {
+        const m = obj(v);
+        const first = m.eng ?? Object.values(m)[0];
+        return str(Array.isArray(first) ? first[0] : first);
+      };
+      return rows(obj(found).notices).map(n =>
+        item('eutenders', `${pick(n['title-proc'])} (${pick(n['buyer-name'])})`, pick(n['title-proc']), `https://ted.europa.eu/en/notice/-/detail/${str(n['publication-number'])}`, pick(n['buyer-name']), str(n['publication-date']).slice(0, 10)),
+      );
+    },
+  },
   remotive: {
     about: 'Remotive remote jobs and contracts',
     read: async (q, ask, _since, limit) =>
@@ -282,21 +325,26 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   const get = deps.fetch ?? fetch;
 
   const pending = new Map<string, Promise<unknown>>();
-  const ask: Ask = url => {
-    const hit = cache.get(url);
+  const ask: Ask = (url, post) => {
+    const key = post === undefined ? url : `${url} ${JSON.stringify(post)}`;
+    const hit = cache.get(key);
     if (hit && now - hit.at < CACHE_MS) return Promise.resolve(hit.value);
-    const going = pending.get(url);
+    const going = pending.get(key);
     if (going) return going;
     const read = (async () => {
       if (deps.allowed && !deps.allowed(url)) throw new Error('blocked in Settings');
-      const response = await get(url, { credentials: 'omit', signal: AbortSignal.any([deps.signal, AbortSignal.timeout(TIMEOUT_MS)]) });
+      const response = await get(url, {
+        credentials: 'omit',
+        signal: AbortSignal.any([deps.signal, AbortSignal.timeout(TIMEOUT_MS)]),
+        ...(post === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(post) }),
+      });
       if (!response.ok) throw new Error(response.status === 403 || response.status === 429 ? 'asked us to slow down' : `answered ${response.status}`);
       const value: unknown = await response.json();
       if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value as string);
-      cache.set(url, { at: now, value });
+      cache.set(key, { at: now, value });
       return value;
     })();
-    pending.set(url, read);
+    pending.set(key, read);
     return read;
   };
 

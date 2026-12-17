@@ -962,6 +962,29 @@ Approvals: reading public pages is free; sending anything, or entering a person'
   {
     verified: 'curated',
     md: `---
+name: find-clients-from-directories-and-news
+description: Find clients where they are listed or in the news rather than where they post: industry and member directories, association lists, exhibitor lists, public tenders, press about openings, funding and launches; read the list, take each member site, get its contacts and judge fit with a written reason.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: clients client hunting prospects directory directories association members chamber commerce exhibitors tenders procurement rfp news press release funding opening launch agencies suppliers vendors list leads
+  requires: browser
+  risk: read
+  docs: ""
+---
+- Work out who would buy from the person and where that kind of buyer is listed: a trade or professional association's member page, a chamber of commerce, an exhibitor list for an industry event, a supplier or vendor directory, a licensing register, an awards or ranking list, a partner list of a software product, a portfolio or agency directory. Find the list with web_search (several queries at once, worded the way the list names itself) and prefer the official one.
+- Read a list page with extract_rows (rows of a repeating card or table); follow its pages until it ends, and note the page count. A list that loads as you scroll or has a Load more button is read by scrolling or clicking until the row count stops growing. Many directories also publish their data as a JSON feed the page loads: diagnostics on the network shows it, and http_get reads it in one call.
+- Take the member website from each row and call find_contacts on all of them in one call (it reads sites directly and in parallel; send many at once). A row with no website: web_search the name once, and accept a site only if its home page shows the same name or place.
+- Public tenders are clients who have already said what they want: find_opportunities with the sources uktenders and eutenders and a short word for the service; each result is the buyer asking, with the notice link and often the buyer's contact address. News and press (new clinic opening, funding round, rebrand, expansion, product launch) show who has a fresh need and budget: use web_search with news terms and read the article for the company and who is quoted.
+- Judge each row against the ideal customer in one written line that cites what you saw (member of the list, notice text, article date), keep rows in a table as you go, remove duplicates by website, and deliver the sheet with make_document using fromTable. Say how many lists were read in full and which were partial.
+- Keep the evidence with each row: the list or notice or article address and the date. Never guess an address; a contact the page does not publish is reported as none published. Nothing is sent or posted by this skill.
+Verify: five rows picked at random appear on the source list or notice, and every address shown appears on a page that was read.
+Approvals: reading public pages is free; messaging, applying and submitting forms need the person's approval.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
 name: job-search-across-boards
 description: Search several job boards for a role and place, keep one comparable list with title, company, place, pay, remote or not, date and link, remove duplicates, and rank what fits the person.
 license: Xroga-internal
