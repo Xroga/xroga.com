@@ -3,6 +3,8 @@ import { getSelectedRepoContext } from '@/lib/repoContext';
 import { messagesForStorage, safeStorageSet } from '@/lib/storageSafe';
 
 const KEY = 'xroga_chat_archive';
+/** Characters this copy may use of the browser's roughly 5 MB, leaving room for the session, history and settings. */
+const ARCHIVE_SHARE = 1_500_000;
 
 export interface ChatArchiveEntry {
   id: string;
@@ -35,7 +37,12 @@ function save(entries: ChatArchiveEntry[]) {
     ...e,
     messages: messagesForStorage(e.messages),
   }));
-  safeStorageSet(localStorage, KEY, JSON.stringify(slim));
+  // The browser keeps about 5 MB for everything Xroga saves here, so this copy never takes more than its share. The newest
+  // chats are kept; when a write is still refused, the oldest local copies go first until it fits.
+  let keep = slim;
+  let json = JSON.stringify(keep);
+  while (keep.length > 1 && json.length > ARCHIVE_SHARE) { keep = keep.slice(0, Math.ceil(keep.length * 0.8)); json = JSON.stringify(keep); }
+  while (!safeStorageSet(localStorage, KEY, json) && keep.length > 1) { keep = keep.slice(0, Math.ceil(keep.length / 2)); json = JSON.stringify(keep); }
 }
 
 export function archiveChatTurn(opts: {
