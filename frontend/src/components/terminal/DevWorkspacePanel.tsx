@@ -37,6 +37,8 @@ import { PREVIEW_FRAME_SANDBOX, needsEngineFrame, withMemoryStorage } from '@/li
 import { downloadProject } from '@/lib/projectZip';
 import { staticPreview } from '@/lib/localBuild';
 import { savedPicture, withSaver } from '@/lib/browserBuilder/picker';
+import { readPointer, withWatch } from '@/lib/browserBuilder/pointer';
+import { builds } from '@/lib/browserBuilder/runner';
 import { CopyIcon } from '@/components/icons/animated/CopyIcon';
 import { cn } from '@/lib/utils';
 import { useHydrated } from '@/hooks/useHydrated';
@@ -73,6 +75,9 @@ const TABS: Array<{ id: DevWorkspaceTab; label: string; Icon: typeof FolderTree 
   // an existing repository or ZIP, edited by Xroga in isolation; absent until Batch 3 is authorised for release
   ...(EXISTING_SOURCE_ENABLED ? [{ id: 'existing' as const, label: 'Existing project', Icon: GitPullRequest }] : []),
 ];
+/** Tells the panel which messages come from the watch placed in the shown page. */
+const WATCH_ID = Math.random().toString(36).slice(2);
+
 const PROJECT_TAB: { id: DevWorkspaceTab; label: string; Icon: typeof FolderTree } = { id: 'project', label: 'Project', Icon: Eye };
 
 function buildTree(files: ProjectFileEntry[]): Record<string, ProjectFileEntry[]> {
@@ -287,7 +292,7 @@ function PreviewPane({
           key={`engine-${lastUpdateAt ?? 'preview'}-${nonce}`}
           title="Sandbox preview"
           src={RUN_FRAME}
-          onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: withSaver(withMemoryStorage(sandboxDoc)) }, '*')}
+          onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: withWatch(withSaver(withMemoryStorage(sandboxDoc)), WATCH_ID) }, '*')}
           allow="clipboard-write"
           className="h-full w-full min-h-[320px] border-0"
           sandbox={PREVIEW_FRAME_SANDBOX}
@@ -296,7 +301,7 @@ function PreviewPane({
         <iframe
           key={`${lastUpdateAt ?? 'preview'}-${nonce}`}
           title="Sandbox preview"
-          srcDoc={withSaver(withMemoryStorage(sandboxDoc))}
+          srcDoc={withWatch(withSaver(withMemoryStorage(sandboxDoc)), WATCH_ID)}
           allow="clipboard-write"
           className="h-full w-full min-h-[320px] border-0"
           sandbox={PREVIEW_FRAME_SANDBOX}
@@ -378,6 +383,16 @@ export function DevWorkspacePanel({
     const frame = previewFrame();
     if (frame) { setSaveNote(''); frame.postMessage(message, '*'); } else setSaveNote('Only a page preview can be saved this way. Download the project as a ZIP instead.');
   };
+  // An error or failed request the shown page meets goes back to the builder once, so the person is never left with a broken page.
+  useEffect(() => {
+    const heard = (event: MessageEvent) => {
+      if (!buildId || !event.source || event.source !== previewFrame()) return;
+      const got = readPointer(event.data, WATCH_ID);
+      if (got?.error) builds.heal(buildId, got.error);
+    };
+    window.addEventListener('message', heard);
+    return () => window.removeEventListener('message', heard);
+  }, [buildId]);
   useEffect(() => {
     const heard = (event: MessageEvent) => {
       if (!event.source || event.source !== previewFrame()) return;
