@@ -58,6 +58,21 @@ test('the same problem on unchanged files is repaired with other methods and nev
   assert.ok(calls.filter((call) => call === 'check').length > 2);
 });
 
+test('a check the builder wrote for itself stops holding the build back after two repairs, and is told as a note', async () => {
+  const own = fail('The check “an empty search shows a field error” failed: an error message should appear next to the field');
+  const { deps, calls } = world(Array.from({ length: 9 }, () => own));
+  const done = await runBuild(newBuildSession('s2own', 'Build'), deps);
+  assert.equal(done.status, 'done');
+  assert.equal(done.repairs, 2);
+  assert.deepEqual(done.check!.failures, []);
+  assert.ok(done.check!.unchecked.some((note) => note.includes('an empty search shows a field error')));
+  assert.equal(calls.filter((call) => call.startsWith('repair')).length, 2);
+  // A fault the opened page itself showed is still repaired until it is gone.
+  const real = world(Array.from({ length: 5 }, () => fail('A script on the page failed: x is not defined')).concat(pass));
+  const fixed = await runBuild(newBuildSession('s2real', 'Build'), real.deps);
+  assert.equal(fixed.repairs, 5);
+});
+
 test('a saved session continues without paying for finished steps again', async () => {
   const first = world([fail('x')], { repair: async () => { throw new Error('Your plan balance is used up.'); } });
   const paused = await runBuild(newBuildSession('s4', 'Build'), first.deps);

@@ -252,6 +252,9 @@ async function atMost<T, R>(limit: number, items: readonly T[], run: (item: T) =
  */
 const DEAD = /Nothing happens when “/;
 
+/** A check the builder wrote for itself. It can be wrong, so after two repairs it is told to the reader as a note and never holds the build back. */
+const OWN_CHECK = /^The check “/;
+
 export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: AbortSignal): Promise<BuildSession> {
   let session: BuildSession = { ...start, question: undefined };
   if (session.status === 'done') return session;
@@ -347,7 +350,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         // A change that is not in the files is a failure even when what is there runs.
         const check = session.unapplied?.length ? { ...ran, failures: [...session.unapplied, ...ran.failures] } : ran;
         // A control that still does nothing after one repair is told to the reader; it never holds the build back.
-        if (!check.failures.length || (session.repairs > 0 && check.failures.every((failure) => DEAD.test(failure)))) {
+        if (!check.failures.length || (session.repairs > 0 && check.failures.every((failure) => DEAD.test(failure))) || (session.repairs >= 2 && check.failures.every((failure) => OWN_CHECK.test(failure) || DEAD.test(failure)))) {
           await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: mark(session.plan, 'done') });
           return session;
         }
