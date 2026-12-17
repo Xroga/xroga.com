@@ -153349,6 +153349,13 @@
   ],
   "testSuites": [
     {
+      "id": "test-suite:f18f38eaf9398e5c0298",
+      "sourcePath": "apps/xroga-browser-extension/live/audit.live.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:afcd01de151c0a678b07",
       "sourcePath": "apps/xroga-browser-extension/live/bench-form.live.test.ts",
       "declaredTests": 1,
@@ -153366,6 +153373,20 @@
       "id": "test-suite:0c1dcbf5546a240ea33c",
       "sourcePath": "apps/xroga-browser-extension/live/diagnosis.live.test.ts",
       "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:96861b8c4c4ec3c19d85",
+      "sourcePath": "apps/xroga-browser-extension/live/effort.live.test.ts",
+      "declaredTests": 0,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:bcc18e17aca4df921715",
+      "sourcePath": "apps/xroga-browser-extension/live/latency.live.test.ts",
+      "declaredTests": 0,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -153391,6 +153412,20 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:9836813892dc53610617",
+      "sourcePath": "apps/xroga-browser-extension/live/replay.live.test.ts",
+      "declaredTests": 0,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:d6ee08026e450d90f231",
+      "sourcePath": "apps/xroga-browser-extension/live/schema.live.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:125e9598b2f518ab9555",
       "sourcePath": "apps/xroga-browser-extension/live/selection.live.test.ts",
       "declaredTests": 1,
@@ -153408,6 +153443,20 @@
       "id": "test-suite:daa3ff5f1399b730f704",
       "sourcePath": "apps/xroga-browser-extension/live/site.live.test.ts",
       "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:f88f8bced72a90552319",
+      "sourcePath": "apps/xroga-browser-extension/live/sizes.live.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:de86c1a2a86a41ff43cf",
+      "sourcePath": "apps/xroga-browser-extension/live/slim.live.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -153512,7 +153561,7 @@
     {
       "id": "test-suite:e44cba91adf2e11c2e4a",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/batch-plan.test.ts",
-      "declaredTests": 32,
+      "declaredTests": 33,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -153688,6 +153737,13 @@
       "id": "test-suite:8467f3d2604207298be3",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/consent.test.ts",
       "declaredTests": 7,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:74a273ab7cb41f7fce11",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/contact-fast.test.ts",
+      "declaredTests": 13,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -154296,7 +154352,7 @@
     {
       "id": "test-suite:55ce6b87d1a9c886fec1",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/prospects.test.ts",
-      "declaredTests": 9,
+      "declaredTests": 11,
       "skipLocations": [],
       "focusLocations": []
     },
