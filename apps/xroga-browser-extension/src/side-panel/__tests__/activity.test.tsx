@@ -43,6 +43,21 @@ describe('activity status line', () => {
     expect(html).toContain('aria-expanded="false"');
   });
 
+  it('keeps every step of a run inside the one thinking header, not in separate lists per update', () => {
+    const html = renderToStaticMarkup(
+      <Transcript
+        entries={[
+          user('u', '2026-10-08T10:00:00.000Z'),
+          reply('a1', '2026-10-08T10:00:05.000Z', { runStartedAt: '2026-10-08T10:00:01.000Z', text: 'Looking.', tools: [row('done')] }),
+          reply('a2', '2026-10-08T10:00:20.000Z', { runStartedAt: '2026-10-08T10:00:01.000Z', text: 'Done.', tools: [{ ...row('done'), toolCallId: 'second' }] }),
+        ]}
+        streaming={null}
+      />,
+    );
+    expect(html.match(/data-role="activity"/g)).toHaveLength(1);
+    expect(text(html)).toContain('Thought for 19s');
+  });
+
   it('a reply stored without the run start counts from its model call', () => {
     const html = renderToStaticMarkup(
       <Transcript

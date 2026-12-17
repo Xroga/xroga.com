@@ -96,4 +96,15 @@ describe('leads', () => {
     expect(csvSave({ action: 'list' }, done)).toBeNull();
     expect(csvSave({ action: 'csv' }, await run(memory(), { action: 'csv' }))).toBeNull();
   });
+
+  it('says in one result whether the book is empty or the filter missed, so no second check is needed', async () => {
+    const empty = await run(memory(), { action: 'csv' });
+    expect(empty.text).toMatch(/book is empty/);
+    expect(empty.text).toMatch(/No file was created/);
+    const store = memory();
+    await run(store, { action: 'save', leads: [{ name: 'Ann', email: 'a@x.com' }] });
+    const missed = await run(store, { action: 'csv', query: 'zzz-no-such-lead' });
+    expect(missed.text).toMatch(/none of the 1 saved leads match/);
+    expect(csvSave({ action: 'csv' }, missed)).toBeNull();
+  });
 });
