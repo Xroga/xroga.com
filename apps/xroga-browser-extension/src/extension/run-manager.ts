@@ -1,14 +1,23 @@
 // The RunManager: one run per active conversation, the panel commands, run records and statuses. The worker owns the
 // run; panels are views that can close and reopen.
+import { capabilityNote, ON_DEMAND_TOOLS } from '@src/agent/capability-router';
 import { pdfName, printTab } from './page-pdf';
 import { spendOf } from './spend';
 import { clearCutOff, markCutOff, takeToResume } from './auto-resume';
 import { CALCULATE_TOOL } from '@src/agent/calculate';
+import { JOB_ALERTS_TOOL, jobAlerts } from '@src/agent/job-alerts';
 import { DATA_OPS_TOOL } from '@src/agent/data-ops';
+import { SHEETS_REQUESTS_TOOL } from '@src/agent/sheets-requests';
+import { SHEET_GUARD_TOOL } from '@src/agent/sheet-guard';
 import { MACRO_TOOL } from '@src/agent/macro-tool';
 import { BROWSER_DATA_TOOL } from '@src/agent/browser-data';
 import { PYTHON_REPL_TOOL, runPythonRepl } from '@src/agent/python-repl';
 import { SITE_SCAN_TOOL, runSiteScan } from '@src/agent/site-scan';
+import { CONTACTS_TOOL, contactPagesFrom, findContacts } from '@src/agent/contacts';
+import { fetchHtml } from '@src/agent/contact-fast';
+import { LEADS_TOOL, csvSave, manageLeads } from '@src/agent/leads';
+import { OUTREACH_TOOL, manageOutreach } from '@src/agent/outreach';
+import { BUSINESSES_TOOL, HIRING_TOOL, findBusinesses, findHiring } from '@src/agent/prospects';
 import { MEMORY_TOOL } from '@src/agent/memory';
 import { LIGHTHOUSE_TOOL } from '@src/agent/lighthouse-tool';
 import { runLighthouse } from './lighthouse';
@@ -19,24 +28,49 @@ import { MEMORY_KEY, memoryForRun, runMemoryTool } from './memory-store';
 import { SAVE_SKILL_TOOL, USER_SKILLS_KEY } from '@src/agent/user-skills';
 import { READ_PDF_TOOL } from '@src/agent/pdf-format';
 import { READ_FILE_TOOL } from '@src/agent/file-format';
+import { SITE_MAP_TOOL } from '@src/agent/site-map';
+import { CHAPTERS_TOOL, TRANSCRIBE_TOOL } from '@src/agent/transcript-format';
+import { WEBMCP_TOOL } from '@src/agent/webmcp';
+import { MEDIA_TOOL } from '@src/agent/media-tool';
+import { COMPOSE_TOOL, composeFilename, describeSpec, normalizeSpec } from '@src/agent/compose-spec';
+import { CONVERT_TOOL, convertMime, describeConvert, normalizeConvert } from '@src/agent/convert-spec';
+import { RECORD_SCREEN_TOOL, describeRecording, recordFilename } from '@src/agent/record-tool';
+import { CONVERT_IMAGE_TOOL, describeImageRequest, imageMime, normalizeImage } from '@src/agent/image-spec';
+import { TABLE_TOOL, TableStore, tableAsSheet } from '@src/agent/table-store';
+import { EXPORT_WORKFLOW_TOOL } from '@src/agent/export-workflow-tool';
+import { MCP_TOOL } from '@src/agent/mcp-client';
+import { KNOWN_SITES_KEY, KNOWN_SITES_TOOL } from '@src/agent/known-sites';
+import { PAGE_CHANGES_KEY, PAGE_CHANGES_TOOL } from '@src/agent/page-changes';
+import { KNOWLEDGE_KEY, KNOWLEDGE_TOOL } from '@src/agent/knowledge-store';
+import { embedOnDevice } from './embed';
+import { officeMedia } from './office-media';
+import { removeAllTables, removeTables, tablePersistence } from './table-persist';
+import { WRITE_GRID_TOOL } from '@src/agent/grid-write';
+import { namedTabs } from './named-tabs';
+import { EDIT_XLSX_TOOL, editXlsx } from '@src/agent/xlsx-edit';
+import { READ_SHEET_TOOL, readSheet } from '@src/agent/sheet-read';
+import { DOCUMENT_MIME, MAKE_DOCUMENT_TOOL, bytesToBase64, describeDocument, makeDocumentBytes, normalizeDocument } from '@src/agent/document-tool';
 import { FREE_TIMES_TOOL } from '@src/agent/free-times';
 import { AgentLoop, REASONING_DROPPED, STOPPED_BY_USER, STOPPED_NOTE } from '@src/agent/loop';
 import type { LoopEnd } from '@src/agent/loop';
 import type { HostPort } from '@src/agent/ports';
 import type { Session, UserStepDetails } from '@src/browser-control';
-import { agentSystemPrompt } from '@src/agent/prompt';
+import { agentSystemPrompt, canvasRules, LAZY_CANVAS_RULES } from '@src/agent/prompt';
 import { toolsForRun } from '@src/agent/tools';
+import { skillFetch } from '@src/xroga/skill-fetch';
 import { DELEGATE_TOOL, parseJobs, runSubagents } from '@src/agent/subagents';
+import { OPPORTUNITIES_TOOL, findOpportunities } from '@src/agent/opportunities';
+import { withServerSearch } from '@src/agent/server-search';
+import { serverSearch } from '@src/xroga/web-search';
 import { ParallelWorkers, PARALLEL_TOOLS, workersFor, type WorkerJob } from './parallel-workers';
 import { BATCH_TOOL } from '@src/agent/batch-plan';
-import { SCRIPT_CONSOLE_TOOL } from '@src/agent/command-surface-adapter';
 import { FIND_SKILL_TOOL, READ_SKILL_TOOL } from '@src/agent/skill-catalog';
 import { MENU_PATH_TOOL } from '@src/agent/menu-path';
 import { SITE_ACTION_TOOL } from '@src/agent/site-actions';
 import { PLAN_TOOL } from '@src/agent/task-plan';
 import { RECORD_DEMO_TOOL } from '@src/agent/demo-tool';
 import { startingTools } from '@src/agent/tool-selection';
-import { skillsFor, skillsSection } from '@src/agent/skills';
+import { skillsFor, playbookIndex } from '@src/agent/skills';
 import { routeFor } from '@src/agent/router';
 import { HINTS_KEY, hintsForRun, learnFromRun } from './hints-store';
 import { userText } from '@src/agent/display';
@@ -94,7 +128,7 @@ import { Permissions } from './permissions';
 import { PromptBroker } from './prompt-broker';
 import { notifyFinished, notifyNeeds } from './notify';
 import { thumbnail } from './thumbnail';
-import { isNumberedCopy, saveText } from './downloads';
+import { isNumberedCopy, saveHeldUrl, saveText } from './downloads';
 import { CONFIRM_DOWNLOAD_TOOL, keepDownload, readQuery, waitForDownload, type DownloadLike } from '../agent/confirm-download';
 import { checkSave } from '@src/agent/save-file';
 import { conversationMarkdown, exportName } from '@src/agent/export';
@@ -138,6 +172,20 @@ interface ActiveRun {
 /** Where the parallel-worker job table is kept, so it survives the extension worker being stopped. */
 const WORKER_JOBS_KEY = 'xroga_parallel_jobs_v1';
 
+/** Full paths of the downloads completed since `startedAt`; empty when Chrome cannot say. */
+async function downloadedSince(startedAt: string | number | undefined): Promise<string[]> {
+  if (!startedAt) return [];
+  try {
+    const items = await chrome.downloads.search({ startedAfter: new Date(startedAt).toISOString(), state: 'complete' });
+    return items.map(item => item.filename).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+/** The longest task accepted: the server takes the same (localBrowser.ts MAX_GOAL). */
+const MAX_TASK_CHARS = 200_000;
+
 export class RunManager {
   readonly journal = new Journal();
   readonly permissions = new Permissions();
@@ -165,6 +213,7 @@ export class RunManager {
   #connectionLost = new Set<string>();
   #stayOnTab = new Set<string>();
   #pauseRequested = new Set<string>();
+  #autoResumes = new Map<string, number>();
   #settling = new Set<string>();
   /** Worker conversations this session opened; read before their ids reach the job table. */
   #workerConversations = new Set<string>();
@@ -512,7 +561,7 @@ export class RunManager {
       if (step) postWorkspace({ type: 'activity', runId, ...step });
     } else if (body.type === 'tool_execution_start') {
       postWorkspace({ type: 'activity', runId, tool: body.row.tool, status: body.row.status });
-    } else if (body.type === 'prompt_open' && (body.prompt.kind === 'write-card' || body.prompt.kind === 'plugin-read' || body.prompt.kind === 'plugin-act')) {
+    } else if (body.type === 'prompt_open' && (body.prompt.kind === 'write-card' || body.prompt.kind === 'plugin-read' || body.prompt.kind === 'plugin-act' || body.prompt.kind === 'mcp-approve')) {
       postWorkspace({ type: 'activity', runId, status: 'approval-required' });
     } else if (body.type === 'run_status') {
       postWorkspace({ type: 'activity', runId, status: body.status });
@@ -961,6 +1010,8 @@ export class RunManager {
     await deleteKeepingChoices(async () => {
       for (const c of await listConversations()) await this.#delete(c.id, false);
       await deleteEverything();
+      await removeAllTables();
+      await chrome.storage.local.remove([KNOWLEDGE_KEY, KNOWN_SITES_KEY, PAGE_CHANGES_KEY]).catch(() => undefined);
       await clearShortcuts();
       // The old conversations go first: with them still there and the upgrade record gone, a worker start in between
       // would run the move again.
@@ -998,6 +1049,7 @@ export class RunManager {
     const showing = [...this.connections].filter(c => c.conversationId === conversationId);
     await this.scope.release(conversationId, closeAgentTabs);
     await deleteConversation(conversationId);
+    await removeTables(conversationId);
     await removeLive(conversationId);
     for (const connection of showing) {
       if (connection.tabId !== null) await this.#subscribe(connection, connection.tabId, null);
@@ -1037,11 +1089,11 @@ export class RunManager {
     const text = command.text.trim();
     if (
       XROGA_PRODUCT &&
-      (!workspacePaired() || !text || text.length > 16_000 || command.attachments.length > 5 || command.context.length)
+      (!workspacePaired() || !text || text.length > MAX_TASK_CHARS || command.attachments.length > 5 || command.context.length)
     ) {
       this.journal.direct(command.conversationId, connection.sink, {
         type: 'error',
-        message: 'Connect Workspace and enter a task of up to 16,000 characters with up to five files.',
+        message: 'Connect Workspace and enter a task of up to 200,000 characters with up to five files.',
       });
       return;
     }
@@ -1094,6 +1146,14 @@ export class RunManager {
     for (const c of command.context) {
       if (c.kind === 'tab' && c.tabId !== command.tabId)
         await this.#shareTab(connection, conversationId, c.tabId, 'user');
+    }
+    // A tab the message points at by name ("the Excel tab is open") joins too (named-tabs.ts), unless another conversation has it.
+    if (XROGA_PRODUCT && !this.#runs.has(conversationId)) {
+      for (const tabId of namedTabs(text, await chrome.tabs.query({}).catch(() => []))) {
+        if (tabId === command.tabId) continue;
+        const owner = await this.scope.conversationOf(tabId);
+        if (!owner || owner === conversationId) await this.#shareTab(connection, conversationId, tabId, 'user');
+      }
     }
     if (this.#runs.has(conversationId)) {
       // A message sent while the agent works joins the queue.
@@ -1279,6 +1339,24 @@ export class RunManager {
    * permission, which only a user's click can allow: until it is allowed, the card asks in Auto mode too, and the file
    * is never saved without it.
    */
+  /** Contact and about pages a site's own sitemap lists, for a home page whose menu names none. Reads at most two sitemap files, within 10 s. */
+  async #sitemapContactPages(home: URL, signal: AbortSignal): Promise<string[]> {
+    try {
+      const [{ readSiteMap }, { allowedByRobots }] = await Promise.all([import('./site-map'), import('@src/agent/site-map')]);
+      const report = await Promise.race([
+        readSiteMap(home.origin, { maxFiles: 2 }),
+        new Promise<never>((_, no) => {
+          const timer = setTimeout(() => no(new Error('slow')), 10_000);
+          signal.addEventListener('abort', () => { clearTimeout(timer); no(new Error('stopped')); }, { once: true });
+        }),
+      ]);
+      const robots = report.robots;
+      return contactPagesFrom(report.entries, home, path => !robots || allowedByRobots(path, robots));
+    } catch {
+      return [];
+    }
+  }
+
   async #agentTool(
     conversationId: string,
     call: ToolCallRequest,
@@ -1331,6 +1409,203 @@ export class RunManager {
       const saved = await saveText({ filename, content: printed.base64, mimeType: 'application/pdf', base64: true }, saveAs).catch((error: Error) => ({ state: 'interrupted' as const, error: error.message, name: filename, downloadId: -1 }));
       if (saved.state !== 'complete') return { text: `error SAVE_FAILED (not saved)\nThe download did not complete: ${saved.error ?? 'interrupted'}.`, isError: true };
       return { text: `save_page_pdf · saved "${saved.name}" (${Math.round(printed.bytes / 1024)} KB) in Downloads.`, isError: false };
+    }
+    if (call.toolName === 'convert_image') {
+      const checked = normalizeImage(args);
+      if (!checked.ok) return { text: `error INVALID_ARGUMENT (nothing made)\n${checked.errors.join('\n')}`, isError: true };
+      const wanted = checked.request;
+      const canSave = () => chrome.permissions.contains({ permissions: ['downloads'] }).catch(() => false);
+      let saveAs = false;
+      if ((this.#modes.get(conversationId) ?? 'ask') === 'ask' || !(await canSave())) {
+        const answer = await this.broker.open<'save' | 'save-as' | 'discard'>(conversationId, 'save-file', { filename: wanted.filename, mimeType: imageMime(wanted), bytes: 0, preview: `A picture made on this device: ${describeImageRequest(wanted)}` }, signal);
+        if (answer !== 'save' && answer !== 'save-as') return { text: 'convert_image · the user discarded the file; nothing was made.', isError: true };
+        saveAs = answer === 'save-as';
+      }
+      if (!(await canSave())) return { text: "error SAVE_FAILED (not saved)\nSaving files needs Chrome's downloads permission, which the user has not allowed.", isError: true };
+      let made;
+      try {
+        const { convertImageOnDevice } = await import('./compose');
+        made = await convertImageOnDevice(wanted);
+      } catch (error) {
+        return { text: `error IMAGE_FAILED (nothing saved)\n${(error instanceof Error ? error.message : String(error)).slice(0, 400)}`, isError: true };
+      }
+      const saved = await saveHeldUrl(made.url, wanted.filename, saveAs).catch((error: Error) => ({ state: 'interrupted' as const, error: error.message, name: wanted.filename, downloadId: -1 }));
+      if (saved.state !== 'complete') return { text: `error SAVE_FAILED (not saved)\nThe download did not complete: ${saved.error ?? 'interrupted'}.`, isError: true };
+      return { text: `convert_image · saved "${saved.name}" in Downloads: ${describeImageRequest(wanted)}; ${made.files > 1 ? `${made.files} files in a ZIP, ` : `${made.width}×${made.height}, `}${(made.bytes / 1024).toFixed(0)} KB, made in ${(made.ms / 1000).toFixed(1)} s.${made.notes.length ? ` Note: ${made.notes.join('; ')}.` : ''}`, isError: false };
+    }
+    if (call.toolName === 'read_sheet') {
+      // Only a tab of this task, and only the document open in it (sheet-read.ts builds the address from the tab, not from the model).
+      const tabs = await this.scope.tabsOf(conversationId);
+      const open = await Promise.all(tabs.map(id => chrome.tabs.get(id).catch(() => null)));
+      const sheet = typeof args.tabId === 'number' ? open.find(t => t?.id === args.tabId) : open.find(t => t?.url?.startsWith('https://docs.google.com/spreadsheets/'));
+      if (!sheet?.url) return { text: 'error: no Google Sheet is open in a tab of this task.', isError: true };
+      const read = await readSheet(sheet.url, { range: typeof args.range === 'string' ? args.range : undefined, fromRow: typeof args.fromRow === 'number' ? args.fromRow : undefined });
+      return { text: read.text, isError: !read.ok };
+    }
+    if (call.toolName === 'edit_xlsx') {
+      const blob = typeof args.attachmentId === 'string' ? await getBlob(args.attachmentId) : undefined;
+      if (!blob || blob.conversationId !== conversationId) return { text: 'error INVALID_ARGUMENT (nothing changed)\nGive the id of an attached Excel file in attachmentId.', isError: true };
+      const rawEdits = Array.isArray(args.edits) ? (args.edits as Array<Record<string, unknown>>) : [];
+      const edits = rawEdits.map(e => ({ sheet: String(e.sheet ?? ''), cell: String(e.cell ?? ''), value: e.value as string | number | boolean | null | undefined, formula: typeof e.formula === 'string' ? e.formula : undefined }));
+      const appendRows = (Array.isArray(args.appendRows) ? (args.appendRows as Array<Record<string, unknown>>) : []).map(a => ({ sheet: String(a.sheet ?? ''), rows: (Array.isArray(a.rows) ? a.rows : []) as Array<Array<string | number | boolean | null>> }));
+      if (!edits.length && !appendRows.length) return { text: 'error INVALID_ARGUMENT (nothing changed)\nGive edits or appendRows.', isError: true };
+      let result;
+      try {
+        result = await editXlsx(new Uint8Array(await blob.data.arrayBuffer()), edits, appendRows);
+      } catch (error) {
+        return { text: `error EDIT_FAILED (nothing saved, the file is unchanged)\n${(error instanceof Error ? error.message : String(error)).slice(0, 400)}`, isError: true };
+      }
+      const base = blob.name.replace(/\.(xlsx|xlsm)$/i, '');
+      const ext = /\.xlsm$/i.test(blob.name) ? 'xlsm' : 'xlsx';
+      const filename = (typeof args.filename === 'string' && args.filename.trim() ? args.filename.trim().replace(/\.(xlsx|xlsm)$/i, '') : `${base} (edited)`).slice(0, 100) + `.${ext}`;
+      const mime = ext === 'xlsm' ? 'application/vnd.ms-excel.sheet.macroEnabled.12' : DOCUMENT_MIME.xlsx;
+      const canSave = () => chrome.permissions.contains({ permissions: ['downloads'] }).catch(() => false);
+      let saveAs = false;
+      if ((this.#modes.get(conversationId) ?? 'ask') === 'ask' || !(await canSave())) {
+        const answer = await this.broker.open<'save' | 'save-as' | 'discard'>(conversationId, 'save-file', { filename, mimeType: mime, bytes: result.bytes.length, preview: `${result.edited} cell(s) changed, ${result.appended} row(s) added in "${blob.name}"; everything else is kept`  }, signal);
+        if (answer !== 'save' && answer !== 'save-as') return { text: 'edit_xlsx · the user discarded the file; nothing was saved.', isError: true };
+        saveAs = answer === 'save-as';
+      }
+      if (!(await canSave())) return { text: "error SAVE_FAILED (not saved)\nSaving files needs Chrome's downloads permission, which the user has not allowed.", isError: true };
+      const saved = await saveText({ filename, content: bytesToBase64(result.bytes), mimeType: mime, base64: true }, saveAs).catch((error: Error) => ({ state: 'interrupted' as const, error: error.message, name: filename, downloadId: -1 }));
+      if (saved.state !== 'complete') return { text: `error SAVE_FAILED (not saved)\nThe download did not complete: ${saved.error ?? 'interrupted'}.`, isError: true };
+      const entry = await appendEntry(conversationId, { type: 'ui', kind: 'download', data: { name: saved.name, downloadId: saved.downloadId, bytes: result.bytes.length } });
+      this.emit(conversationId, { type: 'message_end', entry: { kind: 'download', id: entry.id, name: saved.name, downloadId: saved.downloadId, bytes: result.bytes.length, at: entry.at } });
+      return { text: `edit_xlsx · saved "${saved.name}" in Downloads (the original is unchanged): ${result.edited} cell(s) changed, ${result.appended} row(s) added, ${result.kept} other parts kept as they were (charts, pictures, macros, styles). Formulas recalculate when it opens.${result.changes.length ? ` Changes: ${result.changes.join('; ')}.` : ''}${result.formulas ? ` Checked here: ${result.formulas}` : ''}${result.notes.length ? ` Note: ${result.notes.join('; ')}.` : ''}`, isError: false };
+    }
+    if (call.toolName === 'make_document') {
+      // a sheet may name a table kept by the table tool: its rows go in without passing through the model
+      let docArgs: Record<string, unknown> = args;
+      if (Array.isArray(args.sheets) && (args.sheets as Array<Record<string, unknown>>).some(sh => typeof sh?.fromTable === 'string')) {
+        try {
+          const store = new TableStore(await tablePersistence(conversationId).load());
+          docArgs = { ...args, sheets: (args.sheets as Array<Record<string, unknown>>).map(sh => (typeof sh?.fromTable === 'string' ? { ...sh, ...tableAsSheet(store, sh.fromTable, { fields: Array.isArray(sh.fields) ? (sh.fields as unknown[]).map(String) : undefined, sheetName: typeof sh.name === 'string' ? sh.name : undefined }) } : sh)) };
+        } catch (error) {
+          return { text: `error INVALID_ARGUMENT (nothing made)\n${error instanceof Error ? error.message : String(error)}`, isError: true };
+        }
+      }
+      const checked = normalizeDocument(docArgs);
+      if (!checked.ok) return { text: `error INVALID_ARGUMENT (nothing made)\n${checked.errors.join('\n')}`, isError: true };
+      const wanted = checked.request;
+      const canSave = () => chrome.permissions.contains({ permissions: ['downloads'] }).catch(() => false);
+      let saveAs = false;
+      if ((this.#modes.get(conversationId) ?? 'ask') === 'ask' || !(await canSave())) {
+        const answer = await this.broker.open<'save' | 'save-as' | 'discard'>(conversationId, 'save-file', { filename: wanted.filename, mimeType: DOCUMENT_MIME[wanted.format], bytes: 0, preview: `${describeDocument(wanted)}, made on this device` }, signal);
+        if (answer !== 'save' && answer !== 'save-as') return { text: 'make_document · the user discarded the file; nothing was saved.', isError: true };
+        saveAs = answer === 'save-as';
+      }
+      if (!(await canSave())) return { text: "error SAVE_FAILED (not saved)\nSaving files needs Chrome's downloads permission, which the user has not allowed.", isError: true };
+      let bytes: Uint8Array;
+      try {
+        bytes = await makeDocumentBytes(wanted, officeMedia);
+      } catch (error) {
+        return { text: `error MAKE_FAILED (nothing saved)\n${(error instanceof Error ? error.message : String(error)).slice(0, 300)}`, isError: true };
+      }
+      const saved = await saveText({ filename: wanted.filename, content: bytesToBase64(bytes), mimeType: DOCUMENT_MIME[wanted.format], base64: true }, saveAs).catch((error: Error) => ({ state: 'interrupted' as const, error: error.message, name: wanted.filename, downloadId: -1 }));
+      if (saved.state !== 'complete') return { text: `error SAVE_FAILED (not saved)\nThe download did not complete: ${saved.error ?? 'interrupted'}.`, isError: true };
+      const entry = await appendEntry(conversationId, { type: 'ui', kind: 'download', data: { name: saved.name, downloadId: saved.downloadId, bytes: bytes.length } });
+      this.emit(conversationId, { type: 'message_end', entry: { kind: 'download', id: entry.id, name: saved.name, downloadId: saved.downloadId, bytes: bytes.length, at: entry.at } });
+      return { text: `make_document · saved "${saved.name}" in Downloads: ${describeDocument(wanted)}, ${(bytes.length / 1024).toFixed(0)} KB.${wanted.notes.length ? ` Note: ${wanted.notes.join('; ')}.` : ''}`, isError: false };
+    }
+    if (call.toolName === 'record_screen') {
+      const { startRecording, stopRecording, recordingStatus } = await import('./screen-record');
+      const tabId = typeof args.tabId === 'number' ? args.tabId : (await this.scope.tabsOf(conversationId))[0];
+      if (tabId === undefined) return { text: 'error: there is no tab in this task to record. Open the page first.', isError: true };
+      const action = String(args.action ?? '');
+      if (action === 'status') {
+        const st = recordingStatus(tabId);
+        return { text: st.running ? `record_screen · recording this tab: ${st.seconds.toFixed(0)} s, ${st.frames} pictures so far.` : 'record_screen · no recording is running in this tab.', isError: false };
+      }
+      if (action === 'start') {
+        const seconds = Math.min(3600, Math.max(5, typeof args.maxSeconds === 'number' ? args.maxSeconds : 90));
+        try {
+          await startRecording(tabId, seconds);
+        } catch (error) {
+          return { text: `error RECORD_FAILED (nothing recorded)\n${(error instanceof Error ? error.message : String(error)).slice(0, 300)}`, isError: true };
+        }
+        return { text: `record_screen · recording this tab (up to ${seconds} s). Do the steps now, then call record_screen with action stop. What is on the screen is recorded; nothing is saved until you stop and the person agrees.`, isError: false };
+      }
+      if (action !== 'stop') return { text: 'error: record_screen action must be start, stop or status.', isError: true };
+      let made;
+      try {
+        made = await stopRecording(tabId);
+      } catch (error) {
+        return { text: `error RECORD_FAILED (nothing saved)\n${(error instanceof Error ? error.message : String(error)).slice(0, 300)}`, isError: true };
+      }
+      const filename = recordFilename(args.filename).replace(/\.(mp4|webm)$/i, '') + (made.container === 'webm' ? '.webm' : '.mp4');
+      const summary = describeRecording({ seconds: made.seconds, frames: made.frames, bytes: made.bytes, width: made.width, height: made.height, container: made.container, clicks: made.clicks, notes: made.notes });
+      const canSave = () => chrome.permissions.contains({ permissions: ['downloads'] }).catch(() => false);
+      let saveAs = false;
+      if ((this.#modes.get(conversationId) ?? 'ask') === 'ask' || !(await canSave())) {
+        const answer = await this.broker.open<'save' | 'save-as' | 'discard'>(conversationId, 'save-file', { filename, mimeType: made.container === 'webm' ? 'video/webm' : 'video/mp4', bytes: made.bytes, preview: `A recording of this tab (${made.seconds.toFixed(1)} s) made on this device` }, signal);
+        if (answer !== 'save' && answer !== 'save-as') return { text: `record_screen · the user did not want the file saved. The recording is kept for this task as recording:last (compose_video and media can use it). ${summary}`, isError: false };
+        saveAs = answer === 'save-as';
+      }
+      if (!(await canSave())) return { text: `record_screen · not saved (Chrome's downloads permission is not allowed); the recording is kept as recording:last. ${summary}`, isError: false };
+      const { saveHeldUrl: save } = await import('./downloads');
+      const saved = await save(made.url, filename, saveAs).catch((error: Error) => ({ state: 'interrupted' as const, error: error.message, name: filename, downloadId: -1 }));
+      if (saved.state !== 'complete') return { text: `error SAVE_FAILED (not saved)\nThe download did not complete: ${saved.error ?? 'interrupted'}. The recording is kept as recording:last. ${summary}`, isError: true };
+      return { text: `record_screen · saved "${saved.name}" in Downloads. ${summary}`, isError: false };
+    }
+    if (call.toolName === 'convert_media') {
+      const checked = normalizeConvert(args);
+      if (!checked.ok) return { text: `error INVALID_ARGUMENT (nothing converted)\n${checked.errors.join('\n')}`, isError: true };
+      const wanted = checked.request;
+      const canSave = () => chrome.permissions.contains({ permissions: ['downloads'] }).catch(() => false);
+      let saveAs = false;
+      if ((this.#modes.get(conversationId) ?? 'ask') === 'ask' || !(await canSave())) {
+        const answer = await this.broker.open<'save' | 'save-as' | 'discard'>(conversationId, 'save-file', { filename: wanted.filename, mimeType: convertMime(wanted.format), bytes: 0, preview: `A converted file made on this device: ${describeConvert(wanted)}` }, signal);
+        if (answer !== 'save' && answer !== 'save-as') return { text: 'convert_media · the user discarded the file; nothing was converted.', isError: true };
+        saveAs = answer === 'save-as';
+      }
+      if (!(await canSave())) return { text: "error SAVE_FAILED (not saved)\nSaving files needs Chrome's downloads permission, which the user has not allowed.", isError: true };
+      let made;
+      try {
+        const { convertOnDevice } = await import('./compose');
+        made = await convertOnDevice(wanted);
+      } catch (error) {
+        return { text: `error CONVERT_FAILED (nothing saved)\n${(error instanceof Error ? error.message : String(error)).slice(0, 400)}`, isError: true };
+      }
+      const saved = await saveHeldUrl(made.url, wanted.filename, saveAs).catch((error: Error) => ({ state: 'interrupted' as const, error: error.message, name: wanted.filename, downloadId: -1 }));
+      if (saved.state !== 'complete') return { text: `error SAVE_FAILED (not saved)\nThe download did not complete: ${saved.error ?? 'interrupted'}.`, isError: true };
+      return { text: `convert_media · saved "${saved.name}" in Downloads: ${(made.bytes / 1048576).toFixed(1)} MB, ${made.container.toUpperCase()}, about ${made.seconds.toFixed(1)} s, converted in ${(made.ms / 1000).toFixed(1)} s.${made.notes.length ? ` Note: ${made.notes.join('; ')}.` : ''}`, isError: false };
+    }
+    if (call.toolName === 'compose_video') {
+      const { specFromArgs } = await import('@src/agent/design-image');
+      const resolved = specFromArgs(args);
+      const normal = normalizeSpec(resolved.spec);
+      if (!normal.ok) return { text: `error INVALID_ARGUMENT (nothing made)\n${normal.errors.join('\n')}`, isError: true };
+      const asked = composeFilename(args.filename, normal.spec.format === 'png' ? 'png' : normal.spec.format === 'gif');
+      const canSave = () => chrome.permissions.contains({ permissions: ['downloads'] }).catch(() => false);
+      let saveAs = false;
+      if ((this.#modes.get(conversationId) ?? 'ask') === 'ask' || !(await canSave())) {
+        const answer = await this.broker.open<'save' | 'save-as' | 'discard'>(conversationId, 'save-file', { filename: asked, mimeType: asked.endsWith('.png') ? 'image/png' : asked.endsWith('.gif') ? 'image/gif' : asked.endsWith('.webm') ? 'video/webm' : 'video/mp4', bytes: 0, preview: `A video made on this device: ${describeSpec(normal.spec)}` }, signal);
+        if (answer !== 'save' && answer !== 'save-as') return { text: 'compose_video · the user discarded the video; nothing was made.', isError: true };
+        saveAs = answer === 'save-as';
+      }
+      if (!(await canSave())) return { text: "error SAVE_FAILED (not saved)\nSaving files needs Chrome's downloads permission, which the user has not allowed.", isError: true };
+      let made;
+      try {
+        const { composeOnDevice } = await import('./compose');
+        made = await composeOnDevice(normal.spec);
+        if (resolved.notes.length) made.notes = [...made.notes, ...resolved.notes];
+      } catch (error) {
+        return { text: `error COMPOSE_FAILED (nothing saved)\n${(error instanceof Error ? error.message : String(error)).slice(0, 400)}`, isError: true };
+      }
+      // the file keeps the name asked for, with the ending of what was really made
+      const filename = asked.replace(/\.(mp4|webm|gif|png)$/i, '') + (made.container === 'png' ? '.png' : made.container === 'gif' ? '.gif' : made.container === 'webm' ? '.webm' : '.mp4');
+      // A finished picture is also kept with the task's attachments, so `upload` can put it into a website's file picker (a file saved to Downloads is not reachable by upload).
+      let keptId = '';
+      if (made.container === 'png') {
+        try {
+          const data = await (await fetch(made.url)).blob();
+          keptId = crypto.randomUUID();
+          await putBlob({ id: keptId, conversationId, name: filename, mimeType: 'image/png', size: data.size, data, createdAt: new Date().toISOString() });
+        } catch { keptId = ''; }
+      }
+      const saved = await saveHeldUrl(made.url, filename, saveAs).catch((error: Error) => ({ state: 'interrupted' as const, error: error.message, name: filename, downloadId: -1 }));
+      if (saved.state !== 'complete') return { text: `error SAVE_FAILED (not saved)\nThe download did not complete: ${saved.error ?? 'interrupted'}.${keptId ? ` The picture itself was made and is kept as attachment id ${keptId}: upload with attachmentIds ["${keptId}"] still works.` : ''}`, isError: true };
+      return { text: `${keptId ? `Kept as attachment id ${keptId}: to put this picture on a website use upload with attachmentIds ["${keptId}"] (no path or second download needed).\n` : ''}compose_video · saved "${saved.name}" in Downloads: ${made.seconds.toFixed(1)} s, ${made.frames} frames, ${(made.bytes / 1048576).toFixed(1)} MB (${made.container.toUpperCase()}, ${made.videoCodec}${made.audioCodec ? ` and ${made.audioCodec}` : ', no sound'}), made in ${(made.renderMs / 1000).toFixed(1)} s.${made.notes.length ? ` Note: ${made.notes.join('; ')}.` : ''}`, isError: false };
     }
     if (call.toolName !== 'save_file') return { text: `error: ${call.toolName} is not available.`, isError: true };
     const check = checkSave(args);
@@ -1629,7 +1904,8 @@ export class RunManager {
       else if (value.status === 'cancelled') record.outcome = undefined;
       record.canonicalBrowserFinish = undefined;
       await this.#setStatus(record, status, record.reason);
-      postWorkspace({ type: 'finished', runId });
+      // Paths of files this run saved, so the Workspace's computer agent can move or open them.
+      postWorkspace({ type: 'finished', runId, files: status === 'done' ? await downloadedSince(record.startedAt) : [] });
     } catch {
       record.canonicalBrowserFinish = finish;
       await this.#setStatus(
@@ -1723,7 +1999,13 @@ export class RunManager {
       // turns after two calm ones run at none. Measured 2026-11-23 on the same 26 live tasks: 26 of 26 passed at fixed high and at adaptive, 0 tool errors in both,
       // adaptive mean 52 s against 72 s and 257 calls against 342.
       // One model setting for every turn: high (owner decision 2026-11-23 after the matched runs: adaptive and none each failed tasks that high completed; high is only 10 to 20 seconds slower).
-      const effort = new EffortControl('high', { fixed: true, noMax: true });
+      // Founder rule 2026-12-01 (replaces the 2026-11-23 fixed-high decision): first turns run at none; a failed call, a result in doubt, a read-back of written work or a stall runs the next turn
+      // at high, and two calm turns later it is none again. Measured on a live staging run: 53 turns at 13 s average (high, 300 to 1,500 reasoning tokens) took 11 minutes for a five-sheet check.
+      // Owner decision 2026-12-02, after measuring the same Excel task in each mode (none 15 turns, one sheet of four verified; adaptive 14 turns, all four right; fixed high 54 turns, unfinished at 8 minutes):
+      // adaptive is the default. The model is DeepSeek V4.1 Flash 1017. It thinks first, drops to none on routine turns, and goes back to high after an error, a result in doubt, a read-back or a stall.
+      // A measuring setting for developers: `xroga_effort_mode` in extension storage is none, adaptive or high. Unset means adaptive.
+      const mode = ((await chrome.storage.local.get('xroga_effort_mode').catch(() => ({})) as { xroga_effort_mode?: unknown }).xroga_effort_mode);
+      const effort = mode === 'none' ? new EffortControl('none', { fixed: true }) : mode === 'high' ? new EffortControl('high', { fixed: true }) : new EffortControl('none', { adaptive: true, noMax: true });
       let recoveryReadOnly = false;
       let interrupted: ReturnType<typeof planRestore>['results'] = [];
       try {
@@ -1826,27 +2108,33 @@ export class RunManager {
         // Every run may point at a place inside an element and use the canvas tool: a painted editor (timeline, design tool, game, map) is recognised only on the page,
         // never from the request, so gating this on vision or on a keyword skill left unfamiliar canvas apps without a way to click. The cost is about 500 cached tokens.
         const pointAt = true;
-        const fullToolList = toolsForRun({
+        // Comparison builds only (WXT_AUTORUN_NO_SKILLS): the skill tools are not offered either.
+        const skillTool = new Set(['find_skill', 'read_skill', 'save_skill', 'site_action']);
+        const noSkills = import.meta.env.WXT_AUTORUN_NO_SKILLS === '1';
+        const allTools = toolsForRun({
           pointAt,
           vision: model.profile.vision, localScreenshots: !!canonical,
           agentTools: isWorker
-            ? [DELEGATE_TOOL, BATCH_TOOL, SCRIPT_CONSOLE_TOOL, MENU_PATH_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL] : [])]
-            : [DELEGATE_TOOL, BATCH_TOOL, SCRIPT_CONSOLE_TOOL, MENU_PATH_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, SITE_SCAN_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PYTHON_REPL_TOOL] : []), ...(canonical?.plugins ? [...PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, PLUGIN_CONNECT_TOOL] : []), ...PARALLEL_TOOLS],
+            ? [DELEGATE_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, JOB_ALERTS_TOOL, BUSINESSES_TOOL, HIRING_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL] : [])]
+            : [DELEGATE_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, JOB_ALERTS_TOOL, BUSINESSES_TOOL, HIRING_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, ...(canonical ? [HTTP_GET_TOOL, SITE_SCAN_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PYTHON_REPL_TOOL] : []), ...(canonical?.plugins ? [...PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, PLUGIN_CONNECT_TOOL] : []), ...PARALLEL_TOOLS],
         });
-        // A request that only reads starts with the small tool list; the model switches to the full one if it needs to act.
-        const { tools, full: fullTools } = startingTools(
-          fullToolList,
-          askedEntry?.type === 'message' ? userText(askedEntry) : '',
-        );
-        // Playbooks that fit the request, added once to the system prompt (the same text every turn, so the prefix stays cached).
+        const baseToolList = noSkills ? allTools.filter(t => !skillTool.has(t.name)) : allTools;
+        // The picture tools (ocr, find_image, find_color, parse_screen) are in every run: any request may turn out to need them, and nothing should have to guess that first.
+        const fullToolList = [...baseToolList, ...ON_DEMAND_TOOLS.filter(tool => !baseToolList.some(have => have.name === tool.name))];
+        // Playbooks the words suggest are only listed; the page reached brings its own in full (loop.ts). The text is the same every turn, so it stays cached.
         const askedText = askedEntry?.type === 'message' ? userText(askedEntry) : '';
         // Verified guidance from this owner's earlier runs on this site: text for the model, never an approval.
         const hints = await hintsForRun(session.tabIds(), askedText).catch(() => ({ text: '', ids: [] as string[] }));
         usedHintIds = hints.ids;
         askedRequest = askedText;
         const remembered = await memoryForRun(conversationId).catch(() => '');
-        const playbooks = [skillsSection(askedText), hints.text, remembered].filter(Boolean).join('\n\n');
-        const timings = new RunTimings();
+        const playbooks = [playbookIndex(askedText), capabilityNote(askedText, fullToolList), hints.text, remembered].filter(Boolean).join('\n\n');
+        // Every turn waits for every tool it is sent: the run starts with the core and what this request is known to need, and loads the rest by name.
+        const { tools, full: fullTools } = startingTools(fullToolList, askedText, {
+          guidance: playbooks,
+          files: askedEntry?.type === 'message' && askedEntry.message.parts.some(part => part.type === 'attachment'),
+        });
+        const timings = new RunTimings(undefined, runId);
         // The connected-app tools this run's searches found, by name, so a call to one reaches the guarded routes.
         const appTools = new Map<string, AppToolInfo>();
         // What this task's searches already asked and listed, so a repeated search or a made-up tool name is answered here, at once,
@@ -1856,18 +2144,24 @@ export class RunManager {
         // wrapApp and ask are defined below with the tool dispatch; the caller reads them lazily.
         let pluginRun: (name: PluginToolName, body: unknown) => ReturnType<typeof runPluginTool> = () => Promise.reject(new Error('Connected apps are not ready.'));
         const pluginCaller = repairingPluginCaller((name, body) => pluginRun(name, body), slug => [...appTools.values()].some(info => info.slug === slug && info.kind === 'write'));
+        // Posts this run has already been shown, so a repeat search brings only new ones.
+        const opportunitiesShown = new Set<string>();
         const loop = new AgentLoop({
           effort,
           timings,
           conversationId,
           runId,
           startedAt: record.startedAt,
+          tables: tablePersistence(conversationId),
+          embed: embedOnDevice,
           model,
+          canvasRules: LAZY_CANVAS_RULES ? canvasRules(tools.map(t => t.name)) : undefined,
           system:
             agentSystemPrompt({
               responseLanguage: settings.responseLanguage,
               tools: tools.map(t => t.name),
               customInstructions: settings.customInstructions,
+              lazyCanvas: LAZY_CANVAS_RULES,
             }) +
             (playbooks ? `\n\n${playbooks}` : '') +
             (canonical
@@ -1876,7 +2170,9 @@ export class RunManager {
           tools,
           fullTools,
           mode: () => this.#modes.get(conversationId) ?? conversation.mode,
-          layer: layerPort(session, this.border),
+          layer: canonical
+            ? withServerSearch(layerPort(session, this.border), (query, stop) => serverSearch(canonical!.runId, query, stop))
+            : layerPort(session, this.border),
           host: this.#host(conversationId, session),
           signal: controller.signal,
           emit: (event, entry) => this.emit(conversationId, event, entry),
@@ -1893,6 +2189,10 @@ export class RunManager {
           attachmentPreviewChars: canonical ? 8_000 : undefined,
           thumbnail,
           localScreenshots: !!canonical,
+          // Owner decision 2026-12-03: when no bundled skill fits a task, look in the public skill catalogs (a few keywords of the request, never the request itself, a page or a file).
+          onlineSkills: true,
+          // Skill lookups: GitHub is read directly (the policy names it), every other address through the Xroga backend's public read, since this extension's own pages may not reach other sites.
+          siteFetch: canonical ? skillFetch(canonical.runId, controller.signal) : undefined,
           agentTool: async (call, signal) => {
             if (call.toolName === 'start_parallel_tasks' && !isWorker) return this.#workers.start(conversationId, call.input);
             if (call.toolName === 'parallel_task_status' && !isWorker) {
@@ -1902,7 +2202,32 @@ export class RunManager {
               // Read-only helpers, each in its own tab, run together; they never act, so nothing here needs an approval.
               const { jobs, problems } = parseJobs(call.input);
               if (!jobs.length) return { text: `error INVALID_ARGUMENT (nothing started)\n${problems.join('\n')}`, isError: true };
-              return runSubagents({ layer: layerPort(session, this.border), signal }, jobs, problems);
+              const search = canonical ? (query: string, stop?: AbortSignal) => serverSearch(canonical!.runId, query, stop) : undefined;
+              return runSubagents({ layer: layerPort(session, this.border), signal, search }, jobs, problems);
+            }
+            if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session, this.border), signal, sitemapPages: home => this.#sitemapContactPages(home, signal), fetchHtml, allowed: url => !isBlockedSite(url, this.permissions.blockedSites()) });
+            if (call.toolName === 'outreach') return manageOutreach(call.input);
+            if (call.toolName === 'job_alerts') return jobAlerts(call.input);
+            if (call.toolName === 'leads') {
+              const done = await manageLeads(call.input);
+              // The export is saved from here, so the model never retypes the book into save_file.
+              const file = csvSave(call.input, done);
+              return file ? this.#agentTool(conversationId, { ...call, toolName: 'save_file', input: file }, signal) : done;
+            }
+            if (call.toolName === 'find_businesses' || call.toolName === 'find_hiring') {
+              return (call.toolName === 'find_businesses' ? findBusinesses : findHiring)(call.input, {
+                signal,
+                allowed: url => !isBlockedSite(url, this.permissions.blockedSites()),
+                wrap: text => session.wrap(text, { site: 'OpenStreetMap and public job boards' }),
+              });
+            }
+            if (call.toolName === 'find_opportunities') {
+              return findOpportunities(call.input, {
+                signal,
+                shown: opportunitiesShown,
+                allowed: url => !isBlockedSite(url, this.permissions.blockedSites()),
+                wrap: text => session.wrap(text, { site: 'public posts and job boards' }),
+              });
             }
             const wrapApp = (text: string, source: string) => session.wrap(text, { connectedApp: source });
             const ask = (change: boolean) => (approval: Parameters<Parameters<typeof runPluginTool>[4]>[0]) =>
@@ -2004,6 +2329,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
           checkpointBase: resumed ? { turns: resumed.turns, usage: resumed.usage } : undefined,
           recoveryReadOnly,
           protectUncertainWrites: !!canonical,
+          approveMcp: (q, sig) => this.broker.open<string>(conversationId, 'mcp-approve', q as unknown as Record<string, unknown>, sig).then(a => a === 'approve'),
           takeSteering: () => {
             const queue = this.#queues.get(conversationId)?.splice(0) ?? [];
             if (queue.length) this.#emitQueue(conversationId);
@@ -2084,7 +2410,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
           );
           let status: 'cancelled' | 'completed' | 'failed' = controller.signal.aborted
             ? 'cancelled'
-            : end?.status === 'done' && end.outcome === 'success' && actions.length > 0
+            : end?.status === 'done' && end.outcome === 'success' && (actions.length > 0 || end.chat === true)
               ? 'completed'
               : 'failed';
           const assistant = branch.findLast(entry => entry.type === 'message' && entry.message.role === 'assistant');
@@ -2111,12 +2437,29 @@ The name ${asked} was not offered in this task. Do not search again: call one of
             canonical.requestInterrupted
           ) {
             postWorkspace({ type: 'paused', runId: finishedRunId });
+            // A model request that only timed out (the provider was slow, nothing was lost) is picked up again by itself,
+            // twice at most, so the person does not have to press Resume for a hiccup that carries no decision.
+            if (
+              canonical.requestInterrupted &&
+              !pausedByUser &&
+              !connectionLost &&
+              !controller.signal.aborted &&
+              /timeout|timed out/i.test(canonical.lastErrorCode ?? '') &&
+              (this.#autoResumes.get(conversationId) ?? 0) < 2
+            ) {
+              this.#autoResumes.set(conversationId, (this.#autoResumes.get(conversationId) ?? 0) + 1);
+              setTimeout(() => {
+                void this.#continue(conversationId, 'interrupted', 'the model request timed out and the run resumed by itself; observe before acting.').catch(() => undefined);
+              }, 2000);
+            }
           } else {
+            this.#autoResumes.delete(conversationId);
             record.canonicalBrowserFinish = {
               status,
               actions,
               result: status === 'completed' ? result?.slice(0, 200_000) : undefined,
               ...(end?.direct ? { direct: true as const } : {}),
+              ...(end?.chat ? { chat: true as const } : {}),
               localStatus: record.status,
             };
             await this.#setStatus(record, 'interrupted', 'Syncing the saved result with Workspace.');

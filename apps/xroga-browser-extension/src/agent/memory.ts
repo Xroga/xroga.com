@@ -17,9 +17,9 @@ export interface Fact {
   at: number;
 }
 
-export const MAX_FACTS = 60;
+export const MAX_FACTS = 500;
 export const MAX_FACT_CHARS = 400;
-const MAX_SECTION_CHARS = 5_000;
+const MAX_SECTION_CHARS = 12_000;
 const SUGGESTION_AGE_MS = 14 * 24 * 3_600_000;
 
 export const MEMORY_TOOL = {

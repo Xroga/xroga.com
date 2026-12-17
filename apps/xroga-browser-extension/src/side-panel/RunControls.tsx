@@ -73,10 +73,13 @@ export function QueueList({
   items,
   onEdit,
   onDelete,
+  onSendNow,
 }: {
   items: QueuedMessage[];
   onEdit: (item: QueuedMessage) => void;
   onDelete: (item: QueuedMessage) => void;
+  /** Interrupt the agent's current step and send this message now; the agent goes on from it with the history it has. */
+  onSendNow: (item: QueuedMessage) => void;
 }) {
   if (!items.length) return null;
   return (
@@ -85,6 +88,9 @@ export function QueueList({
       {items.map(item => (
         <div key={item.id} className="flex items-start gap-2">
           <span className="flex-1 whitespace-pre-wrap">{item.text}</span>
+          <button type="button" className="font-medium text-nb-link underline" onClick={() => onSendNow(item)}>
+            {t('queue.sendNow')}
+          </button>
           <button type="button" className="text-nb-link underline" onClick={() => onEdit(item)}>
             {t('queue.edit')}
           </button>

@@ -129,7 +129,8 @@ const BINARY_KEYS = new Set(['image', 'data', 'base64', 'thumb', 'thumbnail']);
  */
 export function scrubDeep<T>(value: T, strict = false, key = ''): T {
   if (typeof value === 'string') {
-    if (BINARY_KEYS.has(key)) return value;
+    // Image bytes are never text: an image part of a request carries them as a data URL under the key `url`, and the strict retry used to replace that whole string.
+    if (BINARY_KEYS.has(key) || /^data:image\/[a-z0-9.+-]+;base64,/i.test(value)) return value;
     let text = scrubCredentialLike(value);
     if (strict) text = text.replace(/[A-Za-z0-9_+/=-]{24,}/g, run => (/^[a-z]+(?:-[a-z]+)+$/.test(run) ? run : '[long identifier removed]'));
     return text as unknown as T;

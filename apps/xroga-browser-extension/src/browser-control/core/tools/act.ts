@@ -155,7 +155,7 @@ export async function click(ctx: ToolContext, args: ClickArgs): Promise<ToolOutc
       if (judged.category) {
         throw new LayerError(
           'INVALID_ARGUMENT',
-          `${first.description} is a ${judged.category} action (${judged.reason}); it can be clicked once per call, not ${args.count} times. Nothing was dispatched.`,
+          `${first.description} is a ${judged.category} action (${judged.reason}); it can be clicked once per call, not ${args.count} times. Nothing was dispatched. Send the same click again WITHOUT count: one click already selects or opens it, and a second click would only activate it twice or start renaming it.`,
         );
       }
     }
@@ -173,7 +173,7 @@ export async function click(ctx: ToolContext, args: ClickArgs): Promise<ToolOutc
       if ((args.count ?? 1) > 1 && gate.category) {
         throw new LayerError(
           'INVALID_ARGUMENT',
-          `${target.description} is a ${gate.category} action (${gate.reason}); it can be clicked once per call, not ${args.count} times. Nothing was dispatched.`,
+          `${target.description} is a ${gate.category} action (${gate.reason}); it can be clicked once per call, not ${args.count} times. Nothing was dispatched. Send the same click again WITHOUT count: one click already selects or opens it, and a second click would only activate it twice or start renaming it.`,
         );
       }
       const { outcome, evidence } = await withEvidence(ctx, target, args.expect, {}, () =>
@@ -365,10 +365,31 @@ export async function scroll(ctx: ToolContext, args: ScrollArgs): Promise<ToolOu
         after = await settleScroll(ctx, container, current);
       }
     }
-    const moved = after.top - before.top;
-    const atEnd = after.top + after.clientHeight >= after.height - 1;
-    const atStart = after.top <= 0;
-    const signals = [`offset ${Math.round(before.top)} → ${Math.round(after.top)} px`];
+    let moved = after.top - before.top;
+    // An app whose page itself does not scroll (a mail list, a side panel): the wheel at the middle found nothing to move, so the panel that can move is found and
+    // scrolled here, instead of costing the model turns to find it (the direction-aware container choice seen in OpenBUA, written here).
+    let panel: string | null = null;
+    let panelMove = 0;
+    if (moved === 0 && !container && args.to === undefined && deltaY !== 0) {
+      const probe = ctx.tab().probe!;
+      const frames = await (await ctx.attach()).topology.frames();
+      const found = await probe.callGlobal<{ x: number; y: number; label: string; top: number } | null>(frames[0], 'largestScroller', deltaY > 0);
+      if (found) {
+        outcome = await dispatchWheel(ctx, { x: found.x, y: found.y }, 0, deltaY);
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const top = await probe.callGlobal<number>(frames[0], 'scrollerTop');
+        panelMove = top - found.top;
+        if (panelMove !== 0) {
+          panel = found.label;
+          moved = panelMove;
+        }
+      }
+    }
+    const atEnd = panel === null && after.top + after.clientHeight >= after.height - 1;
+    const atStart = panel === null && after.top <= 0;
+    const signals = panel === null
+      ? [`offset ${Math.round(before.top)} → ${Math.round(after.top)} px`]
+      : [`the page itself does not scroll, so the panel${panel ? ` «${panel}»` : ''} was scrolled ${Math.round(panelMove)} px`];
     if (rounds) signals.push(`${rounds} more rounds, page height ${Math.round(grew.from)} → ${Math.round(grew.to)} px${atEnd ? ', no more content appeared' : ''}`);
     if (deltaY > 0 && atEnd) signals.push('end reached');
     if (deltaY < 0 && atStart) signals.push('top reached');

@@ -7,6 +7,9 @@ import { untrusted } from '@src/browser-control/core/text';
 import { skillNonce } from './well-known-skills';
 import { parseSkillMd } from './skill-md';
 import { POOL_HOST } from './aas-skills';
+import { loadRegistryCandidate } from './skill-registries';
+import { EXTRA_POOL_REPOS, extraFileUrl } from './extra-pool';
+import { VENDOR_PROVIDER, isVendorSkillUrl } from './vendor-skills';
 import type { FetchLike } from './well-known-skills';
 
 export interface OnlineCandidate {
@@ -39,7 +42,7 @@ export function safeKeywords(task: string): string {
   return [...new Set(words)].slice(0, 12).join(' ');
 }
 
-async function getText(fetchImpl: FetchLike, url: string, accept: string): Promise<{ ok: true; text: string } | { ok: false; status?: number }> {
+export async function getText(fetchImpl: FetchLike, url: string, accept: string): Promise<{ ok: true; text: string } | { ok: false; status?: number }> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
@@ -112,7 +115,11 @@ export function skillFileUrl(c: OnlineCandidate, file: string): string | null {
 
 /** One file beside a pool skill, as untrusted text (cut at 60,000 characters). */
 export async function loadSkillFile(c: OnlineCandidate, file: string, fetchImpl: FetchLike): Promise<string | null> {
-  const url = skillFileUrl(c, file);
+  if (c.provider === 'skillssh') {
+    if (!/^[A-Za-z0-9][A-Za-z0-9._/-]{0,160}$/.test(file) || file.includes('..') || file.includes('//')) return null;
+    return (await loadRegistryCandidate(c, fetchImpl, file))?.text ?? null;
+  }
+  const url = c.provider === 'xpool' ? await extraFileUrl(c, file) : skillFileUrl(c, file);
   if (!url) return null;
   const got = await getText(fetchImpl, url, 'text/plain');
   return got.ok && got.text.trim() ? got.text.slice(0, 60_000) : null;
@@ -131,11 +138,16 @@ export async function loadBundledCandidate(c: OnlineCandidate): Promise<OnlineCa
 
 /** Fetches one candidate's SKILL.md. Valid format required; the body is untrusted and unverified. */
 export async function loadCandidate(c: OnlineCandidate, fetchImpl: FetchLike): Promise<OnlineCandidate | null> {
+  if (c.provider === 'skillssh' || c.provider === 'browsesh') return loadRegistryCandidate(c, fetchImpl);
   const u = new URL(c.fetchUrl);
-  const hosts = c.provider === 'aas' || c.provider === 'harness' ? [POOL_HOST] : SKILLSHUB.hosts;
+  const hosts = c.provider === 'aas' || c.provider === 'harness' || c.provider === 'xpool' || c.provider === VENDOR_PROVIDER ? [POOL_HOST] : SKILLSHUB.hosts;
+  // A vendor's own skill must be a SKILL.md in that vendor's skills repository.
+  if (c.provider === VENDOR_PROVIDER && !isVendorSkillUrl(u)) return null;
   // The pool's file must come from the pinned commit of its own repository (no redirect, no credentials).
   if (u.protocol !== 'https:' || !hosts.includes(u.hostname) || u.username || u.password) return null;
   if (c.provider === 'aas' && !/^\/sickn33\/agentic-awesome-skills\/[a-f0-9]{40}\/skills\/[A-Za-z0-9._-]+\/SKILL\.md$/.test(u.pathname)) return null;
+  // The extra pool's skills come from the three pinned repositories and their commits only.
+  if (c.provider === 'xpool' && !(EXTRA_POOL_REPOS.some(r => u.pathname.startsWith(`/${r}/`)) && /^\/[^/]+\/[^/]+\/[a-f0-9]{40}\/(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+\/SKILL\.md$/.test(u.pathname) && !u.pathname.includes('..'))) return null;
   // Browser Harness's guides are plain Markdown from its pinned commit (no SKILL.md front matter).
   if (c.provider === 'harness' && !/^\/browser-use\/browser-harness\/[a-f0-9]{40}\/(?:agent-workspace\/domain-skills\/[A-Za-z0-9._%-]+\/[A-Za-z0-9._%-]+|interaction-skills\/[A-Za-z0-9._%-]+)\.md$/.test(u.pathname)) return null;
   const got = await getText(fetchImpl, c.fetchUrl, 'text/markdown, text/plain');

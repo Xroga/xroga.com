@@ -1,0 +1,439 @@
+// `find_opportunities`: many public places where people ask for a service or post paid work, searched at the same time, in one
+// call. No key, no page loads, no clicks. The source adapters follow the ones in VladUZH/harken (MIT) and
+// Paul-Taiwo/openlisten (MIT), written here for the browser; the job-board sources follow those projects' public endpoints.
+// It only reads. Which of the results is a real prospect is the model's judgement, not a word list's.
+import type { AgentTool } from './tools';
+import { buyingSignals, signalLine } from './intent';
+
+export interface Opportunity {
+  source: string;
+  title: string;
+  text: string;
+  url: string;
+  author?: string;
+  /** The source's own labels for the post. */
+  tags?: string;
+  /** ISO day it was posted, when the source says. */
+  posted?: string;
+}
+
+interface Source {
+  /** What the source holds, for the tool's description. */
+  about: string;
+  /** Every entry is someone asking to hire, so a looser match is still a lead. */
+  clients?: boolean;
+  /** How an author is reached when the source never publishes an address. */
+  reach?: string;
+  read(query: string, ask: Ask, since: Date, limit: number): Promise<Opportunity[]>;
+}
+
+/** One public address; with a body it is a POST of that JSON (the few sources that only take a search that way). */
+type Ask = (url: string, post?: unknown) => Promise<unknown>;
+
+const TIMEOUT_MS = 12_000;
+const CACHE_MS = 10 * 60_000;
+const CACHE_MAX = 300;
+const TEXT_CHARS = 320;
+// About 6,000 tokens: every later step of the run carries what a search returned, so a result is kept short.
+const OUTPUT_CHARS = 24_000;
+const CLIENTS_FIRST = 30;
+const FIRST_PER_SOURCE = 2;
+const NEAR_CHARS = 160;
+/** Two of three words close together still count; one word out of several does not. */
+const CLOSE_ENOUGH = 0.6;
+const A_WORD = 0.3;
+
+const enc = encodeURIComponent;
+const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
+const rows = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? (v.filter(x => x && typeof x === 'object') as Record<string, unknown>[]) : []);
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+export function plain(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&(#x?[0-9a-f]+|\w+);/gi, (all, code: string) => {
+      if (code[0] !== '#') return ENTITIES[code.toLowerCase()] ?? all;
+      const n = code[1]?.toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : Number(code.slice(1));
+      return Number.isInteger(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : all;
+    })
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function day(v: unknown): string | undefined {
+  const t = typeof v === 'number' ? new Date(v < 1e12 ? v * 1000 : v) : new Date(str(v));
+  return Number.isNaN(t.getTime()) ? undefined : t.toISOString().slice(0, 10);
+}
+
+const item = (source: string, title: unknown, text: unknown, url: unknown, author: unknown, posted: unknown): Opportunity => ({
+  source,
+  title: plain(str(title)).slice(0, 200),
+  text: plain(str(text)),
+  url: str(url),
+  ...(str(author) ? { author: str(author) } : {}),
+  ...(day(posted) ? { posted: day(posted) } : {}),
+});
+
+/** Comments of Hacker News's monthly "who is hiring" or "freelancer" thread that match the words. */
+async function hnThread(name: string, title: RegExp, query: string, ask: Ask, limit: number): Promise<Opportunity[]> {
+  const threads = rows(obj(await ask('https://hn.algolia.com/api/v1/search_by_date?tags=story,author_whoishiring&hitsPerPage=12')).hits);
+  const thread = threads.find(h => title.test(str(h.title)));
+  if (!thread) return [];
+  const found = await ask(
+    `https://hn.algolia.com/api/v1/search_by_date?query=${enc(query)}&tags=comment,story_${enc(str(thread.objectID))}&hitsPerPage=${limit}`,
+  );
+  return rows(obj(found).hits).map(h => item(name, thread.title, h.comment_text, `https://news.ycombinator.com/item?id=${str(h.objectID)}`, h.author, h.created_at));
+}
+
+export const SOURCES: Record<string, Source> = {
+  freelancer: {
+    about: 'projects clients have posted on Freelancer.com, with budgets; name the service, e.g. "website design"',
+    clients: true,
+    reach: 'reply through this link; Freelancer.com never shows a client’s e-mail, on any page',
+    read: async (q, ask, _since, limit) => {
+      const found = await ask(`https://www.freelancer.com/api/projects/0.1/projects/active/?query=${enc(q)}&sort_field=time_submitted&full_description=true&compact=true&job_details=true&limit=${Math.min(limit, 100)}`);
+      return rows(obj(obj(found).result).projects).map(p => {
+        const budget = obj(p.budget);
+        const money = budget.minimum ? `Budget ${str(budget.minimum)}-${str(budget.maximum)} ${str(obj(p.currency).code)} ${str(p.type)}. ` : '';
+        const tags = rows(p.jobs).map(j => str(j.name)).filter(Boolean).join(', ');
+        return {
+          ...item('freelancer', p.title, `${money}${tags ? `Skills: ${tags}. ` : ''}${str(p.description)}`, `https://www.freelancer.com/projects/${str(p.seo_url)}`, '', p.time_submitted),
+          ...(tags ? { tags } : {}),
+        };
+      });
+    },
+  },
+  hackernews: {
+    about: 'Hacker News posts and comments',
+    read: async (q, ask, since, limit) => {
+      const found = await ask(
+        `https://hn.algolia.com/api/v1/search_by_date?query=${enc(q)}&tags=(story,comment)&numericFilters=created_at_i>${Math.floor(since.getTime() / 1000)}&hitsPerPage=${limit}`,
+      );
+      return rows(obj(found).hits).map(h =>
+        item('hackernews', h.title ?? h.story_title, h.comment_text ?? h.story_text, `https://news.ycombinator.com/item?id=${str(h.objectID)}`, h.author, h.created_at),
+      );
+    },
+  },
+  hn_freelance: {
+    about: 'this month’s Hacker News "Freelancer? Seeking freelancer?" thread',
+    read: (q, ask, _since, limit) => hnThread('hn_freelance', /freelancer/i, q, ask, limit),
+  },
+  hn_hiring: {
+    about: 'this month’s Hacker News "Who is hiring?" thread',
+    read: (q, ask, _since, limit) => hnThread('hn_hiring', /who is hiring/i, q, ask, limit),
+  },
+  bluesky: {
+    about: 'Bluesky posts',
+    read: async (q, ask, since, limit) => {
+      const found = await ask(`https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=${enc(q)}&sort=latest&since=${enc(since.toISOString())}&limit=${Math.min(limit, 100)}`);
+      return rows(obj(found).posts).map(p => {
+        const handle = str(obj(p.author).handle);
+        return item('bluesky', '', obj(p.record).text, `https://bsky.app/profile/${handle}/post/${str(p.uri).split('/').pop()}`, handle, p.indexedAt);
+      });
+    },
+  },
+  mastodon: {
+    about: 'Mastodon hashtag timelines (#hiring, #forhire, #freelance)',
+    read: async (_q, ask) => {
+      const lists = await Promise.all(['hiring', 'forhire', 'freelance'].map(tag => ask(`https://mastodon.social/api/v1/timelines/tag/${tag}?limit=40`)));
+      return lists.flatMap(list => rows(list).map(p => item('mastodon', '', p.content, p.url, obj(p.account).acct, p.created_at)));
+    },
+  },
+  lemmy: {
+    about: 'Lemmy community posts',
+    read: async (q, ask, _since, limit) => {
+      const found = await ask(`https://lemmy.world/api/v3/search?q=${enc(q)}&sort=New&type_=Posts&limit=${Math.min(limit, 50)}`);
+      return rows(obj(found).posts).map(p => {
+        const post = obj(p.post);
+        return item('lemmy', post.name, post.body, post.ap_id, obj(p.creator).name, post.published);
+      });
+    },
+  },
+  github: {
+    about: 'open GitHub issues and discussions (bounties, help wanted)',
+    read: async (q, ask, since, limit) => {
+      const found = await ask(
+        `https://api.github.com/search/issues?q=${enc(`${q} is:open created:>${since.toISOString().slice(0, 10)}`)}&sort=created&per_page=${Math.min(limit, 100)}`,
+      );
+      return rows(obj(found).items).map(i => item('github', i.title, i.body, i.html_url, obj(i.user).login, i.created_at));
+    },
+  },
+  stackexchange: {
+    about: 'Stack Overflow questions (people stuck on a problem)',
+    read: async (q, ask, since, limit) => {
+      const found = await ask(
+        `https://api.stackexchange.com/2.3/search/advanced?site=stackoverflow&q=${enc(q)}&sort=creation&order=desc&filter=withbody&fromdate=${Math.floor(since.getTime() / 1000)}&pagesize=${Math.min(limit, 100)}`,
+      );
+      return rows(obj(found).items).map(i => item('stackexchange', i.title, i.body, i.link, obj(i.owner).display_name, i.creation_date));
+    },
+  },
+  uktenders: {
+    about: 'UK public bodies asking for a supplier (Contracts Finder tenders, with the buyer\'s own contact e-mail); name the service, e.g. "website", "video production", "cleaning"',
+    clients: true,
+    read: async (_q, ask, since) => {
+      const found = await ask(`https://www.contractsfinder.service.gov.uk/Published/Notices/OCDS/Search?stages=tender&publishedFrom=${since.toISOString().slice(0, 19)}&size=100`);
+      return rows(obj(found).releases).map(r => {
+        const tender = obj(r.tender);
+        const buyer = obj(r.buyer);
+        const contact = obj(rows(r.parties).find(p => str(obj(p).id) === str(buyer.id))?.contactPoint);
+        const value = obj(tender.value);
+        return item(
+          'uktenders',
+          `${str(tender.title)} (${str(buyer.name)})`,
+          `${str(tender.description)} ${value.amount ? `Value ${str(value.amount)} ${str(value.currency)}.` : ''} ${str(contact.email) ? `Contact ${str(contact.email)}.` : ''}`,
+          `https://www.contractsfinder.service.gov.uk/Notice/${str(r.id).slice(0, 36)}`,
+          buyer.name,
+          r.date,
+        );
+      });
+    },
+  },
+  eutenders: {
+    about: 'EU public bodies asking for a supplier (TED tender notices, all member states); name the service, e.g. "software development", "graphic design"',
+    clients: true,
+    read: async (q, ask, since, limit) => {
+      const found = await ask('https://api.ted.europa.eu/v3/notices/search', {
+        query: `FT~(${q.replace(/[^\p{L}\p{N} ]/gu, ' ').trim()}) AND publication-date>=${since.toISOString().slice(0, 10).replace(/-/g, '')}`,
+        fields: ['title-proc', 'publication-date', 'buyer-name'],
+        limit: Math.min(limit, 50),
+        page: 1,
+        scope: 'ACTIVE',
+      });
+      const pick = (v: unknown): string => {
+        const m = obj(v);
+        const first = m.eng ?? Object.values(m)[0];
+        return str(Array.isArray(first) ? first[0] : first);
+      };
+      return rows(obj(found).notices).map(n =>
+        item('eutenders', `${pick(n['title-proc'])} (${pick(n['buyer-name'])})`, pick(n['title-proc']), `https://ted.europa.eu/en/notice/-/detail/${str(n['publication-number'])}`, pick(n['buyer-name']), str(n['publication-date']).slice(0, 10)),
+      );
+    },
+  },
+  remotive: {
+    about: 'Remotive remote jobs and contracts',
+    read: async (q, ask, _since, limit) =>
+      rows(obj(await ask(`https://remotive.com/api/remote-jobs?search=${enc(q)}&limit=${limit}`)).jobs).map(j =>
+        item('remotive', `${str(j.title)} at ${str(j.company_name)}`, `${str(j.job_type)} ${str(j.candidate_required_location)} ${str(j.salary)} ${str(j.description)}`, j.url, j.company_name, j.publication_date),
+      ),
+  },
+  remoteok: {
+    about: 'Remote OK remote jobs',
+    read: async (_q, ask) =>
+      rows(await ask('https://remoteok.com/api'))
+        .filter(j => j.position)
+        .map(j => item('remoteok', `${str(j.position)} at ${str(j.company)}`, `${str(j.location)} ${str(j.description)}`, j.url, j.company, j.date)),
+  },
+  jobicy: {
+    about: 'Jobicy remote jobs',
+    read: async (_q, ask) =>
+      rows(obj(await ask('https://jobicy.com/api/v2/remote-jobs?count=50')).jobs).map(j =>
+        item('jobicy', `${str(j.jobTitle)} at ${str(j.companyName)}`, `${str(j.jobGeo)} ${str(j.jobExcerpt)}`, j.url, j.companyName, j.pubDate),
+      ),
+  },
+  arbeitnow: {
+    about: 'Arbeitnow jobs, mostly Europe',
+    read: async (_q, ask) =>
+      rows(obj(await ask('https://www.arbeitnow.com/api/job-board-api')).data).map(j =>
+        item('arbeitnow', `${str(j.title)} at ${str(j.company_name)}`, `${str(j.location)} ${str(j.description)}`, j.url, j.company_name, j.created_at),
+      ),
+  },
+};
+
+export const OPPORTUNITIES_TOOL: AgentTool = {
+  name: 'find_opportunities',
+  source: 'agent',
+  group: 'working',
+  description:
+    'Find people and companies asking for help or offering paid work, across many public sources at once, in one call: ' +
+    Object.entries(SOURCES).map(([id, s]) => `${id} (${s.about})`).join(', ') +
+    '. Use it FIRST for client hunting, job or freelance hunting and finding demand for a product or service. ' +
+    'Give several short queries in the words the other side would write ("need a web designer", "react contract", "looking for bookkeeper"); more queries find more. ' +
+    'Results start with the closest matches of each source, and a later search leaves out what you already saw. Each has their address, author and any email in the post; judge each one (someone selling the same service is not a client). ' +
+    'For Reddit, LinkedIn, Facebook, Upwork and other sites not listed, also use web_search with site: (for example site:reddit.com) or open them in the person’s own tabs.',
+  parameters: {
+    type: 'object',
+    properties: {
+      queries: { type: 'array', minItems: 1, items: { type: 'string', minLength: 2, maxLength: 200 }, description: 'Short searches, each a few words' },
+      sources: { type: 'array', items: { type: 'string', enum: Object.keys(SOURCES) }, description: 'Which sources; leave out for all' },
+      sinceDays: { type: 'integer', minimum: 1, description: 'How far back to look (default 45)' },
+      perSource: { type: 'integer', minimum: 1, maximum: 100, description: 'Results asked of each source per query (default 25)' },
+    },
+    required: ['queries'],
+    additionalProperties: false,
+  },
+};
+
+/** The query's words without their endings, so "designer" also finds "design" and "needed" finds "need". */
+const wordsOf = (query: string): string[] => [...new Set((query.toLowerCase().match(/[\p{L}\p{N}+#.]{3,}/gu) ?? []).map(w => (w.length > 5 ? w.slice(0, -2) : w)))];
+
+/**
+ * How closely a post says what was asked: the weight of the query's words found near each other. A word found in most of the
+ * results says little and a rare one says much, so weights come from the results themselves; no word is listed here, and it
+ * holds for every trade and language. A word in the title counts again.
+ */
+export function closeness(title: string, text: string, query: string, weight: (word: string) => number = () => 1): { score: number; at: number } {
+  const words = wordsOf(query);
+  if (!words.length) return { score: 1, at: 0 };
+  const total = words.reduce((n, w) => n + weight(w), 0);
+  const head = title.toLowerCase();
+  const lower = `${head} ${text.toLowerCase()}`;
+  const hits: [at: number, word: number][] = [];
+  words.forEach((w, i) => {
+    for (let at = lower.indexOf(w); at >= 0; at = lower.indexOf(w, at + w.length)) hits.push([at, i]);
+  });
+  hits.sort((a, b) => a[0] - b[0]);
+  let best = { score: 0, at: 0 };
+  for (let start = 0; start < hits.length && best.score < 1; start++) {
+    const near = new Set<number>();
+    for (let i = start; i < hits.length && hits[i][0] - hits[start][0] <= NEAR_CHARS; i++) near.add(hits[i][1]);
+    const score = [...near].reduce((n, i) => n + weight(words[i]), 0) / total;
+    if (score > best.score) best = { score, at: Math.max(0, hits[start][0] - head.length - 1) };
+  }
+  const inTitle = words.reduce((n, w) => n + (head.includes(w) ? weight(w) : 0), 0) / total;
+  return { score: best.score + inTitle / 2, at: best.at };
+}
+
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+
+const cache = new Map<string, { at: number; value: unknown }>();
+export function resetOpportunityCache(): void {
+  cache.clear();
+}
+
+export interface OpportunityDeps {
+  signal: AbortSignal;
+  fetch?: typeof fetch;
+  /** A source address the person's settings block is not read. */
+  allowed?: (url: string) => boolean;
+  wrap(text: string): string;
+  now?: () => number;
+  /** Addresses already shown in this run. A later search leaves them out, so it only brings new ones. */
+  shown?: Set<string>;
+}
+
+export async function findOpportunities(input: unknown, deps: OpportunityDeps): Promise<{ text: string; isError: boolean }> {
+  const args = obj(input);
+  const queries = [...new Set((Array.isArray(args.queries) ? args.queries : []).map(q => str(q).trim()).filter(q => q.length >= 2))];
+  if (!queries.length) return { text: 'error INVALID_ARGUMENT: give at least one query', isError: true };
+  const asked = (Array.isArray(args.sources) ? args.sources.map(str) : []).filter(id => id in SOURCES);
+  const ids = asked.length ? asked : Object.keys(SOURCES);
+  const now = deps.now?.() ?? Date.now();
+  const sinceDays = Number(args.sinceDays) >= 1 ? Math.floor(Number(args.sinceDays)) : 45;
+  const since = new Date(now - sinceDays * 86_400_000);
+  const limit = Number(args.perSource) >= 1 ? Math.min(100, Math.floor(Number(args.perSource))) : 25;
+  const get = deps.fetch ?? fetch;
+
+  const pending = new Map<string, Promise<unknown>>();
+  const ask: Ask = (url, post) => {
+    const key = post === undefined ? url : `${url} ${JSON.stringify(post)}`;
+    const hit = cache.get(key);
+    if (hit && now - hit.at < CACHE_MS) return Promise.resolve(hit.value);
+    const going = pending.get(key);
+    if (going) return going;
+    const read = (async () => {
+      if (deps.allowed && !deps.allowed(url)) throw new Error('blocked in Settings');
+      const response = await get(url, {
+        credentials: 'omit',
+        signal: AbortSignal.any([deps.signal, AbortSignal.timeout(TIMEOUT_MS)]),
+        ...(post === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(post) }),
+      });
+      if (!response.ok) throw new Error(response.status === 403 || response.status === 429 ? 'asked us to slow down' : `answered ${response.status}`);
+      const value: unknown = await response.json();
+      if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value as string);
+      cache.set(key, { at: now, value });
+      return value;
+    })();
+    pending.set(key, read);
+    return read;
+  };
+
+  const failed = new Map<string, string>();
+  const groups = await Promise.all(
+    ids.flatMap(id =>
+      queries.map(async query => {
+        try {
+          const source = SOURCES[id];
+          // A board of clients' own projects is read deeply: it costs one request and ranking finds the fitting ones.
+          const found = await source.read(query, ask, since, source.clients ? 100 : limit);
+          return found
+            .filter(o => /^https?:\/\//.test(o.url) && (!o.posted || o.posted >= since.toISOString().slice(0, 10) || id.startsWith('hn_')))
+            .map(o => ({ ...o, query }));
+        } catch (error) {
+          failed.set(id, deps.signal.aborted ? 'stopped' : error instanceof Error && error.name !== 'TimeoutError' ? error.message : 'no answer in time');
+          return [];
+        }
+      }),
+    ),
+  );
+
+  const candidates = groups.flat();
+  const found = new Map<string, number>();
+  const corpus = [...new Map(candidates.map(o => [o.url, `${o.title} ${o.text}`.toLowerCase()])).values()];
+  const weight = (word: string): number => {
+    let n = found.get(word);
+    if (n === undefined) found.set(word, (n = corpus.filter(t => t.includes(word)).length));
+    return Math.log(1 + corpus.length / (1 + n));
+  };
+  const seen = new Set<string>();
+  const unique = candidates
+    .flatMap(o => {
+      const { score, at } = closeness(o.tags ? `${o.title} ${o.tags}` : o.title, o.text, o.query, weight);
+      return score >= (SOURCES[o.source].clients ? A_WORD : CLOSE_ENOUGH) ? [{ ...o, score, at }] : [];
+    })
+    // The closest first, so of two copies of a post the better match is the one kept.
+    .sort((a, b) => b.score - a.score || (b.posted ?? '').localeCompare(a.posted ?? ''))
+    .filter(o => {
+      const same = `${o.author ?? ''} ${(o.text || o.title).slice(0, 160)}`.toLowerCase();
+      if (seen.has(o.url) || seen.has(same)) return false;
+      seen.add(o.url);
+      seen.add(same);
+      return true;
+    });
+  const fresh = deps.shown ? unique.filter(o => !deps.shown!.has(o.url)) : unique;
+  const earlier = unique.length - fresh.length;
+  // What clients posted themselves comes first: every one of those is a lead. Then the best few of every other source, so a
+  // busy source does not push a quiet one out; the rest follow.
+  const taken = new Map<string, number>();
+  const first = fresh.filter(o => {
+    const n = taken.get(o.source) ?? 0;
+    taken.set(o.source, n + 1);
+    return n < (SOURCES[o.source].clients ? CLIENTS_FIRST : FIRST_PER_SOURCE);
+  });
+  const all = [...new Set([...first.filter(o => SOURCES[o.source].clients), ...first, ...fresh])];
+
+  const lines: string[] = [];
+  let size = 0;
+  let shown = 0;
+  for (const o of all) {
+    // The addresses of the whole post are listed, so cutting its text does not lose them.
+    const emails = [...new Set(o.text.match(EMAIL) ?? [])].slice(0, 5);
+    const block = [
+      `${shown + 1}. [${o.source}${o.posted ? ` · ${o.posted}` : ''}${o.author ? ` · ${o.author}` : ''}] ${o.title}`.trim(),
+      `   ${o.url}`,
+      ...(emails.length ? [`   emails: ${emails.join(', ')}`] : SOURCES[o.source].reach ? [`   contact: ${SOURCES[o.source].reach}`] : []),
+      ...(signalLine(buyingSignals(`${o.title} ${o.text}`, o.posted, new Date(now))) ? [`   ${signalLine(buyingSignals(`${o.title} ${o.text}`, o.posted, new Date(now)))}`] : []),
+      // A long post is shown around the words that matched.
+      ...(o.text ? [`   ${o.text.slice(Math.max(0, Math.min(o.at - 150, o.text.length - TEXT_CHARS)), Math.max(0, Math.min(o.at - 150, o.text.length - TEXT_CHARS)) + TEXT_CHARS)}`] : []),
+    ].join('\n');
+    if (size + block.length > OUTPUT_CHARS) break;
+    lines.push(block);
+    size += block.length;
+    shown++;
+    deps.shown?.add(o.url);
+  }
+
+  const count = new Map<string, number>();
+  for (const o of all) count.set(o.source, (count.get(o.source) ?? 0) + 1);
+  const head = [
+    `find_opportunities · ${all.length} found${shown < all.length ? `, the ${shown} closest shown (the rest match less well)` : ''} · last ${sinceDays} days`,
+    ...(earlier ? [`${earlier} already shown earlier, left out`] : []),
+    ...(count.size ? [`by source: ${[...count].map(([id, n]) => `${id} ${n}`).join(', ')}`] : []),
+    'Each entry is the post itself, with every e-mail address it holds: list it from here without opening its page. Sites that hide a buyer’s address hide it on the page too.',
+    ...(failed.size ? [`not read: ${[...failed].map(([id, why]) => `${id} (${why})`).join(', ')}`] : []),
+  ];
+  if (!all.length) return { text: [...head, earlier ? 'Nothing new. Try other words for more.' : 'Nothing matched. Try shorter or different words, or a longer sinceDays.'].join('\n'), isError: failed.size === ids.length };
+  // Said last, where it is read just before the next step.
+  const end = 'These entries already hold every address and contact the posts give: opening their pages or searching again for an e-mail will not find one. Where an entry has none, give its link as the way to reach them.';
+  return { text: `${head.join('\n')}\n${deps.wrap(lines.join('\n'))}\n${end}`, isError: false };
+}

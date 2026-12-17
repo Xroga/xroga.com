@@ -2,7 +2,8 @@ import { createModel, resolveProfile } from '@src/llm';
 import { diagnoseSecretShape, scrubDeep } from '@src/browser-control';
 import type { ResolvedModel } from '@src/agent/run';
 import { workspaceRequest } from './bridge';
-import { fitRequest } from './fit-request';
+import { fitRequest, type RequestLimits } from './fit-request';
+import { fitTools, protectedFor, SERVER_TOOL_LIMIT } from './fit-tools';
 import { EffortControl, outputRoom } from './effort';
 
 export const XROGA_MODEL = 'deepseek_v4_1_flash_1017';
@@ -80,6 +81,8 @@ export async function startXrogaModelRun(
     remainingMs?: number;
     plugins?: boolean;
     activeRunLimit?: number;
+    /** What one request may carry, as this server states it; absent on an older server, which keeps the earlier numbers. */
+    limits?: RequestLimits;
     /** The model route accepts page images (verified on the server); otherwise screenshots stay local. */
     vision?: boolean;
   };
@@ -90,6 +93,8 @@ export async function startXrogaModelRun(
   let turn = start.turns ?? 0;
   let requestInterrupted = false;
   let lastErrorCode: string | undefined;
+  // An older Xroga server lists at most 32 tools per request; once it says so the cap is kept for the rest of the run.
+  let toolCap: number | undefined = typeof start.limits?.tools === 'number' && start.limits.tools >= 1 ? Math.floor(start.limits.tools) : undefined;
   let allowance: { nextUnlockAt?: string } | undefined;
   const remainingTurns = (start.maxTurns ?? 12) - turn;
   const remainingMs = start.remainingMs ?? 600_000;
@@ -104,13 +109,13 @@ export async function startXrogaModelRun(
     throw new Error('This browser task has reached its time or turn limit.');
   }
   const chat = createModel(
-    { kind: 'openai-compatible', baseUrl: MODEL_URL, modelName: XROGA_MODEL, maxOutputTokens: 6_144 },
+    { kind: 'openai-compatible', baseUrl: MODEL_URL, modelName: XROGA_MODEL, maxOutputTokens: 64_000 },
     {
       fetch: async (url, init) => {
         if (String(url) !== `${MODEL_URL}/chat/completions` || typeof init?.body !== 'string') {
           throw new Error('Unexpected browser model request.');
         }
-        const request = fitRequest(JSON.parse(init.body));
+        const request = fitRequest(JSON.parse(init.body), start.limits ?? {});
         try {
           // Compaction's summary call is a model request too, and the server counts it. The loop's own turn count does not, so a
           // request can reach the end of the segment before the loop asks for the next one: renew it here, before it is refused.
@@ -131,7 +136,8 @@ export async function startXrogaModelRun(
                     turn: ++turn,
                     // Whatever a page, a file or an earlier step put into the conversation, nothing credential-shaped leaves the browser: the server refuses the whole turn for it.
                     messages: scrubDeep(request.messages, strict),
-                    tools: request.tools,
+                    // Never more than the server accepts, and never cut by position: the least-needed tools go first, so the image maker and file tools stay.
+                    tools: Array.isArray(request.tools) ? fitTools(request.tools, toolCap ?? SERVER_TOOL_LIMIT, protectedFor(firstUserText(request.messages), request.tools)) : request.tools,
                     tool_choice: request.tool_choice,
                     // Reasoning tokens count against the output limit: a thinking turn gets more room than the 2,048 of a plain one. The server asks
                     // for the effort it allows (none, high, max), sets the room and the spend ceiling for it, and answers with the effort it used.
@@ -158,9 +164,20 @@ export async function startXrogaModelRun(
                 turn--;
                 continue;
               }
+              // Refused before anything ran because the list is longer than this server allows: asked again with the first 32 tools (the
+              // built-ins come first; an app tool left out is still reachable through plugin_read / plugin_act), under the same turn number.
+              const fields = (busy as { detail?: { fields?: string[] } } | null)?.detail?.fields;
+              if (code === 'BROWSER_REQUEST_INVALID' && !toolCap && !signal.aborted && fields?.includes('tools:too_big') && Array.isArray(request.tools) && request.tools.length > 32) {
+                toolCap = 32;
+                turn--;
+                continue;
+              }
               const temporary = code === 'BROWSER_GATEWAY_UNAVAILABLE' || code === 'BROWSER_MODEL_EMPTY';
-              if (temporary && !signal.aborted && stalls < 3) stalls++;
-              else if (code !== 'BROWSER_MODEL_BUSY' || Date.now() + wait > deadline) throw busy;
+              if (temporary && !signal.aborted && stalls < 12) stalls++;
+              // BROWSER_RUN_BUSY is the server's lease check (an earlier request of this run still being finished, for at most its 100 s lease), answered before any provider call or charge: wait and ask again like a full model gate, instead of pausing the run for a person to resume it.
+              else if ((code !== 'BROWSER_MODEL_BUSY' && code !== 'BROWSER_RUN_BUSY') || Date.now() + wait > deadline) throw busy;
+              // The lease check is answered before the server records the turn, and it accepts only the next number: ask again under the same one.
+              if (code === 'BROWSER_RUN_BUSY') turn--;
               await new Promise<void>((resolve, reject) => {
                 const timer = setTimeout(resolve, wait);
                 signal.addEventListener('abort', () => { clearTimeout(timer); reject(signal.reason); }, { once: true });
@@ -267,4 +284,13 @@ export async function startXrogaModelRun(
       return requestInterrupted;
     },
   };
+}
+
+/** The person's first message of the run, as plain text, for matching a request to tools. */
+function firstUserText(messages: unknown): string {
+  if (!Array.isArray(messages)) return '';
+  const m = messages.find(x => (x as { role?: string })?.role === 'user') as { content?: unknown } | undefined;
+  if (typeof m?.content === 'string') return m.content;
+  if (Array.isArray(m?.content)) return m.content.map(p => ((p as { text?: unknown })?.text as string) ?? '').join(' ');
+  return '';
 }

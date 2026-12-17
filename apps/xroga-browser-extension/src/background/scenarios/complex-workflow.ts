@@ -34,17 +34,19 @@ defineScenario({
     // 3. only when they agree: find the card and the column on the pixel board and drag
     let dragged = false;
     let listing = '';
+    let shotInfo = '';
     if (matches) {
       // Parse the board only (a part of the page): its place as fractions of the page, from the page itself.
       const box = await evaluate<{ x0: number; y0: number; x1: number; y1: number }>(tabId, undefined, '(() => { const r = document.getElementById("board").getBoundingClientRect(); return { x0: r.left / innerWidth, y0: r.top / innerHeight, x1: r.right / innerWidth, y1: r.bottom / innerHeight }; })()');
       const region: [number, number, number, number] = [box.x0, box.y0, box.x1, box.y1];
       const marked = (await ctx.call('screenshot', { marks: true, region })) as Result;
-      const plain = (await ctx.call('screenshot', { region })) as Result;
+      const plain = (await ctx.call('screenshot', { region, grid: false })) as Result;
       const m = marked.data as Shot | undefined;
       const p = plain.data as Shot | undefined;
       const read = await recognizeImage(p!.base64!, p!.mimeType ?? 'image/png', 'eng');
       const entries = parseScreen(m?.marks ?? [], read.lines, { width: p!.width!, height: p!.height! }, region);
       listing = describeScreen(entries).slice(0, 400);
+      shotInfo = `picture ${p!.width}x${p!.height}, ${read.lines.length} lines read (${read.lines.map(l => `${Math.round(l.confidence)}:${l.text.slice(0, 12)}`).join(' | ').slice(0, 300)}), ${(m?.marks ?? []).length} marks`;
       // White words on a dark blue card are what text recognition reads worst, so the card is picked the way a model that sees the marked picture would: the numbered region in the Pending column below its heading.
       const heading = entries.find(e => /pending/i.test(e.text));
       const card = entries.find(e => e.kind === 'mark' && !/pending|approved/i.test(e.text) && e.at[0] < 0.4 && (heading ? e.at[1] > heading.at[1] + 0.06 : e.at[1] > 0.4));
@@ -59,7 +61,7 @@ defineScenario({
     const status = await evaluate<string>(tabId, undefined, "document.getElementById('status').textContent");
     return outcome(
       'the table and the PDF both say 9,990, so the card is found on the pixel board and dragged into Approved, and the page says approved INV-17',
-      JSON.stringify({ pdfUrl, tableTotal, pdfTotal, matches, dragged, status, listing }),
+      JSON.stringify({ pdfUrl, tableTotal, pdfTotal, matches, dragged, status, listing, shotInfo }),
       matches && dragged && status === 'status: approved INV-17',
     );
   },

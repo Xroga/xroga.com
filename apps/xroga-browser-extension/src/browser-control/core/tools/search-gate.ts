@@ -14,6 +14,13 @@ export class SearchGate<T> {
 
   constructor(private readonly now: () => number = Date.now) {}
 
+  /** Forgets every answer and rest (the scenarios start each from nothing). */
+  reset(): void {
+    this.#cache.clear();
+    this.#cool.clear();
+    this.#last.clear();
+  }
+
   /** A good answer to the same question from the same engine, if one was read lately. */
   cached(engine: string, query: string): Hits<T> | undefined {
     const hit = this.#cache.get(`${engine} ${query.toLowerCase()}`);

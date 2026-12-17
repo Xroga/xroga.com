@@ -137,6 +137,59 @@ defineCheck({
 });
 
 defineCheck({
+  name: 'panel-lead-export',
+  title: 'leads csv saved as a file',
+  description: 'The lead book exported with the leads tool: the Save card names leads.csv and a file with the leads lands in Downloads.',
+  async run() {
+    await seedFixtureModel();
+    const page = await chrome.tabs.create({ url: `${FIXTURE_ORIGIN}/c-text.html`, active: false });
+    await waitForLoad(page.id!);
+    const view = await chrome.tabs.create({ url: chrome.runtime.getURL(`/sidepanel.html#tab=${page.id}`), active: true });
+    await waitForLoad(view.id!);
+    await sleep(600);
+    const id = page.id!;
+    const saved: number[] = [];
+    const listener = (item: chrome.downloads.DownloadItem) => saved.push(item.id);
+    chrome.downloads.onCreated.addListener(listener);
+    const before = (await chrome.storage.local.get('xroga-leads'))['xroga-leads'];
+    try {
+      await chrome.storage.local.remove('xroga-leads');
+      await scriptReplies([
+        { toolCalls: [{ name: 'leads', input: { action: 'save', leads: [{ name: 'Ann Lee', company: 'Northwind', email: 'ann@northwind.example', note: '=SUM(1,1)' }] } }] },
+        { toolCalls: [{ name: 'leads', input: { action: 'csv' } }] },
+        { text: 'Exported the leads.' },
+      ]);
+      await panel(id, 'type-send', { text: 'Add Ann Lee and export my leads as a CSV' });
+      let card = '';
+      for (let i = 0; i < 80 && !card.includes('Save this file?'); i++) {
+        await sleep(150);
+        card = (await panel(id, 'read')).body;
+      }
+      await panel(id, 'click', { label: 'Save' });
+      await waitForText(id, 'Exported the leads.');
+      const items = await Promise.all(saved.map(async d => (await finish(d))));
+      const item = items[0];
+      const report = {
+        cardNamesFile: card.includes('Save this file?') && card.includes('leads.csv') && card.includes('ann@northwind.example'),
+        oneFile: items.length === 1,
+        name: item?.filename.split(/[/\\]/).pop(),
+        complete: item?.state === 'complete',
+        bytes: item?.fileSize,
+      };
+      if (!report.cardNamesFile || !report.oneFile || report.name !== 'leads.csv' || !report.complete || !(report.bytes && report.bytes > 80)) throw new Error(JSON.stringify({ ...report, card: card.slice(0, 400) }));
+      return report;
+    } finally {
+      chrome.downloads.onCreated.removeListener(listener);
+      for (const d of saved) await remove(d);
+      if (before === undefined) await chrome.storage.local.remove('xroga-leads');
+      else await chrome.storage.local.set({ 'xroga-leads': before });
+      await chrome.tabs.remove(view.id!).catch(() => undefined);
+      await chrome.tabs.remove(page.id!).catch(() => undefined);
+    }
+  },
+});
+
+defineCheck({
   name: 'panel-save-pdf',
   title: 'save_page_pdf in Ask mode, through the Save card',
   description: 'The agent prints the open page: the Save card shows, Save is clicked, a real PDF (%PDF, A4) lands in Downloads.',

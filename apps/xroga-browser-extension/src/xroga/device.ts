@@ -27,6 +27,9 @@ function safeDetail(body: unknown): Record<string, string[]> | undefined {
   const reason = (body as Record<string, unknown>).reason;
   if (typeof reason === 'string' && /^[A-Z][A-Z0-9_]{2,63}$/.test(reason)) out.reason = [reason];
   if (typeof (body as Record<string, unknown>).providerMessage === 'string') out.providerMessage = [((body as Record<string, string>).providerMessage).slice(0, 300)];
+  // Where a refused request went wrong: a field path and a rule code (for example `tools:too_big`), never a value.
+  const fields = (body as Record<string, unknown>).fields;
+  if (Array.isArray(fields)) out.fields = fields.filter((x): x is string => typeof x === 'string' && /^[\w.]{1,60}:[a-z_]{1,30}$/.test(x)).slice(0, 5);
   for (const key of ['unknown', 'missing', 'allowed']) {
     const value = (body as Record<string, unknown>)[key];
     if (Array.isArray(value)) out[key] = value.filter((x): x is string => typeof x === 'string' && x.length <= 80).slice(0, key === 'allowed' ? 40 : 12);
@@ -42,10 +45,10 @@ async function request(path: string, method: string, data?: unknown, bearer?: st
     credentials: 'omit',
     cache: 'no-store',
     headers: {
-      ...(data === undefined ? {} : { 'Content-Type': 'application/json' }),
+      ...(data === undefined ? {} : { 'Content-Type': data instanceof Uint8Array ? 'audio/wav' : 'application/json' }),
       ...(bearer ? { Authorization: 'Bearer ' + bearer } : {}),
     },
-    body: data === undefined ? undefined : JSON.stringify(data),
+    body: data === undefined ? undefined : data instanceof Uint8Array ? new Uint8Array(data) : JSON.stringify(data),
     signal: AbortSignal.any([AbortSignal.timeout(85_000), ...(signal ? [signal] : [])]),
   });
   if (response.status === 204) return;
@@ -109,6 +112,8 @@ async function currentAccess(device: Device, stale?: Access): Promise<Access> {
     } catch (error) {
       valid = false;
       access = undefined;
+      // The server no longer knows this sign-in. Dropping it lets the panel sign in again by itself.
+      if (error instanceof DeviceError && error.status === 401) await chrome.storage.local.remove(DEVICE_KEY);
       throw error;
     }
   })().finally(() => { refreshing = undefined; });
@@ -141,6 +146,18 @@ export async function deviceRequest(device: Device, path: string, method: string
     const replacement = await currentAccess(device, token);
     if (switching) throw new Error('Xroga is signing out.');
     return request(path, method, data, replacement.value, signal);
+  }
+}
+
+/** Drops this profile's sign-in even when Xroga cannot be told: a new account must never be locked out by an old one. */
+export async function forgetDevice() {
+  try {
+    await revokeDevice();
+  } catch {
+    await chrome.storage.local.remove([DEVICE_KEY, PAIR_KEY]);
+    valid = false;
+    access = undefined;
+    nextStatusCheck = 0;
   }
 }
 

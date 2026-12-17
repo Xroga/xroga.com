@@ -2,7 +2,7 @@
 // activity block. Under a user's message, on hover: its time, Copy, Edit and Restart from here. Under an answer,
 // always: Copy and its time. Retry after an error. A new turn keeps the question in view; auto-scroll resumes only at
 // the bottom, with a jump-to-latest arrow otherwise.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { AttachmentRef, DisplayEntry, ToolRow } from '@src/ui/protocol';
 import { runRows } from '@src/ui/protocol';
@@ -432,26 +432,28 @@ function RunView({
   const activeText = Boolean(streaming?.text.trim());
   return (
     <div className="flex flex-col gap-2 text-sm" data-role="assistant">
+      {/* As in the Workspace: one thinking line on top (held in view while working) that opens to every step, then the updates, the plan last. */}
+      <div className={live ? 'sticky -top-4 z-10 bg-nb-bg py-1' : undefined}>
+        <Activity
+          rows={rows}
+          phase={live ? phaseOf(rows, live.waiting, activeText, !!streaming) : undefined}
+          start={start}
+          end={Date.parse(last.at)}
+        />
+      </div>
+      {replies.map(r => {
+        const text = streaming?.id === r.id ? streaming.text : r.text;
+        return (
+          <Fragment key={r.id}>
+            {text ? (
+              <div className="nb-answer">
+                <Markdown text={text} />
+              </div>
+            ) : null}
+          </Fragment>
+        );
+      })}
       {plan ? <PlanChecklist plan={plan} /> : null}
-      <Activity
-        rows={rows}
-        phase={live ? phaseOf(rows, live.waiting, activeText, !!streaming) : undefined}
-        start={start}
-        end={Date.parse(last.at)}
-      />
-      {replies.map(r =>
-        streaming?.id === r.id ? (
-          streaming.text ? (
-            <div key={r.id} className="nb-answer">
-              <Markdown text={streaming.text} />
-            </div>
-          ) : null
-        ) : r.text ? (
-          <div key={r.id} className="nb-answer">
-            <Markdown text={r.text} />
-          </div>
-        ) : null,
-      )}
       {/* Model, tokens and cost stay in the conversation's record and are not shown for now. */}
       {settled && streaming?.id !== last.id ? (
         <div className="-ml-1 flex items-center gap-0.5">

@@ -237,3 +237,29 @@ describe('the model’s own screenshot', () => {
     expect(rows.find(r => r.tool === 'screenshot')?.thumbnail).toBe('data:image/jpeg;base64,THUMB');
   });
 });
+
+describe('local paths the person wrote', () => {
+  const said = 'Upload C:\\Users\\me\\Documents\\report.xlsx please';
+  it('accepts a path the person wrote, in either slash style and any case', async () => {
+    const { namedPaths } = await import('../attachments');
+    expect(namedPaths(['C:\\Users\\me\\Documents\\report.xlsx'], said)).toEqual({ paths: ['C:\\Users\\me\\Documents\\report.xlsx'] });
+    expect(namedPaths(['c:/users/me/documents/REPORT.xlsx'], said)).toHaveProperty('paths');
+  });
+  it('refuses a path nobody wrote, a relative path and a parent hop', async () => {
+    const { namedPaths } = await import('../attachments');
+    expect(namedPaths(['C:\\Users\\me\\.ssh\\id_rsa'], said)).toHaveProperty('error');
+    expect(namedPaths(['report.xlsx'], said)).toHaveProperty('error');
+    expect(namedPaths(['C:\\Users\\me\\Documents\\..\\secret.txt'], said)).toHaveProperty('error');
+  });
+  it('reads only the person own turns, never the agent notes', async () => {
+    const { userWrittenText } = await import('../attachments');
+    const text = userWrittenText([
+      { role: 'user', content: 'mine C:\\a\\b.txt' },
+      { role: 'user', content: '[Nanobrowser note] C:\\evil\\c.txt' },
+      { role: 'assistant', content: 'C:\\x\\y.txt' },
+    ]);
+    expect(text).toContain('C:\\a\\b.txt');
+    expect(text).not.toContain('evil');
+    expect(text).not.toContain('x\\y');
+  });
+});

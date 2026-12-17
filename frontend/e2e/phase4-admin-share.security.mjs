@@ -4,6 +4,9 @@ import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import vm from 'node:vm';
+import * as openUiLang from '@openuidev/lang-core';
+import * as unified from 'unified';
+import * as remarkParse from 'remark-parse';
 const require=createRequire(new URL('../../package.json',import.meta.url)),ts=require('typescript');
 // Load the real pure presentation validators. The transport fixture continues
 // to replace UI-only leaves, never Share parsing or founder-access policy.
@@ -17,11 +20,27 @@ const pureSources={
   './xrogaRichResults':'lib/xrogaRichResults.ts',
   './responseCoverageContract':'lib/responseCoverageContract.ts',
   '@/lib/osFounderAccess':'lib/osFounderAccess.ts',
+  '../../../backend/src/ai/nativeOpenUi':'../../backend/src/ai/nativeOpenUi.ts',
+  '../../../backend/src/ai/nativeDocumentDownload':'../../backend/src/ai/nativeDocumentDownload.ts',
+  './nativeOpenUi.js':'../../backend/src/ai/nativeOpenUi.ts',
+  './nativeDocumentDownload.js':'../../backend/src/ai/nativeDocumentDownload.ts',
+  './nativeOfficeContent.js':'../../backend/src/ai/nativeOfficeContent.ts',
+  './nativeDiagramTopology.js':'../../backend/src/ai/nativeDiagramTopology.ts',
+  './nativeOpenUiAccuracy.js':'../../backend/src/ai/nativeOpenUiAccuracy.ts',
+  './nativeOpenUiEditorial.js':'../../backend/src/ai/nativeOpenUiEditorial.ts',
+  './nativeMarkdown.js':'../../backend/src/ai/nativeMarkdown.ts',
+  './nativeOpenUiValues.js':'../../backend/src/ai/nativeOpenUiValues.ts',
+  './nativeOpenUiFunctions.generated.js':'../../backend/src/ai/nativeOpenUiFunctions.generated.ts',
+  './answerAuthorizationReview.js':'../../backend/src/ai/answerAuthorizationReview.ts',
 };
 const pureCache=new Map();
 const pureContext=vm.createContext({URL,TextDecoder,console});
 function pureModule(id){
-  if(id==='zod')return require(id);
+  if(id==='zod'||id==='zod/v4')return require(id);
+  if(id==='@openuidev/lang-core')return openUiLang;
+  if(id==='unified')return unified;
+  if(id==='remark-parse')return remarkParse;
+  if(id==='./nativeOpenUiCatalog.json')return {default:JSON.parse(readFileSync(new URL('../../backend/src/ai/nativeOpenUiCatalog.json',import.meta.url),'utf8'))};
   const path=pureSources[id];assert.ok(path,'Unexpected pure fixture dependency '+id);
   if(pureCache.has(path))return pureCache.get(path);
   const exports={};pureCache.set(path,exports);

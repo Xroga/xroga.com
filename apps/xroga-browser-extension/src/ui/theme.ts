@@ -8,9 +8,9 @@ const media = () => matchMedia('(prefers-color-scheme: dark)');
 export function storedTheme(): ThemePreference {
   try {
     const value = localStorage.getItem(KEY);
-    return value === 'light' || value === 'dark' ? value : 'system';
+    return value === 'light' || value === 'system' ? value : 'dark';
   } catch {
-    return 'system';
+    return 'dark';
   }
 }
 
@@ -22,6 +22,7 @@ export function applyTheme(pref: ThemePreference): void {
   }
   const dark = pref === 'dark' || (pref === 'system' && media().matches);
   document.documentElement.classList.toggle('dark', dark);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 }
 
 /** Follows the system's scheme while the preference is "system". */

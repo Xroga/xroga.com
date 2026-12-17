@@ -9,11 +9,11 @@ export const BROWSER_DATA_TOOL = {
   source: 'agent' as const,
   group: 'working' as const,
   description:
-    "The person's own browser: history_search, bookmarks_search, bookmark_add, tabs_all, tabs_duplicates, tabs_group, tabs_group_by_site, tabs_ungroup. History and bookmarks need the person's permission in Settings. Nothing is closed or deleted.",
+    "The person's own browser: history_search, bookmarks_search, bookmark_add, tabs_all, tabs_duplicates, tabs_group, tabs_group_by_site, tabs_ungroup, downloads_list (recent downloads: name, state, size). History and bookmarks need the person's permission in Settings. Nothing is closed or deleted.",
   parameters: {
     type: 'object',
     properties: {
-      action: { type: 'string', enum: ['history_search', 'bookmarks_search', 'bookmark_add', 'tabs_all', 'tabs_duplicates', 'tabs_group', 'tabs_group_by_site', 'tabs_ungroup'] },
+      action: { type: 'string', enum: ['history_search', 'bookmarks_search', 'bookmark_add', 'tabs_all', 'tabs_duplicates', 'tabs_group', 'tabs_group_by_site', 'tabs_ungroup', 'downloads_list'] },
       text: { type: 'string', maxLength: 200 },
       days: { type: 'number', minimum: 1, maximum: 3650 },
       max: { type: 'number', minimum: 1, maximum: 500 },
@@ -27,7 +27,7 @@ export const BROWSER_DATA_TOOL = {
   },
 };
 
-export const READ_ACTIONS = new Set(['history_search', 'bookmarks_search', 'tabs_all', 'tabs_duplicates']);
+export const READ_ACTIONS = new Set(['history_search', 'bookmarks_search', 'tabs_all', 'tabs_duplicates', 'downloads_list']);
 
 export interface TabInfo {
   id?: number;
@@ -119,6 +119,20 @@ export async function runBrowserData(args: Record<string, unknown>, api?: Chrome
       if (!/^https?:\/\//i.test(url)) return { text: 'error: bookmark_add needs an http or https address in url.', isError: true };
       const made = await c.bookmarks.create({ title: String(args.title ?? '') || url, url });
       return { text: `bookmark added: ${made.title} · ${plainUrl(made.url)}`, isError: false };
+    }
+    if (action === 'downloads_list') {
+      if (!c.downloads) return { text: 'error: the browser downloads API is not available in this build, so downloads cannot be listed.', isError: true };
+      const want = String(args.text ?? '').trim().toLowerCase();
+      const all = await c.downloads.search({ orderBy: ['-startTime'], limit: want ? 500 : max });
+      // only the file name is shown, never the folder (it carries the person's account name); a filter is a word of the name or of the source site
+      const base = (p: string | undefined) => (p ?? '').split(/[\\/]/).pop() || '(no name)';
+      const items = all.filter(d => !want || base(d.filename).toLowerCase().includes(want) || (d.url ?? '').toLowerCase().includes(want)).slice(0, max);
+      if (!items.length) return { text: `downloads · nothing${want ? ` matches "${want}"` : ' yet'}`, isError: false };
+      const size = (b: number | undefined) => (b === undefined || b < 0 ? '?' : b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(1)} MB`);
+      return {
+        text: [`downloads · ${items.length}, newest first`, ...items.map((d, n) => `${n + 1}. ${base(d.filename)} · ${d.state ?? '?'}${d.error ? ` (${d.error})` : ''} · ${size(d.fileSize && d.fileSize > 0 ? d.fileSize : d.totalBytes)} · from ${hostOf(d.finalUrl || d.url) || plainUrl(d.url)} · ${d.startTime ? d.startTime.slice(0, 16).replace('T', ' ') : '?'}`)].join('\n'),
+        isError: false,
+      };
     }
     const tabs: TabInfo[] = await c.tabs.query({});
     if (action === 'tabs_all') {

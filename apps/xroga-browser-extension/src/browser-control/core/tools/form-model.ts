@@ -33,5 +33,6 @@ export async function formModel(ctx: ToolContext, args: FormModelArgs): Promise<
   const lines = fields.length
     ? [`form_model · ${fields.length} fields${args.scope ? ` in "${args.scope}"` : ''}, ${empty} empty, ${missing} required still empty`, ...fields.map((f, i) => fieldLine(f, i + 1))]
     : [`form_model · no fields${args.scope ? ` in a form, dialog or group named "${args.scope}"` : ''}`];
-  return withPageState(ctx, 'none', { data: { fields }, lines });
+  // With the page's refs and its submit control in the same result, the next call can be the fill itself: no snapshot turn between.
+  return withPageState(ctx, fields.length ? 'full' : 'none', { data: { fields }, lines });
 }

@@ -27763,9 +27763,9 @@
     },
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sourceSha256": "dba219fea184b59714d2c36619d1c58bd3273e6b232c9d1b4b53e3427bc16fdf",
+      "sourceSha256": "c7ff39cc797a50c14b6f0525d7996122a060a133cc815c5d76358ba2949c4abf",
       "callIds": [
-        "ee548d3cf583cfcbdd91"
+        "7906dfaede9cbeacbfd2"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in decodeBase64UrlUtf8, with no database or Storage client receiver.",
@@ -27809,7 +27809,7 @@
     },
     {
       "path": "frontend/src/lib/landingOutcome.ts",
-      "sourceSha256": "209317a1d41675aea4d93e5e8a8e8481906892f05951edb4669e5ad927ade600",
+      "sourceSha256": "20815a3be9aa1eb53f3a60a72ee327aa4a7a7798df893a904368eba926e4f5da",
       "callIds": [
         "252c1e3eea32c88fbad9"
       ],

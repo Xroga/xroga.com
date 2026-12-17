@@ -32,7 +32,9 @@ export function createsDebt(tool: string, result: Result | undefined): boolean {
   ) {
     return true;
   }
-  if (r?.postcondition?.status === 'unmet') return true;
+  // A guessed wording that did not appear is not an unseen result when the action's own receipt shows the page that changed.
+  const shown = r?.effect.verdict === 'changed' && (result.page?.changed === 'diff' || result.page?.changed === 'full');
+  if (r?.postcondition?.status === 'unmet' && !shown) return true;
   return false;
 }
 

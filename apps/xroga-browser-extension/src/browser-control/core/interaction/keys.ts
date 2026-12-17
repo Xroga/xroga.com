@@ -35,6 +35,7 @@ export function splitChord(keys: string, mac: boolean = onMac()): { modifiers: s
 export function dispatchedKey(key: string): string {
   if (key === 'Enter' || key === 'NumpadEnter' || key === '\r' || key === '\n') return 'Enter';
   if (key === ' ' || key === 'Space') return 'Space';
+  if (key === '\t') return 'Tab';
   return key;
 }
 

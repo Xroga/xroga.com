@@ -1,23 +1,23 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "cd6136f8d43ac7f9fdc068e146d7c235ec30a3704aa63dcce988407f2448972d",
+  "reviewRegistrySha256": "eb01e1a3976be61a3ddb872a8df848116747b3ebe177a47de752cbbd169666cc",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 230,
-    "persistenceCandidates": 1015,
+    "persistenceCandidates": 1020,
     "ownerPredicateCandidates": 264,
-    "reviewRequired": 185,
+    "reviewRequired": 190,
     "reviewedCandidates": 830,
-    "unresolvedSafetyCandidates": 226,
+    "unresolvedSafetyCandidates": 231,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 23
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 185,
+    "REVIEW_REQUIRED": 190,
     "SCOPED_BOUNDARY": 533,
     "NARROW_EXCEPTION": 52,
     "NOT_PERSISTENCE": 204,
@@ -28,8 +28,8 @@
     "result": "BLOCKED",
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
-    "verifiedCandidateBoundaries": 80,
-    "unresolvedCandidateBoundaries": 935,
+    "verifiedCandidateBoundaries": 79,
+    "unresolvedCandidateBoundaries": 941,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -1605,6 +1605,18 @@
       {
         "code": "STALE_NON_PERSISTENCE_REVIEW",
         "id": "OB-fc10f05d3f3b6a53"
+      },
+      {
+        "code": "STALE_CALLER_BINDING",
+        "id": "OB-fc4642be72124449"
+      },
+      {
+        "code": "CHANGED_CALLER_SOURCE",
+        "id": "OB-fc4642be72124449"
+      },
+      {
+        "code": "STALE_NON_PERSISTENCE_REVIEW",
+        "id": "OB-fc4642be72124449"
       },
       {
         "code": "STALE_CALLER_BINDING",
@@ -3976,7 +3988,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "187abb36370526699b39"
+        "id": "1966e0b544fc8426dd7e"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6404,6 +6416,22 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
+        "id": "8746d44d6ab293ea2d2e"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "044500473a0fa5b1f775"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "1f43d019e4642a62314a"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "c1f57b8225d79c77eef9"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
         "id": "6742326272b0d9f8d2df"
       },
       {
@@ -6440,7 +6468,11 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "ee548d3cf583cfcbdd91"
+        "id": "7906dfaede9cbeacbfd2"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "ea924cf5675a47c3c5d0"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6580,7 +6612,7 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "187abb36370526699b39"
+        "id": "1966e0b544fc8426dd7e"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -7328,6 +7360,22 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "8746d44d6ab293ea2d2e"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "044500473a0fa5b1f775"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "1f43d019e4642a62314a"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "c1f57b8225d79c77eef9"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "6742326272b0d9f8d2df"
       },
       {
@@ -7349,6 +7397,10 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "4d9fcf52aec8d1466aaa"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "ea924cf5675a47c3c5d0"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10252,7 +10304,11 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "ee548d3cf583cfcbdd91"
+        "id": "7906dfaede9cbeacbfd2"
+      },
+      {
+        "code": "UNSUPPORTED_MANUAL_DISPOSITION",
+        "id": "252c1e3eea32c88fbad9"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -10265,12 +10321,12 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1015,
-    "structuredVerified": 80,
-    "structuredUnproven": 935,
-    "manualUnresolved": 226,
-    "manualUnsupported": 709,
-    "agreedVerified": 80,
+    "currentCallers": 1020,
+    "structuredVerified": 79,
+    "structuredUnproven": 941,
+    "manualUnresolved": 231,
+    "manualUnsupported": 710,
+    "agreedVerified": 79,
     "proofAwaitingManualReconciliation": 0
   },
   "callers": [
@@ -12432,15 +12488,15 @@
       }
     },
     {
-      "id": "187abb36370526699b39",
+      "id": "1966e0b544fc8426dd7e",
       "path": "backend/src/ai/responsePresentation.ts",
-      "line": 137,
+      "line": 144,
       "enclosing": "normalizeSectionData",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "7e16ea46e2c45bb3855222b9345b895417bd33a4eb005632fb2665150d2737d7"
+      "sourceSha256": "71b199a3853c0677256f0ba9ee3cb72bf8e3424fc3723a8c1d8a16b695807e95"
     },
     {
       "id": "64b99cfd7d4a42c04576",
@@ -31490,6 +31546,50 @@
       }
     },
     {
+      "id": "8746d44d6ab293ea2d2e",
+      "path": "frontend/src/components/native-openui/upstream/components/calculator-tools.tsx",
+      "line": 12,
+      "enclosing": "Curve",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "b60e49bf8636497d63b6f466e2392b59963fc704c759d2a3a5adcdf9ade430f9"
+    },
+    {
+      "id": "044500473a0fa5b1f775",
+      "path": "frontend/src/components/native-openui/upstream/components/chart.tsx",
+      "line": 100,
+      "enclosing": "Cartesian",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "2bd564fc67408e4938b7b26684fb680a600d4837566d9c9ee706544d5512bbca"
+    },
+    {
+      "id": "1f43d019e4642a62314a",
+      "path": "frontend/src/components/native-openui/upstream/components/chart.tsx",
+      "line": 198,
+      "enclosing": "axis",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "2bd564fc67408e4938b7b26684fb680a600d4837566d9c9ee706544d5512bbca"
+    },
+    {
+      "id": "c1f57b8225d79c77eef9",
+      "path": "frontend/src/components/native-openui/upstream/components/style.ts",
+      "line": 42,
+      "enclosing": "<module>",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "1e044a155ac88ca0e25fe4a5cd8f8eb3155e22f63ffa85c6eaff98deab963245"
+    },
+    {
       "id": "a5188cf19ad57cd05861",
       "path": "frontend/src/components/os-preview/Command2Sections.tsx",
       "line": 123,
@@ -31959,15 +32059,15 @@
       }
     },
     {
-      "id": "ee548d3cf583cfcbdd91",
+      "id": "7906dfaede9cbeacbfd2",
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "line": 635,
+      "line": 625,
       "enclosing": "decodeBase64UrlUtf8",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "dba219fea184b59714d2c36619d1c58bd3273e6b232c9d1b4b53e3427bc16fdf",
+      "sourceSha256": "c7ff39cc797a50c14b6f0525d7996122a060a133cc815c5d76358ba2949c4abf",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in decodeBase64UrlUtf8, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior. Phase3 extends the existing confirmation boundary with issued-actor canonical authority and final dispatch admission. Prior receipts certify the accepted Phase2 snapshot only. Current-source database and integrated regression proof is required, not inferred from this source-position refresh. Re-bound 2026-11-04: Diff from the reviewed source d80e1ce5489b is only `export` added to BusinessActionConfirmationInline so the V2 turn can render the existing confirmation review. The reviewed call (decodeBase64UrlUtf8 Array/Uint8Array conversion) is unchanged; no new call, receiver, persistence or egress was added.",
@@ -31992,7 +32092,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "209317a1d41675aea4d93e5e8a8e8481906892f05951edb4669e5ad927ade600",
+      "sourceSha256": "20815a3be9aa1eb53f3a60a72ee327aa4a7a7798df893a904368eba926e4f5da",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in deriveLandingOutcome, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior.",
@@ -32003,6 +32103,17 @@
           }
         ]
       }
+    },
+    {
+      "id": "ea924cf5675a47c3c5d0",
+      "path": "frontend/src/lib/liveRates.ts",
+      "line": 62,
+      "enclosing": "rateHistory",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "1e49f501aab4168a0cea6443744a6106e5797dfaecdcb91650aff7055cc79c6f"
     },
     {
       "id": "55fba5912dca6ea0285d",

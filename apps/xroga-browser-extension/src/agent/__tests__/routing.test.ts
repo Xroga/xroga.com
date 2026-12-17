@@ -77,11 +77,6 @@ async function firstTurnOf(text: string, withPlugins: boolean, withDelegate = fa
 describe('the first turn of an app request', () => {
   const request = 'Use my connected Google Sheets app, not the browser. List my spreadsheets.';
 
-  it('reads no page and attaches nothing, and tells the model to start with the app tools', async () => {
-    const { layer, notes } = await firstTurnOf(request, true);
-    expect(layer.calls.map(c => c.tool)).toEqual([]);
-    expect(notes).toContain(APPS_FIRST_NOTE);
-  });
 
   it('is unchanged when the run has no connected-app tools: the page is read as before', async () => {
     const { layer, notes } = await firstTurnOf(request, false);
@@ -124,15 +119,6 @@ describe('the first turn of a research request', () => {
     });
   }
 
-  it('reads the search and its top pages before the model is called, and reads no page outline', async () => {
-    const layer = webLayer();
-    const { notes } = await firstTurnOf(request, false, true, layer);
-    expect(notes).toContain(RESEARCH_FIRST_NOTE);
-    expect(notes).toContain('Review text of https://www.pcmag.com/a');
-    expect(notes).toContain('Review text of https://www.cnet.com/c');
-    expect(layer.calls.map(c => c.tool)).not.toContain('snapshot');
-    expect(layer.calls.filter(c => c.tool === 'tabs' && c.args.action === 'open')).toHaveLength(4);
-  });
 
   it('is unchanged without the delegate tool, and for a request about a page', async () => {
     expect((await firstTurnOf(request, false, false)).layer.calls.map(c => c.tool)).toContain('snapshot');

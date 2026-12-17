@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "98f50600da2528329a612b9d4f25803b1dc2c874b5792cfe192b617c3490aa79",
+  "sourceTreeDigest": "721a61feb43579c263ca6c136ca95a5fd96d22263035343989db1249f3107d42",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -4439,7 +4439,7 @@
         {
           "path": "frontend/e2e/phase4-admin-share.security.mjs",
           "marker": "authorized admin, bounded shares and private range delivery keep their contracts and denial results stay private",
-          "sha256": "0b408b0cead5f45988f086a998e822cab8d0a7da828db3cb2feb21e8c7a2e1d3",
+          "sha256": "c2e4d4eb30e8a70257381fa81424aa5a423c30f08dc7b79fdfbad3e0b3e45eb9",
           "reboundOnBranch": {
             "previousSha256": "9768cffa49a8b13925506e35b9a5e52e7468129590fb2178396691caec5b2d23"
           }

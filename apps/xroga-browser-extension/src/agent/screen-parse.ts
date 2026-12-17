@@ -5,6 +5,7 @@
 // vision models such as UI-TARS), and reads the words from the list instead of guessing at small print. Pure; written fresh.
 import type { AgentTool } from './tools';
 import type { OcrLineBox } from './ocr-format';
+import { newIcons, type IconHit } from './icon-detect';
 
 export interface MarkBox {
   n: number;
@@ -30,7 +31,7 @@ export const PARSE_SCREEN_TOOL: AgentTool = {
 };
 
 export interface ScreenEntry {
-  kind: 'mark' | 'text';
+  kind: 'mark' | 'text' | 'icon';
   /** The mark number, for a mark. */
   n?: number;
   /** The words: a mark's label, or a plain line. Empty for an icon. */
@@ -52,6 +53,7 @@ export function parseScreen(
   lines: OcrLineBox[],
   picture: { width: number; height: number },
   region: [number, number, number, number] = [0, 0, 1, 1],
+  icons: readonly IconHit[] = [],
 ): ScreenEntry[] {
   const toPage = (fx: number, fy: number): [number, number] => [region[0] + fx * (region[2] - region[0]), region[1] + fy * (region[3] - region[1])];
   const labels = new Map<number, Array<{ text: string; y: number; x: number }>>();
@@ -87,6 +89,8 @@ export function parseScreen(
     text: (labels.get(m.n) ?? []).sort((a, b) => Math.round(a.y * 100) - Math.round(b.y * 100) || a.x - b.x).map(x => x.text).join(' '),
     at: toPage((m.box[0] + m.box[2]) / 2, (m.box[1] + m.box[3]) / 2),
   }));
+  // Controls the detector found that no mark covers: no number to act on, so they are given by their centre.
+  for (const i of newIcons(icons, marks)) entries.push({ kind: 'icon', text: '', at: toPage((i.box[0] + i.box[2]) / 2, (i.box[1] + i.box[3]) / 2) });
   const reading = (e: ScreenEntry) => Math.round(e.at[1] * 60) * 10 + e.at[0];
   return [...entries, ...outside].sort((a, b) => reading(a) - reading(b));
 }
@@ -96,12 +100,13 @@ export function describeScreen(entries: ScreenEntry[], limit = 120): string {
   if (!entries.length) return 'parse_screen: nothing was found in the picture (no regions, no text). The page may be blank or still loading: wait and try again, or take a screenshot.';
   const fmt = (e: ScreenEntry) => {
     const p = `[${e.at[0].toFixed(3)}, ${e.at[1].toFixed(3)}]`;
-    return e.kind === 'mark' ? `mark ${e.n} ${e.text ? `«${e.text}»` : 'icon'} ${p}` : `text «${e.text}» ${p}`;
+    return e.kind === 'mark' ? `mark ${e.n} ${e.text ? `«${e.text}»` : 'icon'} ${p}` : e.kind === 'icon' ? `unmarked icon ${p}` : `text «${e.text}» ${p}`;
   };
   const marks = entries.filter(e => e.kind === 'mark');
+  const unmarked = entries.filter(e => e.kind === 'icon').length;
   const withText = marks.filter(e => e.text).length;
   return [
-    `parse_screen: ${marks.length} numbered region${marks.length === 1 ? '' : 's'} (${withText} with words, ${marks.length - withText} icons) and ${entries.length - marks.length} line${entries.length - marks.length === 1 ? '' : 's'} of plain text; centres are fractions of the page. Act on a region with canvas mark N; a region's words were read from the picture on this device, check numbers and names.`,
+    `parse_screen: ${marks.length} numbered region${marks.length === 1 ? '' : 's'} (${withText} with words, ${marks.length - withText} icons) ${unmarked ? `, ${unmarked} unmarked icon${unmarked === 1 ? '' : 's'} (found by the icon detector, click them by their centre)` : ''} and ${entries.length - marks.length - unmarked} line${entries.length - marks.length - unmarked === 1 ? '' : 's'} of plain text; centres are fractions of the page. Act on a region with canvas mark N; a region's words were read from the picture on this device, check numbers and names.`,
     ...entries.slice(0, limit).map(fmt),
     ...(entries.length > limit ? [`… ${entries.length - limit} more; parse a region.`] : []),
   ].join(String.fromCharCode(10));

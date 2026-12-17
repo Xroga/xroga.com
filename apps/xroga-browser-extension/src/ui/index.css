@@ -3,10 +3,33 @@
 @tailwind utilities;
 
 /*
- * The brand (the Nanobrowser brandbook). Primary #0073DC and sky #19C2FF on a pale sky canvas in light; a deep navy
+ * The brand (the Nanobrowser brandbook). Primary #0073DC and sky #19C2FF on a pale sky canvas in light; a black
  * canvas in dark. Text colours meet WCAG AA on the canvas, the surfaces and the cards. Fonts are the system's: sans for
  * the interface, and the system's serif for answers, as in Claude in Chrome's side panel.
  */
+/* The website's faces, bundled (SIL Open Font License; see NOTICE). */
+@font-face {
+  font-family: 'Xroga Sans';
+  src: url('/fonts/InterVariable.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Xroga Answer';
+  src: url('/fonts/SourceSerif4Variable.ttf') format('truetype');
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Xroga Serif';
+  src: url('/fonts/SourceSerif4Variable-Italic.ttf') format('truetype');
+  font-weight: 200 900;
+  font-style: italic;
+  font-display: swap;
+}
+
 :root {
   --nb-canvas: 250 251 253;
   --nb-bg: 255 255 255;
@@ -24,18 +47,18 @@
 }
 
 .dark {
-  --nb-canvas: 10 18 32;
-  --nb-bg: 17 29 50;
-  --nb-fg: 238 244 255;
-  --nb-muted: 148 166 192;
-  --nb-border: 40 58 88;
-  --nb-surface: 26 42 69;
+  --nb-canvas: 0 0 0;
+  --nb-bg: 14 14 16;
+  --nb-fg: 240 242 246;
+  --nb-muted: 150 153 163;
+  --nb-border: 38 39 44;
+  --nb-surface: 26 27 31;
   --nb-accent: 0 115 220;
   --nb-accent-strong: 26 132 232;
   --nb-sky: 25 194 255;
   --nb-link: 92 176 255;
   --nb-auto: 251 191 36;
-  --nb-shadow: 0 8 24;
+  --nb-shadow: 0 0 0;
   color-scheme: dark;
 }
 
@@ -72,7 +95,7 @@ h3 {
     rgb(var(--nb-canvas));
 }
 .dark .nb-wave {
-  background: linear-gradient(140deg, #0b1730 0%, #0c1626 40%, #0a1220 70%, #0f1c34 100%) fixed;
+  background: rgb(var(--nb-canvas));
 }
 
 /* The panel's new-chat page, after Gemini in Chrome's: the brand background's strongest blue band, turned upside down
@@ -85,13 +108,120 @@ h3 {
     #f6fcff;
 }
 .dark .nb-start {
-  background: radial-gradient(120% 45% at 30% 100%, rgb(0 115 220 / 0.25), transparent 70%), rgb(var(--nb-canvas));
+  background: rgb(var(--nb-canvas));
+}
+
+/* The new-chat page: black, and Xroga's own beat. The mark beats twice and rests while it waits for the person, and
+   each beat sends its light out from behind it. */
+.nb-heart {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-bottom: 36px;
+}
+.nb-heart::before,
+.nb-heart::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+}
+/* The light held right behind the mark. */
+.nb-heart::before {
+  width: 220px;
+  height: 220px;
+  margin: -110px 0 0 -110px;
+  background: radial-gradient(closest-side, rgb(40 140 255 / 0.9), rgb(0 106 255 / 0.35) 48%, transparent);
+  animation: nb-halo 2s cubic-bezier(0.3, 0, 0.2, 1) infinite;
+}
+/* The wave of light each beat releases. */
+.nb-heart::after {
+  width: 130px;
+  height: 130px;
+  margin: -65px 0 0 -65px;
+  background: radial-gradient(closest-side, transparent 38%, rgb(0 120 255 / 0.55) 68%, transparent);
+  animation: nb-wave-out 2s ease-out infinite;
+}
+.nb-heart .nb-orb {
+  animation: nb-beat 2s cubic-bezier(0.3, 0, 0.2, 1) infinite;
+}
+@keyframes nb-beat {
+  0%, 40%, 100% { transform: scale(1); filter: drop-shadow(0 0 14px rgb(0 106 255 / 0.45)) brightness(0.95); }
+  8% { transform: scale(1.16); filter: drop-shadow(0 0 32px rgb(60 160 255 / 1)) brightness(1.22); }
+  16% { transform: scale(1.02); filter: drop-shadow(0 0 18px rgb(0 106 255 / 0.65)) brightness(1); }
+  24% { transform: scale(1.11); filter: drop-shadow(0 0 28px rgb(60 160 255 / 0.9)) brightness(1.15); }
+}
+@keyframes nb-halo {
+  0%, 46%, 100% { transform: scale(0.8); opacity: 0.35; }
+  8% { transform: scale(1.12); opacity: 0.95; }
+  16% { transform: scale(0.92); opacity: 0.55; }
+  24% { transform: scale(1.05); opacity: 0.8; }
+}
+@keyframes nb-wave-out {
+  0%, 6% { transform: scale(0.8); opacity: 0; }
+  14% { opacity: 0.9; }
+  75%, 100% { transform: scale(2.7); opacity: 0; }
+}
+
+/* On the new-chat page only, a thin light travels around the chat bar. It is gone once a chat starts. */
+@property --nb-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+.nb-start .nb-composer-box::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--nb-angle), transparent 0 52%, #006aff 66%, #5cc8ff 76%, #7b5cff 86%, transparent 97%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: nb-orbit 4s linear infinite;
+}
+@keyframes nb-orbit {
+  to { --nb-angle: 360deg; }
+}
+
+/* The connect button, in Xroga's blue, at the top left. */
+.nb-connect {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  border: 1px solid rgb(130 190 255 / 0.4);
+  background: linear-gradient(135deg, #0a7bff 0%, #0057e6 55%, #3a35d8 100%);
+  padding: 5px 14px 5px 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #fff;
+  box-shadow: 0 4px 18px -6px rgb(0 106 255 / 0.85), inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+.nb-connect:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+.nb-connect:disabled {
+  opacity: 0.8;
+}
+
+/* The settings page's mark keeps the website's glow. */
+/* The mark on the empty screen glows as it does on the website. */
+.nb-orb {
+  filter: drop-shadow(0 0 22px rgb(0 106 255 / 0.55));
 }
 
 /* The settings page's field: the plain canvas in light, as under the panel's conversation, so the forms read calmly
-   and the page matches the panel; a navy gradient in dark. */
+   and the page matches the panel; black in dark. */
 .dark .nb-field {
-  background: linear-gradient(140deg, #0b1730 0%, #0c1626 40%, #0a1220 70%, #0f1c34 100%) fixed;
+  background: rgb(var(--nb-canvas));
 }
 
 /* Thin, quiet scrollbars in the narrow panel. */
@@ -116,58 +246,65 @@ h3 {
   @apply min-w-0 font-sans text-sm leading-relaxed;
 }
 
-.nb-markdown {
-  @apply break-words leading-relaxed;
+/*
+ * Answers share the look of the Xroga Workspace's response presentation (frontend/src/components/response-experience-v2/response-v2.module.css):
+ * the same type scale, rhythm, quotes, rules, code blocks and tables, sized for a narrow panel. Links and images keep the extension's own
+ * hardened handling (Markdown.tsx), which the Workspace's components do not have.
+ */
+.xroga-native-openui {
+  --foreground: rgb(var(--nb-fg));
+  --background: rgb(var(--nb-canvas));
+  /* The names the website's answer styles read: its serif reading face, and a code face. */
+  --ui-font: 'Xroga Answer', Georgia, serif;
+  --font-inter: 'Xroga Answer';
+  --font-source-serif: 'Xroga Answer';
+  --font-claude-serif: 'Xroga Answer';
+  --font-xv-mono: ui-monospace, Consolas;
+  --openui-font-body: 'Xroga Answer', Georgia, serif;
+  overflow-wrap: anywhere;
 }
-.nb-answer .nb-markdown {
-  @apply leading-[inherit];
+
+.nb-link-host {
+  color: rgb(var(--nb-muted));
 }
-.nb-markdown > * + * {
-  @apply mt-2;
+/* Code: a bordered, rounded block with a tinted ground, as in the Workspace. */
+/* Tables: open rows with a line under each, a muted header, numbers that line up (the Workspace's table, in a narrow panel). */
+
+/* The live step line: a light sweep across the words while the step runs, as in the Workspace's processing stream. */
+.nb-shimmer {
+  color: transparent;
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, rgb(var(--nb-fg)) 45%, transparent) 35%,
+    rgb(var(--nb-fg)) 50%,
+    color-mix(in srgb, rgb(var(--nb-fg)) 45%, transparent) 65%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: nb-shimmer 1.8s linear infinite;
 }
-.nb-answer .nb-markdown > * + * {
-  @apply mt-2.5;
+@keyframes nb-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -50% 0; }
 }
-.nb-markdown h1,
-.nb-markdown h2,
-.nb-markdown h3 {
-  @apply font-semibold tracking-tight;
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .nb-shimmer { animation: none; background: none; color: inherit; }
 }
-.nb-markdown h1 {
-  @apply text-base;
-}
-.nb-markdown ul {
-  @apply list-disc pl-5;
-}
-.nb-markdown ol {
-  @apply list-decimal pl-5;
-}
-.nb-markdown li::marker {
-  @apply text-nb-muted;
-}
-.nb-markdown code {
-  @apply rounded bg-nb-surface px-1 font-mono text-[0.85em];
-}
-.nb-markdown pre code {
-  @apply bg-transparent p-0;
-}
-.nb-markdown blockquote {
-  @apply border-l-2 border-nb-sky pl-2 text-nb-muted;
-}
-/* Tables: a rounded frame, a tinted header, lines between rows only. */
-.nb-table-frame {
-  @apply overflow-x-auto rounded-lg border border-nb-border;
-}
-.nb-table {
-  @apply w-full table-fixed border-collapse text-xs;
-}
-.nb-table th,
-.nb-table td {
-  @apply border-b border-nb-border break-words px-2 py-2 text-left align-top;
-}
-.nb-table tr:last-child td {
-  @apply border-b-0;
-}
-.nb-table th {
-  @apply bg-nb-surface font-semibold;
+
+/*
+ * The Workspace's answer marks and source pills (frontend/src/styles/answerExperience.css, release 89075d63c): colour for a few lead words, badges, an icon before a
+ * heading or beside a value, a pill for each source, a card for a picture that has not been opened yet.
+ */
+/* A source: a small pill with a mark made on the device, the name, and the real host when the name does not say it. */
+
+/* Side panel width: wide tables become cards, so no column is hidden off to the side. */
+.xroga-native-openui { container-type: inline-size; }
+@container (max-width: 620px) {
+  .xroga-native-openui table[data-stack], .xroga-native-openui table[data-stack] tbody, .xroga-native-openui table[data-stack] tr, .xroga-native-openui table[data-stack] td { display: block; width: auto !important; min-width: 0 !important; max-width: none !important; }
+  .xroga-native-openui table[data-stack] thead { display: none; }
+  .xroga-native-openui table[data-stack] tbody tr { margin: 0 0 10px; padding: 10px 12px; border: 1px solid color-mix(in srgb, rgb(var(--nb-fg)) 14%, transparent); border-radius: 12px; }
+  .xroga-native-openui table[data-stack] td { padding: 3px 0 !important; border: 0 !important; text-align: left !important; white-space: normal !important; overflow-wrap: anywhere; }
+  .xroga-native-openui table[data-stack] td::before { content: attr(data-label); display: block; font-size: 11px; line-height: 1.4; color: rgb(var(--nb-muted)); }
+  .xroga-native-openui table[data-stack] td:empty { display: none; }
 }

@@ -1,5 +1,8 @@
 import { parseXrogaOutput } from './xrogaBlocks';
 import {enhanceAiResponse} from './xrogaResponseDocument';
+
+/** Window event the renderer dispatches when a settled research receipt can be reopened. */
+export const RESEARCH_RECEIPT_AVAILABLE = 'xroga:research-receipt-available';
 export interface ResearchHandoff {
   confirmationId: string;
   receiptId: string;

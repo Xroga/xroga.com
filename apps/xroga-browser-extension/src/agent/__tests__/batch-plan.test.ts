@@ -133,12 +133,19 @@ describe('keep: texts of the middle steps come back', () => {
     expect(none.text).not.toContain('kept results');
   });
 
-  it('cuts each kept text and the total', async () => {
-    const run = async (tool: string, args: Record<string, unknown>) => ({ text: `${String(args.ref)}:${'x'.repeat(4000)}` });
-    const r = await runPlan([...reads(8), { tool: 'wait', args: {} }], { run, test: async () => false });
-    expect(r.text).toContain('…');
-    expect(r.text).toContain('left out');
-    expect(r.text.length).toBeLessThan(14000);
+  it('returns each kept page whole, so the pages of one batch need no second read', async () => {
+    const run = async (tool: string, args: Record<string, unknown>) => ({ text: tool === 'wait' ? 'waited' : `${String(args.ref)}:${'x'.repeat(6000)}END` });
+    const r = await runPlan([...reads(3), { tool: 'wait', args: {} }], { run, test: async () => false });
+    expect(r.text.match(/x{6000}END/g)).toHaveLength(3);
+    expect(r.text).not.toContain('not shown');
+  });
+
+  it('names the steps it could not fit when the kept texts together are over what one reply can hold', async () => {
+    const run = async (tool: string, args: Record<string, unknown>) => ({ text: tool === 'wait' ? 'waited' : `${String(args.ref)}:${'x'.repeat(25_000)}END` });
+    const r = await runPlan([...reads(4), { tool: 'wait', args: {} }], { run, test: async () => false });
+    expect(r.text.match(/x{25000}END/g)).toHaveLength(2);
+    expect(r.text).toMatch(/not shown.*step 3.*step 4/s);
+    expect(r.text).toContain('match');
   });
 });
 
@@ -203,3 +210,43 @@ describe('foreach', () => {
   });
 });
 
+
+describe('batch: element beside the arguments and failure detail', () => {
+  it('moves a top-level ref, role or name inside target and leaves a given target alone', async () => {
+    const { withTarget } = await import('../batch-plan');
+    expect(withTarget({ intent: 'x', ref: 'di256' })).toEqual({ intent: 'x', target: { ref: 'di256' } });
+    expect(withTarget({ role: 'button', name: 'Background', nth: 0 })).toEqual({ target: { role: 'button', name: 'Background', nth: 0 } });
+    const given = { target: { ref: 'a' }, ref: 'b' };
+    expect(withTarget(given)).toBe(given);
+    expect(withTarget({ keys: 'r' })).toEqual({ keys: 'r' });
+  });
+
+  it('a failed step keeps the lines that say why', async () => {
+    const { failureLine } = await import('../batch-plan');
+    expect(failureLine('error INVALID_ARGUMENT (nothing dispatched; safe to retry)\ntarget: Required\nsnapshot · tab 1')).toBe('error INVALID_ARGUMENT (nothing dispatched; safe to retry) — target: Required');
+    expect(failureLine('plain failure\nmore')).toBe('plain failure');
+  });
+});
+
+describe('batch: steps as models write them', () => {
+  it('reads arguments written beside tool, and infers a key press or a canvas step when tool is missing', async () => {
+    const { readableStep } = await import('../batch-plan');
+    expect(readableStep({ tool: 'press', keys: 'r' })).toEqual({ tool: 'press', args: { keys: 'r' } });
+    expect(readableStep({ keys: 'Escape' })).toEqual({ tool: 'press', args: { keys: 'Escape' } });
+    expect(readableStep({ action: 'drag', from: [1, 2], to: [3, 4] })).toEqual({ tool: 'canvas', args: { action: 'drag', from: [1, 2], to: [3, 4] } });
+    expect(readableStep({ tool: 'r', action: 'drag', at: [0.1, 0.1] })).toEqual({ tool: 'canvas', args: { tool: 'r', action: 'drag', at: [0.1, 0.1] } });
+    expect(readableStep({ tool: 'click', args: { target: { ref: 'a' } }, when: { for: 'text', value: 'x' } })).toEqual({ tool: 'click', args: { target: { ref: 'a' } }, when: { for: 'text', value: 'x' } });
+    expect(readableStep({ steps: [{ keys: 'o' }], repeat: 2 })).toEqual({ steps: [{ tool: 'press', args: { keys: 'o' } }], repeat: 2 });
+    expect(readableStep({ tool: 'click', steps: [{ keys: 'o' }] })).toEqual({ steps: [{ tool: 'press', args: { keys: 'o' } }] });
+  });
+});
+
+describe('expect (postcondition)', () => {
+  it('fails the step when the expected effect never appears, and passes when it does', async () => {
+    const { runPlan } = await import('../batch-plan');
+    const run = async () => ({ text: 'ok' });
+    await expect(runPlan([{ tool: 'click', expect: { for: 'text', value: 'Saved' } }], { run, test: async () => false, stopOnError: true })).rejects.toThrow(/EXPECTATION_FAILED/);
+    const done = await runPlan([{ tool: 'click', expect: { for: 'text', value: 'Saved' } }], { run, test: async () => true, stopOnError: true });
+    expect(JSON.stringify(done)).toContain('click');
+  });
+});

@@ -43,6 +43,20 @@ describe('streamTurn', () => {
     expect(scripted.calls[0].tools.map(t => t.name)).toEqual(['click']);
   });
 
+  it('counts a tool call with no text as activity, so it is not taken for a hung stream', async () => {
+    const scripted = new ScriptedModel([{ toolCalls: [{ name: 'click', input: { ref: 'e1' } }] }]);
+    let activity = 0;
+    const result = await streamTurn({
+      chat: scripted.chat(),
+      system: '',
+      messages: [{ role: 'user', content: 'x' }],
+      tools,
+      onActivity: () => activity++,
+    });
+    expect(activity).toBeGreaterThan(0);
+    expect(result.firstTokenMs).toBeGreaterThanOrEqual(0);
+  });
+
   it('reports the output limit, so the loop can fail the calls of a cut reply', async () => {
     const scripted = new ScriptedModel([{ toolCalls: [{ name: 'click', input: { ref: 'e1' } }], finish: 'length' }]);
     const result = await streamTurn({
@@ -156,8 +170,8 @@ describe('a refused output limit', () => {
       sleep: noSleep,
     });
     expect(result.text).toBe('ok');
-    expect(scripted.calls.map(c => c.maxOutputTokens)).toEqual([16_384, 8192, 4096, 2048]);
-    expect(result.outputLimit).toBe(2048);
+    expect(scripted.calls.map(c => c.maxOutputTokens)).toEqual([48_000, 24_000, 12_000, 6000, 3000]);
+    expect(result.outputLimit).toBe(3000);
     // Halving is not an attempt.
     expect(result.attempts).toBe(1);
     expect(scripted.calls.every(c => JSON.stringify(c.prompt) === JSON.stringify(scripted.calls[0].prompt))).toBe(true);
@@ -172,7 +186,7 @@ describe('a refused output limit', () => {
       maxOutputTokens: OUTPUT_LIMIT,
       sleep: noSleep,
     });
-    expect(scripted.calls.map(c => c.maxOutputTokens)).toEqual([16_384, 8192, 4096, 2048, 1024]);
+    expect(scripted.calls.map(c => c.maxOutputTokens)).toEqual([48_000, 24_000, 12_000, 6000, 3000, 1500, 1024]);
     expect(result.finish).toBe('error');
     expect(result.outputLimit).toBeUndefined();
     expect(result.error?.overflow).toBe(false);
@@ -190,7 +204,7 @@ describe('a refused output limit', () => {
       sleep: noSleep,
     });
     expect(result.finish).toBe('error');
-    expect(result.outputLimit).toBe(4096);
+    expect(result.outputLimit).toBe(3000);
   });
 
   it('treats a message that names the context beside the limit as a refusal for size', async () => {
@@ -257,7 +271,7 @@ describe('requestOutputLimit', () => {
     vision: false,
   });
   it('is the fixed limit, a quarter of a small window, or a learnt limit, and never under 1,024', () => {
-    expect(requestOutputLimit(profile(1_000_000))).toBe(16_384);
+    expect(requestOutputLimit(profile(1_000_000))).toBe(48_000);
     expect(requestOutputLimit(profile(16_384))).toBe(4096);
     expect(requestOutputLimit(profile(1_000_000, 2048))).toBe(2048);
     expect(requestOutputLimit(profile(2000, 500))).toBe(1024);

@@ -94,6 +94,19 @@ export function deriveLandingOutcome(
     completionNote = 'The source handoff is ready, but this is not a verified live deployment.';
     terminalLine = `Handoff ready · ${repoName || 'GitHub'}`;
     workspaceStatus = 'pushed';
+  } else if (buildOk && output.previewOnly === true) {
+    headline = `${options.projectName} is ready to preview`;
+    completionNote = 'Nothing was sent to GitHub or a web host. Ask to publish it when you want it online.';
+    terminalLine = 'Ready to preview';
+    workspaceStatus = 'idle';
+    statusLines.splice(0, statusLines.length, 'Preview only · nothing was published');
+  } else if (buildOk && deployUrl && deployVerified && !blockers.length) {
+    headline = `${options.projectName} is live`;
+    completionNote = githubPushConfirmed
+      ? 'The live deployment is verified.'
+      : 'The live deployment is verified. Nothing has been written to GitHub.';
+    terminalLine = `Verified live · ${deployUrl}`;
+    workspaceStatus = 'live';
   } else if (buildOk && blockers.length) {
     headline = `${options.projectName} built · shipping incomplete`;
     completionNote = `Not shipped: ${blockers[0]}`;

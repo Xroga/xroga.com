@@ -1,0 +1,25 @@
+[vite:react-swc] We recommend switching to `@vitejs/plugin-react` for improved performance as no swc plugins are used. More information at https://vite.dev/rolldown
+[33m[plugin rolldown:vite-resolve] Module "node:path" has been externalized for browser compatibility, imported by "C:/xr-live/apps/xroga-browser-extension/node_modules/.pnpm/puppeteer-core@25.18.1/node_modules/puppeteer-core/lib/puppeteer/common/BrowserConnector.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.[39m
+[33m[plugin rolldown:vite-resolve] Module "node:path" has been externalized for browser compatibility, imported by "C:/xr-live/apps/xroga-browser-extension/node_modules/.pnpm/puppeteer-core@25.18.1/node_modules/puppeteer-core/lib/puppeteer/common/BrowserConnector.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.[39m
+[33m[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[33m[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0m../../frontend/src/lib/repoContext.ts is dynamically imported by ../../frontend/src/context/TerminalChatContext.tsx but also statically imported by ../../frontend/src/context/TerminalChatContext.tsx, ../../frontend/src/lib/chatArchive.ts, ../../frontend/src/lib/repoSessionsIndex.ts, ../../frontend/src/lib/syncRepoTerminalSessions.ts, ../../frontend/src/lib/terminalHistory.ts, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0m../../frontend/src/lib/cloudTerminalSessions.ts is dynamically imported by ../../frontend/src/context/TerminalChatContext.tsx, ../../frontend/src/lib/terminalHistory.ts but also statically imported by ../../frontend/src/lib/syncRepoTerminalSessions.ts, ../../frontend/src/lib/terminalHistory.ts, dynamic import will not move module into another chunk.
+[39m
+[33m[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0m../../frontend/src/lib/terminalHistory.ts is dynamically imported by ../../frontend/src/context/TerminalChatContext.tsx, ../../frontend/src/lib/terminalSessionStorage.ts but also statically imported by ../../frontend/src/context/TerminalChatContext.tsx, ../../frontend/src/lib/syncRepoTerminalSessions.ts, dynamic import will not move module into another chunk.
+[39m
+[33m[33m[PLUGIN_TIMINGS] [0mJavaScript callbacks ran for 14.9s of this 24.4s build (61%).
+The slowest callbacks, timed inside each callback (the wait before a callback starts is excluded, the time it awaits is included):
+  - plugin vite:asset-import-meta-url transform (25%, 6.1s, 1 call)
+Additional callback time came from the callbacks below and from callbacks under 1s.
+2 callbacks are listed without a time. Their calls overlapped, so the time inside one call includes work from other calls. To find their cost, profile the build with `node --cpu-prof`:
+  - plugin vite:build-html transform (7 calls)
+  - plugin vite:css transform (16 calls)
+See https://rolldown.rs/reference/InputOptions.checks#bundlertimings for more details.
+[39m
+PASS eval (461259 ms)
+results: C:\xr-live\apps\xroga-browser-extension\fixtures\.results\2026-12-17T18-53-53-031Z-eval.json

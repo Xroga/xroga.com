@@ -8,7 +8,7 @@ import { appendEntry, createConversation, activeBranch } from '@src/store/conver
 import { closeDb } from '@src/store/db';
 import { AgentLoop } from '@src/agent/loop';
 import { agentSystemPrompt } from '@src/agent/prompt';
-import { skillsSection } from '@src/agent/skills';
+import { playbookIndex } from '@src/agent/skills';
 import { startingTools } from '@src/agent/tool-selection';
 import { toolsForRun } from '@src/agent/tools';
 import { BATCH_TOOL } from '@src/agent/batch-plan';
@@ -26,7 +26,7 @@ import type { FakeHandler } from '@src/agent/testing/fake-layer';
 export const MODEL = 'deepseek-v4.1-flash-1017';
 
 export interface LiveCall { turn: number; tool: string; summary: string; ms: number; result?: string; input?: unknown }
-export interface LiveResult { appNotes: string[]; calls: LiveCall[]; toolsOffered: string[]; modelTurns: number; wallMs: number; inputTokens: number; outputTokens: number; end: string; finalText: string }
+export interface LiveResult { appNotes: string[]; calls: LiveCall[]; toolsOffered: string[]; modelTurns: number; wallMs: number; inputTokens: number; outputTokens: number; systemChars?: number; toolsChars?: number; end: string; finalText: string }
 
 export interface Scenario {
   request: string;
@@ -35,6 +35,9 @@ export interface Scenario {
   /** What the simulated page's outline says. */
   outline: string;
   handlers?: Record<string, FakeHandler>;
+  /** Extra agent tools to offer (their executor goes in agentTool). */
+  extraTools?: import('@src/agent/tools').AgentTool[];
+  agentTool?: (call: { toolCallId: string; toolName: string; input: unknown }, signal: AbortSignal) => Promise<unknown>;
   turnCap?: number;
   siteFetch?: import('@src/agent/well-known-skills').FetchLike;
   onlineSkills?: boolean;
@@ -50,10 +53,10 @@ export async function runLive(s: Scenario): Promise<LiveResult> {
   if (!key) throw new Error('ZURELAY_API_KEY is not set');
   const chat = createModel({ kind: 'openai-compatible', baseUrl: 'https://api.zurelay.com/v1', modelName: MODEL, apiKey: key, maxOutputTokens: 2048 });
   const profile = resolveProfile({ kind: 'openai-compatible', modelName: MODEL, overrides: { contextWindow: 32_000, maxOutput: 2_048, vision: true } });
-  const full = toolsForRun({ pointAt: true, vision: true, localScreenshots: true, agentTools: [DELEGATE_TOOL, BATCH_TOOL, SCRIPT_CONSOLE_TOOL, MENU_PATH_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, CONFIRM_DOWNLOAD_TOOL, HTTP_GET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL] });
+  const full = toolsForRun({ pointAt: true, vision: true, localScreenshots: true, agentTools: [DELEGATE_TOOL, BATCH_TOOL, SCRIPT_CONSOLE_TOOL, MENU_PATH_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, CONFIRM_DOWNLOAD_TOOL, HTTP_GET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, ...(s.extraTools ?? [])] });
   const { tools, full: fullTools } = startingTools(full, s.request);
   const names = tools.map(t => t.name);
-  const playbooks = skillsSection(s.request);
+  const playbooks = playbookIndex(s.request);
   const system = agentSystemPrompt({ tools: names }) + (playbooks ? `\n\n${playbooks}` : '');
   const layer = new FakeLayer({
     snapshot: () => ({ ok: true, text: s.outline, page: { tabId: 1, url: s.url, title: s.title, rev: 3 } as never }),
@@ -83,7 +86,7 @@ export async function runLive(s: Scenario): Promise<LiveResult> {
         last = Date.now();
       }
     },
-    turnCap: s.turnCap ?? 5, siteFetch: s.siteFetch, onlineSkills: s.onlineSkills,
+    turnCap: s.turnCap ?? 5, agentTool: s.agentTool as never, siteFetch: s.siteFetch, onlineSkills: s.onlineSkills,
   });
   const end = await loop.run();
   const branch = await activeBranch(c.id);
@@ -94,6 +97,6 @@ export async function runLive(s: Scenario): Promise<LiveResult> {
   return {
     appNotes,
     calls: calls.map(x => ({ ...x })), toolsOffered: names, modelTurns: turn, wallMs: Date.now() - t0,
-    inputTokens: 0, outputTokens: 0, end: String(end.outcome ?? end), finalText,
+    inputTokens: 0, outputTokens: 0, systemChars: system.length, toolsChars: JSON.stringify(tools).length, end: String(end.outcome ?? end), finalText,
   };
 }

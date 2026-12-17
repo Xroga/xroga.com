@@ -4,6 +4,8 @@
 import { layerPort } from '../../extension/agent-session';
 import { FIXTURE_ORIGIN } from '../fixtures-config';
 import { parseJobs, runSubagents } from '../../agent/subagents';
+import { withServerSearch } from '../../agent/server-search';
+import { engineOverride, searchGate } from '@src/browser-control/core/tools/web-search';
 import { defineScenario, outcome } from './registry';
 import type { ScenarioContext } from './registry';
 
@@ -65,5 +67,47 @@ defineScenario({
       twoSites && firstRead && after.tabs.length === before.tabs.length && after.activeTabId === main,
       { text: r.text.slice(0, 800) },
     );
+  },
+});
+
+defineScenario({
+  id: 'S4-server-search-and-fallback',
+  set: 'C',
+  title: 'search service first: its pages are read, a check page and a dead page are named; with the service down the browser searches, and a blocked engine is reported',
+  covers: 'delegate with a search service, explicit reporting of restricted and unreachable sources, web_search falling back to the results page',
+  async run(ctx) {
+    const main = await ctx.open(`${FIXTURE_ORIGIN}/index.html`);
+    const before = await tabsOf(ctx);
+    const layer = layerPort(ctx.session);
+    const signal = new AbortController().signal;
+    const hits = [
+      { title: 'Readable page', url: `${FIXTURE_ORIGIN}/c-text.html`, snippet: 'Email hello@readable.example' },
+      { title: 'Checked page', url: `${FIXTURE_ORIGIN.replace('localhost', '127.0.0.1')}/c-search-blocked.html`, snippet: 'behind a check' },
+      { title: 'Dead page', url: 'http://gone.invalid/page', snippet: 'gone' },
+    ];
+    const read = await runSubagents({ layer, signal, search: async () => hits }, parseJobs({ jobs: [{ query: 'anything', follow: 3 }] }).jobs);
+    const down = withServerSearch(layer, async () => undefined);
+    engineOverride.duckduckgo = q => `${FIXTURE_ORIGIN}/c-search-ddg.html?q=${encodeURIComponent(q)}`;
+    engineOverride.bing = q => `${FIXTURE_ORIGIN}/c-search-blocked.html?q=${encodeURIComponent(q)}`;
+    try {
+      const fallback = await down.call('web_search', { query: 'fallback search' });
+      const blocked = await down.call('web_search', { query: 'blocked search', engine: 'bing' });
+      const after = await tabsOf(ctx);
+      const snippetKept = read.text.includes('hello@readable.example') && read.text.includes('Text and form controls');
+      const named = /this page needs a person|refused the visit/i.test(read.text.split('Checked page').pop() ?? '') && /Dead page[\s\S]*could not reach the site/.test(read.text);
+      const fellBack = fallback.ok && /3 results/.test(fallback.text);
+      const reported = /asked for a human check/.test(blocked.text);
+      const clean = after.tabs.length === before.tabs.length && after.activeTabId === main;
+      return outcome(
+        'readable page and snippets returned, restricted and dead pages named, browser fallback works, blocked engine reported, no tab left',
+        `snippet ${snippetKept}; named ${named}; fallback ${fellBack}; blocked reported ${reported}; clean ${clean}`,
+        snippetKept && named && fellBack && reported && clean,
+        { text: read.text.slice(0, 1500) },
+      );
+    } finally {
+      delete engineOverride.duckduckgo;
+      delete engineOverride.bing;
+      searchGate.reset();
+    }
   },
 });
