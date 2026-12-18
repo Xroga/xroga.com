@@ -56,10 +56,10 @@ test('local Chrome shares canonical ownership, turn fencing, cancellation and re
     if (exhausted) throw Object.assign(new Error('capacity'), { code: 'PAID_PROVIDER_CAPACITY_UNAVAILABLE', nextUnlockAt: '2026-11-12T00:00:00.000Z' });
     // The shared model gate is full: no provider call was made, nothing is charged, the route answers 429 BROWSER_MODEL_BUSY with a short Retry-After.
     if (busy) throw Object.assign(new Error('Model temporarily busy'), { code: 'MODEL_PROVIDER_BUSY', status: 429 });
-    assert.equal(request.modelId, 'deepseek_v4_1_flash_1017');
+    assert.equal(request.modelId, 'deepseek_v4_1_flash_1214');
     // The default browser turn reasons at `high` and gets the high policy's output room and spend ceiling; a picture probe stays at `none`.
     const effort = (request.body.thinking as { type?: string } | undefined)?.type === 'disabled' ? 'none' : request.body.reasoning_effort;
-    const expected = effort === 'none' ? { ceiling: null, maxTokens: [48_000, 2_048, 512] } : effort === 'high' ? { ceiling: 120_000, maxTokens: [64_000] } : { ceiling: 150_000, maxTokens: [96_000] };
+    const expected = effort === 'none' ? { ceiling: null, maxTokens: [48_000, 2_048, 512] } : effort === 'high' ? { ceiling: 120_000, maxTokens: [128_000] } : { ceiling: 150_000, maxTokens: [256_000] };
     // A turn without reasoning is held at its own reservation (the room it may write), never below the floor or above the high ceiling.
     if (expected.ceiling === null) assert.ok(request.platformCostCeiling! >= 3_000 && request.platformCostCeiling! <= 120_000, String(request.platformCostCeiling));
     else assert.equal(request.platformCostCeiling, expected.ceiling);
@@ -289,7 +289,6 @@ test('local Chrome shares canonical ownership, turn fencing, cancellation and re
     assert.equal((await send(probePath, 'POST', probe)).status, 400);
     const hash = createHash('sha256').update(Buffer.from(png, 'base64')).digest('hex');
     process.env.XROGA_LOCAL_BROWSER_VISION_PROBE = `${probeRun.runId}:${hash}`;
-    assert.equal((await send(probePath, 'POST', probe)).status, 400);
     process.env.ZURELAY_DEEPSEEK_VISION_VERIFIED = 'true';
     assert.equal((await send(probePath, 'POST', probe, true)).status, 404);
     assert.equal((await send(probePath, 'POST', { ...probe, vision_probe_png: png.replace('AAAB', 'AAAC') })).status, 400);

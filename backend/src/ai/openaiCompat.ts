@@ -5,6 +5,7 @@ import { getSecret } from '../config/envSecrets.js';
 import {
   MODELS,
   ACTIVE_MODEL_IDS,
+  EXECUTABLE_MODEL_IDS,
   assertActiveModelId,
   modelConfigurationIssues,
   resolveModelSpec,
@@ -88,9 +89,10 @@ export function providerReasoningControls(
 ): Record<string, unknown> {
   // `reasoning_effort: 'none'` makes Zurelay hold the request for 40 s or more (measured 2026-12-11, repeatedly), while turning
   // thinking off with `thinking: {type: 'disabled'}` answers normally with no reasoning tokens. Same meaning, so that is what is sent.
-  if(provider==='zurelay' && mode==='none' && modelId==='deepseek_v4_1_flash_1017')return {thinking:{type:'disabled'}};
-  // Zurelay documents none, high and max for 1214; `max` is for work that genuinely needs the most thinking.
-  if(provider==='zurelay' && (mode==='high'||mode==='max') && modelId==='deepseek_v4_1_flash_1017')return {reasoning_effort:mode};
+  const operatorModel=modelId==='deepseek_v4_1_flash_1017'||modelId==='deepseek_v4_1_flash_1214';
+  if(provider==='zurelay' && mode==='none' && operatorModel)return {thinking:{type:'disabled'}};
+  // Zurelay documents none, high and max; `max` is for work that genuinely needs the most thinking.
+  if(provider==='zurelay' && (mode==='high'||mode==='max') && operatorModel)return {reasoning_effort:mode};
   return {};
 }
 
@@ -585,7 +587,7 @@ export function modelKeyStatus(): Record<string, boolean> {
 /** Which transport each model will use with current env */
 export function modelTransportStatus(): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const id of ACTIVE_MODEL_IDS) {
+  for (const id of EXECUTABLE_MODEL_IDS) {
     try {
       const ep = resolveEndpoint(id);
       out[id] = `${ep.provider}:${ep.apiModel}`;

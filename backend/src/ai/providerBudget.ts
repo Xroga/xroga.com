@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { getSupabaseAdmin } from '../config/supabase.js';
 import { requireResourceOwner, requireTenantContext, type TenantContext } from '../security/tenantContext.js';
-import { MODELS, assertActiveModelId, requirePricing, resolveModelSpec, type ModelId } from './models.js';
+import { MODELS, assertActiveModelId, isZurelayInclusiveUsageModel, requirePricing, resolveModelSpec, type ModelId } from './models.js';
 import { normalizeProviderError } from './providerRuntime.js';
 import { capacityUnavailableError } from './capacityUnavailable.js';
 import { PostCompletionAccountingError, recordCompletedProviderUsage } from './postCompletionAccounting.js';
@@ -109,18 +109,18 @@ export function actualProviderCostMicroUsd(input: {
     return input.providerCostMicroUsd;
   }
   const price = requirePricing(input.modelId);
-  const isZurelay=input.modelId==='deepseek_v4_1_flash_1017'||input.modelId==='claude_sonnet_5_5';
+  const isZurelay=isZurelayInclusiveUsageModel(input.modelId);
   if(isZurelay&&(input.cachedInputTokens??0)>input.inputTokens)throw new Error('Invalid provider usage');
   const cachedInput = Math.min(Math.max(0, input.cachedInputTokens ?? 0), Math.max(0, input.inputTokens));
   const billableInput = Math.max(0, input.inputTokens - cachedInput);
   // Zurelay's completion_tokens already includes hidden reasoning. Historical
   // adapters used disjoint counters, and retain their original pricing meaning.
-  const inclusiveOutput = input.modelId === 'deepseek_v4_1_flash_1017' || input.modelId === 'claude_sonnet_5_5';
+  const inclusiveOutput = isZurelayInclusiveUsageModel(input.modelId);
   if (inclusiveOutput && (input.reasoningTokens ?? 0) > input.outputTokens) throw new Error('Invalid provider usage');
   const billableOutput = Math.max(0, input.outputTokens + (inclusiveOutput ? 0 : input.reasoningTokens ?? 0));
   // Published 2026-11-03 model-page cache-read rates. Cache writes remain
   // refused at the wire boundary until their separate usage receipt is verified.
-  const cacheRate=input.modelId==='deepseek_v4_1_flash_1017'?.00074:input.modelId==='claude_sonnet_5_5'?.079:price.inputUsdPer1M;
+  const cacheRate=input.modelId==='deepseek_v4_1_flash_1017'||input.modelId==='deepseek_v4_1_flash_1214'?.00074:input.modelId==='claude_sonnet_5_5'?.079:price.inputUsdPer1M;
   const priced=billableInput*price.inputUsdPer1M+cachedInput*cacheRate+billableOutput*price.outputUsdPer1M;
   // New low-cost requests must not disappear into repeated sub-micro rounding.
   return asSafeInteger(inclusiveOutput ? Math.ceil(priced) : priced);

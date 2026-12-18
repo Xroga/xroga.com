@@ -6,7 +6,8 @@ import { fitRequest, type RequestLimits } from './fit-request';
 import { fitTools, protectedFor, SERVER_TOOL_LIMIT } from './fit-tools';
 import { EffortControl, outputRoom } from './effort';
 
-export const XROGA_MODEL = 'deepseek_v4_1_flash_1017';
+// The Browser Operator's one model: DeepSeek V4.1 Flash 1214 through Zurelay (set by the server; the id here is only what the extension asks for and checks).
+export const XROGA_MODEL = 'deepseek_v4_1_flash_1214';
 export const XROGA_REF = { providerId: 'xroga-workspace', model: XROGA_MODEL };
 const MODEL_URL = 'https://xroga.com/extension-model/v1';
 
@@ -109,7 +110,7 @@ export async function startXrogaModelRun(
     throw new Error('This browser task has reached its time or turn limit.');
   }
   const chat = createModel(
-    { kind: 'openai-compatible', baseUrl: MODEL_URL, modelName: XROGA_MODEL, maxOutputTokens: 64_000 },
+    { kind: 'openai-compatible', baseUrl: MODEL_URL, modelName: XROGA_MODEL, maxOutputTokens: 128_000 },
     {
       fetch: async (url, init) => {
         if (String(url) !== `${MODEL_URL}/chat/completions` || typeof init?.body !== 'string') {
@@ -235,7 +236,7 @@ export async function startXrogaModelRun(
     // The model reads a million tokens, and the server takes a turn of up to 1,200,000 bytes of text and 24,000 output tokens at high. A 32,000-token window made a long
     // task (client research across many pages) compact on almost every turn and end with "start a new conversation" (owner's recording, 2026-11-23). The window is the model's own,
     // 1,000,000 tokens, and output is 64,000: no wall of ours stands between the agent and its task; a refused request is still recovered through the overflow path above.
-    overrides: { contextWindow: 1_000_000, maxOutput: 64_000, vision: start.vision === true },
+    overrides: { contextWindow: 1_000_000, maxOutput: 128_000, vision: start.vision === true },
   });
   const model: ResolvedModel = { ref: XROGA_REF, chat, profile, reasoning: 'none', reasoningDropped: true };
   /**

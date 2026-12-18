@@ -1,7 +1,7 @@
-import { MODELS, ACTIVE_MODEL_IDS } from './models.js';
+import { MODELS, EXECUTABLE_MODEL_IDS } from './models.js';
 import { assertModelEnabled } from './providerPolicy.js';
 
-const externalIds = new Set(ACTIVE_MODEL_IDS.map(id => MODELS[id].apiModel));
+const externalIds = new Set(EXECUTABLE_MODEL_IDS.map(id => MODELS[id].apiModel));
 function denied(afterDispatch = false, reason?: string): never {
   // Which check refused the reply, never any of its text: without it a cut answer cannot be traced.
   if (afterDispatch) console.warn('[zurelay-rejected]', reason ?? 'usage-receipt');
@@ -24,7 +24,7 @@ export const zurelayStreamUsageVerified = (env: NodeJS.ProcessEnv = process.env)
 export function validateZurelayRequest(body: unknown, expectedModel: string): void {
   if (!body || typeof body !== 'object' || Array.isArray(body)) denied();
   const value = body as Record<string, unknown>;
-  const id = ACTIVE_MODEL_IDS.find(id => MODELS[id].apiModel === expectedModel);
+  const id = EXECUTABLE_MODEL_IDS.find(id => MODELS[id].apiModel === expectedModel);
   if (!id) denied();
   assertModelEnabled(id);
   if (!externalIds.has(expectedModel) || value.model !== expectedModel || 'models' in value

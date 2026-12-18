@@ -24,6 +24,12 @@ export function assertModelSelection(modelId: ModelId, maximumCostMicroUsd: numb
 export function assertModelEnabled(modelId: ModelId): void {
   assertActiveModelId(modelId);
   const policy = getRouterAdminConfig();
+  // The Browser Operator model is a fixed platform decision, not a Workspace routing choice: XROGA_ALLOWED_MODELS (the Workspace allow-list)
+  // does not name it. Only the provider switch can disable it.
+  if (modelId === 'deepseek_v4_1_flash_1214') {
+    if (!policy.enabledProviders.includes('zurelay')) throw Object.assign(new Error('This model is disabled by execution policy.'), { code:'MODEL_DESTINATION_DENIED', status:400 });
+    return;
+  }
   if (!policy.allowedModels.includes(modelId) || !policy.enabledProviders.includes('zurelay')) {
     throw Object.assign(new Error('This model is disabled by execution policy.'), { code:'MODEL_DESTINATION_DENIED', status:400 });
   }
