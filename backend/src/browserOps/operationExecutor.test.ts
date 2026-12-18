@@ -133,4 +133,18 @@ describe('durable operations', () => {
     await Promise.all([1, 2, 3].map(() => c.run(op('authenticated_read'), async () => { live++; max = Math.max(max, live); await new Promise(r => setTimeout(r, 10)); live--; })));
     expect(max).toBe(3);
   });
+
+  it('a huge batch from one user does not delay a small job from another user, and neither sees the other\'s operations', async () => {
+    const s = new MemoryOperationStore(); const RUN_B = '44444444-4444-4444-8444-444444444444';
+    for (let i = 0; i < 2000; i++) await s.create({ ownerId: A, runId: RUN, idempotencyKey: `a${i}`, kind: 'slow', effect: 'authenticated_read', resourceKey: `a${i}` });
+    await s.create({ ownerId: B, runId: RUN_B, idempotencyKey: 'b0', kind: 'quick', effect: 'authenticated_read', resourceKey: 'b0' });
+    let quickDoneAt = 0, bigDoneAt = 0; const t0 = Date.now();
+    const adapters = { slow: async () => { await new Promise(r => setTimeout(r, 200)); }, quick: async () => 'ok' };
+    const big = new OperationExecutor(s, adapters, { workerId: 'wa' }).drive(A, RUN).then(r => { bigDoneAt = Date.now() - t0; return r; });
+    const small = new OperationExecutor(s, adapters, { workerId: 'wb' }).drive(B, RUN_B).then(r => { quickDoneAt = Date.now() - t0; return r; });
+    const [rb, rs] = await Promise.all([big, small]);
+    expect(rb.succeeded).toHaveLength(2000); expect(rs.succeeded).toHaveLength(1);
+    assert.ok(quickDoneAt < 150, `small job finished in ${quickDoneAt} ms while the big batch took ${bigDoneAt} ms`);
+    expect(await s.listRun(B, RUN)).toEqual([]); expect(await s.listRun(A, RUN_B)).toEqual([]);
+  });
 });
