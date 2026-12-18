@@ -319,7 +319,16 @@ export function listenForWorkspace(
   );
   chrome.runtime.onMessageExternal.addListener((message: unknown, sender, reply) => {
     const status = getWorkspaceExtensionStatus(message, sender);
-    if (status) reply({ ...status, paired: workspace?.sender?.tab?.id === sender.tab?.id && !!workspace });
+    if (status) {
+      // The Workspace page's port dies whenever Chrome stops this worker or freezes the page; the person's sign-in does not.
+      // A signed-in device answers as connected at once, so coming back to the Workspace needs no second sign-in.
+      void (async () => {
+        const port = workspace?.sender?.tab?.id === sender.tab?.id && !!workspace;
+        const device = !port && directConfigured() && !signingOut && !enrolling && (directReady() || (!!(await savedDevice()) && await verifyDevice()));
+        reply({ ...status, paired: port || !!device });
+      })().catch(() => reply({ ...status, paired: false }));
+      return true;
+    }
     const resume = message as { type?: unknown } | null;
     const tabId = sender.tab?.id;
     if (resume?.type === 'xroga.browser.reconnect.v1' && isWorkspaceSender(sender) && typeof tabId === 'number') {
