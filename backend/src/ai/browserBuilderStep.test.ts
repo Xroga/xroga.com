@@ -125,3 +125,36 @@ test('a plan with shares and no steps is read, one step for each share', () => {
 test('a build can ask to read the person’s own connected app', () => {
   assert.deepEqual(readBuilderStep('write', '```need\napp: list my products from Google Sheets\n```'), { need: { read: [], search: [], web: [], app: ['list my products from Google Sheets'] } });
 });
+
+test('every new build gets the design and motion skills; a change to one does not', () => {
+  const base = { step: 'write' as const, request: 'make me a todo list app', plan: ['Write the code'], effort: 'none' as const };
+  const text = (step: object) => String(builderStepMessages(step as never).at(-1)!.content);
+  assert.match(text(base), /## interface-design[\s\S]*## animated-sites/);
+  assert.doesNotMatch(text({ ...base, files: { 'index.html': '<p></p>' } }), /## animated-sites/);
+});
+
+test('the first write of a new build asks for the page alone, and a whole project keeps its checks and report', () => {
+  const base = { step: 'write', attempt: '3f2b8c1e-9d4a-4e6b-8a1c-5d7e9f0a1b2c', request: 'Build a timer', plan: ['Write the code'] };
+  const shell = builderStepSchema.parse({ ...base, shell: true });
+  const text = String(builderStepMessages(shell)[1]!.content);
+  assert.match(text, /Write the page the person opens first, as index\.html/);
+  assert.match(text, /other writers produce every linked file at the same time/);
+  // The checks and the report are asked for only when the build is written whole.
+  assert.ok(text.indexOf('write every file of it instead') < text.indexOf('xroga.test.js'));
+  const ordinary = String(builderStepMessages(builderStepSchema.parse(base))[1]!.content);
+  assert.doesNotMatch(ordinary, /Write the page the person opens first/);
+  // The page-first write is not also told to write every file the page points to.
+  assert.doesNotMatch(text, /Write every file a page points to/);
+  assert.match(ordinary, /Write every file a page points to/);
+  assert.equal(builderStepSchema.safeParse({ ...base, shell: 'yes' }).success, false);
+});
+
+test('a repair is given the web services the page could not reach, never an inner address', async () => {
+  const { failedServices } = await import('../routes/browserBuilder.js');
+  assert.deepEqual(failedServices([
+    'The preview raised this while it was being used: A request this page makes failed: https://restcountries.com/v3.1/name/japan (Failed to fetch). The service may have moved.',
+    'The preview raised this while it was being used: The service answered a request this page makes with a failure: https://restcountries.com/v3.1/all said: deprecated. If it says',
+    'A request this page makes failed: http://localhost:8080/x (Failed to fetch).',
+    'A button does nothing',
+  ]), ['restcountries.com']);
+});

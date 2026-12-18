@@ -175,6 +175,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   const seen = new Map<string, number>();
   /** What each specialist handed back, so an identical job is answered from it. */
   const receipts = new Map<string, unknown>();
+  /** A command that worked twice with the same output is not run a third time: the first two already say what it does. */
+  const worked = new Map<string, { times: number; result: unknown }>();
   let queue: Array<{ tool: string; args?: Record<string, unknown> }> = [...deps.routine ?? []];
   let replaying = queue.length > 0;
   if (replaying) deps.onStep('Repeating the steps that worked last time');
@@ -268,8 +270,12 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     deps.onStep(say ? `${say} — ${describeCall(name, args)}` : describeCall(name, args));
     const job = SPECIALISTS.includes(name) ? JSON.stringify([name, args]) : '';
     let answer: ToolAnswer;
+    const commandKey = name === 'run' ? JSON.stringify(args) : '';
     if (job && receipts.has(job)) {
       answer = { ok: true, result: { alreadyDone: 'This was already done earlier in this task and was not run again. Use its result.', result: receipts.get(job) } };
+    } else if (commandKey && (worked.get(commandKey)?.times ?? 0) >= 2) {
+      // Running it again would spend minutes to learn what is already known, and may change the computer again.
+      answer = { ok: true, result: { alreadyDone: 'This exact command already ran twice and gave the same output both times, so it was NOT run a third time. Its output is below. Do not send it again: decide what the output means and take the next different step, or finish and say what is proven and what is not.', result: worked.get(commandKey)!.result } };
     } else {
       try {
         answer = await whileHolding(changedPaths(name, args), signal, () => deps.onProgress?.({ phase: 'say', text: 'Another conversation is changing this file. Waiting for it to finish first.' }), async () => {
@@ -288,6 +294,11 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
         answer = { ok: false, error: `No answer from the computer (${error instanceof Error ? error.message : 'unknown reason'}). It may or may not have happened: check before doing it again.` };
       }
       if (job && answer.ok) receipts.set(job, answer.result);
+      if (commandKey && answer.ok && !/"exit(?:Code)?":\s*-?[1-9]|"running":\s*true/.test(JSON.stringify(answer.result ?? ''))) {
+        const before = worked.get(commandKey);
+        const sameAsBefore = before && JSON.stringify(before.result).replace(/\d+/g, '#') === JSON.stringify(answer.result ?? '').replace(/\d+/g, '#');
+        worked.set(commandKey, { times: sameAsBefore ? before.times + 1 : 1, result: answer.result });
+      }
     }
     signal.throwIfAborted();
     const seenNow = stepEvidence(name, args, answer.result, answer.ok ? undefined : answer.error ?? 'unknown reason');

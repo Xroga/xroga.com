@@ -44,3 +44,10 @@ test('a large repository is shown as folders, and a folder can be opened', async
   assert.match(notes, /The folder src/);
   assert.match(notes, /run\.ts/);
 });
+
+test('an api lookup also points at the OpenAPI description of a matching provider', async () => {
+  const get = (async (address: string) => address.includes('openapi-directory')
+    ? Response.json({ tree: [{ path: 'stripe.com' }, { path: 'other.io' }] })
+    : new Response('# Payments\n| [Stripe](https://stripe.com) | cards |')) as unknown as typeof fetch;
+  assert.match(await readOpenSource(['api stripe'], get), /APIs-guru\/openapi-directory\/APIs\/stripe\.com/);
+});

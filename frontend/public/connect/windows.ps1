@@ -16,8 +16,9 @@ $starter = Join-Path $home_ 'connect.cmd'
 $protocol = 'HKCU:\Software\Classes\xroga-computer'
 $port = 47820
 if ($env:XROGA_PORT) { $port = [int]$env:XROGA_PORT }
-$origins = @('https://xroga.com', 'https://www.xroga.com')
-if ($env:XROGA_ORIGIN) { $origins = @($env:XROGA_ORIGIN) }
+$origins = @('https://xroga.com', 'https://www.xroga.com', 'https://xrogaai.com', 'https://www.xrogaai.com')
+# The address that installed this helper is trusted too, so a user who connects from any Xroga site is served, not refused.
+if ($env:XROGA_ORIGIN) { $origins = @($env:XROGA_ORIGIN) + ($origins | Where-Object { $_ -ne $env:XROGA_ORIGIN }) }
 if (-not $key -or $key.Length -lt 32) { Write-Host 'Open Xroga, choose "Connect my computer" and open the file it downloads.' -ForegroundColor Yellow; return }
 
 if ($PSVersionTable.PSVersion.Major -lt 5) {
@@ -2454,7 +2455,7 @@ Write-Host 'Everything it does is listed below. Close this window to disconnect;
 if ($remember -and $key -match '^[0-9a-f]{32,}$') {
   try {
     New-Item -ItemType Directory -Force -Path $home_ | Out-Null
-    Set-Content -LiteralPath $starter -Encoding ASCII -Value @('@echo off', 'title Xroga computer connection', "set `"XROGA_KEY=$key`"", "powershell.exe -NoProfile -Command `"irm $($origins[0])/connect/windows.ps1 | iex`"")
+    Set-Content -LiteralPath $starter -Encoding ASCII -Value @('@echo off', 'title Xroga computer connection', "set `"XROGA_KEY=$key`"", "set `"XROGA_ORIGIN=$($origins[0])`"", "powershell.exe -NoProfile -Command `"irm $($origins[0])/connect/windows.ps1 | iex`"")
     New-Item -Path "$protocol\shell\open\command" -Force | Out-Null
     Set-ItemProperty -Path $protocol -Name '(default)' -Value 'URL:Xroga computer connection'
     Set-ItemProperty -Path $protocol -Name 'URL Protocol' -Value ''

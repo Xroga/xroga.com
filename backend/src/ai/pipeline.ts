@@ -44,7 +44,7 @@ import { addCardPagePhotos } from './cardPagePhotos.js';
 import { readPageNotes, sharedPageRead } from './pageText.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS, type PresentationResponseFormat } from './responsePresentation.js';
 import { formatsAskedFor, prepareAnswerCoverage } from './answerCoverage.js';
-import { answerSkillGuidance } from './builderSkills.js';
+import { BUILDER_SKILLS, answerSkillGuidance } from './builderSkills.js';
 import {prepareSonnetConversation,requestedSonnetReason} from './sonnetApproval.js';
 import {
   buildVisionUserContent,
@@ -1003,6 +1003,13 @@ function finalizeBuildTodos(
  * Light chat / research Q&A — Phase 1 lane (no site build).
  * Also handles image vision (Grok) and document analysis.
  */
+/**
+ * The model decides, in the call that writes the answer, whether words are the whole job. When they are, the reader sees
+ * them at once instead of after the plan; when they are not, it says only the marker and the plan decides as before.
+ */
+export const HAND_ON_RULE = 'Before anything else decide whether words written from your own knowledge are the whole job. They are NOT, and you reply with exactly [[more]] and nothing else, when: the message asks about or for any particular real place, landmark, person, organisation, product, business, price, rate, rule or event, or anything current (these are checked on the web and shown with pictures, even when you know the answer); something must be built or changed (app, website, page, tool, game, project); it needs their apps, accounts, computer, browser or files; it asks for a map, a photo or picture of something real, or a downloadable file; or it changes something an earlier turn built. Otherwise (greetings, what you can do, translating, rewriting or summarising given text, creative writing, maths, calculators (also when the words are make or build a calculator), charts, graphs and diagrams of figures the person gave or of pure maths, writing or explaining code, general concepts that name no particular thing, personal matters) just answer directly, drawing any calculator, chart or diagram yourself. The cases above come first: a calculator or chart that needs a real price or rate is one of them, and so is an app, website or game to be built, even a small one.'
+  + ` One more thing: when you would reply [[more]] only because an app, website or game (never a calculator, converter or chart, which you draw yourself) has to be built, and nothing of theirs is needed for it, reply [[more:build]] instead. Inside that marker you may name up to three of these that would help, as in [[more:build name, name]]: ${BUILDER_SKILLS.map((skill) => skill.name).join(', ')}.`;
+
 export async function runChatPipeline(opts: {
   userId: string;
   tenantContext?: TenantContext;
@@ -1018,6 +1025,8 @@ export async function runChatPipeline(opts: {
   reader?: unknown;
   /** The person's own saved notes, framed as data; read by the route beside the request. */
   savedNotes?: string;
+  /** Set on the answer started while planning runs: it may say the request needs more than words. */
+  mayHandOn?: boolean;
   /** Receives the words read from the attached files, for the same reader's follow-up questions. */
   onFilesRead?: (files: Array<{ name: string; text: string }>) => void;
   /** Private server continuation, populated only by the exact native research adapter. */
@@ -1033,7 +1042,7 @@ export async function runChatPipeline(opts: {
   // How long each real step took, in milliseconds. Numbers only; nothing about the request.
   const startedAt = Date.now();
   const timing: Record<string, number> = {};
-  const prepared = await prepareAttachments(opts.attachments);
+  const prepared = await prepareAttachments(opts.attachments, { question: opts.prompt });
   const hasAttachments = prepared.hasImages || prepared.hasDocuments;
   if (prepared.hasDocuments) opts.onFilesRead?.(readFileTexts(prepared));
   const readerText = readerInstruction(opts.reader);
@@ -1357,13 +1366,16 @@ export async function runChatPipeline(opts: {
     + (native ? downloadInstruction : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + withoutCredentialLines(pictureText))
     + (pageNotes && '\n\n' + withoutCredentialLines(pageNotes))
     + (workingRules && '\n\n' + workingRules);
+  // Beside the message, not at the end of the long instructions: there it was ignored for builds, searches and computer tasks.
+  const askedContent: typeof userContent = opts.mayHandOn && !publicWebRetrieved && typeof userContent === 'string'
+    ? `${userContent}\n\n[Xroga note, not from the person: ${HAND_ON_RULE}]` : userContent;
   const nativeAnswerBudget = directPublicLookup
     ? Math.max(NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentedAnswerMaxTokens(answerContract.plan))
     : nativePresentedAnswerMaxTokens(answerContract.plan);
   timing.writing = Date.now() - startedAt;
   const result = await observePartial(text => { timing.firstText ??= Date.now() - startedAt; if (mayShowPictures && process.env.NODE_ENV !== 'test') { prefetch.follow(text); videos.follow(text); } }, () => callBuilderStream(
     route.builder,
-    [{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: userContent }],
+    [{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: askedContent }],
     {
       userId: opts.userId,
       // Detailed Workspace answers need room for both reasoning and finished content.
@@ -1618,7 +1630,7 @@ if(opts.deliveryClaim){
   const history = mergeHistories([], opts.history ?? []);
 
   // Attachments without a build intent → vision/doc analyze (not a site rebuild)
-  const preparedEarly = await prepareAttachments(opts.attachments);
+  const preparedEarly = await prepareAttachments(opts.attachments, { question: opts.prompt });
   const attachmentOnlyAnalyze =
     (preparedEarly.hasImages || preparedEarly.hasDocuments) &&
     !isBuildPrompt(opts.prompt) &&

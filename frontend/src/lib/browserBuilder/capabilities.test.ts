@@ -39,7 +39,7 @@ test('files the model asks to see are looked up once and then written against', 
 });
 
 test('an unclear request is asked about instead of guessed', async () => {
-  const stopped = await runBuild(newBuildSession('4', 'do it'), { ...base, plan: async () => ({ plan: [], question: 'What should be built?' }) });
+  const stopped = await runBuild(newBuildSession('4', 'do it'), { ...base, write: async () => ({ question: 'What should be built?' }) });
   assert.equal(stopped.status, 'needs_reader');
   assert.equal(stopped.question, 'What should be built?');
 });

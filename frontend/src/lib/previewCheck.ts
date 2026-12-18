@@ -17,6 +17,10 @@ export interface PreviewCheckReport {
   quiet: string[];
   /** Errors raised while the page was opening. */
   loadErrors: string[];
+  /** Whether keys and a pointer on the screen changed anything that could be seen. */
+  responded?: boolean;
+  /** Whether the page draws on a canvas, which a test cannot always read. */
+  canvas?: boolean;
 }
 
 const CONTROLS = 'button,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],input[type="checkbox"],input[type="radio"],select,summary,a[href^="#"]';
@@ -24,6 +28,7 @@ const CONTROLS = 'button,[role="button"],input[type="button"],input[type="submit
 const GUARD = `<script>(function(){var errors=window.__xrogaErrors=[];
 addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&/^https:/.test(t.src))errors.push('The picture '+t.src.slice(0,200)+' did not load. Use one that exists, or draw it.')},true);
 addEventListener('error',function(e){errors.push(String(e.message||'A file did not load'))});
+addEventListener('securitypolicyviolation',function(e){errors.push('The browser blocked a request this page makes ('+String(e.blockedURI).slice(0,120)+'). Use an https address; a script or package can come from cdn.jsdelivr.net or esm.sh, or be written in the page.')});
 addEventListener('unhandledrejection',function(e){errors.push(String(e.reason&&e.reason.message||e.reason))});
 window.alert=function(){window.__xrogaSaid=true};window.confirm=function(){window.__xrogaSaid=true;return true};window.prompt=function(){window.__xrogaSaid=true;return ''};
 window.open=function(){return null};window.print=function(){window.__xrogaSaid=true};
@@ -39,7 +44,10 @@ var name=function(el){return String(el.getAttribute('aria-label')||el.innerText|
 var sample={number:'5',email:'test@example.com',tel:'5550100',date:'2030-01-15',time:'12:00',url:'https://example.com',password:'Test-1234'};
 document.querySelectorAll('input:not([type]),input[type="text"],input[type="search"],input[type="number"],input[type="email"],input[type="tel"],input[type="date"],input[type="time"],input[type="url"],input[type="password"],textarea').forEach(function(el){if(!el.value){el.value=sample[el.type]||'Test';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}});
 await wait();
-var list=Array.prototype.slice.call(document.querySelectorAll(${JSON.stringify(CONTROLS)})).slice(0,40);
+var list=Array.prototype.slice.call(document.querySelectorAll(${JSON.stringify(CONTROLS)}));
+// A card or row that shows a pointer is pressed by people too.
+Array.prototype.forEach.call(document.body.querySelectorAll('div,li,article,section,span,tr'),function(e){if(getComputedStyle(e).cursor==='pointer'&&getComputedStyle(e.parentElement).cursor!=='pointer'&&!e.closest('button,a,label,[role="button"]')&&!e.querySelector('button,a,input,select'))list.push(e)});
+list=list.slice(0,40);
 // The pointer goes to each control before it is used, so whoever is watching sees what is being tried.
 var pointer=document.createElement('div');pointer.setAttribute('aria-hidden','true');
 pointer.style.cssText='position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-4px 0 0 -4px;z-index:2147483647;pointer-events:none;transition:left .14s ease,top .14s ease';
@@ -64,7 +72,26 @@ if(errors.length>before)failed.push({name:name(el),error:String(errors[before]).
 else if(answered.length)failed.push({name:name(el),error:'The page showed an error message: '+answered[0]});
 else if(!rests&&!moved&&place===scrollY+location.hash&&state===String(el.checked)+el.value&&!window.__xrogaSaid)quiet.push(name(el));}
 pointer.remove();
-parent.postMessage({xrogaCheck:${JSON.stringify(nonce)},report:{pressed:pressed,failed:failed,quiet:quiet,loadErrors:loadErrors}},'*');
+// The page is then used as a person would: keys and a pointer on the screen, and whether anything answered is told truthfully.
+var responded=false,canvas=!!document.querySelector('canvas');
+try{
+var fp=function(){var s=String(document.body.innerText.length)+'|'+document.body.innerText.slice(0,400)+'|'+document.querySelectorAll('*').length;
+Array.prototype.forEach.call(document.querySelectorAll('canvas'),function(c){try{var u=c.toDataURL();s+='|'+u.length+u.slice(-40)}catch(e){}});
+Array.prototype.slice.call(document.querySelectorAll('[style]'),0,80).forEach(function(e){s+=e.getAttribute('style')});return s};
+var first=fp(),errorsBefore=errors.length;
+var area=document.querySelector('canvas')||document.querySelector('main')||document.body;var box=area.getBoundingClientRect();var cx=box.left+box.width/2,cy=box.top+box.height/2;
+var mouse=function(type,x,y){var down=type!=='mouseup'?1:0;try{area.dispatchEvent(new MouseEvent(type,{clientX:x,clientY:y,bubbles:true,cancelable:true,buttons:down}))}catch(e){}try{area.dispatchEvent(new PointerEvent(type.replace('mouse','pointer'),{clientX:x,clientY:y,bubbles:true,cancelable:true,pointerId:1,buttons:down}))}catch(e){}};
+mouse('mousedown',cx,cy);mouse('mousemove',cx+40,cy+10);await wait();mouse('mousemove',cx+80,cy+20);mouse('mouseup',cx+80,cy+20);try{area.click()}catch(e){}
+var send=function(type,key,code,kc){[document,window,document.activeElement,document.querySelector('canvas')].forEach(function(t){if(!t||!t.dispatchEvent)return;try{t.dispatchEvent(new KeyboardEvent(type,{key:key,code:code,keyCode:kc,which:kc,bubbles:true,cancelable:true}))}catch(e){}})};
+var keys=[['Enter','Enter',13],[' ','Space',32],['ArrowRight','ArrowRight',39],['ArrowUp','ArrowUp',38],['ArrowLeft','ArrowLeft',37],['ArrowDown','ArrowDown',40],['d','KeyD',68],['w','KeyW',87]];
+for(var k=0;k<keys.length;k++){send('keydown',keys[k][0],keys[k][1],keys[k][2]);await new Promise(function(r){setTimeout(r,180)});send('keyup',keys[k][0],keys[k][1],keys[k][2])}
+await new Promise(function(r){setTimeout(r,300)});
+responded=fp()!==first;
+if(errors.length>errorsBefore)failed.push({name:'the keyboard and the pointer',error:String(errors[errorsBefore]).slice(0,160)});
+}catch(error){}
+var visible=Array.prototype.some.call(document.body.querySelectorAll('*'),function(e){return shown(e)&&((e.innerText&&e.innerText.trim())||/^(CANVAS|IMG|SVG|VIDEO|IFRAME|PICTURE)$/i.test(e.tagName))});
+if(!visible)loadErrors.push('The screen is empty after opening: nothing is shown.');
+parent.postMessage({xrogaCheck:${JSON.stringify(nonce)},report:{pressed:pressed,failed:failed,quiet:quiet,loadErrors:loadErrors,responded:responded,canvas:canvas}},'*');
 },300)});</script>`;
 
 export function previewCheckDocument(html: string, css: string, js: string, nonce: string): string {
@@ -92,6 +119,8 @@ export function readPreviewCheckReport(value: unknown): PreviewCheckReport | und
     failed: report.failed.slice(0, 10).map(item => ({ name: text(item?.name), error: text(item?.error) })),
     quiet: report.quiet.slice(0, 10).map(text),
     loadErrors: report.loadErrors.slice(0, 5).map(text),
+    responded: report.responded === true,
+    canvas: report.canvas === true,
   };
 }
 

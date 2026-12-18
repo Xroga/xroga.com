@@ -24,7 +24,8 @@ import { cardsFor, type AttachmentCard } from '@/lib/video/cards';
 import { rememberPictures, savedPictures } from '@/lib/offeredPictures';
 import { continueInspection } from '@/lib/video/continuation';
 import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
-import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, buildPlan, provisionalGoal, startEarlyAnswer, writtenAnswerPlan } from '@/lib/writeWhilePlanning';
+import { closeUnanswered } from '@/lib/closeUnanswered';
+import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan, writtenBuildPlan } from '@/lib/writeWhilePlanning';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
 import {attachModelResult,markModelUnavailable,pendingModelConfirmation,type ModelHandoff} from '@/lib/modelHandoff';
@@ -1411,7 +1412,7 @@ const stopRequestedRunIdRef =
 
       setSessionId(opts.sessionId);
       const { rehydratePersistedMessages } = await import('@/lib/rehydratePersistedMessages');
-      const hydrated = await rehydratePersistedMessages(opts.messages, opts.githubRepoName);
+      const hydrated = closeUnanswered(await rehydratePersistedMessages(opts.messages, opts.githubRepoName));
       setMessages(hydrated);
       await restoreProjectWorkspaceFromMessages(hydrated, opts.githubRepoName);
       setPrompt(composerDraft);
@@ -3059,19 +3060,21 @@ const stopRequestedRunIdRef =
         // Every answer path is told what is really connected, and may hand a message to the lead that can use it.
         const devicesNow = incognito || attachments?.length || resumeRunId ? '' : [computer.state().connected && 'computer', browserOperatorReady() && 'browser'].filter(Boolean).join(' ');
         document.documentElement.dataset.xrogaDevices = devicesNow;
-        // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
-        // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
-        // it back costs the reader no wait. A task that is carried out leaves that answer unread.
-        const connected = !incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready());
         // An ordinary answer starts while the plan is still being made. The plan decides whether it is shown.
         const earlyAnswer = canWriteWhilePlanning({
           prompt: displayPrompt,
           hasAttachments: Boolean(attachments?.length),
           hasProject: Boolean(canonicalProjectContext),
-          isBuildWork: startingHeavyBuild || startingHeavyJob || isBuildUpdate || isBuildAnswer || Boolean(resumeRunId) || Boolean(priorSite),
+          isBuildWork: startingHeavyBuild || startingHeavyJob || isBuildAnswer || Boolean(resumeRunId),
         })
           ? startEarlyAnswer({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt) }, controller.signal, phase1ChatWithProgress)
           : null;
+        // Looking for a computer takes about a second, so the answer is already on its way before it starts.
+        // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
+        // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
+        // it back costs the reader no wait. A task that is carried out leaves that answer unread.
+        const connected = !incognito && !attachments?.length && !resumeRunId && (browserOperatorReady() || await computer.ready());
+        const buildInChat = !incognito && !attachments?.length && !resumeRunId && Boolean(lastBuildId(buildChatRef.current));
         const planWith = (signal: AbortSignal) => api.phase1.plan(
           displayPrompt,
           history,
@@ -3083,10 +3086,28 @@ const stopRequestedRunIdRef =
                 projectRoot: canonicalProjectContext.projectRoot || '/',
               }
             : null,
-          { hasExistingPreview: Boolean(priorSite), isUpdate: isBuildUpdate },
-          signal,
+          { hasExistingPreview: Boolean(priorSite) || buildInChat },
+          AbortSignal.any([signal, planStop.signal]),
           connected,
         );
+        // Words that are the whole answer are shown as they arrive: the plan and the computer check are no longer wanted.
+        const planStop = new AbortController();
+        void earlyAnswer?.words.then(async (words) => { if (!words) { await earlyAnswer.build; earlyAnswer.discard(); } });
+        let builderSkillNames: string[] | undefined;
+        const wordsOrPlan = (plan: ReturnType<typeof planWith>): ReturnType<typeof planWith> => (earlyAnswer ? Promise.race([plan,
+          earlyAnswer.words.then(async (words) => {
+            if (controller.signal.aborted) return plan;
+            // A build with nothing else to it starts now; the planner would only hold it back.
+            if (!words) {
+              const chosen = await earlyAnswer.build;
+              if (!chosen) return plan;
+              builderSkillNames = chosen;
+              planStop.abort();
+              return writtenBuildPlan(displayPrompt);
+            }
+            planStop.abort();
+            return writtenAnswerPlan(displayPrompt);
+          })]) : plan);
         // The planner returns a small answer. When the first request is still unanswered after 12 seconds the model call
         // has stalled (the same message is answered in a few seconds when asked again), so it is asked once more, one
         // request after the other, each with its own admission. The second one is left to run to its own end.
@@ -3109,21 +3130,8 @@ const stopRequestedRunIdRef =
         // nothing has been done on the computer, the lead is let go and the builder starts: no second decision to wait on.
         const handOver = new AbortController();
         let leadActed = false;
-        // When this chat already holds a build, a message that the planner has not read within a few seconds is taken as a
-        // change to that build. Waiting minutes for a model to say so made a one-word edit slower than the edit itself.
-        const buildInChat = !incognito && !attachments?.length && !resumeRunId && Boolean(lastBuildId(buildChatRef.current));
-        const sooner = (plan: ReturnType<typeof requestPlan>): ReturnType<typeof requestPlan> => (buildInChat ? new Promise((resolve, reject) => {
-          const timer = setTimeout(() => { earlyAnswer?.discard(); resolve(buildPlan(displayPrompt)); }, 5_000);
-          plan.then(value => { clearTimeout(timer); resolve(value); }, (error: unknown) => { clearTimeout(timer); reject(error); });
-        }) : plan);
-        const plannedAlongside = connected ? sooner(requestPlan()) : undefined;
-        // Each thing being done before the work starts has its own row, so opening the line shows real progress.
-        const early = (id: string, status: 'running' | 'completed', text: string) => pushTerminalEvent('progress', thoughtFrame(status, text, {}, id));
-        if (plannedAlongside) {
-          early('early-plan', 'running', 'Planning the work');
-          early('early-computer', 'running', 'Checking whether your computer is needed');
-          plannedAlongside.then(() => early('early-plan', 'completed', 'Planned the work'), () => early('early-plan', 'completed', 'Planning took too long, so I carried on'));
-        }
+        // A chat that holds a build is still a chat: only the words or the plan say what this message is.
+        const plannedAlongside = connected ? wordsOrPlan(requestPlan()) : undefined;
         // A plan that failed is no reason to keep waiting on the lead, which can take over a minute to give up: nothing has been
 // done on the computer, so the lead is let go and the plan is asked again below.
 plannedAlongside?.then(plan => { if ((onlyBuild(plan) || onlyWords(plan)) && !leadActed) handOver.abort(); }, () => { if (!leadActed) handOver.abort(); });
@@ -3131,8 +3139,7 @@ plannedAlongside?.then(plan => { if ((onlyBuild(plan) || onlyWords(plan)) && !le
           earlyAnswer?.discard();
           return;
         }
-        if (plannedAlongside) early('early-computer', 'completed', 'Your computer is not needed');
-        const semanticPlan = await (plannedAlongside ?? sooner(requestPlan())).catch(async (planError: unknown) => {
+        const semanticPlan = await (plannedAlongside ?? wordsOrPlan(requestPlan())).catch(async (planError: unknown) => {
           if (planningUnavailable(planError) && !controller.signal.aborted) {
             // Planned once more, since only the plan can tell something to build from something to answer: a written answer
             // in its place would print an app's code at someone who asked for the app. It is shown when planning fails twice.
@@ -3191,9 +3198,10 @@ const usePhase1Engine =
 // Nothing is sent to the earlier build engine.
 const runSwarmBuild: boolean = false;
 
-const showEarlyAnswer = Boolean(earlyAnswer) && usePhase1Engine && plannedAsPlainAnswer(semanticPlan);
+// The plan can arrive before the first words. They are waited for, since they may only say that more is needed.
+const showEarlyAnswer = Boolean(earlyAnswer) && usePhase1Engine && plannedAsPlainAnswer(semanticPlan) && await earlyAnswer!.words;
 // An action Xroga cannot run yet still gets the written help, such as the draft of a message.
-const helpDespiteBlock = !explicitResume && semanticPlan.dispatch === 'blocked' ? earlyAnswer : null;
+const helpDespiteBlock = !explicitResume && semanticPlan.dispatch === 'blocked' && earlyAnswer && await earlyAnswer.words ? earlyAnswer : null;
 if (!showEarlyAnswer && !helpDespiteBlock) earlyAnswer?.discard();
 
 // Every build, change and resumed build is made by the browser builder, inside this answer; a selected repository is
@@ -3206,7 +3214,7 @@ const startBrowserBuild = () => {
   // A later request in the same chat changes the build before it rather than starting over.
   void builds.start(buildId, displayPrompt, lastBuildId(buildChatRef.current),
     stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined,
-    givenWithBuild(history, attachments, describeBuild));
+    givenWithBuild(history, attachments, describeBuild), builderSkillNames);
   setMessages((current) => current.map((message) =>
     message.id === assistantId ? { ...message, content: fullReply, agent: 'Xroga AI' } : message
   ));
@@ -5091,7 +5099,9 @@ setTimeout(processNextInQueue, 50);
         const mark = `${liveSessionId}:${request}`;
         if (!request || carriedOn.current === mark || !navigator.onLine) return;
         carriedOn.current = mark;
-        void submitRef.current(request);
+        // Said briefly and shown as what it is, instead of sending the whole original message a second time. The steps already done are
+        // kept with the saved task, and the model is given the original request with them.
+        void submitRef.current('Continue where you stopped');
       }), 2_500);
     };
     const back = () => { carriedOn.current = ''; look(); };

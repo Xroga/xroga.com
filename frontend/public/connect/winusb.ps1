@@ -5,7 +5,7 @@
 # Write and Restore erase the drive: they need -Disk, its -Serial from List, and -Erase. Only USB drives are accepted.
 # Windows installs without a product key; a laptop's built-in licence activates it by itself. No activators.
 param(
-  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Multi', 'HardwareDrivers', 'TestDrive', 'Backup', 'ToGo', 'Verify', 'WriteLock', 'Unlock', 'Reformat', 'VerifyImage', 'BootTest', 'Restore', 'Drivers', 'Devices', 'Eject')][string]$Mode = 'List',
+  [ValidateSet('List', 'Download', 'FindDrivers', 'GetDrivers', 'Write', 'Image', 'Multi', 'HardwareDrivers', 'TestDrive', 'Backup', 'ToGo', 'Verify', 'WriteLock', 'Unlock', 'Reformat', 'VerifyImage', 'BootTest', 'Restore', 'Drivers', 'Devices', 'Eject', 'SlimDrivers')][string]$Mode = 'List',
   [ValidateSet('exFAT', 'NTFS', 'FAT32')][string]$FileSystem = 'exFAT',
   [string]$Label = '',
   [int]$Disk = -1,
@@ -34,6 +34,8 @@ param(
   [ValidateSet('', 'balanced', 'performance', 'gaming', 'developer', 'lowspec', 'battery')][string]$Tune = '',
   [switch]$CheckOnly
 )
+# Several driver folders may be given as one value, separated by commas or semicolons: -DriverFolder "C:\a","C:\b" reaches a script run with -File as one text.
+$DriverFolders = @(($DriverFolder -split '\s*[;,|]\s*') | Where-Object { $_ })
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $root = Join-Path $env:USERPROFILE 'Downloads\Xroga\Windows'
@@ -53,7 +55,11 @@ function Test-Here([int]$number) {
 }
 # Copies while watching the drive: if it vanishes, or nothing is written for a while, the copy is stopped and reported.
 function Copy-Watched([string]$from, [string]$to, [scriptblock]$here, [int]$quiet = 180, [string[]]$more = @()) {
-  $p = Start-Process -FilePath robocopy.exe -ArgumentList (@("`"$from`"", "`"$to`"", '/E', '/XO', '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/R:2', '/W:2') + $more) -PassThru -WindowStyle Hidden
+  $script:CopyLog = Join-Path $env:TEMP 'xroga-copy.log'
+  Remove-Item -LiteralPath $script:CopyLog -Force -ErrorAction SilentlyContinue
+  # A path ending in a backslash must not be written before a closing quote: it would swallow the quote.
+  $toArg = $to.TrimEnd('\') + '\.'
+  $p = Start-Process -FilePath robocopy.exe -ArgumentList (@("`"$from`"", "`"$toArg`"", '/E', '/XO', '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/R:2', '/W:2', "/LOG:`"$($script:CopyLog)`"") + $more) -PassThru -WindowStyle Hidden
   $null = $p.Handle
   $last = -1; $since = Get-Date; $looked = Get-Date
   while (-not $p.HasExited) {
@@ -70,6 +76,7 @@ function Copy-Watched([string]$from, [string]$to, [scriptblock]$here, [int]$quie
     if ($free -ne $last) { $last = $free; $since = Get-Date }
     elseif (((Get-Date) - $since).TotalSeconds -gt $quiet) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; return 'stalled' }
   }
+  $script:CopyCode = $p.ExitCode
   if ($p.ExitCode -ge 8) { return 'failed' }
   'ok'
 }
@@ -294,6 +301,103 @@ function Get-BootDrivers {
   if ($wifi) { try { Save-Pack $wifi } catch { Write-Host "The Intel Wi-Fi driver could not be added: $($_.Exception.Message)" } }
 }
 
+# Setup loads every driver in $WinPEDriver$ into its own start-up memory disk, and that disk is small. A maker's whole driver pack (about
+# 2 GB and a thousand files) fills it, and Setup stops with "installation encountered an unexpected error 0x80070070" (no space) before
+# it shows a single choice. Only the drivers for the disk and the network card belong there, within a budget. The rest of a pack goes
+# to xroga\drivers on the stick, and the new Windows installs it at the first sign-in.
+$BootDriverClasses = @('SCSIAdapter', 'HDC', 'Net')
+$BootDriverBudget = 200MB
+
+function Get-InfClass([string]$inf) {
+  foreach ($line in @(Get-Content -LiteralPath $inf -TotalCount 80 -ErrorAction SilentlyContinue)) { if ($line -match '^\s*Class\s*=\s*(\w+)') { return $Matches[1] } }
+}
+
+function Get-FolderBytes([string]$folder) {
+  $sum = (Get-ChildItem -LiteralPath $folder -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum
+  if ($sum) { [long]$sum } else { [long]0 }
+}
+
+# Copies the drivers Setup needs to see the disk and the network from one driver folder to the start-up folder, never more than the
+# budget in all. A small folder (the storage and network pack) goes whole. Returns what was added, in bytes.
+function Copy-BootDrivers([string]$from, [string]$to, [long]$room) {
+  New-Item -ItemType Directory -Force -Path $to | Out-Null
+  if ((Get-FolderBytes $from) -le $room -and (Get-FolderBytes $from) -le 60MB) {
+    Copy-Item -LiteralPath $from -Destination $to -Recurse -Force
+    return (Get-FolderBytes $from)
+  }
+  $added = [long]0
+  $seen = @{}
+  $base = (Resolve-Path -LiteralPath $from).Path.TrimEnd('\')
+  foreach ($inf in @(Get-ChildItem -LiteralPath $from -Recurse -Filter *.inf -File -ErrorAction SilentlyContinue)) {
+    if ((Get-InfClass $inf.FullName) -notin $BootDriverClasses) { continue }
+    $dir = $inf.DirectoryName
+    if ($seen[$dir]) { continue }
+    $seen[$dir] = $true
+    $size = (Get-ChildItem -LiteralPath $dir -File -Force | Measure-Object -Property Length -Sum).Sum
+    if ($added + $size -gt $room) { continue }
+    $relative = $dir.Substring($base.Length).TrimStart('\')
+    $target = if ($relative) { Join-Path $to $relative } else { $to }
+    New-Item -ItemType Directory -Force -Path $target | Out-Null
+    Copy-Item -Path (Join-Path $dir '*') -Destination $target -Force -ErrorAction SilentlyContinue
+    $added += $size
+  }
+  return $added
+}
+
+# The driver folders go to the media: the start-up ones to $WinPEDriver$, a big pack whole to xroga\drivers as well.
+function Add-DriverFolders([string[]]$folders, [string]$media) {
+  $to = Join-Path $media '$WinPEDriver$'
+  $rest = Join-Path $media 'xroga\drivers'
+  $used = [long]0
+  $i = 0
+  foreach ($from in $folders) {
+    $i++
+    $used += [long](Copy-BootDrivers $from (Join-Path $to "$i") ($BootDriverBudget - $used))
+    # Every pack also goes to xroga\drivers: the new Windows installs them offline, so no cable or Wi-Fi is needed for drivers.
+    New-Item -ItemType Directory -Force -Path $rest | Out-Null
+    Copy-Item -LiteralPath $from -Destination (Join-Path $rest "$i") -Recurse -Force
+  }
+  Write-Output "DRIVERS: $([math]::Round($used / 1MB)) MB of storage and network drivers for Setup; a bigger pack waits in xroga\drivers for the first sign-in."
+}
+
+# A stick made before this, with a whole driver pack in $WinPEDriver$, is mended in place: the pack moves to xroga\drivers and only the
+# storage and network drivers stay. Nothing is erased.
+function Repair-StickDrivers {
+  if ($Drive -notmatch '^[A-Za-z]:?$') { Stop-With 'give -Drive, the letter of the USB drive.' }
+  $letter = $Drive.Substring(0, 1).ToUpper()
+  $media = "${letter}:\"
+  $to = Join-Path $media '$WinPEDriver$'
+  if (-not (Test-Path -LiteralPath $to)) { Write-Output 'DONE: the stick has no driver folder for Setup, so nothing is too big.'; return }
+  $before = Get-FolderBytes $to
+  if ($before -le $BootDriverBudget) { Write-Output "DONE: the driver folder for Setup is $([math]::Round($before / 1MB)) MB, which is small enough. Nothing was changed."; return }
+  $rest = Join-Path $media 'xroga\drivers'
+  New-Item -ItemType Directory -Force -Path $rest | Out-Null
+  $moved = @()
+  foreach ($item in @(Get-ChildItem -LiteralPath $to -Force)) {
+    $name = $item.Name
+    $target = Join-Path $rest "moved-$name"
+    if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
+    Move-Item -LiteralPath $item.FullName -Destination $target -Force
+    $moved += $target
+  }
+  $used = [long]0
+  $i = 0
+  foreach ($from in $moved) { $i++; $used += [long](Copy-BootDrivers $from (Join-Path $to "$i") ($BootDriverBudget - $used)) }
+  $after = Get-FolderBytes $to
+  # A stick made before this has no offline driver step in its answer file: add it, so the new Windows takes every driver from the stick.
+  $answer = Join-Path $media 'autounattend.xml'
+  if (Test-Path -LiteralPath $answer) {
+    $xml = Get-Content -LiteralPath $answer -Raw
+    if ($xml -notmatch 'xroga\\drivers' -and $xml -match '</RunSynchronous></component></settings><settings pass="oobeSystem"|</RunSynchronous></component></settings></unattend>') {
+      $cmd = [Security.SecurityElement]::Escape('cmd /c (for %d in (C D E F G H I J K L M N) do @if exist %d:\xroga\drivers pnputil /add-driver %d:\xroga\drivers\*.inf /subdirs /install) & exit /b 0')
+      $add = "<RunSynchronousCommand wcm:action=`"add`"><Order>90</Order><Path>$cmd</Path></RunSynchronousCommand>"
+      $at = $xml.IndexOf('</RunSynchronous>')
+      if ($at -ge 0) { Set-Content -LiteralPath $answer -Value $xml.Insert($at, $add) -Encoding UTF8; Write-Output 'ANSWER FILE: now installs every driver on the stick into the new Windows, without a cable.' }
+    }
+  }
+  Write-Output "DONE: the driver folder for Setup went from $([math]::Round($before / 1MB)) MB to $([math]::Round($after / 1MB)) MB. The rest is kept in ${letter}:\xroga\drivers and is installed at the first sign-in. Start the other laptop from the stick again."
+}
+
 # Builds the installer's folder from Microsoft's .esd file, or from an .iso the person already has.
 # The big image is packed lightly when the drive has room: the same Windows, built in about a third of the time.
 function New-Media([string]$work, [string]$pack = 'Max') {
@@ -343,6 +447,9 @@ function New-AnswerFile {
   # A laptop whose Wi-Fi driver is missing must not be stuck on "Let's connect you to a network": this only adds the
   # "I don't have internet" choice.
   $commands += 'reg add HKLM\Software\Microsoft\Windows\CurrentVersion\OOBE /v BypassNRO /t REG_DWORD /d 1 /f'
+  # Every driver on the stick goes into the new Windows before the first screen, with no network and no cable: the Wi-Fi card already works at
+  # "Let's connect you to a network". The stick must stay in until the desktop shows.
+  $commands += 'cmd /c (for %d in (C D E F G H I J K L M N) do @if exist %d:\xroga\drivers pnputil /add-driver %d:\xroga\drivers\*.inf /subdirs /install) & exit /b 0'
   # While the USB is still plugged in, keep the first sign-in script on the new Windows itself.
   # "exit /b 0": a command that fails in this pass stops the whole installation.
   if (-not $NoAfterInstall) { $commands += 'cmd /c (for %d in (C D E F G H I J K L M N) do @if exist %d:\xroga\after-install.ps1 xcopy /i /y /q %d:\xroga %WINDIR%\Setup\Scripts\Xroga) & exit /b 0' }
@@ -408,7 +515,9 @@ function Test-Drive([string]$letter, [switch]$Deep) {
   if (-not $parts) { $missing += 'sources\install.wim' }
   if ($missing) { Stop-With "the drive is not complete: $($missing -join ', ')." }
   $drivers = @(Get-ChildItem -LiteralPath (Join-Path $at '$WinPEDriver$') -Recurse -Filter *.inf -ErrorAction SilentlyContinue).Count
-  Write-Output "BOOTABLE: $at has the UEFI start file, the setup image and $($parts.Count) Windows file(s); $drivers driver(s) added."
+  $driverMB = [math]::Round((Get-FolderBytes (Join-Path $at '$WinPEDriver$')) / 1MB)
+  Write-Output "BOOTABLE: $at has the UEFI start file, the setup image and $($parts.Count) Windows file(s); $drivers driver(s) added ($driverMB MB)."
+  if ($driverMB -gt 200) { Write-Output "ATTENTION: the driver folder for Setup is $driverMB MB. Setup keeps it in memory and stops with 0x80070070 (not enough space) before showing anything. Run -Mode SlimDrivers -Drive $($at.Substring(0, 1)) to mend the stick without erasing it." }
 }
 
 # A Linux or rescue image carries its own partition table in its first sector; a Windows .iso does not.
@@ -725,7 +834,7 @@ function Write-Installer {
   if (-not $Image -or -not (Test-Path -LiteralPath $Image)) { Stop-With 'give -Image: the .esd from Download, or a Windows .iso.' }
   $Image = (Resolve-Path -LiteralPath $Image).Path
   if ($d.Size -lt 7.5GB) { Stop-With 'the drive needs at least 8 GB.' }
-  if ($DriverFolder -and -not (Test-Path -LiteralPath $DriverFolder)) { Stop-With 'the driver folder was not found.' }
+  foreach ($one in $DriverFolders) { if (-not (Test-Path -LiteralPath $one)) { Stop-With "the driver folder was not found: $one" } }
   if (Get-Partition -DiskNumber $d.Number -ErrorAction SilentlyContinue | Where-Object { $_.DriveLetter -and $Image.StartsWith("$($_.DriveLetter):") }) { Stop-With 'the Windows file is on the drive being erased.' }
   # The built installer is kept for a day when the write fails (a stick that drops out), so a retry only copies it.
   # Never kept when it holds Wi-Fi passwords.
@@ -748,7 +857,9 @@ function Write-Installer {
     if ((Test-Path -LiteralPath $esd) -and (Get-Item -LiteralPath $esd).Length -ge 4GB) {
       Say 'Converting the Windows file.'
       $inside = @(Get-WindowsImage -ImagePath $esd)
-      foreach ($i in $inside) { Export-WindowsImage -SourceImagePath $esd -SourceIndex $i.ImageIndex -DestinationImagePath $wim -CompressionType Max | Out-Null }
+      # Max packing of 4 GB took the owner's run over ten minutes of full processor use; a stick of 14 GB or more has room for the lighter packing.
+      $packing = if ($d.Size -ge 14GB) { 'Fast' } else { 'Max' }
+      foreach ($i in $inside) { Export-WindowsImage -SourceImagePath $esd -SourceIndex $i.ImageIndex -DestinationImagePath $wim -CompressionType $packing | Out-Null }
       Set-ItemProperty -LiteralPath $esd -Name IsReadOnly -Value $false
       Remove-Item -LiteralPath $esd
     }
@@ -777,13 +888,8 @@ function Write-Installer {
       try { $extraDrivers += @(Get-BootDrivers) }
       catch { Say "They could not be added ($($_.Exception.Message)). If Setup shows no disk, run Write again." }
     }
-    if ($DriverFolder) { $extraDrivers += (Resolve-Path -LiteralPath $DriverFolder).Path }
-    if ($extraDrivers) {
-      $to = Join-Path $media '$WinPEDriver$'
-      New-Item -ItemType Directory -Force -Path $to | Out-Null
-      $i = 0
-      foreach ($from in $extraDrivers) { $i++; Copy-Item -LiteralPath $from -Destination (Join-Path $to "$i") -Recurse }
-    }
+    foreach ($one in $DriverFolders) { $extraDrivers += (Resolve-Path -LiteralPath $one).Path }
+    if ($extraDrivers) { Add-DriverFolders $extraDrivers $media }
     Set-Content -LiteralPath (Join-Path $work 'ready') -Value (Get-Date -Format o)
     }
     $d = Get-Target
@@ -813,7 +919,10 @@ function Write-Installer {
     if ($result -eq 'gone') { Stop-Lost 'disconnected while it was being written' }
     if ($result -eq 'stalled') { Stop-Lost 'stopped answering while it was being written' }
     if ($result -eq 'locked') { Stop-Lost 'turned itself read-only while it was being written (the stick locked itself; nothing in this tool sets that). Unplug it, plug it in, and run -Mode WriteLock to see whether it recovers' }
-    if ($result -eq 'failed') { Stop-With 'copying to the drive failed. The drive may be faulty.' }
+    if ($result -eq 'failed') {
+      $why = @(Get-Content -LiteralPath $script:CopyLog -ErrorAction SilentlyContinue | Where-Object { $_ -match 'ERROR \d+' } | Select-Object -First 6) -join ' | '
+      Stop-With "copying to the drive stopped (robocopy code $script:CopyCode). The first errors were: $(if ($why) { $why } else { 'none logged' }). Read these before blaming the drive: a long or odd file name, a full drive or a locked file show up here. Run Write again with the same arguments: it carries on and copies only what is missing. Never copy the files by hand."
+    }
     $bootsect = Join-Path $media 'boot\bootsect.exe'
     if ((Test-Path -LiteralPath $bootsect) -and $Arch -eq 'x64') { & $bootsect /nt60 "${letter}:" /mbr | Out-Null }
     Say 'Reading the large files back from the drive.'
@@ -1149,6 +1258,7 @@ switch ($Mode) {
   }
   'Devices' { Show-Devices }
   'Eject' { Dismount-Stick }
+  'SlimDrivers' { Repair-StickDrivers }
   'Drivers' {
     Need-Admin
     $to = if ($DriverFolder) { $DriverFolder } else { Join-Path $root "drivers-$env:COMPUTERNAME" }

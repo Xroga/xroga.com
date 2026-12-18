@@ -67,7 +67,7 @@ test('only kinds that load an engine use the run frame, and its policy allows no
   assert.equal(needsRunFrame('python'), true);
   const config = readFileSync(new URL('../../next.config.mjs', import.meta.url), 'utf8');
   const policy = /const RUN_FRAME_POLICY =([^;]*(?:;[^"]*"[^;]*)*?)\n\n/.exec(config)?.[0] ?? config;
-  assert.match(policy, /sandbox allow-scripts; default-src 'none'/);
+  assert.match(policy, /sandbox allow-scripts allow-forms; default-src 'none'/);
   assert.match(policy, /frame-ancestors 'self'/);
   assert.doesNotMatch(policy, /allow-same-origin/);
   assert.ok(config.includes(RUN_FRAME.split('?')[0]!));

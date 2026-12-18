@@ -10,6 +10,7 @@ import { projectKind } from './programs';
 import { runPlan, runWords } from './runPlan';
 import { newBuildSession, runBuild, type BuildSession, type BuilderDeps, type Given } from './loop';
 import { loadSessions, saveSession } from './sessionStore';
+import { browserDisk, createBuilderStore } from './builderStore';
 
 /** The newest build named in a chat, if there is one. */
 export function lastBuildId(messages: ReadonlyArray<{ role: string; content: string }>): string | undefined {
@@ -25,7 +26,7 @@ type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type Repo = NonNullable<BuildSession['repo']>;
 type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'watch'> & { syntax?: BuilderDeps['check']; database?: typeof checkDatabase };
 
-export function createRunner(storage: () => Store, deps: (repository: boolean, given?: Given) => Promise<Deps>, readRepository?: (repo: Repo) => Promise<{ files: Record<string, string>; outline?: string }>) {
+export function createRunner(storage: () => Store, deps: (repository: boolean, given?: Given) => Promise<Deps>, readRepository?: (repo: Repo) => Promise<{ files: Record<string, string>; outline?: string }>, ready?: () => Promise<void>) {
   const views = new Map<string, BuildView>();
   const stops = new Map<string, AbortController>();
   const listeners = new Set<() => void>();
@@ -128,10 +129,12 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       owner = next;
       views.clear();
       listeners.forEach((tell) => tell());
-      carryOn();
+      // Saved builds are loaded from the browser's own storage first, then any cut off by a reload go on.
+      if (ready) void ready().then(() => { if (owner !== next) return; views.clear(); listeners.forEach((tell) => tell()); carryOn(); });
+      else carryOn();
     },
     /** `earlier` names the build this request changes; its files are the starting point. */
-    start: (id: string, request: string, earlier?: string, repo?: Repo, with_?: Given) => {
+    start: (id: string, request: string, earlier?: string, repo?: Repo, with_?: Given, skills?: string[]) => {
       const chosen = picked ?? earlier;
       const locked = (chosen ? view(chosen).session?.locked : undefined) ?? [];
       const rule = locked.length ? `The person locked these files. Do not change them: ${locked.join(', ')}` : '';
@@ -141,7 +144,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       const from = chosen ? view(chosen).session : undefined;
       const base = from && Object.keys(from.files).length ? from.files : undefined;
       const same = from && from.repo?.name === repo?.name;
-      const session = { ...newBuildSession(id, request, same ? base : undefined), ...(same && locked.length ? { locked } : {}) };
+      const session = { ...newBuildSession(id, request, same ? base : undefined), ...(same && locked.length ? { locked } : {}), ...(skills?.length ? { skills } : {}) };
       // Files carried over keep the map of the files that were never read.
       // The first request and the most recent ones are kept, as the ends matter most.
       const asked = from && same !== false ? [...(from.history ?? []), from.request + (from.question ? ` (you asked: ${from.question})` : '')].map((item) => item.slice(0, 2_000)) : [];
@@ -221,8 +224,12 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
   };
 }
 
+/** Created in the browser on first use: saved builds go to IndexedDB on the reader's computer, not into the small localStorage. */
+let saved: ReturnType<typeof createBuilderStore> | undefined;
+const kept = () => (saved ??= createBuilderStore(browserDisk, window.localStorage));
+
 export const builds = createRunner(
-  () => window.localStorage,
+  () => kept().store,
   async (repository, given) => {
     const [{ apiFetch, apiFetchLines }, { modelSteps }] = await Promise.all([import('@/lib/api'), import('./modelSteps')]);
     const watch: NonNullable<Deps['watch']> = {};
@@ -240,4 +247,5 @@ export const builds = createRunner(
     const { apiFetch } = await import('@/lib/api');
     return apiFetch<{ files: Record<string, string>; outline?: string }>('/api/browser-builder/repository?' + new URLSearchParams({ repo: repo.name, branch: repo.branch }));
   },
+  () => kept().ready,
 );

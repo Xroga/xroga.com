@@ -1,7 +1,9 @@
+import { requiresSoftwareExecution } from './semanticExecution';
+import { writtenBuildPlan } from './writeWhilePlanning';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { goalContractSchema } from '../../../backend/src/ai/universal/goalContract';
-import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, writtenAnswerPlan, type RunAnswer } from './writeWhilePlanning';
+import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, wordsAreTheAnswer, writtenAnswerPlan, type RunAnswer } from './writeWhilePlanning';
 
 const turn = { prompt: 'Why do leaves change colour?', hasAttachments: false, hasProject: false, isBuildWork: false };
 
@@ -116,10 +118,39 @@ test('a plan asking only for text, a table or steps keeps the answer already bei
   assert.equal(plannedAsPlainAnswer(plan({ answerObligations: [{ id: 'steps', description: 'List the steps.', origin: 'requested', formats: ['steps', 'prose'] }] })), true);
 });
 
-test('a change to a build already in the chat is planned as something to build, with no model call', async () => {
-  const { buildPlan } = await import('./writeWhilePlanning');
-  const { onlyBuild, requiresSoftwareExecution } = await import('./semanticExecution');
-  const plan = buildPlan('Make this button say Reserve a table');
-  assert.equal(requiresSoftwareExecution(plan), true);
-  assert.equal(onlyBuild(plan), true);
+test('the early answer says whether its words are the whole answer', async () => {
+  const run = (reply: string) => startEarlyAnswer({}, new AbortController().signal, async (body, handlers) => {
+    assert.equal(body.mayHandOn, true);
+    handlers.onPartial?.(reply.slice(0, 1));
+    handlers.onPartial?.(reply);
+    return { response: reply } as never;
+  }).words;
+  assert.equal(await run('A process has its own memory.'), true);
+  assert.equal(await run('[[more]]'), false);
+  assert.equal(await run('[1] is the first item.'), true);
+  assert.equal(wordsAreTheAnswer('[['), undefined);
+  assert.equal(await startEarlyAnswer({}, new AbortController().signal, async () => { throw new Error('down'); }).words, false);
+});
+
+test('the marker never reaches the screen, however early the answer is adopted', async () => {
+  const shown: string[] = [];
+  const early = startEarlyAnswer({}, new AbortController().signal, async (_body, handlers) => {
+    await Promise.resolve();
+    for (const text of ['[[', '[[mor', '[[more]]']) handlers.onPartial?.(text);
+    return { response: '[[more]]' } as never;
+  });
+  await early.adopt({ onPartial: text => { shown.push(text); } });
+  assert.deepEqual(shown, []);
+  assert.equal(await early.words, false);
+});
+
+test('a reply that says the job is a build starts it without a plan, and is never shown as words', async () => {
+  const early = startEarlyAnswer({}, new AbortController().signal, async (_body, options) => {
+    options.onPartial?.('[[more:', false);
+    options.onPartial?.('[[more:build game-design, testing]]', true);
+    return { response: '[[more:build game-design, testing]]' } as never;
+  });
+  assert.equal(await early.words, false);
+  assert.deepEqual(await early.build, ['game-design', 'testing']);
+  assert.equal(requiresSoftwareExecution(writtenBuildPlan('a snake game')), true);
 });

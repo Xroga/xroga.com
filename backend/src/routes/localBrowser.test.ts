@@ -41,6 +41,7 @@ test('local Chrome shares canonical ownership, turn fencing, cancellation and re
   app.use(express.json());
   app.use(authMiddleware);
   let pluginRevoked = false;
+  const searched: string[] = [];
   let busy = false;
   let exhausted = false;
   let pluginConfirmations = 0;
@@ -58,8 +59,10 @@ test('local Chrome shares canonical ownership, turn fencing, cancellation and re
     assert.equal(request.modelId, 'deepseek_v4_1_flash_1017');
     // The default browser turn reasons at `high` and gets the high policy's output room and spend ceiling; a picture probe stays at `none`.
     const effort = (request.body.thinking as { type?: string } | undefined)?.type === 'disabled' ? 'none' : request.body.reasoning_effort;
-    const expected = effort === 'none' ? { ceiling: 3_000, maxTokens: [2_048, 512] } : effort === 'high' ? { ceiling: 120_000, maxTokens: [64_000] } : { ceiling: 150_000, maxTokens: [96_000] };
-    assert.equal(request.platformCostCeiling, expected.ceiling);
+    const expected = effort === 'none' ? { ceiling: null, maxTokens: [48_000, 2_048, 512] } : effort === 'high' ? { ceiling: 120_000, maxTokens: [64_000] } : { ceiling: 150_000, maxTokens: [96_000] };
+    // A turn without reasoning is held at its own reservation (the room it may write), never below the floor or above the high ceiling.
+    if (expected.ceiling === null) assert.ok(request.platformCostCeiling! >= 3_000 && request.platformCostCeiling! <= 120_000, String(request.platformCostCeiling));
+    else assert.equal(request.platformCostCeiling, expected.ceiling);
     assert.ok(expected.maxTokens.includes(request.body.max_tokens as number), `max_tokens ${String(request.body.max_tokens)} for ${String(request.body.reasoning_effort)}`);
     assert.equal(request.body.stream, false);
     received.push({ runId: request.job.runId, idempotency: request.idempotencyKey, messages: request.body.messages });
@@ -96,6 +99,10 @@ test('local Chrome shares canonical ownership, turn fencing, cancellation and re
       } } as Awaited<ReturnType<typeof import('../services/integrations/businessActionConfirmations.js').confirmBusinessAction>>;
     },
     cancel: async () => { throw new Error('Unexpected cancellation'); },
+  }, async (context, query) => {
+    assert.equal(context.userId, owner);
+    searched.push(query);
+    return [{ title: 'Result', url: 'https://example.com/r', snippet: `about ${query}` }];
   }));
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -119,6 +126,16 @@ test('local Chrome shares canonical ownership, turn fencing, cancellation and re
     const request = { turn: 1, messages: [{ role: 'user', content: 'Read the catalog.' }] };
     assert.equal((await send(path, 'GET', undefined, true)).status, 404);
     assert.equal((await send(`${path}/turn`, 'POST', request, true)).status, 404);
+    // Server search: only for the run's owner on a paired device, and several at once (no run lease).
+    const webSearch = (query: string, device = true, crossTenant = false) => send(`${path}/web-search`, 'POST', { query }, crossTenant, device);
+    assert.equal((await webSearch('dentists in Leeds', false)).status, 403);
+    assert.equal((await webSearch('dentists in Leeds', true, true)).status, 404);
+    assert.equal((await webSearch('Bearer example-secret-token')).status, 400);
+    assert.deepEqual(searched, []);
+    const answers = await Promise.all(['dentists in Leeds', 'dentists in York', 'dentists in Hull'].map(query => webSearch(query)));
+    assert.deepEqual(answers.map(answer => answer.status), [200, 200, 200]);
+    assert.deepEqual(await answers[0]!.json(), { results: [{ title: 'Result', url: 'https://example.com/r', snippet: 'about dentists in Leeds' }] });
+    assert.equal(searched.length, 3);
     assert.equal((await send('/plugins/catalog')).status, 403);
     const pluginSearch = (device = true) => send(`${path}/plugin-search`, 'POST', { query: 'List spreadsheet rows' }, false, device);
     const pluginRead = (slug: string) => send(`${path}/plugin-read`, 'POST', { slug, arguments: {} }, false, true);

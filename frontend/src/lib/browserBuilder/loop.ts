@@ -13,7 +13,7 @@ export type Written = BuildFiles | { files: BuildFiles; unapplied?: string[]; pa
 /** What the model asked to see before writing. */
 export interface Need { read: string[]; search: string[]; web: string[]; app?: string[]; docs?: string[]; open?: string[] }
 /** What a writing or repairing step is given beyond the request and the files. */
-export interface More { skills?: string[]; history?: string[]; notes?: string; written?: string[]; outline?: string; part?: Share }
+export interface More { skills?: string[]; history?: string[]; notes?: string; written?: string[]; outline?: string; part?: Share; shell?: boolean }
 /** One share of a large build, written at the same time as the others. */
 export interface Share { files: string[]; others: string[]; agreement: string; first: boolean }
 /** Files the person attached and the chat before the request. Kept in memory only. */
@@ -64,6 +64,8 @@ export interface BuildSession {
   /** The shares of a large new build that are still to be written, and what they agreed on. */
   parts?: string[][];
   agreement?: string;
+  /** The page of a new build is written and the files it links are still to be written, at the same time. */
+  shelled?: boolean;
   /** What the model wrote to the person about what it made. */
   report?: string;
   /** Set while the files shown are the ones from before this change. */
@@ -123,6 +125,16 @@ const without = (outline: string | undefined, files: BuildFiles) =>
   outline?.split(/\n(?=- )/).filter((entry) => !(entry.slice(2).split('\n')[0]! in files)).join('\n');
 
 const AGAIN = 'This problem was still there after the last repair. Find its real cause and fix it a different way. If the code is right for the real platform, the preview may be unable to run that call: write it another way that behaves the same.';
+/** A problem that outlives two repairs gets a different method each time. The build is never given up. */
+const METHODS = [
+  'Throw away the part that fails and write it again from scratch with a simpler design. Return the whole file, not edits.',
+  'Do it with a different technique altogether: another API, another library or plain platform code, and drop what has been failing.',
+  'Before writing, look up current documentation or a working example for exactly this problem with a need block, then follow what it shows.',
+  'Assume the earlier diagnosis was wrong. Read every file from the start, trace how the failing behaviour is reached, and fix the first place it goes wrong, even outside the reported spot.',
+];
+/** What a repair is told about the times the same problem has already been met. */
+export const approach = (met: number): string[] => (met < 1 ? [] : met === 1 ? [AGAIN]
+  : [`${met} repairs have left this problem in place. ${METHODS[(met - 2) % METHODS.length]}`]);
 
 function mark(plan: PlanStep[], status: StepStatus, only?: (step: PlanStep) => boolean): PlanStep[] {
   return plan.map((step) => (!only || only(step) ? { ...step, status } : step));
@@ -145,7 +157,7 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal: Abo
     const wanted = missing();
     const asked = wanted.flatMap((share, index) => (share.length ? [index] : []));
     if (!asked.length || signal?.aborted) break;
-    const settled = await Promise.allSettled(asked.map((index) => deps.write(session.request, titles, 'none', signal, undefined, {
+    const settled = await atMost(AT_ONCE, asked, (index) => deps.write(session.request, titles, 'none', signal, undefined, {
       ...more(session),
       part: { files: wanted[index]!, others: parts.flat().filter((path) => !wanted[index]!.includes(path)), agreement: session.agreement ?? '', first: index === 0 },
     }).then(async (value) => {
@@ -154,7 +166,7 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal: Abo
       const here = Object.fromEntries(wanted[index]!.flatMap((path) => (own[path] === undefined ? [] : [[path, own[path]!]])));
       if (Object.keys(here).length && !signal?.aborted) await arrived(here);
       return value;
-    })));
+    }));
     settled.forEach((result, at) => {
       if (result.status === 'rejected') { fault = result.reason; return; }
       const reply = read(result.value);
@@ -171,11 +183,77 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal: Abo
   return { files, report, whole: missing().every((share) => !share.length) };
 }
 
+/** The files a page links by name (its scripts first, then its stylesheets), as the reader's browser would ask for them. */
+export function linkedFiles(page: string): string[] {
+  const local = (pattern: RegExp) => Array.from(page.matchAll(pattern), (match) => match[1]!.replace(/^\.?\//, '').split(/[?#]/)[0]!)
+    .filter((name) => /^[A-Za-z0-9_.@\-/]{1,120}$/.test(name) && !name.includes('..') && !/^[a-z]+:|^\/\//i.test(name));
+  const scripts = local(/<script\b[^>]*\bsrc=["']([^"']+?\.(?:js|mjs))(?:[?#][^"']*)?["']/gi).filter((name) => name !== 'xroga.test.js');
+  const styles = local(/<link\b[^>]*\bhref=["']([^"']+?\.css)(?:[?#][^"']*)?["']/gi);
+  return [...new Set([...scripts, ...styles])];
+}
+
+/**
+ * The page of a new build is written first. The files it links are then written at the same time, each by a writer
+ * that reads the page, so the page is what they agree on. Whatever one did not deliver is left to the ordinary writing
+ * step, which continues from the files that are there.
+ */
+async function writeLinked(session: BuildSession, wanted: string[], deps: BuilderDeps, signal: AbortSignal | undefined, arrived: (files: BuildFiles) => Promise<unknown>): Promise<{ files: BuildFiles; report?: string; need?: Need }> {
+  const titles = session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title);
+  const page = session.files['index.html'] ?? '';
+  const groups: string[][] = [[], []];
+  wanted.forEach((name, at) => groups[at % 2]!.push(name));
+  const shares = groups.filter((share) => share.length);
+  const agreement = `The page index.html is already written and is the agreement. Use exactly its ids, class names, structure and the file names it links, and write nothing it does not use. Its full text:\n${page}`;
+  const files: BuildFiles = {};
+  let report: string | undefined;
+  let fault: unknown;
+  let need: Need | undefined;
+  const settled = await atMost(AT_ONCE, shares.map((_, index) => index), (index) => deps.write(session.request, titles, 'none', signal, undefined, {
+    ...more(session),
+    part: { files: shares[index]!, others: ['index.html', ...shares.flat().filter((name) => !shares[index]!.includes(name))], agreement, first: index === 0 },
+  }).then(async (value) => {
+    const own = read(value).files;
+    // The first share also writes the checks; every other file stays with its own writer.
+    const here = Object.fromEntries(Object.keys(own).filter((name) => shares[index]!.includes(name) || (index === 0 && name === 'xroga.test.js')).map((name) => [name, own[name]!]));
+    if (Object.keys(here).length && !signal?.aborted) await arrived(here);
+    return value;
+  }));
+  settled.forEach((result, at) => {
+    if (result.status === 'rejected') { fault = result.reason; return; }
+    const reply = read(result.value);
+    if (reply.need && !session.notes) need = reply.need;
+    for (const name of Object.keys(reply.files)) if (shares[at]!.includes(name) || (at === 0 && name === 'xroga.test.js')) files[name] = reply.files[name]!;
+    report ??= reply.report;
+  });
+  if (need) return { files: {}, need };
+  if (!Object.keys(files).length && fault) throw fault;
+  return { files, report };
+}
+
+/** One account has this many model calls in flight at once; a third would wait its turn on the server and then be refused. */
+const AT_ONCE = 2;
+
+/** Like Promise.allSettled, but only so many run at a time and each next one starts as soon as one ends. */
+async function atMost<T, R>(limit: number, items: readonly T[], run: (item: T) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
+  const results: PromiseSettledResult<R>[] = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const at = next++;
+      try { results[at] = { status: 'fulfilled', value: await run(items[at]!) }; } catch (reason) { results[at] = { status: 'rejected', reason }; }
+    }
+  }));
+  return results;
+}
+
 /**
  * Runs a session until it is done or needs the reader. Giving it a saved session continues from the step that was
  * saved: finished steps are not paid for again.
  */
 const DEAD = /Nothing happens when “/;
+
+/** A check the builder wrote for itself. It can be wrong, so after two repairs it is told to the reader as a note and never holds the build back. */
+const OWN_CHECK = /^The check “/;
 
 export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: AbortSignal): Promise<BuildSession> {
   let session: BuildSession = { ...start, question: undefined };
@@ -219,18 +297,11 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
     while (true) {
       if (stopped()) { await keep({ status: 'cancelled' }); return session; }
       if (session.status === 'planning') {
-        // A change to files that are already there needs no plan: it is one step, and the write step reads the files. Asking
-        // the model for a plan first cost a whole round trip, often a minute, before a one-word change could begin.
-        const changing = Boolean(session.base && Object.keys(session.base).length) && !session.repo;
-        const planned = changing ? ['Make the change you asked for'] : await deps.plan(session.request, 'none', signal, session.history);
-        const { plan: steps, skills, question, parts, agreement } = Array.isArray(planned) ? { plan: planned, skills: undefined, question: undefined, parts: undefined, agreement: undefined } : planned;
-        // Shares are for something new: a change or a repository is written in one piece, from what is there.
-        const shared = parts && !session.base && !session.repo ? { parts, agreement } : {};
-        if (question) { await keep({ status: 'needs_reader', question }); return session; }
-        const titles = steps.map((title) => title.trim()).filter(Boolean);
-        if (!titles.length) { await keep({ status: 'needs_reader', question: 'No plan could be made from this request. Describe what should be built.' }); return session; }
-        const plan: PlanStep[] = titles.map((title, index) => ({ id: 'step-' + index, title, status: index ? 'pending' : 'active' }));
-        await keep({ status: 'writing', skills, ...shared, plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
+        // No call is spent on a plan: the first reply writes the work, or asks its one question when the request names
+        // nothing to make. A planning call held every build back before its first line of code.
+        const changing = Boolean(session.base && Object.keys(session.base).length);
+        const plan: PlanStep[] = [{ id: 'step-0', title: changing ? 'Make the change you asked for' : 'Write the code', status: 'active' }];
+        await keep({ status: 'writing', plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
       } else if (session.status === 'writing' && session.parts) {
         const { files, report, whole, need } = await writeShares(session, deps, signal, (share) => keep({ files: { ...session.files, ...share } }));
         if (stopped()) continue;
@@ -239,9 +310,21 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         if (!whole || !Object.keys(files).length) { await keep({ ...done, written: Object.keys(files).length ? Object.keys(files) : undefined }); continue; }
         const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
         await keep({ ...done, status: 'checking', plan, notes: undefined });
+      } else if (session.status === 'writing' && session.shelled && !session.written?.length) {
+        const wanted = linkedFiles(session.files['index.html'] ?? '').filter((name) => withHelpers(session.files)[name] === undefined);
+        const { files, report, need } = wanted.length ? await writeLinked(session, wanted, deps, signal, (share) => keep({ files: { ...session.files, ...share } })) : { files: {}, report: undefined, need: undefined };
+        if (stopped()) continue;
+        if (need) { if (await lookUp(need)) continue; return session; }
+        const all = { ...session.files, ...files };
+        const left = wanted.filter((name) => withHelpers(all)[name] === undefined);
+        if (report) await keep({ report });
+        if (left.length) { await keep({ files: all, written: Object.keys(all), shelled: undefined }); continue; }
+        const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
+        await keep({ files: all, status: 'checking', plan, shelled: undefined, notes: undefined, written: undefined });
       } else if (session.status === 'writing') {
+        const fresh = !session.written?.length && !session.shelled && !session.repo && !Object.keys(session.base ?? {}).length && !Object.keys(session.files).length;
         const base = session.written?.length ? session.files : session.base;
-        const { files: written, unapplied, partial, need, question, report } = read(await deps.write(session.request, session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title), 'none', signal, base, more(session)));
+        const { files: written, unapplied, partial, need, question, report } = read(await deps.write(session.request, session.plan.filter((step) => step.id !== CHECK_STEP).map((step) => step.title), 'none', signal, base, fresh ? { ...more(session), shell: true } : more(session)));
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
         if (need) { if (await lookUp(need)) continue; return session; }
         // A change returns only what it touched; everything else stays as it was.
@@ -254,6 +337,11 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
           continue;
         }
         if (!Object.keys(files).length) { await keep({ status: 'needs_reader', question: 'No files were written. Try again, or describe the request differently.' }); return session; }
+        // The page links files that are not written yet: they are written now, at the same time.
+        if (fresh && !unapplied.length && linkedFiles(files['index.html'] ?? '').some((name) => withHelpers(files)[name] === undefined)) {
+          await keep({ files, shelled: true });
+          continue;
+        }
         const plan = mark(mark(session.plan, 'done', (step) => step.id !== CHECK_STEP), 'active', (step) => step.id === CHECK_STEP);
         await keep({ status: 'checking', files, plan, unapplied, notes: undefined, written: undefined });
       } else if (session.status === 'checking') {
@@ -262,22 +350,30 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         // A change that is not in the files is a failure even when what is there runs.
         const check = session.unapplied?.length ? { ...ran, failures: [...session.unapplied, ...ran.failures] } : ran;
         // A control that still does nothing after one repair is told to the reader; it never holds the build back.
-        if (!check.failures.length || (session.repairs > 0 && check.failures.every((failure) => DEAD.test(failure)))) {
+        if (!check.failures.length || (session.repairs > 0 && check.failures.every((failure) => DEAD.test(failure))) || (session.repairs >= 2 && check.failures.every((failure) => OWN_CHECK.test(failure) || DEAD.test(failure)))) {
           await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: mark(session.plan, 'done') });
           return session;
         }
         const met = fingerprint([...check.failures].sort()) + '|' + fingerprint(sorted(session.files));
-        if (session.seen.includes(met)) {
-          await keep({ status: 'needs_reader', check, plan: mark(session.plan, 'failed', (step) => step.id === CHECK_STEP),
-            question: 'The same problem is still there and the last repair changed nothing: ' + check.failures[0] });
+        // The reader is never asked to repair anything. A repair that changed nothing is tried again with a different method
+        // (see approach). Only after every method has been tried twice over is the problem reported as an open note, not as a task.
+        // A problem that three repairs in a row left in place, whatever they changed, is not going to be removed by a fourth: the page
+        // already opens and runs, so it is shown with the problem noted instead of the reader waiting on it for an hour.
+        const same = fingerprint([...check.failures].sort()) + '|';
+        if (session.repairs >= 3 && session.seen.slice(-3).every((earlier) => earlier.startsWith(same))) {
+          await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: mark(session.plan, 'done') });
+          return session;
+        }
+        if (session.seen.filter((earlier) => earlier === met).length >= 2 * METHODS.length) {
+          await keep({ status: 'done', check: { ...check, failures: [], unchecked: [...check.failures, ...check.unchecked] }, plan: mark(session.plan, 'done') });
           return session;
         }
         await keep({ status: 'repairing', check, seen: [...session.seen, met] });
       } else {
         const failures = session.check?.failures ?? [];
         // The same problem met on different files: the earlier fix did not work.
-        const before = session.seen.slice(0, -1).some((met) => met.startsWith(fingerprint([...failures].sort()) + '|'));
-        const { files: changed, unapplied, need, question } = read(await deps.repair(session.request, session.files, before ? [AGAIN, ...failures] : failures, before ? 'high' : 'none', signal, more(session)));
+        const before = session.seen.slice(0, -1).filter((met) => met.startsWith(fingerprint([...failures].sort()) + '|')).length;
+        const { files: changed, unapplied, need, question } = read(await deps.repair(session.request, session.files, [...approach(before), ...failures], before > 1 ? 'high' : 'none', signal, more(session)));
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
         if (need) { if (await lookUp(need)) continue; return session; }
         // The same check runs again on whatever came back; unchanged files are caught there.

@@ -55,3 +55,15 @@ test('Windows line endings are kept, and a stray blank line above the search is 
   assert.deepEqual(applyEdit('a\r\nb\r\nc\r\n', { search: 'b', replace: 'x\ny' }), { content: 'a\r\nx\r\ny\r\nc\r\n' });
   assert.deepEqual(applyEdit('one\ntwo\nthree', { search: '\ntwo\nthree', replace: '\n2\n3' }), { content: 'one\n2\n3' });
 });
+
+test('a large repository still names every file it could not show, so none is written over blind', async () => {
+  const { readBuilderStep, repositoryForBuilder } = await import('./browserBuilderStep.js');
+  const body = Array.from({ length: 8 }, (_, i) => `export function aLongFunctionNameNumber${i}(first: string, second: number) {}`).join('\n');
+  const snapshot = Array.from({ length: 400 }, (_, i) => ({ path: `src/module${i}.ts`, content: body }));
+  const given = repositoryForBuilder(snapshot, 0);
+  assert.equal(given.left, 400);
+  assert.match(given.outline, /- src\/module399\.ts/);
+  const read = readBuilderStep('write', '```ts path=src/module399.ts\nexport {};\n```', {}, given.outline);
+  assert.ok(!(read && 'files' in read && read.files['src/module399.ts']));
+});
+

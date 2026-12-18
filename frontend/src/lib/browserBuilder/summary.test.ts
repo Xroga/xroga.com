@@ -16,7 +16,8 @@ test('every build ends with what was done, tested and not checked', () => {
   assert.match(buildSummary({ ...done, report: "I'll build the shell. Here are the complete files:" }), /^\*\*Built 1 file/);
   assert.match(buildSummary({ ...done, report: 'Here are the complete files:' }), /^\*\*Built 1 file/);
   const broken = buildSummary({ ...done, status: 'needs_reader', check: { failures: ['Uncaught TypeError: x is null'], checked: [], unchecked: [] } });
-  assert.match(broken, /Problem \| The app hit a coding error[\s\S]*fix the problems/);
+  assert.match(broken, /Problem \| The app hit a coding error/);
+  assert.doesNotMatch(broken, /fix the problems/);
   assert.equal(buildSummary(newBuildSession('b', 'x')), '');
 });
 

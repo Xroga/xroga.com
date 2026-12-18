@@ -23,6 +23,7 @@ import { stallRace } from '../workers/stallRace.js';
 import { isTerminalRunStatus, PostgresBrowserRunStore, type BrowserRunRecord, type BrowserRunStore } from '../workers/browserRunStore.js';
 import { PostgresLeaseStore } from '../workers/postgresLeaseStore.js';
 import { DocumentError, readBrowserDocument } from './browserDocuments.js';
+import { defaultBrowserSearch, type BrowserSearch } from './localBrowserSearch.js';
 import { createLocalBrowserPluginCatalog } from './localBrowserPlugins.js';
 import { canUserAccessComposioToolkit, createComposioConnectionLink, executeComposioReadTool, getComposioToolDetails, listPinnedCustomReadTools, listPinnedCustomWriteTools, isComposioConfigured, searchComposioActionTools, searchComposioTools } from '../services/integrations/composioClient.js';
 import type { XrogaConnectSearchResult } from '../services/integrations/composioClient.js';
@@ -55,7 +56,9 @@ const MAX_TURN_REQUEST_BYTES = 8_000_000;
 export type BrowserEffort = 'none' | 'high' | 'max';
 const EFFORTS: readonly BrowserEffort[] = ['none', 'high', 'max'];
 const TURN_POLICY: Record<BrowserEffort, { maxTokens: number; ceilingMicros: number; timeoutMs: number }> = {
-  none: { maxTokens: 2_048, ceilingMicros: TURN_CEILING_MICROS, timeoutMs: 80_000 },
+  // The same output room the extension asks for. It was 2,048, so any longer action (a table, a document, a long batch) was cut off, its calls were dropped and the model
+  // had to try again: slow turns, loops and failed tasks. A turn is charged what it wrote, not this ceiling.
+  none: { maxTokens: 48_000, ceilingMicros: 10_000, timeoutMs: 300_000 },
   // The model reads a million tokens at about three cents per million (cached input far less), so a turn is bounded by room to think and a cost ceiling that a
   // 200,000-token request fits under, not by a small window. A long task (many pages read, many items handled) must not stop for a limit the model does not have.
   high: { maxTokens: 64_000, ceilingMicros: 120_000, timeoutMs: 600_000 },
@@ -532,7 +535,8 @@ type PluginAdapter = Omit<typeof defaultPlugins, ActionMembers> & Partial<Pick<t
 /** How long a repository change check may run before it answers with what it has (the extension's call limit is 85 s). */
 const REPO_CHANGE_BUDGET_MS = 70_000;
 
-export function createLocalBrowserRouter(resolve = configured, dispatch = dispatchBrowserModel, plugins: PluginAdapter = defaultPlugins) {
+export function createLocalBrowserRouter(resolve = configured, dispatch = dispatchBrowserModel, plugins: PluginAdapter = defaultPlugins,
+  search: BrowserSearch = defaultBrowserSearch) {
   const actionPlugins = () => {
     if (!plugins.discoverActions || !plugins.prepareAction || !plugins.createActionConfirmation) {
       throw new BrowserRequestError(403, 'BROWSER_PLUGIN_ACTIONS_NOT_AVAILABLE');
@@ -646,6 +650,18 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     }
     return requireTenantContext(req.tenantContext);
   };
+
+  // Public web search for the browser agent through Xroga's own search service: no robot checks, no pages to load. Each search is
+  // reserved and settled against the owner's ledger like a Workspace search. It changes nothing in the run, so it takes no lease and
+  // several searches can run at once.
+  router.post('/runs/:runId/web-search', route(async (req, res, { runs }) => {
+    const ctx = requireTenantContext(req.tenantContext);
+    active(localRecord(await runs.load(ctx.userId, id.parse(req.params.runId)), ctx.userId));
+    if (!req.revalidateBrowserDevice || !await req.revalidateBrowserDevice()) throw new BrowserRequestError(403, 'BROWSER_DEVICE_REVOKED');
+    const { query } = z.object({ query: z.string().trim().min(2).max(1_000) }).strict().parse(req.body);
+    checkData(query);
+    return res.json({ results: await search(ctx, query) });
+  }));
 
   // A direct read of a public web address (an official free API, a documentation page, a data file) for the browser agent. Credential-free:
   // nothing of the user's is attached, the address must be public HTTPS (no private network, no ports, no embedded logins), the answer is
@@ -898,7 +914,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       const { confirmation: done, execution } = finished;
       const receipt = done.receipt;
       if (execution.toolSlug !== action.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
-      return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, 12_000) });
+      return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
     }
     return res.json({ approval: { id: confirmation.id, summary: confirmation.summary, account: confirmation.approval.accountReference,
       argumentsPreview: confirmation.argumentsPreview, risk: outcome.plan.risk } });
@@ -921,7 +937,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const { confirmation, execution } = await plugins.confirm(actor, approvalId, { toolkit: action.toolkit.toLowerCase(), toolSlug: action.slug });
     const receipt = confirmation.receipt;
     if (execution.toolSlug !== action.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
-    return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, 12_000) });
+    return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
   }));
 
   router.post('/runs/:runId/plugin-read', withLease(async (req, res, { runs }, row, lease) => {
@@ -971,7 +987,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       await assertPluginRun(req, localRecord(await runs.load(actor.userId, row.runId), actor.userId));
       const receipt = confirmation.receipt;
       if (execution.toolSlug !== read.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
-      return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, 12_000) });
+      return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
     }
     return res.json({ approval: { id: approval.id, summary: approval.summary,
       account: approval.approval.accountReference, argumentsPreview: approval.argumentsPreview } });
@@ -995,7 +1011,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     await assertPluginRun(req, localRecord(await runs.load(actor.userId, row.runId), actor.userId));
     const receipt = confirmation.receipt;
     if (execution.toolSlug !== read.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
-    return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, 12_000) });
+    return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
   }));
 
   router.post('/runs/:runId/turn', withLease(async (req, res, rt, row, lease) => {
@@ -1043,14 +1059,12 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     row.state.productManifest.localBrowserTurn = turn;
     row.state.productManifest.localBrowserSpendMicros = priorSpend + turnCeiling;
     row.state.updatedAt = new Date().toISOString();
-    await rt.runs.stateStore(ctx.userId, () => lease).save(row.state);
+    // Written before anything is spent, but not waited for on its own: the first ownership check runs beside it below.
+    const charged = rt.runs.stateStore(ctx.userId, () => lease).save(row.state);
 
     const job = parseBrowserJob({ version: 1, userId: ctx.userId, tenantId: ctx.tenantId, projectId: row.projectKey,
       runId: row.runId, taskId: task.id, attempt: 1, startUrl: row.spec.startUrl, allowedOrigins: row.spec.allowedOrigins, limits });
-    // The three checks run side by side: the database is far from this server, and a turn repeats them many times (before
-    // and after each model call, and once a second while it waits). A check that is already running, or finished less than
-    // 400 ms ago, is shared instead of repeated; a failure is never kept, so a revoked device or lost lease still stops the
-    // turn at once. The wait is far shorter than the second the timer already allowed.
+    // The three checks run side by side: the database is far from this server.
     const checkOnce = async () => {
       await Promise.all([
         (async () => {
@@ -1062,26 +1076,29 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         rt.runs.load(ctx.userId, row.runId).then(record => active(localRecord(record, ctx.userId))),
       ]);
     };
-    // "Finished less than 400 ms ago" is counted from when the check FINISHED: with a far database one check can take longer than the window, and counting
-    // from its start made every one of a turn's back-to-back checks run in full again.
+    // The timer below re-checks every second for as long as the turn lasts, so the turn's own back-to-back checks reuse a pass
+    // that finished less than 1.5 s ago instead of each waiting on the far database again (measured: 2-10 s per turn).
+    // A failed check is never reused.
     const checks = { count: 0, ms: 0 };
-    let sharedCheck: { finishedAt?: number; done: Promise<void> } | undefined;
-    const revalidate = (): Promise<void> => {
-      if (sharedCheck && (sharedCheck.finishedAt === undefined || performance.now() - sharedCheck.finishedAt < 400)) return sharedCheck.done;
+    let running: Promise<void> | undefined;
+    let passedAt = -Infinity;
+    const check = (): Promise<void> => {
+      if (running) return running;
       const startedAt = performance.now();
-      const entry: { finishedAt?: number; done: Promise<void> } = { done: checkOnce() };
-      sharedCheck = entry;
       checks.count++;
-      entry.done.then(
-        () => { entry.finishedAt = performance.now(); checks.ms += Math.round(entry.finishedAt - startedAt); },
-        () => { if (sharedCheck === entry) sharedCheck = undefined; },
-      );
-      return entry.done;
+      running = checkOnce().then(
+        () => { passedAt = performance.now(); checks.ms += Math.round(passedAt - startedAt); },
+        error => { passedAt = -Infinity; throw error; },
+      ).finally(() => { running = undefined; });
+      return running;
     };
+    const revalidate = (): Promise<void> => (performance.now() - passedAt < 1_500 ? Promise.resolve() : check());
+    // A failed check is not reused, so the check before the model call runs again and answers for it.
+    await Promise.all([charged, check().catch(() => undefined)]);
     const abort = new AbortController();
     const disconnect = () => { if (!res.writableFinished) abort.abort(); };
     res.once('close', disconnect);
-    const timer = setInterval(() => void revalidate().catch(() => abort.abort()), 1_000);
+    const timer = setInterval(() => void check().catch(() => abort.abort()), 1_000);
     const digest = createHash('sha256').update(`local-browser:${row.runId}:${turn}`).digest('hex');
     const started = performance.now();
     const timings: Record<string, number> = {};

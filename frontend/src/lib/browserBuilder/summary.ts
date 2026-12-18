@@ -80,6 +80,6 @@ export function buildSummary(session: BuildSession): string {
     own ? '' : part('hammer blue', finished ? 'What was done' : 'Done so far', steps.filter((step) => finished || step.status === 'done').map((step) => step.title)),
     finished ? '' : part('list-todo orange', 'Not done yet', steps.filter((step) => step.status !== 'done').map((step) => step.title)),
     checks(session.check?.checked ?? [], [...new Set(failures.map(inPlainWords))].filter(Boolean), session.check?.unchecked ?? []),
-    finished ? '' : `### {arrow-right-circle blue} What to do next\n${failures.length ? 'Send **fix the problems** and I will repair them in these files.' : 'Send **continue** and I will finish the remaining steps from these files.'}`,
+    finished || failures.length ? '' : `### {arrow-right-circle blue} What to do next\nSend **continue** and I will finish the remaining steps from these files.`,
   ].filter(Boolean).join('\n\n');
 }

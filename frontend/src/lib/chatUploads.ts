@@ -25,7 +25,7 @@ export function isVideoFile(file: Pick<File, 'type' | 'name'>): boolean {
 
 export function isChatAttachment(file: Pick<File, 'type' | 'name'>): boolean {
   return file.type.startsWith('image/') || file.type === 'application/pdf' || file.type.startsWith('text/')
-    || /json|markdown|csv|msword|officedocument/i.test(file.type) || /\.(png|jpe?g|webp|gif|pdf|txt|md|csv|json|docx)$/i.test(file.name);
+    || /json|markdown|csv|msword|officedocument/i.test(file.type) || /\.(png|jpe?g|webp|gif|pdf|txt|md|csv|json|docx|xlsx|pptx|odt|ods|odp)$/i.test(file.name);
 }
 
 function fitted(width: number, height: number, longest: number) {

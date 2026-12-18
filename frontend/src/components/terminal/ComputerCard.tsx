@@ -18,7 +18,7 @@ const HOW = {
 
 /** Appears above the message box only when there is something to do: finish connecting, or allow an action. */
 export default function ComputerCard() {
-  const { waiting, pending, connected } = useComputer();
+  const { waiting, pending, connected, problem } = useComputer();
   const [asked, setAsked] = useState(false);
 
   useEffect(() => { if (computer.paired()) void computer.check(); }, []);
@@ -56,7 +56,12 @@ export default function ComputerCard() {
       </section>
     );
   }
-  if (!waiting) return null;
+  if (!waiting) return problem && !connected ? (
+    <section className={styles.card} aria-label="Computer not connected" role="alert">
+      <p className={styles.title}><Monitor aria-hidden="true" />Your computer is not connected</p>
+      <p className={styles.help}>{problem}</p>
+    </section>
+  ) : null;
   return (
     <section className={styles.card} aria-label="Connecting your computer" aria-live="polite">
       <p className={styles.title}><span className={styles.pulse} aria-hidden="true" />Waiting for your computer

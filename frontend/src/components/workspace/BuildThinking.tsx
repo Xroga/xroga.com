@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { ActivityTimeline } from '@/components/activity/ActivityTimeline';
 import type { ActivityTimelineModel } from '@/lib/terminal/activityTimeline';
 import type { StreamEntry } from '@/lib/terminal/processingStream';
@@ -26,12 +26,13 @@ function found(check: string, session: BuildSession): string {
 }
 
 /** When a build's work began and ended, kept on this device so the finished line can say how long it took. */
-function timing(id: string, running: boolean): { start: number; end?: number } | undefined {
+function timing(id: string, running: boolean, sawItRun: boolean): { start: number; end?: number } | undefined {
   try {
-    const key = 'xroga-build-time:' + id;
+    const key = 'xroga-build-time2:' + id;
     let time = JSON.parse(localStorage.getItem(key) ?? 'null') as { start: number; end?: number } | null;
     if (running && (!time || time.end)) time = { start: time?.start ?? Date.now() };
-    else if (!running && time && !time.end) time = { ...time, end: Date.now() };
+    // Only the moment the work is seen to finish is its end. Opened later, the length is unknown and not named.
+    else if (!running && sawItRun && time && !time.end) time = { ...time, end: Date.now() };
     if (time) localStorage.setItem(key, JSON.stringify(time));
     return time ?? undefined;
   } catch { return undefined; }
@@ -41,7 +42,11 @@ function timing(id: string, running: boolean): { start: number; end?: number } |
 export default function BuildThinking({ session, running }: { session: BuildSession; running: boolean }) {
   const [mounted] = useState(() => Date.now());
   const [time, setTime] = useState<{ start: number; end?: number }>();
-  useEffect(() => { setTime(timing(session.id, running)); }, [session.id, running]);
+  const ran = useRef('');
+  useEffect(() => {
+    if (running) ran.current = session.id;
+    setTime(timing(session.id, running, ran.current === session.id));
+  }, [session.id, running]);
   const startedAt = time?.start ?? mounted;
   const [now, setNow] = useState(mounted);
   useEffect(() => {
@@ -76,11 +81,12 @@ export default function BuildThinking({ session, running }: { session: BuildSess
     stream.push({ type: 'step', loose: true, id: 'writing:' + name, family: 'write', state: 'live', text: `${session.files[name] === undefined ? 'Writing' : 'Fixing'} ${name}` });
   }
   // The rows already say that files were written and checked; a sentence is added only when something had to be repaired.
-  if (session.repairs && (session.check?.checked.length || session.check?.failures.length)) say('check', `Checks found problems, so I repaired the code ${session.repairs === 1 ? 'once' : `${session.repairs} times`} and ran them again.`);
+  if (session.repairs && (session.check?.checked.length || session.check?.failures.length)) say('check', `I improved the code ${session.repairs === 1 ? 'once' : `${session.repairs} times`} after trying it, and ran the checks again.`);
   if (session.check?.checked.length) say('tried', 'The files are written, so I opened the app and tried it. These are the checks and what they found.');
   session.check?.checked.forEach((text, index) => stream.push({ type: 'step', id: 'check:' + index, family: 'verify', state: 'done', text, evidence: { notes: found(text, session) } }));
   // What went wrong is said in everyday words; the raw message stays in the terminal for whoever wants it.
-  [...new Set(session.check?.failures.map(inPlainWords))].filter(Boolean).forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'fail:' + index, family: 'issue', state: 'failed', text }));
+  // While the build is still working, what a check found is being fixed and is not shown: only a problem that is left is.
+  if (!running) [...new Set(session.check?.failures.map(inPlainWords))].filter(Boolean).forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'fail:' + index, family: 'issue', state: 'failed', text }));
   const doing = NOW_DOING[session.status as keyof typeof NOW_DOING];
   // Before any file has a name, the thinking line says what is being worked out.
   // While it works, one or two plain sentences say what is happening now and why.
@@ -89,8 +95,7 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   if (running && session.status === 'writing') say('now', `I am writing the code now${current ? `, currently ${current}` : ''}. Each file appears here as soon as it is started.`);
   if (running && session.status === 'checking') say('now', 'The files are written. I am opening the app and trying it, to catch anything that does not work before you see it.');
   if (running && session.status === 'repairing') {
-    const problem = session.check?.failures.map(inPlainWords).find(Boolean);
-    say('now', `${problem ? `A check found a problem. ${problem} ` : ''}I am fixing it and will run the checks again.`);
+    say('now', 'I am improving the code from what the first run showed, and will run the checks again.');
   }
   if (running && doing) stream.push({ type: 'step', id: 'now', family: session.status === 'checking' ? 'verify' : session.status === 'planning' ? 'other' : 'write', state: 'live', text: doing });
 

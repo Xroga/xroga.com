@@ -72,13 +72,11 @@ export function writtenAnswerPlan(prompt: string): SemanticRequestPlan {
   } as unknown as SemanticRequestPlan;
 }
 
-/** A change to a build already in this chat is something to build; the plan that says so is known without a model call. */
-export function buildPlan(prompt: string): SemanticRequestPlan {
+/** Stands in for the plan when the model said the job is a build and nothing else. */
+export function writtenBuildPlan(prompt: string): SemanticRequestPlan {
   return {
-    goalContract: {
-      ...provisionalGoal(prompt), desiredOutcome: 'The existing build changed as asked.', semanticIntent: 'BUILD',
-      requiredCapabilities: ['software.implement'], requiredAuthorities: ['model:execute'], previewRequirement: 'REQUIRED',
-    }, dispatch: 'build', capabilityIds: ['software.implement'], rationale: 'A change to the build already in this chat.', blockers: [],
+    goalContract: { ...provisionalGoal(prompt), semanticIntent: 'BUILD', desiredOutcome: 'The thing asked for, built and working.', requiredCapabilities: ['software.implement'], previewRequirement: 'REQUIRED' },
+    dispatch: 'build', capabilityIds: ['software.implement'], rationale: '', blockers: [],
   } as unknown as SemanticRequestPlan;
 }
 
@@ -105,7 +103,20 @@ export type EarlyAnswer = {
   discard: () => void;
   /** Resolves when the request is over, however it ended. */
   settled: Promise<void>;
+  /** True once words arrive that are the whole answer; false when the model asked for more, or it failed. */
+  words: Promise<boolean>;
+  /** Set when the model said the whole job is building something, so no plan is needed to start: the ways of working it chose. */
+  build: Promise<string[] | false>;
 };
+
+const HAND_ON = '[[more]]';
+const BUILD = /^\[\[more:build\b([^\]]*)\]\]/;
+/** Undefined while the first characters could still turn out to be the marker. */
+export function wordsAreTheAnswer(text: string): boolean | undefined {
+  const start = text.trimStart();
+  if (start.startsWith(HAND_ON.slice(0, 6))) return false;
+  return HAND_ON.startsWith(start) ? undefined : true;
+}
 
 export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSignal, run: RunAnswer): EarlyAnswer {
   const controller = new AbortController();
@@ -116,9 +127,22 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
   let latest: string | undefined;
   let written: boolean | undefined;
   const progress: Record<string, unknown>[] = [];
-  const answer = Promise.resolve().then(() => run(body, {
+  let decide: (value: boolean) => void = () => undefined;
+  const words = new Promise<boolean>((resolve) => { decide = resolve; });
+  let decideBuild: (value: string[] | false) => void = () => undefined;
+  const build = new Promise<string[] | false>((resolve) => { decideBuild = resolve; });
+  const read = (text: string) => {
+    const said = wordsAreTheAnswer(text);
+    if (said !== undefined) decide(said);
+    if (said) decideBuild(false);
+    const marker = BUILD.exec(text.trimStart());
+    if (marker) decideBuild(marker[1]!.split(/[\s,:]+/).filter(Boolean).slice(0, 3));
+  };
+  const answer = Promise.resolve().then(() => run({ ...body, mayHandOn: true }, {
     signal: controller.signal,
     onPartial: (text, done) => {
+      read(text);
+      if (wordsAreTheAnswer(text) !== true) return;
       if (live) live.onPartial?.(text, done);
       else { latest = text; written = done; }
     },
@@ -127,7 +151,7 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
       else progress.push(frame);
     },
   }));
-  const settled = answer.then(() => undefined, () => undefined)
+  const settled = answer.then((result) => { read(result?.response ?? ''); decide(wordsAreTheAnswer(result?.response ?? '') === true); decideBuild(false); }, () => { decide(false); decideBuild(false); })
     .finally(() => signal.removeEventListener('abort', stop));
   return {
     adopt: (handlers) => {
@@ -138,6 +162,8 @@ export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSig
     },
     discard: stop,
     settled,
+    words,
+    build,
   };
 }
 

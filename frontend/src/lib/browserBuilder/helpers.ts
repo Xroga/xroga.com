@@ -464,6 +464,26 @@ function graphqlApi(express, db, tables, options) {
       return row;
     };
   });
+  // Fields served by another GraphQL service (a remote schema): remote: { forecast: { url: 'https://...', args: { city: 'String!' }, fields: 'temp humidity', headers: { authorization: 'Bearer ...' } } }
+  Object.keys((options && options.remote) || {}).forEach(function (name) {
+    var spec = options.remote[name], args = spec.args || {}, field = spec.field || name, names = Object.keys(args);
+    if (!/^\\w+$/.test(name) || !/^\\w+$/.test(field)) throw new Error('Not a field name: ' + name);
+    if (!/^https:\\/\\//.test(String(spec.url))) throw new Error('A remote schema address starts with https://');
+    if (!/^[\\w\\s,{}]*$/.test(spec.fields || '')) throw new Error('The fields to read from ' + name + ' are names, spaces and braces only');
+    names.forEach(function (a) { if (!/^\\w+$/.test(a) || !/^\\w+!?$/.test(args[a])) throw new Error('Not a name or type: ' + a); });
+    queries.push(name + (names.length ? '(' + names.map(function (a) { return a + ': ' + args[a]; }).join(', ') + ')' : '') + ': Value');
+    root[name] = async function (given, req) {
+      if (scope) { var own = await scope(req); if (!own || Object.values(own).some(function (v) { return v === undefined || v === null; })) throw new Error('Sign in first'); }
+      var headers = Object.assign({ 'content-type': 'application/json' }, typeof spec.headers === 'function' ? await spec.headers(req) : (spec.headers || {}));
+      var text = 'query' + (names.length ? '(' + names.map(function (a) { return '$' + a + ': ' + args[a]; }).join(', ') + ')' : '') + ' { ' + field + (names.length ? '(' + names.map(function (a) { return a + ': $' + a; }).join(', ') + ')' : '') + (spec.fields ? ' { ' + spec.fields + ' }' : '') + ' }';
+      var variables = {}; names.forEach(function (a) { variables[a] = given[a]; });
+      var got = await fetch(spec.url, { method: 'POST', headers: headers, body: JSON.stringify({ query: text, variables: variables }) });
+      if (!got.ok) throw new Error('The remote schema answered ' + got.status);
+      var out = await got.json();
+      if (out.errors && out.errors.length) throw new Error(String(out.errors[0].message));
+      return out.data ? out.data[field] : null;
+    };
+  });
   var schema = buildSchema(['scalar Value'].concat(types, ['type Query { ' + queries.join(' ') + ' }', 'type Mutation { ' + changes.join(' ') + ' }']).join(' '));
   var api = express.Router(); api.use(express.json());
   api.post('/', function (req, res) {

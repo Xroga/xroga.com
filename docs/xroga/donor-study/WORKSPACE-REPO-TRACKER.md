@@ -44,26 +44,26 @@ Source: the owner's repository list as recorded in memory (18 batches, 173 entri
 | 4 | Infisical/infisical | Read: AGENTS.md (dependency policy, auth, approvals module, AI features). Ideas taken: untrusted text out of fixed instructions, structured answers, missing answer is a refusal, package age and install scripts. MIT core, ee folder read only. |
 | 4 | docker/compose | Read: AGENTS.md (architecture notes, output conventions). Ideas taken: compose file with health checks; result to stdout, progress to stderr. |
 | 4 | cloudflare/workers-sdk | Read: AGENTS.md, REVIEW.md. Idea noted: point to authoritative configuration instead of copying details that go stale. Cloudflare publish targets already exist. |
-| 5 | oomol-lab/open-connector | Read: AGENTS.md (architecture, event verification checklist, provider layout). Taken: webhook receiver checks (signature on raw body, constant time, size cap, stale timestamp, guarded fetch). Apache-2.0. |
-| 5 | Anil-matcha/open-agent-connector | Read: README (gateway shape: discover, find action, read schema, execute; honest note that registered is not verified). Idea: say what was and was not verified live. |
-| 5 | NangoHQ/nango | Read: README, AGENTS.md (gated features stay visible with a reason, design-system rules, analytics catalogue). Taken: gated feature rule. Elastic licence, read only. |
-| 5 | prefecthq/fastmcp | Read: AGENTS.md (tools, resources, prompts as one surface; root-cause review rules; relevant tests first). Taken into mcp-servers skill. |
-| 5 | mcp-use/mcp-use | Read: AGENTS.md, AI policy (disclosure, concrete testing evidence). Nothing code-level taken. |
-| 5 | modelcontextprotocol/inspector | Read: AGENTS.md (120 KB: test rules, no warning tier, waiting rules). Taken: test with the official inspector; fix flaky tests by waiting on conditions; warnings are defects. |
-| 5 | github/github-mcp-server | Read (batch 2 study). |
-| 5 | supabase-community/supabase-mcp | Read: AGENTS.md, README options. Taken: read-only mode, feature groups, project scoping for tools. |
-| 5 | UsefulSoftwareCo/executor | Read: AGENTS.md, CONTEXT.md vocabulary. Taken: account versus app link, management access differs from use of credentials, zero-downtime migration order, never bend a test to pass. |
+| 5 | oomol-lab/open-connector | Read: AGENTS.md (architecture, event verification checklist, provider layout). Taken: webhook receiver checks (signature on raw body, constant time, size cap, stale timestamp, guarded fetch). Apache-2.0. Code read 12-16: action search (ranking, synonyms), MCP tool surface (search, guide, execute), parts of token refresh, request guard, run-log redaction. Not read: provider folders, storage, triggers in depth. |
+| 5 | Anil-matcha/open-agent-connector | Read: README (gateway shape: discover, find action, read schema, execute; honest note that registered is not verified). Idea: say what was and was not verified live. Code read 12-16 (small part): single-flight token refresh. Not read: providers, client. |
+| 5 | NangoHQ/nango | Read: README, AGENTS.md (gated features stay visible with a reason, design-system rules, analytics catalogue). Taken: gated feature rule. Elastic licence, read only. Code skimmed 12-16, read only: refresh locking, cooldown and give-up state. Not read: sync, proxy, most packages. |
+| 5 | prefecthq/fastmcp | Read: AGENTS.md (tools, resources, prompts as one surface; root-cause review rules; relevant tests first). Taken into mcp-servers skill. Code read 12-16: tool search and call proxy, BM25, error and retry middleware, auth middleware, SSRF guard, parts of OAuth proxy. Taken into mcp-servers skill; Xroga own network guard checked, no change. Not read: client, providers in depth. |
+| 5 | mcp-use/mcp-use | Read: AGENTS.md, AI policy (disclosure, concrete testing evidence). Nothing code-level taken. Code read 12-16 (part): tool search, code mode, tool-error middleware, elicitation helpers. Nothing new beyond the skill. Not read: inspector UI, sandbox. |
+| 5 | modelcontextprotocol/inspector | Read: AGENTS.md (120 KB: test rules, no warning tier, waiting rules). Taken: test with the official inspector; fix flaky tests by waiting on conditions; warnings are defects. Client read 12-15 (licence Apache-2.0/MIT, clone deleted): ToolResultPanel (blocks in order, runs of links grouped, structured output apart, args and duration kept with the run), output-schema validation errors named per field, load-test summary (counts, latency percentiles for good and failed calls, per-step and per-stage rows, error tallies). Taken into the mcp-servers skill. |
+| 5 | github/github-mcp-server | Read (batch 2 study). Code read 12-16: invisible-character filter. Built: outside text is stripped of hidden characters before the model reads it. |
+| 5 | supabase-community/supabase-mcp | Read: AGENTS.md, README options. Taken: read-only mode, feature groups, project scoping for tools. Code read 12-16 (part): destructive-SQL detection. Xroga allow-list review is stricter, no change. |
+| 5 | UsefulSoftwareCo/executor | Read: AGENTS.md, CONTEXT.md vocabulary. Taken: account versus app link, management access differs from use of credentials, zero-downtime migration order, never bend a test to pass. Code read 12-16 (small part): approval lifetime and paused calls. Not read: most packages. |
 | 5 | tarunjandra/agent-tools-mcp-hub | Read: README, registry shape (one folder per tool). Nothing taken beyond catalogue idea. |
 | 6 | punkpeye/awesome-mcp-servers | Wired 12-13: searched live ("open: mcp <topic>"). Its format and licence (MIT) checked; entries not read one by one. |
 | 6 | Wellux/awesome-mcp-connectors | Cloned 12-13; CC0 list. Not wired (awesome-mcp-servers covers it). |
-| 6 | APIs-guru/openapi-directory | Not read: the clone brought no files. Retry. |
+| 6 | APIs-guru/openapi-directory | Read 12-16 (CC0). Wired: "open: api <words>" also lists matching OpenAPI spec folders. |
 | 6 | public-apis/public-apis | Wired 12-13: searched live ("open: api <topic>"). |
 | 6 | yamadashy/repomix | Read (batch 2 study). |
-| 6 | maxgfr/codeindex | Cloned 12-13; code not read yet. |
+| 6 | maxgfr/codeindex | Read 12-16 (MIT): ranked search, edit-span, dead-code and onboard modules. Taken: BM25 ranking for builder project search. Its dead-code and symbol-edit tools not built. |
 | 6 | AbinashBalaraman/repo-to-skill | Read SKILL.md (12-13): extract, review, convert. Idea built: open-source lookup plus writing-skills-and-agents skill. Its Python CLI not adopted. |
-| 6 | javiermorron/repo-radar-mcp | Cloned 12-13; idea (find repositories by capability) built as "open:". Code not read in depth. |
-| 6 | joshrotenberg/skillet | Cloned 12-13; not read yet. |
-| 6 | Context7/context7 | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
+| 6 | javiermorron/repo-radar-mcp | Read 12-16 (MIT): scoring rules. Stale and archived flags and licence already shown by "open:"; its 0-100 score not adopted. |
+| 6 | joshrotenberg/skillet | Read 12-16 (MIT/Apache): search and suggest-graph design. Nothing built: Xroga already reads SKILL.md from any repository; its server is not used. |
+| 6 | Context7/context7 | Read 12-16 (MIT): skills and rules layout (find library, then query its docs). The builder "docs:" need already does this. |
 | 7 | ast-grep/ast-grep | Read (batch 2 study). |
 | 7 | serena-ai/serena | Cloned earlier in this session; reading depth was not recorded, so it is re-read in its batch. |
 | 7 | langchain-ai/open-deep-research | Not read yet. |
@@ -113,9 +113,9 @@ Source: the owner's repository list as recorded in memory (18 batches, 173 entri
 | 11 | pmndrs/react-three-fiber | Not read yet. |
 | 11 | pmndrs/drei | Not read yet. |
 | 11 | donmccurdy/glTF-Transform | Not read yet. |
-| 11 | greensock/GSAP | Not read yet. |
+| 11 | greensock/GSAP | Read 12-16 (early, for the animated towing site): README; free to use from the CDN under its own licence. Taken: ScrollTrigger scrub and pin, matchMedia, in the animated-sites skill. Source depth not read yet. |
 | 12 | theatre-js/theatre | Not read yet. |
-| 12 | darkroomengineering/lenis | Not read yet. |
+| 12 | darkroomengineering/lenis | Read 12-16 (early): README, MIT. Taken: Lenis with ScrollTrigger wiring and autoRaf setup, in the animated-sites skill. |
 | 12 | blender/blender | Not read yet. |
 | 12 | promptfoo/promptfoo | Not read yet. |
 | 12 | langfuse/langfuse | Not read yet. |
@@ -214,3 +214,7 @@ Not applicable: the browser extension (these are web app boilerplates). Normal c
 All ten cloned (no checkout; files read from git). Read: compose wait, up and dependencies; dbt freshness; DuckDB type and header detection; Hasura actions, column presets, permissions and event triggers; Infisical secret scanning, references, rotation and approvals; Airbyte cursor, retry, resumability and heartbeats; Neon core notes; Wrangler error handling and validators. Redis and ClickHouse code was not re-read. Engine source mostly has nothing a browser builder can run.
 
 Taken: at-least-once and out-of-order delivery, resumable stable paging, heartbeats, batched log cleanup, server-set columns, CSV type confirmation, secret rotation overlap; a save-time secret check (Infisical).
+
+## Batch 4 close-out (2026-12-15)
+
+First real signed-in builds on https://xroga.com/workspace found and fixed three faults that unit tests had missed (engine pages blocked by the preview policy, SQL result shape, checks blind to an error the page printed), added GraphQL remote-schema fields, and re-tested a real SQL build end to end (all checks passed; 5 rows and a chart shown). Details, proof and the remaining honest gaps: `WORKSPACE-STUDY-BATCH-4-CLOSEOUT-20261215.md`.

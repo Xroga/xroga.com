@@ -57,6 +57,15 @@ export function repoMap(paths: readonly string[], limit = 200): string {
 /** Community directories that are searched as they stand today: public APIs (free to use, with their sign-in rules) and MCP servers. */
 const DIRECTORIES = { api: ['public-apis/public-apis', 'README.md'], mcp: ['punkpeye/awesome-mcp-servers', 'README.md'] } as const;
 
+/** Exact machine-readable descriptions (OpenAPI) of published APIs, from APIs-guru/openapi-directory (CC0), found by the provider's domain. */
+async function specs(get: typeof fetch, words: readonly string[]): Promise<string> {
+  const response = await ask(get, 'https://api.github.com/repos/APIs-guru/openapi-directory/git/trees/HEAD:APIs');
+  const body = response ? await response.json().catch(() => undefined) as { tree?: Array<{ path: string }> } | undefined : undefined;
+  const names = body?.tree?.map((item) => item.path) ?? [];
+  const held = names.filter((name) => words.some((word) => word.length > 2 && name.toLowerCase().includes(word))).slice(0, 8);
+  return held.length ? `OpenAPI descriptions with exact paths and fields (open one with "open: <address>"):\n${held.map((name) => `APIs-guru/openapi-directory/APIs/${name}`).join('\n')}` : '';
+}
+
 async function listed(get: typeof fetch, kind: keyof typeof DIRECTORIES, about: string): Promise<string> {
   const [repo, file] = DIRECTORIES[kind];
   const response = await ask(get, `https://raw.githubusercontent.com/${repo}/HEAD/${file}`);
@@ -68,7 +77,8 @@ async function listed(get: typeof fetch, kind: keyof typeof DIRECTORIES, about: 
     const text = heading + ' ' + row.toLowerCase();
     return /^(\||[-*] )/.test(row) && row.includes('](http') && words.every((word) => text.includes(word));
   }).slice(0, 25) : [];
-  return rows.length ? `From ${repo} for “${about}”:\n${rows.map((row) => row.slice(0, 260)).join('\n')}` : `Nothing in ${repo} matched “${about}”. Try one broader word, or "web:".`;
+  const text = rows.length ? `From ${repo} for “${about}”:\n${rows.map((row) => row.slice(0, 260)).join('\n')}` : `Nothing in ${repo} matched “${about}”. Try one broader word, or "web:".`;
+  return kind === 'api' ? [text, await specs(get, words)].filter(Boolean).join('\n\n') : text;
 }
 
 async function one(get: typeof fetch, line: string): Promise<string> {
