@@ -50,3 +50,40 @@ Every call logged `model: deepseek-v4.1-flash-1214`, provider `zurelay`, with a 
 Reading (5 samples; not percentiles): our own database-bound steps cost 0.3–1.3 s of lease plus 0.3–0.7 s of reservation per call. Zurelay's time to first byte varied from 2.3 s to 12.2 s for similar small outputs. A 40-token planner reply took 12.2 s once and 2.3 s another time, so provider-side variance, not application orchestration, is the largest and least stable component in these samples. We cannot separate Zurelay's gateway from DeepSeek's own queue without a direct baseline, which needs credentials we have not used.
 
 Open levers that stay inside the application (none implemented yet): fewer database round trips per call (lease + reservation + settlement), smaller planner prompt (about 20,000 characters on every turn), a stable-prefix prompt order so provider prefix caching can hit (cache hit/miss is not logged yet), and removal of the keyword regex in `writeWhilePlanning.ts`.
+
+## Waterfalls from live runs on release ae5f8f76 (2026-12-18, one run each; not percentiles)
+
+### Research turn: "Compare the current prices of the three most popular home espresso machines under 500 dollars and recommend one." (64.6 s from send to shown)
+| t (s) | Event | Evidence |
+|---|---|---|
+| 0 | `/plan` request 1 and the early answer start together | `[planner-stages]`, `[answer-timing]` |
+| 5.4 | Early answer hands on (`[[more]]`, nothing shown) | answer-timing: firstText 4.2 s, written 5.0 s |
+| ~12 | **Client aborts plan request 1 at its fixed 12 s timer and asks again** | `frontend/src/context/TerminalChatContext.tsx` (removed in 0a4d399c) |
+| 14.6 | Plan request 1 finishes on the server anyway (13.7 s model time, 132 tokens) and is paid for | `[planner-stages]` modelMs 13,730 |
+| 28.0 | Plan request 2 returns (15.1 s model time, same prompt) and is the one the client uses | `[plan-timing]` 16,756 ms |
+| 29.5 | `/chat` starts | derived from answer-timing |
+| 36.9 | Web search finished | `searched` 7,393 ms |
+| 38.7 | Answer model call dispatched (lease 0.73 s, provider first byte 3.0 s) | `writing` 9,183 ms, `[model-timing]` |
+| 44.0 | First answer text | `firstText` 14,521 ms |
+| 58.9 | Answer fully written | `written` 29,391 ms |
+| 64.6 | Photos, links, prices added; shown | `shown` 35,099 ms |
+
+Avoidable application waste in this run: about 13.4 s waiting for the second planner request while the first had already returned at 14.6 s. The 12 s timer fired on 2 of the 5 planner calls recorded in this session, because the planner took 12–14 s each time. Fix: hedged request (first request kept, second sent only at the 90th percentile of recent replies, first reply wins), commit 0a4d399cd; verification pending its release.
+Not fixed: the web search itself (7.4 s), answer generation (15 s of streamed model output that the reader cannot see until `written`, because native answers must be parsed whole), and 5.7 s of photo/link/price/video enrichment after the text is written.
+
+### Builder turn: "Build a single-page countdown timer web app with start, pause and reset buttons and a minutes input." (about 41 s from send to preview ready)
+| t (s) | Event | Evidence |
+|---|---|---|
+| 0 | `/plan` and the early answer start | |
+| 6.4 | Plan returns (5.3 s model time, 54 tokens) | `[planner-stages]` |
+| 7.2 | Early answer returns the build marker; the builder is started from the marker, the plan is no longer waited on | `[answer-timing]` written 7,249 ms; frontend `wordsOrPlan` |
+| ~10 | Builder model call dispatched (lease 0.24 s, first byte 2.6 s) | `[model-timing]` |
+| ~34 | Three files written (551 lines), `/step` completes | `POST /step` |
+| ~41 | Open page, try 3 controls, phone-width check passed; preview ready | UI "Ran 3 checks" |
+The build's dominant cost is model output of about 550 lines (about 24 s), which is real work, not waiting. The planner is not on this critical path. Cost of the early answer that hands on: its lease waited 1.1 s behind the planner behind the 600 ms dispatch gate (below).
+
+## Finding: the model-request gate (`xroga_model_request_capacity`), read from production
+Active key row: `dispatch_interval_ms=600`, `max_in_flight=8`, `max_per_user=2` (the 120 requests-per-minute pilot in `docs/operations/zurelay-product-pacing-20261104/BROWSER-OPERATOR-120-RPM.md`; the second row, 21000/1/1, is an unused 2026-11-11 key).
+- Every model call by every user starts at least 600 ms after the previous one (at most 100 starts a minute). A chat turn makes two calls (plan and early answer), so the platform serves about 50 chat turns a minute before calls queue, and under load each queued call adds 0.6 s. Observed `leaseMs` of 0.6 to 1.4 s on the second of two overlapped calls matches this.
+- `max_per_user=2`: one user can have two model calls in flight. Plan plus answer already use both. Anything else from the same user waits, including parallel agents and sub-agents. This is an Xroga fairness setting, not a provider limit.
+- These values were set to stay under Zurelay's saved limit for the exact key. The ops note says the gate must never exceed what the provider allows. I have not changed them because Zurelay's actual limit is not something I can verify without the key. Setting `max_per_user` higher (the table allows up to 64 with the wider-bounds migration) and shortening the interval is a one-row `UPDATE` once the provider's confirmed limit is known.
